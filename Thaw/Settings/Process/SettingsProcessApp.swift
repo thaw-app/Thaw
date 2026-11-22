@@ -25,6 +25,17 @@ struct SettingsProcessApp: App {
     }
 }
 
+extension SettingsProcessApp {
+    /// What this process sets up on its own AppState, which never launches: the stored settings, and notifications,
+    /// which Privacy asks for from here. macOS keys the grant by bundle, so it covers the app too.
+    @MainActor
+    static func prepare(_ appState: AppState) {
+        appState.settings.loadStoredValues()
+        // The update check goes to the app: this process's updater forwards it.
+        appState.userNotificationManager.performSetup(checkForUpdates: { [weak appState] in appState?.updatesManager.checkForUpdates() })
+    }
+}
+
 @MainActor
 private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
     let appState = AppState()
@@ -56,7 +67,7 @@ private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         super.init()
-        appState.settings.loadStoredValues()
+        SettingsProcessApp.prepare(appState)
         session.selectLaunchPane(in: ProcessInfo.processInfo.arguments)
         SettingsRemote.current = SettingsRemote { [weak self] in self?.session.send($0) }
         appState.updatesManager.forwardCheck = { [weak self] in
