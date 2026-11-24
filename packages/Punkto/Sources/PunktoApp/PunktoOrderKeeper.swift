@@ -1,0 +1,138 @@
+//
+//  PunktoOrderKeeper.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+import MenuBarModel
+import PlatformRuntimeKit
+
+/// Reads and writes the menu bar's order table for PunktoOrder. Does nothing until the user has
+/// picked the table with "Show Only Apps with Menu Bar Items…".
+///
+/// The path for the `UseOrderEngine` flag being off. With it on, the order engine keeps the order
+/// and nothing here is wired (PunktoModel+Live, PunktoAppDelegate). Delete this with PunktoOrder.
+final class PunktoOrderKeeper {
+    /// macOS ignores writes for items it is still putting back. Thaw waits the same.
+    private static let settleDelay = Duration.seconds(1)
+
+    private let store = RuntimePositionStoreAdapter()
+    private var remembered: [String: Int] = [:]
+    /// The apps hidden, so they can be put on the left of Punkto's own item when they're shown.
+    var hiding: Set<String> = []
+    /// Every app hidden since the bar was last put back, since each needs its rows restored.
+    var restoring: Set<String> = []
+    /// The hidden apps left to right, as the panel last saved them.
+    var hiddenOrder: [String] = []
+    private var pendingRestore: Task<Void, Never>?
+    /// Makes MenuBarAgent read the table again after a write.
+    var nudge: () async -> Void = {}
+
+    /// Whether a restore has an order to write.
+    var canRestore: Bool {
+        !remembered.isEmpty && store.positionsDomainIsAccessible()
+    }
+
+    func remember() {
+        guard store.positionsDomainIsAccessible() else { return }
+        let current = store.readPositions()
+        if let pendingRestore {
+            // Shown and hidden again before the restore ran, so the bar isn't back in order yet.
+            pendingRestore.cancel()
+            self.pendingRestore = nil
+            remembered = PunktoOrder.merged(remembered, over: current)
+        } else {
+            remembered = PunktoOrder.merged(current, over: remembered)
+        }
+    }
+
+    func restoreSoon() {
+        guard canRestore else { return }
+        pendingRestore?.cancel()
+        pendingRestore = Task { [weak self] in
+            await self?.restoreAfterSettling()
+        }
+    }
+
+    /// Waits for macOS to put the shown items back, then writes the remembered order. Quitting
+    /// waits on this, since it shows everything.
+    func restoreAfterSettling() async {
+        try? await Task.sleep(for: Self.settleDelay)
+        guard !Task.isCancelled else { return }
+        pendingRestore = nil
+        let current = store.readPositions()
+        let store = store
+        let owners = PunktoInventory.ownerResolver()
+        let restoring = restoring
+        var table = PunktoOrder.restored(
+            current: current,
+            remembered: remembered,
+            isRestored: { key in store.parseStatusKey(key).map { restoring.contains(owners($0.owner)) } ?? false }
+        ) ?? current
+        if let own = Bundle.main.bundleIdentifier {
+            let current = table
+            let hidden = hiddenOrder.filter(hiding.contains) + hiding.subtracting(hiddenOrder).sorted()
+            table = PunktoOrder.hiddenFirst(
+                hidden,
+                own: own,
+                in: table,
+                owner: ownerMapper(),
+                isParked: store.isParkedWeight,
+                isParticipant: { app in
+                    !PunktoSettings.thawBundleIDs.contains { ThawMenuBarIdentity.isFamily(app, of: $0) }
+                }
+            ) ?? current
+        }
+        if let visible = pendingVisible {
+            // The apps are back on the bar now, so the order they were dropped in can be placed.
+            let systemKeys = Set(visible.filter { $0.hasPrefix(PunktoInventory.systemPrefix) }
+                .map { String($0.dropFirst(PunktoInventory.systemPrefix.count)) })
+            let mapper = ownerMapper()
+            let owner: (String) -> String? = { key in systemKeys.contains(key) ? PunktoInventory.systemPrefix + key : mapper(key) }
+            table = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) ?? table
+            pendingVisible = nil
+        }
+        self.restoring = []
+        guard table != current else { return }
+        store.writePositions(table)
+        await nudge()
+        PunktoModel.log.info("put the menu bar's order back")
+    }
+
+    /// The visible order the panel last asked for while apps were still being put back, which only
+    /// the restore can place: their rows are parked until then.
+    private var pendingVisible: [String]?
+
+    /// Maps a table key to the app it belongs to. Apple's items share a few owners, such as Control
+    /// Center, so each is its own entry; `systemKeys` are the ones a sequence names.
+    private func ownerMapper() -> (String) -> String? {
+        let owners = PunktoInventory.ownerResolver()
+        let store = store
+        return { key in
+            store.parseStatusKey(key).map { parsed in
+                let app = owners(parsed.owner)
+                return SharedConstants.isAppleBundleIdentifier(app) ? PunktoInventory.systemPrefix + key : app
+            }
+        }
+    }
+
+    /// Puts the shown apps in this order on the bar. Apps still being put back can't be placed yet,
+    /// so the order is kept for the restore. The hidden order is kept by the panel and applied when
+    /// they are shown. Does nothing without the table.
+    func arrange(visible: [String]) async {
+        pendingVisible = restoring.isEmpty ? nil : visible
+        guard store.positionsDomainIsAccessible() else { return }
+        let table = store.readPositions()
+        let systemKeys = Set(visible.filter { $0.hasPrefix(PunktoInventory.systemPrefix) }
+            .map { String($0.dropFirst(PunktoInventory.systemPrefix.count)) })
+        let mapper = ownerMapper()
+        let owner: (String) -> String? = { key in systemKeys.contains(key) ? PunktoInventory.systemPrefix + key : mapper(key) }
+        // The host rewrites the table all the time, so the edit is made on a fresh read.
+        guard let arranged = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) else { return }
+        store.writePositions(arranged)
+        await nudge()
+        PunktoModel.log.info("arranged the menu bar")
+    }
+}

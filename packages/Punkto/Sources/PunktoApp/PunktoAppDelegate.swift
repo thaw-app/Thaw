@@ -1,0 +1,182 @@
+//
+//  PunktoAppDelegate.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import PlatformRuntimeKit
+
+final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
+    private var model: PunktoModel?
+    private var orderKeeper: PunktoOrderKeeper?
+    private var statusItem: StatusItemController?
+    /// Set only while the `UseOrderEngine` flag is on. Everything the engine does goes through it.
+    private var engineHost: PunktoEngineHost?
+    private var observers: [NSObjectProtocol] = []
+    private var terminationSignal: DispatchSourceSignal?
+    /// How long the shown apps get to settle on the bar before the engine stops.
+    private static let settleBeforeStop = Duration.seconds(1)
+
+    /// Unit tests and Xcode Previews both run inside this app. They bring their own models and
+    /// must not touch the menu bar.
+    private static var isHostingTool: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+            || environment["XCODE_RUNNING_FOR_PLAYGROUNDS"] == "1"
+            || environment["XCTestConfigurationFilePath"] != nil
+            || environment["XCTestBundlePath"] != nil
+    }
+
+    func applicationDidFinishLaunching(_: Notification) {
+        guard !Self.isHostingTool else { return }
+        PunktoAccessibility.prepare()
+        if !PunktoAccessibility.isGranted, !PunktoAccessibility.wasAsked() {
+            PunktoAccessibility.request { [weak self] in self?.model?.refresh() }
+        }
+        let orderKeeper = PunktoOrderKeeper()
+        let usesEngine = PunktoSettings.usesOrderEngine(in: .standard)
+        let hider = PunktoHider()
+        let model = PunktoModel(environment: .live(orderKeeper: orderKeeper, hider: hider, usesOrderEngine: usesEngine))
+        model.refresh()
+        self.model = model
+        let statusItem = StatusItemController(model: model)
+        orderKeeper.nudge = { [weak statusItem] in await statusItem?.nudgeMenuBar() }
+        if usesEngine, let own = Bundle.main.bundleIdentifier {
+            let host = PunktoEngineHost(hider: hider, defaults: .standard, ownBundleID: own)
+            host.controlItemWindows = { [weak statusItem] in statusItem?.controlItemWindows ?? (nil, nil) }
+            host.install(on: hider)
+            statusItem.onControlItemWindowsChange = { [weak host] in host?.startIfReady() }
+            host.startIfReady()
+            engineHost = host
+        }
+        self.statusItem = statusItem
+        self.orderKeeper = orderKeeper
+        observeThaw()
+        observePanel()
+        quitOnTerminationSignal()
+    }
+
+    /// Access granted in System Settings takes effect without a relaunch.
+    func applicationDidBecomeActive(_: Notification) {
+        model?.refresh()
+        engineHost?.startIfReady()
+    }
+
+    func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
+        statusItem?.reopened()
+        return false
+    }
+
+    func application(_: NSApplication, open urls: [URL]) {
+        for url in urls {
+            model?.handle(url)
+        }
+    }
+
+    /// Quitting shows every hidden app, so it waits a moment to put them back in their places.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let engineHost {
+            return terminateWithEngine(engineHost, sender)
+        }
+        guard let model, let orderKeeper, orderKeeper.canRestore, model.release() else { return .terminateNow }
+        Task {
+            await orderKeeper.restoreAfterSettling()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    /// With the engine: show every app, give macOS a moment to put them back, then stop the engine so
+    /// nothing writes the order table afterwards. The engine kept the order while the apps were hidden.
+    private func terminateWithEngine(_ host: PunktoEngineHost, _ sender: NSApplication) -> NSApplication.TerminateReply {
+        let released = model?.release() ?? false
+        Task {
+            if released { try? await Task.sleep(for: Self.settleBeforeStop) }
+            await host.stop()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    func applicationWillTerminate(_: Notification) {
+        // Leave every item on the bar once Punkto is gone.
+        model?.release()
+        statusItem?.tearDown()
+    }
+
+    /// The panel runs in its own process and reports what the user chose.
+    private func observePanel() {
+        let center = DistributedNotificationCenter.default()
+        observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] note in
+            let chosen = PunktoSignal.hidden(in: note.userInfo)
+            MainActor.assumeIsolated {
+                self?.statusItem?.panelFinishedPickingFile()
+                guard let chosen else {
+                    // A setting or a grant changed: pick up the grants and read everything again.
+                    MenuBarLayoutTableAccess.shared.activateIfNeeded()
+                    PunktoNativeHider.appListAccess.activateIfNeeded()
+                    self?.model?.refresh()
+                    return
+                }
+                self?.model?.choicesChanged(to: chosen)
+            }
+        })
+        observers.append(center.addObserver(forName: PunktoSignal.orderChanged.name, object: nil, queue: .main) { [weak self] note in
+            let order = PunktoSignal.order(in: note.userInfo)
+            MainActor.assumeIsolated {
+                // Thaw rewrites the bar's order itself while it runs.
+                guard let order, let orderKeeper = self?.orderKeeper, self?.model?.status == .ready else { return }
+                if let engineHost = self?.engineHost {
+                    engineHost.applyPanelOrder(visible: order.visible, hidden: order.hidden)
+                    return
+                }
+                Task { await orderKeeper.arrange(visible: order.visible) }
+            }
+        })
+        observers.append(center.addObserver(forName: PunktoSignal.requestAccessibility.name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                PunktoAccessibility.request { self?.model?.refresh() }
+            }
+        })
+        observers.append(center.addObserver(forName: PunktoSignal.pickingFile.name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.statusItem?.panelStartedPickingFile()
+            }
+        })
+    }
+
+    /// SIGTERM quits the normal way, so hidden apps come back in their places. The panel's Quit
+    /// sends it, and so does `kill`, which would otherwise end Punkto with apps still hidden.
+    private func quitOnTerminationSignal() {
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler {
+            // Not from this queue block: terminating waits for the restore to reply, which runs on the
+            // main queue, and a nested wait can't run a queue block while this one is still going.
+            RunLoop.main.perform(inModes: [.common]) {
+                MainActor.assumeIsolated {
+                    NSApp.terminate(nil)
+                }
+            }
+        }
+        source.resume()
+        terminationSignal = source
+    }
+
+    /// Thaw starting or quitting changes whether Punkto may hide.
+    private func observeThaw() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+                guard let bundleID = app?.bundleIdentifier, PunktoSettings.thawBundleIDs.contains(bundleID) else { return }
+                MainActor.assumeIsolated {
+                    self?.model?.refresh()
+                }
+            }
+            observers.append(observer)
+        }
+    }
+}

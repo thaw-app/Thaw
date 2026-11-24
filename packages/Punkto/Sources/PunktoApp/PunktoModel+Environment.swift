@@ -1,0 +1,51 @@
+//
+//  PunktoModel+Environment.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+
+extension PunktoModel {
+    struct Environment {
+        var hidingIsAvailable: () -> Bool
+        var thawIsRunning: () -> Bool
+        var hide: (Set<String>) -> Void
+        /// Copies the menu bar's order before apps are hidden.
+        var rememberOrder: () -> Void
+        /// Puts the copied order back once hidden apps are shown again.
+        var restoreOrder: () -> Void
+        var apps: () async -> [HideableApp]
+        /// Whether the list is narrowed to apps with a menu bar item, which needs the menu bar's order file.
+        var listIsNarrowed: () -> Bool
+        /// Asks for the menu bar's order file.
+        var narrowList: () -> Void
+        var loadHidden: () -> Set<String>
+        var saveHidden: (Set<String>) -> Void
+        var hidingMethod: () -> PunktoHidingMethod
+        var setHidingMethod: (PunktoHidingMethod) -> Void
+        var iconStyle: () -> PunktoIconStyle
+        var setIconStyle: (PunktoIconStyle) -> Void
+        /// The hidden apps left to right, as last saved.
+        var loadHiddenOrder: () -> [String] = { [] }
+        /// Saves the order the panel shows, and has the bar follow it.
+        var saveOrder: (_ visible: [String], _ hidden: [String]) -> Void = { _, _ in }
+        var hasAccessibility: () -> Bool
+        var requestAccessibility: () -> Void = {}
+        /// Whether the system prompt was shown already, so the next request is System Settings.
+        var accessibilityWasAsked: () -> Bool
+        var hasCustomIcon: () -> Bool
+        /// Asks for a picture and saves it. Returns whether one was saved.
+        var chooseIcon: () -> Bool
+        /// Asks for Control Center's app list, which Native hiding switches apps off in.
+        var requestAppListAccess: () -> Void
+        var launchesAtLogin: () -> Bool
+        var setLaunchesAtLogin: (Bool) -> Void
+        /// Seconds before shown apps hide again; 0 for never.
+        var loadRehideSeconds: () -> Int
+        var saveRehideSeconds: (Int) -> Void
+        /// Runs the work after the delay.
+        var after: (Duration, @escaping () -> Void) -> Void
+    }
+}

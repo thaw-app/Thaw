@@ -1,0 +1,159 @@
+//
+//  PunktoModel+Live.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import PlatformRuntimeKit
+import ServiceManagement
+
+/// The model's inputs on a real Mac. The menu bar process hides; the panel process only chooses,
+/// and tells the menu bar process what it chose.
+extension PunktoModel.Environment {
+    /// The menu bar process: the kit, the order table and the saved settings. With `usesOrderEngine`
+    /// the order engine keeps the order, so the keeper's remember and restore are not wired.
+    static func live(
+        orderKeeper: PunktoOrderKeeper,
+        defaults: UserDefaults = .standard,
+        hider full: PunktoHider = PunktoHider(),
+        usesOrderEngine: Bool = false
+    ) -> PunktoModel.Environment {
+        let native = PunktoNativeHider()
+        /// The method the last hide used, so a switch releases what the other one hid.
+        var hidingWith: PunktoHidingMethod?
+        // Restores access to the files the user picked on an earlier launch.
+        MenuBarLayoutTableAccess.shared.activateIfNeeded()
+        PunktoNativeHider.appListAccess.activateIfNeeded()
+        PunktoSettings.importThawChoice(
+            into: defaults,
+            from: UserDefaults(suiteName: PunktoSettings.thawSuiteName(forOwnBundleID: Bundle.main.bundleIdentifier))
+        )
+        var environment = shared(defaults: defaults)
+        environment.hidingIsAvailable = {
+            PunktoSettings.hidingMethod(in: defaults) == .native ? native.isAvailable : full.isAvailable
+        }
+        environment.hide = { bundleIDs in
+            let method = PunktoSettings.hidingMethod(in: defaults)
+            @MainActor func hide(_ apps: Set<String>, with method: PunktoHidingMethod) {
+                switch method {
+                case .full: full.apply(hiding: apps)
+                case .native: native.apply(hiding: apps)
+                }
+            }
+            if let previous = hidingWith, previous != method {
+                hide([], with: previous)
+            }
+            hidingWith = method
+            hide(bundleIDs, with: method)
+        }
+        guard !usesOrderEngine else { return environment }
+        environment.rememberOrder = {
+            orderKeeper.hiding = PunktoSettings.hidden(in: defaults)
+            orderKeeper.restoring.formUnion(orderKeeper.hiding)
+            orderKeeper.hiddenOrder = PunktoSettings.hiddenOrder(in: defaults)
+            orderKeeper.remember()
+        }
+        environment.restoreOrder = { orderKeeper.restoreSoon() }
+        return environment
+    }
+
+    /// The panel process: saving a choice signals the menu bar process, which does the hiding.
+    static func panel(defaults: UserDefaults = .standard) -> PunktoModel.Environment {
+        MenuBarLayoutTableAccess.shared.activateIfNeeded()
+        var environment = shared(defaults: defaults)
+        environment.saveHidden = { hidden in
+            PunktoSettings.save(hidden, in: defaults)
+            PunktoSignal.choicesChanged.post(hidden: hidden)
+        }
+        environment.narrowList = {
+            PunktoPanelProcess.pickFile { MenuBarLayoutTableAccess.shared.requestAccessViaOpenPanel() }
+            // The menu bar process needs the new grant to keep the order.
+            PunktoSignal.choicesChanged.post()
+        }
+        environment.setHidingMethod = { method in
+            defaults.set(method.rawValue, forKey: PunktoSettings.hidingMethodKey)
+            PunktoSignal.choicesChanged.post()
+        }
+        environment.chooseIcon = {
+            var saved = false
+            PunktoPanelProcess.pickFile { saved = PunktoCustomIcon.choose() }
+            if saved { PunktoSignal.choicesChanged.post() }
+            return saved
+        }
+        // The menu bar process asks, because this one closes when the prompt takes the focus.
+        environment.requestAccessibility = { PunktoSignal.requestAccessibility.post() }
+        environment.saveOrder = { visible, hidden in
+            defaults.set(hidden, forKey: PunktoSettings.hiddenOrderKey)
+            PunktoSignal.orderChanged.post(visible: visible, hidden: hidden)
+        }
+        environment.setIconStyle = { style in
+            defaults.set(style.rawValue, forKey: PunktoSettings.iconStyleKey)
+            PunktoSignal.choicesChanged.post()
+        }
+        environment.requestAppListAccess = {
+            PunktoPanelProcess.pickFile { PunktoNativeHider.appListAccess.requestAccessViaOpenPanel() }
+            PunktoSignal.choicesChanged.post()
+        }
+        return environment
+    }
+
+    private static func shared(defaults: UserDefaults) -> PunktoModel.Environment {
+        PunktoModel.Environment(
+            hidingIsAvailable: {
+                PunktoSettings.hidingMethod(in: defaults) == .native
+                    ? PunktoNativeHider.appListAccess.hasAccess
+                    : RuntimeSessionController.isAvailable
+            },
+            thawIsRunning: {
+                PunktoSettings.thawBundleIDs.contains { bundleID in
+                    NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { !$0.isTerminated }
+                }
+            },
+            hide: { _ in },
+            rememberOrder: {},
+            restoreOrder: {},
+            apps: { await PunktoInventory.current() },
+            listIsNarrowed: { PunktoInventory.listIsNarrowed },
+            narrowList: { MenuBarLayoutTableAccess.shared.requestAccessViaOpenPanel() },
+            loadHidden: { PunktoSettings.hidden(in: defaults) },
+            saveHidden: { PunktoSettings.save($0, in: defaults) },
+            hidingMethod: { PunktoSettings.hidingMethod(in: defaults) },
+            setHidingMethod: { defaults.set($0.rawValue, forKey: PunktoSettings.hidingMethodKey) },
+            iconStyle: { PunktoSettings.iconStyle(in: defaults) },
+            setIconStyle: { defaults.set($0.rawValue, forKey: PunktoSettings.iconStyleKey) },
+            loadHiddenOrder: { PunktoSettings.hiddenOrder(in: defaults) },
+            hasAccessibility: { PunktoAccessibility.isGranted },
+            accessibilityWasAsked: { PunktoAccessibility.wasAsked(in: defaults) },
+            hasCustomIcon: { PunktoCustomIcon.exists },
+            chooseIcon: { PunktoCustomIcon.choose() },
+            requestAppListAccess: { PunktoNativeHider.appListAccess.requestAccessViaOpenPanel() },
+            launchesAtLogin: { SMAppService.mainApp.status == .enabled },
+            setLaunchesAtLogin: PunktoModel.setLoginItem,
+            loadRehideSeconds: { PunktoSettings.rehideSeconds(in: defaults) },
+            saveRehideSeconds: { defaults.set($0, forKey: PunktoSettings.rehideKey) },
+            after: { delay, work in
+                Task {
+                    try? await Task.sleep(for: delay)
+                    work()
+                }
+            }
+        )
+    }
+}
+
+extension PunktoModel {
+    /// Registers or unregisters Punkto as a login item.
+    static func setLoginItem(_ isOn: Bool) {
+        do {
+            if isOn {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            log.error("launch at login: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+}

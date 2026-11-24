@@ -1,0 +1,336 @@
+//
+//  PunktoModel.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+import MenuBarModel
+import Observation
+import OSLog
+
+/// An app whose menu bar items Punkto can hide.
+struct HideableApp: Equatable, Identifiable {
+    let bundleID: String
+    let name: String
+
+    var id: String { bundleID }
+
+    /// One of Apple's own items, such as Wi-Fi, which the panel lists and orders but never hides.
+    var isSystem: Bool { bundleID.hasPrefix(PunktoInventory.systemPrefix) }
+}
+
+/// Punkto's decisions: which apps are chosen, whether they are hidden right now, and what a click
+/// does. Everything that touches the menu bar or saved settings comes in through Environment, so a
+/// test or a preview can drive the model without either.
+@Observable
+final class PunktoModel {
+    enum Status: Equatable {
+        case ready
+        /// This version of macOS doesn't offer the hiding Punkto uses.
+        case hidingUnavailable
+        /// Thaw hides items itself, so Punkto stands aside while it runs.
+        case thawIsRunning
+        /// Native hiding needs Control Center's app list, which the user hasn't granted.
+        case needsAppListAccess
+    }
+
+    enum ClickOutcome: Equatable {
+        case toggled
+        case openPanel
+    }
+
+    static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "org.thaw.punkto", category: "Punkto")
+
+    @ObservationIgnored let environment: Environment
+    /// The apps on the bar, left to right, and then the chosen ones the bar read didn't show.
+    var apps: [HideableApp] = []
+    /// The chosen apps left to right, as the panel last saved them.
+    var hiddenOrder: [String] = []
+    private(set) var hidden: Set<String>
+    /// True while the user has asked to see the hidden apps.
+    private(set) var isShowingHidden = false
+    private(set) var status = Status.ready
+    private(set) var listIsNarrowed = false
+    private(set) var launchesAtLogin = false
+    private(set) var rehideSeconds = 0
+    private(set) var hidingMethod = PunktoHidingMethod.full
+    private(set) var iconStyle = PunktoIconStyle.dot
+    /// Counts the reads of the settings, so the item redraws when the picture changes under the same style.
+    private(set) var iconRevision = 0
+    private(set) var hasAccessibility = true
+    private(set) var accessibilityWasAsked = false
+    /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧
+    /// extends, a plain click selects one.
+    private(set) var selection = LayoutSelection()
+    /// The app the arrow keys are on, drawn with a focus ring. Nil while the pointer is in charge.
+    private(set) var focusedApp: String?
+    /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves
+    /// the bar to Thaw.
+    @ObservationIgnored private var applied: Set<String> = []
+    /// Counts the shows, so a timer from an earlier one doesn't hide the apps.
+    @ObservationIgnored private var shows = 0
+
+    init(environment: Environment) {
+        self.environment = environment
+        hidden = environment.loadHidden()
+    }
+
+    /// Whether the status item should show that something is hidden.
+    var isHidingSomething: Bool {
+        canToggle && !isShowingHidden
+    }
+
+    /// Whether there are chosen apps to show or hide.
+    var canToggle: Bool {
+        status == .ready && !hidden.isEmpty
+    }
+
+    func isHidden(_ app: HideableApp) -> Bool {
+        hidden.contains(app.bundleID)
+    }
+
+    /// The panel's Visible list: running apps that aren't chosen.
+    var visibleApps: [HideableApp] {
+        apps.filter { !hidden.contains($0.bundleID) }
+    }
+
+    /// The panel's Hidden list: the chosen apps that have an item on the bar. A chosen app that isn't
+    /// running stays chosen, so it hides when it opens, but there's nothing to list until then.
+    var hiddenApps: [HideableApp] {
+        let place = { (app: HideableApp) in self.hiddenOrder.firstIndex(of: app.bundleID) ?? Int.max }
+        return apps.filter { hidden.contains($0.bundleID) }.sorted { first, second in
+            place(first) != place(second)
+                ? place(first) < place(second)
+                : first.name.localizedStandardCompare(second.name) == .orderedAscending
+        }
+    }
+
+    /// Reads whether Punkto may hide, and applies the hiding that calls for.
+    func refresh() {
+        hidingMethod = environment.hidingMethod()
+        iconStyle = environment.iconStyle()
+        iconRevision += 1
+        if !environment.hidingIsAvailable() {
+            status = hidingMethod == .native ? .needsAppListAccess : .hidingUnavailable
+        } else {
+            status = environment.thawIsRunning() ? .thawIsRunning : .ready
+        }
+        applyHiding()
+    }
+
+    /// Hides the chosen apps the other way. What the old method hid comes back first.
+    func setHidingMethod(_ method: PunktoHidingMethod) {
+        environment.setHidingMethod(method)
+        refresh()
+    }
+
+    /// Choosing the picture style asks for a picture first, when there is none yet.
+    func setIconStyle(_ style: PunktoIconStyle) {
+        if style == .custom, !environment.hasCustomIcon(), !environment.chooseIcon() { return }
+        environment.setIconStyle(style)
+        iconStyle = environment.iconStyle()
+    }
+
+    func grantAccessibility() {
+        environment.requestAccessibility()
+    }
+
+    /// Picks another picture, and uses it.
+    func chooseIcon() {
+        guard environment.chooseIcon() else { return }
+        setIconStyle(.custom)
+        iconRevision += 1
+    }
+
+    func grantAppListAccess() {
+        environment.requestAppListAccess()
+        refresh()
+    }
+
+    /// Reads what only the panel shows. Listing the apps makes macOS load every running app's
+    /// details into Punkto's memory, so it waits until the panel opens.
+    func refreshPanel() async {
+        hasAccessibility = environment.hasAccessibility()
+        accessibilityWasAsked = environment.accessibilityWasAsked()
+        hiddenOrder = environment.loadHiddenOrder()
+        listIsNarrowed = environment.listIsNarrowed()
+        launchesAtLogin = environment.launchesAtLogin()
+        rehideSeconds = environment.loadRehideSeconds()
+        iconStyle = environment.iconStyle()
+        apps = await environment.apps()
+    }
+
+    func toggleHiding() {
+        isShowingHidden.toggle()
+        applyHiding()
+        if isShowingHidden {
+            hideAgainLater()
+        }
+    }
+
+    func setRehideSeconds(_ seconds: Int) {
+        environment.saveRehideSeconds(seconds)
+        rehideSeconds = environment.loadRehideSeconds()
+    }
+
+    /// A click shows or hides the chosen apps. A right or Control click opens the panel, and so
+    /// does a click while there is nothing to toggle.
+    func clicked(secondary: Bool) -> ClickOutcome {
+        guard !secondary, canToggle else { return .openPanel }
+        toggleHiding()
+        return .toggled
+    }
+
+    /// `punkto://toggle`.
+    func toggleIfPossible() {
+        if canToggle {
+            toggleHiding()
+        }
+    }
+
+    /// Choosing an app hides it right away, even while the others are shown.
+    func setHidden(_ isHidden: Bool, for app: HideableApp) {
+        setHidden(isHidden, for: [app.bundleID])
+    }
+
+    /// A drop between the panel's lists: hides or shows the apps dragged, all at once.
+    func setHidden(_ isHidden: Bool, for bundleIDs: [String]) {
+        choose(isHidden ? hidden.union(bundleIDs.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }) : hidden.subtracting(bundleIDs))
+    }
+
+    /// A click on a row. The pointer takes over from the arrow keys, so the focus ring goes.
+    func select(_ app: HideableApp, kind: LayoutSelection.Click) {
+        click(app, kind: kind)
+        focusedApp = nil
+    }
+
+    func clearSelection() {
+        selection.clear()
+        focusedApp = nil
+    }
+
+    /// The arrow keys: the next or previous app down the panel, Visible then Hidden. With Shift the
+    /// selection extends from where it started, as a ⇧-click does.
+    func moveFocus(by step: Int, extending: Bool) {
+        let order = visibleApps + hiddenApps
+        guard !order.isEmpty else { return }
+        let current = (focusedApp ?? selection.anchor?.itemID).flatMap { id in order.firstIndex { $0.bundleID == id } }
+        let next = current.map { min(max($0 + step, 0), order.count - 1) } ?? (step > 0 ? 0 : order.count - 1)
+        click(order[next], kind: extending ? .extend : .replace)
+        focusedApp = order[next].bundleID
+    }
+
+    /// Return or Space: the selected apps, or the focused one, move to the other list.
+    func moveSelectionToOtherList() {
+        var moving = Set(selection.itemIDs.values.flatMap(\.self))
+        if moving.isEmpty, let focusedApp {
+            moving = [focusedApp]
+        }
+        guard !moving.isEmpty else { return }
+        choose(hidden.subtracting(moving).union(moving.subtracting(hidden)))
+    }
+
+    /// Whether Return and Space have apps to move.
+    var hasKeyboardTarget: Bool {
+        !selection.isEmpty || focusedApp != nil
+    }
+
+    private func click(_ app: HideableApp, kind: LayoutSelection.Click) {
+        let section: MenuBarSectionName = isHidden(app) ? .hidden : .visible
+        let apps = section == .hidden ? hiddenApps : visibleApps
+        selection.click(app.bundleID, in: section, units: apps.map { .init(memberIDs: [$0.bundleID], isSelectable: true) }, kind: kind)
+    }
+
+    private func choose(_ chosen: Set<String>) {
+        guard chosen != hidden else { return }
+        selection.clear()
+        hidden = chosen
+        environment.saveHidden(hidden)
+        isShowingHidden = false
+        applyHiding()
+    }
+
+    /// What a drag or a context menu on the app moves: the whole selection when the app is in
+    /// it, or the app alone.
+    func appsMoving(with app: HideableApp) -> [String] {
+        guard selection.contains(app.bundleID) else { return [app.bundleID] }
+        return selection.itemIDs.values.flatMap(\.self).sorted()
+    }
+
+    /// The panel process chose other apps: hides them, the same as choosing one here.
+    func choicesChanged(to chosen: Set<String>) {
+        hidden = chosen
+        isShowingHidden = false
+        applyHiding()
+    }
+
+    func narrowList() async {
+        environment.narrowList()
+        await refreshPanel()
+    }
+
+    func setLaunchesAtLogin(_ isOn: Bool) {
+        environment.setLaunchesAtLogin(isOn)
+        launchesAtLogin = environment.launchesAtLogin()
+    }
+
+    /// Runs a punkto:// request: `toggle` shows the hidden apps or hides them again, `show` and
+    /// `hide` leave them in that state however they were. None of them changes anything saved,
+    /// so any app may send one.
+    @discardableResult
+    func handle(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "punkto" else { return false }
+        switch url.host?.lowercased() {
+        case "toggle": toggleIfPossible()
+        case "show" where canToggle && !isShowingHidden: toggleHiding()
+        case "hide" where canToggle && isShowingHidden: toggleHiding()
+        case "show", "hide": break
+        default:
+            Self.log.warning("no such request: \(url.absoluteString, privacy: .public)")
+            return false
+        }
+        return true
+    }
+
+    /// Shows everything Punkto hid, before it quits. Returns whether anything was hidden.
+    @discardableResult
+    func release() -> Bool {
+        guard !applied.isEmpty else { return false }
+        environment.hide([])
+        applied = []
+        return true
+    }
+
+    private func hideAgainLater() {
+        shows += 1
+        let seconds = environment.loadRehideSeconds()
+        guard seconds > 0 else { return }
+        let show = shows
+        environment.after(.seconds(seconds)) { [weak self] in
+            guard let self, show == shows, isShowingHidden else { return }
+            toggleHiding()
+        }
+    }
+
+    private func applyHiding() {
+        switch status {
+        case .ready:
+            let wanted = isShowingHidden ? [] : hidden
+            if !wanted.isSubset(of: applied) {
+                environment.rememberOrder()
+            }
+            environment.hide(wanted)
+            if !applied.isSubset(of: wanted) {
+                environment.restoreOrder()
+            }
+            applied = wanted
+            Self.log.info("hiding \(wanted.count) app(s): \(wanted.sorted().joined(separator: ", "), privacy: .public)")
+        case .thawIsRunning, .needsAppListAccess:
+            release()
+        case .hidingUnavailable:
+            break
+        }
+    }
+}

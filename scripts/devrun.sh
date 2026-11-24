@@ -16,6 +16,7 @@
 #   ./scripts/devrun.sh --ad-hoc         # sign locally without trying the team first
 #   ./scripts/devrun.sh --skip-packages  # skip explicit package resolution
 #   ./scripts/devrun.sh --verbose        # stream raw command output too
+#   ./scripts/devrun.sh --app punkto     # Punkto Debug (org.thaw.punkto.debug) instead
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 SCRIPT_PATH="$SCRIPT_DIR/$(basename "$0")"
@@ -23,17 +24,25 @@ cd "$SCRIPT_DIR/.."
 
 PROJECT="Thaw.xcodeproj"
 SCHEME="Thaw"
-CONFIG="Release"
-APP_NAME="Thaw Debug"
-DEST="/Applications/$APP_NAME.app"
 BUNDLE_ID="com.stonerl.Thaw.debug"
-PROCESS_PATTERN="^${DEST//./\\.}/Contents/MacOS/$APP_NAME( |$)"
+CONFIG="Release"
 AD_HOC=0
 SKIP_PACKAGES=0
 VERBOSE=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --app)
+            case "${2:-}" in
+                thaw) PROJECT="Thaw.xcodeproj" SCHEME="Thaw" BUNDLE_ID="com.stonerl.Thaw.debug" ;;
+                punkto) PROJECT="packages/Punkto/App/Punkto.xcodeproj" SCHEME="Punkto" BUNDLE_ID="org.thaw.punkto.debug" ;;
+                *)
+                    echo "Unknown app: ${2:-} (thaw or punkto)" >&2
+                    exit 2
+                    ;;
+            esac
+            shift
+            ;;
         --debug) CONFIG="Debug" ;;
         --release) CONFIG="Release" ;;
         --ad-hoc) AD_HOC=1 ;;
@@ -50,6 +59,10 @@ while [[ $# -gt 0 ]]; do
     esac
     shift
 done
+
+APP_NAME="$SCHEME Debug"
+DEST="/Applications/$APP_NAME.app"
+PROCESS_PATTERN="^${DEST//./\\.}/Contents/MacOS/$APP_NAME( |$)"
 
 LOG_ROOT=${TMPDIR:-/tmp}
 LOG_DIR=$(mktemp -d "${LOG_ROOT%/}/devrun.XXXXXX")
@@ -242,5 +255,8 @@ run_stage Install install_app
 run_stage Launch launch_app
 
 printf '\nRunning %s (PID %s).\nApp: %s\n' "$APP_NAME" "$(head -n 1 "$PID_FILE")" "$DEST"
-report_logging_preference
+# Punkto has no diagnostic logging setting.
+if [[ "$SCHEME" == Thaw ]]; then
+    report_logging_preference
+fi
 printf 'Log: %s\n' "$LOG"

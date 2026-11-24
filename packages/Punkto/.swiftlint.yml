@@ -1,0 +1,12 @@
+# Punkto's files name Punkto as the project, with Thaw's copyright holder and license.
+opt_in_rules:
+  - file_header
+
+file_header:
+  required_pattern: |-
+    //
+    //  SWIFTLINT_CURRENT_FILENAME
+    //  Project: Punkto
+    //
+    //  Copyright \(Punkto\) © 2026 Toni Förster
+    //  Licensed under the GNU GPLv3
