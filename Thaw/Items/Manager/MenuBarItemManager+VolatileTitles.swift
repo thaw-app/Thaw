@@ -30,8 +30,7 @@ extension MenuBarItemManager {
     /// Thaw's fixed autosave names identify different items, not retitles.
     /// Learning these bundles would collapse distinct controls into one identity.
     private static func isThawBundle(_ bundleID: String) -> Bool {
-        let thaw = ThawMenuBarIdentity.bundleIdentifier
-        return bundleID == thaw || bundleID.hasPrefix(thaw + ".")
+        ThawMenuBarIdentity.isFamily(bundleID, of: ThawMenuBarIdentity.bundleIdentifier)
     }
 
     /// Reads the bar once more if it stays quiet, because a new title alone starts no read and the

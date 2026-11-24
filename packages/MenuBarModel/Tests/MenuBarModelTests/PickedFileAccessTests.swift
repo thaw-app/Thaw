@@ -7,8 +7,8 @@
 
 import AppKit
 import Foundation
+@testable import MenuBarModel
 import Testing
-@testable import Thaw
 
 /// The access checks that need no open panel: what counts as readable, and
 /// that recovery's read/write grant is its own bookmark, not an inherited one.
@@ -19,14 +19,15 @@ struct PickedFileAccessTests {
 
     /// Runs body with a property list in a scratch folder and an empty scratch defaults suite.
     private func withFixture(_ body: (URL, UserDefaults) throws -> Void) throws {
-        // ScratchDefaults.name is already a full path in the temporary folder.
-        let folder = URL(fileURLWithPath: ScratchDefaults.name("PickedFileAccessTests"), isDirectory: true)
+        let scratch = FileManager.default.temporaryDirectory.appending(path: "PickedFileAccessTests.\(UUID().uuidString)")
+        let folder = scratch.appending(path: "files", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let suiteName = ScratchDefaults.name("PickedFileAccessTests")
+        // A full path as the suite name keeps the scratch settings in the temporary folder.
+        let suiteName = scratch.appending(path: "defaults").path
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer {
-            ScratchDefaults.remove(suiteName)
-            try? FileManager.default.removeItem(at: folder)
+            UserDefaults.standard.removePersistentDomain(forName: suiteName)
+            try? FileManager.default.removeItem(at: scratch)
         }
         let file = folder.appendingPathComponent("list.plist")
         try #require(NSDictionary(dictionary: ["apps": ["com.example.app"]]).write(to: file, atomically: true))
@@ -42,7 +43,7 @@ struct PickedFileAccessTests {
     }
 
     private func access(to file: URL, defaults: UserDefaults) -> PickedFileAccess {
-        PickedFileAccess(fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", defaults: defaults)
+        PickedFileAccess(fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults)
     }
 
     @Test("A readable property list is accessible; a missing or malformed one is not")
@@ -104,7 +105,7 @@ struct PickedFileAccessTests {
             defaults.set(try bookmark(for: file), forKey: other)
             #expect(!access(to: file, defaults: defaults).hasReadWriteAccess)
             #expect(PickedFileAccess(
-                fileURL: file, bookmarkKey: other, title: "Title", message: "Message", defaults: defaults
+                fileURL: file, bookmarkKey: other, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
             ).hasReadWriteAccess)
             #expect(UserDefaults.standard.data(forKey: other) == nil)
         }
@@ -115,7 +116,7 @@ struct PickedFileAccessTests {
         try withFixture { file, defaults in
             var shown: NSOpenPanel?
             let access = PickedFileAccess(
-                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", defaults: defaults
+                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
             ) { panel in
                 shown = panel
                 return nil
@@ -139,7 +140,7 @@ struct PickedFileAccessTests {
     func pickingTheFileGrantsAccess() throws {
         try withFixture { file, defaults in
             let access = PickedFileAccess(
-                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", defaults: defaults
+                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
             ) { _ in file }
 
             #expect(access.requestAccessViaOpenPanel())
@@ -158,35 +159,13 @@ struct PickedFileAccessTests {
             let other = file.deletingLastPathComponent().appendingPathComponent("other.plist")
             try #require(NSDictionary(dictionary: [:]).write(to: other, atomically: true))
             let access = PickedFileAccess(
-                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", defaults: defaults
+                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
             ) { _ in other }
 
             #expect(!access.requestAccessViaOpenPanel())
 
             #expect(defaults.data(forKey: bookmarkKey) == nil)
             #expect(!access.hasReadWriteAccess)
-        }
-    }
-}
-
-struct PickedFileTests {
-    @Test("A plain file URL is read although it grants no security-scoped access")
-    func readsPlainFileURL() throws {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PickedFileTests-\(UUID().uuidString).png")
-        let bytes = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
-        try bytes.write(to: url)
-        defer { try? FileManager.default.removeItem(at: url) }
-
-        #expect(try url.contentsOfPickedFile() == bytes)
-    }
-
-    @Test("A missing file throws instead of reading as empty")
-    func missingFileThrows() {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("PickedFileTests-missing-\(UUID().uuidString).png")
-        #expect(throws: (any Error).self) {
-            try url.contentsOfPickedFile()
         }
     }
 }

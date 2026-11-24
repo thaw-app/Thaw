@@ -14,6 +14,16 @@ struct LayoutSelectionModelTests {
     typealias Unit = LayoutSelection.Unit
     typealias Entry = LayoutBatchMoveSnapshot.Entry
 
+    /// Visible shows a, b, the group g1+g2, the control item thaw and c, left to right.
+    static let visible = [
+        Unit(memberIDs: ["a"], isSelectable: true),
+        Unit(memberIDs: ["b"], isSelectable: true),
+        Unit(memberIDs: ["g1", "g2"], isSelectable: true),
+        Unit(memberIDs: ["thaw"], isSelectable: false),
+        Unit(memberIDs: ["c"], isSelectable: true),
+    ]
+    static let hidden = [Unit(memberIDs: ["h1"], isSelectable: true), Unit(memberIDs: ["h2"], isSelectable: true)]
+
     @MainActor
     private final class Spoken {
         var messages = [String]()
@@ -21,8 +31,8 @@ struct LayoutSelectionModelTests {
 
     private func model(_ spoken: Spoken = Spoken()) -> LayoutSelectionModel {
         let model = LayoutSelectionModel { spoken.messages.append($0) }
-        model.update(LayoutSelectionTests.visible, in: .visible)
-        model.update(LayoutSelectionTests.hidden, in: .hidden)
+        model.update(Self.visible, in: .visible)
+        model.update(Self.hidden, in: .hidden)
         return model
     }
 
@@ -63,7 +73,7 @@ struct LayoutSelectionModelTests {
         model.click("a", in: .visible, kind: .replace)
         model.click("h1", in: .hidden, kind: .toggle)
 
-        model.update(LayoutSelectionTests.visible, in: .visible)
+        model.update(Self.visible, in: .visible)
         #expect(model.count == 2)
         model.update([Unit(memberIDs: ["h2"], isSelectable: true)], in: .hidden)
         #expect(model.contains("a"))
@@ -208,7 +218,7 @@ struct LayoutSelectionModelTests {
         model.click("b", in: .visible, kind: .toggle)
 
         let result = try #require(await model.moveRestoringUnmoved(to: .hidden, placement: .end) { _ in
-            model.update(LayoutSelectionTests.visible.filter { !$0.memberIDs.contains("b") }, in: .visible)
+            model.update(Self.visible.filter { !$0.memberIDs.contains("b") }, in: .visible)
             return .refused(.moveRefused)
         })
         #expect(result.restored)
@@ -239,8 +249,8 @@ struct LayoutSelectionModelTests {
     func multiSelectionIsReported() {
         let spoken = Spoken()
         let model = LayoutSelectionModel(announce: { spoken.messages.append($0) }, onMultiSelect: { spoken.messages.append("multi") })
-        model.update(LayoutSelectionTests.visible, in: .visible)
-        model.update(LayoutSelectionTests.hidden, in: .hidden)
+        model.update(Self.visible, in: .visible)
+        model.update(Self.hidden, in: .hidden)
 
         model.click("g1", in: .visible, kind: .replace)
         model.click("a", in: .visible, kind: .replace)
@@ -261,7 +271,7 @@ struct LayoutSelectionModelTests {
     @Test("Without a speaker of its own the model announces through VoiceOver")
     func defaultAnnouncementPosts() {
         let model = LayoutSelectionModel()
-        model.update(LayoutSelectionTests.visible, in: .visible)
+        model.update(Self.visible, in: .visible)
         model.click("a", in: .visible, kind: .replace)
         #expect(model.count == 1)
     }

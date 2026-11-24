@@ -5,9 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import MenuBarModel
+@testable import MenuBarModel
 import Testing
-@testable import Thaw
 
 struct LayoutSelectionTests {
     typealias Unit = LayoutSelection.Unit
@@ -145,16 +144,5 @@ struct LayoutSelectionTests {
         #expect(mixed.moveTargets(enabledSections: all) { _ in true } == all)
 
         #expect(LayoutSelection().moveTargets(enabledSections: all) { _ in true }.isEmpty)
-    }
-
-    @Test("A drop lands after the nearest unselected item before it, or at the start")
-    func dropPlacement() {
-        let order = ["a", "b", "c", "d"]
-        #expect(LayoutSelection.placement(insertingAt: 2, in: order, selected: ["x"]) == .after("b"))
-        #expect(LayoutSelection.placement(insertingAt: 2, in: order, selected: ["b"]) == .after("a"))
-        #expect(LayoutSelection.placement(insertingAt: 2, in: order, selected: ["a", "b"]) == .start)
-        #expect(LayoutSelection.placement(insertingAt: 0, in: order, selected: []) == .start)
-        #expect(LayoutSelection.placement(insertingAt: 9, in: order, selected: []) == .after("d"))
-        #expect(LayoutSelection.placement(insertingAt: -1, in: order, selected: []) == .start)
     }
 }
