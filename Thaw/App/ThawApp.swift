@@ -36,6 +36,8 @@ enum ThawEntryPoint {
 
 struct ThawApp: App {
     init() {
+        // Before the first menu bar walk, which reads these settings.
+        AXProviderConfiguration.install(.thaw)
         ScreenCapture.setProbeLoggingEnabled {
             Defaults.bool(forKey: .diagnosticRestrictionSceneProbes)
         }

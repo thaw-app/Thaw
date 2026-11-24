@@ -10,6 +10,7 @@ import Combine
 import MenuBarModel
 import Observation
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 /// Covers Finder's menu titles while the desktop is focused, with a strip

@@ -9,6 +9,7 @@ import AppKit
 import Foundation
 import MenuBarModel
 import PlatformRuntimeKit
+import ThawAXProvider
 import ThawLayout
 
 extension MenuBarItemManager {

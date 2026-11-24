@@ -8,6 +8,7 @@
 import MenuBarModel
 import os.lock
 import SwiftUI
+import ThawAXProvider
 
 extension NSScreen {
     private static nonisolated let diagLog = DiagLog(category: "NSScreen")

@@ -63,6 +63,7 @@ where new code goes instead.
 | `packages/ThawCapture/` | Item image capture with ScreenCaptureKit, and the client for the capture service | `MenuBarModel`, `ThawConcurrency` |
 | `packages/ThawConcurrency/` | Timeouts and one-shot continuations | Nothing |
 | `packages/ThawAX/` | Accessibility reading: `ThawAXCore`, `ThawAXClient` and the `ThawAXHelper` process | No other package; client and helper use `ThawAXCore` |
+| `packages/ThawAXProvider/` | The menu bar walk over Accessibility: enumerating items with their owners, drawn-only recovery and the helper hookup. Thaw and Punkto both use it | `MenuBarModel`, `ThawAX`, `ThawConcurrency`, PlatformRuntimeKit |
 | `packages/ThawExtras/` | `ThawExtraHelper`, stand-ins for Apple items Thaw hides (Focus, AirDrop and others) | Nothing |
 | `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | |
 | `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | |

@@ -11,6 +11,7 @@ import os
 import Testing
 @testable import Thaw
 import ThawAXCore
+@testable import ThawAXProvider
 
 @Suite("Capture geometry reads pick their owners and fall back to a full walk")
 struct MenuBarCaptureReadingTests {
@@ -295,5 +296,13 @@ struct MenuBarCaptureReadingTests {
         let read = await LiveMenuBarCaptureReader().liveBounds(for: [(item, CGRect(x: -90000, y: -90000, width: 22, height: 24))])
         #expect(read.bounds.isEmpty)
         #expect(read.ambiguous.isEmpty)
+    }
+
+    @Test("An item with a same-width sibling from its app is not placed from the drawn bar")
+    func sameWidthSiblings() {
+        let bounds = CGRect(x: 1600, y: 3, width: 38, height: 24)
+        #expect(LiveMenuBarCaptureReader.drawnBarDistinguishes(bounds, from: []))
+        #expect(LiveMenuBarCaptureReader.drawnBarDistinguishes(bounds, from: [CGRect(x: 1500, y: 3, width: 60, height: 24)]))
+        #expect(!LiveMenuBarCaptureReader.drawnBarDistinguishes(bounds, from: [CGRect(x: 1500, y: 3, width: 38.5, height: 24)]))
     }
 }

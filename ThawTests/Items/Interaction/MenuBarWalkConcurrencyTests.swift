@@ -11,6 +11,7 @@ import Synchronization
 import Testing
 @testable import Thaw
 import ThawAXCore
+@testable import ThawAXProvider
 
 /// Records which apps the walk read and how many it read at once.
 private final class ReadLog: Sendable {
@@ -106,7 +107,7 @@ struct MenuBarWalkConcurrencyTests {
 
     /// A background-only app that had no items last session, so nothing but the ledger decides whether it is read.
     private static var knownEmptyApp: NSRunningApplication? {
-        let formerHosts = UnseenMenuBarHosts.formerHosts()
+        let formerHosts = UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store)
         return otherApps.first { $0.activationPolicy == .prohibited && !formerHosts.contains(walkBundleID(of: $0)) }
     }
 

@@ -8,6 +8,7 @@
 import Cocoa
 import Combine
 import SwiftUI
+import ThawAXProvider
 import ThawCapture
 
 // MARK: - Permission

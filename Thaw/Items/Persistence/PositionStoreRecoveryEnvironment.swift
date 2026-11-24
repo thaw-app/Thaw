@@ -8,6 +8,7 @@
 import CoreGraphics
 import MenuBarModel
 import PlatformRuntimeKit
+import ThawAXProvider
 import ThawCapture
 
 extension PositionStoreItemSource.Environment {

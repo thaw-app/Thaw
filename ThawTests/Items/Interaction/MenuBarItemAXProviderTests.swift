@@ -10,6 +10,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 import ThawAXCore
+@testable import ThawAXProvider
 
 /// Subprocess walks return raw observations; app-side identity and assembly must match the in-process path.
 @Suite("AX subprocess observation mapping")

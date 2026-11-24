@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 /// Opens a concealed item's right-click menu where it sits, through AXShowMenu,
 /// so a right click from the Thaw Bar need not reveal the item first.

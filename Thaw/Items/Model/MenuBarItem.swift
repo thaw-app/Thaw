@@ -8,6 +8,7 @@
 import Cocoa
 import MenuBarModel
 import PlatformRuntimeKit
+import ThawAXProvider
 
 typealias MenuBarItem = MenuBarModel.MenuBarItem
 
@@ -73,14 +74,6 @@ extension MenuBarItem {
 // MARK: - MenuBarItem List
 
 extension MenuBarItem {
-    struct ListOption: OptionSet {
-        let rawValue: Int
-
-        static let onScreen = ListOption(rawValue: 1 << 0)
-
-        static let activeSpace = ListOption(rawValue: 1 << 1)
-    }
-
     private static let diagLog = DiagLog(category: "MenuBarItem")
 
     /// Returns no geometry when a known owner could not be refreshed. Retained

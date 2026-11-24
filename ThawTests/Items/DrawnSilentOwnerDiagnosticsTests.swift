@@ -11,6 +11,7 @@ import CoreGraphics
 import Testing
 @testable import Thaw
 import ThawAXCore
+@testable import ThawAXProvider
 
 @MainActor
 struct DrawnSilentOwnerDiagnosticsTests {

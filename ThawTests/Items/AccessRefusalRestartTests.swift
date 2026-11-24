@@ -10,6 +10,7 @@ import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
+@testable import ThawAXProvider
 
 @Suite("Restarting when apps refuse Accessibility reads")
 @MainActor

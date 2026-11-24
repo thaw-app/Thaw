@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 nonisolated extension MenuBarItem {
     /// Reorders the items macOS folds behind its overflow arrow into saved order.

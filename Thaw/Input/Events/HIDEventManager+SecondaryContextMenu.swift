@@ -9,6 +9,7 @@
 import AppKit
 import Foundation
 import MenuBarModel
+import ThawAXProvider
 
 extension HIDEventManager {
     // MARK: Handle Secondary Context Menu

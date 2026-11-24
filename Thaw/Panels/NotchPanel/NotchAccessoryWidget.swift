@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import SwiftUI
+import ThawAXProvider
 import ThawUI
 
 /// The long form of whatever a menu bar item is already saying, read from the

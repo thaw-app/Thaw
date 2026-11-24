@@ -9,6 +9,7 @@ import CoreGraphics
 import Foundation
 import Testing
 @testable import Thaw
+@testable import ThawAXProvider
 
 /// Masked probes do not read the strip. A walk that sees the chevron on this display answers;
 /// otherwise retain a known chevron or unexpired absence, else report unavailable.

@@ -8,6 +8,7 @@
 import CoreGraphics
 import Testing
 @testable import Thaw
+@testable import ThawAXProvider
 
 /// The app-menu frame is read from the foreground app on the main actor, so a slow or huge
 /// app must not hold it: the read gives up and reports no frame.

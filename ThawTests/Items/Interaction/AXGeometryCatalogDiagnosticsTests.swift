@@ -9,6 +9,7 @@ import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
+@testable import ThawAXProvider
 
 @Suite("The AX geometry catalog explains why a crop was not validated")
 struct AXGeometryCatalogDiagnosticsTests {
