@@ -13,8 +13,13 @@ extension AppState {
         )
     }
 
-    func setUpItemManager() async {
+    /// Apart from setup, so the connection can be made without starting the manager.
+    func installItemManagerHost() {
         itemManager.host = makeItemManagerHost()
+    }
+
+    func setUpItemManager() async {
+        installItemManagerHost()
         await itemManager.performSetup(with: self)
     }
 }

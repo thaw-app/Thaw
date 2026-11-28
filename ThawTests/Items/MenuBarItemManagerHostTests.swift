@@ -25,14 +25,14 @@ struct MenuBarItemManagerHostTests {
         #expect(manager.structuralNormalizationSituation().sectionRevealed)
     }
 
-    @Test("The app's host follows the menu bar manager when it swaps its controller")
-    func appHostFollowsTheControllerSwap() {
+    @Test("Once connected, the item manager follows the menu bar manager when it swaps its controller")
+    func connectedManagerFollowsTheControllerSwap() {
         let appState = AppState()
-        let host = appState.makeItemManagerHost()
+        appState.installItemManagerHost()
         let controller = RecordingSectionController()
 
         appState.menuBarManager.sectionController = controller
 
-        #expect(host.sectionController() === controller)
+        #expect(appState.itemManager.sectionController === controller)
     }
 }
