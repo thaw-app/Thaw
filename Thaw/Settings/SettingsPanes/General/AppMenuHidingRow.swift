@@ -39,3 +39,11 @@ struct AppMenuHidingRow: View {
         )
     }
 }
+
+#if DEBUG
+    #Preview("Hide app menus") {
+        GeneralSettingsPreview { appState in
+            AppMenuHidingRow(settings: appState.settings.general)
+        }
+    }
+#endif
