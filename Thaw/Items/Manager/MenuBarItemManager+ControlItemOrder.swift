@@ -151,7 +151,7 @@ extension MenuBarItemManager {
             // A later item of an app already on the bar joins its siblings:
             // macOS 27 hides an app as a whole, so placing it apart would hide
             // them all, or none of it.
-            if let appState, let sectionController,
+            if let sectionController,
                let siblingSection = AppSiblingSections.sectionOfAppSiblings(
                    of: candidate,
                    among: items,
@@ -162,7 +162,7 @@ extension MenuBarItemManager {
                 MenuBarItemManager.diagLog.info(
                     "New item \(candidate.logString) joins its app's other items in \(siblingSection.logString)"
                 )
-                _ = appState.menuBarManager.setSection(siblingSection, items: [candidate])
+                _ = host.setSection(siblingSection, [candidate])
                 return true
             }
 
@@ -176,7 +176,7 @@ extension MenuBarItemManager {
 
             let destination = newItemsMoveDestination(for: controlItems, among: items)
             let target = destination.targetItem
-            if let appState,
+            if appState != nil,
                NewItemRoute(
                    section: effectiveNewItemsSection,
                    destinationIsDivider: target.isControlItem && target.tag != .visibleControlItem
@@ -185,7 +185,7 @@ extension MenuBarItemManager {
                 MenuBarItemManager.diagLog.info(
                     "Assigning new item \(candidate.logString) to \(effectiveNewItemsSection.logString)"
                 )
-                if let refusal = appState.menuBarManager.setSection(effectiveNewItemsSection, items: [candidate]) {
+                if let refusal = host.setSection(effectiveNewItemsSection, [candidate]) {
                     Self.refusedArrivalRelocations[arrivalIdentity] = Date()
                     MenuBarItemManager.diagLog.info("Assignment of \(candidate.logString) was refused: \(refusal)")
                     return false

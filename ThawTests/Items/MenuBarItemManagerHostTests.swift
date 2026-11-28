@@ -60,4 +60,14 @@ struct MenuBarItemManagerHostTests {
 
         #expect(await host.itemsRenderingBlank([], 0).isEmpty)
     }
+
+    @Test("Before hiding starts, the app's host reports no Native hiding and refuses no assignment")
+    func appHostBeforeHidingStarts() {
+        let host = AppState().makeItemManagerHost()
+
+        #expect(host.setSection(.hidden, []) == nil)
+        #expect(!host.isNativeHidingActive())
+        #expect(host.nativeHiddenBundleIDs().isEmpty)
+        #expect(host.appsSwitchedOnForReveal().isEmpty)
+    }
 }

@@ -1100,9 +1100,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2267
+    "line": 2259
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2267",
+   "reason": "File should contain 1000 lines or less: currently contains 2259",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

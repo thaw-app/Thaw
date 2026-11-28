@@ -86,7 +86,7 @@ extension MenuBarItemManager {
         movedSince lastSeen: ObservedMembership.DragBaseline? = nil,
         alwaysHiddenShownAtDrop: Bool? = nil
     ) {
-        guard arrangementIsManual || afterUserDrag, let appState, let observed = currentObservedMembership() else { return }
+        guard arrangementIsManual || afterUserDrag, appState != nil, let observed = currentObservedMembership() else { return }
         switch observed.reading {
         case .ordered:
             break
@@ -119,7 +119,7 @@ extension MenuBarItemManager {
                 "observed membership (\(reason)): \(sectionItems.count) item(s) sit in \(section.logString) on the bar: " +
                     sectionItems.map(\.logString).joined(separator: ", ")
             )
-            _ = appState.menuBarManager.setSection(section, items: sectionItems)
+            _ = host.setSection(section, sectionItems)
         }
     }
 
