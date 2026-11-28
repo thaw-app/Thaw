@@ -152,11 +152,11 @@ extension MenuBarItemManager {
             // A later item of an app already on the bar joins its siblings:
             // macOS 27 hides an app as a whole, so placing it apart would hide
             // them all, or none of it.
-            if let appState,
+            if let appState, let sectionController,
                let siblingSection = AppSiblingSections.sectionOfAppSiblings(
                    of: candidate,
                    among: items,
-                   section: { appState.menuBarManager.sectionController.authoredSection(for: $0.uniqueIdentifier) }
+                   section: { sectionController.authoredSection(for: $0.uniqueIdentifier) }
                ),
                siblingSection != effectiveNewItemsSection
             {
@@ -338,7 +338,7 @@ extension MenuBarItemManager {
         // reveal path physically reconciles via achievable moves instead.
         guard !menuBarAgentIgnoresPreferredPositions,
               let visible = items.first(where: { $0.tag.matchesVisibleControlItem }),
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else {
             return false
         }
@@ -455,8 +455,7 @@ extension MenuBarItemManager {
             return didRestoreOrder
         }
 
-        let sectionAssignment = appState?.menuBarManager.sectionController
-            .sectionAssignment ?? [:]
+        let sectionAssignment = sectionController?.sectionAssignment ?? [:]
         guard let destination = MenuBarLayoutPlannerProvider.current.dividerMoveDestination(
             items: items,
             sectionAssignment: sectionAssignment,

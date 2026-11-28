@@ -81,11 +81,10 @@ extension MenuBarItemManager {
             return true
         }
 
-        guard let appState else {
+        guard let appState, let controller = sectionController else {
             MenuBarItemManager.diagLog.debug("post-restriction repair: skipped, missing app state")
             return false
         }
-        let controller = appState.menuBarManager.sectionController
 
         var liveItems = if let readBeforeTurn { readBeforeTurn.items } else { await MenuBarItem.getMenuBarItems(option: .activeSpace) }
         guard !arrangementIsManual, !Task.isCancelled else { return false }

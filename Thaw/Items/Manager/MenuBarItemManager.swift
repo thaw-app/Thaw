@@ -470,21 +470,6 @@ final class MenuBarItemManager {
     /// rebalance runs with it. See OverflowRebalanceRequest.
     var overflowRebalance = ScheduledPass<OverflowRebalanceRequest>(.overflowRebalance)
 
-    /// Whether the user has taken menu bar arrangement into their own hands (MenuBarArrangementMode.manual).
-    /// Every automatic path reads this; the explicit Layout edit path reads arrangementForbidsMoves instead.
-    var arrangementIsManual: Bool {
-        appState?.settings.layout.menuBarArrangementMode == .manual
-    }
-
-    /// Whether Manual refuses a move asked for by the current task: all but an explicit Layout edit.
-    /// Only the guards a Layout drop, keyboard move, or sort passes through read this.
-    var arrangementForbidsMoves: Bool {
-        ExplicitLayoutEdit.manualArrangementForbidsMoves(
-            arrangementIsManual: arrangementIsManual,
-            isExplicitLayoutEdit: ExplicitLayoutEdit.isActive
-        )
-    }
-
     /// Cached domain-access probe. The probe is a cheap open(), but it sits
     /// on the hottest move paths, so it is sampled at most once per TTL. The
     /// value only changes when the user flips access in System Settings.
@@ -648,7 +633,7 @@ final class MenuBarItemManager {
         }
         if section == .visible,
            !identifiers.isEmpty,
-           let controller = appState?.menuBarManager.sectionController
+           let controller = sectionController
         {
             authoredVisibleOrderApplyTask?.cancel()
             repairs.withdraw(.arrivalOrderRestore)
@@ -724,7 +709,7 @@ final class MenuBarItemManager {
     /// Position writes only and a single attempt; if the bar does not follow, the next mirror records the bar.
     func scheduleArrivalOrderRestore() {
         guard !arrangementIsManual,
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else { return }
         guard (savedSectionOrder[sectionKey(for: .visible)]?.count ?? 0) > 1 else { return }
         repairs.request(.arrivalOrderRestore, cause: .arrivalDisturbedOrder)
@@ -767,7 +752,7 @@ final class MenuBarItemManager {
         let source: AuthoredLayoutSource
         if let override = authoredLayoutSourceOverride {
             source = override
-        } else if let controller = appState?.menuBarManager.sectionController {
+        } else if let controller = sectionController {
             source = AuthoredLayoutSource(
                 sectionAssignment: controller.sectionAssignment,
                 sectionItemOrder: controller.sectionItemOrder
@@ -1228,6 +1213,9 @@ final class MenuBarItemManager {
     }
 
     private(set) weak var appState: AppState?
+
+    /// What the manager asks of the app around it. Empty until setup.
+    @ObservationIgnored var host = Host()
 
     /// Authored layout state for the persistence projection. The app leaves
     /// this nil and derives it from the live section controller; tests set it
