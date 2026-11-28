@@ -81,7 +81,7 @@ extension MenuBarItemManager {
             return true
         }
 
-        guard let appState, let controller = sectionController else {
+        guard let controller = sectionController else {
             MenuBarItemManager.diagLog.debug("post-restriction repair: skipped, missing app state")
             return false
         }
@@ -149,7 +149,7 @@ extension MenuBarItemManager {
         let prePulseBlank = if let readBeforeTurn, readBeforeTurn.covers(displayID) {
             readBeforeTurn.blankTags(among: prePulseOnBand)
         } else {
-            await appState.imageCache.itemsRenderingBlank(among: prePulseOnBand, displayID: displayID)
+            await host.itemsRenderingBlank(prePulseOnBand, displayID)
         }
         guard !arrangementIsManual, !Task.isCancelled else { return false }
         // Without a reading the blank check took a capture and can be slow. Still nothing written.
@@ -308,9 +308,9 @@ extension MenuBarItemManager {
 
         await cacheItemsRegardless(skipRecentMoveCheck: true, skipSavedLayoutApply: true)
         guard !Task.isCancelled else { return false }
-        await appState.imageCache.refreshAfterReorder()
+        await host.refreshImagesAfterReorder()
         guard !Task.isCancelled else { return false }
-        appState.hidEventManager.refreshMenuBarItemBoundsLookup()
+        host.refreshItemBoundsLookup()
 
         // No pulse, so nothing to confirm and no second read of the bar. A strand attempted
         // above keeps the loop alive, since the agent needs a beat to re-seat it.
@@ -332,10 +332,7 @@ extension MenuBarItemManager {
         }
 
         // Confirm the pulse resolved the blanks; true re-enters the retry loop.
-        let blankTags = await appState.imageCache.itemsRenderingBlank(
-            among: onBandVisibleItems,
-            displayID: displayID
-        )
+        let blankTags = await host.itemsRenderingBlank(onBandVisibleItems, displayID)
         if !blankTags.isEmpty {
             MenuBarItemManager.diagLog.info(
                 "post-restriction repair: \(blankTags.count) on-band item(s) still blank after pulse, will retry"

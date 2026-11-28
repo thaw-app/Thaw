@@ -27,6 +27,22 @@ extension MenuBarItemManager {
 
         /// Relaunches the app, for when macOS refuses this process the menu bar's items.
         var restartApp: () -> Void = {}
+
+        /// Stops and restarts Thaw's own event taps around a move, so they don't act on its events.
+        var pauseInput: () -> Void = {}
+        var resumeInput: () -> Void = {}
+
+        /// Re-reads where the items sit, for hit testing, after a repair moved them.
+        var refreshItemBoundsLookup: () -> Void = {}
+
+        /// The items among these whose picture on the bar is blank right now.
+        var itemsRenderingBlank: ([MenuBarItem], CGDirectDisplayID) async -> Set<MenuBarItemTag> = { _, _ in [] }
+
+        /// Retakes item pictures once an order change has settled, when something is showing them.
+        var refreshImagesAfterReorder: () async -> Void = {}
+
+        /// Retakes every section's pictures if any are missing or stale, as Layout comes on screen.
+        var recaptureImagesIfWarranted: () async -> Void = {}
     }
 
     var sectionController: (any MenuBarSectionControlling)? { host.sectionController() }

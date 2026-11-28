@@ -48,7 +48,7 @@ struct MenuBarItemManagerHostTests {
     }
 
     @Test("The app's host answers from the app's own state")
-    func appHostReadsTheApp() {
+    func appHostReadsTheApp() async {
         let appState = AppState()
         let host = appState.makeItemManagerHost()
 
@@ -57,5 +57,7 @@ struct MenuBarItemManagerHostTests {
 
         host.noteManualSectionChange()
         #expect(appState.layoutFeedback.refusal != nil)
+
+        #expect(await host.itemsRenderingBlank([], 0).isEmpty)
     }
 }
