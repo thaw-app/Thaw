@@ -26,7 +26,7 @@ final class OverflowSpacer {
 
     /// Lets the probe read placement from the item cache: on macOS 27 the
     /// app-side status item window is a zero-height stub.
-    private weak var appState: AppState?
+    private weak var itemManager: MenuBarItemManager?
 
     /// The Thaw.ControlItem. prefix keeps the spacer outside the assertion's
     /// concealment; without it Thaw's own hiding ate it.
@@ -137,8 +137,8 @@ final class OverflowSpacer {
         CGFloat(UserDefaults.standard.double(forKey: Defaults.Key.debugOverflowSpacerWidth.rawValue))
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
+    func performSetup(itemManager: MenuBarItemManager) {
+        self.itemManager = itemManager
         apply()
         // A debugging aid. The key is watched only once it has been set, so an install that
         // never used it runs no timer; setting it for the first time needs a relaunch.
@@ -208,7 +208,7 @@ final class OverflowSpacer {
             try? await Task.sleep(for: .seconds(2))
             guard let self, !Task.isCancelled else { return }
 
-            if let cached = self.appState?.itemManager.managedItems
+            if let cached = self.itemManager?.managedItems
                 .first(where: { $0.tag.title.contains("OverflowSpacer") })
             {
                 let bounds = cached.bounds

@@ -262,7 +262,7 @@ final class AppState {
         presentationMonitor.performSetup(with: self)
         spacerManager.performSetup(with: self)
         screenCorners.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        itemHints.performSetup(with: self)
+        itemHints.performSetup(itemManager: itemManager) { [weak self] in self?.menuBarManager.sectionController }
         groupFolders.performSetup(with: self)
         diagLog.debug("bootstrap: imageCache setup complete")
         updatesManager.performSetup(with: self)
