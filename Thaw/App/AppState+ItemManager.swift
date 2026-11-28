@@ -9,7 +9,16 @@ extension AppState {
     /// What the item manager asks of the rest of the app.
     func makeItemManagerHost() -> MenuBarItemManager.Host {
         MenuBarItemManager.Host(
-            sectionController: { [weak self] in self?.menuBarManager.sectionController }
+            sectionController: { [weak self] in self?.menuBarManager.sectionController },
+            isUserDraggingItem: { [weak self] in self?.isDraggingMenuBarItem ?? false },
+            ownsWindow: { [weak self] windowID in
+                guard let self else { return false }
+                return spacerManager.ownsWindowID(windowID) || groupFolders.ownsWindowID(windowID)
+            },
+            noteManualSectionChange: { [weak self] in
+                self?.layoutFeedback.post(LayoutBarFeedbackCenter.manualSectionChange())
+            },
+            restartApp: { [weak self] in self?.restartSelf() }
         )
     }
 

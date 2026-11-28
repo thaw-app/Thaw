@@ -412,7 +412,7 @@ extension MenuBarItemManager {
             isPositionStoreRecovery: PositionStoreItemSource.recoveredTags.contains(item.tag),
             hasAppState: appState != nil,
             isPhysicallyOrderable: item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding),
-            isUserDraggingItem: appState?.isDraggingMenuBarItem ?? false,
+            isUserDraggingItem: host.isUserDraggingItem(),
             isOwnerUnresponsive: { [self] in isMoveOwnerUnresponsive(of: item) },
             allowsSectionBoundaryTarget: allowSectionBoundaryTarget,
             targetsLegacyDivider: target.isControlItem && target.tag != .visibleControlItem
@@ -742,8 +742,7 @@ extension MenuBarItemManager {
             return
         }
 
-        guard let appState,
-              let controller = sectionController,
+        guard let controller = sectionController,
               controller.revealedSection == revealedSection
         else {
             return
@@ -802,8 +801,7 @@ extension MenuBarItemManager {
 
         // The agent ignores the new weight when re-allowing an item, so verify
         // against the bar once the reflow settles.
-        let experimentalSystemItemHiding = appState.settings.layout
-            .enableExperimentalSystemItemHiding
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         // Read once: this runs on every poll of the settle wait, and nothing of Thaw's writes meanwhile.
         let weightTable = StoredWeights.Table.read()
         let stranded: ([MenuBarItem]) -> [MenuBarItem] = { items in
@@ -929,7 +927,7 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.debug("reconcileSectionBoundaries: skipping, \(skip.logReason)")
             return
         }
-        guard let appState, let controller = sectionController else { return }
+        guard let controller = sectionController else { return }
         guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
 
         // The divider was just republished for this reveal; fix the boundary
@@ -964,8 +962,7 @@ extension MenuBarItemManager {
         let assignments = controller.sectionAssignment
             .filter { sectionsToReconcile.contains($0.value) }
             .sorted { lhs, rhs in lhs.key < rhs.key }
-        let experimentalSystemItemHiding = appState.settings.layout
-            .enableExperimentalSystemItemHiding
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
 
         for (identifier, section) in assignments {
             guard !Task.isCancelled,
@@ -1153,7 +1150,7 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.info(
                 "Section transition to \(section.logString) refused: manual arrangement is on"
             )
-            appState?.layoutFeedback.post(LayoutBarFeedbackCenter.manualSectionChange())
+            host.noteManualSectionChange()
             await cacheItemsRegardless(skipRecentMoveCheck: true)
             return
         }
@@ -1399,7 +1396,7 @@ extension MenuBarItemManager {
     /// the weights the agent sorts by are still interleaved.
     private func isAnyGroupInterleaved(in desiredOrder: [String]) -> Bool {
         guard let appState else { return false }
-        let items = MenuBarSection.Name.allCases.flatMap { appState.itemManager.managedItems(for: $0) }
+        let items = MenuBarSection.Name.allCases.flatMap { managedItems(for: $0) }
         let groups = Self.groupPolicySet(for: items, appState: appState)
         guard !groups.isEmpty else { return false }
 

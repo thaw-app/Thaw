@@ -287,7 +287,7 @@ extension MenuBarItemManager {
             let strand = await repairVisibleItemsSeatedAmongHidden(
                 liveItems: liveItems,
                 controller: controller,
-                experimentalSystemItemHiding: appState.settings.layout.enableExperimentalSystemItemHiding,
+                experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding,
                 hiddenControlItemWindowID: controlItemWindowIDs.hidden,
                 alwaysHiddenControlItemWindowID: controlItemWindowIDs.alwaysHidden,
                 whileRevealing: nil,
@@ -376,8 +376,7 @@ extension MenuBarItemManager {
         for anchor: MenuBarItem,
         among liveItems: [MenuBarItem]
     ) -> [MoveDestination] {
-        let experimentalSystemItemHiding = appState?.settings.layout
-            .enableExperimentalSystemItemHiding ?? false
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         let screens = BarAxis.liveDisplayBounds()
         let ordered = MenuBarItem.sortByLeadingEdge(
             liveItems.filter {
