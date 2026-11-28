@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Visible items keep their recorded order when items appear or disappear, and Thaw’s icon keeps its own slot instead of being treated as a new app icon.
+
 ## [3.0.0-alpha.16] - 2026-11-27
 
 **macOS 27 only · Build 128**

@@ -524,7 +524,7 @@ final class MenuBarItemManager {
     var profileOrderHold: ProfileOrderHold?
 
     /// The Visible items that were live when the order was last mirrored, so
-    /// the next mirror can tell an arrival from a ⌘-drag.
+    /// a change in membership can hold onto the order already recorded.
     var lastMirroredLiveVisibleIdentifiers: Set<String>?
 
     /// How many ordering passes an authored pane edit gets before Thaw reports
@@ -744,7 +744,7 @@ final class MenuBarItemManager {
             guard let hold = await repairs.enter(.arrivalOrderRestore) else { return }
             guard let identifiers = ProfileOrderHold.arrivalRestoreOrder(saved: savedSectionOrder[sectionKey(for: .visible)], isApplyingLayout: isApplyingProfileLayout || isResettingLayout) else { return repairs.leave(hold) }
             MenuBarItemManager.diagLog.info(
-                "macOS 27: restoring recorded visible order after an arrival (\(identifiers.count) item(s))"
+                "macOS 27: restoring recorded visible order after an inventory change (\(identifiers.count) item(s))"
             )
             await applySectionItemOrder(
                 sections: [.visible],

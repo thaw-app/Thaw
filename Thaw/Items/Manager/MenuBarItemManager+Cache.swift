@@ -301,11 +301,11 @@ extension MenuBarItemManager {
         return context
     }
 
-    /// The recorded Visible order to keep after an arrival shuffled the items already there, or nil.
-    /// Offered only when a cursor-free write can put it back; otherwise the bar wins.
-    private func visibleOrderPreservedAcrossArrival(
+    /// Keeps the recorded Visible order only when it can be restored without moving the cursor.
+    private func visibleOrderPreservedAcrossInventoryChange(
         mirrored: [String: [String]],
-        cache: ItemCache
+        cache: ItemCache,
+        placedByUser: Bool
     ) -> [String]? {
         let liveVisible = Set(cache[.visible].map(\.uniqueIdentifier))
         let previousLiveVisible = lastMirroredLiveVisibleIdentifiers
@@ -313,10 +313,11 @@ extension MenuBarItemManager {
         guard !authoredVisibleOrderPendingPhysicalApply,
               !arrangementIsManual,
               !menuBarAgentIgnoresPreferredPositions,
+              !placedByUser, !savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd),
               let previousLiveVisible
         else { return nil }
         let visibleKey = sectionKey(for: .visible)
-        return OrderRecording.visibleOrderPreservedAcrossArrival(
+        return OrderRecording.visibleOrderPreservedAcrossInventoryChange(
             savedOrder: savedSectionOrder[visibleKey] ?? [],
             mirroredOrder: mirrored[visibleKey] ?? [],
             previousLive: previousLiveVisible,
@@ -362,11 +363,10 @@ extension MenuBarItemManager {
         // Persistence guards ensure no move is in flight; healthy records incur no write or refresh.
         controller?.repairGroupInvariantIfNeeded()
 
-        // Mirror RuntimeSectionController membership and cached order to keep profiles, defaults, and layout bars synchronized.
         // Preserve pending authored Visible edits over old geometry; otherwise mirror command-drags the controller cannot observe (hidden sections have no live geometry).
         let mirrored = computeSectionOrder(from: cache)
         let visibleKey = sectionKey(for: .visible)
-        let preservedVisible = visibleOrderPreservedAcrossArrival(mirrored: mirrored, cache: cache)
+        let preservedVisible = visibleOrderPreservedAcrossInventoryChange(mirrored: mirrored, cache: cache, placedByUser: placedByUser)
         if placedByUser || profileOrderHold?.isOver(membersSeenAt: missingRepublishMemo.lastSawMembers, membersStillLeftOut: missingRepublishMemo.hasLeftOutMembers(among: LeftOutMemberWatch.savedVisibleMembers(of: self)), userArrangedAt: lastUserMenuBarDragEnd) == true {
             profileOrderHold = nil
         }
@@ -387,8 +387,7 @@ extension MenuBarItemManager {
                 savedOrderMirrorGate.noteMirrored()
             }
         }
-        // The controller's record follows every accepted mirror, equal or not, or a
-        // ⌘-drag it cannot observe would leave it behind until a membership change.
+        // The controller follows every accepted mirror so unobserved ⌘-drags survive.
         adoptMirroredOrder(resolvedMirrored, controller: controller)
     }
 

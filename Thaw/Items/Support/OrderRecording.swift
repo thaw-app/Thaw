@@ -9,7 +9,7 @@ import MenuBarModel
 
 /// What to write down as a section's order once the bar has changed under it.
 ///
-/// A completed move and an arrival both leave the saved order behind the live bar. These rules
+/// A completed move and an inventory change both leave the saved order behind the live bar. These rules
 /// decide which order survives, from the items alone, so they hold no state.
 nonisolated enum OrderRecording {
     /// Use observed order, not stale pane order; AX-missing members retain proposed slots.
@@ -34,18 +34,17 @@ nonisolated enum OrderRecording {
         }
     }
 
-    /// The Visible order to keep when an arrival disturbed the items already on the bar, or nil to mirror as is.
-    /// A ⌘-drag leaves the item set unchanged, so only a pure arrival counts.
+    /// The Visible order to keep when items came or went and disturbed the order, or nil to mirror as is.
+    /// A reorder with the same items belongs to the bar.
     /// An item that comes back to a slot it has in the saved order takes that slot again; only a new item keeps the one macOS gave it.
-    static func visibleOrderPreservedAcrossArrival(
+    static func visibleOrderPreservedAcrossInventoryChange(
         savedOrder: [String],
         mirroredOrder: [String],
         previousLive: Set<String>,
         currentLive: Set<String>
     ) -> [String]? {
-        guard currentLive != previousLive, currentLive.isSuperset(of: previousLive) else { return nil }
-        let returning = currentLive.subtracting(previousLive).intersection(savedOrder)
-        let recorded = previousLive.union(returning)
+        guard currentLive != previousLive else { return nil }
+        let recorded = currentLive.intersection(savedOrder)
         let savedRecorded = savedOrder.filter(recorded.contains)
         let mirroredRecorded = mirroredOrder.filter(recorded.contains)
         guard savedRecorded != mirroredRecorded,
