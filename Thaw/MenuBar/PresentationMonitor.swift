@@ -37,7 +37,8 @@ final class PresentationMonitor {
 
     private let diagLog = DiagLog(category: "PresentationMonitor")
 
-    private weak var appState: AppState?
+    /// Asks for the Zen Mode held while the screen is shared, or withdraws it.
+    private var setAutomaticZenMode: (Bool) -> Void = { _ in }
     private let readPresenting: @MainActor () -> Bool
     private let idleGate: IdleGate
 
@@ -60,9 +61,9 @@ final class PresentationMonitor {
         self.idleGate = idleGate
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
-        settingTask = Task { @MainActor [weak self, visibility = appState.settings.visibility] in
+    func performSetup(visibility: VisibilitySettings, setAutomaticZenMode: @escaping (Bool) -> Void) {
+        self.setAutomaticZenMode = setAutomaticZenMode
+        settingTask = Task { @MainActor [weak self, visibility] in
             let changes = Observations { visibility.autoZenWhileSharingScreen }
             for await isEnabled in changes {
                 guard let self else { return }
@@ -73,7 +74,7 @@ final class PresentationMonitor {
                 }
             }
         }
-        if appState.settings.visibility.autoZenWhileSharingScreen {
+        if visibility.autoZenWhileSharingScreen {
             startObserving()
         }
     }
@@ -113,7 +114,7 @@ final class PresentationMonitor {
         // Withdraw anything this monitor engaged; a manual zen mode is left
         // alone by setAutomaticZenMode.
         isPresenting = false
-        appState?.menuBarManager.setAutomaticZenMode(false, reason: .screenSharing)
+        setAutomaticZenMode(false)
     }
 
     /// The display-change coordinator's entry, once per settled change. It does nothing while the setting is off.
@@ -124,7 +125,7 @@ final class PresentationMonitor {
 
     private func evaluate() {
         let presenting = readPresenting()
-        defer { appState?.menuBarManager.setAutomaticZenMode(presenting, reason: .screenSharing) }
+        defer { setAutomaticZenMode(presenting) }
 
         guard presenting != isPresenting else { return }
         isPresenting = presenting
