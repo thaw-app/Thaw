@@ -1214,7 +1214,7 @@ final class MenuBarItemManager {
 
     private(set) weak var appState: AppState?
 
-    /// What the manager asks of the app around it. Empty until setup.
+    /// Empty until setup.
     @ObservationIgnored var host = Host()
 
     /// Authored layout state for the persistence projection. The app leaves
