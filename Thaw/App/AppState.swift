@@ -262,7 +262,7 @@ final class AppState {
         presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing) }
         spacerManager.performSetup(with: self)
         screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
-        itemHints.performSetup(with: self)
+        itemHints.performSetup(itemManager: itemManager) { [weak self] in self?.menuBarManager.sectionController }
         groupFolders.performSetup(with: self)
         diagLog.debug("bootstrap: imageCache setup complete")
         updatesManager.performSetup(with: self)
