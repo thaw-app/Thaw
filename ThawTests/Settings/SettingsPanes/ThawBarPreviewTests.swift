@@ -34,7 +34,8 @@ struct ThawBarPreviewTests {
         layout: ThawBarLayout = .horizontal,
         columns: Int = 3,
         useThawBar: Bool = true,
-        displayID: CGDirectDisplayID? = ThawBarPreviewTests.missingDisplay
+        displayID: CGDirectDisplayID? = ThawBarPreviewTests.missingDisplay,
+        trims: Bool = false
     ) -> Page {
         render(
             ThawBarPreview(
@@ -43,7 +44,8 @@ struct ThawBarPreviewTests {
                 gridColumns: columns,
                 useThawBar: useThawBar,
                 displayID: displayID,
-                itemSpacingOffset: 0,
+                itemSpacing: 8,
+                trimsItemMargins: trims,
                 itemScale: 1
             ),
             appState: world.appState
@@ -203,5 +205,45 @@ struct ThawBarPreviewTests {
         page.host.cacheDisplay(in: page.host.bounds, to: bitmap)
         let point = (x: Int(Double(bitmap.pixelsWide) * x), y: Int(Double(bitmap.pixelsHigh) * y))
         return try #require(bitmap.colorAt(x: point.x, y: point.y)).alphaComponent
+    }
+
+    /// A tile of the given point size at 2x, transparent except for the ink rectangle.
+    private static func tile(width: Int, height: Int, ink: CGRect?) throws -> NSImage {
+        let context = try #require(CGContext(
+            data: nil, width: width * 2, height: height * 2, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        if let ink {
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fill(ink.applying(CGAffineTransform(scaleX: 2, y: 2)))
+        }
+        let image = try #require(context.makeImage())
+        return NSImage(cgImage: image, size: CGSize(width: width, height: height))
+    }
+
+    @Test("Trimming a tile drops its transparent sides as the Thaw Bar trims a picture, and keeps its height")
+    func trimsTileSides() throws {
+        let tile = try Self.tile(width: 20, height: 16, ink: CGRect(x: 6, y: 2, width: 8, height: 12))
+        let trimmed = ThawBarPreview.trimmingSides(of: tile)
+        #expect(trimmed.size == CGSize(width: 8, height: 16))
+        let full = try Self.tile(width: 20, height: 16, ink: CGRect(x: 0, y: 2, width: 20, height: 12))
+        #expect(ThawBarPreview.trimmingSides(of: full) === full, "nothing to trim leaves the tile as it is")
+        let empty = try Self.tile(width: 20, height: 16, ink: nil)
+        #expect(ThawBarPreview.trimmingSides(of: empty) === empty, "a blank tile isn't trimmed to nothing")
+    }
+
+    @Test("With the trim on, the preview draws an item's picture without its empty sides, as the Thaw Bar does")
+    func trimsPictures() async throws {
+        let world = World()
+        seatHidden(world, ["Alpha", "Beta"])
+        for item in world.appState.itemManager.itemCache[.hidden] {
+            let picture = try ItemsFixture.glyph(
+                width: 20, height: 16, ink: CGRect(x: 6, y: 2, width: 8, height: 12), color: CGColor(gray: 0, alpha: 1)
+            )
+            world.appState.imageCache.setCapture(picture, for: item.tag)
+        }
+        let kept = try await drawn(preview(world))
+        let trimmed = try await drawn(preview(world, trims: true))
+        #expect(kept != trimmed, "trimming narrows each picture")
     }
 }

@@ -24,6 +24,16 @@ nonisolated struct ThawBarItemSize: Equatable {
 
     static let scaleRange: ClosedRange<Double> = minimumScale ... maximumScale
 
+    /// The Thaw Bar's own gap between items, in points before scaling. macOS's
+    /// menu bar spacing reaches the bar through the pictures instead, which keep
+    /// the space macOS draws around each item unless they are trimmed.
+    static let itemSpacingRange: ClosedRange<Double> = 0 ... 24
+
+    static let itemSpacingStep = 1.0
+
+    /// No added gap: untrimmed pictures then sit as their items do in the menu bar.
+    static let defaultItemSpacing = 0.0
+
     /// The height glyphs are first fitted to: the menu bar's height. Nil draws
     /// them at their intrinsic size.
     let fittingHeight: CGFloat?
@@ -34,16 +44,27 @@ nonisolated struct ThawBarItemSize: Equatable {
     /// The display's backing scale, so scaled sizes land on whole pixels.
     let displayScale: CGFloat
 
-    init(fittingHeight: CGFloat?, scale: Double = defaultScale, displayScale: CGFloat = 2) {
+    /// Whether pictures are drawn without the transparent columns at their sides,
+    /// so the gap between items is the item spacing alone.
+    let trimsCapturePadding: Bool
+
+    init(fittingHeight: CGFloat?, scale: Double = defaultScale, displayScale: CGFloat = 2, trimsCapturePadding: Bool = false) {
         self.fittingHeight = fittingHeight
         self.scale = CGFloat(Self.clampedScale(scale))
         self.displayScale = displayScale > 0 ? displayScale : 1
+        self.trimsCapturePadding = trimsCapturePadding
     }
 
     /// Clamps to scaleRange; a non-finite value becomes the default.
     static func clampedScale(_ value: Double) -> Double {
         guard value.isFinite else { return defaultScale }
         return value.clamped(to: scaleRange)
+    }
+
+    /// Clamps to itemSpacingRange in whole points; a non-finite value becomes the default.
+    static func clampedItemSpacing(_ value: Double) -> Double {
+        guard value.isFinite else { return defaultItemSpacing }
+        return value.rounded().clamped(to: itemSpacingRange)
     }
 
     /// Whether items are drawn at the menu bar's size, unscaled.
@@ -76,5 +97,10 @@ nonisolated struct ThawBarItemSize: Equatable {
     func spacing(_ base: CGFloat) -> CGFloat {
         guard !isFullSize, base > 0 else { return base }
         return (base * scale * displayScale).rounded() / displayScale
+    }
+
+    /// The gap the bar puts between items for a saved item spacing, clamped and then scaled.
+    func itemSpacing(points: Double) -> CGFloat {
+        spacing(CGFloat(Self.clampedItemSpacing(points)))
     }
 }

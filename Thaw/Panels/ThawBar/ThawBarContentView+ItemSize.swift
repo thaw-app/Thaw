@@ -6,24 +6,19 @@
 //  Licensed under the GNU GPLv3
 
 import SwiftUI
-import ThawUI
 
 extension ThawBarItemSize {
     /// A status item's height, which the pictures in the bar are cropped to. An icon standing in
     /// for a picture is fitted to it, so it isn't smaller than the pictures beside it.
     static let appIconHeight: CGFloat = 24
 
-    @MainActor
-    func itemSpacing(offset: Double) -> CGFloat {
-        max(ThawSpacing.hairline, spacing(ThawSpacing.base + CGFloat(offset).rounded()))
-    }
-
     /// The size the Thaw Bar draws an item's glyph at: fitted to the menu bar's
     /// height, or an icon standing in for a picture to a picture's, then scaled.
+    /// A picture is as wide as its trimmed pixels when trimsCapturePadding is on.
     @MainActor
     func glyphSize(for image: MenuBarItemDisplayImage) -> CGSize {
         guard case .icon = image else {
-            return scaledGlyphSize(image.targetSize(fittingHeight: fittingHeight, trimsCapturePadding: true))
+            return scaledGlyphSize(image.targetSize(fittingHeight: fittingHeight, trimsCapturePadding: trimsCapturePadding))
         }
         let intrinsic = image.pointSize
         let limit = min(fittingHeight.flatMap { $0 > 0 ? $0 : nil } ?? Self.appIconHeight, Self.appIconHeight)
@@ -36,12 +31,14 @@ extension ThawBarItemSize {
 
 /// Kept out of ThawBarContentView.swift, which is at its SwiftLint baseline length.
 extension ThawBarContentView {
-    /// The item size saved for this bar's display.
+    /// The item size and trimming saved for this bar's display.
     var itemSizing: ThawBarItemSize {
-        ThawBarItemSize(
+        let configuration = appState.settings.displaySettings.configuration(for: screen.displayID)
+        return ThawBarItemSize(
             fittingHeight: itemMaxHeight,
-            scale: appState.settings.displaySettings.configuration(for: screen.displayID).thawBarItemScale,
-            displayScale: screen.backingScaleFactor
+            scale: configuration.thawBarItemScale,
+            displayScale: screen.backingScaleFactor,
+            trimsCapturePadding: configuration.thawBarTrimsItemMargins
         )
     }
 

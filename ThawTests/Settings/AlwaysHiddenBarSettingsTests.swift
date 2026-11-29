@@ -26,6 +26,8 @@ struct AlwaysHiddenBarSettingsTests {
                         layout: .constant(.grid),
                         gridColumns: .constant(4),
                         itemScale: .constant(1),
+                        itemSpacing: .constant(8),
+                        trimsItemMargins: .constant(false),
                         shortcutPlacement: .constant(.pointer),
                         useThawBarForAlwaysHidden: alwaysHidden,
                         context: .display
@@ -56,7 +58,7 @@ struct AlwaysHiddenBarSettingsTests {
         let view = ThawBarPreview(
             itemManager: world.appState.itemManager,
             layout: .horizontal, gridColumns: 4, useThawBar: false,
-            displayID: 0x00FF_FF00, itemSpacingOffset: 0, itemScale: 1,
+            displayID: 0x00FF_FF00, itemSpacing: 8, trimsItemMargins: false, itemScale: 1,
             useThawBarForAlwaysHidden: true
         ).environment(world.appState)
         let page = OffscreenRender(view, size: CGSize(width: 640, height: 480))
