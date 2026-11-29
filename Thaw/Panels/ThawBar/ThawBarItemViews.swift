@@ -109,7 +109,7 @@ struct ThawBarItemView: View {
                 image: image,
                 fittingHeight: sizing.fittingHeight,
                 reinksCaptures: true,
-                trimsCapturePadding: true,
+                trimsCapturePadding: sizing.trimsCapturePadding,
                 drawnSize: sizing.glyphSize(for: image)
             )
             .contentShape(Rectangle())

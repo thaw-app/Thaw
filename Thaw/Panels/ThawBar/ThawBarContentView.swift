@@ -92,7 +92,7 @@ struct ThawBarContentView: View {
     }
 
     private var itemSpacing: CGFloat {
-        itemSizing.itemSpacing(offset: displaySettings.configuration(for: screen.displayID).itemSpacingOffset)
+        itemSizing.itemSpacing(points: displaySettings.configuration(for: screen.displayID).thawBarItemSpacing)
     }
 
     private var horizontalPadding: CGFloat {

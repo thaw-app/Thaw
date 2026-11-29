@@ -145,6 +145,17 @@ enum PerDisplayURIKeys {
             reading: { ["value": $0.thawBarItemScale, "type": "double", "range": ["min": ThawBarItemSize.minimumScale, "max": ThawBarItemSize.maximumScale]] }
         ),
         .number(
+            "thawBarItemSpacing",
+            scope: .allEnabledDisplays,
+            parse: { DisplaySettingsManager.finite($0).map(ThawBarItemSize.clampedItemSpacing) },
+            apply: { $0.withThawBarItemSpacing($1) },
+            reading: {
+                let range = ThawBarItemSize.itemSpacingRange
+                return ["value": $0.thawBarItemSpacing, "type": "double", "range": ["min": range.lowerBound, "max": range.upperBound]]
+            }
+        ),
+        .flag("thawBarTrimsItemMargins", scope: .allEnabledDisplays, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
+        .number(
             "itemSpacingOffset",
             scope: .activeDisplay,
             parse: { DisplaySettingsManager.finite($0).map { Swift.max(spacingOffsetRange.lowerBound, Swift.min($0.rounded(), spacingOffsetRange.upperBound)) } },
