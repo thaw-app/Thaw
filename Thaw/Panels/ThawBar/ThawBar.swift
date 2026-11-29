@@ -163,7 +163,7 @@ final class ThawBarPanel: NSPanel {
             }
             .store(in: &cancellables)
 
-        colorManager.performSetup(with: self, appState: appState, displaySettlements: displaySettlements)
+        colorManager.performSetup(with: self, appearanceManager: appState.appearanceManager, menuBarManager: appState.menuBarManager, displaySettlements: displaySettlements)
     }
 
     /// Nil when the panel is wider than the screen and no placement fits.

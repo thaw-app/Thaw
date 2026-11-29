@@ -283,7 +283,7 @@ final class AppState {
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
         controlItemPanel.performSetup(with: self)
         recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording) }
-        applicationMenuCover.performSetup(with: self)
+        applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
         moduleHost.startObservingTerminations()
         Task { await moduleHost.startAll() }
 
