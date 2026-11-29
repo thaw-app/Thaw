@@ -52,13 +52,13 @@ extension MenuBarItemManager {
 
         if isUnplaced {
             MenuBarItemManager.diagLog.warning("Item \(item.logString) stuck at x=-1 after move - attempting recovery")
-            guard let appState else { return }
+            guard appState != nil else { return }
 
             // An unseated control item cannot be moved; only re-registering it
             // seats a fresh window.
             if await republishUnseatedControlItem(item) {
                 if await waitForControlReSeat(item) {
-                    markControlItemSeated(item, in: appState)
+                    markControlItemSeated(item)
                 } else {
                     MenuBarItemManager.diagLog.error(
                         "Re-published \(item.logString) but the window never seated; skipping the move retry"
@@ -71,7 +71,7 @@ extension MenuBarItemManager {
             let anchor = MoveTargeting.recoveryAnchor(
                 stuck: item,
                 items: items,
-                hiddenControlItemWindowNumber: appState.menuBarManager.controlItem(withName: .hidden)?.window?.windowNumber,
+                hiddenControlItemWindowNumber: host.controlItemWindowNumber(.hidden),
                 section: { sectionController?.section(for: $0) }
             )
             guard let anchor else {
@@ -102,24 +102,16 @@ extension MenuBarItemManager {
 
     /// Restores the re-publish budget of the control item behind item after
     /// a re-registered window provably seated.
-    private func markControlItemSeated(_ item: MenuBarItem, in appState: AppState) {
+    private func markControlItemSeated(_ item: MenuBarItem) {
         guard let name = MoveTargeting.controlItemSectionName(for: item.tag) else { return }
-        appState.menuBarManager.controlItem(withName: name)?.markSeated()
+        host.markControlItemSeated(name)
     }
 
     /// Re-registers the status item behind item when the item names one of
     /// Thaw's control items, returning whether a re-publish happened.
     private func republishUnseatedControlItem(_ item: MenuBarItem) async -> Bool {
-        guard let appState,
-              let name = MoveTargeting.controlItemSectionName(for: item.tag),
-              let controlItem = appState.menuBarManager.controlItem(withName: name)
-        else {
-            return false
-        }
-        guard case .republish = controlItem.republishIfUnseated() else {
-            return false
-        }
-        return true
+        guard let name = MoveTargeting.controlItemSectionName(for: item.tag) else { return false }
+        return host.republishControlItemIfUnseated(name)
     }
 
     /// Waits for a re-published control item to hold a real seat, up to about
@@ -528,7 +520,7 @@ extension MenuBarItemManager {
             try? await Task.sleep(for: ControlResortHold.debounce(after, for: "structural normalization", self.map(ControlResortHold.Signal.init(of:))))
             guard !Task.isCancelled, let self else { return }
             structuralNormalizationTask = nil
-            guard let appState else { return }
+            guard appState != nil else { return }
             let situation = structuralNormalizationSituation()
             guard WriteHold.first([.userDragging, .startupSettling, .profileApplying], in: situation) == nil else { return }
             // Manual arrangement turns this off, except to re-lay stranded or
@@ -660,7 +652,7 @@ extension MenuBarItemManager {
             // behind its own switch; off restores every recorded key.
             if !Defaults.bool(forKey: .useNativeAlwaysHide) {
                 NativeAlwaysHide.restoreRecordedStates()
-            } else if !appState.menuBarManager.nativeAppHidingExperiment.isActive {
+            } else if !host.isNativeHidingActive() {
                 NativeAlwaysHide.reconcile(
                     items: settledItems,
                     assignedAlwaysHiddenIdentifiers: Set(
@@ -2262,6 +2254,6 @@ extension MenuBarItemManager {
         // here, which makes it the one place to drop the memoized store read
         // so the enumeration that follows sees Thaw's own write.
         PositionStoreItemSource.invalidateStoreSnapshot()
-        return appState?.menuBarManager.requestMenuBarAgentPositionRefresh() ?? false
+        return host.requestAgentPositionRefresh()
     }
 }

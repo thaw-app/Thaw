@@ -43,6 +43,33 @@ extension MenuBarItemManager {
 
         /// Retakes every section's pictures if any are missing or stale, as Layout comes on screen.
         var recaptureImagesIfWarranted: () async -> Void = {}
+
+        /// Assigns items to a section, answering why when the assignment is refused. Nil while nothing
+        /// can assign, so an assignment that never ran is not taken for one that was accepted.
+        var setSection: ((MenuBarSection.Name, [MenuBarItem]) -> MenuBarGroupMoveRefusal?)?
+
+        /// The window number of a section's control item, or nil while it has no window.
+        var controlItemWindowNumber: (MenuBarSection.Name) -> Int? = { _ in nil }
+
+        /// Restores a control item's re-publish budget once its window has a seat.
+        var markControlItemSeated: (MenuBarSection.Name) -> Void = { _ in }
+
+        /// Re-registers a control item that has no seat, answering whether it did.
+        var republishControlItemIfUnseated: (MenuBarSection.Name) -> Bool = { _ in false }
+
+        /// Makes MenuBarAgent read the position table again, answering whether a nudge was armed.
+        var requestAgentPositionRefresh: () -> Bool = { false }
+
+        var isNativeHidingActive: () -> Bool = { false }
+
+        /// The apps Native hiding has switched off, which publish no items on purpose.
+        var nativeHiddenBundleIDs: () -> Set<String> = { [] }
+
+        /// The apps Native hiding switched back on for the reveal in progress.
+        var appsSwitchedOnForReveal: () -> Set<String> = { [] }
+
+        /// Tells Native hiding a reveal is about to switch its apps back on.
+        var noteRevealStarting: (_ alreadyRevealed: Bool) -> Void = { _ in }
     }
 
     var sectionController: (any MenuBarSectionControlling)? { host.sectionController() }

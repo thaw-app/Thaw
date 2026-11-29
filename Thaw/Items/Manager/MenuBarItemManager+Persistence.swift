@@ -50,7 +50,7 @@ extension MenuBarItemManager {
             bundlesByPID[item.sourcePID ?? item.ownerPID]
         }.filter(isTracked))
         // Natively hidden apps publish nothing on purpose.
-        let nativelyHidden = appState?.menuBarManager.nativeHiddenBundleIDs ?? []
+        let nativelyHidden = host.nativeHiddenBundleIDs()
         let running = Set(bundlesByPID.values.filter(isTracked)).subtracting(nativelyHidden)
 
         // An app switched off in System Settings, or one that answers with no items, is not being missed.

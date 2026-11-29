@@ -11,12 +11,7 @@ import MenuBarModel
 extension MenuBarItemManager {
     /// Runs before the reveal switches Native's apps back on, while they still read as hidden.
     func prepareReveal(cause: RepairOrchestrator.Cause) {
-        if let menuBarManager = appState?.menuBarManager {
-            menuBarManager.nativeAppHidingExperiment.noteRevealStarting(
-                hiddenBundleIDs: menuBarManager.nativeHiddenBundleIDs,
-                alreadyRevealed: sectionController?.revealedSection != nil
-            )
-        }
+        host.noteRevealStarting(sectionController?.revealedSection != nil)
         applySavedOrderBeforeReveal(cause: cause)
     }
 
@@ -64,11 +59,11 @@ extension MenuBarItemManager {
 
     /// The method running now, which is Standard when Native is chosen but could not start.
     private var currentHidingMethod: HidingMethod {
-        HidingMethod(nativeAppHidingEnabled: appState?.menuBarManager.nativeAppHidingExperiment.isActive == true)
+        HidingMethod(nativeAppHidingEnabled: host.isNativeHidingActive())
     }
 
     private func isSwitchedOnForReveal(_ item: MenuBarItem) -> Bool {
-        let switchedOn = appState?.menuBarManager.nativeAppHidingExperiment.switchedOnForReveal ?? []
+        let switchedOn = host.appsSwitchedOnForReveal()
         guard !switchedOn.isEmpty else { return false }
         if switchedOn.contains(item.tag.namespace.description) {
             return true
