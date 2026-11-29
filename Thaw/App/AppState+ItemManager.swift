@@ -17,7 +17,17 @@ extension AppState {
             noteManualSectionChange: { [weak self] in
                 self?.layoutFeedback.post(LayoutBarFeedbackCenter.manualSectionChange())
             },
-            restartApp: { [weak self] in self?.restartSelf() }
+            restartApp: { [weak self] in self?.restartSelf() },
+            pauseInput: { [weak self] in self?.hidEventManager.stopAll() },
+            resumeInput: { [weak self] in self?.hidEventManager.startAll() },
+            refreshItemBoundsLookup: { [weak self] in self?.hidEventManager.refreshMenuBarItemBoundsLookup() },
+            itemsRenderingBlank: { [weak self] items, displayID in
+                await self?.imageCache.itemsRenderingBlank(among: items, displayID: displayID) ?? []
+            },
+            refreshImagesAfterReorder: { [weak self] in await self?.imageCache.refreshAfterReorder() },
+            recaptureImagesIfWarranted: { [weak self] in
+                await self?.imageCache.recaptureIfWarranted(sections: MenuBarSection.Name.allCases)
+            }
         )
     }
 

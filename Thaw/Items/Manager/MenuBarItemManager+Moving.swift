@@ -247,7 +247,7 @@ extension MenuBarItemManager {
                 scheduleStructuralNormalization(cause: .moveFulfilled)
             }
         }
-        guard let appState else {
+        guard appState != nil else {
             throw EventError.cannotComplete
         }
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
@@ -310,9 +310,9 @@ extension MenuBarItemManager {
             Bridging.activeMenuBarDisplayID
         }
 
-        appState.hidEventManager.stopAll()
+        host.pauseInput()
         defer {
-            appState.hidEventManager.startAll()
+            host.resumeInput()
         }
 
         try await waitForMoveOperationBuffer()
@@ -1686,7 +1686,7 @@ extension MenuBarItemManager {
         // The capture key ignores position and the live loop skips ticks near a
         // move, so poke it or the layout UI keeps the pre-reorder screenshot.
         if didReorder {
-            await appState?.imageCache.refreshAfterReorder()
+            await host.refreshImagesAfterReorder()
         }
     }
 
