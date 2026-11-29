@@ -112,11 +112,14 @@ struct AXCropRulesTests {
         #expect(try verdict(for: system, capture: blank).rejection == .keepPrior)
     }
 
-    @Test("A crop narrower than a trusted glyph is chevron bleed")
-    func narrowCropIsRejected() throws {
+    @Test("A narrow crop is kept only when the overflow chevrons were read and it touches none")
+    func narrowCropNeedsAChevronRead() throws {
         let narrow = makeItem(x: 1006, width: 12)
+        let grazingChevron = CGRect(x: 1017, y: 4.5, width: 14, height: 24)
 
         #expect(try verdict(for: narrow).rejection == .invalidate)
+        #expect(try verdict(for: narrow, rules: rules(overflowIsKnown: true)).isCropped)
+        #expect(try verdict(for: narrow, rules: rules(overflow: [grazingChevron], overflowIsKnown: true)).rejection == .invalidate)
     }
 
     @Test("Verdicts land in the pass, and a shared rectangle also takes the earlier crop away")
@@ -167,6 +170,7 @@ struct AXCropRulesTests {
         postCapture: [String: CGRect] = [:],
         captureTimeBounds: [String: CGRect] = [:],
         overflow: [CGRect] = [],
+        overflowIsKnown: Bool = false,
         concealed: Set<String> = [],
         ambiguous: Set<String> = [],
         forgivenTags: Set<MenuBarItemTag> = []
@@ -177,7 +181,7 @@ struct AXCropRulesTests {
             absenceMeansMoved: absenceMeansMoved,
             postCaptureBoundsByID: postCapture,
             captureTimeBoundsByID: captureTimeBounds,
-            overflowBounds: overflow,
+            overflow: AXCropRules.OverflowEvidence(bounds: overflow, isKnown: overflowIsKnown),
             concealedIdentifiers: concealed,
             ambiguousIdentifiers: ambiguous,
             forgivenTags: forgivenTags

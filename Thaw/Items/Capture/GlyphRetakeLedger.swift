@@ -44,7 +44,7 @@ final class GlyphRetakeLedger {
     /// Whether a picture of pictureWidth no longer fits an item of itemWidth. An item
     /// narrower than a trusted glyph reports no usable width.
     static nonisolated func widthIsStale(pictureWidth: CGFloat, itemWidth: CGFloat) -> Bool {
-        itemWidth >= MenuBarItemImageCache.minimumTrustedGlyphWidth
+        !MenuBarItemImageCache.isCollapsedWidth(itemWidth)
             && abs(pictureWidth - itemWidth) > widthTolerance
     }
 

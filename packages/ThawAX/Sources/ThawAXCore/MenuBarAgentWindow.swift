@@ -18,11 +18,26 @@ public enum MenuBarAgentWindow {
     public struct Entry: Equatable, Sendable {
         public let ownerPID: pid_t
         public let frame: CGRect
+        /// Whether the child is the agent's overflow control: the arrows standing for the items that did not fit.
+        public let isOverflowIndicator: Bool
 
-        public init(ownerPID: pid_t, frame: CGRect) {
+        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
+            self.isOverflowIndicator = isOverflowIndicator
         }
+    }
+
+    /// Whether identifier names the agent's overflow control. On macOS 27.3 the control is a child of the window
+    /// of each display whose bar overflows, while the extras bar lists only the focused display's. Its identifier
+    /// is menu-bar-overflow-indicator, with a suffix while the items behind it are shown.
+    public static func isOverflowIndicator(identifier: String?) -> Bool {
+        identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
+    }
+
+    /// The frames of the overflow controls among entries.
+    public static func overflowIndicatorFrames(in entries: [Entry]) -> [CGRect] {
+        entries.filter { $0.isOverflowIndicator && !$0.frame.isEmpty }.map(\.frame)
     }
 
     /// One of the agent's windows: a display's bar, and what is drawn on it.
@@ -122,9 +137,13 @@ public extension AXPrimitives {
 
     private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
         children(of: window).map { child in
-            MenuBarAgentWindow.Entry(
-                ownerPID: MenuBarAgentWindow.ownerPID(of: child, agentPID: agentPID, pid: pid(of:), children: children(of:)),
-                frame: frame(of: child) ?? .zero
+            let owner = MenuBarAgentWindow.ownerPID(of: child, agentPID: agentPID, pid: pid(of:), children: children(of:))
+            return MenuBarAgentWindow.Entry(
+                ownerPID: owner,
+                frame: frame(of: child) ?? .zero,
+                // Only the agent's own children are asked, so no other app is messaged for it.
+                isOverflowIndicator: owner == agentPID
+                    && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
             )
         }
     }

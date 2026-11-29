@@ -741,7 +741,7 @@ actor CaptureFixture {
         displays
     }
 
-    func overflowBounds(displayID _: CGDirectDisplayID) async -> [CGRect] {
+    func overflowBounds(displayID _: CGDirectDisplayID) async -> [CGRect]? {
         (captures.contains(.strip) ? stripOverflowBounds : [])
             + (captures.contains(.barWindow) ? ownerWindowOverflowBounds : [])
     }

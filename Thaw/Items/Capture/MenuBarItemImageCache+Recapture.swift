@@ -292,8 +292,7 @@ extension MenuBarItemImageCache {
             if !unconditionallyInvalidatedTags.contains(tag),
                newImages[tag] == nil,
                let existing = capturesByTag[tag],
-               !existing.isEffectivelyBlank,
-               existing.pointSize.width >= Self.minimumTrustedGlyphWidth
+               Self.isTrustedGlyph(existing)
             {
                 retainedPriorCount += 1
                 continue

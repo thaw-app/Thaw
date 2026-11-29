@@ -105,13 +105,14 @@ nonisolated struct AXBoundsCropper: Sendable {
         guard !screenIsLocked(), !request.items.isEmpty else { return CapturePass() }
         let band = await reader.captureBand(displayID: request.displayID)
         guard !screenIsLocked() else { return CapturePass() }
-        let overflowBounds = await reader.overflowBounds(displayID: request.displayID)
+        var overflow = AXCropRules.OverflowEvidence()
+        overflow.note(await reader.overflowBounds(displayID: request.displayID))
         guard !screenIsLocked() else { return CapturePass() }
         var pass = CapturePass()
         // Staged, not applied: the ledger is read-only until the pass commits.
         pass.forgivenTags = request.forgivenTags
         let (reported, implausible) = AXCropRules.eligibleCandidates(
-            request.items, band: band, overflowBounds: overflowBounds, screens: reader.displayBounds()
+            request.items, band: band, overflowBounds: overflow.bounds, screens: reader.displayBounds()
         )
         pass.rejectImplausible(implausible, concealedIdentifiers: request.concealedIdentifiers)
         var seating = DrawnSeating(isOn: request.seatsOnDrawnBar, displayID: request.displayID)
@@ -141,7 +142,7 @@ nonisolated struct AXBoundsCropper: Sendable {
                     uniquingKeysWith: { first, _ in first }
                 ),
                 seating: seating,
-                overflowBounds: overflowBounds
+                overflow: overflow
             )
         )
         // Windows first: capturing the display can black out DRM video while the
@@ -172,7 +173,7 @@ private nonisolated struct CropContext {
     let seating: DrawnSeating
     var postCaptureBounds: [String: CGRect] = [:]
     var occupiedSeats: Set<String> = []
-    var overflowBounds: [CGRect]
+    var overflow: AXCropRules.OverflowEvidence
     var ambiguousIdentifiers: Set<String> = []
     var hasHostingCapture = false
 }
@@ -231,7 +232,7 @@ private nonisolated struct CropRun {
             // Each owner window is its own acquisition interval: the hosting
             // read cannot vouch for pixels taken after it.
             guard let sourceContext = await contextAfterSource() else { return }
-            context.overflowBounds = sourceContext.overflowBounds
+            context.overflow = sourceContext.overflow
             cropSource(
                 unresolved.filter { $0.item.ownerPID == ownerPID },
                 capture: capture,
@@ -297,7 +298,7 @@ private nonisolated struct CropRun {
         context.postCaptureBounds = seated.bounds
         context.occupiedSeats = seated.occupied
         context.ambiguousIdentifiers = live.ambiguous
-        context.overflowBounds += await reader.overflowBounds(displayID: context.displayID)
+        context.overflow.note(await reader.overflowBounds(displayID: context.displayID))
         return !isLocked
     }
 
@@ -316,7 +317,7 @@ private nonisolated struct CropRun {
             refreshed.postCaptureBounds = seated.bounds
             refreshed.occupiedSeats = seated.occupied
         }
-        refreshed.overflowBounds += await reader.overflowBounds(displayID: context.displayID)
+        refreshed.overflow.note(await reader.overflowBounds(displayID: context.displayID))
         guard !isLocked else { return nil }
         return refreshed
     }
@@ -357,7 +358,7 @@ private nonisolated struct CropRun {
             postCaptureBoundsByID: context.postCaptureBounds,
             occupiedIdentifiers: context.occupiedSeats,
             captureTimeBoundsByID: context.captureTimeBounds,
-            overflowBounds: context.overflowBounds,
+            overflow: context.overflow,
             concealedIdentifiers: context.concealedIdentifiers,
             ambiguousIdentifiers: context.ambiguousIdentifiers,
             forgivenTags: context.forgivenTags
