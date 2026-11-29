@@ -319,11 +319,15 @@ struct LayoutItemListPerformanceTests {
         world.seat(Array(items[120...]), in: .alwaysHidden)
     }
 
-    /// The time of the fastest of several builds. The suite runs in parallel on a shared machine, so an average
-    /// follows how busy the machine is; the fastest build only needs one quiet moment.
+    /// The time of the fastest of several builds. Other suites run on the same machine at the same time, so an
+    /// average follows how busy the machine is; the fastest build only needs one quiet moment.
     private static func fastestBuild(_ build: () -> Void) -> Duration {
         let clock = ContinuousClock()
-        return (0 ..< 20).map { _ in clock.measure(build) }.min() ?? .zero
+        var fastest = clock.measure(build)
+        for _ in 1 ..< 20 {
+            fastest = min(fastest, clock.measure(build))
+        }
+        return fastest
     }
 
     @Test("Building the list for 165 items stays fast")
