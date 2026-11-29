@@ -76,6 +76,10 @@ struct SettingsURIParserTests {
         #expect(try route("thaw://authorize") == .authorize)
         #expect(try route("thaw://authorize?key=x") == .authorize)
         #expect(try route("thaw://toggle-thawbar") == .toggleThawBar)
+        #expect(try route("thaw://capture-hidden-items") == .captureHiddenItems(retakingAll: false, delay: 0))
+        #expect(try route("thaw://capture-hidden-items?retake-all=true&delay=5") == .captureHiddenItems(retakingAll: true, delay: 5))
+        #expect(try route("thaw://capture-hidden-items?delay=600") == .captureHiddenItems(retakingAll: false, delay: 60))
+        #expect(try route("thaw://capture-hidden-items?delay=-3") == .captureHiddenItems(retakingAll: false, delay: 0))
     }
 
     // MARK: - Item routes
@@ -169,7 +173,7 @@ struct SettingsURIParserTests {
     @Test("Routes that change settings, drive items or export data need an approved sender", arguments: [
         "thaw://set?key=k&value=v", "thaw://toggle?key=k", "thaw://get?key=all", "thaw://get?key=version",
         "thaw://authorize", "thaw://reveal-item?bundle=b", "thaw://proxy-press?bundle=b", "thaw://PROXY-PRESS?bundle=b",
-        "thaw://toggle-thawbar", "thaw://dump-items", "thaw://list-items", "thaw://activate-item?item-id=x",
+        "thaw://toggle-thawbar", "thaw://dump-items", "thaw://capture-hidden-items", "thaw://list-items", "thaw://activate-item?item-id=x",
         "thaw://list-profiles", "thaw://apply-profile?profile-id=p", "thaw://get-appearance",
         "thaw://move-item?item-id=a&section=hidden", "thaw://set", "thaw://toggle", "thaw://proxy-press",
     ])
