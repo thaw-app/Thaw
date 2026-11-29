@@ -72,6 +72,20 @@ struct ForeignPressOwnerTests {
         #expect(!MenuBarAXQueries.isForeignWindow(CGWindowID.max))
     }
 
+    @Test("The Window Server's window, which a press on empty menu bar space names, is not foreign")
+    func windowServerWindow() {
+        func window(ownedBy name: String) -> WindowInfo {
+            WindowInfo(windowID: 6, ownerPID: 999_999, bounds: CGRect(x: 0, y: 0, width: 2560, height: 30), layer: 24, ownerName: name)
+        }
+        #expect(!MenuBarAXQueries.isForeignWindow(window(ownedBy: "Window Server")))
+        #expect(MenuBarAXQueries.isForeignWindow(window(ownedBy: "Island")))
+        // The real one, where the test host has a window server to ask.
+        for live in WindowInfo.createWindows(option: .onScreen) where live.isWindowServerWindow {
+            #expect(!MenuBarAXQueries.isForeignWindow(live.windowID))
+            #expect(!MenuBarAXQueries.isForeignOwner(pid: live.ownerPID), "its process is recognised without the window")
+        }
+    }
+
     @MainActor
     @Test("The ledger names the window of the press being handled, when the press has one")
     func pressWindow() {
