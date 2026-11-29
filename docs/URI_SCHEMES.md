@@ -15,6 +15,7 @@ Thaw registers the `thaw://` scheme in `Info.plist` (`CFBundleURLTypes`).
 | `thaw://search`                   | Open Search Panel     | Displays the menu bar item search panel  |
 | `thaw://toggle-swap`              | Toggle Swap           | Trades the shown and hidden items; a second call trades them back |
 | `thaw://toggle-thawbar`           | Toggle Thaw Bar       | Toggles the Thaw Bar on the active display and saves it; needs Settings URI on and an approved app |
+| `thaw://capture-hidden-items`     | Capture Hidden Items  | Takes the pictures of hidden items, as the button in Layout does; `?retake-all=true` also retakes the good ones, as Option-click does, and `?delay=5` waits that many seconds first, up to 60; runs with no Thaw window open, and macOS shows its recording indicator meanwhile; needs Settings URI on and an approved app |
 | `thaw://toggle-application-menus` | Toggle App Menus      | Shows/hides application menus            |
 | `thaw://toggle-zen-mode`          | Toggle Zen Mode       | Turns Zen Mode on or off. Zen Mode locks reveal gestures and conceals sections until toggled back |
 | `thaw://toggle-layout-editor`     | Toggle Layout Editor  | Opens or closes the Layout editor        |
@@ -92,7 +93,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 3. First-time authorization: new apps trigger a confirmation dialog with app name and permissions. Apps can proactively request authorization via `thaw://authorize` without reading or writing settings
 4. Silent failures: unauthorized requests fail without user interruption
 5. Signature pinning: the sending app is identified by its own code signature, not only by its bundle ID. An approval is tied to the app's signing team, or for an app signed without a team, to that exact build, so a rebuilt unsigned app is asked again
-6. Diagnostics: `thaw://proxy-press` and `thaw://dump-items` need the same switch and approval. `dump-items` writes its report to `~/Library/Logs/Thaw` and sends the report path only to a `callback` whose URL scheme the requesting app handles itself, never to a web address
+6. Diagnostics: `thaw://proxy-press`, `thaw://dump-items` and `thaw://capture-hidden-items` need the same switch and approval. `dump-items` writes its report to `~/Library/Logs/Thaw` and sends the report path only to a `callback` whose URL scheme the requesting app handles itself, never to a web address
 
 ### Supported Settings Keys
 

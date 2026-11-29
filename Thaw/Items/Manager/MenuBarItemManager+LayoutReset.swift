@@ -245,7 +245,7 @@ extension MenuBarItemManager {
         var collapsedWidthCount = 0
         for item in visibleLive {
             let measured = item.bounds.width
-            if measured < MenuBarItemImageCache.minimumTrustedGlyphWidth {
+            if MenuBarItemImageCache.isCollapsedWidth(measured) {
                 collapsedWidthCount += 1
             }
             uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(forMeasuredWidth: measured)

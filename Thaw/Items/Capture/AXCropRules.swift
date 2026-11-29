@@ -22,7 +22,7 @@ nonisolated enum AXCropRules {
         /// Items another app's item was drawn over in that read; see DrawnSeating.Seated.
         var occupiedIdentifiers: Set<String> = []
         let captureTimeBoundsByID: [String: CGRect]
-        let overflowBounds: [CGRect]
+        let overflow: OverflowEvidence
         let concealedIdentifiers: Set<String>
         let ambiguousIdentifiers: Set<String>
         let forgivenTags: Set<MenuBarItemTag>
@@ -82,7 +82,7 @@ nonisolated enum AXCropRules {
         } catch {
             return .rejected(error)
         }
-        if let rejection = imageRejection(image, candidate: candidate) {
+        if let rejection = imageRejection(image, candidate: candidate, rules: rules) {
             return .rejected(rejection)
         }
         return .cropped(MenuBarItemGlyphCapture(cgImage: image, scale: candidate.capture.scale), cropRect: rawCrop.cropRect)
@@ -116,7 +116,7 @@ nonisolated enum AXCropRules {
             // other source, and it can yield no crop.
             return .keepPrior
         }
-        if isContaminatedByNativeOverflow(bounds, overflowBounds: rules.overflowBounds) {
+        if isContaminatedByNativeOverflow(bounds, overflowBounds: rules.overflow.bounds) {
             diagLog.debug(
                 "axBoundsCapture: overflow geometry changed while capturing \(item.logString); " +
                     "clearing prior image for app-icon fallback"
@@ -271,7 +271,7 @@ nonisolated enum AXCropRules {
     }
 
     /// The size, slab, blank and chevron rules on the finished crop.
-    private static func imageRejection(_ croppedImage: CGImage, candidate: Candidate) -> Rejection? {
+    private static func imageRejection(_ croppedImage: CGImage, candidate: Candidate, rules: SourceRules) -> Rejection? {
         let (item, bounds) = (candidate.item, candidate.bounds)
         let sourceLabel = candidate.source.rawValue
         // A crop larger than the item's frame carries a neighbour's pixels.
@@ -298,15 +298,7 @@ nonisolated enum AXCropRules {
         guard !croppedImage.isTransparent(alphaThreshold: 0.05) else {
             return blankRejection(of: item)
         }
-        // Items collapsed into the overflow chevron keep AX bounds over it, and their crop passes every check above.
-        if bounds.width < MenuBarItemImageCache.minimumTrustedGlyphWidth, !item.tag.isLayoutAnchoredSystemItem {
-            diagLog.debug(
-                "axBoundsCapture: rejecting suspiciously narrow crop " +
-                    "(\(bounds.width)pt) for \(item.logString); likely overflow chevron bleed"
-            )
-            return .invalidate
-        }
-        return nil
+        return narrowCropRejection(candidate, rules: rules)
     }
 
     private static func blankRejection(of item: MenuBarItem) -> Rejection {

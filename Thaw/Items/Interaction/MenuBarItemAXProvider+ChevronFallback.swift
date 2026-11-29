@@ -8,6 +8,7 @@
 import CoreGraphics
 import Foundation
 import os.lock
+import ThawAXCore
 
 /// The chevron hit-test fallback for an extras-bar walk that found none, and its answer while the
 /// strip cannot be hit-tested: a reveal mask is up, or Thaw is the menu bar owner.
@@ -18,19 +19,31 @@ nonisolated extension MenuBarItemAXProvider {
         initialState: Set<CGDirectDisplayID>()
     )
 
-    /// The walk's chevron frames, or the strip hit-test's when the walk found none, and whether
-    /// that hit-test gave up before finishing.
+    /// The overflow control MenuBarAgent's window lists for a display, and whether that window could be read.
+    /// The extras bar lists only the focused display's control, so another display's is found here.
+    /// A control listed without a usable frame leaves the read incomplete: it cannot be ruled out.
+    static func windowOverflowFrames(displayBounds: CGRect) -> (frames: [CGRect], wasRead: Bool) {
+        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: displayBounds) else { return ([], false) }
+        return (MenuBarAgentWindow.overflowIndicatorFrames(in: entries), !MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: entries))
+    }
+
+    /// The chevron frames of the extras-bar walk and of MenuBarAgent's window, or the strip hit-test's when
+    /// neither found any, and whether that hit-test gave up before finishing.
     static func chevronFrames(
-        walkFrames: [CGRect],
+        walkFrames extrasBarFrames: [CGRect],
         on display: CGDirectDisplayID,
         displayBounds: CGRect,
         attributeReadFailed: Bool,
         unframedControlCount: Int
     ) -> (frames: [CGRect], hitTestGaveUp: Bool) {
+        let window = windowOverflowFrames(displayBounds: displayBounds)
+        var seenWalkFrames = Set<CGRect>()
+        let walkFrames = (extrasBarFrames + window.frames).filter { seenWalkFrames.insert($0).inserted }
         let walkRulesOut = walkRulesOutChevron(
             on: display,
             frames: walkFrames,
-            attributeReadFailed: attributeReadFailed,
+            // An unread window cannot rule the control out: only it lists the control of an unfocused display.
+            attributeReadFailed: attributeReadFailed || !window.wasRead,
             unframedControlCount: unframedControlCount
         )
         guard walkFrames.isEmpty else {

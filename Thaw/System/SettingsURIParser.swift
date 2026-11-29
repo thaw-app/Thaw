@@ -101,6 +101,9 @@ nonisolated enum SettingsURIRoute: Equatable, Sendable {
     case toggleThawBar
     /// The callback as given; the handler checks the sender can receive it.
     case dumpItems(callback: String?)
+    /// The capture the Capture Hidden Items button in Layout runs. retakingAll is its Option-click,
+    /// and delay the seconds to wait first, so the sender can bring another app to the front.
+    case captureHiddenItems(retakingAll: Bool, delay: TimeInterval)
     case action(SettingsURIAction)
     /// A known host whose required query parameters were absent.
     case malformed(host: String)
@@ -117,7 +120,8 @@ nonisolated struct SettingsURIRequest: Equatable, Sendable {
     var requiresAuthorization: Bool {
         switch route {
         case .action, .unrecognized: false
-        case .set, .toggle, .get, .authorize, .revealItem, .releaseItem, .launcher, .proxyPress, .toggleThawBar, .dumpItems, .malformed: true
+        case .set, .toggle, .get, .authorize, .revealItem, .releaseItem, .launcher, .proxyPress, .toggleThawBar, .dumpItems, .captureHiddenItems,
+             .malformed: true
         }
     }
 
@@ -203,9 +207,23 @@ nonisolated enum SettingsURIParser {
             return .toggleThawBar
         case "dump-items":
             return .dumpItems(callback: parameters?.first("callback"))
+        case "capture-hidden-items":
+            return .captureHiddenItems(
+                retakingAll: parameters?.first("retake-all") == "true",
+                delay: captureDelay(parameters?.first("delay"))
+            )
         default:
             return nil
         }
+    }
+
+    /// The longest a capture waits before it starts, in seconds.
+    static let maximumCaptureDelay: TimeInterval = 60
+
+    /// The seconds a capture waits first: the value given, up to maximumCaptureDelay. Anything else is no wait.
+    static func captureDelay(_ value: String?) -> TimeInterval {
+        guard let seconds = value.flatMap(TimeInterval.init), seconds.isFinite, seconds > 0 else { return 0 }
+        return min(seconds, maximumCaptureDelay)
     }
 
     private static func getQuery(_ parameters: SettingsURIParameters) -> SettingsURIGetQuery {

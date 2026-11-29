@@ -717,20 +717,8 @@ nonisolated enum MenuBarItemAXProvider {
     /// See DrawnOnlyItems.
     private static let drawnOnly = DrawnOnlyInventory()
 
-    /// See nativeOverflowControlBounds(on:).
-    @concurrent
-    static func nativeOverflowControlBoundsConcurrent(
-        on display: CGDirectDisplayID
-    ) async -> [CGRect] {
-        // Warms the memo for the main-thread reader. Must not call the sync
-        // nativeOverflowControlBounds, which is cached-only and never walks.
-        guard case let .present(bounds) = await OverflowWalkGate.shared.observation(on: display) else {
-            return []
-        }
-        return bounds
-    }
-
-    /// See nativeOverflowObservation(on:).
+    /// See nativeOverflowObservation(on:). Warms the memo nativeOverflowControlBounds(on:) reads,
+    /// which is cached-only and never walks.
     @concurrent
     static func nativeOverflowObservationConcurrent(
         on display: CGDirectDisplayID
@@ -1027,9 +1015,8 @@ nonisolated enum MenuBarItemAXProvider {
             }
             return frame
         }.uniqued(on: \.self)
-        // The walk finds only AXOverflowButton; the notchless macOS 27
-        // indicator is a composited AXImage outside the extras bar. Fall back
-        // to the shared strip hit-test so the cover sees the same answer.
+        // The extras bar lists the overflow control of the focused display only. chevronFrames adds the one
+        // MenuBarAgent's window lists for this display, and falls back to the strip hit-test.
         let (mergedFrames, hitTestGaveUp) = chevronFrames(
             walkFrames: frames,
             on: display,

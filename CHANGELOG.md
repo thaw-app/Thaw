@@ -24,6 +24,14 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+
+### Fixed
+
+- Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
+
 ## [3.0.0-alpha.16] - 2026-11-27
 
 **macOS 27 only · Build 128**

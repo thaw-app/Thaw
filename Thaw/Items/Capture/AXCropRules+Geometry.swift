@@ -76,6 +76,41 @@ nonisolated extension AXCropRules {
         }
     }
 
+    /// The native overflow controls seen by the reads of one capture source.
+    struct OverflowEvidence: Equatable {
+        /// The controls' frames from every read that answered.
+        var bounds: [CGRect] = []
+        /// False once a read went unanswered, since bounds may then lack a chevron.
+        var isKnown = true
+
+        /// Adds one read: empty when the display has no controls, nil when that could not be told.
+        mutating func note(_ read: [CGRect]?) {
+            bounds += read ?? []
+            isKnown = isKnown && read != nil
+        }
+
+        /// Whether itemBounds are known not to be a control's: every read answered and none touches them.
+        /// Stricter than isContaminatedByNativeOverflow, which lets a graze pass.
+        func isKnownClear(of itemBounds: CGRect) -> Bool {
+            isKnown && !bounds.contains { $0.intersects(itemBounds) }
+        }
+    }
+
+    /// Items collapsed into the overflow chevron keep AX bounds over it, and their crop passes every other check.
+    /// An item that is narrow by design, such as a 12.5pt bar chart, is told apart by a chevron read it is clear of.
+    static func narrowCropRejection(_ candidate: Candidate, rules: SourceRules) -> Rejection? {
+        let (item, bounds) = (candidate.item, candidate.bounds)
+        guard MenuBarItemImageCache.isCollapsedWidth(bounds.width),
+              !item.tag.isLayoutAnchoredSystemItem,
+              !rules.overflow.isKnownClear(of: bounds)
+        else { return nil }
+        diagLog.debug(
+            "axBoundsCapture: rejecting suspiciously narrow crop (\(bounds.width)pt) for \(item.logString); " +
+                "likely overflow chevron bleed (overflow controls \(rules.overflow.isKnown ? "touch it" : "could not be read"))"
+        )
+        return .invalidate
+    }
+
     /// Whether bounds lie on a display's menu bar strip. With several displays, AX can
     /// describe a bar other than the one captured; an item there says nothing about its picture.
     static func liesOnAMenuBar(_ bounds: CGRect, barHeight: CGFloat, displayBounds: [CGRect]) -> Bool {
