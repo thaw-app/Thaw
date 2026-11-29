@@ -109,16 +109,20 @@ struct LayoutDashboardTests {
 
     // MARK: Migration
 
-    @Test("The reorder editor's hidden flag is removed, harmlessly again, and nothing else")
-    func removesReorderFlag() throws {
+    @Test("The reorder editor's hidden flag and the retired Thaw Bar option are removed, harmlessly again, and nothing else")
+    func removesRetiredFlags() throws {
         let suiteName = ScratchDefaults.name("LayoutDashboardTests")
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { ScratchDefaults.remove(suiteName) }
-        defaults.set(true, forKey: MigrationManager.reorderEditorFlagKey)
+        let retired = [MigrationManager.reorderEditorFlagKey, MigrationManager.showClickedItemsOptionKey]
+        retired.forEach { defaults.set(true, forKey: $0) }
         defaults.set(true, forKey: "RememberSearchQuery")
         for _ in 0 ..< 2 {
             MigrationManager().removeReorderEditorFlag(from: defaults)
-            #expect(defaults.persistentDomain(forName: suiteName)?[MigrationManager.reorderEditorFlagKey] == nil)
+            MigrationManager().removeShowClickedItemsOption(from: defaults)
+            for key in retired {
+                #expect(defaults.persistentDomain(forName: suiteName)?[key] == nil)
+            }
         }
         #expect(defaults.bool(forKey: "RememberSearchQuery"))
     }

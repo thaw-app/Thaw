@@ -25,6 +25,7 @@ extension MigrationManager {
         removeMenuBarHistory(from: Defaults.store)
         removeAXBridgeLogs()
         removeReorderEditorFlag(from: Defaults.store)
+        removeShowClickedItemsOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
         migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
@@ -56,6 +57,17 @@ extension MigrationManager {
 
     func removeReorderEditorFlag(from defaults: UserDefaults) {
         defaults.removeObject(forKey: Self.reorderEditorFlagKey)
+    }
+}
+
+// MARK: - Remove Retired Show Clicked Items Option
+
+extension MigrationManager {
+    /// The Thaw Bar's "Show clicked items in the menu bar" is gone: an opened item is shown first either way.
+    static let showClickedItemsOptionKey = "OpenHiddenItemsInMenuBar"
+
+    func removeShowClickedItemsOption(from defaults: UserDefaults) {
+        defaults.removeObject(forKey: Self.showClickedItemsOptionKey)
     }
 }
 

@@ -110,7 +110,6 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `useThawBarOnNotchOverflow`               | Bool | Open items the notch pushes out in the Thaw Bar (default: true) |
 | `thawBarLocationOnHotkey`                 | Bool | When opened by a shortcut: `true` is "Centered on the pointer", `false` is "Use Location" |
 | `lockThawBarPosition`                     | Bool | Keep the Thaw Bar where it opens; `false` lets you drag it by its background (default: true) |
-| `openHiddenItemsInMenuBar`                | Bool | Show an item opened from the Thaw Bar or search in the menu bar and open its menu under its icon |
 | `hideApplicationMenus`                    | Bool | Hide application menu titles                 |
 | `enableDesktopMenuHiding`                 | Bool | Cover the Finder's menu titles while the desktop is frontmost |
 | `enableAlwaysHiddenSection`               | Bool | Enable the always-hidden section             |

@@ -71,8 +71,7 @@ extension MenuBarItemManager {
         // the first one the owner reacts to, and start there next time.
         let identity = openMethodIdentity(for: item)
         let learned = LearnedOpenMethods.standard.method(for: identity)
-        let showInMenuBar = appState?.settings.thawBar.openHiddenItemsInMenuBar ?? false
-        for attempt in ConcealedItemOpenMethod.openAttempts(for: mouseButton, learned: learned, showInMenuBar: showInMenuBar, onAnotherDisplay: otherDisplay != nil) {
+        for attempt in ConcealedItemOpenMethod.openAttempts(for: mouseButton, learned: learned, onAnotherDisplay: otherDisplay != nil) {
             let opened: ConcealedItemOpenMethod? = switch attempt[0] {
             case .pressInPlace, .showMenuInPlace:
                 await revealAndPressConcealedItem(item, method: attempt[0], controller: controller) ? attempt[0] : nil

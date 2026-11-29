@@ -52,11 +52,23 @@ struct OutOfRoomWarning: View {
     }
 }
 
+/// What macOS leaves off the bar the Layout pane shows.
+struct BarShortfall: Equatable {
+    /// macOS's overflow arrows are on the display: it has no room for every item.
+    var isOutOfRoom = false
+    /// The Visible items macOS is not drawing for lack of room, by name.
+    var namesNotDrawn: [String] = []
+    /// The Visible items macOS leaves off a bar that has room, under the Standard hiding method.
+    var hiddenByMacOS: [HiddenByMacOSWarning.Item] = []
+}
+
 /// Watches macOS's overflow for the display the bars show, so cache walks do not re-diff the whole pane.
 struct OutOfRoomSync: ViewModifier {
     let itemManager: MenuBarItemManager
     let presence: NativeOverflowPresence
-    let sync: (Bool, [String]) -> Void
+    /// Native hiding holds no restriction, so an item it leaves undrawn has some other cause.
+    var usesNativeHiding = false
+    let sync: (BarShortfall) -> Void
 
     func body(content: Content) -> some View {
         let isOutOfRoom = presence.isPresent(on: itemManager.itemDisplayID)
@@ -66,13 +78,21 @@ struct OutOfRoomSync: ViewModifier {
         .onChange(of: itemManager.itemsNotShownOnBarTags) {
             report(isOutOfRoom)
         }
+        .onChange(of: usesNativeHiding) {
+            report(isOutOfRoom)
+        }
     }
 
     private func report(_ isOutOfRoom: Bool) {
-        let names = isOutOfRoom ? LayoutBanner.namesNotDrawn(
-            visibleItems: itemManager.managedItems(for: .visible),
-            notDrawnTags: itemManager.itemsNotShownOnBarTags
-        ) : []
-        sync(isOutOfRoom, names)
+        let visible = itemManager.managedItems(for: .visible)
+        let tags = itemManager.itemsNotShownOnBarTags
+        let hiddenByMacOS = isOutOfRoom || usesNativeHiding
+            ? []
+            : HiddenByMacOSWarning.items(for: LayoutBanner.itemsNotDrawn(visibleItems: visible, notDrawnTags: tags))
+        sync(BarShortfall(
+            isOutOfRoom: isOutOfRoom,
+            namesNotDrawn: isOutOfRoom ? LayoutBanner.namesNotDrawn(visibleItems: visible, notDrawnTags: tags) : [],
+            hiddenByMacOS: hiddenByMacOS
+        ))
     }
 }

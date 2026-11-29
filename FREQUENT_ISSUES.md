@@ -120,7 +120,7 @@ An app built for the older menu bar can sit in the wrong place, refuse to hide, 
 
 #### Apps running outside `/Applications`
 
-While Thaw is running, the menu bar item of an app started from another folder, such as a build folder or a folder in your home directory, may not appear in the menu bar or the Thaw Bar. It comes back when you quit Thaw. To keep it while Thaw runs, move the app to `/Applications` and open it again. The item can take from a few seconds to a few minutes to appear. [#1374](https://github.com/thaw-app/Thaw/issues/1374)
+While Thaw is running, the menu bar item of an app started from another folder, such as a build folder or a folder in your home directory, may not appear in the menu bar or the Thaw Bar. It comes back when you quit Thaw. To keep it while Thaw runs, move the app to `/Applications` and open it again. The item can take from a few seconds to a few minutes to appear. Some apps keep the part that shows their icon in another folder whatever you do, as Synology Drive does in `~/Library/Application Support`. For those, choose the Native hiding method, which has no such limit. Layout shows a warning for an item macOS leaves off the menu bar this way. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
 
 #### Items that show changing text
 

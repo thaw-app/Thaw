@@ -125,7 +125,6 @@ nonisolated enum Defaults {
             // .settingsAppearance: unregistered, so its first read can tell it is unset and migrate.
             .simpleModeShowsPreview: DefaultValue.simpleModeShowsPreview,
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
-            .openHiddenItemsInMenuBar: DefaultValue.openHiddenItemsInMenuBar,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
             .screenCornerRadius: DefaultValue.screenCornerRadius,
@@ -244,7 +243,6 @@ extension Defaults {
         case menuBarAppearanceSpaceOverrides = "MenuBarAppearanceSpaceOverrides"
         case spaceMenuBarChoices = "SpaceMenuBarChoices"
         case lockThawBarPosition = "LockThawBarPosition"
-        case openHiddenItemsInMenuBar = "OpenHiddenItemsInMenuBar"
         case useThawBarOnNotchOverflow = "UseThawBarOnNotchOverflow"
         case roundScreenCorners = "RoundScreenCorners"
         case screenCornerRadius = "ScreenCornerRadius"
