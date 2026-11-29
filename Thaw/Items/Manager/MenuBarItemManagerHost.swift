@@ -44,8 +44,9 @@ extension MenuBarItemManager {
         /// Retakes every section's pictures if any are missing or stale, as Layout comes on screen.
         var recaptureImagesIfWarranted: () async -> Void = {}
 
-        /// Assigns items to a section, answering why when the assignment is refused.
-        var setSection: (MenuBarSection.Name, [MenuBarItem]) -> MenuBarGroupMoveRefusal? = { _, _ in nil }
+        /// Assigns items to a section, answering why when the assignment is refused. Nil while nothing
+        /// can assign, so an assignment that never ran is not taken for one that was accepted.
+        var setSection: ((MenuBarSection.Name, [MenuBarItem]) -> MenuBarGroupMoveRefusal?)?
 
         /// The window number of a section's control item, or nil while it has no window.
         var controlItemWindowNumber: (MenuBarSection.Name) -> Int? = { _ in nil }

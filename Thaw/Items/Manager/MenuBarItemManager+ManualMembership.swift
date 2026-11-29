@@ -119,7 +119,7 @@ extension MenuBarItemManager {
                 "observed membership (\(reason)): \(sectionItems.count) item(s) sit in \(section.logString) on the bar: " +
                     sectionItems.map(\.logString).joined(separator: ", ")
             )
-            _ = host.setSection(section, sectionItems)
+            _ = host.setSection?(section, sectionItems)
         }
     }
 
