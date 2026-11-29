@@ -23,8 +23,8 @@ nonisolated enum Constants {
     /// The commit the build was stamped with, or "unknown" outside git.
     static let commitString = Bundle.main.object(forInfoDictionaryKey: "GitCommitSHA") as? String ?? "unknown"
 
-    /// Version, build, commit and macOS, one per line, for bug reports and
-    /// the About pane's copy button, so both always say the same thing.
+    /// Version, build, commit and macOS, one per line: the first lines of what the
+    /// About pane's copy button copies. BugReportDetails adds the setup after them.
     static var buildDescription: String {
         """
         \(displayName) \(versionString) (\(buildString))

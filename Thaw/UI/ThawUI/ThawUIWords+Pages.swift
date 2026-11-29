@@ -90,7 +90,7 @@ extension AboutStrings {
         tagline: "The open source menu bar manager for macOS",
         versionLabel: { version, build, commit in "Version \(version), build \(build), commit \(commit)" },
         copied: "Copied",
-        copyHelp: "Copy the version, build and commit for a bug report",
+        copyHelp: "Copy the version and how \(Constants.displayName) is set up, for a bug report",
         copyLabel: "Copy version information",
         whatsNew: "What’s New",
         reportBug: "Report a Bug",
