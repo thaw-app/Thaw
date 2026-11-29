@@ -77,6 +77,19 @@ struct MenuBarItemManagerHostTests {
         }
     }
 
+    @Test("The app's host hands over the groups the user made", .scratchDefaults)
+    func appHostHandsOverGroups() throws {
+        let appState = AppState()
+        let host = appState.makeItemManagerHost()
+
+        let duo = try #require(appState.itemGroupManager.createGroup(
+            name: "Duo",
+            items: [ItemsFixture.item("Alpha"), ItemsFixture.item("Beta")]
+        ))
+
+        #expect(host.groupSet().groups.map(\.id) == [duo.id])
+    }
+
     @Test("A new item joins its app's other items only through a host that assigns sections")
     func joiningSiblingsNeedsAnAssigningHost() {
         let manager = MenuBarItemManager()

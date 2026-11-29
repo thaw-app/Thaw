@@ -32,7 +32,7 @@ extension MenuBarItemManager {
         _ items: [MenuBarItem],
         controlItems: ControlItemPair
     ) async -> Bool {
-        guard appState != nil else { return false }
+        guard isStarted else { return false }
 
         // Before any bookkeeping, which would mark a lock-screen arrival known
         // or refused for good; untouched, it is still new after the unlock.
@@ -165,7 +165,7 @@ extension MenuBarItemManager {
 
             let destination = newItemsMoveDestination(for: controlItems, among: items)
             let target = destination.targetItem
-            if appState != nil, let assign = host.setSection,
+            if let assign = host.setSection,
                NewItemRoute(
                    section: effectiveNewItemsSection,
                    destinationIsDivider: target.isControlItem && target.tag != .visibleControlItem

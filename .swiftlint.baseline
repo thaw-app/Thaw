@@ -860,9 +860,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
-    "line": 906
+    "line": 904
    },
-   "reason": "File should contain 400 lines or less: currently contains 906",
+   "reason": "File should contain 400 lines or less: currently contains 904",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1100,9 +1100,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2259
+    "line": 2256
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2259",
+   "reason": "File should contain 1000 lines or less: currently contains 2256",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

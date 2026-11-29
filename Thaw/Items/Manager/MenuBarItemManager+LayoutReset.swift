@@ -52,16 +52,14 @@ extension MenuBarItemManager {
     /// Indivisible groups resolved against the budgeted items so member IDs match desiredFiltered.
     static func groupPolicySet(
         for items: [MenuBarItem],
-        appState: AppState?
+        groupSet: MenuBarItemGroupSet
     ) -> MenuBarItemGroupPolicy.GroupSet {
-        guard let appState,
-              !items.isEmpty
-        else {
+        guard !items.isEmpty else {
             return .empty
         }
         let resolved = MenuBarItemGroupResolver.resolve(
             tags: items.map(\.tag),
-            groupSet: appState.itemGroupManager.groupSet
+            groupSet: groupSet
         )
         return MenuBarItemGroupPolicy.GroupSet(
             groups: resolved.map { group in
@@ -104,7 +102,7 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard let appState, let controller = sectionController else { return false }
+        guard isStarted, let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
             overflowDeficits = OverflowDeficits()
@@ -344,7 +342,7 @@ extension MenuBarItemManager {
             sectionMap: sectionMap,
             uidWidths: uidWidths,
             availableWidth: effectiveAvailableWidth,
-            groups: Self.groupPolicySet(for: visibleLive, appState: appState)
+            groups: Self.groupPolicySet(for: visibleLive, groupSet: host.groupSet())
         )
         Self.logOverflowDiagnostics(overflowResult)
 

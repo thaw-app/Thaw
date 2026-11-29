@@ -64,7 +64,7 @@ extension MenuBarItemManager {
             }
         }
 
-        await settleActiveProfile(reason: reason)
+        await host.settleActiveProfile(reason)
 
         MenuBarItemManager.diagLog.debug(
             "\(reason): running fast restore without sourcePID resolution"
@@ -105,24 +105,6 @@ extension MenuBarItemManager {
     private func menuBarHostItemsReady(in cache: ItemCache) -> Bool {
         cache.managedItems.contains {
             $0.tag.namespace == .menuBarAgent || $0.tag.isBentoBox
-        }
-    }
-
-    /// Only a profile other than the one in place is applied, so drags made since survive. An apply started
-    /// here is awaited so applySavedLayout can't race it; one already running waits on this settle's task,
-    /// so awaiting it here would deadlock.
-    private func settleActiveProfile(reason: String) async {
-        guard let profiles = appState?.profileManager else { return }
-        switch ProfileSettleReapply.Record().settle(
-            activeProfileID: profiles.activeProfileID,
-            pendingApplyProfileID: profiles.pendingApplyProfileID
-        ) {
-        case .reapply:
-            MenuBarItemManager.diagLog.info("\(reason): applying active display profile after settling")
-            profiles.reapplyActiveProfile()
-            await profiles.layoutTask?.value
-        case .leavePendingApply, .keep:
-            break
         }
     }
 }
