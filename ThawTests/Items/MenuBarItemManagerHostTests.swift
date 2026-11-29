@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import MenuBarModel
 import Testing
 @testable import Thaw
@@ -62,10 +63,11 @@ struct MenuBarItemManagerHostTests {
     }
 
     @Test("Before hiding starts, the app's host reports no Native hiding and refuses no assignment")
-    func appHostBeforeHidingStarts() {
+    func appHostBeforeHidingStarts() throws {
         let host = AppState().makeItemManagerHost()
 
-        #expect(host.setSection(.hidden, []) == nil)
+        let setSection = try #require(host.setSection)
+        #expect(setSection(.hidden, []) == nil)
         #expect(!host.isNativeHidingActive())
         #expect(host.nativeHiddenBundleIDs().isEmpty)
         #expect(host.appsSwitchedOnForReveal().isEmpty)
@@ -82,5 +84,35 @@ struct MenuBarItemManagerHostTests {
         ))
 
         #expect(host.groupSet().groups.map(\.id) == [duo.id])
+    }
+
+    @Test("A new item joins its app's other items only through a host that assigns sections")
+    func joiningSiblingsNeedsAnAssigningHost() {
+        let manager = MenuBarItemManager()
+        let siblingSection: MenuBarSection.Name = manager.effectiveNewItemsSection == .hidden ? .alwaysHidden : .hidden
+        let items = ["A", "B"].enumerated().map { index, title in
+            MenuBarItem(
+                tag: MenuBarItemTag(namespace: .string("com.example.app"), title: title, instanceIndex: 0),
+                windowID: CGWindowID(index + 1),
+                ownerPID: 100,
+                sourcePID: 200,
+                bounds: CGRect(x: 10 + 30 * index, y: 3, width: 24, height: 24),
+                title: title,
+                isOnScreen: true
+            )
+        }
+        let controller = RecordingSectionController()
+        controller.authoredSections[items[0].uniqueIdentifier] = siblingSection
+        manager.host.sectionController = { controller }
+
+        #expect(!manager.joinAppSiblings(items[1], among: items))
+
+        var assigned = [MenuBarSection.Name]()
+        manager.host.setSection = { section, _ in
+            assigned.append(section)
+            return nil
+        }
+        #expect(manager.joinAppSiblings(items[1], among: items))
+        #expect(assigned == [siblingSection])
     }
 }
