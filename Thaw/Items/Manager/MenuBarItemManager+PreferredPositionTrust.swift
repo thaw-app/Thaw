@@ -82,7 +82,7 @@ extension MenuBarItemManager {
         transitionSection: MenuBarSection.Name?
     ) -> Bool {
         guard transitionSection == nil, destination.sectionAcrossBoundary(from: item) == nil,
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else { return false }
         let section = controller.section(for: item.uniqueIdentifier)
         guard section != .visible else { return false }

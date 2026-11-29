@@ -14,7 +14,7 @@ extension MenuBarItemManager {
         if let menuBarManager = appState?.menuBarManager {
             menuBarManager.nativeAppHidingExperiment.noteRevealStarting(
                 hiddenBundleIDs: menuBarManager.nativeHiddenBundleIDs,
-                alreadyRevealed: menuBarManager.sectionController.revealedSection != nil
+                alreadyRevealed: sectionController?.revealedSection != nil
             )
         }
         applySavedOrderBeforeReveal(cause: cause)
@@ -46,7 +46,7 @@ extension MenuBarItemManager {
     /// Whether a reveal leaves the section's order to macOS: under Native hiding, a section holding an
     /// app switched back on for the reveal can't be put in order, since its writes are ignored.
     func revealLeavesOrderToMacOS(_ section: MenuBarSection.Name, items: [MenuBarItem]) -> Bool {
-        guard let controller = appState?.menuBarManager.sectionController else { return false }
+        guard let controller = sectionController else { return false }
         return items.contains { item in
             controller.section(for: item) == section && !RevealRepairDecision.shouldMove(
                 method: currentHidingMethod,
@@ -78,7 +78,7 @@ extension MenuBarItemManager {
 
     private func ignoredWriteCircumstances(for item: MenuBarItem) -> IgnoredPreferredWrites.Circumstances {
         IgnoredPreferredWrites.Circumstances(
-            layout: appState?.menuBarManager.sectionController.sectionItemOrder ?? [:],
+            layout: sectionController?.sectionItemOrder ?? [:],
             frame: item.bounds,
             displayID: NSScreen.screenWithActiveMenuBar?.displayID ?? 0
         )

@@ -151,7 +151,7 @@ extension MenuBarItemManager {
                 PositionStoreItemSource.verifyRecoveriesIfNeeded(
                     displayID: displayID,
                     live: items,
-                    restrictionApplied: appState?.menuBarManager.sectionController.isRestrictionApplied ?? false
+                    restrictionApplied: sectionController?.isRestrictionApplied ?? false
                 )
             }
 
@@ -289,7 +289,7 @@ extension MenuBarItemManager {
 
         context.cache = MenuBarBackendProvider.current.rebucket(
             context.cache,
-            hider: appState?.menuBarManager.sectionController,
+            hider: sectionController,
             allowsAlwaysHidden: configuration.isAlwaysHiddenSectionEnabled
         )
         // Conceal snapshots survive exits; filter after rebucketing to avoid resurrecting departed items in both UIs.
@@ -333,7 +333,7 @@ extension MenuBarItemManager {
         displays: [CGRect] = BarAxis.liveDisplayBounds(),
         controller: (any MenuBarSectionControlling)? = nil
     ) {
-        let controller = controller ?? appState?.menuBarManager.sectionController
+        let controller = controller ?? sectionController
         let isAnySectionRevealed = controller?.revealedSection != nil
         let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended
             && !isAnySectionRevealed
