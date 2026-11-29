@@ -64,13 +64,17 @@ struct MenuBarItemManagerHostTests {
 
     @Test("Before hiding starts, the app's host reports no Native hiding and refuses no assignment")
     func appHostBeforeHidingStarts() throws {
-        let host = AppState().makeItemManagerHost()
-
+        let appState = AppState()
+        let host = appState.makeItemManagerHost()
         let setSection = try #require(host.setSection)
-        #expect(setSection(.hidden, []) == nil)
-        #expect(!host.isNativeHidingActive())
-        #expect(host.nativeHiddenBundleIDs().isEmpty)
-        #expect(host.appsSwitchedOnForReveal().isEmpty)
+
+        // The host holds the app weakly; without an owner it would answer for an app that is gone.
+        withExtendedLifetime(appState) {
+            #expect(setSection(.hidden, []) == nil)
+            #expect(!host.isNativeHidingActive())
+            #expect(host.nativeHiddenBundleIDs().isEmpty)
+            #expect(host.appsSwitchedOnForReveal().isEmpty)
+        }
     }
 
     @Test("The app's host hands over the groups the user made", .scratchDefaults)
