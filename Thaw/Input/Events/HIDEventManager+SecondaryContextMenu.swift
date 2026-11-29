@@ -240,6 +240,16 @@ extension HIDEventManager {
         return pointerAXCache.foreignWidget(at: mouseLocation) ?? false
     }
 
+    /// Whether the press being handled went to another app's window over the bar, or the pointer is over
+    /// a foreign widget. The cached hit-test alone misses a click on an overlay the pointer has rested on:
+    /// its answer has aged out, and unknown reads as no widget.
+    func isPressOnForeignWidget() -> Bool {
+        if let window = MousePressLedger.shared.currentPressWindow, MenuBarAXQueries.isForeignWindow(window) {
+            return true
+        }
+        return isCursorOverForeignWidgetUIElement()
+    }
+
     /// The same question answered fresh, for paths that already wait.
     func isCursorOverForeignWidgetUIElementFresh() async -> Bool {
         guard let mouseLocation = MouseHelpers.locationCoreGraphics else {

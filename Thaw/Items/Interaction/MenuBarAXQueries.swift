@@ -80,19 +80,7 @@ nonisolated enum MenuBarAXQueries {
         } else {
             nil
         }
-        guard let hit, hit.pid > 0, hit.pid != getpid() else {
-            return false
-        }
-        // SystemUIServer, and on macOS 27 MenuBarAgent, render the menu bar
-        // background, so a hit on them is empty menu bar space. WindowServer
-        // renders menu bar surfaces too but has no bundle identifier.
-        switch NSRunningApplication(processIdentifier: hit.pid)?.bundleIdentifier {
-        case "com.apple.systemuiserver", SharedConstants.menuBarHostingBundleID:
-            return false
-        default:
-            break
-        }
-        if isWindowServer(hit.pid) {
+        guard let hit, isForeignOwner(pid: hit.pid) else {
             return false
         }
         // Between File/Edit/View the front app's menu bar answers with its own
@@ -103,6 +91,29 @@ nonisolated enum MenuBarAXQueries {
         default:
             return true
         }
+    }
+
+    /// Whether the window a press went to belongs to a third party. The press names its window at once,
+    /// so this needs no hit-test: empty menu bar space answers with the Window Server's own window, and
+    /// an overlay drawn over the bar with the overlay's (macOS 27.3). A window that is gone is nobody's.
+    static func isForeignWindow(_ windowID: CGWindowID) -> Bool {
+        WindowInfo(windowID: windowID).map { isForeignOwner(pid: $0.ownerPID) } ?? false
+    }
+
+    static func isForeignOwner(pid: pid_t) -> Bool {
+        isForeignOwner(
+            pid: pid,
+            bundleIdentifier: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
+            isWindowServer: isWindowServer(pid)
+        )
+    }
+
+    /// Whether a process is a third party's, as opposed to Thaw or one that draws the menu bar.
+    /// SystemUIServer, and on macOS 27 MenuBarAgent, render the menu bar background, so what they own
+    /// is empty menu bar space. WindowServer renders menu bar surfaces too but has no bundle identifier.
+    static func isForeignOwner(pid: pid_t, bundleIdentifier: String?, isWindowServer: Bool, ownPID: pid_t = getpid()) -> Bool {
+        guard pid > 0, pid != ownPID, !isWindowServer else { return false }
+        return !["com.apple.systemuiserver", SharedConstants.menuBarHostingBundleID].contains(bundleIdentifier)
     }
 
     private static func isWindowServer(_ pid: pid_t) -> Bool {

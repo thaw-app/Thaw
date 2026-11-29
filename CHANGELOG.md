@@ -35,6 +35,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
 - Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
 
 ## [3.0.0-alpha.16] - 2026-11-27

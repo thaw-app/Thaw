@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 import Testing
 @testable import Thaw
 
@@ -46,6 +47,40 @@ struct MousePressTests {
     @Test("A left and a right press at the same moment are different presses")
     func differentButtons() {
         #expect(!press(.rightMouseDown, at: 100).isSamePress(as: press(.leftMouseDown, at: 100)))
+    }
+}
+
+@Suite("Foreign owner of a press")
+struct ForeignPressOwnerTests {
+    private func isForeign(_ pid: pid_t, bundle: String? = "com.example.island", windowServer: Bool = false) -> Bool {
+        MenuBarAXQueries.isForeignOwner(pid: pid, bundleIdentifier: bundle, isWindowServer: windowServer, ownPID: 100)
+    }
+
+    @Test("Another app's window over the bar is foreign; Thaw's and the menu bar's own are not")
+    func owners() {
+        #expect(isForeign(200))
+        #expect(isForeign(200, bundle: nil), "a bare executable draws an overlay too")
+        #expect(!isForeign(100), "Thaw itself")
+        #expect(!isForeign(0))
+        #expect(!isForeign(200, bundle: SharedConstants.menuBarHostingBundleID))
+        #expect(!isForeign(200, bundle: "com.apple.systemuiserver"))
+        #expect(!isForeign(200, bundle: nil, windowServer: true), "empty menu bar space")
+    }
+
+    @Test("A window that does not exist is nobody's")
+    func missingWindow() {
+        #expect(!MenuBarAXQueries.isForeignWindow(CGWindowID.max))
+    }
+
+    @MainActor
+    @Test("The ledger names the window of the press being handled, when the press has one")
+    func pressWindow() {
+        let ledger = MousePressLedger()
+        #expect(ledger.currentPressWindow == nil)
+        _ = ledger.admit(MousePress(type: .leftMouseDown, timestamp: 100, windowNumber: 6940))
+        #expect(ledger.currentPressWindow == 6940)
+        _ = ledger.admit(MousePress(type: .leftMouseDown, timestamp: 200))
+        #expect(ledger.currentPressWindow == nil)
     }
 }
 
