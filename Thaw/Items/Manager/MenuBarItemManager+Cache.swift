@@ -233,7 +233,7 @@ extension MenuBarItemManager {
     /// Suspend trailing-anchor checks during moves and command-drags, when reflow violations are expected.
     private var isScanSanityCheckSuspended: Bool {
         lastMoveOperationOccurred(within: .seconds(1)) ||
-            (appState?.isDraggingMenuBarItem ?? false)
+            host.isUserDraggingItem()
     }
 
     /// Returns a trailing-anchor violation, or nil for a coherent bar.
@@ -574,7 +574,7 @@ extension MenuBarItemManager {
             return
         }
 
-        guard !(appState?.isDraggingMenuBarItem ?? false) else {
+        guard !host.isUserDraggingItem() else {
             MenuBarItemManager.diagLog.debug("Skipping menu bar item cache: user is cmd-dragging")
             return
         }

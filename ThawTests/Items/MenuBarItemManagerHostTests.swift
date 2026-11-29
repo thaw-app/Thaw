@@ -35,4 +35,29 @@ struct MenuBarItemManagerHostTests {
 
         #expect(appState.itemManager.sectionController === controller)
     }
+
+    @Test("A drag the host reports reads as the user arranging the bar")
+    func hostDragHoldsTheManager() {
+        let manager = MenuBarItemManager()
+        #expect(!manager.isUserArrangingMenuBar)
+
+        manager.host.isUserDraggingItem = { true }
+
+        #expect(manager.isUserArrangingMenuBar)
+        #expect(manager.structuralNormalizationSituation().userDragging)
+    }
+
+    @Test("The app's host answers from the app's own state")
+    func appHostReadsTheApp() async {
+        let appState = AppState()
+        let host = appState.makeItemManagerHost()
+
+        #expect(!host.isUserDraggingItem())
+        #expect(!host.ownsWindow(0))
+
+        host.noteManualSectionChange()
+        #expect(appState.layoutFeedback.refusal != nil)
+
+        #expect(await host.itemsRenderingBlank([], 0).isEmpty)
+    }
 }

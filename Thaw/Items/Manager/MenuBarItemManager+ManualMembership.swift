@@ -17,7 +17,7 @@ extension MenuBarItemManager {
 
     /// Suppresses reveal re-seats and boundary repairs during and just after ⌘-drag so they cannot undo the drop.
     var isUserArrangingMenuBar: Bool {
-        if appState?.isDraggingMenuBarItem == true {
+        if host.isUserDraggingItem() {
             return true
         }
         guard let lastUserMenuBarDragEnd else { return false }
