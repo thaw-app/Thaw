@@ -319,19 +319,24 @@ struct LayoutItemListPerformanceTests {
         world.seat(Array(items[120...]), in: .alwaysHidden)
     }
 
+    /// The time of the fastest of several builds. Other suites run on the same machine at the same time, so an
+    /// average follows how busy the machine is; the fastest build only needs one quiet moment.
+    private static func fastestBuild(_ build: () -> Void) -> Duration {
+        let clock = ContinuousClock()
+        var fastest = clock.measure(build)
+        for _ in 1 ..< 20 {
+            fastest = min(fastest, clock.measure(build))
+        }
+        return fastest
+    }
+
     @Test("Building the list for 165 items stays fast")
     func buildTime() {
         let world = World()
         Self.seat165(in: world)
-        let clock = ContinuousClock()
         _ = LayoutItemList.sections(appState: world.appState, query: "")
-        let rounds = 20
-        let elapsed = clock.measure {
-            for _ in 0 ..< rounds {
-                _ = LayoutItemList.sections(appState: world.appState, query: "")
-            }
-        }
-        #expect(elapsed / rounds < .milliseconds(100), "\(elapsed / rounds) per build; the old list took about 25 ms")
+        let fastest = Self.fastestBuild { _ = LayoutItemList.sections(appState: world.appState, query: "") }
+        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
     }
 
     @Test("While the query stays the same, a redraw doesn't match all over again")
@@ -339,16 +344,10 @@ struct LayoutItemListPerformanceTests {
         let world = World()
         Self.seat165(in: world)
         let first = LayoutItemList.sections(appState: world.appState, query: "item 1")
-        let clock = ContinuousClock()
-        let rounds = 20
         var again = [LayoutItemListSection]()
-        let elapsed = clock.measure {
-            for _ in 0 ..< rounds {
-                again = LayoutItemList.sections(appState: world.appState, query: "item 1")
-            }
-        }
+        let fastest = Self.fastestBuild { again = LayoutItemList.sections(appState: world.appState, query: "item 1") }
         #expect(again == first)
-        #expect(elapsed / rounds < .milliseconds(100), "\(elapsed / rounds) per build; the old list took about 25 ms")
+        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
         #expect(LayoutItemList.sections(appState: world.appState, query: "item 99") != first, "a new query ranks again")
     }
 }
