@@ -205,7 +205,7 @@ enum LeftOutMemberWatch {
             userDraggedSinceStart: manager.lastUserMenuBarDragEnd.map { $0 > startedAt } ?? false,
             isUserArranging: manager.isUserArrangingMenuBar,
             isLayoutBeingApplied: manager.isApplyingProfileLayout || manager.isResettingLayout,
-            isSectionRevealed: manager.appState?.menuBarManager.sectionController.revealedSection != nil,
+            isSectionRevealed: manager.sectionController?.revealedSection != nil,
             isOrderApplyPending: manager.authoredVisibleOrderPendingPhysicalApply,
             isWithinRestrictionSettleWindow: manager.barSettling.hold(for: .layoutReorder) != nil
         )

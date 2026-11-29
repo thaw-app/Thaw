@@ -151,7 +151,7 @@ extension MenuBarItemManager {
                 PositionStoreItemSource.verifyRecoveriesIfNeeded(
                     displayID: displayID,
                     live: items,
-                    restrictionApplied: appState?.menuBarManager.sectionController.isRestrictionApplied ?? false
+                    restrictionApplied: sectionController?.isRestrictionApplied ?? false
                 )
             }
 
@@ -233,7 +233,7 @@ extension MenuBarItemManager {
     /// Suspend trailing-anchor checks during moves and command-drags, when reflow violations are expected.
     private var isScanSanityCheckSuspended: Bool {
         lastMoveOperationOccurred(within: .seconds(1)) ||
-            (appState?.isDraggingMenuBarItem ?? false)
+            host.isUserDraggingItem()
     }
 
     /// Returns a trailing-anchor violation, or nil for a coherent bar.
@@ -289,7 +289,7 @@ extension MenuBarItemManager {
 
         context.cache = MenuBarBackendProvider.current.rebucket(
             context.cache,
-            hider: appState?.menuBarManager.sectionController,
+            hider: sectionController,
             allowsAlwaysHidden: configuration.isAlwaysHiddenSectionEnabled
         )
         // Conceal snapshots survive exits; filter after rebucketing to avoid resurrecting departed items in both UIs.
@@ -333,7 +333,7 @@ extension MenuBarItemManager {
         displays: [CGRect] = BarAxis.liveDisplayBounds(),
         controller: (any MenuBarSectionControlling)? = nil
     ) {
-        let controller = controller ?? appState?.menuBarManager.sectionController
+        let controller = controller ?? sectionController
         let isAnySectionRevealed = controller?.revealedSection != nil
         let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended
             && !isAnySectionRevealed
@@ -574,7 +574,7 @@ extension MenuBarItemManager {
             return
         }
 
-        guard !(appState?.isDraggingMenuBarItem ?? false) else {
+        guard !host.isUserDraggingItem() else {
             MenuBarItemManager.diagLog.debug("Skipping menu bar item cache: user is cmd-dragging")
             return
         }

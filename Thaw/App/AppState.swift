@@ -253,7 +253,7 @@ final class AppState {
         appearanceManager.performSetup(with: self, displayInvalidations: displayEnvironment.invalidations, displaySettlements: displayEnvironment.settlements)
         hidEventManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher)
         diagLog.debug("bootstrap: starting itemManager setup")
-        await itemManager.performSetup(with: self)
+        await setUpItemManager()
         diagLog.debug("bootstrap: itemManager setup scheduled, invalidating menuBarHeightCache")
         NSScreen.invalidateMenuBarGeometryCache()
         diagLog.debug("bootstrap: starting imageCache setup")

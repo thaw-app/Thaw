@@ -26,7 +26,7 @@ extension MenuBarItemManager {
     ) async -> MenuBarItemActivationOutcome {
         let item = ItemOwnerLookup.resolving(item)
         repairs.interruptAutomaticWork(by: .userClickedItem)
-        guard let controller = appState?.menuBarManager.sectionController else { return .activationFailed }
+        guard let controller = sectionController else { return .activationFailed }
 
         // A press opens the menu on the active bar, so an item opened from another display is clicked there.
         let otherDisplay = displayID != Bridging.activeMenuBarDisplayID ? displayID : nil

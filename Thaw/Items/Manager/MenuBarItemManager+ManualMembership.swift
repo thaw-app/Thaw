@@ -17,7 +17,7 @@ extension MenuBarItemManager {
 
     /// Suppresses reveal re-seats and boundary repairs during and just after ⌘-drag so they cannot undo the drop.
     var isUserArrangingMenuBar: Bool {
-        if appState?.isDraggingMenuBarItem == true {
+        if host.isUserDraggingItem() {
             return true
         }
         guard let lastUserMenuBarDragEnd else { return false }
@@ -36,7 +36,7 @@ extension MenuBarItemManager {
     func noteUserMenuBarDragEnded() {
         lastUserMenuBarDragEnd = .now
         // Coalesced drags share one adoption, so the last drop's visibility is what counts.
-        let alwaysHiddenShownAtDrop = appState?.menuBarManager.sectionController.revealedSection == .alwaysHidden
+        let alwaysHiddenShownAtDrop = sectionController?.revealedSection == .alwaysHidden
         scheduleObservedMembershipAdoption(
             reason: "⌘-drag",
             afterUserDrag: true,
@@ -56,7 +56,7 @@ extension MenuBarItemManager {
         guard manualMembershipTask != nil, dragMembership.baseline != nil else { return }
         manualMembershipTask?.cancel()
         manualMembershipTask = nil
-        let alwaysHiddenShown = appState?.menuBarManager.sectionController.revealedSection == .alwaysHidden
+        let alwaysHiddenShown = sectionController?.revealedSection == .alwaysHidden
         await cacheItemsRegardless(skipRecentMoveCheck: true, skipSavedLayoutApply: true)
         adoptObservedMembership(reason: "⌘-drag before quit", afterUserDrag: true, alwaysHiddenShownAtDrop: alwaysHiddenShown)
         dragMembership.clear()
@@ -86,7 +86,7 @@ extension MenuBarItemManager {
         movedSince lastSeen: ObservedMembership.DragBaseline? = nil,
         alwaysHiddenShownAtDrop: Bool? = nil
     ) {
-        guard arrangementIsManual || afterUserDrag, let appState, let observed = currentObservedMembership() else { return }
+        guard arrangementIsManual || afterUserDrag, appState != nil, let observed = currentObservedMembership() else { return }
         switch observed.reading {
         case .ordered:
             break
@@ -119,7 +119,7 @@ extension MenuBarItemManager {
                 "observed membership (\(reason)): \(sectionItems.count) item(s) sit in \(section.logString) on the bar: " +
                     sectionItems.map(\.logString).joined(separator: ", ")
             )
-            _ = appState.menuBarManager.setSection(section, items: sectionItems)
+            _ = host.setSection?(section, sectionItems)
         }
     }
 
@@ -129,7 +129,7 @@ extension MenuBarItemManager {
         reading: ObservedMembership.DividerReading,
         candidates: [ObservedMembership.Candidate]
     )? {
-        guard let controller = appState?.menuBarManager.sectionController else { return nil }
+        guard let controller = sectionController else { return nil }
         let items = itemCache.managedItems
         let weights = StoredWeights(among: items)
         guard weights.isAvailable else { return nil }
@@ -156,7 +156,7 @@ extension MenuBarItemManager {
     func writeConcealedOrderForManualEdit(in section: MenuBarSection.Name) {
         guard arrangementIsManual, ExplicitLayoutEdit.isActive, section != .visible,
               !menuBarAgentIgnoresPreferredPositions,
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else { return }
         let revealed = controller.revealedSection
         guard revealed != section, !(section == .hidden && revealed == .alwaysHidden),
