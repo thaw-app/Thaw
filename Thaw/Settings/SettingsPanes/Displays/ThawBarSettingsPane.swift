@@ -179,16 +179,6 @@ struct ThawBarSettingsPane: View {
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
 
         Toggle(
-            "Show clicked items in the menu bar",
-            isOn: Binding(
-                get: { appState.settings.thawBar.openHiddenItemsInMenuBar },
-                set: { appState.settings.thawBar.openHiddenItemsInMenuBar = $0 }
-            )
-        )
-        .settingsSearchAnchor("general.openHiddenItemsInMenuBar")
-        .annotation("When you open a hidden item from the \(Constants.displayName) Bar or search, \(Constants.displayName) shows it in the menu bar and opens its menu under its icon. Turn off to open the menu without showing the item.")
-
-        Toggle(
             "Open items the notch pushes out in the Thaw Bar",
             isOn: Binding(
                 get: { appState.settings.thawBar.useThawBarOnNotchOverflow },

@@ -139,7 +139,6 @@ struct PreferenceModelsTests {
         visibility.menuBarSearchPresentation = .compact
         let thawBar = ThawBarSettings()
         thawBar.lockThawBarPosition = !Defaults.DefaultValue.lockThawBarPosition
-        thawBar.openHiddenItemsInMenuBar = !Defaults.DefaultValue.openHiddenItemsInMenuBar
         thawBar.useThawBar = !Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = !Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay
         thawBar.thawBarLocation = .leftAligned
@@ -178,7 +177,6 @@ struct PreferenceModelsTests {
         let reloadedThawBar = ThawBarSettings()
         reloadedThawBar.loadInitialState()
         #expect(reloadedThawBar.lockThawBarPosition == thawBar.lockThawBarPosition)
-        #expect(reloadedThawBar.openHiddenItemsInMenuBar == thawBar.openHiddenItemsInMenuBar)
         #expect(reloadedThawBar.useThawBar == thawBar.useThawBar)
         #expect(reloadedThawBar.useThawBarOnlyOnNotchedDisplay == thawBar.useThawBarOnlyOnNotchedDisplay)
         #expect(reloadedThawBar.thawBarLocation == .leftAligned)
@@ -222,7 +220,7 @@ struct PreferenceModelsTests {
 
         let thawBar = ThawBarSettings()
         let thawBarPaths: [String: ReferenceWritableKeyPath<ThawBarSettings, Bool>] = [
-            "lockThawBarPosition": \.lockThawBarPosition, "openHiddenItemsInMenuBar": \.openHiddenItemsInMenuBar,
+            "lockThawBarPosition": \.lockThawBarPosition,
             "useThawBarOnlyOnNotchedDisplay": \.useThawBarOnlyOnNotchedDisplay,
             "thawBarLocationOnHotkey": \.thawBarLocationOnHotkey,
         ]

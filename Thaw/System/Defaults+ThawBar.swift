@@ -9,7 +9,6 @@ import Foundation
 
 nonisolated extension Defaults.DefaultValue {
     static let lockThawBarPosition = true
-    static let openHiddenItemsInMenuBar = false
     static let useThawBar = false
     static let useThawBarOnlyOnNotchedDisplay = false
     static let thawBarLocation: ThawBarLocation = .dynamic

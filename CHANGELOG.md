@@ -27,6 +27,11 @@ the items under New and Fixed.
 ### New
 
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+- Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item, and says what to do. With the Standard hiding method, macOS does this to an app that runs from outside the Applications folder.
+
+### Changed
+
+- The Thaw Bar's "Show clicked items in the menu bar" option is gone. A left click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set. A right click now opens the item's menu without showing the item when the app supports that, and shows the item only when that fails; with the option on, it used to show the item straight away. The `openHiddenItemsInMenuBar` key is gone from `thaw://` too.
 
 ### Fixed
 

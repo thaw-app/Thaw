@@ -104,15 +104,6 @@ nonisolated extension SearchIndex {
             property: .thawBar("thawBarLocationOnHotkey")
         ),
         SearchEntry(
-            id: "general.openHiddenItemsInMenuBar",
-            title: "Show clicked items in the menu bar",
-            descriptionText: String(localized: "When you open a hidden item from the \(Constants.displayName) Bar or search, \(Constants.displayName) shows it in the menu bar and opens its menu under its icon."),
-            pane: .thawBar,
-            section: "Options for all displays",
-            keywords: ["ice bar", "thaw bar", "click", "open", "menu", "reveal", "show", "hidden", "open hidden items in the menu bar"],
-            property: .thawBar("openHiddenItemsInMenuBar")
-        ),
-        SearchEntry(
             id: "general.useThawBarOnNotchOverflow",
             title: "Open items the notch pushes out in the Thaw Bar",
             descriptionText: String(localized: "When items don't fit beside the notch, the \(Constants.displayName) Bar shows the ones macOS pushed out."),
