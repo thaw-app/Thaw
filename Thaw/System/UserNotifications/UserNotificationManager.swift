@@ -12,7 +12,7 @@ import UserNotifications
 @MainActor
 final class UserNotificationManager: NSObject {
     private let diagLog = DiagLog(category: "UserNotificationManager")
-    private(set) weak var appState: AppState?
+    private var checkForUpdates: () -> Void = {}
     private var activationTask: Task<Void, Never>?
 
     /// Whether a notification Thaw posts can show an alert, read at setup and each time
@@ -25,8 +25,8 @@ final class UserNotificationManager: NSObject {
         .current()
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
+    func performSetup(checkForUpdates: @escaping () -> Void) {
+        self.checkForUpdates = checkForUpdates
         notificationCenter.delegate = self
         permission.request = { [weak self] in self?.requestAuthorization() }
         refreshAlertPermission()
@@ -90,16 +90,12 @@ extension UserNotificationManager: @MainActor UNUserNotificationCenterDelegate {
             completionHandler()
         }
 
-        guard let appState else {
-            return
-        }
-
         switch UserNotificationIdentifier(rawValue: response.notification.request.identifier) {
         case .updateCheck:
             guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
                 break
             }
-            appState.updatesManager.checkForUpdates()
+            checkForUpdates()
         case .hotkeyToggleFeedback:
             break
         case nil:

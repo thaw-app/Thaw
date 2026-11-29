@@ -133,6 +133,17 @@ struct DisplayChangePresentationTests {
         #expect(reads.value == before + 1)
     }
 
+    @Test("A sharing session asks for Zen Mode through the closure the monitor was handed")
+    func sharingAsksForZenMode() {
+        let asked = Counter()
+        let monitor = PresentationMonitor(readPresenting: { true })
+        monitor.performSetup(visibility: VisibilitySettings()) { if $0 { asked.value += 1 } }
+
+        monitor.startObserving()
+
+        #expect(asked.value > 0)
+    }
+
     @Test("The sharing poll rests while the displays sleep and evaluates again on waking")
     func pollRestsWhileAsleep() async {
         let reads = Counter()
