@@ -2175,21 +2175,6 @@
   }
  },
  {
-  "text": "    func performSetup(with thawBarPanel: ThawBarPanel, appState: AppState, displaySettlements: some Publisher<EnvironmentChange, Never>) {",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Panels/ThawBar/ThawBarColorManager.swift",
-    "line": 53
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 64 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "struct ThawBarContentView: View {",
   "violation": {
    "location": {

@@ -30,7 +30,7 @@ final class ApplicationMenuCover {
     /// notification, so this polls, but only while Finder is frontmost.
     static let pollInterval: TimeInterval = 0.4
 
-    private weak var appState: AppState?
+    private weak var menuBarManager: MenuBarManager?
 
     private var generalSettings: GeneralSettings?
     private var cancellables = Set<AnyCancellable>()
@@ -59,9 +59,9 @@ final class ApplicationMenuCover {
         self.idleGate = idleGate
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
-        generalSettings = appState.settings.general
+    func performSetup(general: GeneralSettings, menuBarManager: MenuBarManager) {
+        self.menuBarManager = menuBarManager
+        generalSettings = general
         cancellables = [observeSettingFlips(), observeAverageColors(), observeActivation(), observeIdleGate()]
         update()
     }
@@ -86,7 +86,7 @@ final class ApplicationMenuCover {
     /// appearance changes all also change what is behind the bar.
     private func observeAverageColors() -> AnyCancellable {
         let task = Task { @MainActor [weak self] in
-            guard let menuBarManager = self?.appState?.menuBarManager else {
+            guard let menuBarManager = self?.menuBarManager else {
                 return
             }
             let changes = Observations { menuBarManager.averageColors }
@@ -233,7 +233,7 @@ final class ApplicationMenuCover {
 
         captureTask = Task { @MainActor [weak self] in
             // A window-server composite, so the recording indicator never lights.
-            let image = await self?.appState?.menuBarManager.backdrop.capture(cgRect)
+            let image = await self?.menuBarManager?.backdrop.capture(cgRect)
             guard !Task.isCancelled,
                   let self,
                   let image,
@@ -254,7 +254,7 @@ final class ApplicationMenuCover {
     /// indistinguishable from the bar itself.
     private func fillColor() -> NSColor {
         guard let displayID = NSScreen.screenWithActiveMenuBar?.displayID ?? NSScreen.main?.displayID,
-              let info = appState?.menuBarManager.averageColors[displayID],
+              let info = menuBarManager?.averageColors[displayID],
               let color = NSColor(cgColor: info.color)
         else {
             // Without a sample, the window background still adapts to the

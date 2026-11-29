@@ -75,9 +75,15 @@ struct DisplayChangeReadersTests {
             gate.open()
             environment.stop()
         }
-        let appState = AppState()
+        let appearanceManager = MenuBarAppearanceManager()
+        let menuBarManager = MenuBarManager()
         let colorManager = ThawBarColorManager()
-        colorManager.performSetup(with: ThawBarPanel(), appState: appState, displaySettlements: environment.settlements)
+        colorManager.performSetup(
+            with: ThawBarPanel(),
+            appearanceManager: appearanceManager,
+            menuBarManager: menuBarManager,
+            displaySettlements: environment.settlements
+        )
         await drainMainQueue()
         let before = colorManager.windowImageGeneration
 
