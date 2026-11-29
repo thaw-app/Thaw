@@ -27,7 +27,8 @@ extension AppState {
             nativeHiddenBundleIDs: { [weak self] in self?.menuBarManager.nativeHiddenBundleIDs ?? [] },
             appsSwitchedOnForReveal: { [weak self] in
                 self?.menuBarManager.nativeAppHidingExperiment.switchedOnForReveal ?? []
-            }
+            },
+            groupSet: { [weak self] in self?.itemGroupManager.groupSet ?? .empty }
         )
         addLiveCalls(to: &host)
         return host

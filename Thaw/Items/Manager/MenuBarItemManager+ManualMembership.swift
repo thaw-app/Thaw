@@ -65,7 +65,7 @@ extension MenuBarItemManager {
     /// Saves the stored weights in Manual so the next launch can adopt what was ⌘-dragged while Thaw was off.
     func recordBarAtQuit(to defaults: UserDefaults = Defaults.store) {
         // A quit before setup can't tell the arrangement, so it keeps the last session's bar.
-        guard appState != nil else { return }
+        guard isStarted else { return }
         guard arrangementIsManual, let observed = currentObservedMembership(),
               case let .ordered(dividers) = observed.reading
         else {
@@ -86,7 +86,7 @@ extension MenuBarItemManager {
         movedSince lastSeen: ObservedMembership.DragBaseline? = nil,
         alwaysHiddenShownAtDrop: Bool? = nil
     ) {
-        guard arrangementIsManual || afterUserDrag, appState != nil, let observed = currentObservedMembership() else { return }
+        guard arrangementIsManual || afterUserDrag, isStarted, let observed = currentObservedMembership() else { return }
         switch observed.reading {
         case .ordered:
             break

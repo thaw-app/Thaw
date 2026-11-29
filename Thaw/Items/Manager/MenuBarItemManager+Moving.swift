@@ -52,8 +52,6 @@ extension MenuBarItemManager {
 
         if isUnplaced {
             MenuBarItemManager.diagLog.warning("Item \(item.logString) stuck at x=-1 after move - attempting recovery")
-            guard appState != nil else { return }
-
             // An unseated control item cannot be moved; only re-registering it
             // seats a fresh window.
             if await republishUnseatedControlItem(item) {
@@ -239,7 +237,7 @@ extension MenuBarItemManager {
                 scheduleStructuralNormalization(cause: .moveFulfilled)
             }
         }
-        guard appState != nil else {
+        guard isStarted else {
             throw EventError.cannotComplete
         }
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
@@ -402,7 +400,7 @@ extension MenuBarItemManager {
             isSystemClone: item.isSystemClone,
             involvesNativeOverflowControl: item.isNativeOverflowControl || target.isNativeOverflowControl,
             isPositionStoreRecovery: PositionStoreItemSource.recoveredTags.contains(item.tag),
-            hasAppState: appState != nil,
+            hasAppState: isStarted,
             isPhysicallyOrderable: item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding),
             isUserDraggingItem: host.isUserDraggingItem(),
             isOwnerUnresponsive: { [self] in isMoveOwnerUnresponsive(of: item) },
@@ -520,7 +518,7 @@ extension MenuBarItemManager {
             try? await Task.sleep(for: ControlResortHold.debounce(after, for: "structural normalization", self.map(ControlResortHold.Signal.init(of:))))
             guard !Task.isCancelled, let self else { return }
             structuralNormalizationTask = nil
-            guard appState != nil else { return }
+            guard isStarted else { return }
             let situation = structuralNormalizationSituation()
             guard WriteHold.first([.userDragging, .startupSettling, .profileApplying], in: situation) == nil else { return }
             // Manual arrangement turns this off, except to re-lay stranded or
@@ -686,7 +684,7 @@ extension MenuBarItemManager {
     /// Applies the saved order before the restriction is released, so the bar
     /// reveals straight into it without moving Thaw's click target.
     func applySavedOrderBeforeReveal(cause: RepairOrchestrator.Cause) {
-        guard appState != nil
+        guard isStarted
         else {
             return
         }
@@ -1258,7 +1256,7 @@ extension MenuBarItemManager {
         after predecessor: MenuBarItem? = nil,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        guard appState != nil else { return false }
+        guard isStarted else { return false }
         let destination = sectionTransitionDestination(for: section, after: predecessor)
         let controlItems = cacheDividers()
         var liveItems = managedItems
@@ -1387,9 +1385,8 @@ extension MenuBarItemManager {
     /// Reads live weights, not the desired order, which can be gathered while
     /// the weights the agent sorts by are still interleaved.
     private func isAnyGroupInterleaved(in desiredOrder: [String]) -> Bool {
-        guard let appState else { return false }
         let items = MenuBarSection.Name.allCases.flatMap { managedItems(for: $0) }
-        let groups = Self.groupPolicySet(for: items, appState: appState)
+        let groups = Self.groupPolicySet(for: items, groupSet: host.groupSet())
         guard !groups.isEmpty else { return false }
 
         let positions = MenuBarPositionStoreProvider.current.currentPositions()

@@ -70,4 +70,17 @@ struct MenuBarItemManagerHostTests {
         #expect(host.nativeHiddenBundleIDs().isEmpty)
         #expect(host.appsSwitchedOnForReveal().isEmpty)
     }
+
+    @Test("The app's host hands over the groups the user made", .scratchDefaults)
+    func appHostHandsOverGroups() throws {
+        let appState = AppState()
+        let host = appState.makeItemManagerHost()
+
+        let duo = try #require(appState.itemGroupManager.createGroup(
+            name: "Duo",
+            items: [ItemsFixture.item("Alpha"), ItemsFixture.item("Beta")]
+        ))
+
+        #expect(host.groupSet().groups.map(\.id) == [duo.id])
+    }
 }

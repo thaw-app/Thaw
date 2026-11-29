@@ -37,6 +37,22 @@ extension AppState {
                 alreadyRevealed: alreadyRevealed
             )
         }
+        // Only a profile other than the one in place is applied, so drags made since survive. An
+        // apply already running waits on the settle's own task, so awaiting that one would deadlock.
+        host.settleActiveProfile = { [weak self] reason in
+            guard let profiles = self?.profileManager else { return }
+            switch ProfileSettleReapply.Record().settle(
+                activeProfileID: profiles.activeProfileID,
+                pendingApplyProfileID: profiles.pendingApplyProfileID
+            ) {
+            case .reapply:
+                MenuBarItemManager.diagLog.info("\(reason): applying active display profile after settling")
+                profiles.reapplyActiveProfile()
+                await profiles.layoutTask?.value
+            case .leavePendingApply, .keep:
+                break
+            }
+        }
     }
 
     func setUpItemManager() async {

@@ -70,6 +70,13 @@ extension MenuBarItemManager {
 
         /// Tells Native hiding a reveal is about to switch its apps back on.
         var noteRevealStarting: (_ alreadyRevealed: Bool) -> Void = { _ in }
+
+        /// The groups the user has made, which are moved and hidden as one.
+        var groupSet: () -> MenuBarItemGroupSet = { .empty }
+
+        /// Applies the active profile once the bar has settled, when it is not the one in place.
+        /// It waits for an apply it starts, so applying the saved layout can't race it.
+        var settleActiveProfile: (_ reason: String) async -> Void = { _ in }
     }
 
     var sectionController: (any MenuBarSectionControlling)? { host.sectionController() }

@@ -883,7 +883,7 @@ final class MenuBarItemManager {
         cache: ItemCache
     ) -> [String: [String]] {
         let items = MenuBarSection.Name.allCases.flatMap { cache[$0] }
-        let groups = Self.groupPolicySet(for: items, appState: appState)
+        let groups = Self.groupPolicySet(for: items, groupSet: host.groupSet())
         guard !groups.isEmpty else { return order }
 
         var result = order
