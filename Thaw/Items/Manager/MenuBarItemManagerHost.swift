@@ -59,7 +59,6 @@ extension MenuBarItemManager {
         /// Makes MenuBarAgent read the position table again, answering whether a nudge was armed.
         var requestAgentPositionRefresh: () -> Bool = { false }
 
-        /// Whether Native hiding is the method running now.
         var isNativeHidingActive: () -> Bool = { false }
 
         /// The apps Native hiding has switched off, which publish no items on purpose.

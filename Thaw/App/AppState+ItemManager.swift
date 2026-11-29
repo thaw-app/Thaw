@@ -6,8 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 extension AppState {
-    /// What the item manager asks of the rest of the app. The calls that act on the
-    /// live menu bar are filled in by addLiveCalls(to:).
+    /// The calls that act on the live menu bar are filled in by addLiveCalls(to:).
     func makeItemManagerHost() -> MenuBarItemManager.Host {
         var host = MenuBarItemManager.Host(
             sectionController: { [weak self] in self?.menuBarManager.sectionController },
