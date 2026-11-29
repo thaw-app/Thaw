@@ -139,9 +139,8 @@ extension MenuBarItemManager {
             // them would fight it. Checked by window owner, since the tag can
             // still be "Item-0" right after creation.
             if MenuBarSpacerManager.isSpacerTag(candidate.tag)
-                || appState?.spacerManager.ownsWindowID(candidate.windowID) == true
                 || (candidate.tag.isThawOwnedNamespace && candidate.tag.title.hasPrefix(GroupFolders.autosavePrefix))
-                || appState?.groupFolders.ownsWindowID(candidate.windowID) == true
+                || host.ownsWindow(candidate.windowID)
             {
                 MenuBarItemManager.diagLog.info(
                     "Skipping new-item relocation for Thaw spacer or proxy \(candidate.logString)"
@@ -445,8 +444,7 @@ extension MenuBarItemManager {
             didRestoreOrder = true
         }
 
-        let experimentalSystemItemHiding = appState?.settings.layout
-            .enableExperimentalSystemItemHiding ?? false
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         guard hidden.isPhysicallyOrderable(
             experimentalSystemItemHiding: experimentalSystemItemHiding
         ) else {

@@ -1359,8 +1359,7 @@ final class MenuBarItemManager {
                 guard identifier == .menuBarLayout, isPresented else {
                     continue
                 }
-                guard let imageCache = self.appState?.imageCache else { continue }
-                await imageCache.recaptureIfWarranted(sections: MenuBarSection.Name.allCases)
+                await self.host.recaptureImagesIfWarranted()
             }
         }
 

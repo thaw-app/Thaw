@@ -28,7 +28,7 @@ extension MenuBarItemManager {
         situation.startupSettling = barHolds.contains(.settling)
         situation.circuitBreakerOpen = moveCircuitBreaker.isOpen
         situation.notificationCenterSuspended = isNotificationCenterLayoutSuspended
-        situation.userDragging = appState?.isDraggingMenuBarItem ?? false
+        situation.userDragging = host.isUserDraggingItem()
         situation.profileApplying = isApplyingProfileLayout
         situation.membershipReadPending = manualMembershipTask != nil
         situation.layoutPublicationStale = !layoutPublication.canPublish(generation: layoutPublication.generation)
