@@ -44,11 +44,11 @@ struct HiddenByMacOSWarning: View {
         )
     }
 
-    /// The undrawn items as the warning names them, in bar order, each name once.
+    /// The undrawn items in bar order. Two with one name both stay, since each has its own place.
     static func items(for notDrawn: [MenuBarItem]) -> [Item] {
-        Array(notDrawn.map { item in
+        notDrawn.map { item in
             Item(name: item.displayName, place: place(of: (item.sourceApplication ?? item.owningApplication)?.bundleURL))
-        }.uniqued(on: \.name))
+        }
     }
 
     /// Where the app at url runs from. An app whose place is unknown counts as ordinary, so no cause is claimed for it.
@@ -60,10 +60,11 @@ struct HiddenByMacOSWarning: View {
     }
 
     /// Names the folder as the cause only when it holds for every item, and asks for a move only when every
-    /// item's app can be moved. Otherwise it says what is known for all of them.
+    /// item's app can be moved. Otherwise it says what is known for all of them. Each name is listed once.
     static func message(for items: [Item]) -> LocalizedStringResource {
-        let list = items.map(\.name).formatted(.list(type: .and))
-        let isOne = items.count == 1
+        let names = Array(items.map(\.name).uniqued())
+        let list = names.formatted(.list(type: .and))
+        let isOne = names.count == 1
         guard !items.isEmpty, !items.contains(where: { $0.place == .ordinary }) else {
             return isOne
                 ? "macOS leaves \(list) off the menu bar while other items are hidden, and \(Constants.displayName) can’t change that. Choose the Native hiding method to keep it in the menu bar."

@@ -31,7 +31,7 @@ the items under New and Fixed.
 
 ### Changed
 
-- The Thaw Bar's "Show clicked items in the menu bar" option is gone. Since 3.0.0-alpha.12 a hidden item you open is shown in the menu bar first whichever way it was set, so the option changed nothing you could see. The `openHiddenItemsInMenuBar` key is gone from `thaw://` too.
+- The Thaw Bar's "Show clicked items in the menu bar" option is gone. A left click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set. A right click now opens the item's menu without showing the item when the app supports that, and shows the item only when that fails; with the option on, it used to show the item straight away. The `openHiddenItemsInMenuBar` key is gone from `thaw://` too.
 
 ### Fixed
 

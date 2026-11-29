@@ -74,8 +74,10 @@ struct LayoutBannerTests {
 
         #expect(text([movable]).contains("Move the app into Applications"))
         #expect(text([kept]).contains("can’t be moved") && !text([kept]).contains("Move the app"))
-        #expect(text([movable, kept]).contains("can’t be moved") && !text([movable, kept]).contains("Move the apps"))
+        #expect(text([movable, kept]).contains("can’t be moved") && !text([movable, kept]).contains("Move the app"))
         #expect(!text([kept, ordinary]).contains("Applications folder"))
+        let namesake = HiddenByMacOSWarning.Item(name: "Meter", place: .ordinary)
+        #expect(text([movable, namesake]).contains("leaves Meter off") && !text([movable, namesake]).contains("Applications folder"))
         #expect([[movable], [kept], [movable, kept], [kept, ordinary]].allSatisfy { text($0).contains("Native hiding method") })
     }
 
