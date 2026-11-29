@@ -54,12 +54,15 @@ extension AppDelegate {
     }
 
     /// Handles thaw://capture-hidden-items: the capture the button in Layout runs, after delay seconds, so
-    /// the sender can bring another app to the front first.
+    /// the sender can bring another app to the front first. No Thaw window has to be open: the pass holds
+    /// its own allowance to capture, or every picture would be refused after the items were revealed.
     private func handleCaptureHiddenItemsRequest(retakingAll: Bool, delay: TimeInterval, sender: String) {
         let state = appState
         state.diagLog.info("capture-hidden-items: capturing for sender \(sender) in \(delay) s (retaking all: \(retakingAll))")
         Task {
             try? await Task.sleep(for: .seconds(delay))
+            state.navigationState.beginBackgroundCapture()
+            defer { state.navigationState.endBackgroundCapture() }
             guard let result = await state.imageCache.captureHiddenItems(retakingAll: retakingAll) else {
                 state.diagLog.warning("capture-hidden-items: no capture could run")
                 return

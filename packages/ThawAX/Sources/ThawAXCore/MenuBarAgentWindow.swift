@@ -40,6 +40,12 @@ public enum MenuBarAgentWindow {
         entries.filter { $0.isOverflowIndicator && !$0.frame.isEmpty }.map(\.frame)
     }
 
+    /// Whether an overflow control among entries has no usable frame: it is there, and where is not known.
+    /// A read that holds one cannot say the control is clear of anything.
+    public static func hasUnplacedOverflowIndicator(in entries: [Entry]) -> Bool {
+        entries.contains { $0.isOverflowIndicator && $0.frame.isEmpty }
+    }
+
     /// One of the agent's windows: a display's bar, and what is drawn on it.
     public struct Bar: Equatable, Sendable {
         /// The window's frame, or nil when it could not be read.

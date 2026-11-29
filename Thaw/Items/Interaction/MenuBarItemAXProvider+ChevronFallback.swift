@@ -21,9 +21,10 @@ nonisolated extension MenuBarItemAXProvider {
 
     /// The overflow control MenuBarAgent's window lists for a display, and whether that window could be read.
     /// The extras bar lists only the focused display's control, so another display's is found here.
+    /// A control listed without a usable frame leaves the read incomplete: it cannot be ruled out.
     static func windowOverflowFrames(displayBounds: CGRect) -> (frames: [CGRect], wasRead: Bool) {
         guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: displayBounds) else { return ([], false) }
-        return (MenuBarAgentWindow.overflowIndicatorFrames(in: entries), true)
+        return (MenuBarAgentWindow.overflowIndicatorFrames(in: entries), !MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: entries))
     }
 
     /// The chevron frames of the extras-bar walk and of MenuBarAgent's window, or the strip hit-test's when
