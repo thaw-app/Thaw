@@ -8,7 +8,6 @@
 import SwiftUI
 import ThawUI
 
-/// The Thaw Bar's item size slider.
 struct ThawBarItemSizeRow: View {
     @Binding var scale: Double
 

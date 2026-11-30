@@ -30,22 +30,24 @@ the items under New and Fixed.
 
 ### New
 
-- Pop Out Editor is finished. The Layout window shows Layout's warnings, and its item editor shows an item's position and width and can move all of an app's items together.
+- Pop Out Editor is no longer a work in progress.
+- The Layout window shows the warnings Settings › Layout shows.
+- The Layout window's item editor shows an item's position and width, and can move all of an app's items together.
 - The Layout window has a shortcut, "Show Layout in a window", and a link, `thaw://toggle-layout-window`.
 - Every item has its own "Show name and details on hover" switch in Layout ([#1727](https://github.com/thaw-app/Thaw/issues/1727)).
 - With several items selected in the Layout window, one switch sets "Show when their icons change" for all of them.
-- Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item and says what to do.
+- Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
 - The Thaw Bar settings have Item spacing and Trim space around items.
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does.
 
 ### Changed
 
 - An item that shows details on hover no longer shows its name as well, so the two don't overlap.
-- The Standard hiding method is now called Full. It works as before, and your choice is kept.
-- The Alpha and Beta tags are gone. Hide app menus › On the desktop, the Thaw Bar's Item size, the Edge, Sheer, Dim and Invert glass finishes, Details under "On hover, show" and Replace Control Center items no longer carry one.
-- "Panel instead of the status menu" is gone. A right click on the Thaw icon opens its menu.
-- The Thaw Bar's "Show clicked items in the menu bar" option is gone. A click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set.
-- Copy Version Information on the About page also copies how Thaw is set up. It names no app or item, so it is safe to paste into a report.
+- The Standard hiding method is now called Full, and works as before.
+- No setting carries an Alpha or Beta tag any more.
+- "Panel instead of the status menu" is gone, so a right click on the Thaw icon always opens its menu.
+- The Thaw Bar's "Show clicked items in the menu bar" option is gone, since a clicked item is shown in the menu bar first either way.
+- Copy Version Information on the About page also copies how Thaw is set up, without naming any app or item.
 - The `enableControlItemPanel` and `openHiddenItemsInMenuBar` keys are gone from `thaw://`.
 
 ### Fixed
@@ -57,6 +59,7 @@ the items under New and Fixed.
 - Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
 - The Thaw Bar spaces items as the menu bar does, also with reduced menu bar spacing.
 - A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in.
+- Grant Access for Notifications in Settings › Privacy now asks macOS, and Thaw learns of a permission granted there when Settings closes.
 
 ### Thanks
 

@@ -229,7 +229,6 @@ nonisolated enum MenuBarGlassStyle: Int, CaseIterable, Hashable {
         }
     }
 
-    /// The finishes built on private settings.
     var usesPrivateVariant: Bool {
         privateVariant != nil
     }

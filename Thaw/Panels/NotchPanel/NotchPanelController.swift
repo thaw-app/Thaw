@@ -194,7 +194,7 @@ final class NotchPanelController {
             }
 
             model.stage(presentation)
-            // The details take the item's name's place: a tooltip already up goes, and none follows.
+            // The details replace the item's name: a tooltip already up goes, and none follows.
             MenuBarItemHoverReadouts.detailsItemWindowID = presentation.itemWindowID
             CustomTooltipPanel.shared.dismiss(owner: MenuBarItemHoverReadouts.nameTooltipOwner)
             panel.apply(presentation)

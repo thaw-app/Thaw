@@ -289,8 +289,7 @@ struct LayoutItemListHeader: View {
                     .rollingNumber(count)
                     .fixedSize()
             }
-            // The strip takes the list's width and narrows with it. Pills sized to their names
-            // were wider than a narrow list, which cut the filter and the pills off at both ends.
+            // A strip, because it narrows with the list; pills sized to their names don't.
             ThawTabStrip(selection: $scope, items: offered.map { ThawSegment($0, title: $0.title) })
                 .accessibilityLabel("Show")
         }
