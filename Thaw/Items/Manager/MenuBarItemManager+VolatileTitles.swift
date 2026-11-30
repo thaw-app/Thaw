@@ -19,10 +19,10 @@ extension MenuBarItemManager {
 
     /// Restore learned owners before canonicalization so known and saved-order identifiers load collapsed.
     func loadLearnedVolatileTitleOwners() {
-        let stored = UserDefaults.standard.stringArray(forKey: Self.learnedVolatileTitleOwnersKey) ?? []
+        let stored = MenuBarEngineDefaults.store.stringArray(forKey: Self.learnedVolatileTitleOwnersKey) ?? []
         let kept = stored.filter { !Self.isThawBundle($0) }
         if kept.count != stored.count {
-            UserDefaults.standard.set(kept, forKey: Self.learnedVolatileTitleOwnersKey)
+            MenuBarEngineDefaults.store.set(kept, forKey: Self.learnedVolatileTitleOwnersKey)
         }
         MenuBarItemTag.restoreLearnedVolatileTitleOwners(Set(kept))
     }
@@ -63,7 +63,7 @@ extension MenuBarItemManager {
         guard !learned.isEmpty else { return }
 
         MenuBarItemManager.diagLog.info("Learned retitling owners: \(learned.sorted())")
-        UserDefaults.standard.set(
+        MenuBarEngineDefaults.store.set(
             MenuBarItemTag.learnedVolatileTitleOwners.sorted(),
             forKey: Self.learnedVolatileTitleOwnersKey
         )

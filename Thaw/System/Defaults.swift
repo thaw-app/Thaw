@@ -14,15 +14,15 @@ import ThawUI
 /// Forwards to store with a typed Key, so each settings name is spelled once.
 /// Missing values, coercion and thread safety are UserDefaults' own.
 nonisolated enum Defaults {
-    /// The store every accessor below reads and writes.
+    /// The store every accessor below reads and writes, and MenuBarEngineDefaults follows.
     ///
     /// Tests and Xcode previews assign this, pointing at a scratch suite, since
     /// per-key restore cannot protect the real domain under parallel tests. The
     /// unchecked annotation covers that setup reassignment.
     static nonisolated(unsafe) var store: UserDefaults = .standard {
         didSet {
-            // A scratch suite starts with no registered defaults, so re-register
-            // whenever the facade is pointed somewhere new.
+            MenuBarEngineDefaults.store = store
+            // A scratch suite starts with no registered defaults, so re-register whenever the facade moves.
             registerDefaults()
         }
     }

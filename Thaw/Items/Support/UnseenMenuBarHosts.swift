@@ -29,7 +29,7 @@ nonisolated struct UnseenMenuBarHosts: Equatable {
     static let defaultsKey = "MenuBarItemManager.expectedMenuBarHosts"
 
     /// The bundles that had menu bar items when Thaw last ran.
-    static func formerHosts(in defaults: UserDefaults = .standard) -> Set<String> {
+    static func formerHosts(in defaults: UserDefaults = MenuBarEngineDefaults.store) -> Set<String> {
         Set(defaults.dictionary(forKey: defaultsKey)?.keys.map(\.self) ?? [])
     }
 

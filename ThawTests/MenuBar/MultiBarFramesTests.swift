@@ -44,11 +44,9 @@ struct MultiBarFramesTests {
         #expect(!ControlOrderRules.framesSpanSeveralBars(items, displays: Self.displays))
     }
 
-    @Test("Concealed snapshots on an old display do not block visible-order persistence")
+    @Test("Concealed snapshots on an old display do not block visible-order persistence", .scratchDefaults)
     func concealedSnapshotsDoNotBlockMirroring() {
         let key = "MenuBarItemManager.savedSectionOrder"
-        let previous = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
 
         let visible = [Self.item(x: 3209, windowID: 1), Self.item(x: 3378, windowID: 2)]
         let hidden = Self.item(x: 1338, windowID: 3)
@@ -66,14 +64,12 @@ struct MultiBarFramesTests {
         #expect(manager.savedSectionOrder[visibleKey] == visible.map(\.uniqueIdentifier))
         #expect(manager.savedSectionOrder[MenuBarSectionName.hidden.rawValue] == [hidden.uniqueIdentifier])
         #expect(manager.savedSectionOrder[MenuBarSectionName.alwaysHidden.rawValue] == [alwaysHidden.uniqueIdentifier])
-        #expect(UserDefaults.standard.dictionary(forKey: key)?[visibleKey] as? [String] == visible.map(\.uniqueIdentifier))
+        #expect(MenuBarEngineDefaults.store.dictionary(forKey: key)?[visibleKey] as? [String] == visible.map(\.uniqueIdentifier))
     }
 
-    @Test("Live visible items on different bars still leave the saved order untouched")
+    @Test("Live visible items on different bars still leave the saved order untouched", .scratchDefaults)
     func mixedVisibleFramesDoNotOverwriteSavedOrder() {
         let key = "MenuBarItemManager.savedSectionOrder"
-        let previous = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
 
         let visible = [Self.item(x: 1338, windowID: 1), Self.item(x: 3209, windowID: 2)]
         var cache = MenuBarItemCache(displayID: nil)
@@ -81,12 +77,12 @@ struct MultiBarFramesTests {
         let manager = MenuBarItemManager()
         let saved = [MenuBarSectionName.visible.rawValue: visible.reversed().map(\.uniqueIdentifier)]
         manager.savedSectionOrder = saved
-        UserDefaults.standard.set(saved, forKey: key)
+        MenuBarEngineDefaults.store.set(saved, forKey: key)
 
         manager.mirrorSavedSectionOrderIfSettled(from: cache, displays: Self.displays)
 
         #expect(manager.savedSectionOrder == saved)
-        #expect(UserDefaults.standard.dictionary(forKey: key) as? [String: [String]] == saved)
+        #expect(MenuBarEngineDefaults.store.dictionary(forKey: key) as? [String: [String]] == saved)
     }
 
     @Test("Parked and off-band frames do not count as another bar")
@@ -99,12 +95,8 @@ struct MultiBarFramesTests {
         #expect(!ControlOrderRules.framesSpanSeveralBars(items, displays: Self.displays))
     }
 
-    @Test("A parked Hidden divider leaves the saved order untouched")
+    @Test("A parked Hidden divider leaves the saved order untouched", .scratchDefaults)
     func parkedDividerDoesNotOverwriteSavedOrder() {
-        let key = "MenuBarItemManager.savedSectionOrder"
-        let previous = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
-
         let visible = [Self.item(x: 3209, windowID: 1), Self.item(x: 3378, windowID: 2)]
         var cache = MenuBarItemCache(displayID: nil)
         cache[.visible] = visible

@@ -559,7 +559,7 @@ final class MenuBarItemManager {
     /// that no longer mean anything. Reading and clearing the keys once removes
     /// them from the user's defaults.
     private func purgeLegacyPendingRelocations() {
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         let relocationKey = "MenuBarItemManager.pendingRelocations"
         let destinationKey = "MenuBarItemManager.pendingReturnDestinations"
         let relocationCount = (defaults.dictionary(forKey: relocationKey) as? [String: String])?.count ?? 0
