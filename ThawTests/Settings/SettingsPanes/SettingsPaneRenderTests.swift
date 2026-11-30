@@ -149,7 +149,7 @@ struct SettingsPaneRenderTests {
         _ = try await drawnPixels(render(PrivacySettingsPane(updatesManager: appState.updatesManager, privacySettings: settings.privacy), appState: appState))
         _ = try await drawnPixels(render(ThawAboutPane(updatesManager: appState.updatesManager), appState: appState))
         _ = try await drawnPixels(render(MenuBarAppearanceSettingsPane(appearanceManager: appState.appearanceManager), appState: appState))
-        _ = try await drawnPixels(render(WidgetsSettingsPane(settings: settings.widgets), appState: appState))
+        _ = try await drawnPixels(render(WidgetsSettingsPane(), appState: appState))
         _ = try await drawnPixels(render(ScriptsSettingsPane(), appState: appState))
     }
 

@@ -13,10 +13,6 @@ import TipKit
 // into Thaw's catalog and call sites don't repeat them.
 
 extension ThawBadge {
-    static var alpha: ThawBadge {
-        .alpha("ALPHA")
-    }
-
     static var beta: ThawBadge {
         .beta("BETA")
     }

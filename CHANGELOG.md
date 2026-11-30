@@ -36,6 +36,8 @@ the items under New and Fixed.
 
 ### Changed
 
+- Three features lose their Alpha tag: Hide app menus › On the desktop, the Thaw Bar's Item size, and the Edge, Sheer, Dim and Invert glass finishes.
+- "Panel instead of the status menu" is gone. A right click on the Thaw icon opens its menu again, as it did with the option off. The `enableControlItemPanel` key is gone from `thaw://`.
 - Copy Version Information on the About page also copies how Thaw is set up: the hiding method chosen and the one actually running, the arrangement mode, how many items each section holds, the displays and their notches, and the permissions. It names no app or item, so it is safe to paste into a report.
 - The Thaw Bar's "Show clicked items in the menu bar" option is gone. A left click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set. A right click now opens the item's menu without showing the item when the app supports that, and shows the item only when that fails; with the option on, it used to show the item straight away. The `openHiddenItemsInMenuBar` key is gone from `thaw://` too.
 

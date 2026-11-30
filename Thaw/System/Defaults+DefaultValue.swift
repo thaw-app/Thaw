@@ -51,7 +51,6 @@ extension Defaults {
         static let enableSwapBar = false
         static let swapOnThawIconClick = false
         static let showAlwaysHiddenOnIconDoubleClick = true
-        static let enableControlItemPanel = false
         static let swapActive = false
         static let fetchReleaseNotes = true
         static let showReleaseNotesAfterUpdate = true

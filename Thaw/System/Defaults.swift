@@ -163,7 +163,6 @@ nonisolated enum Defaults {
             // .enableSwapBar
             // Not registered: the legacy-key migration runs only while this
             // is unset, and unset already reads as false.
-            .enableControlItemPanel: DefaultValue.enableControlItemPanel,
             .swapOnThawIconClick: DefaultValue.swapOnThawIconClick,
             .showAlwaysHiddenOnIconDoubleClick: DefaultValue.showAlwaysHiddenOnIconDoubleClick,
             .swapActive: DefaultValue.swapActive,
@@ -327,9 +326,6 @@ extension Defaults {
         case enableSwapBar = "EnableSwapBar"
         case swapOnThawIconClick = "SwapOnThawIconClick"
         case showAlwaysHiddenOnIconDoubleClick = "ShowAlwaysHiddenOnIconDoubleClick"
-        /// The control item panel, hung under Thaw's own icon. Read live so the
-        /// secondary click changes what it raises without a relaunch.
-        case enableControlItemPanel = "EnableControlItemPanel"
         /// The Swap bar's key while it was the Lab "transport bar". Read once
         /// at launch so a tester who had it on keeps it; never written.
         case legacyEnableTransportBar = "EnableTransportBar"

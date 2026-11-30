@@ -52,15 +52,6 @@ nonisolated extension SearchIndex {
             property: .general("enableDesktopMenuHiding")
         ),
         SearchEntry(
-            id: "lab.enableControlItemPanel",
-            title: "Panel instead of the status menu",
-            descriptionText: String(localized: "Right-click \(Constants.displayName)’s icon to get a panel of controls instead of a menu of text."),
-            pane: .widgets,
-            section: "\(Constants.displayName)'s menu and icon",
-            keywords: ["panel", "status menu", "menu", "right-click", "icon", "controls", "sections", "zen", "profile", "swap"],
-            property: .widgets("enableControlItemPanel")
-        ),
-        SearchEntry(
             id: "general.menuBarSearchPresentation",
             title: "Search panel layout",
             descriptionText: String(localized: "Choose whether the search panel lists your items before you type."),

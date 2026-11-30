@@ -37,7 +37,7 @@
     "file": "Thaw/App/AppState.swift",
     "line": 22
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 509 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 507 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -50,9 +50,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/App/AppState.swift",
-    "line": 784
+    "line": 779
    },
-   "reason": "File should contain 400 lines or less: currently contains 784",
+   "reason": "File should contain 400 lines or less: currently contains 779",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1400,9 +1400,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 1539
+    "line": 1531
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1539",
+   "reason": "File should contain 1000 lines or less: currently contains 1531",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -2420,9 +2420,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/Defaults.swift",
-    "line": 515
+    "line": 511
    },
-   "reason": "File should contain 400 lines or less: currently contains 515",
+   "reason": "File should contain 400 lines or less: currently contains 511",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -2465,9 +2465,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 16
+    "line": 15
    },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 825 lines",
+   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 824 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -2495,9 +2495,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 1094
+    "line": 1093
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1094",
+   "reason": "File should contain 1000 lines or less: currently contains 1093",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
