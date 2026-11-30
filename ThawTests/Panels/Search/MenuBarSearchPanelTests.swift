@@ -269,6 +269,29 @@ struct MenuBarSearchPanelTests {
         #expect(panel.model.renameSession != nil)
     }
 
+    @Test("Return refreshes a changed query before opening a row", arguments: [
+        ("Clock", "Battery", true),
+        ("Clock", "zzzzzzzzzz", false),
+        ("zzzzzzzzzz", "Battery", true),
+    ])
+    func returnUsesCurrentQuery(previousQuery: String, query: String, expectsMatch: Bool) throws {
+        let world = World()
+        let clock = World.item("Clock"), battery = World.item("Battery")
+        world.seat([clock, battery])
+        let panel = panel(world)
+        panel.model.searchText = previousQuery
+        panel.model.refresh(from: DisplayedItemInventory.cache(appState: world.appState))
+        #expect(panel.model.selectedResult?.id == (previousQuery == "Clock" ? MenuBarSearchModel.ItemID(clock) : nil))
+
+        panel.model.searchText = query
+        let event = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+            context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(KeyCode.returnKey.rawValue)
+        ))
+        #expect((panel.handleKeyDown(event) == nil) == expectsMatch)
+        #expect(panel.model.selectedResult?.id == (expectsMatch ? MenuBarSearchModel.ItemID(battery) : nil))
+    }
+
     @Test("Collapsed to the field alone, the arrows and Tab leave the hidden selection where it is")
     func collapsedFacesDontMoveTheHiddenSelection() throws {
         let world = World()
