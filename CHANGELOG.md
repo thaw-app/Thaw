@@ -24,7 +24,7 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-## [3.0.0-alpha.17] - 2026-11-29
+## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**
 
@@ -55,6 +55,7 @@ the items under New and Fixed.
 - Synology Drive's icon can be moved.
 - An app without a bundle identifier, such as a command-line tool with a menu bar icon, keeps its place in the menu bar while other items are hidden.
 - The Layout window's filter and section strip fit a narrow list and are no longer cut off at both ends.
+- The description under the captured menu bar image can now use your app language.
 - A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
 - Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
 - The Thaw Bar spaces items as the menu bar does, also with reduced menu bar spacing.
@@ -67,6 +68,7 @@ the items under New and Fixed.
 - @WGlegola moved the unpark decisions out of `MenuBarItemManager+RestrictionRepair` ([#1703](https://github.com/thaw-app/Thaw/pull/1703)).
 - @mithulpranav24012008 added previews for the General settings rows ([#1723](https://github.com/thaw-app/Thaw/pull/1723)).
 - @elior-esh made the item list's timing test judge its fastest run ([#1732](https://github.com/thaw-app/Thaw/pull/1732)).
+- @pengusto made the description under the captured menu bar image translatable ([#1742](https://github.com/thaw-app/Thaw/pull/1742)).
 - @hvbris asked for the hover switch, and @flwrenn, @ldjessee-code, @zinowiewfilip, @ksinan647 and @scnario reported the bugs this release fixes.
 
 ## [3.0.0-alpha.16] - 2026-11-27
