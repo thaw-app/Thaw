@@ -172,8 +172,10 @@ struct CaptureInspectorSection: View {
                     title: "Your menu bar",
                     // Naming the incidental contents is the honest half of the
                     // claim: this really is a slice of the user's screen.
-                    subtitle: "The band \(Constants.displayName) reads, exactly as captured. That includes the "
-                        + "frontmost app's menus and the wallpaper behind the bar."
+                    subtitle: """
+                    The band \(Constants.displayName) reads, exactly as captured. That includes the \
+                    frontmost app's menus and the wallpaper behind the bar.
+                    """
                 )
             }
             concealedItemsNote
@@ -219,7 +221,7 @@ struct CaptureInspectorSection: View {
     private func frame(
         _ capture: ScreenCapture.MenuBarHostingCapture,
         title: LocalizedStringKey,
-        subtitle: String
+        subtitle: LocalizedStringKey
     ) -> some View {
         VStack(alignment: .leading, spacing: ThawSpacing.tight) {
             Text(title)
