@@ -11,9 +11,8 @@ import Security
 import Testing
 @testable import Thaw
 
-/// 2026-11-05: after a restart, an ad-hoc signed local build started at login quit about a
-/// minute later. linkd had turned down its App Intents registration for want of a team, ran
-/// the Focus filter in it as if it had launched Thaw, and then sent a quit.
+/// linkd turns down App Intents from a Thaw signed without a team, takes the Thaw that login
+/// started for one it launched for the Focus filter, and quits it a minute later.
 @Suite("Thaw stays running when App Intents asks it to quit")
 struct AppIntentsIdleQuitTests {
     /// A core Apple event with this ID that names no sender, carrying a quit reason when one is given.
@@ -31,12 +30,15 @@ struct AppIntentsIdleQuitTests {
         return event
     }
 
-    @Test func aQuitFromLinkdIsRefused() {
-        #expect(AppIntentsIdleQuit.refuses(Self.event(kAEQuitApplication), isSentByLinkd: { _ in true }))
-    }
-
-    @Test func aQuitFromAnotherAppGoesAhead() {
-        #expect(!AppIntentsIdleQuit.refuses(Self.event(kAEQuitApplication), isSentByLinkd: { _ in false }))
+    @MainActor
+    @Test(arguments: [(true, true, true), (false, true, false), (true, false, false)])
+    func onlyLinkdsQuitOfAThawWithoutATeamIsRefused(signedWithoutTeam: Bool, fromLinkd: Bool, refused: Bool) {
+        let refuses = AppIntentsIdleQuit.refusesCurrentRequest(
+            Self.event(kAEQuitApplication),
+            signedWithoutTeam: signedWithoutTeam,
+            isSentByLinkd: { _ in fromLinkd }
+        )
+        #expect(refuses == refused)
     }
 
     @Test(arguments: [kAELogOut, kAEReallyLogOut, kAERestart, kAEShutDown])
@@ -66,17 +68,8 @@ struct AppIntentsIdleQuitTests {
         #expect((SecStaticCodeCheckValidity(code, [], requirement) == errSecSuccess) == matches)
     }
 
-    /// Outside a quit event, as in a test, there is nothing to refuse.
     @MainActor
     @Test func nothingIsRefusedOutsideAnEvent() {
-        #expect(!AppIntentsIdleQuit.refusesCurrentRequest())
-    }
-
-    /// The entry point Thaw calls refuses linkd's quit and lets any other app's through.
-    @MainActor
-    @Test func theQuitBeingHandledIsRefusedOnlyWhenLinkdSentIt() {
-        #expect(AppIntentsIdleQuit.refusesCurrentRequest(Self.event(kAEQuitApplication), isSentByLinkd: { _ in true }))
-        #expect(!AppIntentsIdleQuit.refusesCurrentRequest(Self.event(kAEQuitApplication), isSentByLinkd: { _ in false }))
-        #expect(!AppIntentsIdleQuit.refusesCurrentRequest(Self.event(kAEQuitApplication, reason: OSType(kAERestart)), isSentByLinkd: { _ in true }))
+        #expect(!AppIntentsIdleQuit.refusesCurrentRequest(signedWithoutTeam: true))
     }
 }

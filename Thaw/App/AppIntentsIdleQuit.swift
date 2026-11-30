@@ -9,31 +9,34 @@ import AppKit
 import MenuBarModel
 import Security
 
-/// Recognizes the quit App Intents sends once an intent it ran in Thaw has finished.
+/// Recognizes the quit App Intents wrongly sends a Thaw signed without a team.
 ///
 /// linkd, the App Intents daemon, quits an app 30 seconds after its last intent there when it
-/// believes it launched the app for that intent. It turns down the registration of a Thaw signed
-/// without a team, as a local build is. When the Focus filter runs at login, linkd then treats
-/// the Thaw that login started as one it launched, and quits it about a minute later. Thaw keeps
-/// the menu bar arranged, so an intent finishing is no reason for it to end. A logout, restart
-/// or shutdown comes from loginwindow with a reason and still quits Thaw.
+/// launched the app for that intent. It turns down the registration of a Thaw signed without a
+/// team, as a local build is, so it treats the Thaw that login started as one it launched for
+/// the Focus filter, and quits it. A team-signed Thaw that linkd did launch, after the person
+/// quit it, should still go. A logout, restart or shutdown comes with a reason and still quits.
 nonisolated enum AppIntentsIdleQuit {
     /// Apple's linkd, matched by its signature so no other process can pass for it.
     static let linkdRequirement = #"identifier "com.apple.linkd" and anchor apple"#
 
     private static let diagLog = DiagLog(category: "AppIntentsIdleQuit")
 
+    /// Whether this Thaw's signature names no team, the only case linkd gets wrong.
+    static let isSignedWithoutTeam = (try? CodeSignature(appAt: Bundle.main.bundleURL).signingInformation())
+        .flatMap(CodeSignature.teamIdentifier(in:)) == nil
+
     /// Whether Thaw should turn down the quit event it is handling now. A refusal is logged.
-    /// Thaw passes neither argument; tests pass the event and the sender check.
     @MainActor
     static func refusesCurrentRequest(
         _ event: NSAppleEventDescriptor? = NSAppleEventManager.shared().currentAppleEvent,
+        signedWithoutTeam: Bool = isSignedWithoutTeam,
         isSentByLinkd: (NSAppleEventDescriptor) -> Bool = isSentByLinkd
     ) -> Bool {
-        guard let event, refuses(event, isSentByLinkd: isSentByLinkd) else {
+        guard signedWithoutTeam, let event, refuses(event, isSentByLinkd: isSentByLinkd) else {
             return false
         }
-        diagLog.info("Refusing to quit \(QuitRequestSource.current()): App Intents ends apps it launched for an intent, and Thaw keeps running")
+        diagLog.info("Refusing to quit \(QuitRequestSource.current()): linkd takes a Thaw signed without a team for one it launched")
         return true
     }
 
