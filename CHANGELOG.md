@@ -38,6 +38,7 @@ the items under New and Fixed.
 
 - A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
 - Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
+- A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in. macOS doesn't accept App Intents from such a copy, and once Thaw's Focus filter had run, macOS asked it to quit.
 - **The Thaw Bar spaces items as the menu bar does.** Alpha 16 trimmed the empty space around each item and, with reduced menu bar spacing, left only 2 points between items, so they almost touched, and the preview in Settings didn't show it. Items now keep the space they have in the menu bar. The Thaw Bar settings also have **Item spacing**, which adds space between items without changing the menu bar spacing, and **Trim space around items**, which spaces items evenly.
 
 ## [3.0.0-alpha.16] - 2026-11-27
