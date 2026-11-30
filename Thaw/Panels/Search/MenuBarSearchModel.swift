@@ -105,6 +105,14 @@ final class MenuBarSearchModel {
     @ObservationIgnored
     private var resultsQuery = ""
 
+    private var query: String {
+        searchText.trimmingCharacters(in: .whitespaces)
+    }
+
+    var resultsMatchQuery: Bool {
+        resultsQuery == query
+    }
+
     init(recents: MenuBarSearchRecents = MenuBarSearchRecents()) {
         self.recents = recents
     }
@@ -119,7 +127,7 @@ final class MenuBarSearchModel {
             candidates = PaletteCandidate.inventory(from: inventory)
             candidateCustomNames = customNames
         }
-        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let query = self.query
         let fresh = if query.isEmpty {
             Self.grouped(recents.resolve(in: inventory), in: inventory, sections: sections, candidates: candidates)
         } else {
