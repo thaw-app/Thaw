@@ -36,9 +36,9 @@ the items under New and Fixed.
 - The Layout window has a shortcut, "Show Layout in a window", and a link, `thaw://toggle-layout-window`.
 - Every item has its own "Show name and details on hover" switch in Layout ([#1727](https://github.com/thaw-app/Thaw/issues/1727)).
 - With several items selected in the Layout window, one switch sets "Show when their icons change" for all of them.
-- Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
+- With the Full hiding method, Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
 - The Thaw Bar settings have Item spacing and Trim space around items.
-- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does.
+- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
 
 ### Changed
 
