@@ -15,10 +15,10 @@ import ThawUI
 struct ThawBarItemView: View {
     private static let diagLog = DiagLog(category: "ThawBar.ItemView")
 
-    let itemManager: MenuBarItemManager
+    let source: any ThawBarSource
     let menuBarManager: MenuBarManager
 
-    let item: MenuBarItem
+    let entry: ThawBarEntry
     let section: MenuBarSection.Name
     let displayID: CGDirectDisplayID
     /// The menu bar height glyphs fit to, and the Thaw Bar's item size.
@@ -50,44 +50,35 @@ struct ThawBarItemView: View {
         clickAction(with: .right)
     }
 
-    /// Thaw's own menu for the item, on Option-right-click. The same menu the
-    /// Layout editor and search offer, plus a way into Layout.
-    private var thawMenuProvider: () -> NSMenu? {
-        let item = self.item
-        return { [weak itemManager] in
-            guard let appState = itemManager?.appState else { return nil }
-            return MenuBarSearchItemActions.menu(for: item, appState: appState) {
-                appState.menuBarManager.thawBarPanelIfCreated?.close()
-                MenuBarSearchItemActions.openSettings(appState: appState)
-            }
+    /// Built when Option-right-click happens; nil leaves the click to the item's app.
+    var thawMenuProvider: () -> NSMenu? {
+        let entry = self.entry
+        return { [source] in
+            source.menu(for: entry)
         }
     }
 
-    private func clickAction(with button: CGMouseButton) -> () -> Void {
-        // Bind the values out of self before the closure: reading self.item
-        // inside it would retain the view and defeat the weak manager captures.
-        let item = self.item
+    func clickAction(with button: CGMouseButton) -> () -> Void {
+        // Bind the values out of self before the closure: reading self.entry
+        // inside it would retain the view and defeat the weak manager capture.
+        let entry = self.entry
         let section = self.section
         let displayID = self.displayID
-        return { [weak itemManager, weak menuBarManager] in
-            guard let itemManager, let menuBarManager else {
+        return { [source, weak menuBarManager] in
+            guard let menuBarManager else {
                 return
             }
             let clickStartTime = ContinuousClock.now
-            ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): user clicked \(item.logString)")
+            ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): user clicked \(entry.item.logString)")
             let panel = menuBarManager.thawBarPanelIfCreated
             menuBarManager.section(withName: section)?.hide()
             Task {
                 // Wait for the panel to close (KVO on isVisible) before
                 // checking item visibility.
                 await panel?.waitUntilClosed(timeout: .milliseconds(200))
-                let outcome = await itemManager.clickConcealedItem(item: item, with: button, on: displayID)
-                // The item is in the menu bar now, so its picture can catch up with its icon.
-                if case .completed = outcome {
-                    itemManager.appState?.imageCache.retakePictureAfterOpening(item)
-                }
+                let opened = await source.open(entry, with: button, on: displayID)
                 let duration = clickStartTime.duration(to: .now)
-                ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): completed in \(Int(duration.milliseconds))ms (macOS 27 concealed-item path)")
+                ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): completed in \(Int(duration.milliseconds))ms, opened: \(opened) (macOS 27 concealed-item path)")
             }
         }
     }
@@ -133,7 +124,7 @@ struct ThawBarItemView: View {
             }
             .overlay {
                 ThawBarItemClickView(
-                    item: item,
+                    item: entry.item,
                     tooltipDelay: tooltipDelay,
                     leftClickAction: leftClickAction,
                     rightClickAction: rightClickAction,
@@ -149,7 +140,7 @@ struct ThawBarItemView: View {
             }
             // displayName mints an NSRunningApplication per call, faster than
             // the autorelease pool drains here; MenuBarItemDisplayName caches.
-            .accessibilityLabel(MenuBarItemDisplayName.displayName(for: item))
+            .accessibilityLabel(MenuBarItemDisplayName.displayName(for: entry.item))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, leftClickAction)
             .accessibilityAction(named: "Click", leftClickAction)
