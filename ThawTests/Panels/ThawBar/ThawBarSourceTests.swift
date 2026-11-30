@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import os
 import Testing
 @testable import Thaw
 
@@ -34,9 +35,14 @@ struct ThawBarItemThroughSourceTests {
         }
 
         let hasFoundItems = true
+        let canShowPictures = true
 
         func entries(on _: CGDirectDisplayID) -> [ThawBarEntry] {
             []
+        }
+
+        func picture(for _: ThawBarEntry) -> MenuBarItemDisplayImage? {
+            nil
         }
 
         func open(_ entry: ThawBarEntry, with button: CGMouseButton, on display: CGDirectDisplayID) async -> Bool {
@@ -110,6 +116,35 @@ struct ThawBarItemSourceTests {
         #expect(!source.hasFoundItems)
         world.seat([World.item("Alpha")], in: .visible)
         #expect(source.hasFoundItems, "items in another section still mean the menu bar has been read")
+    }
+
+    @Test("A picture is the item's capture, or its icon until one is taken, and the bar redraws when one lands")
+    func picturesFollowTheCache() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.seat([alpha], in: .hidden)
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden)
+        let entry = ThawBarEntry(item: alpha)
+        guard case .icon = source.picture(for: entry) else {
+            Issue.record("an item without a capture should show its icon")
+            return
+        }
+        #expect(source.canShowPictures, "icons stand in, so missing captures don't block the bar")
+
+        let redrew = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = source.picture(for: entry)
+        } onChange: {
+            redrew.withLock { $0 = true }
+        }
+        let glyph = try ItemsFixture.glyph(width: 16, height: 16)
+        world.appState.imageCache.setCapture(glyph, for: alpha.tag)
+        #expect(redrew.withLock { $0 })
+        guard case let .capture(capture) = source.picture(for: entry) else {
+            Issue.record("a usable capture should replace the icon")
+            return
+        }
+        #expect(capture == glyph)
     }
 
     @Test("An item opened before the section controller is set up reports that it didn't open")

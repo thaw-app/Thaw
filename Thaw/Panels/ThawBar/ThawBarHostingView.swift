@@ -54,9 +54,7 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
             colorManager: inputs.colorManager,
             keyboardFocus: inputs.keyboardFocus,
             source: ThawBarItemSource(appState: inputs.appState, section: inputs.section, folderMembers: inputs.folderMembers),
-            imageCache: inputs.appState.imageCache,
             menuBarManager: inputs.appState.menuBarManager,
-            visibleControlItem: inputs.appState.menuBarManager.section(withName: .visible)?.controlItem,
             screen: inputs.screen,
             section: inputs.section
         )
