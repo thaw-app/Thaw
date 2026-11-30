@@ -25,6 +25,12 @@ protocol ThawBarSource: AnyObject {
     /// Until true, an empty bar shows a loading row, then a failure row once loading times out.
     var hasFoundItems: Bool { get }
 
+    /// Read while the bar draws, like entries(on:). Nil draws an empty tile.
+    func picture(for entry: ThawBarEntry) -> MenuBarItemDisplayImage?
+
+    /// While false, a bar with entries shows a loading row, then a failure row once loading times out.
+    var canShowPictures: Bool { get }
+
     /// Called once the bar has closed; returns whether the entry opened.
     func open(_ entry: ThawBarEntry, with button: CGMouseButton, on display: CGDirectDisplayID) async -> Bool
 

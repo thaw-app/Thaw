@@ -41,9 +41,7 @@ struct ThawBarContentViewTests {
                 colorManager: ThawBarColorManager(),
                 keyboardFocus: focus,
                 source: ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers),
-                imageCache: appState.imageCache,
                 menuBarManager: appState.menuBarManager,
-                visibleControlItem: nil,
                 screen: screen,
                 section: section
             )
