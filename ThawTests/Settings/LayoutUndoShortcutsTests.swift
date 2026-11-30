@@ -25,9 +25,11 @@ struct LayoutUndoShortcutsTests {
 
     /// Each run registers itself again, so an undone step can be redone.
     private static func register(_ name: String, on manager: UndoManager, log: Log) {
-        manager.registerUndo(withTarget: log) { log in
+        manager.registerUndo(withTarget: log) { [weak manager] log in
             log.entries.append(name)
-            register(name, on: manager, log: log)
+            if let manager {
+                register(name, on: manager, log: log)
+            }
         }
     }
 
@@ -54,10 +56,12 @@ struct LayoutUndoShortcutsTests {
         LayoutUndoShortcuts.step(redo: false, typing: nil, history: history)
         #expect(log.entries == ["layout"])
 
-        let emptyTyping = UndoManager()
+        // Typing whose only step was already undone has nothing left to undo.
+        let usedTyping = Self.manager(named: "typing", log: log)
+        usedTyping.undo()
         let secondHistory = Self.manager(named: "layout again", log: log)
-        LayoutUndoShortcuts.step(redo: false, typing: emptyTyping, history: secondHistory)
-        #expect(log.entries == ["layout", "layout again"])
+        LayoutUndoShortcuts.step(redo: false, typing: usedTyping, history: secondHistory)
+        #expect(log.entries == ["layout", "typing", "layout again"])
     }
 
     @Test("⇧⌘Z redoes the typing before the layout")
