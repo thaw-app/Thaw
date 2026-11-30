@@ -74,9 +74,19 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
         window?.isVisible ?? false
     }
 
-    /// Whether the window is the one taking keys, as opposed to open behind another.
-    var isKey: Bool {
-        window?.isKeyWindow ?? false
+    /// When Thaw last came to the front.
+    private var becameActiveAt = ContinuousClock.now
+    private var activationObserver: (any NSObjectProtocol)?
+
+    /// Whether the window was in front before the request that asks.
+    var isInFront: Bool {
+        Self.isInFront(isKey: window?.isKeyWindow ?? false, activeFor: ContinuousClock.now - becameActiveAt)
+    }
+
+    /// A link's sender brings Thaw forward first, which makes a window behind another app the key one,
+    /// so a window that became key under half a second ago counts as behind.
+    static func isInFront(isKey: Bool, activeFor: Duration, settle: Duration = .milliseconds(500)) -> Bool {
+        isKey && activeFor >= settle
     }
 
     init(onClose: @escaping () -> Void) {
@@ -115,6 +125,11 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
         self.window = window
         self.model = model
         self.appState = appState
+        becameActiveAt = .now
+        // Delivered where it is posted, so it lands before the link that caused it is handled.
+        activationObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { [weak self] _ in
+            MainActor.assumeIsolated { self?.becameActiveAt = .now }
+        }
         keyMonitor.start()
         window.makeKeyAndOrderFront(nil)
         appState.activate(withPolicy: appState.userWindowActivationPolicy)
@@ -126,6 +141,8 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
 
     func windowWillClose(_: Notification) {
         keyMonitor.stop()
+        activationObserver.map(NotificationCenter.default.removeObserver)
+        activationObserver = nil
         window = nil
         model = nil
         onClose()

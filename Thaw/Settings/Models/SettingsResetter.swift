@@ -86,6 +86,7 @@ extension AppSettings {
     }
 
     func resetVisibility() {
+        MenuBarItemHoverReadouts.reset()
         visibility.showOnClick = Defaults.DefaultValue.showOnClick
         visibility.showOnHover = Defaults.DefaultValue.showOnHover
         visibility.showOnScroll = Defaults.DefaultValue.showOnScroll

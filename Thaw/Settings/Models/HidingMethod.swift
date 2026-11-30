@@ -37,7 +37,12 @@ nonisolated enum HidingMethod: Int, CaseIterable, Identifiable {
     var localized: LocalizedStringResource {
         switch self {
         case .native: "Native"
-        case .standard: "Full"
+        case .standard:
+            LocalizedStringResource(
+                "Full (hiding method)",
+                defaultValue: "Full",
+                comment: "The hiding method that can hide any item. Not the menu bar shape of the same name."
+            )
         }
     }
 

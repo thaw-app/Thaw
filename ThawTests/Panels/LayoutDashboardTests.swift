@@ -145,6 +145,13 @@ struct LayoutDashboardTests {
         #expect(!world.appState.navigationState.isLayoutEditorPresented)
     }
 
+    @Test("A toggle closes only a window that was in front before it: one a link's sender just raised counts as behind")
+    func inFront() {
+        #expect(LayoutDashboardWindow.isInFront(isKey: true, activeFor: .seconds(5)))
+        #expect(!LayoutDashboardWindow.isInFront(isKey: true, activeFor: .milliseconds(50)))
+        #expect(!LayoutDashboardWindow.isInFront(isKey: false, activeFor: .seconds(5)))
+    }
+
     @Test("The shortcut opens the Layout window")
     func shortcutOpensWindow() {
         let world = LayoutEditorWorld()

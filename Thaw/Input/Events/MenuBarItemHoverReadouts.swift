@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Foundation
+import Observation
 
 /// What hovering over one menu bar item shows. An item switched off gets neither its name nor its
 /// details, and an item with details under it gets no name, so the two never overlap.
@@ -38,10 +39,30 @@ enum MenuBarItemHoverReadouts {
             off.insert(identifier)
         }
         Defaults.store.set(off.sorted(), forKey: switchedOffKey)
+        MenuBarItemSwitchRevision.shared.bump()
+    }
+
+    /// Every item shows on hover again, as Reset All Settings asks.
+    static func reset() {
+        Defaults.store.removeObject(forKey: switchedOffKey)
+        MenuBarItemSwitchRevision.shared.bump()
     }
 
     /// Whether the name tooltip may show for the item in windowID. identifier is nil for Thaw's own icon.
     static func showsName(identifier: String?, windowID: CGWindowID) -> Bool {
         windowID != detailsItemWindowID && identifier.map(isOn(for:)) ?? true
+    }
+}
+
+/// Counts writes to an item's own switches, so a toggle holding a copy reads it again when a menu flips it.
+@MainActor
+@Observable
+final class MenuBarItemSwitchRevision {
+    static let shared = MenuBarItemSwitchRevision()
+
+    private(set) var value = 0
+
+    func bump() {
+        value &+= 1
     }
 }

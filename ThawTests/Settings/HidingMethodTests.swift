@@ -19,6 +19,12 @@ struct HidingMethodTests {
         #expect(HidingMethod(nativeAppHidingEnabled: method.usesNativeAppHiding) == method)
     }
 
+    @Test("Full has its own string, apart from the menu bar shape of the same name")
+    func fullHasItsOwnString() {
+        #expect(String(localized: HidingMethod.standard.localized) == "Full")
+        #expect(HidingMethod.standard.localized.key != "Full")
+    }
+
     @Test("Standard hides Clock, Control Center and Siri, and Native cannot")
     func standardHidesAppleItems() {
         #expect(HidingMethod.standard.hidesAppleItems)

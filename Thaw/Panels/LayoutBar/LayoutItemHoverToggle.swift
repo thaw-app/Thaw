@@ -23,6 +23,9 @@ struct LayoutItemHoverToggle: View {
             .onChange(of: isOn) { _, isOn in
                 MenuBarItemHoverReadouts.setOn(isOn, for: identifier)
             }
+            .onChange(of: MenuBarItemSwitchRevision.shared.value) {
+                isOn = MenuBarItemHoverReadouts.isOn(for: identifier)
+            }
             .help("Turn this off and hovering over the item in the menu bar shows neither its name nor its details.")
     }
 }

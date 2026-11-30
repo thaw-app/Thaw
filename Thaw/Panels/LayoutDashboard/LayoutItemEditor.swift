@@ -109,6 +109,9 @@ private struct LayoutSelectionAlertRevealToggle: View {
                     MenuBarItemAlertReveals.setEnabled(isOn, for: identifier)
                 }
             }
+            .onChange(of: MenuBarItemSwitchRevision.shared.value) {
+                isOn = LayoutSelectionActions.revealsAll(identifiers)
+            }
             .disabled(identifiers.isEmpty)
     }
 }
@@ -192,6 +195,9 @@ private struct LayoutSingleItemEditor: View {
             Toggle("Show when its icon changes", isOn: $revealsOnIconChange)
                 .onChange(of: revealsOnIconChange) { _, isOn in
                     MenuBarItemAlertReveals.setEnabled(isOn, for: item.tag.tagIdentifier)
+                }
+                .onChange(of: MenuBarItemSwitchRevision.shared.value) {
+                    revealsOnIconChange = MenuBarItemAlertReveals.contains(item.tag.tagIdentifier)
                 }
             LayoutItemHoverToggle(identifier: item.tag.tagIdentifier)
         }

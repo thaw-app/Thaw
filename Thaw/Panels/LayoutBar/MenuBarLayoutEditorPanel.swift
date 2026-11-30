@@ -119,7 +119,7 @@ final class MenuBarLayoutEditorPanel: NSObject, NSPopoverDelegate {
     /// Opens the Layout window on the pointer's screen. A window that is behind something comes
     /// forward, and one that is in front closes, so one shortcut both finds it and puts it away.
     func toggleWindow() {
-        if dashboardWindow.isKey {
+        if dashboardWindow.isInFront {
             dashboardWindow.close()
             return
         }

@@ -29,6 +29,16 @@ struct MenuBarItemHoverReadoutsTests {
         #expect(MenuBarItemHoverReadouts.switchedOff() == ["a:A"])
     }
 
+    @Test("Resetting Visibility switches every item back on, and each write tells the toggles to read again")
+    func resetAndRevision() {
+        let before = MenuBarItemSwitchRevision.shared.value
+        MenuBarItemHoverReadouts.setOn(false, for: Self.identifier)
+        MenuBarItemAlertReveals.setEnabled(false, for: Self.identifier)
+        #expect(MenuBarItemSwitchRevision.shared.value == before + 2)
+        AppSettings().resetVisibility()
+        #expect(MenuBarItemHoverReadouts.isOn(for: Self.identifier))
+    }
+
     @Test("The name stays away from an item switched off and from the item the details hang under")
     func nameYields() {
         defer { MenuBarItemHoverReadouts.detailsItemWindowID = nil }
