@@ -31,6 +31,7 @@ the items under New and Fixed.
   - Its item editor shows an item's position and width, says when hiding an item turns off its switch in System Settings, and moves all of an app's items together when macOS hides or shows that app as a whole.
   - With several items selected, one switch sets Show when their icons change for all of them.
 - The Layout window has a shortcut, Show Layout in a window under Settings › Shortcuts, and a link, `thaw://toggle-layout-window`. Either one opens the window, brings it forward when it is behind another window, and closes it when it is in front.
+- **Choose what hovering shows, item by item.** Click an item in Layout, or right-click it, and turn off Show name and details on hover to leave that item out. An item that shows details no longer shows its name tooltip as well, so the two don't overlap. Details also loses its Beta tag. Requested by @hvbris in [#1727](https://github.com/thaw-app/Thaw/issues/1727).
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
 - Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item, and says what to do. With the Standard hiding method, macOS does this to an app that runs from outside the Applications folder.
 

@@ -457,6 +457,7 @@ struct NotchPanelControllerTests {
             panelFrame: CGRect(x: 0, y: 0, width: 250, height: 90)
         ))
         model.setRevealed(true)
+        MenuBarItemHoverReadouts.detailsItemWindowID = 1
         let invalidations = PassthroughSubject<Void, Never>()
         controller.observeDisplayInvalidations(invalidations)
         invalidations.send()
@@ -465,5 +466,6 @@ struct NotchPanelControllerTests {
         await waitUntil({ model.presentation == nil }, wakingOn: model.$presentation.dropFirst())
         #expect(!model.isRevealed)
         #expect(model.presentation == nil)
+        #expect(MenuBarItemHoverReadouts.detailsItemWindowID == nil, "the item's name may show again")
     }
 }

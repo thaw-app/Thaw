@@ -27,7 +27,7 @@ struct LayoutBarItemMenuTests {
         menu?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? []
     }
 
-    @Test("A loose item offers its own actions, grouping with another loose item and the reveal switch")
+    @Test("A loose item offers its own actions, grouping with another loose item, and its two switches last")
     func looseItem() throws {
         let world = World()
         let alpha = World.item("Alpha")
@@ -46,7 +46,7 @@ struct LayoutBarItemMenuTests {
         #expect(titles.contains(String(localized: "Move to")))
         #expect(titles.contains(String(localized: "Choose Icon…")))
         #expect(titles.contains(String(localized: "Set Shortcut…")))
-        #expect(titles.last == String(localized: "Show When Its Icon Changes"))
+        #expect(titles.suffix(2) == [String(localized: "Show When Its Icon Changes"), String(localized: "Show Name and Details on Hover")])
 
         let groupWith = try #require(menu.items.first { $0.title == String(localized: "Group With") })
         #expect(groupWith.submenu?.items.map(\.title) == [beta.displayName])
@@ -136,7 +136,7 @@ struct LayoutBarItemMenuTests {
         let alpha = World.item("Alpha")
         func choose() throws {
             let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), section: .visible, orderedItems: [alpha], appState: world.appState))
-            let entry = try #require(menu.items.last as? ClosureMenuItem)
+            let entry = try #require(menu.items.first { $0.title == String(localized: "Show When Its Icon Changes") })
             _ = entry.target?.perform(entry.action)
         }
         try choose()

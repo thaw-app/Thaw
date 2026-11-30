@@ -193,6 +193,7 @@ private struct LayoutSingleItemEditor: View {
                 .onChange(of: revealsOnIconChange) { _, isOn in
                     MenuBarItemAlertReveals.setEnabled(isOn, for: item.tag.tagIdentifier)
                 }
+            LayoutItemHoverToggle(identifier: item.tag.tagIdentifier)
         }
         LayoutItemAppSection(details: LayoutItemAppDetails(item: item))
             .onDisappear(perform: commitName)

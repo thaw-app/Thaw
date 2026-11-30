@@ -44,7 +44,7 @@ enum LayoutBarItemMenu {
         }
 
         if case let .item(item) = subject {
-            addAlertRevealEntry(to: menu, item: item)
+            addItemSwitchEntries(to: menu, item: item)
         }
 
         return menu.items.isEmpty ? nil : menu
@@ -83,8 +83,8 @@ enum LayoutBarItemMenu {
         }
     }
 
-    /// Per-item temporary reveal is available on the same backend as this menu.
-    private static func addAlertRevealEntry(to menu: NSMenu, item: MenuBarItem) {
+    /// The item's own switches: reveal when its icon changes, and its name and details on hover.
+    private static func addItemSwitchEntries(to menu: NSMenu, item: MenuBarItem) {
         if !menu.items.isEmpty {
             menu.addItem(.separator())
         }
@@ -95,6 +95,12 @@ enum LayoutBarItemMenu {
         }
         entry.state = isEnabled ? .on : .off
         menu.addItem(entry)
+        let showsOnHover = MenuBarItemHoverReadouts.isOn(for: identifier)
+        let hoverEntry = ClosureMenuItem(title: String(localized: "Show Name and Details on Hover")) {
+            MenuBarItemHoverReadouts.setOn(!showsOnHover, for: identifier)
+        }
+        hoverEntry.state = showsOnHover ? .on : .off
+        menu.addItem(hoverEntry)
     }
 
     private static func addItemEntries(
