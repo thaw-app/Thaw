@@ -13,9 +13,9 @@ import Testing
 struct BugReportDetailsTests {
     @Test("The hiding method names the one running, and says so when it is not the one chosen", arguments: [
         (true, true, "Native"),
-        (true, false, "Standard (Native is chosen but is not running)"),
-        (false, true, "Native (Standard is chosen)"),
-        (false, false, "Standard"),
+        (true, false, "Full (Native is chosen but is not running)"),
+        (false, true, "Native (Full is chosen)"),
+        (false, false, "Full"),
     ])
     func hidingMethod(chosen: Bool, running: Bool, expected: String) {
         #expect(BugReportDetails(nativeChosen: chosen, nativeRunning: running).hidingMethod == expected)
@@ -35,7 +35,7 @@ struct BugReportDetailsTests {
         )
         #expect(details.text(build: "Thaw 3.0.0 (1)") == """
         Thaw 3.0.0 (1)
-        Hiding method: Standard (Native is chosen but is not running)
+        Hiding method: Full (Native is chosen but is not running)
         Arrangement: Manual
         Items: 12 visible, 9 hidden, 3 always hidden
         Displays: 2, 1 with a notch

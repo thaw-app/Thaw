@@ -37,7 +37,7 @@ nonisolated enum HidingMethod: Int, CaseIterable, Identifiable {
     var localized: LocalizedStringResource {
         switch self {
         case .native: "Native"
-        case .standard: "Standard"
+        case .standard: "Full"
         }
     }
 

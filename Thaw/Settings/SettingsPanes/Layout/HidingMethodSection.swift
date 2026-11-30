@@ -115,7 +115,7 @@ struct HidingMethodSection: View {
     @ViewBuilder
     private var nativeStatus: some View {
         if let fallbackReason {
-            Text("Using Standard for now: \(fallbackReason) Choose Standard and then Native to try again.")
+            Text("Using Full for now: \(fallbackReason) Choose Full and then Native to try again.")
                 .foregroundStyle(.orange)
         }
     }

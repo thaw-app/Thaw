@@ -51,7 +51,7 @@ struct NativeHidingStartTests {
         let reason = NativeAppVisibilityStoreError.anotherProcessOwnsNativeHiding.localizedDescription
         #expect(NativeHidingStart.failureNotice(reason: reason).hasSuffix(reason))
         #expect(NativeHidingStart.failureNotice(reason: nil).hasSuffix("macOS gave no reason."))
-        #expect(NativeHidingStart.failureNotice(reason: nil).contains("using Standard"))
+        #expect(NativeHidingStart.failureNotice(reason: nil).contains("using Full"))
     }
 
     @Test(

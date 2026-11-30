@@ -41,7 +41,8 @@ the items under New and Fixed.
 ### Changed
 
 - An item that shows details on hover no longer shows its name as well, so the two don't overlap.
-- The Alpha and Beta tags are gone from Hide app menus › On the desktop, the Thaw Bar's Item size, the Edge, Sheer, Dim and Invert glass finishes, and Details under "On hover, show".
+- The Standard hiding method is now called Full. It works as before, and your choice is kept.
+- The Alpha and Beta tags are gone. Hide app menus › On the desktop, the Thaw Bar's Item size, the Edge, Sheer, Dim and Invert glass finishes, Details under "On hover, show" and Replace Control Center items no longer carry one.
 - "Panel instead of the status menu" is gone. A right click on the Thaw icon opens its menu.
 - The Thaw Bar's "Show clicked items in the menu bar" option is gone. A click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set.
 - Copy Version Information on the About page also copies how Thaw is set up. It names no app or item, so it is safe to paste into a report.
