@@ -40,8 +40,6 @@ struct LayoutItemEditor: View {
                 ThawSection("\(count) items selected") {
                     LayoutSectionPicker(section: section, selection: selection, isLocked: !isEditable)
                     LayoutSelectionAlertRevealToggle(identifiers: reveals)
-                        // A fresh copy per selection, since the stored setting can't be observed.
-                        .id(reveals)
                         .disabled(!isEditable)
                 }
                 if let grouping = LayoutSelectionGrouping.make(selection: selection, appState: appState) {
@@ -91,28 +89,36 @@ private struct LayoutSelectionGroupingSection: View {
     }
 }
 
+/// Show When Its Icon Changes for one item.
+private struct LayoutItemAlertRevealToggle: View {
+    let identifier: String
+
+    var body: some View {
+        // Read so a write from the item's menu redraws the switch.
+        _ = MenuBarItemSwitchRevision.shared.value
+        return Toggle("Show when its icon changes", isOn: Binding(
+            get: { MenuBarItemAlertReveals.contains(identifier) },
+            set: { MenuBarItemAlertReveals.setEnabled($0, for: identifier) }
+        ))
+    }
+}
+
 /// Show When Their Icons Change for every selected item at once, as in their menu.
 private struct LayoutSelectionAlertRevealToggle: View {
     let identifiers: [String]
-    /// MenuBarItemAlertReveals isn't observable, so keep a copy and write through.
-    @State private var isOn: Bool
-
-    init(identifiers: [String]) {
-        self.identifiers = identifiers
-        _isOn = State(initialValue: LayoutSelectionActions.revealsAll(identifiers))
-    }
 
     var body: some View {
-        Toggle("Show when their icons change", isOn: $isOn)
-            .onChange(of: isOn) { _, isOn in
+        // Read so a write from an item's menu redraws the switch. Only the person's own click writes.
+        _ = MenuBarItemSwitchRevision.shared.value
+        return Toggle("Show when their icons change", isOn: Binding(
+            get: { LayoutSelectionActions.revealsAll(identifiers) },
+            set: { isOn in
                 for identifier in identifiers {
                     MenuBarItemAlertReveals.setEnabled(isOn, for: identifier)
                 }
             }
-            .onChange(of: MenuBarItemSwitchRevision.shared.value) {
-                isOn = LayoutSelectionActions.revealsAll(identifiers)
-            }
-            .disabled(identifiers.isEmpty)
+        ))
+        .disabled(identifiers.isEmpty)
     }
 }
 
@@ -147,15 +153,12 @@ private struct LayoutSingleItemEditor: View {
     /// Committed on Return and when the editor goes away, as in the bars' inspector.
     @State private var draftName: String
     @FocusState private var isNameFocused: Bool
-    /// MenuBarItemAlertReveals isn't observable, so keep a copy and write through.
-    @State private var revealsOnIconChange: Bool
 
     init(item: MenuBarItem, section: MenuBarSectionName, selection: LayoutSelectionModel) {
         self.item = item
         self.section = section
         self.selection = selection
         _draftName = State(initialValue: item.customName ?? "")
-        _revealsOnIconChange = State(initialValue: MenuBarItemAlertReveals.contains(item.tag.tagIdentifier))
     }
 
     var body: some View {
@@ -192,13 +195,7 @@ private struct LayoutSingleItemEditor: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Toggle("Show when its icon changes", isOn: $revealsOnIconChange)
-                .onChange(of: revealsOnIconChange) { _, isOn in
-                    MenuBarItemAlertReveals.setEnabled(isOn, for: item.tag.tagIdentifier)
-                }
-                .onChange(of: MenuBarItemSwitchRevision.shared.value) {
-                    revealsOnIconChange = MenuBarItemAlertReveals.contains(item.tag.tagIdentifier)
-                }
+            LayoutItemAlertRevealToggle(identifier: item.tag.tagIdentifier)
             LayoutItemHoverToggle(identifier: item.tag.tagIdentifier)
         }
         LayoutItemAppSection(details: LayoutItemAppDetails(item: item))
