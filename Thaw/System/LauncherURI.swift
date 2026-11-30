@@ -18,6 +18,8 @@ nonisolated struct LauncherURIRequest: Equatable, Sendable {
     let requestId: String?
     /// The parsed move, present only for move-item.
     let move: Result<LayoutBatchMove, LayoutBatchMoveError>?
+    /// Present only for the operations that read the Thaw Bar.
+    let thawBar: SettingsURIThawBarQuery?
 
     /// Whether the caller gave Thaw anywhere to send a response.
     var hasResponseMechanism: Bool {
@@ -31,6 +33,7 @@ nonisolated struct LauncherURIRequest: Equatable, Sendable {
         self.broadcast = query.broadcast
         self.requestId = query.requestId
         self.move = query.move.map(LayoutBatchMove.parse)
+        self.thawBar = query.thawBar
     }
 
     /// Returns nil when the URL's host is not a launcher operation.

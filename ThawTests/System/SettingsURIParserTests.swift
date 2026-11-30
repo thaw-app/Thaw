@@ -133,6 +133,23 @@ struct SettingsURIParserTests {
         #expect(listing == .launcher(.listItems, listingExpected))
     }
 
+    @Test("The Thaw Bar operations read id, section, display and button, and only they carry them")
+    func thawBarOperationsParse() throws {
+        let open = try route("thaw://open-item?id=x&button=right&display=D&section=&item-id=y")
+        let thawBar = SettingsURIThawBarQuery(section: nil, displayUUID: "D", button: "right")
+        #expect(open == .launcher(.openItem, SettingsURILauncherQuery(identifier: "x", callback: nil, broadcast: false, requestId: nil, move: nil, thawBar: thawBar)))
+
+        let items = try route("thaw://get-items?section=alwaysHidden&id=x")
+        let itemsQuery = SettingsURIThawBarQuery(section: "alwaysHidden", displayUUID: nil, button: nil)
+        #expect(items == .launcher(.getItems, SettingsURILauncherQuery(identifier: nil, callback: nil, broadcast: false, requestId: nil, move: nil, thawBar: itemsQuery)))
+
+        guard case let .launcher(_, query) = try route("thaw://list-items?section=hidden") else {
+            Issue.record("list-items did not parse as a launcher operation")
+            return
+        }
+        #expect(query.thawBar == nil)
+    }
+
     @Test("move-item carries every item-id, the section and the anchor")
     func moveItemParses() throws {
         let parsed = try route("thaw://move-item?item-id=a&item-id=&item-id=b&section=hidden&after-id=")
@@ -176,6 +193,7 @@ struct SettingsURIParserTests {
         "thaw://toggle-thawbar", "thaw://dump-items", "thaw://capture-hidden-items", "thaw://list-items", "thaw://activate-item?item-id=x",
         "thaw://list-profiles", "thaw://apply-profile?profile-id=p", "thaw://get-appearance",
         "thaw://move-item?item-id=a&section=hidden", "thaw://set", "thaw://toggle", "thaw://proxy-press",
+        "thaw://get-items", "thaw://get-item-image?id=x", "thaw://open-item?id=x",
     ])
     func gatedRoutesNeedApproval(string: String) throws {
         #expect(try parse(string).requiresAuthorization)

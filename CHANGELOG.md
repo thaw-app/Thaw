@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### New
 
+- Another app can now show the Thaw Bar's items and open them, with `thaw://get-items`, `thaw://get-item-image` and `thaw://open-item`. It needs Settings URI on and an approved app.
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
 - Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item, and says what to do. With the Standard hiding method, macOS does this to an app that runs from outside the Applications folder.
 
