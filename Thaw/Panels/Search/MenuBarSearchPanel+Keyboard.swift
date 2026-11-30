@@ -42,10 +42,17 @@ extension MenuBarSearchPanel {
     private func handleReturn(_ event: NSEvent) -> Bool {
         let key = KeyCode(rawValue: Int(event.keyCode))
         guard
-            event.window === self, model.renameSession == nil, showsAResultRow, key == .returnKey || key == .keypadEnter, Modifiers(nsEventFlags: event.modifierFlags).isEmpty, let item = model.selectedResult?.item
+            event.window === self, model.renameSession == nil, showsAResultRow, key == .returnKey || key == .keypadEnter, Modifiers(nsEventFlags: event.modifierFlags).isEmpty
         else {
             return false
         }
+        // The field may have changed before the view's onChange refreshes the results.
+        if !model.resultsMatchQuery {
+            guard let appState else { return false }
+            model.refresh(from: DisplayedItemInventory.cache(appState: appState), sections: appState.searchSections)
+            model.selectFirstRow()
+        }
+        guard let item = model.selectedResult?.item else { return false }
         activate(item)
         return true
     }
