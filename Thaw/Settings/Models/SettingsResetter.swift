@@ -44,6 +44,8 @@ extension AppSettings {
     func resetAppearance() {
         // appearanceManager lives on AppState, so the reset goes through it.
         appState?.appearanceManager.configuration = Defaults.DefaultValue.menuBarAppearanceConfigurationV2
+        // A Space's own look wins over the base one, so it has to go as well.
+        appState?.appearanceManager.removeAllSpaceOverrides()
     }
 
     func resetGeneral(zoomDefaults: UserDefaults = .standard) {
@@ -81,6 +83,7 @@ extension AppSettings {
         layout.enableTimeMachineTakeover = Defaults.DefaultValue.enableTimeMachineTakeover
         layout.enableTimerTakeover = Defaults.DefaultValue.enableTimerTakeover
         layout.enableTextInputTakeover = Defaults.DefaultValue.enableTextInputTakeover
+        layout.optInStandIns = Set(Defaults.DefaultValue.optInStandIns)
     }
 
     func resetVisibility() {
@@ -114,7 +117,6 @@ extension AppSettings {
 
     func resetThawBar() {
         thawBar.lockThawBarPosition = Defaults.DefaultValue.lockThawBarPosition
-        thawBar.openHiddenItemsInMenuBar = Defaults.DefaultValue.openHiddenItemsInMenuBar
         thawBar.useThawBarOnNotchOverflow = Defaults.DefaultValue.useThawBarOnNotchOverflow
         thawBar.useThawBar = Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay

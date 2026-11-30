@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Foundation
+import os
 
 /// One menu bar item's pixels as they were read off the screen, paired with the
 /// backing scale that was in effect at that moment.
@@ -14,14 +15,16 @@ import Foundation
 /// The scale travels with the bitmap because the cache can outlive a move to
 /// a display with a different backing scale.
 ///
-/// Unchecked Sendable: cgImage and scale are immutable, and presentationCache
+/// Unchecked Sendable: the stored values are immutable, and presentationCache
 /// is only touched from main-actor members.
 struct MenuBarItemGlyphCapture: Hashable, @unchecked Sendable {
     /// A reference box so the memoized trim survives copies of the value.
-    /// Only reached from main-actor members.
+    /// Only reached from main-actor members, except the locked blank flag,
+    /// which capture paths off the main actor read too.
     private final class PresentationCache: @unchecked Sendable {
         var horizontallyTrimmedCGImage: CGImage?
         var isSingleInkGlyph: Bool?
+        let isEffectivelyBlank = OSAllocatedUnfairLock<Bool?>(initialState: nil)
     }
 
     /// The raw crop, sized in device pixels.
@@ -31,8 +34,23 @@ struct MenuBarItemGlyphCapture: Hashable, @unchecked Sendable {
     /// by this give points; it is not necessarily today's scale.
     let scale: CGFloat
 
+    /// Whether an earlier build of Thaw took this picture. It is shown until this build takes the
+    /// item's picture again, and a prewarm asks for that. Not part of equality: the pixels are.
+    let isFromEarlierBuild: Bool
+
     /// The memoized trim derived from this immutable capture.
     private let presentationCache = PresentationCache()
+
+    nonisolated init(cgImage: CGImage, scale: CGFloat, isFromEarlierBuild: Bool = false) {
+        self.cgImage = cgImage
+        self.scale = scale
+        self.isFromEarlierBuild = isFromEarlierBuild
+    }
+
+    /// The same picture, taken as this build's own once this build has looked at the item.
+    nonisolated var confirmedByThisBuild: MenuBarItemGlyphCapture {
+        MenuBarItemGlyphCapture(cgImage: cgImage, scale: scale)
+    }
 
     /// cgImage measured in points rather than device pixels.
     nonisolated var pointSize: CGSize {
@@ -76,8 +94,14 @@ struct MenuBarItemGlyphCapture: Hashable, @unchecked Sendable {
     }
 
     /// Whether the capture is effectively blank for UI thumbnail purposes.
+    /// Memoized because draw paths read it continuously and each check scans the pixels.
     nonisolated var isEffectivelyBlank: Bool {
-        cgImage.isTransparent(alphaThreshold: 0.05)
+        if let cached = presentationCache.isEffectivelyBlank.withLock({ $0 }) {
+            return cached
+        }
+        let result = cgImage.isTransparent(alphaThreshold: 0.05)
+        presentationCache.isEffectivelyBlank.withLock { $0 = result }
+        return result
     }
 
     /// Returns whether two optional captured images have equivalent visual content.

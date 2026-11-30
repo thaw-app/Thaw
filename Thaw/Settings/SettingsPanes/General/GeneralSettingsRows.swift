@@ -16,9 +16,11 @@ import ThawUI
 /// Whether the app starts with the user's session.
 struct LaunchAtLoginRow: View {
     @Environment(AppState.self) private var appState
+    /// Previews pass one that never reaches ServiceManagement.
+    var setting: LaunchAtLoginSetting?
 
     var body: some View {
-        let setting = appState.settings.launchAtLogin
+        let setting = setting ?? appState.settings.launchAtLogin
         Toggle("Launch at Login", isOn: Binding(
             get: { setting.isEnabled },
             set: { enabled in
@@ -132,7 +134,16 @@ struct ShowHiddenItemsOnRow: View {
                 .settingsSearchAnchor("general.showOnScroll")
                 .help("Scroll or swipe in the menu bar to show hidden menu bar items.")
         }
-        .annotation("Show hidden menu bar items by clicking, hovering, or scrolling in an empty area of the menu bar.")
+        .annotation(Self.explanation(anyOn: settings.showOnClick || settings.showOnHover || settings.showOnScroll))
+    }
+
+    /// Says the three are optional, since the icon shows hidden items without any of them.
+    static func explanation(anyOn: Bool) -> LocalizedStringResource {
+        if anyOn {
+            "The gestures turned on here show hidden menu bar items from an empty area of the menu bar. With all three off, use the \(Constants.displayName) icon or the Show or hide hidden items shortcut."
+        } else {
+            "Only the \(Constants.displayName) icon and the Show or hide hidden items shortcut show hidden menu bar items."
+        }
     }
 }
 
@@ -189,3 +200,43 @@ struct RehideChoiceRow: View {
         .annotation(choice.explanation)
     }
 }
+
+#if DEBUG
+    #Preview("Launch at Login") {
+        GeneralSettingsPreview { _ in
+            LaunchAtLoginRow(setting: GeneralPreviewSettings.launchAtLogin())
+        }
+    }
+
+    #Preview("Show Thaw icon") {
+        GeneralSettingsPreview { appState in
+            ShowThawIconRow(settings: appState.settings.general)
+        }
+    }
+
+    #Preview("Thaw icon hidden") {
+        GeneralSettingsPreview(
+            prepare: { $0.settings.general.showThawIcon = false },
+            content: { appState in ShowThawIconRow(settings: appState.settings.general) }
+        )
+    }
+
+    #Preview("Placement warnings") {
+        GeneralSettingsPreview { _ in
+            ThawPlacementWarning(block: .deniedBySystem)
+            ThawPlacementWarning(block: .unknown)
+        }
+    }
+
+    #Preview("Show hidden items on") {
+        GeneralSettingsPreview { appState in
+            ShowHiddenItemsOnRow(settings: appState.settings.visibility)
+        }
+    }
+
+    #Preview("Hide items again") {
+        GeneralSettingsPreview { appState in
+            RehideChoiceRow(settings: appState.settings.visibility)
+        }
+    }
+#endif

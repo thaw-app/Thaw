@@ -2,7 +2,7 @@
 //  LayoutItemListBehaviourTests.swift
 //  Project: Thaw
 //
-//  Copyright (Thaw) © 2026 René Jiménez
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import AppKit
@@ -249,5 +249,105 @@ struct LayoutItemListBehaviourTests {
     @Test("Without a running backend, hiding isn't reported unavailable")
     func hidingUnavailable() {
         #expect(!InertSectionController().isHidingUnavailable)
+    }
+}
+
+@MainActor
+@Suite(.serialized, .scratchDefaults)
+struct LayoutDisplayedItemsTests {
+    private typealias World = LayoutEditorWorld
+
+    private func shown(_ world: World, in section: MenuBarSection.Name = .visible) -> [MenuBarItem] {
+        LayoutDisplayedItems.items(
+            in: section,
+            appState: world.appState,
+            runningApplications: NSWorkspace.shared.runningApplications
+        )
+    }
+
+    @Test
+    func aSectionShowsItsItemsInOrder() {
+        let world = World()
+        let items = ["A", "B"].map(World.item)
+        world.seat(items)
+
+        #expect(shown(world) == items)
+        #expect(shown(world, in: .hidden).isEmpty)
+    }
+
+    @Test("Layout leaves out Apple's item while Thaw's stand-in for it is running, and lists it again afterwards")
+    func aReplacedOriginalGetsNoTile() {
+        let world = World()
+        let original = World.item(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.airdrop"))
+        let standIn = World.item(MenuBarItemTag(namespace: .string(SystemExtraStandIn.airDrop.bundleIdentifier), title: "Thaw.Extra.AirDrop"))
+        world.seat([standIn, original], in: .hidden)
+        let cache = world.appState.itemManager.itemCache
+
+        let running = LayoutDisplayedItems.items(
+            in: .hidden, from: cache, appState: world.appState, replacedOriginals: [original.canonicalIdentifier]
+        )
+        #expect(running == [standIn])
+
+        let stopped = LayoutDisplayedItems.items(in: .hidden, from: cache, appState: world.appState, replacedOriginals: [])
+        #expect(stopped == [standIn, original])
+    }
+
+    @Test
+    func anItemWhoseAppHasQuitIsLeftOut() {
+        let world = World()
+        let running = World.item("Running")
+        let quit = World.item(
+            MenuBarItemTag(namespace: .string("com.example.Quit"), title: "Quit", instanceIndex: 0),
+            ownerPID: 1
+        )
+        world.seat([quit, running])
+
+        #expect(LayoutDisplayedItems.items(in: .visible, appState: world.appState, runningApplications: [.current]) == [running])
+    }
+}
+
+@MainActor
+@Suite("Layout window list at scale", .serialized, .scratchDefaults)
+struct LayoutItemListPerformanceTests {
+    private typealias World = LayoutEditorWorld
+
+    /// 165 items over the three sections, about the most anyone has reported.
+    private static func seat165(in world: World) {
+        let items = (0 ..< 165).map { World.item("Item \($0)") }
+        world.seat(Array(items[0 ..< 40]), in: .visible)
+        world.seat(Array(items[40 ..< 120]), in: .hidden)
+        world.seat(Array(items[120...]), in: .alwaysHidden)
+    }
+
+    /// The time of the fastest of several builds. Other suites run on the same machine at the same time, so an
+    /// average follows how busy the machine is; the fastest build only needs one quiet moment.
+    private static func fastestBuild(_ build: () -> Void) -> Duration {
+        let clock = ContinuousClock()
+        var fastest = clock.measure(build)
+        for _ in 1 ..< 20 {
+            fastest = min(fastest, clock.measure(build))
+        }
+        return fastest
+    }
+
+    @Test("Building the list for 165 items stays fast")
+    func buildTime() {
+        let world = World()
+        Self.seat165(in: world)
+        _ = LayoutItemList.sections(appState: world.appState, query: "")
+        let fastest = Self.fastestBuild { _ = LayoutItemList.sections(appState: world.appState, query: "") }
+        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
+    }
+
+    @Test("While the query stays the same, a redraw doesn't match all over again")
+    func filteredRedraw() {
+        let world = World()
+        Self.seat165(in: world)
+        let first = LayoutItemList.sections(appState: world.appState, query: "item 1")
+        var again = [LayoutItemListSection]()
+        let fastest = Self.fastestBuild { again = LayoutItemList.sections(appState: world.appState, query: "item 1") }
+        #expect(again == first)
+        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
+        #expect(LayoutItemList.sections(appState: world.appState, query: "item 99") != first, "a new query ranks again")
     }
 }

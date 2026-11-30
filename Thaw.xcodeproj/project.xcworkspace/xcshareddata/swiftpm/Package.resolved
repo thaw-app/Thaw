@@ -1,5 +1,5 @@
 {
-  "originHash" : "2172eee8f066a0858cf7f975741764e3b2c1a684e3c0dd379b5c658e87db6a79",
+  "originHash" : "9992099de6b8dfdf4b344f50a126e8ccdd9bd3e111ba6bc379091c0cd9806373",
   "pins" : [
     {
       "identity" : "compactslider",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/prk-bin",
       "state" : {
-        "revision" : "839597825f43df4cab472c8dfd3272aeea4060e5",
-        "version" : "1.2.13"
+        "revision" : "71f98aa462193c9bcd4ac685f622b61df027fcd9",
+        "version" : "1.2.21"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "f96b909e1a9e469620bc5037c1e24e00153f376f",
-        "version" : "1.7.5"
+        "revision" : "88754449ab766a739610b660e117762115fabc9c",
+        "version" : "1.7.6"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-system",
       "state" : {
-        "revision" : "869129b7bf4ecc57b97d0193ad29690ca2134750",
-        "version" : "1.8.1"
+        "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
+        "version" : "1.9.0"
       }
     },
     {
@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "f9dcca45c4daa339dda2613a3bfa2d5b2a52cf8a",
-        "version" : "1.4.0"
+        "revision" : "53109139722586f209faa70738d2695e62d6f2f8",
+        "version" : "1.5.3"
       }
     }
   ],

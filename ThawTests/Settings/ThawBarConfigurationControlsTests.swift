@@ -9,6 +9,7 @@ import AppKit
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawUI
 
 @MainActor
 @Suite("The Thaw Bar and always-show switches")
@@ -35,6 +36,8 @@ struct ThawBarConfigurationControlsTests {
             layout: .constant(.grid),
             gridColumns: .constant(4),
             itemScale: .constant(1),
+            itemSpacing: .constant(8),
+            trimsItemMargins: .constant(false),
             context: context
         )
     }
@@ -101,6 +104,8 @@ struct ThawBarConfigurationControlsTests {
                 layout: .constant(.horizontal),
                 gridColumns: .constant(4),
                 itemScale: .constant(1),
+                itemSpacing: .constant(8),
+                trimsItemMargins: .constant(false),
                 shortcutPlacement: .constant(.pointer),
                 context: .display
             )
@@ -108,5 +113,33 @@ struct ThawBarConfigurationControlsTests {
         .frame(width: 520, height: 600)
         let render = OffscreenRender(view, size: CGSize(width: 520, height: 600))
         #expect(try render.pixels().contains { $0 != 0 })
+    }
+
+    @Test("The item spacing row shows its value, and the trim switch keeps one note whichever way it is set", arguments: [false, true])
+    func spacingRows(trims: Bool) async {
+        let view = ThawForm {
+            ThawSection("Behavior") {
+                ThawBarConfigurationControls(
+                    alwaysShowHiddenItems: .constant(false),
+                    useThawBar: .constant(true),
+                    location: .constant(.dynamic),
+                    layout: .constant(.horizontal),
+                    gridColumns: .constant(4),
+                    itemScale: .constant(1),
+                    itemSpacing: .constant(6),
+                    trimsItemMargins: .constant(trims),
+                    context: .display
+                )
+            }
+        }
+        .frame(width: 760, height: 1100)
+        let page = OffscreenRender(view, size: CGSize(width: 760, height: 1100))
+        await page.settle { page.texts().contains("Item spacing") }
+        let texts = page.texts()
+        #expect(texts.contains("Item spacing"))
+        #expect(texts.contains("6 pt"))
+        #expect(texts.contains("Trim space around items"))
+        #expect(texts.contains("Space added between items in the \(Constants.displayName) Bar. It doesn't change the menu bar spacing."))
+        #expect(texts.contains("Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar."))
     }
 }

@@ -13,7 +13,7 @@ import ThawCapture
 
 @MainActor
 final class RuntimeSectionContextAdapter: RuntimeSectionContext {
-    private weak var appState: AppState?
+    private(set) weak var appState: AppState?
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
@@ -129,7 +129,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func isThawBarShowing() -> Bool {
-        appState?.menuBarManager.thawBarPanel.currentSection != nil
+        appState?.menuBarManager.thawBarPanelIfCreated?.currentSection != nil
     }
 
     func isMenuBarHiddenBySystem() -> Bool {
@@ -330,10 +330,10 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
 
     private func controlAXElement(matching identifier: ControlItemIdentifier) -> AXElement? {
         guard let runningApp = NSWorkspace.shared.runningApplications.first(where: {
-            ThawMenuBarIdentity.owns(bundleIdentifier: $0.bundleIdentifier)
-        }),
-            let app = AXHelpers.application(for: runningApp),
-            let extrasMenuBar = AXHelpers.extrasMenuBar(for: app)
+                  ThawMenuBarIdentity.owns(bundleIdentifier: $0.bundleIdentifier)
+              }),
+              let app = AXHelpers.application(for: runningApp),
+              let extrasMenuBar = AXHelpers.extrasMenuBar(for: app)
         else {
             return nil
         }
@@ -363,6 +363,8 @@ extension RuntimeSectionContextAdapter {
         guard let itemManager = appState?.itemManager else { return }
         await RevealTurns.reconcileBoundaries(revealing: section, cause: revealAttribution.reconcileCause, on: itemManager)
     }
+
+    func refreshLayoutAfterReveal() { RevealTurns.refreshLayout(on: appState?.itemManager) }
 
     func prepareRevealedOrder() {
         appState?.itemManager.prepareReveal(cause: revealAttribution.preRevealCause)

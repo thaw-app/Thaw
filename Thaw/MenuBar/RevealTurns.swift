@@ -16,7 +16,10 @@ enum RevealTurns {
     static func restoreOrder(revealing section: MenuBarSectionName, cause: RepairOrchestrator.Cause, on itemManager: MenuBarItemManager) async {
         let read: () async -> [MenuBarItem]? = {
             // Nothing is restored while the user arranges, so nothing is read.
-            guard !itemManager.arrangementIsManual, !itemManager.isUserArrangingMenuBar else { return nil }
+            guard RevealRepairScope.firstSkip(
+                arrangementIsManual: itemManager.arrangementIsManual,
+                isUserArranging: itemManager.isUserArrangingMenuBar
+            ) == nil else { return nil }
             return await MenuBarItem.getMenuBarItems(option: .activeSpace)
         }
         itemManager.repairs.request(.revealReconcile, cause: cause)
@@ -25,6 +28,15 @@ enum RevealTurns {
             await itemManager.synchronizeRevealedOrder(revealing: section, readBeforeTurn: items, aftermath: aftermath, permit: permit)
         }
         await aftermath.readCacheIfOwed { await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
+    }
+
+    /// Re-lays a settled reveal, except during a ⌘-drag, where resizing Thaw's icon would move the drop.
+    /// The kit asks while the reveal still reflows, so the nudge waits for that to end.
+    static func refreshLayout(on itemManager: MenuBarItemManager?) {
+        itemManager?.barSettling.whenNudgeAllowed { [weak itemManager] in
+            guard let itemManager, !itemManager.isUserArrangingMenuBar else { return }
+            _ = itemManager.host.requestAgentPositionRefresh()
+        }
     }
 
     /// Moves items that ended on the wrong side of a divider after a recovery.

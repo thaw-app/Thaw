@@ -51,9 +51,10 @@ final class ThawBarPanel: NSPanel {
     private var cacheTask: Task<Void, Never>?
 
     /// Stop repeated failed WindowServer measurements until the control item gets a new ID.
-    private var staleAnchorWindowID: CGWindowID?
+    var staleAnchorWindowID: CGWindowID?
 
     private var clampReport = ThawBarClampReport()
+    let anchorRetry = ThawBarAnchorRetry()
 
     /// Observe the lock setting through Observation rather than a Combine projection.
     private var lockPositionObservationTask: Task<Void, Never>?
@@ -162,7 +163,7 @@ final class ThawBarPanel: NSPanel {
             }
             .store(in: &cancellables)
 
-        colorManager.performSetup(with: self, appState: appState, displaySettlements: displaySettlements)
+        colorManager.performSetup(with: self, appearanceManager: appState.appearanceManager, menuBarManager: appState.menuBarManager, displaySettlements: displaySettlements)
     }
 
     /// Nil when the panel is wider than the screen and no placement fits.
@@ -202,9 +203,7 @@ final class ThawBarPanel: NSPanel {
             )
             return item.bounds
         }
-        diagLog.warning(
-            "ThawBar: the visible control item has neither window bounds nor cached bounds (windowID \(item.windowID))"
-        )
+        diagLog.warning("ThawBar: the visible control item has neither window bounds nor cached bounds (windowID \(item.windowID))")
         return nil
     }
 
@@ -302,9 +301,9 @@ final class ThawBarPanel: NSPanel {
 
         guard let desiredX else {
             // Log the unresolved anchor so right-edge fallback is distinguishable from an ignored setting.
-            diagLog.warning(
-                "ThawBar: \(resolved) did not resolve an anchor; parking at the screen's right edge"
-            )
+            diagLog.warning("ThawBar: \(resolved) did not resolve an anchor; parking at the screen's right edge")
+            let lookAgain: @MainActor () -> Void = { [weak self] in self?.retryIconAnchor(on: screen) }
+            anchorRetry.schedule(for: resolved, opening: lastShowTimestamp, lookAgain)
             return CGPoint(x: rightEdgeX, y: y)
         }
         let clamped = desiredX.clamped(to: xRange)
@@ -316,7 +315,7 @@ final class ThawBarPanel: NSPanel {
         return CGPoint(x: clamped, y: y)
     }
 
-    private func updateOrigin(for screen: NSScreen) {
+    func updateOrigin(for screen: NSScreen) {
         guard let appState else { return }
         let origin = floatingOrigin(for: appState.settings.displaySettings.thawBarLocation(for: screen.displayID), on: screen, appState: appState)
         guard origin != frame.origin else { return }
@@ -402,7 +401,7 @@ final class ThawBarPanel: NSPanel {
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.
         installOutsideClickMonitor()
 
-        // Non-section items are never on the bar; capturing would unnecessarily reveal and reconceal the user's section.
+        // Non-section items are never on the bar, so there is nothing to refresh.
         guard presentation == .section else {
             cacheTask?.cancel()
             cacheTask = nil
@@ -411,18 +410,13 @@ final class ThawBarPanel: NSPanel {
 
         // Cancel background refresh on close to avoid retaining appState.
         cacheTask?.cancel()
-        cacheTask = Task { [weak appState, weak self] in
+        cacheTask = Task { [weak appState] in
             guard let appState else { return }
             guard !Task.isCancelled else { return }
             // Wait for control windows after screen activation; stale bounds can classify everything Visible and empty Hidden.
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
             await appState.itemManager.cacheItemsIfNeeded()
-            guard !Task.isCancelled else { return }
-            // Prewarm on open as well as per-item so uncaptured glyphs do not leave blank slots.
-            if let section = await MainActor.run(body: { self?.currentSection }) {
-                await appState.imageCache.prewarmConcealedImages(sections: [section])
-            }
             guard !Task.isCancelled else { return }
             await appState.imageCache.recaptureIfWarranted()
         }
@@ -524,6 +518,7 @@ final class ThawBarPanel: NSPanel {
         CustomTooltipPanel.shared.dismiss()
         cacheTask?.cancel()
         cacheTask = nil
+        anchorRetry.cancel()
         outsideClickMonitor?.stop()
         outsideClickMonitor = nil
         escapeMonitor?.stop()
@@ -544,11 +539,10 @@ final class ThawBarPanel: NSPanel {
         MemoryReclaimer.scheduleRelief(reason: "Thaw Bar closed")
     }
 
+    /// Stops the closed section's countdown too, or it outlives the bar and hides a section revealed inline later.
     private func resetSectionStateAfterClose(_ closingSection: MenuBarSection.Name?) {
-        guard closingSection != nil, let menuBarManager = appState?.menuBarManager else {
-            return
-        }
-
+        guard let closingSection, let menuBarManager = appState?.menuBarManager else { return }
+        menuBarManager.rehideController?.hidden(closingSection, closingPresentation: false)
         menuBarManager.showOnHoverAllowed = true
         for section in menuBarManager.sections {
             section.desiredState = .hideSection

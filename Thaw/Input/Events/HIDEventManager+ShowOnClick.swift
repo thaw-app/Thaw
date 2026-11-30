@@ -92,8 +92,8 @@ extension HIDEventManager {
         )
 
         // Defer to widgets such as notch overlays that the items query misses;
-        // the AX hit-test finds the real element under the cursor.
-        if isCursorOverForeignWidgetUIElement() {
+        // the press's own window or the AX hit-test finds what is under the cursor.
+        if isPressOnForeignWidget() {
             Self.diagLog.debug("handleShowOnClick: suppressing, cursor over foreign UI element")
             return
         }
@@ -102,7 +102,7 @@ extension HIDEventManager {
         // gesture, timed here because clickCount cannot see a quiet first click.
         if let pending = pendingMenuBarClick,
            pending.displayID == screen.displayID,
-           ContinuousClock.now - pending.timestamp < .seconds(NSEvent.doubleClickInterval)
+           ContinuousClock.now - pending.timestamp < Self.menuBarClickPairingWindow()
         {
             cancelPendingMenuBarClick()
             // Not re-armed: the first click's guard is still inside its window,
@@ -139,7 +139,7 @@ extension HIDEventManager {
 
         // With always-hidden showing in the Thaw Bar, a plain click closes it
         // rather than switching the bar to the hidden section.
-        if appState.menuBarManager.thawBarPanel.currentSection == .alwaysHidden,
+        if appState.menuBarManager.thawBarPanelIfCreated?.currentSection == .alwaysHidden,
            let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden)
         {
             cancelPendingMenuBarClick()
@@ -184,7 +184,7 @@ extension HIDEventManager {
         pendingMenuBarClick = (timestamp, screen.displayID)
         pendingMenuBarClickTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                try await Task.sleep(for: Self.menuBarClickPairingWindow())
             } catch {
                 return
             }
@@ -244,7 +244,7 @@ extension HIDEventManager {
             height: protectionHeight
         )
         showOnClickGuardDisplayID = screen.displayID
-        showOnClickGuardDeadline = .now + .seconds(NSEvent.doubleClickInterval)
+        showOnClickGuardDeadline = .now + Self.menuBarClickPairingWindow()
         guardMouseUpState = .idle
 
         // Validate (and recreate if needed) before enabling; a stale Mach port
@@ -260,7 +260,7 @@ extension HIDEventManager {
         clickTaskToken = token
         clickTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                try await Task.sleep(for: Self.menuBarClickPairingWindow())
             } catch {
                 return
             }
@@ -401,11 +401,11 @@ extension HIDEventManager {
             // Clicking the visible control item or the Thaw Bar drives the sections, so it never rehides them.
             if
                 let controlItem = appState.menuBarManager.controlItem(withName: .visible),
-                event.window === controlItem.window
+                Self.isClick(in: event.window, onControlItemWindow: controlItem.window)
             {
                 return false
             }
-            if event.window === appState.menuBarManager.thawBarPanel {
+            if let thawBarPanel = appState.menuBarManager.thawBarPanelIfCreated, event.window === thawBarPanel {
                 return false
             }
 

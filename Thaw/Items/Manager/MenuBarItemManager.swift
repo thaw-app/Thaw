@@ -381,13 +381,15 @@ final class MenuBarItemManager {
     /// isolation marker is needed.
     private var cacheTickCancellable: AnyCancellable?
 
-    @ObservationIgnored var isPurgingDepartedOwners = false
+    @ObservationIgnored var ownerPurge = OwnerPurgeState()
 
     /// Last menu-bar window-list read by the periodic cacheItemsIfNeeded cheap
     /// gate (macOS 27). While this is unchanged tick-to-tick the bar is stable,
     /// so the full identity-signature AX walk is skipped entirely. nil until
     /// the first gated tick.
     var periodicWindowListSignature: [CGWindowID]?
+    /// A partial scan published the cache and left the saved-order mirror and overflow balancing to a complete one.
+    var publishedCacheAwaitsFullScan = false
 
     /// Persisted identifiers of menu bar items we've already seen.
     var knownItemIdentifiers = Set<String>()
@@ -404,10 +406,6 @@ final class MenuBarItemManager {
         menuOpenMonitor.cancel()
         coalescedCacheRerunTask?.cancel()
     }
-
-    /// Resumed when a background cache pass finishes, for callers that need to
-    /// wait one out rather than race it.
-    var backgroundCacheContinuation: CheckedContinuation<Void, Never>?
 
     // MARK: - Layout coordination state
 
@@ -455,8 +453,8 @@ final class MenuBarItemManager {
     /// Debounce for macOS 27 overflow rebalance (assignment backends skip legacy Phase 4).
     var lastOverflowRebalance: ContinuousClock.Instant?
 
-    /// Width the macOS 27 overflow budget gives up for a notch-covered control
-    /// item and for parked Visible items. See OverflowDeficits.
+    /// Width the macOS 27 overflow budget gives up for a notch-covered control item and for parked
+    /// Visible items. Forgotten while overflow is off, so toggling it clears a wrong one. See OverflowDeficits.
     var overflowDeficits = OverflowDeficits()
 
     /// The pending overflow rebalance: its in-flight task and the strongest
@@ -471,21 +469,6 @@ final class MenuBarItemManager {
     /// so every request is merged into the pass and cleared only once a
     /// rebalance runs with it. See OverflowRebalanceRequest.
     var overflowRebalance = ScheduledPass<OverflowRebalanceRequest>(.overflowRebalance)
-
-    /// Whether the user has taken menu bar arrangement into their own hands (MenuBarArrangementMode.manual).
-    /// Every automatic path reads this; the explicit Layout edit path reads arrangementForbidsMoves instead.
-    var arrangementIsManual: Bool {
-        appState?.settings.layout.menuBarArrangementMode == .manual
-    }
-
-    /// Whether Manual refuses a move asked for by the current task: all but an explicit Layout edit.
-    /// Only the guards a Layout drop, keyboard move, or sort passes through read this.
-    var arrangementForbidsMoves: Bool {
-        ExplicitLayoutEdit.manualArrangementForbidsMoves(
-            arrangementIsManual: arrangementIsManual,
-            isExplicitLayoutEdit: ExplicitLayoutEdit.isActive
-        )
-    }
 
     /// Cached domain-access probe. The probe is a cheap open(), but it sits
     /// on the hottest move paths, so it is sampled at most once per TTL. The
@@ -521,6 +504,9 @@ final class MenuBarItemManager {
     /// cache tick re-mirrors the unchanged bar and contradicts it. Cleared
     /// after a reveal ordering pass runs with the authored order.
     var authoredVisibleOrderPendingPhysicalApply = false
+
+    /// Keeps the applied profile's Visible order as the saved one until the bar can show it.
+    var profileOrderHold: ProfileOrderHold?
 
     /// The Visible items that were live when the order was last mirrored, so
     /// the next mirror can tell an arrival from a ⌘-drag.
@@ -647,7 +633,7 @@ final class MenuBarItemManager {
         }
         if section == .visible,
            !identifiers.isEmpty,
-           let controller = appState?.menuBarManager.sectionController
+           let controller = sectionController
         {
             authoredVisibleOrderApplyTask?.cancel()
             repairs.withdraw(.arrivalOrderRestore)
@@ -689,7 +675,7 @@ final class MenuBarItemManager {
                     guard !Task.isCancelled else { return }
                     let liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
                     guard !Task.isCancelled else { return }
-                    if liveOrderMatches(
+                    if liveOrderConfirmed(
                         identifiers,
                         section: .visible,
                         controller: controller,
@@ -723,10 +709,9 @@ final class MenuBarItemManager {
     /// Position writes only and a single attempt; if the bar does not follow, the next mirror records the bar.
     func scheduleArrivalOrderRestore() {
         guard !arrangementIsManual,
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else { return }
-        let identifiers = savedSectionOrder[sectionKey(for: .visible)] ?? []
-        guard identifiers.count > 1 else { return }
+        guard (savedSectionOrder[sectionKey(for: .visible)]?.count ?? 0) > 1 else { return }
         repairs.request(.arrivalOrderRestore, cause: .arrivalDisturbedOrder)
         authoredVisibleOrderPendingPhysicalApply = true
         authoredVisibleOrderApplyTask?.cancel()
@@ -742,6 +727,7 @@ final class MenuBarItemManager {
                 }
             }
             guard let hold = await repairs.enter(.arrivalOrderRestore) else { return }
+            guard let identifiers = ProfileOrderHold.arrivalRestoreOrder(saved: savedSectionOrder[sectionKey(for: .visible)], isApplyingLayout: isApplyingProfileLayout || isResettingLayout) else { return repairs.leave(hold) }
             MenuBarItemManager.diagLog.info(
                 "macOS 27: restoring recorded visible order after an arrival (\(identifiers.count) item(s))"
             )
@@ -766,7 +752,7 @@ final class MenuBarItemManager {
         let source: AuthoredLayoutSource
         if let override = authoredLayoutSourceOverride {
             source = override
-        } else if let controller = appState?.menuBarManager.sectionController {
+        } else if let controller = sectionController {
             source = AuthoredLayoutSource(
                 sectionAssignment: controller.sectionAssignment,
                 sectionItemOrder: controller.sectionItemOrder
@@ -897,7 +883,7 @@ final class MenuBarItemManager {
         cache: ItemCache
     ) -> [String: [String]] {
         let items = MenuBarSection.Name.allCases.flatMap { cache[$0] }
-        let groups = Self.groupPolicySet(for: items, appState: appState)
+        let groups = Self.groupPolicySet(for: items, groupSet: host.groupSet())
         guard !groups.isEmpty else { return order }
 
         var result = order
@@ -1163,26 +1149,13 @@ final class MenuBarItemManager {
             }
         }
 
-        switch targetSection {
-        case .visible:
-            return .rightOfItem(controlItems.hidden)
-        case .hidden:
-            if configuration.isAlwaysHiddenSectionEnabled == true {
-                if let alwaysHidden = controlItems.alwaysHidden {
-                    return .rightOfItem(alwaysHidden)
-                } else {
-                    return .leftOfItem(controlItems.hidden)
-                }
-            } else {
-                return .leftOfItem(controlItems.hidden)
-            }
-        case .alwaysHidden:
-            if let alwaysHidden = controlItems.alwaysHidden {
-                return .leftOfItem(alwaysHidden)
-            } else {
-                return .leftOfItem(controlItems.hidden)
-            }
-        }
+        return SectionTransitionDestination.destination(
+            for: targetSection,
+            after: nil,
+            hiddenDivider: controlItems.hidden,
+            alwaysHiddenDivider: controlItems.alwaysHidden,
+            alwaysHiddenEnabled: configuration.isAlwaysHiddenSectionEnabled == true
+        )
     }
 
     private func persistedNewItemsAnchorIdentifier(for item: MenuBarItem) -> String {
@@ -1240,6 +1213,9 @@ final class MenuBarItemManager {
     }
 
     private(set) weak var appState: AppState?
+
+    /// Empty until setup.
+    @ObservationIgnored var host = Host()
 
     /// Authored layout state for the persistence projection. The app leaves
     /// this nil and derives it from the live section controller; tests set it
@@ -1359,91 +1335,7 @@ final class MenuBarItemManager {
         AnyCancellable { groupOrderTask.cancel() }
             .store(in: &registered)
 
-        // When any app launches, refresh the cache to detect new menu bar items
-        // (e.g., apps with "unremembered" icons that need restoration) and restore
-        // any items that moved to incorrect sections after their app restarted.
-        let (launchEvents, launchContinuation) = AsyncStream<String?>.makeStream()
-        let launchTask = Task { @MainActor [weak self] in
-            let observer = NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.didLaunchApplicationNotification,
-                object: nil,
-                queue: .main
-            ) { notification in
-                launchContinuation.yield(
-                    (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?
-                        .bundleIdentifier
-                )
-            }
-            defer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
-            for await launchedBundleID in launchEvents.debounce(for: .seconds(1)) {
-                guard let self else { return }
-                MenuBarItemManager.diagLog.debug(
-                    "App launched\(launchedBundleID.map { " (\($0))" } ?? ""), refreshing cache for potential new items"
-                )
-
-                // A launched app we already track an item for just relaunched
-                // (an in-app update, say), and its status item is about to
-                // re-register and churn the bar. Settle on its bundle ID so the
-                // move pass (applyProfileLayout waits on
-                // barSettling.settled()) holds off until the item
-                // re-pairs; otherwise the bulk apply runs on the transient
-                // layout and sweeps hidden items into Visible. Settling ends as
-                // soon as the bundle ID reappears with a resolved PID. Apps with
-                // no tracked item arm nothing.
-                if let launchedBundleID,
-                   MenuBarItemManager.tracksMenuBarItem(bundleID: launchedBundleID, in: self.knownItemIdentifiers)
-                {
-                    self.barSettling.note(.appLaunched(bundleID: launchedBundleID))
-                }
-                Task { [weak self] in
-                    await self?.cacheItemsRegardless()
-                    // Many apps register their NSStatusItem more than 1s after
-                    // didLaunch fires, so the initial cache pass above sees no
-                    // new window IDs and relocateNewLeftmostItems no-ops. Re-check
-                    // at +2.5s and +5s to catch late arrivals; cacheItemsIfNeeded
-                    // bails when window IDs are unchanged, so this is cheap when
-                    // the item already showed up on the first pass.
-                    try? await Task.sleep(for: .seconds(2.5))
-                    await self?.cacheItemsIfNeeded()
-                    try? await Task.sleep(for: .seconds(2.5))
-                    await self?.cacheItemsIfNeeded()
-                }
-            }
-        }
-        registered.insert(AnyCancellable { launchTask.cancel() })
-
-        // When any app terminates, refresh the cache (items may have disappeared).
-        // Undebounced first: drop the terminated process's memoized icon before
-        // anything can answer from it, so relaunching an app re-reads the icon
-        // rather than serving the dead process's copy.
-        NSWorkspace.shared.notificationCenter.publisher(
-            for: NSWorkspace.didTerminateApplicationNotification
-        )
-        .compactMap { $0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication }
-        .sink { [weak self] app in
-            OverflowFallbackIcon.forgetIcon(forPID: app.processIdentifier)
-            // Immediate purge: the terminated app's items
-            // leave the cache the moment the workspace reports the exit, so
-            // the layout editor's rows vanish with it instead of waiting
-            // for the debounced rebuild. NSWorkspace posts on the main
-            // thread, so the manager state is safe to touch here.
-            MainActor.assumeIsolated {
-                self?.purgeItemsOwnedBy(app)
-            }
-        }
-        .store(in: &registered)
-
-        let terminateTask = NSWorkspace.shared.notificationCenter.eventsTask(named: NSWorkspace.didTerminateApplicationNotification, debounce: .seconds(1)) { [weak self] in
-            guard let self else { return }
-            MenuBarItemManager.diagLog.debug("App terminated, refreshing cache")
-            // Unconditional, like the launch path. cacheItemsIfNeeded is
-            // gated on the WindowServer menu bar window list, and an item
-            // published only as an AXExtrasMenuBar child owns no window, so
-            // its app can quit without moving that list and its row would
-            // outlive the owner.
-            await self.cacheItemsRegardless()
-        }
-        registered.insert(AnyCancellable { terminateTask.cancel() })
+        registered.insert(watchAppLaunchesAndExits())
 
         let activateTask = NSWorkspace.shared.notificationCenter.eventsTask(named: NSWorkspace.didActivateApplicationNotification, debounce: .seconds(0.5)) { [weak self] in
             guard let self else { return }
@@ -1451,11 +1343,11 @@ final class MenuBarItemManager {
         }
         registered.insert(AnyCancellable { activateTask.cancel() })
 
-        // Gap-fill the layout pane's images whenever it comes on screen:
+        // Refresh the layout pane's images whenever it comes on screen:
         // either the selection changes to it, or Settings reopens with it
         // already selected. AppNavigationState is @Observable, so both
-        // flips arrive through one Observations sequence. Gap-fill only,
-        // a forced full recapture can replace settled glyphs with native
+        // flips arrive through one Observations sequence. Only a warranted
+        // recapture: a forced full one can replace settled glyphs with native
         // overflow chevron crops.
         navigationStateObservationTask?.cancel()
         navigationStateObservationTask = Task { @MainActor [weak self, navigationState] in
@@ -1467,12 +1359,7 @@ final class MenuBarItemManager {
                 guard identifier == .menuBarLayout, isPresented else {
                     continue
                 }
-                guard let imageCache = self.appState?.imageCache else { continue }
-                await imageCache.prewarmConcealedImages(
-                    sections: MenuBarSection.Name.allCases,
-                    onlyMissingImages: true
-                )
-                await imageCache.recaptureIfWarranted(sections: MenuBarSection.Name.allCases)
+                await self.host.recaptureImagesIfWarranted()
             }
         }
 
@@ -1483,20 +1370,19 @@ final class MenuBarItemManager {
         // marker windows that source-PID marker-pair resolution depends on,
         // which can appear and disappear between sparser app-event triggers. A
         // short interval keeps marker-pair latency low; the windowID comparison
-        // bails fast and triggers no recache when nothing changed.
-        cacheTickCancellable = Timer.publish(every: 3, tolerance: 0.3, on: .main, in: .common)
-            .autoconnect()
-            .sink { [weak self] _ in
-                Task { [weak self] in
-                    guard let self else { return }
-                    // Liveness first: an exit whose terminate notification never
-                    // arrived (macOS 27 does not reliably post it) must still
-                    // leave the cache, and the window-list gate below never
-                    // sees an AX-only status item withdraw.
-                    await self.purgeDepartedOwners()
-                    await self.cacheItemsIfNeeded()
-                }
-            }
+        // bails fast and triggers no recache when nothing changed. It rests while the
+        // displays sleep or the session is away; one full scan on resume catches up.
+        cacheTickCancellable = IdleGate.shared.repeating(every: 3, tolerance: 0.3, mode: .common) { [weak self] in
+            await self?.cacheItemsRegardless()
+        } tick: { [weak self] in
+            guard let self else { return }
+            // Liveness first: an exit whose terminate notification never
+            // arrived (macOS 27 does not reliably post it) must still
+            // leave the cache, and the window-list gate below never
+            // sees an AX-only status item withdraw, or an unannounced relaunch.
+            await noteAppsRunningAgain(purgeDepartedOwnersWhenDue())
+            await cacheItemsIfNeeded()
+        }
 
         // Control Center posts com.apple.controlcenter.bentoBoxDidChange
         // when the user drags a control in or out of the bento box. The control

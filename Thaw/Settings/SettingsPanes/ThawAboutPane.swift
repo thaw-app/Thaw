@@ -21,7 +21,7 @@ struct ThawAboutPane: View {
                 version: Constants.versionString,
                 build: Constants.buildString,
                 commit: Constants.commitString,
-                report: Constants.buildDescription
+                report: BugReportDetails(appState: appState).text()
             ),
             links: AboutLinks(
                 sourceCode: Constants.repositoryURL,

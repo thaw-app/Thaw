@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Combine
 import MenuBarModel
 
 /// Reports when the active menu bar moves to another display. macOS sends no notification for the move,
@@ -14,23 +15,58 @@ import MenuBarModel
 @MainActor
 final class ActiveMenuBarDisplayWatcher {
     var onChange: (() -> Void)?
-    /// Whether anything depends on the active display right now; the
-    /// one-second check skips its read while nothing does.
+    /// Whether anything depends on the active display right now. The
+    /// one-second check exists only while something does.
     var isNeeded: () -> Bool = { true }
 
     /// How long a throttled check trusts the last answer. The pointer stream
     /// asks on every move, and each read is a round trip to the window server.
     static let throttleInterval: Duration = .milliseconds(100)
 
+    /// The one-second check's interval and the slack macOS may add to coalesce wake-ups.
+    static let timerInterval: TimeInterval = 1
+    static let timerTolerance: TimeInterval = 0.2
+
     private let readDisplayID: () -> CGDirectDisplayID?
     private var lastDisplayID: CGDirectDisplayID?
     private var lastCheck: ContinuousClock.Instant?
+    let idleGate: IdleGate
     /// Set by start(), in the +Live file.
     var observationTasks: [Task<Void, Never>] = []
-    var timer: Timer?
+    var idleGateSubscription: AnyCancellable?
+    private lazy var timer = IdleGatedTimer(
+        interval: Self.timerInterval,
+        tolerance: Self.timerTolerance,
+        mode: .default,
+        onResume: nil
+    ) { [weak self] in
+        self?.check()
+    }
 
-    init(readDisplayID: @escaping () -> CGDirectDisplayID? = { Bridging.getActiveMenuBarDisplayID() }) {
+    var isTimerArmed: Bool {
+        timer.isArmed
+    }
+
+    init(
+        readDisplayID: @escaping () -> CGDirectDisplayID? = { Bridging.getActiveMenuBarDisplayID() },
+        idleGate: IdleGate = .shared
+    ) {
         self.readDisplayID = readDisplayID
+        self.idleGate = idleGate
+    }
+
+    isolated deinit {
+        observationTasks.forEach { $0.cancel() }
+    }
+
+    /// Whether the one-second check should exist.
+    nonisolated static func wantsTimer(isNeeded: Bool, mayRunIdleWork: Bool) -> Bool {
+        isNeeded && mayRunIdleWork
+    }
+
+    /// Arms or drops the one-second check to match wantsTimer(isNeeded:mayRunIdleWork:).
+    func updateTimer() {
+        timer.apply(mayRun: Self.wantsTimer(isNeeded: isNeeded(), mayRunIdleWork: idleGate.mayRunIdleWork), resuming: false)
     }
 
     /// Reads the active display and reports a change from the last known one.

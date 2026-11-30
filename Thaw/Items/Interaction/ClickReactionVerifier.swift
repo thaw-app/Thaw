@@ -8,6 +8,7 @@
 import CoreGraphics
 import Foundation
 import MenuBarModel
+import ThawConcurrency
 
 // MARK: - ClickReactionVerifier
 
@@ -89,9 +90,10 @@ nonisolated enum ClickReactionVerifier {
     /// Captures the state a reaction will be measured against.
     ///
     /// Must be called before the click is posted.
-    static func snapshot(for item: MenuBarItem) -> Snapshot {
+    /// alsoWatching adds the process a press found the item's element in, which can be newer than the cached ones.
+    static func snapshot(for item: MenuBarItem, alsoWatching elementPID: pid_t = 0) -> Snapshot {
         Snapshot(
-            pids: item.reactionPIDs,
+            pids: elementPID > 0 ? item.reactionPIDs.union([elementPID]) : item.reactionPIDs,
             itemWindowID: item.windowID,
             itemBounds: item.bounds,
             itemWindowWasOnScreen: Bridging.isWindowOnScreen(item.windowID),
@@ -104,21 +106,9 @@ nonisolated enum ClickReactionVerifier {
     /// Call after the click is posted and the cursor restored, so the caller's
     /// own overlay work has settled and the signal is the owner's.
     static func verify(against snapshot: Snapshot, budget: Duration = budget) async -> Reaction {
-        let deadline = ContinuousClock.now.advanced(by: budget)
-        while true {
-            if let reaction = observe(snapshot) {
-                return reaction
-            }
-            guard ContinuousClock.now < deadline else {
-                return .unobserved
-            }
-            do {
-                try await Task.sleep(for: pollInterval)
-            } catch {
-                // Cancellation says nothing about the owner.
-                return .unobserved
-            }
-        }
+        // Cancellation says nothing about the owner.
+        let reaction = try? await poll(every: pollInterval, deadline: .now + budget) { observe(snapshot) }
+        return reaction ?? .unobserved
     }
 
     /// verify(against:), then a further lateBudget for a menu that opens late.

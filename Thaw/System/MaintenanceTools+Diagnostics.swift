@@ -2,7 +2,7 @@
 //  MaintenanceTools+Diagnostics.swift
 //  Project: Thaw
 //
-//  Copyright (Thaw) © 2026 René Jiménez
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import Foundation
@@ -18,20 +18,30 @@ nonisolated extension MaintenanceTools {
     /// Copies a fresh item list, the one thaw://dump-items writes, to destination.
     @MainActor
     static func saveItemList(to destination: URL) throws {
+        try replaceItem(at: destination, withCopyOf: writeItemList())
+    }
+
+    /// Writes a fresh item list beside the logs and returns where it is.
+    @MainActor
+    static func writeItemList() throws -> URL {
         guard let dump = ItemEnumerationDump.run() else {
             throw CocoaError(.fileWriteUnknown)
         }
-        try replaceItem(at: destination, withCopyOf: dump)
+        return dump
     }
 
-    /// The folder an export zips: the logs, and the capture samples when there are any.
+    /// The folder an export zips: the logs without item lists, and the capture samples when there are any.
     static func stageDiagnostics(logs: URL, samples: URL, in staging: URL) throws -> URL {
         let fileManager = FileManager.default
         let root = staging.appending(path: "Thaw Diagnostics", directoryHint: .isDirectory)
         try? fileManager.removeItem(at: root)
         try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
         if fileManager.fileExists(atPath: logs.path(percentEncoded: false)) {
-            try fileManager.copyItem(at: logs, to: root.appending(path: "Logs", directoryHint: .isDirectory))
+            let stagedLogs = root.appending(path: "Logs", directoryHint: .isDirectory)
+            try fileManager.copyItem(at: logs.resolvingSymlinksInPath(), to: stagedLogs)
+            for url in try fileManager.contentsOfDirectory(at: stagedLogs, includingPropertiesForKeys: nil) where ItemEnumerationDump.isDump(url) {
+                try fileManager.removeItem(at: url)
+            }
         }
         if hasCaptureSamples(in: samples) {
             try fileManager.copyItem(at: samples, to: root.appending(path: "Capture Samples", directoryHint: .isDirectory))
@@ -53,7 +63,8 @@ nonisolated extension MaintenanceTools {
         ["-c", "-k", "--sequesterRsrc", "--keepParent", source.path(percentEncoded: false), destination.path(percentEncoded: false)]
     }
 
-    private static func replaceItem(at destination: URL, withCopyOf source: URL) throws {
+    /// Puts a copy of source at destination, in place of anything already there.
+    static func replaceItem(at destination: URL, withCopyOf source: URL) throws {
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.copyItem(at: source, to: destination)
     }

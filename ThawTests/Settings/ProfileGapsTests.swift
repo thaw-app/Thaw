@@ -2,12 +2,14 @@
 //  ProfileGapsTests.swift
 //  Project: Thaw
 //
-//  Copyright (Thaw) © 2026 René Jiménez
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawUI
 
 @Suite("Profile shortcuts merge")
 struct ProfileHotkeyMergeTests {
@@ -153,6 +155,23 @@ struct ProfileExportTests {
         #expect(entry.applyShortcut == shortcut)
     }
 
+    /// JSON whitespace and key ordering do not turn one shortcut into two distinct bindings.
+    @Test("An imported shortcut conflicts with an equivalent differently encoded binding")
+    func equivalentShortcutEncoding() throws {
+        let combination = KeyCombination(key: .a, modifiers: [.command, .option])
+        let original = try JSONEncoder().encode(combination)
+        let json = try JSONSerialization.jsonObject(with: original)
+        let reformatted = try JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys])
+        #expect(original != reformatted)
+        #expect(try HotkeyBindingStore.combination(from: original) == HotkeyBindingStore.combination(from: reformatted))
+        let shortcuts = ProfileApplyShortcuts()
+        let first = UUID()
+        let second = UUID()
+        #expect(shortcuts.adopt(original, for: first))
+        #expect(!shortcuts.adopt(reformatted, for: second))
+        #expect(shortcuts.shortcut(for: second) == nil)
+    }
+
     @Test("An imported shortcut is kept unless another profile already uses it")
     func adoptingShortcuts() {
         let shortcuts = ProfileApplyShortcuts()
@@ -166,10 +185,14 @@ struct ProfileExportTests {
         #expect(shortcuts.shortcut(for: second) == nil)
     }
 
-    @Test("Importing a file restores its apply shortcut")
+    @Test("Importing a file restores its apply shortcut and puts it on the profile's live hotkey")
     func importRestoresShortcut() throws {
         try ProfileTestDirectory.withManager(seeding: []) { manager, tmp in
-            let shortcut = Data("⌃⌥2".utf8)
+            let combination = KeyCombination(key: KeyCode(rawValue: 0x6A), modifiers: [.command, .option, .control, .shift])
+            let shortcut = try JSONEncoder().encode(combination)
+            // With an AppState the import's publish runs the hotkey rebuild, as it does in the app.
+            let appState = AppState() // the manager holds it weakly
+            manager.appState = appState
             let bundle = try ProfileExportBundle(entries: [ProfileExportEntry(profile: Self.profile(named: "Imported"), applyShortcut: shortcut)])
             let file = tmp.appendingPathComponent("bundle.json")
             let encoder = JSONEncoder()
@@ -180,6 +203,10 @@ struct ProfileExportTests {
 
             let imported = try #require(manager.profiles.first { $0.name == "Imported" })
             #expect(ProfileApplyShortcuts().shortcut(for: imported.id) == shortcut)
+            let hotkey = try #require(manager.profileHotkeys[imported.id], "the rebuild made a hotkey for the imported profile")
+            defer { hotkey.keyCombination = nil }
+            #expect(hotkey.keyCombination == combination, "and loaded the restored shortcut into it")
+            #expect(manager.hotkeyProfileMap[ObjectIdentifier(hotkey)] == imported.id)
         }
     }
 
@@ -192,5 +219,71 @@ struct ProfileExportTests {
             .init(key: "area.names", label: "Item names", current: nil, profile: same),
         ])
         #expect(changes.map(\.label) == ["Appearance", "Item names"])
+    }
+
+    /// A stored display entry and the same inherited template produce the same live settings.
+    @Test("Profile preview ignores equivalent explicit and inherited display settings", arguments: [false, true])
+    func equivalentDisplaySettings(storedInProfile: Bool) throws {
+        let appState = AppState()
+        var profile = try Self.profile(named: "P")
+        let template = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true)
+        let display = appState.settings.displaySettings
+        display.globalConfiguration = template
+        profile.globalDisplayConfiguration = template
+        display.configurations = storedInProfile ? [:] : ["DISPLAY": template]
+        profile.displayConfigurations = storedInProfile ? ["DISPLAY": template] : [:]
+
+        let keys = ProfilePreviewChanges.settingChanges(of: profile, appState: appState).map(\.key)
+
+        #expect(!keys.contains("area.thawBarDisplays"))
+    }
+
+    /// Different templates need no display warning when the explicit entry keeps that display unchanged.
+    @Test("Profile preview compares each display using its own template")
+    func differentTemplatesKeepAnEquivalentDisplay() throws {
+        let appState = AppState()
+        var profile = try Self.profile(named: "P")
+        let current = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true)
+        appState.settings.displaySettings.globalConfiguration = current
+        appState.settings.displaySettings.configurations = [:]
+        profile.globalDisplayConfiguration = current.withUseThawBar(false)
+        profile.displayConfigurations = ["DISPLAY": current]
+
+        let keys = ProfilePreviewChanges.settingChanges(of: profile, appState: appState).map(\.key)
+
+        #expect(!keys.contains("area.thawBarDisplays"))
+        #expect(keys.contains("area.thawBarTemplate"))
+    }
+
+    /// Adding an override or removing one still warns when the display's effective value changes.
+    @Test("Profile preview reports changed display settings", arguments: [false, true])
+    func changedDisplaySettings(storedInProfile: Bool) throws {
+        let appState = AppState()
+        var profile = try Self.profile(named: "P")
+        let template = DisplayThawBarConfiguration.defaultConfiguration
+        let override = template.withItemSpacingOffset(4)
+        let display = appState.settings.displaySettings
+        display.globalConfiguration = template
+        profile.globalDisplayConfiguration = template
+        display.configurations = storedInProfile ? [:] : ["DISPLAY": override]
+        profile.displayConfigurations = storedInProfile ? ["DISPLAY": override] : [:]
+
+        let keys = ProfilePreviewChanges.settingChanges(of: profile, appState: appState).map(\.key)
+
+        #expect(keys.contains("area.thawBarDisplays"))
+    }
+
+    @Test("The preview builds its list from the app's state: a part that differs from the profile is listed, one that matches is not")
+    func settingChangesFollowTheApp() throws {
+        let appState = AppState()
+        let profile = try Self.profile(named: "P")
+        let labels = { ProfilePreviewChanges.settingChanges(of: profile, appState: appState).map(\.label) }
+        let itemNames = String(localized: "Item names")
+
+        Defaults.set([String: String](), forKey: .menuBarItemCustomNames)
+        #expect(!labels().contains(itemNames), "the profile and the app both have no custom names")
+
+        Defaults.set(["com.example.App": "Renamed"], forKey: .menuBarItemCustomNames)
+        #expect(labels().contains(itemNames), "the app has a name the profile does not")
     }
 }

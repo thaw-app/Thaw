@@ -27,6 +27,14 @@ struct HiddenItemCaptureTests {
         #expect(result.missing == ["OneDrive", "Tailscale"])
     }
 
+    @Test("A full menu bar gets its own message instead of a list of missing pictures")
+    func fullBarMessage() {
+        let message = HiddenItemCaptureButton.message(for: .fullBar)
+        #expect(message.contains("full"))
+        #expect(!message.contains("Captured"))
+        #expect(HiddenItemCaptureResult.tally([(name: "Tailscale", hasImage: false)]).barIsFull == false)
+    }
+
     @Test("Items left alone for already having a good picture are counted apart, not as missing")
     func keptPicturesAreCountedApart() {
         let result = HiddenItemCaptureResult.tally([(name: "Tailscale", hasImage: true)], kept: 3)
@@ -129,10 +137,10 @@ struct HiddenItemCaptureTests {
 
     @Test("A hidden Control Center module is left out, since showing it never draws it")
     func controlCenterModulesAreSkipped() {
-        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.bluetooth"), allowsCaptureReveal: false))
-        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.wifi"), allowsCaptureReveal: false))
-        #expect(!RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0"), allowsCaptureReveal: false))
-        #expect(RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0", width: 2), allowsCaptureReveal: false), "A blank item is still left out")
+        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.bluetooth")))
+        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.wifi")))
+        #expect(!RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0")))
+        #expect(!RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0", width: 2)), "A blank item is revealed too")
     }
 
     @Test("Each outcome gets a message, naming what's missing")

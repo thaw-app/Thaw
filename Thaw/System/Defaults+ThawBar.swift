@@ -2,14 +2,13 @@
 //  Defaults+ThawBar.swift
 //  Project: Thaw
 //
-//  Copyright (Thaw) © 2026 René Jiménez
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import Foundation
 
 nonisolated extension Defaults.DefaultValue {
     static let lockThawBarPosition = true
-    static let openHiddenItemsInMenuBar = false
     static let useThawBar = false
     static let useThawBarOnlyOnNotchedDisplay = false
     static let thawBarLocation: ThawBarLocation = .dynamic

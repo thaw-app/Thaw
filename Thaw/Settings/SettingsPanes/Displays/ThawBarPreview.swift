@@ -11,7 +11,7 @@ import SwiftUI
 import ThawUI
 
 /// Preview the bound layout with the items the real bar shows, in LayoutBarItemView tiles.
-/// Center on wallpaper at real-panel proportions; bound height and scroll overflow instead of widening the page.
+/// Center on the bar's colour at real-panel proportions; bound height and scroll overflow instead of widening the page.
 struct ThawBarPreview: View {
     @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
@@ -23,10 +23,14 @@ struct ThawBarPreview: View {
     /// The display being edited, when it is a real connected screen. nil
     /// for the new-display template or a disconnected display.
     let displayID: CGDirectDisplayID?
-    /// The menu-bar item spacing offset saved for the display being edited.
-    let itemSpacingOffset: Double
+    /// The Thaw Bar item spacing saved for the display being edited.
+    let itemSpacing: Double
+    /// Whether the display being edited trims the space around each picture.
+    let trimsItemMargins: Bool
     /// The Thaw Bar item size saved for the display being edited.
     let itemScale: Double
+    /// The per-display choice; it only takes effect while Always Hidden is enabled.
+    var useThawBarForAlwaysHidden = false
 
     private let maxBarHeight: CGFloat = 180
 
@@ -55,10 +59,9 @@ struct ThawBarPreview: View {
         return height > 0 ? height : nil
     }
 
-    /// The real panel's item spacing: the base gap plus the clamped offset.
-    private var itemSpacing: CGFloat {
-        let offset = CGFloat(itemSpacingOffset).rounded()
-        return itemSizing.spacing(max(0, ThawSpacing.base + offset))
+    /// The real panel's gap between items.
+    private var itemGap: CGFloat {
+        itemSizing.itemSpacing(points: itemSpacing)
     }
 
     /// Scales the tiles the way the real panel scales its glyphs.
@@ -88,7 +91,7 @@ struct ThawBarPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
-            if isAlwaysHiddenOn {
+            if isAlwaysHiddenOn, !alwaysHiddenOnly {
                 ThawPillPicker(
                     "Preview",
                     selection: $previewSection,
@@ -99,11 +102,13 @@ struct ThawBarPreview: View {
                 previewBar
             }
 
-            ThawBarPreviewFooter(useThawBar: useThawBar, displayID: displayID)
+            ThawBarPreviewFooter(useThawBar: useThawBar, displayID: displayID, alwaysHiddenOnly: alwaysHiddenOnly)
         }
         .task(id: previewScreen?.displayID) {
             guard let screen = previewScreen else { return }
-            await appState.menuBarManager.updateAverageColorInfoAsync(for: screen.displayID)
+            await ThawBarSettingsLink.sampleColors(for: screen.displayID) { [menuBar = appState.menuBarManager] in
+                await menuBar.updateAverageColorInfoAsync(for: $0)
+            }
         }
     }
 
@@ -139,7 +144,6 @@ struct ThawBarPreview: View {
                         )
                     }
                     .buttonStyle(.settingsGlass)
-                    .controlSize(.small)
                 }
                 .padding(.vertical, ThawSpacing.inset)
                 .frame(maxWidth: 320)
@@ -198,7 +202,7 @@ struct ThawBarPreview: View {
         // Hug items and scroll only on overflow so the bar keeps real-panel sizing rather than stretching to the pane.
         switch layout {
         case .horizontal:
-            let row = HStack(spacing: itemSpacing) {
+            let row = HStack(spacing: itemGap) {
                 ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
             }
             ViewThatFits(in: .horizontal) {
@@ -206,7 +210,7 @@ struct ThawBarPreview: View {
                 ScrollView(.horizontal, showsIndicators: false) { row }
             }
         case .vertical:
-            let column = VStack(spacing: itemSpacing) {
+            let column = VStack(spacing: itemGap) {
                 ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
             }
             ViewThatFits(in: .vertical) {
@@ -230,7 +234,7 @@ struct ThawBarPreview: View {
     ) -> some View {
         let columnCount = max(2, gridColumns)
         let rows = items.chunks(ofCount: columnCount)
-        return Grid(horizontalSpacing: itemSpacing, verticalSpacing: itemSpacing) {
+        return Grid(horizontalSpacing: itemGap, verticalSpacing: itemGap) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
                     ForEach(row, id: \.tag) { item in icon(for: images[item.tag]) }
@@ -261,23 +265,49 @@ struct ThawBarPreview: View {
         appState.settings.layout.isAlwaysHiddenSectionEnabled
     }
 
+    private var alwaysHiddenOnly: Bool {
+        !useThawBar && useThawBarForAlwaysHidden && isAlwaysHiddenOn
+    }
+
     /// The section shown, falling back to Hidden once Always Hidden is turned off.
     private var shownSection: MenuBarSection.Name {
-        isAlwaysHiddenOn ? previewSection : .hidden
+        alwaysHiddenOnly ? .alwaysHidden : (isAlwaysHiddenOn ? previewSection : .hidden)
     }
 
     private var previewItems: [MenuBarItem] {
         ThawBarItems.items(
             in: shownSection,
             itemManager: itemManager,
-            switchedOff: appState.menuBarManager.nativeAppHidingExperiment.userSwitchedOffBundleIDs
+            menuBarManager: appState.menuBarManager
         )
     }
 
     /// Share the editor renderer's captures, app-icon fallback, oversize rule, system-item padding, and tint.
+    /// With trimming on, a picture loses its transparent sides as in the real panel; an app icon keeps them.
     private func resolvedImages(for items: [MenuBarItem]) -> [MenuBarItemTag: NSImage] {
         items.reduce(into: [MenuBarItemTag: NSImage]()) { result, item in
-            result[item.tag] = LayoutBarItemView.renderedTile(for: item, in: shownSection, appState: appState)
+            let tile = LayoutBarItemView.renderedTile(for: item, in: shownSection, appState: appState)
+            result[item.tag] = trimsItemMargins && showsPicture(item) ? Self.trimmingSides(of: tile) : tile
         }
+    }
+
+    /// Whether the tile for item is its picture rather than an app icon, by the rule renderedTile follows.
+    private func showsPicture(_ item: MenuBarItem) -> Bool {
+        let capture = appState.imageCache.image(for: item.tag)
+        return capture != nil
+            && !LayoutBarItemView.prefersFallback(for: item, in: shownSection, appState: appState, capture: capture)
+    }
+
+    /// The tile without the fully transparent columns at its sides, the way the
+    /// real panel trims a picture, or the tile itself when there is nothing to trim.
+    static func trimmingSides(of tile: NSImage) -> NSImage {
+        guard let image = tile.cgImage(forProposedRect: nil, context: nil, hints: nil), image.width > 0,
+              let trimmed = image.trimmingTransparency(around: [.minXEdge, .maxXEdge]),
+              trimmed.width < image.width
+        else {
+            return tile
+        }
+        let pointsPerPixel = tile.size.width / CGFloat(image.width)
+        return NSImage(cgImage: trimmed, size: CGSize(width: CGFloat(trimmed.width) * pointsPerPixel, height: tile.size.height))
     }
 }

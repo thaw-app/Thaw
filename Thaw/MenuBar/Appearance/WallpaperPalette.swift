@@ -9,8 +9,8 @@ import CoreGraphics
 
 /// Dominant colors preserve wallpaper detail that averaging loses, such as a sunset averaging to brown.
 /// Derivation is pure and deterministic; pixel reading lives in CGImage.dominantColors(maximumCount:).
-nonisolated struct WallpaperPalette: Equatable {
-    struct Swatch: Equatable {
+nonisolated struct WallpaperPalette: Codable, Equatable {
+    struct Swatch: Codable, Equatable {
         /// Components in the 0...1 range.
         let red: Double
         let green: Double
@@ -18,11 +18,6 @@ nonisolated struct WallpaperPalette: Equatable {
 
         /// The fraction of the sampled image this swatch covers, 0...1.
         let weight: Double
-
-        /// Uses the app's W3C weighting for light/dark menu bar item selection.
-        var brightness: Double {
-            ((red * 299) + (green * 587) + (blue * 114)) / 1000
-        }
 
         func cgColor(in colorSpace: CGColorSpace) -> CGColor? {
             CGColor(

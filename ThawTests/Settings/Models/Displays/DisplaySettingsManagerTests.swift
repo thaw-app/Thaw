@@ -269,6 +269,11 @@ struct DisplayThawBarConfigurationTests {
         #expect(base.withThawBarItemScale(0.1).thawBarItemScale == ThawBarItemSize.minimumScale)
         #expect(base.withThawBarItemScale(3).thawBarItemScale == ThawBarItemSize.maximumScale)
         #expect(base.withThawBarItemScale(.nan).thawBarItemScale == ThawBarItemSize.defaultScale)
+        #expect(base.withThawBarItemSpacing(40).thawBarItemSpacing == 24)
+        #expect(base.withThawBarItemSpacing(-1).thawBarItemSpacing == 0)
+        #expect(base.withThawBarItemSpacing(3.6).thawBarItemSpacing == 4)
+        #expect(base.withThawBarItemSpacing(.nan).thawBarItemSpacing == ThawBarItemSize.defaultItemSpacing)
+        #expect(base.withThawBarTrimsItemMargins(true).thawBarTrimsItemMargins)
     }
 
     @Test("Older entries without layout, columns, spacing or item size decode with defaults and clamps")
@@ -283,6 +288,8 @@ struct DisplayThawBarConfigurationTests {
         #expect(old.gridColumns == 4)
         #expect(old.itemSpacingOffset == 0)
         #expect(old.thawBarItemScale == 1, "a bar saved before the setting keeps the menu bar's size")
+        #expect(old.thawBarItemSpacing == 0, "a bar saved before the setting adds no gap, so it looks like the menu bar")
+        #expect(!old.thawBarTrimsItemMargins, "a bar saved before the setting keeps its pictures whole")
 
         let wild = try JSONDecoder().decode(
             DisplayThawBarConfiguration.self,
@@ -291,6 +298,25 @@ struct DisplayThawBarConfigurationTests {
         #expect(wild.gridColumns == 10)
         #expect(wild.itemSpacingOffset == -16)
         #expect(wild.thawBarItemScale == ThawBarItemSize.minimumScale)
+        #expect(wild.thawBarItemSpacing == 0, "no added gap, whatever the offset")
+    }
+
+    @Test("A bar saved before the spacing setting adds no gap whatever its offset, and saved values are clamped")
+    func decodesItemSpacing() throws {
+        func decode(_ fields: String) throws -> DisplayThawBarConfiguration {
+            try JSONDecoder().decode(
+                DisplayThawBarConfiguration.self,
+                from: Data(#"{"useIceBar": true, "iceBarLocation": 0, "alwaysShowHiddenItems": false, \#(fields)}"#.utf8)
+            )
+        }
+        #expect(try decode(#""itemSpacingOffset": -14"#).thawBarItemSpacing == 0)
+        #expect(try decode(#""itemSpacingOffset": 5"#).thawBarItemSpacing == 0)
+        #expect(try decode(#""itemSpacingOffset": -14, "thawBarItemSpacing": 6"#).thawBarItemSpacing == 6, "a saved gap wins")
+        #expect(try decode(#""thawBarItemSpacing": 99"#).thawBarItemSpacing == 24)
+        #expect(try decode(#""thawBarItemSpacing": -2"#).thawBarItemSpacing == 0)
+        #expect(try decode(#""thawBarTrimsItemMargins": true"#).thawBarTrimsItemMargins)
+        let saved = DisplayThawBarConfiguration.defaultConfiguration.withThawBarItemSpacing(5).withThawBarTrimsItemMargins(true)
+        #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: JSONEncoder().encode(saved)) == saved)
     }
 
     @Test("Encoding keeps the Ice-era and Thaw 2 keys")
@@ -299,7 +325,7 @@ struct DisplayThawBarConfigurationTests {
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect(Set(object.keys) == [
             "useIceBar", "iceBarLocation", "alwaysShowHiddenItems", "iceBarLayout", "gridColumns",
-            "itemSpacingOffset", "thawBarItemScale", "useThawBarForAlwaysHidden",
+            "itemSpacingOffset", "thawBarItemScale", "thawBarItemSpacing", "thawBarTrimsItemMargins", "useThawBarForAlwaysHidden",
         ])
     }
 

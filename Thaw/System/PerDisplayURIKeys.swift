@@ -2,7 +2,7 @@
 //  PerDisplayURIKeys.swift
 //  Project: Thaw
 //
-//  Copyright (Thaw) © 2026 René Jiménez
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import Foundation
@@ -144,6 +144,17 @@ enum PerDisplayURIKeys {
             apply: { $0.withThawBarItemScale($1) },
             reading: { ["value": $0.thawBarItemScale, "type": "double", "range": ["min": ThawBarItemSize.minimumScale, "max": ThawBarItemSize.maximumScale]] }
         ),
+        .number(
+            "thawBarItemSpacing",
+            scope: .allEnabledDisplays,
+            parse: { DisplaySettingsManager.finite($0).map(ThawBarItemSize.clampedItemSpacing) },
+            apply: { $0.withThawBarItemSpacing($1) },
+            reading: {
+                let range = ThawBarItemSize.itemSpacingRange
+                return ["value": $0.thawBarItemSpacing, "type": "double", "range": ["min": range.lowerBound, "max": range.upperBound]]
+            }
+        ),
+        .flag("thawBarTrimsItemMargins", scope: .allEnabledDisplays, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
         .number(
             "itemSpacingOffset",
             scope: .activeDisplay,

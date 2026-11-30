@@ -139,7 +139,6 @@ struct PreferenceModelsTests {
         visibility.menuBarSearchPresentation = .compact
         let thawBar = ThawBarSettings()
         thawBar.lockThawBarPosition = !Defaults.DefaultValue.lockThawBarPosition
-        thawBar.openHiddenItemsInMenuBar = !Defaults.DefaultValue.openHiddenItemsInMenuBar
         thawBar.useThawBar = !Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = !Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay
         thawBar.thawBarLocation = .leftAligned
@@ -178,7 +177,6 @@ struct PreferenceModelsTests {
         let reloadedThawBar = ThawBarSettings()
         reloadedThawBar.loadInitialState()
         #expect(reloadedThawBar.lockThawBarPosition == thawBar.lockThawBarPosition)
-        #expect(reloadedThawBar.openHiddenItemsInMenuBar == thawBar.openHiddenItemsInMenuBar)
         #expect(reloadedThawBar.useThawBar == thawBar.useThawBar)
         #expect(reloadedThawBar.useThawBarOnlyOnNotchedDisplay == thawBar.useThawBarOnlyOnNotchedDisplay)
         #expect(reloadedThawBar.thawBarLocation == .leftAligned)
@@ -222,7 +220,7 @@ struct PreferenceModelsTests {
 
         let thawBar = ThawBarSettings()
         let thawBarPaths: [String: ReferenceWritableKeyPath<ThawBarSettings, Bool>] = [
-            "lockThawBarPosition": \.lockThawBarPosition, "openHiddenItemsInMenuBar": \.openHiddenItemsInMenuBar,
+            "lockThawBarPosition": \.lockThawBarPosition,
             "useThawBarOnlyOnNotchedDisplay": \.useThawBarOnlyOnNotchedDisplay,
             "thawBarLocationOnHotkey": \.thawBarLocationOnHotkey,
         ]
@@ -531,5 +529,35 @@ struct HotkeysSettingsTests {
             #expect(settings.hotkey(withAction: action)?.action == action)
         }
         #expect(settings.hotkeys.count == HotkeyAction.settingsActions.count)
+    }
+}
+
+/// The Swap Bar was once the Transport Bar, saved under EnableTransportBar.
+@MainActor
+@Suite("Swap Bar's old key", .serialized, .scratchDefaults)
+struct SwapBarLegacyKeyTests {
+    @Test("Swap Bar turned off stays off when the old key says on, and the old key is removed")
+    func currentKeyWins() {
+        Defaults.set(true, forKey: .legacyEnableTransportBar)
+        Defaults.set(false, forKey: .enableSwapBar)
+
+        let settings = VisibilitySettings()
+        settings.loadInitialState()
+
+        #expect(!settings.enableSwapBar)
+        #expect(Defaults.object(forKey: .enableSwapBar) as? Bool == false)
+        #expect(Defaults.object(forKey: .legacyEnableTransportBar) == nil)
+    }
+
+    @Test("Without a Swap Bar setting of its own, the old key carries over once")
+    func oldKeyCarriesOver() {
+        Defaults.set(true, forKey: .legacyEnableTransportBar)
+
+        let settings = VisibilitySettings()
+        settings.loadInitialState()
+
+        #expect(settings.enableSwapBar)
+        #expect(Defaults.object(forKey: .enableSwapBar) as? Bool == true)
+        #expect(Defaults.object(forKey: .legacyEnableTransportBar) == nil)
     }
 }

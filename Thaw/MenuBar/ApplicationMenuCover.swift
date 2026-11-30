@@ -30,7 +30,7 @@ final class ApplicationMenuCover {
     /// notification, so this polls, but only while Finder is frontmost.
     static let pollInterval: TimeInterval = 0.4
 
-    private weak var appState: AppState?
+    private weak var menuBarManager: MenuBarManager?
 
     private var generalSettings: GeneralSettings?
     private var cancellables = Set<AnyCancellable>()
@@ -39,8 +39,10 @@ final class ApplicationMenuCover {
     /// flashes as a black square.
     private var lastBackdrop: CGImage?
 
-    /// Installed only while Finder is frontmost.
+    /// Installed only while Finder is frontmost and the displays are awake.
     private var pollCancellable: AnyCancellable?
+
+    @ObservationIgnored private let idleGate: IdleGate
 
     private var panel: NSPanel?
     private var lastState: DesktopFocusState = .notFinder
@@ -53,11 +55,22 @@ final class ApplicationMenuCover {
         generalSettings?.enableDesktopMenuHiding ?? false
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
-        generalSettings = appState.settings.general
-        cancellables = [observeSettingFlips(), observeAverageColors(), observeActivation()]
+    init(idleGate: IdleGate = .shared) {
+        self.idleGate = idleGate
+    }
+
+    func performSetup(general: GeneralSettings, menuBarManager: MenuBarManager) {
+        self.menuBarManager = menuBarManager
+        generalSettings = general
+        cancellables = [observeSettingFlips(), observeAverageColors(), observeActivation(), observeIdleGate()]
         update()
+    }
+
+    /// Stops the poll while the displays sleep, and looks again at once when they wake.
+    private func observeIdleGate() -> AnyCancellable {
+        idleGate.subscribe { [weak self] _ in
+            self?.update()
+        }
     }
 
     /// Observes the property rather than defaults, so the pane, a thaw:// flip
@@ -73,7 +86,7 @@ final class ApplicationMenuCover {
     /// appearance changes all also change what is behind the bar.
     private func observeAverageColors() -> AnyCancellable {
         let task = Task { @MainActor [weak self] in
-            guard let menuBarManager = self?.appState?.menuBarManager else {
+            guard let menuBarManager = self?.menuBarManager else {
                 return
             }
             let changes = Observations { menuBarManager.averageColors }
@@ -125,7 +138,7 @@ final class ApplicationMenuCover {
     }
 
     private func updatePolling(frontmostIsFinder: Bool) {
-        guard isEnabled, frontmostIsFinder else {
+        guard isEnabled, frontmostIsFinder, idleGate.mayRunIdleWork else {
             pollCancellable = nil
             return
         }
@@ -220,7 +233,7 @@ final class ApplicationMenuCover {
 
         captureTask = Task { @MainActor [weak self] in
             // A window-server composite, so the recording indicator never lights.
-            let image = await self?.appState?.menuBarManager.backdrop.capture(cgRect)
+            let image = await self?.menuBarManager?.backdrop.capture(cgRect)
             guard !Task.isCancelled,
                   let self,
                   let image,
@@ -241,7 +254,7 @@ final class ApplicationMenuCover {
     /// indistinguishable from the bar itself.
     private func fillColor() -> NSColor {
         guard let displayID = NSScreen.screenWithActiveMenuBar?.displayID ?? NSScreen.main?.displayID,
-              let info = appState?.menuBarManager.averageColors[displayID],
+              let info = menuBarManager?.averageColors[displayID],
               let color = NSColor(cgColor: info.color)
         else {
             // Without a sample, the window background still adapts to the

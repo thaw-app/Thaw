@@ -92,8 +92,7 @@ struct ThawBarContentView: View {
     }
 
     private var itemSpacing: CGFloat {
-        let offset = CGFloat(displaySettings.configuration(for: screen.displayID).itemSpacingOffset).rounded()
-        return itemSizing.spacing(max(0, ThawSpacing.base + offset))
+        itemSizing.itemSpacing(points: displaySettings.configuration(for: screen.displayID).thawBarItemSpacing)
     }
 
     private var horizontalPadding: CGFloat {
@@ -194,7 +193,7 @@ struct ThawBarContentView: View {
             in: section,
             folderMembers: folderMembers,
             itemManager: itemManager,
-            switchedOff: menuBarManager.nativeAppHidingExperiment.userSwitchedOffBundleIDs
+            menuBarManager: menuBarManager
         )
         ZStack {
             ThawBarChrome(
@@ -243,8 +242,8 @@ struct ThawBarContentView: View {
             keyboardFocus.update(itemCount: key.count, arrangement: arrangement)
         }
         .onChange(of: thawBarAppearance, initial: true) { _, appearance in
-            menuBarManager.thawBarPanel.hasShadow = appearance.hasShadow || appearance.backgroundHasShadow
-            menuBarManager.thawBarPanel.invalidateShadow()
+            menuBarManager.thawBarPanelIfCreated?.hasShadow = appearance.hasShadow || appearance.backgroundHasShadow
+            menuBarManager.thawBarPanelIfCreated?.invalidateShadow()
         }
         .onAppear {
             Self.diagLog.notice("""

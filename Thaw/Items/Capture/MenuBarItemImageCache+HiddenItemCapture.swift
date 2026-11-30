@@ -15,13 +15,18 @@ nonisolated struct HiddenItemCaptureResult: Equatable {
     let missing: [String]
     /// The items left alone because their picture was already good.
     let kept: Int
+    /// macOS had no room on the bar, so nothing was revealed: a revealed item would stay behind its overflow arrow.
+    let barIsFull: Bool
 
-    init(captured: Int, total: Int, missing: [String], kept: Int = 0) {
+    init(captured: Int, total: Int, missing: [String], kept: Int = 0, barIsFull: Bool = false) {
         self.captured = captured
         self.total = total
         self.missing = missing
         self.kept = kept
+        self.barIsFull = barIsFull
     }
+
+    static let fullBar = HiddenItemCaptureResult(captured: 0, total: 0, missing: [], barIsFull: true)
 
     /// Tallies items as (name, got a new picture), with kept items counted apart. The same
     /// name lists once, since an app's items can share one.
@@ -35,18 +40,21 @@ nonisolated struct HiddenItemCaptureResult: Equatable {
 }
 
 extension MenuBarItemImageCache {
-    /// Unlike the automatic passes this also runs under Native hiding, where each
-    /// reveal makes macOS rebuild the bar. See RevealCapturePrewarm.captureHiddenItems(retakingAll:).
+    /// The only pass that reveals hidden items for a picture, with either hiding method.
+    /// Under Native hiding each reveal makes macOS rebuild the bar.
     @MainActor
     func captureHiddenItems(retakingAll: Bool = false) async -> HiddenItemCaptureResult? {
         guard let appState else { return nil }
-        let native = appState.menuBarManager.nativeAppHidingExperiment
-        native.allowsCaptureReveal = true
         defer {
-            native.allowsCaptureReveal = false
             withExtendedLifetime(appState) { /* Only keeps appState alive to here. */ }
         }
         return await concealedPrewarm().captureHiddenItems(retakingAll: retakingAll)
+    }
+
+    /// Whether Capture Hidden Items would give a hidden item its first good picture.
+    @MainActor
+    var hiddenItemsNeedPictures: Bool {
+        appState != nil && concealedPrewarm().hiddenItemsNeedPictures
     }
 
     /// Counts kept and attempted pictures using identities that survive a rebuilt menu bar.

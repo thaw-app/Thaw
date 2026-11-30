@@ -282,7 +282,7 @@ final class LayoutBarPaddingView: NSView {
 
         guard item.isPhysicallyOrderable(experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding) else {
             guard MenuBarBackendProvider.current.canAssign(item, to: container.section, experimentalSystemItemHiding: experimentalSystemItemHiding),
-                sourceSection != container.section || container.section != .visible
+                  sourceSection != container.section || container.section != .visible
             else {
                 Self.diagLog.warning("Ignoring drag for anchored system item \(item.logString)")
                 postAssignmentRefusal(for: item, experimentalSystemItemHiding: experimentalSystemItemHiding)
@@ -592,10 +592,6 @@ final class LayoutBarPaddingView: NSView {
                 await self.resetStabilizingStateIfNeeded()
                 guard let appState else { return }
                 await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
-                await appState.imageCache.prewarmConcealedImages(
-                    sections: MenuBarSection.Name.allCases,
-                    onlyMissingImages: true
-                )
                 await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
             }
             do {

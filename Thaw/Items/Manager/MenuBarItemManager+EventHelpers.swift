@@ -159,7 +159,7 @@ extension MenuBarItemManager {
     /// escape hatch ported from the Thaw 2 move path (there
     /// inputPauseThresholdMs, default 50 ms): users hit by cursor kidnapping
     /// during reordering can widen it via
-    /// defaults write <bundle-id> InputPauseThresholdMs -int <milliseconds>.
+    /// defaults write <bundle-id> inputPauseThresholdMs -int <milliseconds>.
     static nonisolated var inputPauseThreshold: Duration {
         Duration.milliseconds(max(
             0,
@@ -521,6 +521,19 @@ extension MenuBarItemManager {
         }
     }
 
+    /// Runs the continuation and invalidates its event taps afterwards. Cancelling it cancels the inner task.
+    private nonisolated func awaitCancellableEventContinuation(context: EventContinuationContext, state: EventContinuationState) async throws {
+        var eventTaps = [EventTap]()
+        defer { eventTaps.forEach { $0.invalidate() } }
+        try await withTaskCancellationHandler {
+            try await awaitEventContinuation(context: context, state: state, eventTaps: &eventTaps)
+        } onCancel: {
+            state.innerTaskHolder.withLock { $0 }?.cancel()
+            // Settle here too: cancelling an inner task that already finished wakes nobody.
+            state.outcome.settle(.failure(CancellationError()))
+        }
+    }
+
     // MARK: Barrier Operation
 
     /// Assembles everything a barrier run needs before any tap exists: the two
@@ -585,21 +598,7 @@ extension MenuBarItemManager {
         // Every repetition gets the full timeout: a run of count events must
         // not be cut short by the budget meant for a single one.
         let timeoutTask = Task {
-            try await Task<Void, any Error>.withTimeout(timeout * count) {
-                var eventTaps = [EventTap]()
-                defer { eventTaps.forEach { $0.invalidate() } }
-                try await withTaskCancellationHandler {
-                    try await self.awaitEventContinuation(
-                        context: context,
-                        state: state,
-                        eventTaps: &eventTaps
-                    )
-                } onCancel: {
-                    state.innerTaskHolder.withLock { $0 }?.cancel()
-                    // Settle here too: cancelling an inner task that already finished wakes nobody.
-                    state.outcome.settle(.failure(CancellationError()))
-                }
-            }
+            try await Task<Void, any Error>.withTimeout(timeout * count) { try await self.awaitCancellableEventContinuation(context: context, state: state) }
         }
 
         do {

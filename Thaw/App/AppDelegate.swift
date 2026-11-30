@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_: Notification) {
         LiveApp.register(self)
         ThawHUD.menuBarHeight = { $0.getMenuBarHeightEstimate() }
+        guard !TestHosting.isActiveInProcess else { return }
         #if DEBUG
             // Don't perform setup if running as a preview.
             if isRunningForPreviews {
@@ -65,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MigrationManager().migrateAll()
 
         // Overflow spacer is inert unless Thaw.debugOverflowSpacerWidth is positive; once the key exists, changes apply without relaunch.
-        OverflowSpacer.shared.performSetup(with: appState)
+        OverflowSpacer.shared.performSetup(itemManager: appState.itemManager)
 
         // Descenders observe their setting live and use app state to hit-test on-screen items.
         notchPanelController.performSetup(with: appState, displayInvalidations: appState.displayEnvironment.invalidations)
@@ -85,7 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for item in NSApp.mainMenu?.items ?? [] {
             item.isHidden = true
         }
-        WindowMenuTrimmer.shared.watch { [weak appState] in appState?.hasOpenWindow ?? false }
 
         // Allow hiding the mouse while the app is in the background
         // to make menu bar item movement less jarring.
@@ -98,19 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         #endif
 
+        guard !TestHosting.isActiveInProcess else { return }
         ConflictingAppDetector.showWarningIfNeeded()
-
-        switch appState.permissions.permissionsState {
-        case .hasAll:
-            appState.permissions.diagLog.debug("Passed all permissions checks")
-            appState.launch(withPermissions: true)
-        case .hasRequired:
-            appState.permissions.diagLog.debug("Passed required permissions checks")
-            appState.launch(withPermissions: true)
-        case .missing:
-            appState.permissions.diagLog.debug("Failed required permissions checks")
-            appState.launch(withPermissions: false)
-        }
+        let permissionsState = appState.permissions.permissionsState
+        appState.permissions.diagLog.debug("Permissions at launch: \(permissionsState)")
+        appState.launch(withPermissions: permissionsState != .missing)
 
         // Share the window's onboarding inputs so the delegate neither opens an empty window nor skips a needed one.
         let stage = OnboardingSequencer.stage(
@@ -186,7 +178,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appState.diagLog.info("Application asked to terminate \(QuitRequestSource.current()) - restoring blocked items asynchronously")
 
         Task { @MainActor in
-            _ = await appState.itemManager.restoreBlockedItemsToVisible()
+            await appState.itemManager.prepareForTermination()
             guard terminationAttemptID == attemptID else {
                 return
             }
@@ -277,40 +269,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Handles thaw://proxy-press?bundle=X, AXPresses a hosted menu bar item
-    /// by owner bundle, materializing it even when the host has parked it.
-    private func handleProxyPressRequest(bundle: String, sender: String) {
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else {
-            appState.diagLog.warning("proxy-press: \(bundle) is not running")
-            return
-        }
-        let pid = app.processIdentifier
-        let state = appState
-        appState.diagLog.info("proxy-press: pressing hosted item for \(bundle) (pid \(pid)) for sender \(sender)")
-        Task {
-            let pressed = await MenuBarAXQueries.pressHostedItem(sourcePID: pid)
-            await MainActor.run {
-                if pressed {
-                    state.diagLog.info("proxy-press: pressed \(bundle)'s hosted item")
-                } else {
-                    state.diagLog.error("proxy-press: could not press \(bundle)'s hosted item")
-                }
-            }
-        }
-    }
-
-    /// Writes the item dump for an approved sender and returns its path only to a callback that sender handles.
-    private func handleDumpItemsRequest(callback requested: String?, sender: SettingsURISender) {
-        let callback = ItemEnumerationDump.deliverableCallback(requested) { CallbackRecipient.application(for: $0, sender: sender) }
-        if requested != nil, callback == nil {
-            appState.diagLog.warning("dump-items: refusing callback that \(sender.bundleIdentifier)'s own app does not handle")
-        }
-        guard let fileURL = ItemEnumerationDump.run(), let callback else {
-            return
-        }
-        ItemEnumerationDump.respond(fileURL: fileURL, callback: callback.components, app: callback.app)
-    }
-
     /// Runs a request that needs the Settings URI switch and an approved sender.
     private func handleSettingsURL(_ url: URL, request: SettingsURIRequest, sender: SettingsURISender?) {
         // A built-in trusted sender works out of the box; everyone else needs the feature on.
@@ -372,9 +330,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             handleLauncherRequest(LauncherURIRequest(operation: operation, query: query), sender: identity)
         case let .proxyPress(bundle):
             handleProxyPressRequest(bundle: bundle, sender: identity.bundleIdentifier)
-        case .toggleThawBar:
-            // It saves the active display's Thaw Bar setting, so it answers to the same gate as set and toggle.
-            HotkeyAction.enableThawBar.perform(appState: appState)
+        case .captureHiddenItems, .toggleThawBar:
+            handleParameterlessRequest(route, sender: identity.bundleIdentifier)
         case let .dumpItems(callback):
             handleDumpItemsRequest(callback: callback, sender: identity)
         case .authorize, .action, .malformed, .unrecognized:
@@ -481,16 +438,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// thaw://release-item?bundle=X or ?item-id=Y lets go of a hold; the item hides once nobody holds it.
     /// A bundle matches every held item of that app, since its items may have changed since the hold.
     private func handleReleaseItemRequest(bundle: String?, itemID: String?, sender: String) {
-        guard let identifier = SettingsURIHandler.resolveRevealItemIdentifier(
-            bundle: bundle,
-            itemID: itemID,
-            candidates: heldItemReveals.heldIdentifiers
-        ) else {
+        let released = heldItemReveals.release(bundle: bundle, itemID: itemID, for: sender)
+        guard !released.isEmpty else {
             appState.diagLog.warning("Settings URI release-item: missing, ambiguous or not held bundle/item-id")
             return
         }
-        heldItemReveals.release(identifier, for: sender)
-        appState.diagLog.info("Settings URI release-item: released \(identifier) for sender \(sender)")
+        appState.diagLog.info("Settings URI release-item: released \(released.joined(separator: ", ")) for sender \(sender)")
     }
 
     /// Handles the launcher operations, including get-appearance.

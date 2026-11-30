@@ -151,7 +151,7 @@ final class AppState {
 
     let applicationMenuCover = ApplicationMenuCover()
 
-    /// Settings in a process of its own, when SettingsInOwnProcess is set.
+    /// Settings in a process of its own, unless SettingsInOwnProcess is turned off.
     @ObservationIgnored
     private(set) lazy var settingsProcessHost = SettingsProcessHost(app: settingsProcessAppSide())
 
@@ -160,8 +160,8 @@ final class AppState {
 
     // MARK: - Published state
 
-    /// observeActiveSpace() compensates for under-reported system space changes.
-    private(set) var activeSpace = SpaceInfo.activeSpace()
+    /// observeActiveSpace() compensates for under-reported system space changes. The settings process sets it to the app's.
+    var activeSpace = SpaceInfo.activeSpace()
 
     /// Mirror of the event layer's drag flag, so views can watch a drag
     /// without subscribing to HIDEventManager themselves.
@@ -253,16 +253,16 @@ final class AppState {
         appearanceManager.performSetup(with: self, displayInvalidations: displayEnvironment.invalidations, displaySettlements: displayEnvironment.settlements)
         hidEventManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher)
         diagLog.debug("bootstrap: starting itemManager setup")
-        await itemManager.performSetup(with: self)
+        await setUpItemManager()
         diagLog.debug("bootstrap: itemManager setup scheduled, invalidating menuBarHeightCache")
         NSScreen.invalidateMenuBarGeometryCache()
         diagLog.debug("bootstrap: starting imageCache setup")
         imageCache.activate(with: self)
         alertRevealWatcher.performSetup(with: self)
-        presentationMonitor.performSetup(with: self)
+        presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing) }
         spacerManager.performSetup(with: self)
-        screenCorners.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        itemHints.performSetup(with: self)
+        screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
+        itemHints.performSetup(itemManager: itemManager) { [weak self] in self?.menuBarManager.sectionController }
         groupFolders.performSetup(with: self)
         diagLog.debug("bootstrap: imageCache setup complete")
         updatesManager.performSetup(with: self)
@@ -273,7 +273,7 @@ final class AppState {
         ) {
             startUpdaterIfNeeded()
         }
-        userNotificationManager.performSetup(with: self)
+        userNotificationManager.performSetup(checkForUpdates: { [weak self] in self?.updatesManager.checkForUpdates() })
         profileManager.performSetup(with: self)
         itemManager.repairs.onUserLayoutChange = { [weak self] in self?.profileLayoutKeeper.noteUserLayoutChange() }
         barSettlingObservers.observe(displayInvalidations: displayEnvironment.invalidations)
@@ -282,8 +282,8 @@ final class AppState {
         controlStatePublisher.performSetup(with: self)
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
         controlItemPanel.performSetup(with: self)
-        recordingWatchManager.performSetup(with: self)
-        applicationMenuCover.performSetup(with: self)
+        recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording) }
+        applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
         moduleHost.startObservingTerminations()
         Task { await moduleHost.startAll() }
 
@@ -295,6 +295,8 @@ final class AppState {
     /// Called by AppDelegate and again after first-launch permission setup.
     /// - Parameter granted: True runs bootstrap with required grants; false keeps subsystems inert and opens permissions.
     func launch(withPermissions granted: Bool) {
+        // Only the app runs the menu bar; the settings process hands finishing to it. See OnboardingLink.
+        guard !SettingsProcessApp.isRequested else { return }
         guard granted, !ReducedModeController.isKeptWithAccessibility else {
             if ReducedModeController.isChosen {
                 dismissWindow(.permissions)
@@ -346,13 +348,11 @@ final class AppState {
         }
     }
 
-    /// Select the destination pane before opening Settings so construction reads it without losing the sidebar's first render.
-    func completeOnboarding(outcome: OnboardingOutcome, opening pane: SettingsNavigationIdentifier?) {
-        settings.general.simpleMode = outcome.simpleMode
-
-        if let pane {
-            SettingsSearchNavigation.selectSidebarPane(pane, navigationState: navigationState)
-        }
+    func completeOnboarding(outcome: OnboardingOutcome) {
+        settings.general.simpleMode = OnboardingOutcome.simpleMode(
+            current: settings.general.simpleMode,
+            hasSeenOnboarding: Defaults.bool(forKey: .hasSeenOnboarding)
+        )
 
         if Constants.supportsSparkleUpdates {
             Defaults.set(true, forKey: .hasSeenUpdateConsent)
@@ -410,8 +410,8 @@ final class AppState {
         Task { @MainActor in
             do {
                 _ = try await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
-                // Restore blocked items before exit so none remain off-screen; this is a no-op on macOS 27.
-                _ = await itemManager.restoreBlockedItemsToVisible()
+                // Saves the Manual bar while the controls still exist. Restoring blocked items is a no-op on macOS 27.
+                await itemManager.prepareForTermination()
                 menuBarManager.tearDownControlItemsForTermination()
                 diagLog.info("Restart: tore down control items, waiting for MenuBarAgent to reclaim")
                 try? await Task.sleep(for: .milliseconds(150))
@@ -666,7 +666,7 @@ final class AppState {
             if navigationState.isWhatsNewRequested, !isUpdateConsentPresented {
                 navigationState.settingsNavigationIdentifier = .about
             }
-        } else {
+        } else if Self.shouldDeactivateAfterSettingsClosed(openWindows: openWindows, pendingWindows: pendingOpenWindows) {
             deactivate(withPolicy: .accessory)
         }
     }
@@ -712,7 +712,7 @@ final class AppState {
               !navigationState.isSettingsPresented,
               !navigationState.isThawBarPresented,
               !navigationState.isSearchPresented,
-              !menuBarManager.layoutEditorPanel.isShown,
+              !(menuBarManager.layoutEditorPanelIfCreated?.isShown == true),
               !menuBarManager.applicationMenuHider.isHidingApplicationMenus,
               NSApp.modalWindow == nil,
               !NSApp.windows.contains(where: {

@@ -1,0 +1,249 @@
+//
+//  ThawBarPreviewTests.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import MenuBarModel
+import SwiftUI
+import Testing
+@testable import Thaw
+import ThawUI
+
+/// The Thaw Bar preview and the strip under it, drawn off screen against an AppState that is never
+/// started. The preview sits on a display number no Mac has, so it never samples a real wallpaper,
+/// and the buttons that open the real bar are looked for and never pressed.
+@MainActor
+@Suite("Thaw Bar preview", .serialized, .scratchDefaults)
+struct ThawBarPreviewTests {
+    private typealias World = LayoutEditorWorld
+    private typealias Page = OffscreenRender<AnyView>
+
+    private static let size = CGSize(width: 640, height: 480)
+    /// A display ID no Mac is given, so the preview has no screen to read.
+    private static let missingDisplay = CGDirectDisplayID(0x00FF_FF00)
+
+    private func render(_ view: some View, appState: AppState) -> Page {
+        Page(settingsPage: view, appState: appState, size: Self.size)
+    }
+
+    private func preview(
+        _ world: World,
+        layout: ThawBarLayout = .horizontal,
+        columns: Int = 3,
+        useThawBar: Bool = true,
+        displayID: CGDirectDisplayID? = ThawBarPreviewTests.missingDisplay,
+        trims: Bool = false
+    ) -> Page {
+        render(
+            ThawBarPreview(
+                itemManager: world.appState.itemManager,
+                layout: layout,
+                gridColumns: columns,
+                useThawBar: useThawBar,
+                displayID: displayID,
+                itemSpacing: 8,
+                trimsItemMargins: trims,
+                itemScale: 1
+            ),
+            appState: world.appState
+        )
+    }
+
+    private func drawn(_ page: Page) async throws -> Data {
+        if let pixels = await page.pixels(until: { $0.contains { $0 != 0 } }) {
+            return pixels
+        }
+        return try page.pixels()
+    }
+
+    private func seatHidden(_ world: World, _ titles: [String]) {
+        world.seat(titles.map(World.item), in: .hidden)
+    }
+
+    @Test("With nothing hidden the preview says so, and Open Layout goes to the Layout page")
+    func emptyPreview() async throws {
+        let world = World()
+        let page = preview(world)
+        _ = try await drawn(page)
+        let message = "Nothing in Hidden to preview. Drag items into Hidden in Layout to see them here."
+        #expect(page.texts().contains(message))
+
+        world.appState.navigationState.settingsNavigationIdentifier = .displays
+        try page.press("Open Layout")
+        #expect(world.appState.navigationState.settingsNavigationIdentifier == .menuBarLayout)
+    }
+
+    @Test("Hidden items replace the message, and each arrangement draws them its own way")
+    func arrangements() async throws {
+        let world = World()
+        seatHidden(world, ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"])
+        let empty = try await drawn(preview(World()))
+
+        var drawings: [ThawBarLayout: Data] = [:]
+        for layout in [ThawBarLayout.horizontal, .vertical, .grid] {
+            let page = preview(world, layout: layout)
+            let pixels = try await drawn(page)
+            #expect(!page.texts().contains { $0.hasPrefix("Nothing in Hidden") }, "\(layout) shows the items")
+            #expect(pixels != empty, "\(layout) draws something other than the empty message")
+            drawings[layout] = pixels
+        }
+        #expect(drawings[.horizontal] != drawings[.vertical])
+        #expect(drawings[.horizontal] != drawings[.grid])
+        #expect(drawings[.vertical] != drawings[.grid])
+
+        let twoColumns = try await drawn(preview(world, layout: .grid, columns: 2))
+        let fiveColumns = try await drawn(preview(world, layout: .grid, columns: 5))
+        #expect(twoColumns != fiveColumns, "the grid follows its column count")
+    }
+
+    @Test("With Always Hidden on, the preview can show either section, and says when one is empty")
+    func alwaysHiddenSection() async throws {
+        let world = World()
+        world.appState.settings.layout.enableAlwaysHiddenSection = true
+        seatHidden(world, ["Alpha", "Beta"])
+        let page = preview(world)
+        let hidden = try await drawn(page)
+        #expect(!page.texts().contains { $0.hasPrefix("Nothing in") })
+
+        let always = try #require(page.elements().first {
+            OffscreenAccessibility.role(of: $0) == .radioButton && OffscreenAccessibility.label(of: $0) == "Always Hidden"
+        })
+        OffscreenAccessibility.press(always)
+        let message = "Nothing in Always Hidden to preview. Drag items into Always Hidden in Layout to see them here."
+        await page.settle { page.texts().contains(message) }
+        #expect(page.texts().contains(message))
+        #expect(try page.pixels() != hidden)
+
+        world.appState.itemManager.itemCache[.alwaysHidden] = [World.item("Zeta")]
+        await page.settle { !page.texts().contains(message) }
+        #expect(!page.texts().contains(message), "an item in Always Hidden fills the section")
+    }
+
+    @Test("A border in the bar's appearance is drawn around the preview")
+    func borderIsDrawn() async throws {
+        let world = World()
+        seatHidden(world, ["Alpha", "Beta"])
+        var configuration = world.appState.appearanceManager.configuration
+        configuration.thawBarAppearance.overridesMenuBar = true
+        configuration.thawBarAppearance.hasBorder = false
+        configuration.thawBarAppearance.borderWidth = 4
+        configuration.thawBarAppearance.borderColor = NSColor.systemRed.cgColor
+        world.appState.appearanceManager.configuration = configuration
+        let page = preview(world)
+        let plain = try await drawn(page)
+
+        configuration.thawBarAppearance.hasBorder = true
+        world.appState.appearanceManager.configuration = configuration
+        let bordered = await page.pixels { $0 != plain }
+        #expect(bordered != nil, "the border stroke changes the drawing")
+    }
+
+    @Test("Under the preview, the strip says where the real bar opens")
+    func footerWithoutDisplay() async throws {
+        let world = World()
+        let none = render(ThawBarPreviewFooter(useThawBar: true, displayID: nil), appState: world.appState)
+        _ = try await drawn(none)
+        #expect(none.texts().contains("Pick a connected display to open the \(Constants.displayName) Bar."))
+        #expect(none.texts().contains("Preview uses the current hidden section. The real \(Constants.displayName) Bar opens on a connected display."))
+        #expect(none.elements().allSatisfy { OffscreenAccessibility.role(of: $0) != .button }, "there is nothing to open")
+
+        let gone = render(ThawBarPreviewFooter(useThawBar: true, displayID: Self.missingDisplay), appState: world.appState)
+        _ = try await drawn(gone)
+        #expect(gone.texts().contains("Reconnect this display to open the \(Constants.displayName) Bar."))
+        #expect(gone.elements().allSatisfy { OffscreenAccessibility.role(of: $0) != .button })
+
+        let alwaysOnly = render(
+            ThawBarPreviewFooter(useThawBar: false, displayID: Self.missingDisplay, alwaysHiddenOnly: true),
+            appState: world.appState
+        )
+        _ = try await drawn(alwaysOnly)
+        #expect(alwaysOnly.texts().contains(
+            "Preview uses the current Always Hidden section. The real \(Constants.displayName) Bar opens on a connected display."
+        ))
+    }
+
+    @Test("On a connected display the strip offers to open the bar, or to turn it on first")
+    func footerWithDisplay() async throws {
+        try requireDisplay()
+        let world = World()
+        let displayID = try #require(NSScreen.screens.first?.displayID)
+        let on = render(ThawBarPreviewFooter(useThawBar: true, displayID: displayID), appState: world.appState)
+        _ = try await drawn(on)
+        #expect(!on.elements(role: .button, label: "Open \(Constants.displayName) Bar").isEmpty)
+        #expect(on.elements(role: .button, label: "Turn On & Open").isEmpty)
+        #expect(on.texts().contains("Preview uses the current hidden section. Open the real \(Constants.displayName) Bar to use it."))
+
+        let off = render(ThawBarPreviewFooter(useThawBar: false, displayID: displayID), appState: world.appState)
+        _ = try await drawn(off)
+        #expect(!off.elements(role: .button, label: "Turn On & Open").isEmpty)
+        #expect(off.elements(role: .button, label: "Open \(Constants.displayName) Bar").isEmpty)
+        #expect(off.texts().contains("Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display."))
+    }
+
+    @Test("The stage draws a plain backdrop when the display has no colour sample")
+    func stageWithoutSample() async throws {
+        let world = World()
+        let page = render(
+            ThawBarPreviewStage(displayID: Self.missingDisplay) { Text(verbatim: "Inside") },
+            appState: world.appState
+        )
+        _ = try await drawn(page)
+        #expect(page.texts().contains("Inside"))
+        // The words show with or without a backdrop, so a point of the stage beside them is read too.
+        await page.settle { (try? alpha(of: page, x: 0.1, y: 0.5)) ?? 0 > 0 }
+        #expect(try alpha(of: page, x: 0.1, y: 0.5) > 0, "the backdrop fills the stage beside its content")
+        #expect(try alpha(of: page, x: 0.1, y: 0.05) == 0, "and stops where the stage does")
+    }
+
+    /// How opaque the drawing is at a point, given as fractions of the page's width and height.
+    private func alpha(of page: Page, x: Double, y: Double) throws -> CGFloat {
+        page.host.layoutSubtreeIfNeeded()
+        let bitmap = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
+        page.host.cacheDisplay(in: page.host.bounds, to: bitmap)
+        let point = (x: Int(Double(bitmap.pixelsWide) * x), y: Int(Double(bitmap.pixelsHigh) * y))
+        return try #require(bitmap.colorAt(x: point.x, y: point.y)).alphaComponent
+    }
+
+    /// A tile of the given point size at 2x, transparent except for the ink rectangle.
+    private static func tile(width: Int, height: Int, ink: CGRect?) throws -> NSImage {
+        let context = try #require(CGContext(
+            data: nil, width: width * 2, height: height * 2, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        if let ink {
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fill(ink.applying(CGAffineTransform(scaleX: 2, y: 2)))
+        }
+        let image = try #require(context.makeImage())
+        return NSImage(cgImage: image, size: CGSize(width: width, height: height))
+    }
+
+    @Test("Trimming a tile drops its transparent sides as the Thaw Bar trims a picture, and keeps its height")
+    func trimsTileSides() throws {
+        let tile = try Self.tile(width: 20, height: 16, ink: CGRect(x: 6, y: 2, width: 8, height: 12))
+        let trimmed = ThawBarPreview.trimmingSides(of: tile)
+        #expect(trimmed.size == CGSize(width: 8, height: 16))
+        let full = try Self.tile(width: 20, height: 16, ink: CGRect(x: 0, y: 2, width: 20, height: 12))
+        #expect(ThawBarPreview.trimmingSides(of: full) === full, "nothing to trim leaves the tile as it is")
+        let empty = try Self.tile(width: 20, height: 16, ink: nil)
+        #expect(ThawBarPreview.trimmingSides(of: empty) === empty, "a blank tile isn't trimmed to nothing")
+    }
+
+    @Test("With the trim on, the preview draws an item's picture without its empty sides, as the Thaw Bar does")
+    func trimsPictures() async throws {
+        let world = World()
+        seatHidden(world, ["Alpha", "Beta"])
+        for item in world.appState.itemManager.itemCache[.hidden] {
+            let picture = try ItemsFixture.glyph(
+                width: 20, height: 16, ink: CGRect(x: 6, y: 2, width: 8, height: 12), color: CGColor(gray: 0, alpha: 1)
+            )
+            world.appState.imageCache.setCapture(picture, for: item.tag)
+        }
+        let kept = try await drawn(preview(world))
+        let trimmed = try await drawn(preview(world, trims: true))
+        #expect(kept != trimmed, "trimming narrows each picture")
+    }
+}

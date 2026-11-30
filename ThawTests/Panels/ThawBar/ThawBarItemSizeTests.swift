@@ -93,4 +93,24 @@ struct ThawBarItemSizeTests {
         #expect(sizing.displayScale == 1)
         #expect(sizing.scaledGlyphSize(CGSize(width: 24, height: 24)) == CGSize(width: 17, height: 17))
     }
+
+    @Test("The Thaw Bar's own item spacing is whole points in its range, scales with the items, and can be none")
+    func interItemSpacing() {
+        let fullSize = ThawBarItemSize(fittingHeight: 24)
+        let smallSize = ThawBarItemSize(fittingHeight: 24, scale: 0.6)
+        #expect(fullSize.itemSpacing(points: 8) == 8)
+        #expect(fullSize.itemSpacing(points: 0) == 0, "untrimmed pictures then sit as they do in the menu bar")
+        #expect(fullSize.itemSpacing(points: 40) == 24)
+        #expect(fullSize.itemSpacing(points: -3) == 0)
+        #expect(fullSize.itemSpacing(points: .nan) == 0)
+        #expect(ThawBarItemSize.defaultItemSpacing == 0, "by default the bar adds nothing to the space in the pictures")
+        #expect(smallSize.itemSpacing(points: 8) == 5)
+        #expect(smallSize.itemSpacing(points: 0) == 0)
+    }
+
+    @Test("Pictures keep their sides unless the bar trims them")
+    func trimsOnlyWhenAsked() {
+        #expect(!ThawBarItemSize(fittingHeight: 24).trimsCapturePadding)
+        #expect(ThawBarItemSize(fittingHeight: 24, trimsCapturePadding: true).trimsCapturePadding)
+    }
 }

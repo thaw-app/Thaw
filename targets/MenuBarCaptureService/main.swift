@@ -168,6 +168,18 @@ private enum MenuBarCaptureServiceMain {
                 return true
             }
         }
+
+        /// Gives up an idle exit's claim when a session opened since generation, so a later exit can claim it.
+        /// Returns whether the exit may go ahead.
+        func confirmIdleExit(since generation: Int) -> Bool {
+            state.withLock { state in
+                let idle = state.idleGeneration == generation && state.activeSessions == 0 && state.inFlightRequests == 0
+                if !idle {
+                    state.exitScheduled = false
+                }
+                return idle
+            }
+        }
     }
 
     /// Retires the process once it has been idle for idleExitGrace; a
@@ -176,17 +188,22 @@ private enum MenuBarCaptureServiceMain {
         let generation = lifecycle.idleGeneration
         DispatchQueue.global().asyncAfter(deadline: .now() + idleExitGrace) {
             guard lifecycle.isIdle(since: generation) else { return }
-            scheduleExit(reason: reason)
+            scheduleExit(reason: reason, idleSince: generation)
         }
     }
 
-    /// Retires the process after letting any just-returned reply flush.
-    static func scheduleExit(reason: String) {
+    /// Retires the process after letting any just-returned reply flush. An idle exit checks again at the end
+    /// of the flush, since a session that opened during it would lose its first capture.
+    static func scheduleExit(reason: String, idleSince idleGeneration: Int? = nil) {
         guard lifecycle.claimExit() else {
             return
         }
         diagLog.notice("MenuBarCaptureService exiting: \(reason)")
         DispatchQueue.global().asyncAfter(deadline: .now() + exitFlushDelay) {
+            if let idleGeneration, !lifecycle.confirmIdleExit(since: idleGeneration) {
+                diagLog.notice("MenuBarCaptureService staying up: a session opened while it was exiting")
+                return
+            }
             exit(0)
         }
     }
@@ -418,20 +435,27 @@ private enum MenuBarCaptureServiceMain {
     /// How recently the app must have written a log for this process to append to it instead of starting its own.
     static let sessionLogAttachWindow: TimeInterval = 600
 
+    private static func acceptSession(_ request: XPCListener.IncomingSessionRequest) -> XPCListener.IncomingSessionRequest.Decision {
+        lifecycle.sessionOpened()
+        return request.accept { (message: CaptureServiceRequest) -> (any Encodable)? in
+            handle(message)
+        } cancellationHandler: { _ in
+            if lifecycle.sessionClosed() {
+                scheduleIdleExit(reason: "last session closed")
+            }
+        }
+    }
+
     static func run() -> Never {
         enableDiagnosticLoggingIfRequested()
         ScreenCapture.desktopIndependentWindowCaptureEnabled = false
         let serviceName = Bundle.main.bundleIdentifier ?? CaptureService.baseServiceBundleIdentifier
         do {
-            listener = try XPCListener(service: serviceName) { request in
-                lifecycle.sessionOpened()
-                return request.accept { (message: CaptureServiceRequest) -> (any Encodable)? in
-                    handle(message)
-                } cancellationHandler: { _ in
-                    if lifecycle.sessionClosed() {
-                        scheduleIdleExit(reason: "last session closed")
-                    }
-                }
+            if CodeSigningInfo.processTeamIdentifier == nil {
+                listener = try XPCListener(service: serviceName) { acceptSession($0) }
+                diagLog.warning("Capture listener is active WITHOUT peer validation (ad-hoc/teamless build): any local process may connect")
+            } else {
+                listener = try XPCListener(service: serviceName, requirement: .isFromSameTeam()) { acceptSession($0) }
             }
         } catch {
             diagLog.error("Failed to create XPCListener for \(serviceName): \(error)")

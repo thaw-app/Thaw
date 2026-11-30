@@ -34,7 +34,13 @@ nonisolated enum AXHelpers {
     }
 
     static func extrasMenuBar(for app: AXElement) -> AXElement? {
-        app.value(kAXExtrasMenuBarAttribute) as? AXElement
+        AXPrimitives.elementAttribute(app.raw, kAXExtrasMenuBarAttribute).map(AXElement.init)
+    }
+
+    /// AXPrimitives.extrasMenuBarRead(of:) with the bar wrapped.
+    static func extrasMenuBarRead(for app: AXElement) -> (bar: AXElement?, result: AXError, elapsed: Duration) {
+        let read = AXPrimitives.extrasMenuBarRead(of: app.raw)
+        return (read.bar.map(AXElement.init), read.result, read.elapsed)
     }
 
     /// Everything the walk reads from one extras-bar child, in one message.

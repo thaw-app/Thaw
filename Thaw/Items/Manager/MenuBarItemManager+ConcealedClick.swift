@@ -24,14 +24,12 @@ extension MenuBarItemManager {
         with mouseButton: CGMouseButton,
         on displayID: CGDirectDisplayID
     ) async -> MenuBarItemActivationOutcome {
+        let item = ItemOwnerLookup.resolving(item)
         repairs.interruptAutomaticWork(by: .userClickedItem)
-        guard let controller = appState?.menuBarManager.sectionController else { return .activationFailed }
+        guard let controller = sectionController else { return .activationFailed }
 
-        // Opening an item on another display activates it; the repair pass must
-        // not read that as a topology change.
-        if displayID != (Bridging.activeMenuBarDisplayID) {
-            barSettling.note(.thawPressFlipsDisplay)
-        }
+        // A press opens the menu on the active bar, so an item opened from another display is clicked there.
+        let otherDisplay = displayID != Bridging.activeMenuBarDisplayID ? displayID : nil
 
         // A visible-authored item can still be concealed by the automatic-overflow
         // set, which hides it through the same assertion the hidden sections use.
@@ -73,30 +71,29 @@ extension MenuBarItemManager {
         // the first one the owner reacts to, and start there next time.
         let identity = openMethodIdentity(for: item)
         let learned = LearnedOpenMethods.standard.method(for: identity)
-        let showInMenuBar = appState?.settings.thawBar.openHiddenItemsInMenuBar ?? false
-        for method in ConcealedItemOpenMethod.openMethodOrder(for: mouseButton, learned: learned, showInMenuBar: showInMenuBar) {
-            let opened = switch method {
+        for attempt in ConcealedItemOpenMethod.openAttempts(for: mouseButton, learned: learned, onAnotherDisplay: otherDisplay != nil) {
+            let opened: ConcealedItemOpenMethod? = switch attempt[0] {
             case .pressInPlace, .showMenuInPlace:
-                await revealAndPressConcealedItem(item, method: method, controller: controller)
-            case .revealInPlace:
-                await revealInPlaceAndClick(item: item, with: mouseButton, on: displayID, controller: controller)
+                await revealAndPressConcealedItem(item, method: attempt[0], controller: controller) ? attempt[0] : nil
+            case .revealAndPress, .revealAndClick:
+                await revealInPlaceAndClick(item: item, with: mouseButton, on: otherDisplay, trying: attempt, controller: controller)
             }
-            if opened {
+            if let opened {
                 MenuBarItemManager.diagLog.info(
-                    "clickConcealedItem: opened \(item.logString) via \(method.rawValue)"
+                    "clickConcealedItem: opened \(item.logString) via \(opened.rawValue)"
                 )
                 menusOpenedByClick[key] = ownerMenuWindowIDs(item).subtracting(menusBefore)
-                LearnedOpenMethods.standard.record(method, for: identity, clickedWith: mouseButton)
+                LearnedOpenMethods.standard.record(opened, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
                 return .completed(reactionObserved: true)
             }
             MenuBarItemManager.diagLog.debug(
-                "clickConcealedItem: \(method.rawValue) did not open \(item.logString); trying the next method"
+                "clickConcealedItem: \(attempt.map(\.rawValue)) did not open \(item.logString); trying the next method"
             )
         }
 
         // Nothing opened it. Leave it in the bar for the temporary-show
         // interval so the user can click the real icon.
-        LearnedOpenMethods.standard.record(nil, for: identity, clickedWith: mouseButton)
+        LearnedOpenMethods.standard.record(nil, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
         MenuBarItemManager.diagLog.warning(
             "clickConcealedItem: no method opened \(item.logString); leaving it shown in the menu bar"
         )
@@ -109,8 +106,11 @@ extension MenuBarItemManager {
     /// level, which also holds the owner's own icons.
     private func ownerMenuWindowIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
         let pids = item.reactionPIDs
-        let windows = WindowInfo.createWindows(from: Bridging.getWindowList(option: .onScreen)).filter { window in
-            pids.contains(window.ownerPID) && WindowLevelPredicates.isPopUpMenu(layer: window.layer)
+        let windowIDs = Bridging.getWindowList(option: .onScreen)
+        let windows = autoreleasepool {
+            WindowInfo.createWindows(from: windowIDs).filter { window in
+                pids.contains(window.ownerPID) && WindowLevelPredicates.isPopUpMenu(layer: window.layer)
+            }
         }
         return Set(windows.map(\.windowID))
     }

@@ -102,3 +102,11 @@ struct ThawIconPicker: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Thaw icon") {
+        GeneralSettingsPreview { appState in
+            ThawIconPicker(settings: appState.settings.general)
+        }
+    }
+#endif
