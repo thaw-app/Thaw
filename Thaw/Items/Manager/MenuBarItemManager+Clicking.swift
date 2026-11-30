@@ -255,7 +255,7 @@ extension MenuBarItemManager {
         requireObservedReaction: Bool = false,
         pressFirst: Bool = true
     ) async throws -> ClickReactionVerifier.Reaction {
-        guard let appState else {
+        guard isStarted else {
             throw EventError.cannotComplete
         }
 
@@ -292,9 +292,9 @@ extension MenuBarItemManager {
             )
         }
 
-        appState.hidEventManager.stopAll()
+        host.pauseInput()
         defer {
-            appState.hidEventManager.startAll()
+            host.resumeInput()
         }
 
         let attemptBudget = ClickAttemptPolicy.attemptBudget(ownerUnresponsive: failureLedger.isUnresponsive(item), maxAttempts: maxAttempts)
