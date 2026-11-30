@@ -24,31 +24,46 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.0.0-alpha.17] - 2026-11-29
+
+**macOS 27 only · Build 129**
+
 ### New
 
-- **Pop Out Editor is finished.** The Layout window loses its work in progress badge and gains what was still only in Settings › Layout:
-  - It shows Layout's warnings: items that don't fit, items macOS leaves off the menu bar, apps whose items Thaw can't see, and a menu bar that hides automatically.
-  - Its item editor shows an item's position and width, says when hiding an item turns off its switch in System Settings, and moves all of an app's items together when macOS hides or shows that app as a whole.
-  - With several items selected, one switch sets Show when their icons change for all of them.
-- The Layout window has a shortcut, Show Layout in a window under Settings › Shortcuts, and a link, `thaw://toggle-layout-window`. Either one opens the window, brings it forward when it is behind another window, and closes it when it is in front.
-- **Choose what hovering shows, item by item.** Click an item in Layout, or right-click it, and turn off Show name and details on hover to leave that item out. An item that shows details no longer shows its name tooltip as well, so the two don't overlap. Details also loses its Beta tag. Requested by @hvbris in [#1727](https://github.com/thaw-app/Thaw/issues/1727).
-- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
-- Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item, and says what to do. With the Standard hiding method, macOS does this to an app that runs from outside the Applications folder.
+- Pop Out Editor is finished. The Layout window shows Layout's warnings, and its item editor shows an item's position and width and can move all of an app's items together.
+- The Layout window has a shortcut, "Show Layout in a window", and a link, `thaw://toggle-layout-window`.
+- Every item has its own "Show name and details on hover" switch in Layout ([#1727](https://github.com/thaw-app/Thaw/issues/1727)).
+- With several items selected in the Layout window, one switch sets "Show when their icons change" for all of them.
+- Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item and says what to do.
+- The Thaw Bar settings have Item spacing and Trim space around items.
+- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does.
 
 ### Changed
 
-- Three features lose their Alpha tag: Hide app menus › On the desktop, the Thaw Bar's Item size, and the Edge, Sheer, Dim and Invert glass finishes.
-- "Panel instead of the status menu" is gone. A right click on the Thaw icon opens its menu again, as it did with the option off. The `enableControlItemPanel` key is gone from `thaw://`.
-- Copy Version Information on the About page also copies how Thaw is set up: the hiding method chosen and the one actually running, the arrangement mode, how many items each section holds, the displays and their notches, and the permissions. It names no app or item, so it is safe to paste into a report.
-- The Thaw Bar's "Show clicked items in the menu bar" option is gone. A left click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set. A right click now opens the item's menu without showing the item when the app supports that, and shows the item only when that fails; with the option on, it used to show the item straight away. The `openHiddenItemsInMenuBar` key is gone from `thaw://` too.
+- An item that shows details on hover no longer shows its name as well, so the two don't overlap.
+- The Alpha and Beta tags are gone from Hide app menus › On the desktop, the Thaw Bar's Item size, the Edge, Sheer, Dim and Invert glass finishes, and Details under "On hover, show".
+- "Panel instead of the status menu" is gone. A right click on the Thaw icon opens its menu.
+- The Thaw Bar's "Show clicked items in the menu bar" option is gone. A click on a hidden item has shown it in the menu bar first since 3.0.0-alpha.12, whichever way the option was set.
+- Copy Version Information on the About page also copies how Thaw is set up. It names no app or item, so it is safe to paste into a report.
+- The `enableControlItemPanel` and `openHiddenItemsInMenuBar` keys are gone from `thaw://`.
 
 ### Fixed
 
-- The Layout window's filter and its All, Visible, Hidden and Always Hidden strip fit a narrow list. With Always Hidden on they were wider than the list and were cut off at both ends. The strip now takes the list's width, and the item count sits beside the filter.
+- Synology Drive's icon can be moved.
+- An app without a bundle identifier, such as a command-line tool with a menu bar icon, keeps its place in the menu bar while other items are hidden.
+- The Layout window's filter and section strip fit a narrow list and are no longer cut off at both ends.
 - A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
 - Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
-- A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in. macOS doesn't accept App Intents from such a copy, and once Thaw's Focus filter had run, macOS asked it to quit.
-- **The Thaw Bar spaces items as the menu bar does.** Alpha 16 trimmed the empty space around each item and, with reduced menu bar spacing, left only 2 points between items, so they almost touched, and the preview in Settings didn't show it. Items now keep the space they have in the menu bar. The Thaw Bar settings also have **Item spacing**, which adds space between items without changing the menu bar spacing, and **Trim space around items**, which spaces items evenly.
+- The Thaw Bar spaces items as the menu bar does, also with reduced menu bar spacing.
+- A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in.
+
+### Thanks
+
+- @Omoeba spaced Thaw Bar items as the menu bar does ([#1737](https://github.com/thaw-app/Thaw/pull/1737)) and kept a locally built Thaw running after its Focus filter runs ([#1484](https://github.com/thaw-app/Thaw/pull/1484)).
+- @WGlegola moved the unpark decisions out of `MenuBarItemManager+RestrictionRepair` ([#1703](https://github.com/thaw-app/Thaw/pull/1703)).
+- @mithulpranav24012008 added previews for the General settings rows ([#1723](https://github.com/thaw-app/Thaw/pull/1723)).
+- @elior-esh made the item list's timing test judge its fastest run ([#1732](https://github.com/thaw-app/Thaw/pull/1732)).
+- @hvbris asked for the hover switch, and @flwrenn, @ldjessee-code, @zinowiewfilip, @ksinan647 and @scnario reported the bugs this release fixes.
 
 ## [3.0.0-alpha.16] - 2026-11-27
 
