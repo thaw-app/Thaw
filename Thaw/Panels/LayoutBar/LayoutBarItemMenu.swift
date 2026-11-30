@@ -106,8 +106,14 @@ enum LayoutBarItemMenu {
         if let onRename {
             menu.addItem(ClosureMenuItem(title: String(localized: "Rename…"), handler: onRename))
         }
-        if let override = appState.itemManager.appWideOverride(for: item, appState: appState) {
-            addSplitAppEntries(to: menu, item: item, override: override, appState: appState)
+        if let appWide = LayoutAppWideMoves.make(for: item, appState: appState) {
+            menu.addItem(ClosureMenuItem(title: appWide.note, isEnabled: false) {
+                // A note, not a command: the item is disabled and never runs this.
+            })
+            for move in appWide.moves {
+                menu.addItem(ClosureMenuItem(title: move.title, handler: move.run))
+            }
+            menu.addItem(.separator())
         }
         menu.addItem(moveEntry(for: item, appState: appState))
         menu.addItem(
@@ -123,31 +129,6 @@ enum LayoutBarItemMenu {
                 appState.openWindow(.settings)
             }
         )
-    }
-
-    /// Explain where app-wide hiding puts the item and offer to move all siblings together.
-    private static func addSplitAppEntries(
-        to menu: NSMenu,
-        item: MenuBarItem,
-        override: AppWideOverride,
-        appState: AppState
-    ) {
-        let appName = item.sourceApplication?.localizedName ?? item.displayName
-        menu.addItem(ClosureMenuItem(title: override.menuNote(appName: appName), isEnabled: false) {
-            // A note, not a command: the item is disabled and never runs this.
-        })
-        let members = appState.itemManager.appItems(for: item)
-        for destination in [MenuBarSection.Name.visible, override.concealedSection] {
-            let title = String(
-                localized: "Move All \(appName) Items to \(destination.localizedName)"
-            )
-            menu.addItem(
-                ClosureMenuItem(title: title) {
-                    MenuBarSearchItemActions.move(members, to: destination, appState: appState, recordsUndo: true)
-                }
-            )
-        }
-        menu.addItem(.separator())
     }
 
     static func moveEntry(for item: MenuBarItem, appState: AppState) -> NSMenuItem {
@@ -285,5 +266,36 @@ enum LayoutBarItemMenu {
                 UngroupUndo.ungroup(group.origin, name: name, manager: manager, folders: folders, undoManager: undoManager)
             }
         )
+    }
+}
+
+/// What Layout offers for an item macOS places with the rest of its app: where that is,
+/// and a move of all the app's items to Visible or to the section that hides them.
+@MainActor
+struct LayoutAppWideMoves {
+    struct Move {
+        let title: String
+        let run: @MainActor () -> Void
+    }
+
+    let note: String
+    let moves: [Move]
+
+    /// Nil when macOS puts the item where Layout shows it.
+    static func make(for item: MenuBarItem, appState: AppState) -> Self? {
+        appState.itemManager.appWideOverride(for: item, appState: appState).map {
+            Self(override: $0, item: item, appState: appState)
+        }
+    }
+
+    init(override: AppWideOverride, item: MenuBarItem, appState: AppState) {
+        let appName = item.sourceApplication?.localizedName ?? item.displayName
+        let members = appState.itemManager.appItems(for: item)
+        note = override.menuNote(appName: appName)
+        moves = [MenuBarSection.Name.visible, override.concealedSection].map { destination in
+            Move(title: String(localized: "Move All \(appName) Items to \(destination.localizedName)")) {
+                MenuBarSearchItemActions.move(members, to: destination, appState: appState, recordsUndo: true)
+            }
+        }
     }
 }

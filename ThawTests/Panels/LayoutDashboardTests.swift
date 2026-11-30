@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Foundation
+import SwiftUI
 import Testing
 @testable import Thaw
 
@@ -141,6 +142,36 @@ struct LayoutDashboardTests {
         panel.close()
         #expect(!panel.isShown)
         #expect(!world.appState.navigationState.isLayoutEditorPresented)
+    }
+
+    @Test("The shortcut opens the Layout window")
+    func shortcutOpensWindow() {
+        let world = LayoutEditorWorld()
+        let panel = MenuBarLayoutEditorPanel()
+        panel.performSetup(with: world.appState, displayInvalidations: PassthroughSubject<Void, Never>())
+        world.appState.menuBarManager.layoutEditorPanelIfCreated = panel
+        HotkeyAction.toggleLayoutWindow.perform(appState: world.appState)
+        #expect(panel.isShown)
+        panel.close()
+    }
+
+    @Test("A menu bar that hides automatically gets the notice in place of the bars and the list")
+    func autoHiddenMenuBar() throws {
+        func pixels(seating items: [MenuBarItem], menuBarHides: Bool) throws -> Data {
+            let world = LayoutEditorWorld()
+            world.seat(items)
+            world.appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults = menuBarHides
+            let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
+            let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
+            let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
+            host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
+            host.layoutSubtreeIfNeeded()
+            return try host.cachedPixels()
+        }
+        let alpha = [LayoutEditorWorld.item("Alpha")]
+        let notice = try pixels(seating: alpha, menuBarHides: true)
+        #expect(try pixels(seating: [], menuBarHides: true) == notice, "the notice lists no items")
+        #expect(try pixels(seating: alpha, menuBarHides: false) != notice)
     }
 }
 

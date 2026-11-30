@@ -153,13 +153,12 @@ struct LayoutBarItemInspector: View {
     private var facts: some View {
         VStack(alignment: .leading, spacing: 5) {
             fact("Section", section.localizedName)
-            if let position {
-                fact("Position", "\(position) of \(orderedItems.count)")
+            if let position = LayoutItemFacts.position(of: item, in: orderedItems) {
+                fact("Position", position)
             }
-            fact("Width", "\(Int(item.bounds.width.rounded())) pt")
-            if RuntimeModuleController.isGovernable(itemIdentifier: item.uniqueIdentifier) {
-                // Warn before changing the System Settings toggle, the only way macOS lets these modules hide.
-                Text("Hiding this turns off its switch in System Settings \(Constants.menuArrow) Menu Bar. \(Constants.displayName) turns it back on when you move it to Visible or quit.")
+            fact("Width", LayoutItemFacts.width(of: item))
+            if LayoutItemFacts.hidesThroughSystemSwitch(item) {
+                Text(LayoutItemFacts.systemSwitchNote)
                     .font(ThawType.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -231,13 +230,35 @@ struct LayoutBarItemInspector: View {
         MenuBarItemDisplayName.subtitle(for: item)
     }
 
-    private var position: Int? {
-        orderedItems.firstIndex { $0.tag == item.tag }.map { $0 + 1 }
-    }
-
     private func commitName() {
         let trimmed = draftName.trimmingCharacters(in: .whitespaces)
         // Empty or whitespace-only names remove the entry, matching the revert button.
         LayoutEditUndo.rename(item, to: trimmed.isEmpty ? nil : trimmed, undoManager: appState.layoutUndo)
+    }
+}
+
+// MARK: - LayoutItemFacts
+
+/// An item's place and size as Layout states them, in the bars' inspector and the Layout window's editor.
+@MainActor
+enum LayoutItemFacts {
+    /// "3 of 12": the item's place in its section from the left, or nil when the section doesn't list it.
+    static func position(of item: MenuBarItem, in orderedItems: [MenuBarItem]) -> String? {
+        guard let index = orderedItems.firstIndex(where: { $0.tag == item.tag }) else { return nil }
+        return String(localized: "\(index + 1) of \(orderedItems.count)", comment: "An item's place in its Layout section, such as 3 of 12")
+    }
+
+    static func width(of item: MenuBarItem) -> String {
+        "\(Int(item.bounds.width.rounded())) pt"
+    }
+
+    /// Whether macOS lets the item hide only through its switch in System Settings.
+    static func hidesThroughSystemSwitch(_ item: MenuBarItem) -> Bool {
+        RuntimeModuleController.isGovernable(itemIdentifier: item.uniqueIdentifier)
+    }
+
+    /// Said before the item is hidden, since hiding changes a switch the person set in System Settings.
+    static var systemSwitchNote: LocalizedStringResource {
+        "Hiding this turns off its switch in System Settings \(Constants.menuArrow) Menu Bar. \(Constants.displayName) turns it back on when you move it to Visible or quit."
     }
 }

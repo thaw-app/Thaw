@@ -114,7 +114,5 @@ extension Defaults {
         /// Input-idle window (ms) before a synthetic move warps the cursor, so
         /// it never lands between the user's own movements. Default: 50.
         static let inputPauseThresholdMs = 50
-
-        /// Edit Layout opens the SwiftUI reorder editor, in its own window, in place of the Layout pane pop-out. Default: false.
     }
 }

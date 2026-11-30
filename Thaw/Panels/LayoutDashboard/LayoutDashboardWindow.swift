@@ -74,6 +74,11 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
         window?.isVisible ?? false
     }
 
+    /// Whether the window is the one taking keys, as opposed to open behind another.
+    var isKey: Bool {
+        window?.isKeyWindow ?? false
+    }
+
     init(onClose: @escaping () -> Void) {
         self.onClose = onClose
     }

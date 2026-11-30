@@ -26,6 +26,11 @@ the items under New and Fixed.
 
 ### New
 
+- **Pop Out Editor is finished.** The Layout window loses its work in progress badge and gains what was still only in Settings › Layout:
+  - It shows Layout's warnings: items that don't fit, items macOS leaves off the menu bar, apps whose items Thaw can't see, and a menu bar that hides automatically.
+  - Its item editor shows an item's position and width, says when hiding an item turns off its switch in System Settings, and moves all of an app's items together when macOS hides or shows that app as a whole.
+  - With several items selected, one switch sets Show when their icons change for all of them.
+- The Layout window has a shortcut, Show Layout in a window under Settings › Shortcuts, and a link, `thaw://toggle-layout-window`. Either one opens the window, brings it forward when it is behind another window, and closes it when it is in front.
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
 - Layout warns when macOS leaves a Visible item off a menu bar that has room, names the item, and says what to do. With the Standard hiding method, macOS does this to an app that runs from outside the Applications folder.
 

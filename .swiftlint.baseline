@@ -2360,9 +2360,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/SettingsPanes/Layout/MenuBarLayoutSettingsPane.swift",
-    "line": 495
+    "line": 425
    },
-   "reason": "File should contain 400 lines or less: currently contains 495",
+   "reason": "File should contain 400 lines or less: currently contains 425",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

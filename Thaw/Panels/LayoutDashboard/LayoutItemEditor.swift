@@ -36,8 +36,13 @@ struct LayoutItemEditor: View {
             .id(item.uniqueIdentifier)
         case let .several(count, section):
             ThawForm(readingWidth: .full) {
+                let reveals = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemManager.managedItems)
                 ThawSection("\(count) items selected") {
                     LayoutSectionPicker(section: section, selection: selection, isLocked: !isEditable)
+                    LayoutSelectionAlertRevealToggle(identifiers: reveals)
+                        // A fresh copy per selection, since the stored setting can't be observed.
+                        .id(reveals)
+                        .disabled(!isEditable)
                 }
                 if let grouping = LayoutSelectionGrouping.make(selection: selection, appState: appState) {
                     LayoutSelectionGroupingSection(grouping: grouping)
@@ -83,6 +88,28 @@ private struct LayoutSelectionGroupingSection: View {
                 }
             }
         }
+    }
+}
+
+/// Show When Their Icons Change for every selected item at once, as in their menu.
+private struct LayoutSelectionAlertRevealToggle: View {
+    let identifiers: [String]
+    /// MenuBarItemAlertReveals isn't observable, so keep a copy and write through.
+    @State private var isOn: Bool
+
+    init(identifiers: [String]) {
+        self.identifiers = identifiers
+        _isOn = State(initialValue: LayoutSelectionActions.revealsAll(identifiers))
+    }
+
+    var body: some View {
+        Toggle("Show when their icons change", isOn: $isOn)
+            .onChange(of: isOn) { _, isOn in
+                for identifier in identifiers {
+                    MenuBarItemAlertReveals.setEnabled(isOn, for: identifier)
+                }
+            }
+            .disabled(identifiers.isEmpty)
     }
 }
 
@@ -152,11 +179,7 @@ private struct LayoutSingleItemEditor: View {
                 Button("Choose…") { ItemIconPicker.present(for: item, appState: appState) }
             }
         }
-        ThawSection("Section and group") {
-            LayoutSectionPicker(section: section, selection: selection, isLocked: lock != nil)
-                .help(lock ?? "")
-            LayoutItemGroupRow(item: item, section: section)
-        }
+        LayoutItemPlacementSection(item: item, section: section, selection: selection, lock: lock)
         ThawSection("Shortcut and behavior") {
             LabeledContent("Shortcut") {
                 if let hotkey = appState.menuBarManager.itemHotkeys[item.uniqueIdentifier] {
@@ -185,15 +208,56 @@ private struct LayoutSingleItemEditor: View {
     }
 }
 
+/// Where the item sits: its section, place and width, its group, and what macOS does with its app as a whole.
+private struct LayoutItemPlacementSection: View {
+    @Environment(AppState.self) private var appState
+    let item: MenuBarItem
+    let section: MenuBarSectionName
+    let selection: LayoutSelectionModel
+    let lock: String?
+
+    var body: some View {
+        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let ordered = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: running)
+        ThawSection {
+            Text("Section and group")
+        } content: {
+            LayoutSectionPicker(section: section, selection: selection, isLocked: lock != nil)
+                .help(lock ?? "")
+            if let position = LayoutItemFacts.position(of: item, in: ordered) {
+                LabeledContent("Position", value: position)
+            }
+            LabeledContent("Width", value: LayoutItemFacts.width(of: item))
+            LayoutItemGroupRow(item: item, section: section, ordered: ordered)
+            if let appWide = LayoutAppWideMoves.make(for: item, appState: appState) {
+                LabeledContent(appWide.note) {
+                    Menu("Move All") {
+                        ForEach(appWide.moves.indices, id: \.self) { index in
+                            Button(appWide.moves[index].title) { appWide.moves[index].run() }
+                        }
+                    }
+                    .fixedSize()
+                }
+            }
+        } footer: {
+            if LayoutItemFacts.hidesThroughSystemSwitch(item) {
+                Text(LayoutItemFacts.systemSwitchNote)
+                    .font(ThawType.footnote)
+                    .foregroundStyle(ThawInk.supporting)
+            }
+        }
+    }
+}
+
 /// The item's group, with the bars' group menu to change it.
 private struct LayoutItemGroupRow: View {
     @Environment(AppState.self) private var appState
     let item: MenuBarItem
     let section: MenuBarSectionName
+    /// The section's items in bar order, as the group lookups read them.
+    let ordered: [MenuBarItem]
 
     var body: some View {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
-        let ordered = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: running)
         let manager = appState.itemGroupManager
         let group = LayoutBarItemMenu.group(of: item, in: manager.resolvedGroups(for: ordered), orderedItems: ordered)
         LabeledContent("Group") {
