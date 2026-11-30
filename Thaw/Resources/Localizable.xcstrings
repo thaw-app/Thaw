@@ -219255,6 +219255,9 @@
     },
     "Choose whether hidden items appear on click, in the %@ Bar below the menu bar, or stay in the menu bar." : {
 
+    },
+    "The band %@ reads, exactly as captured. That includes the frontmost app's menus and the wallpaper behind the bar." : {
+      "comment" : "Subtitle for the menu bar image in the Capture Inspector. The argument is the app name."
     }
   },
   "version" : "1.1"
