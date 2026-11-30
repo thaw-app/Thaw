@@ -8,8 +8,7 @@
 import SwiftUI
 import ThawUI
 
-/// The Thaw Bar's item size slider. Alpha until scaled captures are checked on
-/// more displays.
+/// The Thaw Bar's item size slider.
 struct ThawBarItemSizeRow: View {
     @Binding var scale: Double
 
@@ -23,10 +22,7 @@ struct ThawBarItemSizeRow: View {
             }
             .snapHaptic(scale, at: 1, tolerance: ThawBarItemSize.scaleStep / 2)
         } label: {
-            HStack(spacing: ThawSpacing.compact) {
-                Text("Item size")
-                ThawBadge.alpha
-            }
+            Text("Item size")
         }
         .annotation("How large items are in the \(Constants.displayName) Bar. At 100% they match the menu bar; smaller sizes fit more items in a row.")
     }
