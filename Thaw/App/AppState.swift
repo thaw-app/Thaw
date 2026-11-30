@@ -139,10 +139,6 @@ final class AppState {
     /// profiles, and reach the section and zen toggles without the menu.
     let swapBarManager = SwapBarManager()
 
-    /// The panel Thaw's own icon raises in place of its status menu. Nothing
-    /// is constructed until the first press with it on.
-    let controlItemPanel = ControlItemPanelController()
-
     /// Reads the camera and microphone for Zen Mode, using only public CoreAudio and CoreMediaIO state.
     let recordingWatchManager = RecordingWatchManager()
 
@@ -281,7 +277,6 @@ final class AppState {
         controlCommandObserver.performSetup(with: self)
         controlStatePublisher.performSetup(with: self)
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        controlItemPanel.performSetup(with: self)
         recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording) }
         applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
         moduleHost.startObservingTerminations()

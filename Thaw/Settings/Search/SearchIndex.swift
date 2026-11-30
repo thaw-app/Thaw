@@ -21,7 +21,6 @@ nonisolated enum SettingsProperty: Hashable {
     case spaces(String)
     case privacy(String)
     case tools(String)
-    case widgets(String)
 }
 
 // MARK: - SearchEntry

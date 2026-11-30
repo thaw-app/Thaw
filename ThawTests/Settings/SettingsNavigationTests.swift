@@ -73,7 +73,6 @@ struct SettingsSidebarTests {
         for id in ["lab.enableRecordingWatch", "lab.recordingWatchScreen", "lab.recordingWatchPlacement"] {
             #expect(panes[id] == nil, "\(id) is hidden for now, so search doesn't offer it")
         }
-        #expect(panes["lab.enableControlItemPanel"] == .widgets)
         #expect(panes["lab.enableMenuBarItemDescenders"] == .visibility)
         #expect(panes["advanced.autoZenWhileSharingScreen"] == .visibility)
         #expect(panes["automation.menuBarItemAlertReveals"] == .triggers)

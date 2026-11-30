@@ -63,10 +63,7 @@ struct LayoutBarsSection: View {
             guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
             appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
         } label: {
-            HStack(spacing: ThawSpacing.compact) {
-                Label("Pop Out Editor", systemImage: "rectangle.portrait.and.arrow.right")
-                ThawBadge.workInProgress
-            }
+            Label("Pop Out Editor", systemImage: "rectangle.portrait.and.arrow.right")
         }
         .buttonStyle(.settingsGlass)
         .help("Opens Layout in a window that stays on this menu bar while you work.")

@@ -116,7 +116,8 @@ private final class AppSideCalls {
                     self.processEnds += 1
                     self.steps.append("ended")
                 }
-            )]
+            )],
+            refreshPermissions: { self.steps.append("permissions") }
         )
     }
 }
@@ -237,9 +238,9 @@ struct SettingsProcessHostTests {
         calls.steps = []
         launched.onEnd(0)
         #expect(await settingsLinkWait { calls.processEnds == 1 })
-        #expect(calls.steps == ["settings", "page", "store", "ended"])
+        #expect(calls.steps == ["settings", "permissions", "page", "store", "ended"])
         await mainActorQueueDrained()
-        #expect(calls.steps.count == 4, "the reads send nothing that comes back")
+        #expect(calls.steps.count == 5, "the reads send nothing that comes back")
     }
 
     @Test("The late end of an earlier process reads nothing again")

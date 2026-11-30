@@ -243,7 +243,7 @@ struct SettingsView: View {
         case .menuBarAppearance:
             MenuBarAppearanceSettingsPane(appearanceManager: appState.appearanceManager)
         case .widgets:
-            WidgetsSettingsPane(settings: appState.settings.widgets)
+            WidgetsSettingsPane()
         case .profiles:
             ProfileSettingsPane(profileManager: appState.profileManager)
         case .hotkeys:

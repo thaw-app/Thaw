@@ -116,6 +116,17 @@ final class MenuBarLayoutEditorPanel: NSObject, NSPopoverDelegate {
         dashboardWindow.show(appState: appState, on: screen, displayInvalidations: displayInvalidations)
     }
 
+    /// Opens the Layout window on the pointer's screen. A window that is behind something comes
+    /// forward, and one that is in front closes, so one shortcut both finds it and puts it away.
+    func toggleWindow() {
+        if dashboardWindow.isInFront {
+            dashboardWindow.close()
+            return
+        }
+        guard let screen = Self.defaultScreen else { return }
+        showWindow(on: screen)
+    }
+
     /// Shows the quick-edit popover under the menu bar.
     func show(on screen: NSScreen, onDone: (() -> Void)? = nil) {
         guard let appState else { return }

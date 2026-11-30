@@ -10,7 +10,7 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The Layout window: a toolbar, the section bars and the refusal notice.
+/// The Layout window: a toolbar, Layout's warning, the section bars, the item list and its editor.
 /// The bars keep their item menu, inspector, keyboard moves and multi-select.
 struct LayoutDashboardView: View {
     let appState: AppState
@@ -19,13 +19,13 @@ struct LayoutDashboardView: View {
     @State private var barsContentHeight: CGFloat?
     /// The window's content height, which caps the bars.
     @State private var availableHeight: CGFloat?
+    @State private var warnings = LayoutWarningState()
 
     private var enabledSectionCount: Int {
         MenuBarSectionName.allCases.count { appState.menuBarManager.section(withName: $0)?.isEnabled == true }
     }
 
     var body: some View {
-        @Bindable var model = model
         VStack(spacing: 0) {
             if case let .elsewhere(current) = model.pin.state {
                 SettingsWarningPill(
@@ -37,52 +37,20 @@ struct LayoutDashboardView: View {
                 )
                 .padding(ThawSpacing.inset)
             }
-            // The bars across the window, as tall as their rows up to a cap; the list and the item editor take the rest.
-            VStack(spacing: 0) {
-                ThawForm(readingWidth: .full) {
-                    LayoutBarsSection(
-                        itemManager: appState.itemManager,
-                        selection: model.selection,
-                        isInLayoutWindow: true,
-                        onBarsHeightChange: { height in
-                            if barsContentHeight != height {
-                                barsContentHeight = height
-                            }
-                        }
-                    )
+            if appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults {
+                CannotArrangeLayoutView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                // Away from the bar it edits the window only reads, and the notice above says so.
+                if model.pin.isEditable, let banner = warnings.banner(itemManager: appState.itemManager) {
+                    LayoutWarningView(banner: banner, state: $warnings, itemManager: appState.itemManager)
+                        .padding(ThawSpacing.inset)
                 }
-                .frame(height: LayoutDashboardMetrics.barsHeight(
-                    fitting: barsContentHeight,
-                    sections: enabledSectionCount,
-                    available: availableHeight
-                ))
-                // The bars always show the live bar, so away from the target they only show it.
-                .disabled(!model.pin.isEditable)
-                .opacity(model.pin.isEditable ? 1 : 0.5)
-                Divider()
-                // The list and the editor stay readable away from the target; they turn off only what would change it.
-                HSplitView {
-                    LayoutItemListPane(
-                        selection: model.selection,
-                        query: $model.filterText,
-                        scope: $model.scope,
-                        isEditable: model.pin.isEditable,
-                        showEditor: { model.sidePane = .item },
-                        close: { NSApp.keyWindow?.performClose(nil) },
-                        filterAnchor: { model.filterAnchor = $0 }
-                    )
-                    .frame(
-                        minWidth: LayoutDashboardMetrics.listMinWidth,
-                        idealWidth: LayoutDashboardMetrics.listIdealWidth,
-                        maxWidth: LayoutDashboardMetrics.listMaxWidth
-                    )
-                    LayoutDashboardSidePane(selection: model.selection, pane: $model.sidePane, isEditable: model.pin.isEditable)
-                        .frame(minWidth: LayoutDashboardMetrics.editorMinWidth, maxWidth: .infinity)
-                }
+                editor
+                LayoutRefusalNotice()
+                    .padding(.horizontal, ThawSpacing.inset)
+                    .padding(.bottom, ThawSpacing.base)
             }
-            LayoutRefusalNotice()
-                .padding(.horizontal, ThawSpacing.inset)
-                .padding(.bottom, ThawSpacing.base)
         }
         .frame(minWidth: LayoutDashboardMetrics.windowMinSize.width, minHeight: LayoutDashboardMetrics.windowMinSize.height)
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
@@ -93,11 +61,59 @@ struct LayoutDashboardView: View {
         .navigationTitle("Layout")
         .navigationSubtitle(LayoutDashboardText.title(profileName: model.profileName))
         .toolbar { LayoutDashboardToolbar(model: model) }
+        .modifier(LayoutWarningSync(state: $warnings, itemManager: appState.itemManager))
         .environment(appState)
+    }
+
+    /// The bars across the window, as tall as their rows up to a cap; the list and the item editor take the rest.
+    private var editor: some View {
+        @Bindable var model = model
+        return VStack(spacing: 0) {
+            ThawForm(readingWidth: .full) {
+                LayoutBarsSection(
+                    itemManager: appState.itemManager,
+                    selection: model.selection,
+                    isInLayoutWindow: true,
+                    onBarsHeightChange: { height in
+                        if barsContentHeight != height {
+                            barsContentHeight = height
+                        }
+                    }
+                )
+            }
+            .frame(height: LayoutDashboardMetrics.barsHeight(
+                fitting: barsContentHeight,
+                sections: enabledSectionCount,
+                available: availableHeight
+            ))
+            // The bars always show the live bar, so away from the target they only show it.
+            .disabled(!model.pin.isEditable)
+            .opacity(model.pin.isEditable ? 1 : 0.5)
+            Divider()
+            // The list and the editor stay readable away from the target; they turn off only what would change it.
+            HSplitView {
+                LayoutItemListPane(
+                    selection: model.selection,
+                    query: $model.filterText,
+                    scope: $model.scope,
+                    isEditable: model.pin.isEditable,
+                    showEditor: { model.sidePane = .item },
+                    close: { NSApp.keyWindow?.performClose(nil) },
+                    filterAnchor: { model.filterAnchor = $0 }
+                )
+                .frame(
+                    minWidth: LayoutDashboardMetrics.listMinWidth,
+                    idealWidth: LayoutDashboardMetrics.listIdealWidth,
+                    maxWidth: LayoutDashboardMetrics.listMaxWidth
+                )
+                LayoutDashboardSidePane(selection: model.selection, pane: $model.sidePane, isEditable: model.pin.isEditable)
+                    .frame(minWidth: LayoutDashboardMetrics.editorMinWidth, maxWidth: .infinity)
+            }
+        }
     }
 }
 
-/// The window toolbar: what it edits and a WIP badge, then capture and undo.
+/// The window toolbar: what it edits, then capture and undo.
 private struct LayoutDashboardToolbar: ToolbarContent {
     let model: LayoutDashboardModel
 
@@ -112,10 +128,6 @@ private struct LayoutDashboardToolbar: ToolbarContent {
             }
             .help("The display and Space this window edits.")
         }
-        ToolbarItem(placement: .navigation) {
-            ThawBadge.workInProgress
-        }
-        .sharedBackgroundVisibility(.hidden)
         ToolbarItem(placement: .primaryAction) {
             HiddenItemCaptureButton()
         }

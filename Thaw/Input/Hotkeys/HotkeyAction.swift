@@ -37,6 +37,9 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
     case toggleZenMode = "ToggleZenMode"
     case toggleLayoutEditor = "ToggleLayoutEditor"
 
+    /// Opens the Layout window, the one Pop Out Editor opens, or closes it when it is in front.
+    case toggleLayoutWindow = "ToggleLayoutWindow"
+
     /// Used by profile hotkeys, action is handled externally.
     case profileApply = "ProfileApply"
 
@@ -129,11 +132,10 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
             // for the pointer. The panel picks the pointer's screen itself; a
             // hotkey carries no display of its own.
             appState.menuBarManager.layoutEditorPanel.toggle()
-        case .profileApply:
-            // Handled externally by ProfileManager's custom registration.
-            break
-        case .openMenuBarItem:
-            // Handled externally by MenuBarManager's per-item registration.
+        case .toggleLayoutWindow:
+            appState.menuBarManager.layoutEditorPanel.toggleWindow()
+        case .profileApply, .openMenuBarItem:
+            // Handled externally: by ProfileManager's custom registration, and by MenuBarManager's per-item one.
             break
         }
     }

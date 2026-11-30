@@ -78,7 +78,6 @@ struct SettingsPageModelTests {
             ("fetchReleaseNotes", { settings.privacy.fetchReleaseNotes }),
             ("showSpaceIndicator", { settings.spaces.showSpaceIndicator }),
             ("enableDiagnosticLogging", { settings.tools.enableDiagnosticLogging }),
-            ("enableControlItemPanel", { settings.widgets.enableControlItemPanel }),
         ]
         for flip in flips {
             let wanted = !flip.read()

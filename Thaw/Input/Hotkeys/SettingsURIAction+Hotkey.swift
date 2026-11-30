@@ -16,6 +16,7 @@ extension SettingsURIAction {
         case .toggleApplicationMenus: .toggleApplicationMenus
         case .toggleZenMode: .toggleZenMode
         case .toggleLayoutEditor: .toggleLayoutEditor
+        case .toggleLayoutWindow: .toggleLayoutWindow
         case .openSettings, .itemHints: nil
         }
     }

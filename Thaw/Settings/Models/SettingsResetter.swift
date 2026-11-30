@@ -19,7 +19,6 @@ extension AppSettings {
         resetSpaces()
         resetPrivacy()
         resetTools()
-        resetWidgets()
         resetHotkeys()
         resetDisplay()
         resetAppearance()
@@ -87,6 +86,7 @@ extension AppSettings {
     }
 
     func resetVisibility() {
+        MenuBarItemHoverReadouts.reset()
         visibility.showOnClick = Defaults.DefaultValue.showOnClick
         visibility.showOnHover = Defaults.DefaultValue.showOnHover
         visibility.showOnScroll = Defaults.DefaultValue.showOnScroll
@@ -109,10 +109,6 @@ extension AppSettings {
         visibility.menuBarSearchPresentation = Defaults.DefaultValue.menuBarSearchPresentation
         Defaults.set(Defaults.DefaultValue.showSearchShortcutBar, forKey: .showSearchShortcutBar)
         Defaults.set(Defaults.DefaultValue.rememberSearchQuery, forKey: .rememberSearchQuery)
-    }
-
-    func resetWidgets() {
-        widgets.enableControlItemPanel = Defaults.DefaultValue.enableControlItemPanel
     }
 
     func resetThawBar() {

@@ -43,6 +43,7 @@ enum MenuBarItemAlertReveals {
             current.remove(identifier)
         }
         Defaults.set(current.sorted(), forKey: .menuBarItemAlertReveals)
+        MenuBarItemSwitchRevision.shared.bump()
     }
 }
 

@@ -62,15 +62,15 @@ Some apps' menu bar items cannot be hidden independently with the current macOS 
 
 #### Apple's own items
 
-With the Standard hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Menu Bar Layout** to put Thaw icons in their place, which you can move and hide.
+With the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Menu Bar Layout** to put Thaw icons in their place, which you can move and hide.
 
 #### Clock and Control Center
 
-macOS keeps these at the right end of the menu bar, and Thaw leaves them where macOS puts them. With the Standard hiding method you can still hide them by putting them in a hidden section. Siri isn't pinned, so you can move items to its right.
+macOS keeps these at the right end of the menu bar, and Thaw leaves them where macOS puts them. With the Full hiding method you can still hide them by putting them in a hidden section. Siri isn't pinned, so you can move items to its right.
 
 #### Items pinned from Control Center
 
-Home and other items pinned from Control Center leave the menu bar while Hidden is closed if you use the Standard hiding method. Layout marks them. Thaw can't keep them on the bar.
+Home and other items pinned from Control Center leave the menu bar while Hidden is closed if you use the Full hiding method. Layout marks them. Thaw can't keep them on the bar.
 
 #### Game Mode
 

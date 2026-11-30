@@ -122,11 +122,8 @@ struct ControlCenterReplacementsSection: View {
             Text("Apple’s items")
         } content: {
             Toggle(isOn: $settings.controlCenterReplacements.isOn) {
-                HStack(spacing: ThawSpacing.compact) {
-                    Text("Replace Control Center items")
-                        .settingsSearchAnchor("layout.replaceControlCenterItems")
-                    ThawBadge.beta
-                }
+                Text("Replace Control Center items")
+                    .settingsSearchAnchor("layout.replaceControlCenterItems")
             }
             .annotation {
                 VStack(alignment: .leading, spacing: ThawSpacing.tight) {

@@ -36,7 +36,7 @@ final class UserNotificationManager: NSObject {
         }
     }
 
-    private func refreshAlertPermission() {
+    func refreshAlertPermission() {
         Task {
             let settings = await notificationCenter.notificationSettings()
             let authorization = NotificationAuthorization(status: settings.authorizationStatus, alertSetting: settings.alertSetting)

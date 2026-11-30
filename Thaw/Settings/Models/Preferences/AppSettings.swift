@@ -27,8 +27,6 @@ final class AppSettings {
 
     let tools = ToolsSettings()
 
-    let widgets = WidgetsSettings()
-
     let launchAtLogin = LaunchAtLoginSetting()
 
     let hotkeys = HotkeysSettings()
@@ -47,7 +45,6 @@ final class AppSettings {
         spaces.performSetup()
         privacy.performSetup()
         tools.performSetup()
-        widgets.performSetup()
         general.performSetup(with: appState)
         hotkeys.performSetup(with: appState)
         displaySettings.performSetup(with: appState)
@@ -63,6 +60,5 @@ final class AppSettings {
         spaces.loadInitialState()
         privacy.loadInitialState()
         tools.loadInitialState()
-        widgets.loadInitialState()
     }
 }

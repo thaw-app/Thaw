@@ -9,11 +9,19 @@ import AppKit
 import Foundation
 import Testing
 @testable import Thaw
+import UserNotifications
 
 /// What the app does for its settings process, with settings in a throwaway suite.
 @Suite("Settings process, app side", .serialized, .scratchDefaults)
 @MainActor
 final class SettingsProcessAppSideTests {
+    @Test("The settings process sets up notifications, so Privacy's Grant Access asks macOS")
+    func preparesNotifications() {
+        let appState = AppState()
+        SettingsProcessApp.prepare(appState)
+        #expect(UNUserNotificationCenter.current().delegate === appState.userNotificationManager)
+    }
+
     @Test("Only Settings and its own windows go to the process, never while open here or with the setting off")
     func showsInSettingsProcess() {
         let appState = AppState()
