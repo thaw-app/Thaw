@@ -190,6 +190,24 @@ struct RepublishAbsenceMemoTests {
         #expect(reportable == ["com.stonerl.Thaw.extra.timer:Thaw.Extra.Timer", "com.example.running:Item-0", "com.example.live:Second", "null:Item-0"])
     }
 
+    @Test("Live Activity and camera pills are never waited for, though MenuBarAgent is live")
+    func transientPills() {
+        let unreachable = RepublishAbsenceMemo.unreachable(
+            wanted: [
+                "com.apple.MenuBarAgent:live-activity-pill-com.apple.MediaRemoteUIService",
+                "com.apple.MenuBarAgent:av-module-pill-03D2F48F-BD88-4028-BDAC-6E0CFEE227E4",
+                "com.apple.MenuBarAgent:com.apple.menuextra.wifi",
+            ],
+            liveNamespaces: ["com.apple.MenuBarAgent"],
+            runningBundleIDs: []
+        )
+
+        #expect(unreachable == [
+            "com.apple.MenuBarAgent:live-activity-pill-com.apple.MediaRemoteUIService",
+            "com.apple.MenuBarAgent:av-module-pill-03D2F48F-BD88-4028-BDAC-6E0CFEE227E4",
+        ])
+    }
+
     @Test("An item that is not named by an app's bundle is still waited for")
     func nonBundleNamespacesStayAwaited() {
         let unreachable = RepublishAbsenceMemo.unreachable(
