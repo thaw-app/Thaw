@@ -42,3 +42,16 @@ struct SoundPanelTests {
         #expect(edge.x == 694)
     }
 }
+
+@Suite("Bluetooth panel")
+struct BluetoothPanelTests {
+    @MainActor
+    @Test("A connected device says so, and an idle one has no second line")
+    func deviceDetail() {
+        let model = BluetoothPanelModel()
+        let connected = BluetoothDeviceRow(address: "a", name: "AirPods", isConnected: true, symbolName: "headphones")
+        let idle = BluetoothDeviceRow(address: "b", name: "Keyboard", isConnected: false, symbolName: "keyboard")
+        #expect(model.detail(for: connected) == "Connected")
+        #expect(model.detail(for: idle) == nil)
+    }
+}

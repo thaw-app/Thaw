@@ -15,9 +15,7 @@ struct SoundPanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Sound")
-                .font(.system(size: 13, weight: .bold))
-                .padding(.horizontal, 6)
+            PanelHeader(title: "Sound")
             if let volume = model.volume {
                 VolumeSlider(level: volume, isMuted: model.isMuted, onChange: model.setVolume, onToggleMute: model.toggleMute)
                     .padding(.horizontal, 6)
@@ -27,18 +25,13 @@ struct SoundPanelView: View {
             if model.showsInputs {
                 DeviceSection(title: "Input", devices: model.inputs, current: model.currentInput, select: model.selectInput)
             }
-            Divider()
-                .padding(.horizontal, 6)
-            PanelRow {
-                Text("Sound Settings…")
-                    .font(.system(size: 13))
-            } action: {
+            PanelSettingsRow(title: "Sound Settings…") {
                 close()
                 model.openSettings()
             }
         }
         .padding(10)
-        .frame(width: 300, alignment: .leading)
+        .frame(width: controlCenterPanelWidth, alignment: .leading)
     }
 }
 
@@ -100,49 +93,12 @@ private struct DeviceSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.bottom, 2)
+            PanelSectionTitle(title: title)
             ForEach(devices) { device in
-                let isCurrent = device.id == current
-                PanelRow {
-                    HStack(spacing: 8) {
-                        Image(systemName: device.symbolName)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(isCurrent ? Color.white : Color.primary)
-                            .frame(width: 26, height: 26)
-                            .background(Circle().fill(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary)))
-                        Text(device.name)
-                            .font(.system(size: 13))
-                            .lineLimit(1)
-                    }
-                } action: {
+                PanelIconRow(symbolName: device.symbolName, title: device.name, isActive: device.id == current) {
                     select(device.id)
                 }
-                .accessibilityAddTraits(isCurrent ? .isSelected : [])
             }
         }
-    }
-}
-
-/// A full-width row that highlights under the pointer, like a menu item.
-struct PanelRow<Label: View>: View {
-    @ViewBuilder let label: () -> Label
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            label()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 8).fill(isHovered ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear)))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
     }
 }

@@ -63,8 +63,8 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             return
         }
 
-        // Sound opens a panel from its button; a menu would take the click first.
-        if role != .sound {
+        // These open a panel from their button; a menu would take the click first.
+        if ![.sound, .wiFi, .bluetooth].contains(role) {
             let menu = NSMenu()
             menu.delegate = self
             item.menu = menu
@@ -147,11 +147,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             textInput?.populate(menu)
         case .space:
             spaceIndicator?.populate(menu)
-        case .wiFi:
-            wiFi?.populate(menu)
-        case .bluetooth:
-            bluetooth?.populate(menu)
-        case .sound, .slot1, .slot2, .slot3, .slot4, .slot5, .slot6, nil:
+        case .sound, .wiFi, .bluetooth, .slot1, .slot2, .slot3, .slot4, .slot5, .slot6, nil:
             break
         }
     }
