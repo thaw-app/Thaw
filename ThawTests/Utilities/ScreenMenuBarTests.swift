@@ -161,4 +161,13 @@ struct MenuBarHeightFallbackTests {
         #expect(NSScreen.menuBarHeightFallback(notchHeight: nil, thickness: 24) == 24)
         #expect(NSScreen.menuBarHeightFallback(notchHeight: 0, thickness: 24) == 24, "A simulated notch has no inset")
     }
+
+    @Test("Each connected screen falls back to its notch inset, or to the status bar's thickness without one")
+    func connectedScreens() {
+        for screen in NSScreen.screens {
+            let notch = screen.safeAreaInsets.top
+            let expected = screen.hasNotch && notch > 0 ? notch : NSStatusBar.system.thickness
+            #expect(screen.menuBarHeightFallback == expected)
+        }
+    }
 }
