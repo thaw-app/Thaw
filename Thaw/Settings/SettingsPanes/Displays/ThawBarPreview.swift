@@ -46,10 +46,9 @@ struct ThawBarPreview: View {
         return NSScreen.managedScreens.first
     }
 
-    /// Menu-bar height to use when no screen can be measured, matching the
-    /// fallback the height estimate itself uses.
+    /// Menu-bar height to use when no screen can be measured, the fallback the height estimate itself uses.
     private var fallbackMenuBarHeight: CGFloat {
-        NSStatusBar.system.thickness
+        NSScreen.menuBarHeightFallback(notchHeight: nil)
     }
 
     /// The raw menu-bar height the real panel scales every glyph to.

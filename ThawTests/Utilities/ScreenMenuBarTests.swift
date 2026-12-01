@@ -151,3 +151,14 @@ struct DisplayArrangementTests {
         #expect(reading.frames.isEmpty == (reading.mainDisplayID == nil))
     }
 }
+
+@MainActor
+@Suite("Menu bar height fallback")
+struct MenuBarHeightFallbackTests {
+    @Test("A notched bar is assumed as tall as its notch, any other as the status bar's thickness")
+    func fallback() {
+        #expect(NSScreen.menuBarHeightFallback(notchHeight: 38, thickness: 24) == 38)
+        #expect(NSScreen.menuBarHeightFallback(notchHeight: nil, thickness: 24) == 24)
+        #expect(NSScreen.menuBarHeightFallback(notchHeight: 0, thickness: 24) == 24, "A simulated notch has no inset")
+    }
+}
