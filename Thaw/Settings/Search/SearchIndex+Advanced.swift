@@ -52,15 +52,6 @@ nonisolated extension SearchIndex {
             property: .general("enableDesktopMenuHiding")
         ),
         SearchEntry(
-            id: "lab.enableControlItemPanel",
-            title: "Panel instead of the status menu",
-            descriptionText: String(localized: "Right-click \(Constants.displayName)’s icon to get a panel of controls instead of a menu of text."),
-            pane: .widgets,
-            section: "\(Constants.displayName)'s menu and icon",
-            keywords: ["panel", "status menu", "menu", "right-click", "icon", "controls", "sections", "zen", "profile", "swap"],
-            property: .widgets("enableControlItemPanel")
-        ),
-        SearchEntry(
             id: "general.menuBarSearchPresentation",
             title: "Search panel layout",
             descriptionText: String(localized: "Choose whether the search panel lists your items before you type."),
@@ -149,11 +140,11 @@ nonisolated extension SearchIndex {
         SearchEntry(
             id: "advanced.enableNativeAppHiding",
             title: "Hiding method",
-            descriptionText: String(localized: "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Standard hides any app’s items, and Clock, Control Center and Siri too."),
+            descriptionText: String(localized: "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Full hides any app’s items, and Clock, Control Center and Siri too."),
             pane: .menuBarLayout,
             section: "Hiding",
             keywords: [
-                "live activities", "camera", "microphone", "indicator", "native", "standard", "everything", "hiding", "method",
+                "live activities", "camera", "microphone", "indicator", "native", "full", "standard", "everything", "hiding", "method",
                 "notification center", "clock", "control center", "siri",
             ],
             property: .layout("enableNativeAppHiding")

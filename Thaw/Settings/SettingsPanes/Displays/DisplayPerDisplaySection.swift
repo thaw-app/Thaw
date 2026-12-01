@@ -100,6 +100,8 @@ extension DisplaySettingsPane {
                 .withGridColumns(template.gridColumns)
                 .withAlwaysShowHiddenItems(template.alwaysShowHiddenItems)
                 .withThawBarItemScale(template.thawBarItemScale)
+                .withThawBarItemSpacing(template.thawBarItemSpacing)
+                .withThawBarTrimsItemMargins(template.thawBarTrimsItemMargins)
                 .withUseThawBarForAlwaysHidden(template.useThawBarForAlwaysHidden)
         }
 

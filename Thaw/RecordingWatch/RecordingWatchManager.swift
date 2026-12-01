@@ -26,7 +26,8 @@ final class RecordingWatchManager {
     /// per process to save under a second.
     static let pollInterval: Duration = .seconds(1)
 
-    private weak var appState: AppState?
+    /// Asks for the Zen Mode held while a recording runs, or withdraws it.
+    @ObservationIgnored private var setAutomaticZenMode: (Bool) -> Void = { _ in }
 
     /// The settings slice this manager observes, injected at setup so the
     /// flag reads do not reach through the whole app state.
@@ -50,9 +51,9 @@ final class RecordingWatchManager {
         visibilitySettings?.zenModeWhileRecording ?? false
     }
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
-        visibilitySettings = appState.settings.visibility
+    func performSetup(visibility: VisibilitySettings, setAutomaticZenMode: @escaping (Bool) -> Void) {
+        self.setAutomaticZenMode = setAutomaticZenMode
+        visibilitySettings = visibility
         cancellables = [observeSettingFlips()]
         refresh()
     }
@@ -109,7 +110,7 @@ final class RecordingWatchManager {
                 // in use, restore it when they idle. The reason set means this
                 // and screen-sharing zen coexist without cancelling each other.
                 if self.isZenModeOn {
-                    self.appState?.menuBarManager.setAutomaticZenMode(!sample.isIdle, reason: .recording)
+                    self.setAutomaticZenMode(!sample.isIdle)
                 }
 
                 try? await Task.sleep(for: Self.pollInterval)
@@ -124,7 +125,7 @@ final class RecordingWatchManager {
         activity = RecordingActivity()
         // The poller will no longer drive zen down as recordings end, so
         // withdraw any collapse it is currently holding.
-        appState?.menuBarManager.setAutomaticZenMode(false, reason: .recording)
+        setAutomaticZenMode(false)
         diagLog.info("recording watch off")
     }
 
@@ -218,7 +219,7 @@ final class RecordingWatchManager {
         // held collapse here.
         let zenTask = visibility.observe(\.zenModeWhileRecording) { [weak self] enabled in
             if !enabled {
-                self?.appState?.menuBarManager.setAutomaticZenMode(false, reason: .recording)
+                self?.setAutomaticZenMode(false)
             }
             self?.refresh()
         }

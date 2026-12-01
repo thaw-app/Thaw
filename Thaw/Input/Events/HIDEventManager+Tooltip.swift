@@ -47,8 +47,11 @@ extension HIDEventManager {
             guard let target = drawnSeat(at: mouseLocation), target.windowID == hoveredID else { return }
 
             let allItems = appState.itemManager.managedItems
+            let item = allItems.first(where: { $0.windowID == hoveredID })
+            // An item switched off shows nothing, and one with details under it leaves the room to them.
+            guard MenuBarItemHoverReadouts.showsName(identifier: item?.tag.tagIdentifier, windowID: hoveredID) else { return }
             let displayName: String
-            if let item = allItems.first(where: { $0.windowID == hoveredID }) {
+            if let item {
                 displayName = item.displayName
             } else if appState.menuBarManager.sections.contains(where: {
                 $0.controlItem.window?.windowNumber == Int(hoveredID)
@@ -66,7 +69,7 @@ extension HIDEventManager {
                 text: displayName,
                 near: appKitOrigin,
                 in: screen,
-                owner: "menuBar"
+                owner: MenuBarItemHoverReadouts.nameTooltipOwner
             )
         }
     }
@@ -76,6 +79,6 @@ extension HIDEventManager {
         tooltipTask?.cancel()
         tooltipTask = nil
         tooltipHoveredWindowID = nil
-        CustomTooltipPanel.shared.dismiss(owner: "menuBar")
+        CustomTooltipPanel.shared.dismiss(owner: MenuBarItemHoverReadouts.nameTooltipOwner)
     }
 }

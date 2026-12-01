@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MigrationManager().migrateAll()
 
         // Overflow spacer is inert unless Thaw.debugOverflowSpacerWidth is positive; once the key exists, changes apply without relaunch.
-        OverflowSpacer.shared.performSetup(with: appState)
+        OverflowSpacer.shared.performSetup(itemManager: appState.itemManager)
 
         // Descenders observe their setting live and use app state to hit-test on-screen items.
         notchPanelController.performSetup(with: appState, displayInvalidations: appState.displayEnvironment.invalidations)
@@ -166,8 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             appState.menuBarManager.tearDownControlItemsForTermination()
             return .terminateNow
         }
-        guard !isPreparingForTermination else {
-            return .terminateLater
+        guard !isPreparingForTermination, !AppIntentsIdleQuit.refusesCurrentRequest() else {
+            return isPreparingForTermination ? .terminateLater : .terminateCancel
         }
 
         let attemptID = UUID()
@@ -269,40 +269,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Handles thaw://proxy-press?bundle=X, AXPresses a hosted menu bar item
-    /// by owner bundle, materializing it even when the host has parked it.
-    private func handleProxyPressRequest(bundle: String, sender: String) {
-        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else {
-            appState.diagLog.warning("proxy-press: \(bundle) is not running")
-            return
-        }
-        let pid = app.processIdentifier
-        let state = appState
-        appState.diagLog.info("proxy-press: pressing hosted item for \(bundle) (pid \(pid)) for sender \(sender)")
-        Task {
-            let pressed = await MenuBarAXQueries.pressHostedItem(sourcePID: pid)
-            await MainActor.run {
-                if pressed {
-                    state.diagLog.info("proxy-press: pressed \(bundle)'s hosted item")
-                } else {
-                    state.diagLog.error("proxy-press: could not press \(bundle)'s hosted item")
-                }
-            }
-        }
-    }
-
-    /// Writes the item dump for an approved sender and returns its path only to a callback that sender handles.
-    private func handleDumpItemsRequest(callback requested: String?, sender: SettingsURISender) {
-        let callback = ItemEnumerationDump.deliverableCallback(requested) { CallbackRecipient.application(for: $0, sender: sender) }
-        if requested != nil, callback == nil {
-            appState.diagLog.warning("dump-items: refusing callback that \(sender.bundleIdentifier)'s own app does not handle")
-        }
-        guard let fileURL = ItemEnumerationDump.run(), let callback else {
-            return
-        }
-        ItemEnumerationDump.respond(fileURL: fileURL, callback: callback.components, app: callback.app)
-    }
-
     /// Runs a request that needs the Settings URI switch and an approved sender.
     private func handleSettingsURL(_ url: URL, request: SettingsURIRequest, sender: SettingsURISender?) {
         // A built-in trusted sender works out of the box; everyone else needs the feature on.
@@ -364,9 +330,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             handleLauncherRequest(LauncherURIRequest(operation: operation, query: query), sender: identity)
         case let .proxyPress(bundle):
             handleProxyPressRequest(bundle: bundle, sender: identity.bundleIdentifier)
-        case .toggleThawBar:
-            // It saves the active display's Thaw Bar setting, so it answers to the same gate as set and toggle.
-            HotkeyAction.enableThawBar.perform(appState: appState)
+        case .captureHiddenItems, .toggleThawBar:
+            handleParameterlessRequest(route, sender: identity.bundleIdentifier)
         case let .dumpItems(callback):
             handleDumpItemsRequest(callback: callback, sender: identity)
         case .authorize, .action, .malformed, .unrecognized:

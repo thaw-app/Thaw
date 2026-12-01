@@ -12,19 +12,6 @@ import MenuBarModel
 /// On unless SettingsInOwnProcess is turned off; the process reads the app's pipe and ends with the app.
 @MainActor
 final class SettingsProcessHost {
-    /// What the app does for the settings process.
-    struct AppSide {
-        var reloadSettings: () -> Void
-        var openInApp: (String) -> Void
-        var pageChanged: (String) -> Void
-        var checkForUpdates: () -> Void
-        var quit: () -> Void
-        /// The updater state to send, read inside an observation so changes are sent too.
-        var updatesState: () -> SettingsLinkMessage
-        /// Each page's live state, commands and reloads.
-        var features: [SettingsAppFeature] = []
-    }
-
     /// A started settings process, as the host sees it.
     nonisolated struct Child {
         var processIdentifier: pid_t
@@ -210,6 +197,7 @@ final class SettingsProcessHost {
     /// then each page undoes what only lasted while it ran. The link is gone, so nothing is sent.
     static func processEnded(_ app: AppSide) {
         app.reloadSettings()
+        app.refreshPermissions()
         app.features.forEach { $0.reload() }
         for feature in app.features {
             feature.stores.sorted { $0.key < $1.key }.forEach { $0.value() }
@@ -312,5 +300,22 @@ final class SettingsProcessHost {
         if let app = NSRunningApplication(processIdentifier: processIdentifier) {
             NSApp.yieldActivation(to: app)
         }
+    }
+}
+
+extension SettingsProcessHost {
+    /// What the app does for the settings process.
+    struct AppSide {
+        var reloadSettings: () -> Void
+        var openInApp: (String) -> Void
+        var pageChanged: (String) -> Void
+        var checkForUpdates: () -> Void
+        var quit: () -> Void
+        /// The updater state to send, read inside an observation so changes are sent too.
+        var updatesState: () -> SettingsLinkMessage
+        /// Each page's live state, commands and reloads.
+        var features: [SettingsAppFeature] = []
+        /// Reads the grants again. Privacy can grant one in the settings process, which tells the app only for the welcome.
+        var refreshPermissions: () -> Void = { /* Nothing to read without the app's permissions. */ }
     }
 }

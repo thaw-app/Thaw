@@ -19,6 +19,9 @@ nonisolated enum LayoutBanner: Equatable {
     case outOfReach
     /// macOS is hiding items behind its own overflow arrow because the bar has no room for them.
     case outOfRoom
+    /// macOS leaves Visible items off a bar that has room, as it does to some apps while the Standard
+    /// hiding method has anything hidden.
+    case hiddenByMacOS
     /// Icons are drawn from app icons because Screen Recording is off.
     case noScreenRecording
 
@@ -26,11 +29,13 @@ nonisolated enum LayoutBanner: Equatable {
         isDeniedBySystem: Bool,
         hasItemsOutOfReach: Bool,
         isOutOfRoom: Bool,
+        hasItemsMacOSHides: Bool,
         hasScreenRecording: Bool
     ) -> LayoutBanner? {
         if isDeniedBySystem { return .deniedBySystem }
         if hasItemsOutOfReach { return .outOfReach }
         if isOutOfRoom { return .outOfRoom }
+        if hasItemsMacOSHides { return .hiddenByMacOS }
         return hasScreenRecording ? nil : .noScreenRecording
     }
 

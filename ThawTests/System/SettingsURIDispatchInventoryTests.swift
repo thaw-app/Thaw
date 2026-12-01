@@ -132,7 +132,7 @@ struct SettingsURIDispatchInventoryTests {
         // A call passing anything else is a route around the check.
         let actions = [
             "handleSetRequest", "handleToggleRequest", "handleRevealItemRequest",
-            "handleLauncherRequest", "handleProxyPressRequest", "handleDumpItemsRequest",
+            "handleLauncherRequest", "handleProxyPressRequest", "handleDumpItemsRequest", "handleParameterlessRequest",
         ]
         for action in actions {
             let calls = dispatch.filter { $0.contains("\(action)(") && !$0.contains("func \(action)(") }
@@ -200,7 +200,7 @@ struct SettingsURIDispatchInventoryTests {
         let router = try Self.body(of: "handleURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
-        let gatedCases = [".set(", ".toggle(", ".get(", ".revealItem(", ".releaseItem(", ".launcher(", ".proxyPress(", ".toggleThawBar:", ".dumpItems("]
+        let gatedCases = [".set(", ".toggle(", ".get(", ".revealItem(", ".releaseItem(", ".launcher(", ".proxyPress(", ".toggleThawBar:", ".dumpItems(", ".captureHiddenItems,"]
         for gatedCase in gatedCases {
             #expect(
                 dispatch.contains { $0.contains("case") && $0.contains(gatedCase) },

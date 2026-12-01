@@ -139,7 +139,6 @@ struct PreferenceModelsTests {
         visibility.menuBarSearchPresentation = .compact
         let thawBar = ThawBarSettings()
         thawBar.lockThawBarPosition = !Defaults.DefaultValue.lockThawBarPosition
-        thawBar.openHiddenItemsInMenuBar = !Defaults.DefaultValue.openHiddenItemsInMenuBar
         thawBar.useThawBar = !Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = !Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay
         thawBar.thawBarLocation = .leftAligned
@@ -178,7 +177,6 @@ struct PreferenceModelsTests {
         let reloadedThawBar = ThawBarSettings()
         reloadedThawBar.loadInitialState()
         #expect(reloadedThawBar.lockThawBarPosition == thawBar.lockThawBarPosition)
-        #expect(reloadedThawBar.openHiddenItemsInMenuBar == thawBar.openHiddenItemsInMenuBar)
         #expect(reloadedThawBar.useThawBar == thawBar.useThawBar)
         #expect(reloadedThawBar.useThawBarOnlyOnNotchedDisplay == thawBar.useThawBarOnlyOnNotchedDisplay)
         #expect(reloadedThawBar.thawBarLocation == .leftAligned)
@@ -222,7 +220,7 @@ struct PreferenceModelsTests {
 
         let thawBar = ThawBarSettings()
         let thawBarPaths: [String: ReferenceWritableKeyPath<ThawBarSettings, Bool>] = [
-            "lockThawBarPosition": \.lockThawBarPosition, "openHiddenItemsInMenuBar": \.openHiddenItemsInMenuBar,
+            "lockThawBarPosition": \.lockThawBarPosition,
             "useThawBarOnlyOnNotchedDisplay": \.useThawBarOnlyOnNotchedDisplay,
             "thawBarLocationOnHotkey": \.thawBarLocationOnHotkey,
         ]
@@ -262,8 +260,6 @@ struct PreferenceModelsTests {
         privacy.showReleaseNotesAfterUpdate = !Defaults.DefaultValue.showReleaseNotesAfterUpdate
         let tools = ToolsSettings()
         tools.enableDiagnosticLogging = !Defaults.DefaultValue.enableDiagnosticLogging
-        let widgets = WidgetsSettings()
-        widgets.enableControlItemPanel = !Defaults.DefaultValue.enableControlItemPanel
         let spaces = SpacesSettings()
         spaces.showSpaceIndicator = !Defaults.DefaultValue.showSpaceIndicator
 
@@ -296,9 +292,6 @@ struct PreferenceModelsTests {
         let reloadedTools = ToolsSettings()
         reloadedTools.loadInitialState()
         #expect(reloadedTools.enableDiagnosticLogging == tools.enableDiagnosticLogging)
-        let reloadedWidgets = WidgetsSettings()
-        reloadedWidgets.loadInitialState()
-        #expect(reloadedWidgets.enableControlItemPanel == widgets.enableControlItemPanel)
         let reloadedSpaces = SpacesSettings()
         reloadedSpaces.loadInitialState()
         #expect(reloadedSpaces.showSpaceIndicator == spaces.showSpaceIndicator)
@@ -371,11 +364,6 @@ struct PreferenceModelsTests {
         let logging = !tools.enableDiagnosticLogging
         tools.handleExternalSettingsChange(uriChange("enableDiagnosticLogging", ["value": logging]))
         #expect(tools.enableDiagnosticLogging == logging)
-
-        let widgets = WidgetsSettings()
-        let panel = !widgets.enableControlItemPanel
-        widgets.handleExternalSettingsChange(uriChange("enableControlItemPanel", ["value": panel]))
-        #expect(widgets.enableControlItemPanel == panel)
 
         let spaces = SpacesSettings()
         let indicator = !spaces.showSpaceIndicator

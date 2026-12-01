@@ -92,8 +92,8 @@ extension HIDEventManager {
         )
 
         // Defer to widgets such as notch overlays that the items query misses;
-        // the AX hit-test finds the real element under the cursor.
-        if isCursorOverForeignWidgetUIElement() {
+        // the press's own window or the AX hit-test finds what is under the cursor.
+        if isPressOnForeignWidget() {
             Self.diagLog.debug("handleShowOnClick: suppressing, cursor over foreign UI element")
             return
         }

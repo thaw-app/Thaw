@@ -21,6 +21,20 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
+    func `finds the overflow control by its identifier, also while the items behind it are shown`() {
+        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: "menu-bar-overflow-indicator"))
+        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
+        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock"))
+        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: nil))
+
+        let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), isOverflowIndicator: true)
+        let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
+        #expect(MenuBarAgentWindow.overflowIndicatorFrames(in: [entry(10), arrows, leaving]) == [arrows.frame])
+        #expect(MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), leaving]))
+        #expect(!MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), arrows]))
+    }
+
+    @Test
     func `counts a one point divider as drawn`() {
         #expect(MenuBarAgentWindow.drawnOwners(in: [entry(10, width: 1), entry(20)]) == [10, 20])
     }

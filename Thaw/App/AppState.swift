@@ -139,10 +139,6 @@ final class AppState {
     /// profiles, and reach the section and zen toggles without the menu.
     let swapBarManager = SwapBarManager()
 
-    /// The panel Thaw's own icon raises in place of its status menu. Nothing
-    /// is constructed until the first press with it on.
-    let controlItemPanel = ControlItemPanelController()
-
     /// Reads the camera and microphone for Zen Mode, using only public CoreAudio and CoreMediaIO state.
     let recordingWatchManager = RecordingWatchManager()
 
@@ -253,16 +249,16 @@ final class AppState {
         appearanceManager.performSetup(with: self, displayInvalidations: displayEnvironment.invalidations, displaySettlements: displayEnvironment.settlements)
         hidEventManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher)
         diagLog.debug("bootstrap: starting itemManager setup")
-        await itemManager.performSetup(with: self)
+        await setUpItemManager()
         diagLog.debug("bootstrap: itemManager setup scheduled, invalidating menuBarHeightCache")
         NSScreen.invalidateMenuBarGeometryCache()
         diagLog.debug("bootstrap: starting imageCache setup")
         imageCache.activate(with: self)
         alertRevealWatcher.performSetup(with: self)
-        presentationMonitor.performSetup(with: self)
+        presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing) }
         spacerManager.performSetup(with: self)
-        screenCorners.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        itemHints.performSetup(with: self)
+        screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
+        itemHints.performSetup(itemManager: itemManager) { [weak self] in self?.menuBarManager.sectionController }
         groupFolders.performSetup(with: self)
         diagLog.debug("bootstrap: imageCache setup complete")
         updatesManager.performSetup(with: self)
@@ -273,7 +269,7 @@ final class AppState {
         ) {
             startUpdaterIfNeeded()
         }
-        userNotificationManager.performSetup(with: self)
+        userNotificationManager.performSetup(checkForUpdates: { [weak self] in self?.updatesManager.checkForUpdates() })
         profileManager.performSetup(with: self)
         itemManager.repairs.onUserLayoutChange = { [weak self] in self?.profileLayoutKeeper.noteUserLayoutChange() }
         barSettlingObservers.observe(displayInvalidations: displayEnvironment.invalidations)
@@ -281,9 +277,8 @@ final class AppState {
         controlCommandObserver.performSetup(with: self)
         controlStatePublisher.performSetup(with: self)
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        controlItemPanel.performSetup(with: self)
-        recordingWatchManager.performSetup(with: self)
-        applicationMenuCover.performSetup(with: self)
+        recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording) }
+        applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
         moduleHost.startObservingTerminations()
         Task { await moduleHost.startAll() }
 

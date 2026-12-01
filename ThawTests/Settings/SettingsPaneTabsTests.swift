@@ -34,7 +34,7 @@ struct SettingsPaneTabsTests {
     func thawBarOptions() {
         #expect(ThawBarTab(section: "Options for all displays") == .allDisplays)
         #expect(ThawBarTab(section: "Preview") == nil)
-        for id in ["general.lockThawBarPosition", "general.openHiddenItemsInMenuBar"] {
+        for id in ["general.lockThawBarPosition", "general.useThawBarOnNotchOverflow"] {
             let section = SearchIndex.entries.first { $0.id == id }?.sectionText
             #expect(section.flatMap(ThawBarTab.init(section:)) == .allDisplays, "\(id) opens All Displays")
         }

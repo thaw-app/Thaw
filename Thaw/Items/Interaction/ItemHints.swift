@@ -16,12 +16,15 @@ final class ItemHints {
     private static let letters = Array("asdfghjklqwertyuiopzxcvbnm")
     private static let hintHeight: CGFloat = 22
 
-    private weak var appState: AppState?
+    private weak var itemManager: MenuBarItemManager?
+    /// A closure, since MenuBarManager swaps its inert controller for the real one once hiding starts.
+    private var sectionController: () -> (any MenuBarSectionControlling)? = { nil }
     private var panel: HintPanel?
     private let diagLog = DiagLog(category: "ItemHints")
 
-    func performSetup(with appState: AppState) {
-        self.appState = appState
+    func performSetup(itemManager: MenuBarItemManager, sectionController: @escaping () -> (any MenuBarSectionControlling)?) {
+        self.itemManager = itemManager
+        self.sectionController = sectionController
     }
 
     var isShowing: Bool {
@@ -44,8 +47,8 @@ final class ItemHints {
     }
 
     private func show() {
-        guard let appState, let screen = NSScreen.activeMenuBarScreenOrMain else { return }
-        let targets = Array(Self.itemsOnBar(appState: appState, screen: screen).prefix(Self.letters.count))
+        guard let itemManager, let controller = sectionController(), let screen = NSScreen.activeMenuBarScreenOrMain else { return }
+        let targets = Array(Self.itemsOnBar(itemManager: itemManager, controller: controller, screen: screen).prefix(Self.letters.count))
         guard !targets.isEmpty else {
             diagLog.info("No menu bar items to hint on display \(screen.displayID)")
             return
@@ -74,16 +77,19 @@ final class ItemHints {
 
     private func choose(_ hint: Hint, on displayID: CGDirectDisplayID) {
         close()
-        guard let appState else { return }
+        guard let itemManager else { return }
         diagLog.info("Hint \(hint.letter) opens \(hint.item.logString)")
         Task {
-            await appState.itemManager.clickConcealedItem(item: hint.item, with: .left, on: displayID)
+            await itemManager.clickConcealedItem(item: hint.item, with: .left, on: displayID)
         }
     }
 
     /// Left-to-right items in shown sections on this screen, excluding Thaw controls.
-    private static func itemsOnBar(appState: AppState, screen: NSScreen) -> [(item: MenuBarItem, bounds: CGRect)] {
-        let controller = appState.menuBarManager.sectionController
+    private static func itemsOnBar(
+        itemManager: MenuBarItemManager,
+        controller: any MenuBarSectionControlling,
+        screen: NSScreen
+    ) -> [(item: MenuBarItem, bounds: CGRect)] {
         // The kit reports Visible as hidden when nothing is revealed, but Visible is always on the bar.
         let shown = MenuBarSection.Name.allCases.filter { $0 == .visible || !controller.isSectionHidden($0) }
         let display = CGDisplayBounds(screen.displayID)
@@ -92,7 +98,7 @@ final class ItemHints {
         let laneMinX = MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID).map(\.minX).min()
             ?? screen.frameOfNotch?.maxX
         return shown
-            .flatMap { appState.itemManager.managedItems(for: $0) }
+            .flatMap { itemManager.managedItems(for: $0) }
             .compactMap { item -> (item: MenuBarItem, bounds: CGRect)? in
                 guard !item.isControlItem, let bounds = ItemHintGeometry.frame(
                     item.bounds, on: display, displays: displays, barHeight: barHeight, laneMinX: laneMinX

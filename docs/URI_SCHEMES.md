@@ -15,9 +15,11 @@ Thaw registers the `thaw://` scheme in `Info.plist` (`CFBundleURLTypes`).
 | `thaw://search`                   | Open Search Panel     | Displays the menu bar item search panel  |
 | `thaw://toggle-swap`              | Toggle Swap           | Trades the shown and hidden items; a second call trades them back |
 | `thaw://toggle-thawbar`           | Toggle Thaw Bar       | Toggles the Thaw Bar on the active display and saves it; needs Settings URI on and an approved app |
+| `thaw://capture-hidden-items`     | Capture Hidden Items  | Takes the pictures of hidden items, as the button in Layout does; `?retake-all=true` also retakes the good ones, as Option-click does, and `?delay=5` waits that many seconds first, up to 60; runs with no Thaw window open, and macOS shows its recording indicator meanwhile; needs Settings URI on and an approved app |
 | `thaw://toggle-application-menus` | Toggle App Menus      | Shows/hides application menus            |
 | `thaw://toggle-zen-mode`          | Toggle Zen Mode       | Turns Zen Mode on or off. Zen Mode locks reveal gestures and conceals sections until toggled back |
 | `thaw://toggle-layout-editor`     | Toggle Layout Editor  | Opens or closes the Layout editor        |
+| `thaw://toggle-layout-window`     | Toggle Layout Window  | Opens the Layout window that Pop Out Editor opens, brings it forward when it is behind another window, and closes it when it is in front |
 | `thaw://item-hints`               | Item Hints            | Puts a letter under every menu bar item; typing a letter opens that item |
 | `thaw://open-settings`            | Open Settings         | Opens the Thaw settings window           |
 | `thaw://authorize`                | Authorize App         | Triggers auth dialog to grant an app whitelist access to settings |
@@ -92,7 +94,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 3. First-time authorization: new apps trigger a confirmation dialog with app name and permissions. Apps can proactively request authorization via `thaw://authorize` without reading or writing settings
 4. Silent failures: unauthorized requests fail without user interruption
 5. Signature pinning: the sending app is identified by its own code signature, not only by its bundle ID. An approval is tied to the app's signing team, or for an app signed without a team, to that exact build, so a rebuilt unsigned app is asked again
-6. Diagnostics: `thaw://proxy-press` and `thaw://dump-items` need the same switch and approval. `dump-items` writes its report to `~/Library/Logs/Thaw` and sends the report path only to a `callback` whose URL scheme the requesting app handles itself, never to a web address
+6. Diagnostics: `thaw://proxy-press`, `thaw://dump-items` and `thaw://capture-hidden-items` need the same switch and approval. `dump-items` writes its report to `~/Library/Logs/Thaw` and sends the report path only to a `callback` whose URL scheme the requesting app handles itself, never to a web address
 
 ### Supported Settings Keys
 
@@ -109,7 +111,6 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `useThawBarOnNotchOverflow`               | Bool | Open items the notch pushes out in the Thaw Bar (default: true) |
 | `thawBarLocationOnHotkey`                 | Bool | When opened by a shortcut: `true` is "Centered on the pointer", `false` is "Use Location" |
 | `lockThawBarPosition`                     | Bool | Keep the Thaw Bar where it opens; `false` lets you drag it by its background (default: true) |
-| `openHiddenItemsInMenuBar`                | Bool | Show an item opened from the Thaw Bar or search in the menu bar and open its menu under its icon |
 | `hideApplicationMenus`                    | Bool | Hide application menu titles                 |
 | `enableDesktopMenuHiding`                 | Bool | Cover the Finder's menu titles while the desktop is frontmost |
 | `enableAlwaysHiddenSection`               | Bool | Enable the always-hidden section             |
@@ -129,7 +130,6 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `alwaysUseAppIconForMenuBarItems`         | Bool | Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot |
 | `enableSwapBar`                           | Bool | Show the Swap Bar, a strip under the menu bar that trades shown and hidden items in one click |
 | `swapOnThawIconClick`                     | Bool | Clicking the Thaw icon swaps shown and hidden items |
-| `enableControlItemPanel`                  | Bool | Right-click the Thaw icon for a panel of controls instead of a text menu |
 | `showSpaceIndicator`                      | Bool | Add a menu bar item with the name of the current Space |
 | `enableRecordingWatch`                    | Bool | Show a short notice when the camera or microphone turns on |
 | `zenModeWhileRecording`                   | Bool | Turn on Zen Mode while any app uses the camera or microphone |
@@ -174,6 +174,8 @@ These settings affect specific displays based on context. The **Scope** column i
 | `thawBarLayout`           | String | All displays with Thaw Bar enabled | Thaw Bar layout: `horizontal`, `vertical`, or `grid` |
 | `gridColumns`            | Int | All displays with Thaw Bar enabled | Maximum items per row in grid layout (2 to 10) |
 | `thawBarItemScale`       | Double | All displays with Thaw Bar enabled | How large the Thaw Bar draws items: 0.6 to 1, where 1 is the menu bar's size |
+| `thawBarItemSpacing`     | Double | All displays with Thaw Bar enabled | Space added between items in the Thaw Bar, from 0 to 24 points. It doesn't change the menu bar spacing |
+| `thawBarTrimsItemMargins` | Bool | All displays with Thaw Bar enabled | Remove the empty space around each item in the Thaw Bar, so items are spaced evenly |
 | `itemSpacingOffset`      | Double | Active display only | Menu bar item spacing for the display, from -16 to 16 points; applied when it has the active menu bar. A link can't ask first, so while **When spacing changes** is set to **Ask before restarting menu bar apps**, the value is saved and each app picks it up when it next starts |
 
 Find display UUIDs in System Settings → Displays, or via `system_profiler SPDisplaysDataType`.

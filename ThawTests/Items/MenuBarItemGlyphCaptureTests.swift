@@ -95,8 +95,10 @@ struct MenuBarItemGlyphCaptureTests {
         #expect(trimmed.width == 8)
         #expect(trimmed.height == 16)
         let image = MenuBarItemDisplayImage.capture(capture)
-        let bar = ThawBarItemSize(fittingHeight: 8)
-        #expect(bar.glyphSize(for: image) == CGSize(width: 4, height: 8))
+        let trimmingBar = ThawBarItemSize(fittingHeight: 8, trimsCapturePadding: true)
+        #expect(trimmingBar.glyphSize(for: image) == CGSize(width: 4, height: 8))
+        // Without the trim, the picture keeps the space around the item, as in the menu bar.
+        #expect(ThawBarItemSize(fittingHeight: 8).glyphSize(for: image) == CGSize(width: 10, height: 8))
         #expect(image.targetSize(fittingHeight: 8) == CGSize(width: 10, height: 8))
         #expect(capture.horizontallyTrimmedCGImage === trimmed)
         // A copy of the value shares the memoized trim.

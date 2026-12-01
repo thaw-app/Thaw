@@ -174,7 +174,7 @@ struct ContentView: View {
             "autoZenWhileSharingScreen", "enableDiagnosticLogging",
             "enableMenuBarItemOverflow",
             "enableExperimentalOverflowPrevention", "alwaysUseAppIconForMenuBarItems",
-            "enableMenuBarItemDescenders", "enableSwapBar", "enableControlItemPanel",
+            "enableMenuBarItemDescenders", "enableSwapBar",
             "fetchReleaseNotes", "showReleaseNotesAfterUpdate", "enableRecordingWatch", "zenModeWhileRecording",
             "enableDesktopMenuHiding",
             "searchIncludeVisible", "searchIncludeHidden", "searchIncludeAlwaysHidden",

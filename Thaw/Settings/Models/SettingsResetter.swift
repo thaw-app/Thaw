@@ -19,7 +19,6 @@ extension AppSettings {
         resetSpaces()
         resetPrivacy()
         resetTools()
-        resetWidgets()
         resetHotkeys()
         resetDisplay()
         resetAppearance()
@@ -87,6 +86,7 @@ extension AppSettings {
     }
 
     func resetVisibility() {
+        MenuBarItemHoverReadouts.reset()
         visibility.showOnClick = Defaults.DefaultValue.showOnClick
         visibility.showOnHover = Defaults.DefaultValue.showOnHover
         visibility.showOnScroll = Defaults.DefaultValue.showOnScroll
@@ -111,13 +111,8 @@ extension AppSettings {
         Defaults.set(Defaults.DefaultValue.rememberSearchQuery, forKey: .rememberSearchQuery)
     }
 
-    func resetWidgets() {
-        widgets.enableControlItemPanel = Defaults.DefaultValue.enableControlItemPanel
-    }
-
     func resetThawBar() {
         thawBar.lockThawBarPosition = Defaults.DefaultValue.lockThawBarPosition
-        thawBar.openHiddenItemsInMenuBar = Defaults.DefaultValue.openHiddenItemsInMenuBar
         thawBar.useThawBarOnNotchOverflow = Defaults.DefaultValue.useThawBarOnNotchOverflow
         thawBar.useThawBar = Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay

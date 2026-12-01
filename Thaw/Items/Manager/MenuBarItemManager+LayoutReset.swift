@@ -52,16 +52,14 @@ extension MenuBarItemManager {
     /// Indivisible groups resolved against the budgeted items so member IDs match desiredFiltered.
     static func groupPolicySet(
         for items: [MenuBarItem],
-        appState: AppState?
+        groupSet: MenuBarItemGroupSet
     ) -> MenuBarItemGroupPolicy.GroupSet {
-        guard let appState,
-              !items.isEmpty
-        else {
+        guard !items.isEmpty else {
             return .empty
         }
         let resolved = MenuBarItemGroupResolver.resolve(
             tags: items.map(\.tag),
-            groupSet: appState.itemGroupManager.groupSet
+            groupSet: groupSet
         )
         return MenuBarItemGroupPolicy.GroupSet(
             groups: resolved.map { group in
@@ -104,8 +102,7 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard let appState else { return false }
-        let controller = appState.menuBarManager.sectionController
+        guard isStarted, let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
             overflowDeficits = OverflowDeficits()
@@ -248,7 +245,7 @@ extension MenuBarItemManager {
         var collapsedWidthCount = 0
         for item in visibleLive {
             let measured = item.bounds.width
-            if measured < MenuBarItemImageCache.minimumTrustedGlyphWidth {
+            if MenuBarItemImageCache.isCollapsedWidth(measured) {
                 collapsedWidthCount += 1
             }
             uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(forMeasuredWidth: measured)
@@ -345,7 +342,7 @@ extension MenuBarItemManager {
             sectionMap: sectionMap,
             uidWidths: uidWidths,
             availableWidth: effectiveAvailableWidth,
-            groups: Self.groupPolicySet(for: visibleLive, appState: appState)
+            groups: Self.groupPolicySet(for: visibleLive, groupSet: host.groupSet())
         )
         Self.logOverflowDiagnostics(overflowResult)
 
@@ -384,14 +381,12 @@ extension MenuBarItemManager {
     /// Writes membership and order through RuntimeSectionController rather than legacy bulk moves.
     /// - Returns: false if the controller is unavailable and nothing was written, not a successful apply.
     private func applyProfileLayoutToController(
-        appState: AppState,
         itemSectionMap: [String: String],
         itemOrder: [String: [String]],
         source: ApplySource,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        let controller = appState.menuBarManager.sectionController
-        guard controller.isOperational else {
+        guard let controller = sectionController, controller.isOperational else {
             MenuBarItemManager.diagLog.error("applyProfileLayout (macOS 27): missing RuntimeSectionController")
             return false
         }
@@ -432,7 +427,7 @@ extension MenuBarItemManager {
     /// - Returns: Always 0, since there are no physical moves; an unavailable engine throws LayoutResetError.engineNotRunning.
     private func resetAssignments(to target: MenuBarSection.Name = .hidden) async throws -> Int {
         guard let appState else { throw LayoutResetError.missingAppState }
-        try await whileResettingLayout { try await sweepAssignments(to: target, appState: appState) }
+        try await whileResettingLayout { try await sweepAssignments(to: target) }
         await MainActor.run { appState.imageCache.performCacheCleanup() }
         if itemCache.displayID == nil {
             try? await Task.sleep(for: .milliseconds(350))
@@ -448,9 +443,8 @@ extension MenuBarItemManager {
         return try await body()
     }
 
-    private func sweepAssignments(to target: MenuBarSection.Name, appState: AppState) async throws {
-        let controller = appState.menuBarManager.sectionController
-        guard controller.isOperational else {
+    private func sweepAssignments(to target: MenuBarSection.Name) async throws {
+        guard let controller = sectionController, controller.isOperational else {
             MenuBarItemManager.diagLog.warning("macOS 27 reset: no RuntimeSectionController; nothing to do")
             throw LayoutResetError.engineNotRunning
         }
@@ -529,16 +523,15 @@ extension MenuBarItemManager {
     /// - Returns: Always 0, since there are no physical moves; an unavailable engine throws LayoutResetError.engineNotRunning.
     private func clearAssignmentsToVisible() async throws -> Int {
         guard let appState else { throw LayoutResetError.missingAppState }
-        try await whileResettingLayout { try await clearAllAssignments(appState: appState) }
+        try await whileResettingLayout { try await clearAllAssignments() }
 
         await MainActor.run { appState.imageCache.clearAll(); appState.imageCache.performCacheCleanup() }
         await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
         return 0
     }
 
-    private func clearAllAssignments(appState: AppState) async throws {
-        let controller = appState.menuBarManager.sectionController
-        guard controller.isOperational else {
+    private func clearAllAssignments() async throws {
+        guard let controller = sectionController, controller.isOperational else {
             MenuBarItemManager.diagLog.warning("macOS 27 reset-to-visible: no RuntimeSectionController; nothing to do")
             throw LayoutResetError.engineNotRunning
         }
@@ -729,7 +722,6 @@ extension MenuBarItemManager {
 
         // MenuBarAgent hosts every item, so membership uses RuntimeSectionController assignments, not window moves.
         return await applyProfileLayoutToController(
-            appState: appState,
             itemSectionMap: itemSectionMap,
             itemOrder: itemOrder,
             source: source,

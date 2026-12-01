@@ -76,6 +76,28 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "displays.thawBarItemSpacing",
+            titleKey: "Item spacing",
+            titleText: "\(Constants.displayName) Bar item spacing",
+            descriptionText: String(localized: "Space added between items in the \(Constants.displayName) Bar. It doesn't change the menu bar spacing."),
+            pane: .thawBar,
+            sectionKey: nil,
+            sectionText: nil,
+            keywords: ["ice bar", "thaw bar", "spacing", "gap", "padding", "space between items"],
+            property: nil
+        ),
+        SearchEntry(
+            id: "displays.thawBarTrimsItemMargins",
+            titleKey: "Trim space around items",
+            titleText: "\(Constants.displayName) Bar trim space around items",
+            descriptionText: String(localized: "Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar."),
+            pane: .thawBar,
+            sectionKey: nil,
+            sectionText: nil,
+            keywords: ["ice bar", "thaw bar", "trim", "margins", "even", "spacing", "gap"],
+            property: nil
+        ),
+        SearchEntry(
             id: "displays.itemSpacing",
             title: "Menu bar item spacing",
             descriptionText: String(localized: "The space between menu bar items on each display. Applying a change can restart apps with menu bar items."),

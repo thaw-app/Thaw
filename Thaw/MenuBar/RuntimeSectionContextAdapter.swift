@@ -364,7 +364,7 @@ extension RuntimeSectionContextAdapter {
         await RevealTurns.reconcileBoundaries(revealing: section, cause: revealAttribution.reconcileCause, on: itemManager)
     }
 
-    func refreshLayoutAfterReveal() { RevealTurns.refreshLayout(on: appState) }
+    func refreshLayoutAfterReveal() { RevealTurns.refreshLayout(on: appState?.itemManager) }
 
     func prepareRevealedOrder() {
         appState?.itemManager.prepareReveal(cause: revealAttribution.preRevealCause)

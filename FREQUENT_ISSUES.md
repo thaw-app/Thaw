@@ -62,15 +62,15 @@ Some apps' menu bar items cannot be hidden independently with the current macOS 
 
 #### Apple's own items
 
-With the Standard hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Menu Bar Layout** to put Thaw icons in their place, which you can move and hide.
+With the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Menu Bar Layout** to put Thaw icons in their place, which you can move and hide.
 
 #### Clock and Control Center
 
-macOS keeps these at the right end of the menu bar, and Thaw leaves them where macOS puts them. With the Standard hiding method you can still hide them by putting them in a hidden section. Siri isn't pinned, so you can move items to its right.
+macOS keeps these at the right end of the menu bar, and Thaw leaves them where macOS puts them. With the Full hiding method you can still hide them by putting them in a hidden section. Siri isn't pinned, so you can move items to its right.
 
 #### Items pinned from Control Center
 
-Home and other items pinned from Control Center leave the menu bar while Hidden is closed if you use the Standard hiding method. Layout marks them. Thaw can't keep them on the bar.
+Home and other items pinned from Control Center leave the menu bar while Hidden is closed if you use the Full hiding method. Layout marks them. Thaw can't keep them on the bar.
 
 #### Game Mode
 
@@ -120,7 +120,7 @@ An app built for the older menu bar can sit in the wrong place, refuse to hide, 
 
 #### Apps running outside `/Applications`
 
-While Thaw is running, the menu bar item of an app started from another folder, such as a build folder or a folder in your home directory, may not appear in the menu bar or the Thaw Bar. It comes back when you quit Thaw. To keep it while Thaw runs, move the app to `/Applications` and open it again. The item can take from a few seconds to a few minutes to appear. [#1374](https://github.com/thaw-app/Thaw/issues/1374)
+While Thaw is running, the menu bar item of an app started from another folder, such as a build folder or a folder in your home directory, may not appear in the menu bar or the Thaw Bar. It comes back when you quit Thaw. To keep it while Thaw runs, move the app to `/Applications` and open it again. The item can take from a few seconds to a few minutes to appear. Some apps keep the part that shows their icon in another folder whatever you do, as Synology Drive does in `~/Library/Application Support`. For those, choose the Native hiding method, which has no such limit. Layout shows a warning for an item macOS leaves off the menu bar this way. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
 
 #### Items that show changing text
 

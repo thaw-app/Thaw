@@ -28,6 +28,55 @@ the items under New and Fixed.
 
 - Visible items keep their recorded order when items appear or disappear, and Thaw’s icon keeps its own slot instead of being treated as a new app icon.
 
+## [3.0.0-alpha.17] - 2026-11-30
+
+**macOS 27 only · Build 129**
+
+### New
+
+- Pop Out Editor is no longer a work in progress.
+- The Layout window shows the warnings Settings › Layout shows.
+- The Layout window's item editor shows an item's position and width, and can move all of an app's items together.
+- The Layout window has a shortcut, "Show Layout in a window", and a link, `thaw://toggle-layout-window`.
+- Every item has its own "Show name and details on hover" switch in Layout ([#1727](https://github.com/thaw-app/Thaw/issues/1727)).
+- With several items selected in the Layout window, one switch sets "Show when their icons change" for all of them.
+- With the Full hiding method, Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
+- The Thaw Bar settings have Item spacing and Trim space around items.
+- `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+
+### Changed
+
+- An item that shows details on hover no longer shows its name as well, so the two don't overlap.
+- The Standard hiding method is now called Full, and works as before.
+- No setting carries an Alpha or Beta tag any more.
+- "Panel instead of the status menu" is gone, so a right click on the Thaw icon always opens its menu.
+- The Thaw Bar's "Show clicked items in the menu bar" option is gone, since a clicked item is shown in the menu bar first either way.
+- Copy Version Information on the About page also copies how Thaw is set up, without naming any app or item.
+- The `enableControlItemPanel` and `openHiddenItemsInMenuBar` keys are gone from `thaw://`.
+
+### Fixed
+
+- Synology Drive's icon can be moved.
+- An app without a bundle identifier, such as a command-line tool with a menu bar icon, keeps its place in the menu bar while other items are hidden.
+- The Layout window's filter and section strip fit a narrow list and are no longer cut off at both ends.
+- About 600 texts added since late October, such as the Layout page's tabs, tips and hiding options, can now be translated. They had not reached the string catalog, so they stayed in English in every language.
+- The description under the captured menu bar image can now use your app language.
+- Pressing Return right after typing in menu bar search opens a result for the current search text.
+- A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
+- Narrow menu bar icons, such as Stats' bar charts, show their own picture in Layout and no longer the app's icon.
+- The Thaw Bar spaces items as the menu bar does, also with reduced menu bar spacing.
+- A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in.
+- Grant Access for Notifications in Settings › Privacy now asks macOS, and Thaw learns of a permission granted there when Settings closes.
+
+### Thanks
+
+- @Omoeba spaced Thaw Bar items as the menu bar does ([#1737](https://github.com/thaw-app/Thaw/pull/1737)) and kept a locally built Thaw running after its Focus filter runs ([#1484](https://github.com/thaw-app/Thaw/pull/1484)).
+- @WGlegola moved the unpark decisions out of `MenuBarItemManager+RestrictionRepair` ([#1703](https://github.com/thaw-app/Thaw/pull/1703)).
+- @mithulpranav24012008 added previews for the General settings rows ([#1723](https://github.com/thaw-app/Thaw/pull/1723)).
+- @elior-esh made the item list's timing test judge its fastest run ([#1732](https://github.com/thaw-app/Thaw/pull/1732)).
+- @pengusto made the description under the captured menu bar image translatable ([#1742](https://github.com/thaw-app/Thaw/pull/1742)).
+- @hvbris asked for the hover switch, and @flwrenn, @ldjessee-code, @zinowiewfilip, @ksinan647 and @scnario reported the bugs this release fixes.
+
 ## [3.0.0-alpha.16] - 2026-11-27
 
 **macOS 27 only · Build 128**

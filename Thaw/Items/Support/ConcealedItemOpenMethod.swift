@@ -30,22 +30,20 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     ///
     /// A left click starts at the learned stage. Reveal and press, once learned, never falls
     /// through to the real click: a press that worked before and isn't seen this time leaves
-    /// the item shown to be clicked. Right clicks skip press, which opens the default action;
-    /// showInMenuBar reveals first.
+    /// the item shown to be clicked. Right clicks skip press, which opens the default action.
     ///
     /// A press opens the menu on the active menu bar, so an item opened from another display
     /// takes the real click on that display's bar first and keeps its in-place method as a fallback.
     static func openAttempts(
         for mouseButton: CGMouseButton,
         learned: ConcealedItemOpenMethod?,
-        showInMenuBar: Bool = false,
         onAnotherDisplay: Bool = false
     ) -> [[ConcealedItemOpenMethod]] {
         if onAnotherDisplay {
             return [[.revealAndClick], [mouseButton == .right ? .showMenuInPlace : .pressInPlace]]
         }
         if mouseButton == .right {
-            return showInMenuBar ? [[.revealAndClick]] : [[.showMenuInPlace], [.revealAndClick]]
+            return [[.showMenuInPlace], [.revealAndClick]]
         }
         let reveal: [ConcealedItemOpenMethod] = switch learned {
         case .revealAndPress: [.revealAndPress]
@@ -54,7 +52,7 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
         case .pressInPlace, .showMenuInPlace, nil: [.revealAndPress, .revealAndClick]
         }
         // A learned reveal goes first.
-        if showInMenuBar || reveal.count == 1 {
+        if reveal.count == 1 {
             return [reveal, [.pressInPlace]]
         }
         return [[.pressInPlace], reveal]

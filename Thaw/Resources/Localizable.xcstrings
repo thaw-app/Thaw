@@ -604,6 +604,16 @@
         }
       }
     },
+    "%@ %@ relaunches as one icon; switch back from its menu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ relaunches as one icon; switch back from its menu."
+          }
+        }
+      }
+    },
     "%@ %@ running, but %@ can't see their menu bar items, so it can't hide or arrange them. Relaunching %@ fixes this." : {
       "comment" : "Layout pane warning when running apps' menu bar items are invisible to Thaw's scan. The first argument is a list of app names.",
       "localizations" : {
@@ -2041,11 +2051,123 @@
     "%@ Is Already Running" : {
 
     },
-    "%@ keeps a record of the apps it switches off in System Settings %@ Menu Bar, and that record can't be read. Until you set it aside, %@ won't show or hide apps that way." : {
-
-    },
-    "%@ keeps the file under a new name and starts a new record. Apps it hid before stay switched off, and you can choose which ones to show afterwards." : {
-
+    "%@ Settings" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Einstellungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages de %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Beállítások"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 설정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Instellingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurações %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ตั้งค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Ayarlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Налаштування %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Cài đặt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 設定"
+          }
+        }
+      }
     },
     "%@ The groups are in the menu bar now, but they will not come back after a restart." : {
       "localizations" : {
@@ -2649,6 +2771,9 @@
         }
       }
     },
+    "%@ and its Settings window didn't understand each other." : {
+
+    },
     "%@ appeared" : {
       "localizations" : {
         "cs" : {
@@ -2885,6 +3010,9 @@
         }
       }
     },
+    "%@ applies these again when it starts" : {
+
+    },
     "%@ are behind the notch. Move them to Hidden and they open from the %@ Bar instead." : {
       "localizations" : {
         "cs" : {
@@ -3005,6 +3133,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ are behind the notch. Move them to Hidden and they open from the %2$@ Bar instead."
+          }
+        }
+      }
+    },
+    "%@ are running, but %@ can't see their menu bar items, so it can't hide or arrange them. If their icons are missing from the menu bar too, quit and reopen them. Otherwise, relaunch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ are running, but %2$@ can't see their menu bar items, so it can't hide or arrange them. If their icons are missing from the menu bar too, quit and reopen them. Otherwise, relaunch %3$@."
           }
         }
       }
@@ -3134,6 +3272,9 @@
       }
     },
     "%@ are running." : {
+
+    },
+    "%@ asks the first time it has something to tell you." : {
 
     },
     "%@ can check for updates automatically. You can also check manually from the menu bar or Settings %@ About." : {
@@ -3739,6 +3880,19 @@
         }
       }
     },
+    "%@ can't hide or arrange anything until it is switched back on in System Settings %@ Menu Bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ can't hide or arrange anything until it is switched back on in System Settings %2$@ Menu Bar."
+          }
+        }
+      }
+    },
+    "%@ can't read its record of the apps it hid" : {
+
+    },
     "%@ can't tell which Space is showing right now, so these controls are off. Switch to another Space and back to try again." : {
       "localizations" : {
         "cs" : {
@@ -4212,6 +4366,9 @@
           }
         }
       }
+    },
+    "%@ can’t read this file as an image." : {
+
     },
     "%@ collects no analytics or usage data. Permission checks stay on your Mac. The only network calls are the ones listed below, and each has a switch." : {
       "localizations" : {
@@ -5041,8 +5198,21 @@
         }
       }
     },
+    "%@ didn't answer. Try again." : {
+
+    },
     "%@ didn’t quit, so this copy of %@ will quit instead." : {
 
+    },
+    "%@ didn’t stay in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn’t stay in %2$@"
+          }
+        }
+      }
     },
     "%@ failed with exit status %d." : {
       "localizations" : {
@@ -5410,6 +5580,9 @@
           }
         }
       }
+    },
+    "%@ has no recovery record for these apps. Select only the ones you want to allow in the menu bar." : {
+
     },
     "%@ hides the icons you don't need and brings them back with a click on its menu bar icon." : {
       "localizations" : {
@@ -5890,6 +6063,9 @@
         }
       }
     },
+    "%@ is capturing nothing. Screen Recording permission has not been granted." : {
+
+    },
     "%@ is currently running. Running multiple menu bar managers at the same time can cause display issues and unexpected behavior. Consider quitting %@ before using %@." : {
       "comment" : "A warning alert that appears when a conflicting menu bar manager is detected.",
       "localizations" : {
@@ -6133,7 +6309,7 @@
         }
       }
     },
-    "%@ stays in the menu bar. macOS shows this app as a whole, and another of its items is in Visible. Right-click to move them together." : {
+    "%@ is in your menu bar" : {
 
     },
     "%@ is not in the menu bar. macOS hides this app as a whole, and another of its items is hidden. Right-click to move them together." : {
@@ -6368,6 +6544,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ is removed from the menu bar while its section is hidden. Reveal the section to show it; it is removed again on conceal."
+          }
+        }
+      }
+    },
+    "%@ is running, but %@ can't see its menu bar items, so it can't hide or arrange them. If its icon is missing from the menu bar too, quit and reopen %@. Otherwise, relaunch %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is running, but %2$@ can't see its menu bar items, so it can't hide or arrange them. If its icon is missing from the menu bar too, quit and reopen %3$@. Otherwise, relaunch %4$@."
           }
         }
       }
@@ -6858,6 +7044,18 @@
         }
       }
     },
+    "%@ isn’t responding, so it can’t be moved right now." : {
+      "comment" : "Tooltip and VoiceOver help on a Layout item whose app is hung"
+    },
+    "%@ keeps a record of the apps it switches off in System Settings %@ Menu Bar, and that record can't be read. Until you set it aside, %@ won't show or hide apps that way." : {
+
+    },
+    "%@ keeps the file under a new name and starts a new record. Apps it hid before stay switched off, and you can choose which ones to show afterwards." : {
+
+    },
+    "%@ keeps the file under a new name. Afterwards it can't tell which switched-off apps it hid, so you choose which ones to show and none are selected for you." : {
+
+    },
     "%@ left the menu bar" : {
       "localizations" : {
         "cs" : {
@@ -7342,6 +7540,9 @@
         }
       }
     },
+    "%@ needs Accessibility to hide and show menu bar items." : {
+
+    },
     "%@ needs Accessibility to list your menu bar items." : {
       "localizations" : {
         "cs" : {
@@ -7578,6 +7779,9 @@
         }
       }
     },
+    "%@ needs Screen Recording permission to capture items." : {
+
+    },
     "%@ needs the menu bar layout table to reorder items without taking over your cursor. You choose that one file yourself." : {
       "localizations" : {
         "cs" : {
@@ -7692,6 +7896,22 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%@ needs the menu bar layout table to reorder items without taking over your cursor. You choose that one file yourself."
+          }
+        }
+      }
+    },
+    "%@ needs the required ones to see and arrange your menu bar items. Permission checks stay on your Mac." : {
+
+    },
+    "%@ needs these to see and arrange your menu bar items. Permission checks stay on your Mac." : {
+
+    },
+    "%@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ on %2$@"
           }
         }
       }
@@ -7813,6 +8033,21 @@
           }
         }
       }
+    },
+    "%@ reads a band at the top of the display. Nothing else on screen is captured." : {
+
+    },
+    "%@ run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. An app that keeps itself there can’t be moved. Choose the Native hiding method to keep their icons in the menu bar." : {
+
+    },
+    "%@ run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. Move the apps into Applications and open them again, or choose the Native hiding method." : {
+
+    },
+    "%@ runs from outside the Applications folder, so macOS leaves its icon off the menu bar while other items are hidden. Move the app into Applications and open it again, or choose the Native hiding method." : {
+
+    },
+    "%@ runs from outside the Applications folder, so macOS leaves its icon off the menu bar while other items are hidden. The app keeps itself there, so it can’t be moved. Choose the Native hiding method to keep its icon in the menu bar." : {
+
     },
     "%@ seconds" : {
       "localizations" : {
@@ -8051,6 +8286,12 @@
         }
       }
     },
+    "%@ stays in the menu bar. macOS shows this app as a whole, and another of its items is in Visible. Right-click to move them together." : {
+
+    },
+    "%@ tells you when an update is ready and when a shortcut changes a setting." : {
+
+    },
     "%@ uses the permissions below to manage your menu bar. Permission checks happen on your Mac." : {
       "localizations" : {
         "cs" : {
@@ -8287,6 +8528,12 @@
         }
       }
     },
+    "%@ will keep the recovery records as backups and continue with Native hiding off. Some apps may remain hidden. Your saved layout and positions will not be changed." : {
+
+    },
+    "%@ will quit normal mode so neither hiding mechanism can interfere. Your saved layout is kept. Native hiding will remain off after recovery." : {
+
+    },
     "%@ · %@" : {
       "localizations" : {
         "cs" : {
@@ -8410,6 +8657,12 @@
           }
         }
       }
+    },
+    "%@ · Has the menu bar" : {
+      "comment" : "A display in the Space picker that shows the active menu bar."
+    },
+    "%@ · Missing" : {
+      "comment" : "A Space that no longer exists."
     },
     "%@'s menu and icon" : {
       "localizations" : {
@@ -8643,6 +8896,17 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%@'s saved order"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "comment" : "A Space and the display it is on.\nVoiceOver: a search result and the section it is listed under.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
           }
         }
       }
@@ -9616,6 +9880,9 @@
         }
       }
     },
+    "%@’s settings are removed. If it connects again, it starts from the template for new displays." : {
+
+    },
     "%lf seconds" : {
       "comment" : "A localized string key that represents a duration in seconds. The argument is a number of seconds.",
       "extractionState" : "stale",
@@ -10476,6 +10743,9 @@
           }
         }
       }
+    },
+    "%lld MB" : {
+
     },
     "%lld drags" : {
       "localizations" : {
@@ -13597,6 +13867,9 @@
         }
       }
     },
+    "%lld°" : {
+
+    },
     "(no script selected)" : {
       "comment" : "A placeholder displayed in the \"Path\" column of a hook row when no script is selected.",
       "localizations" : {
@@ -13958,6 +14231,9 @@
         }
       }
     },
+    "**Apple’s own items:** with the Standard hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Clock and Control Center can only be hidden together with Siri. Choose the Native hiding method to keep them on the menu bar, or turn on Replace Control Center items in the Apple’s Items tab to put %@ icons in their place, which you can move and hide." : {
+
+    },
     "**Control Center items assigned to Hidden are switched off, not hidden:** Wi‑Fi, Bluetooth and other Control Center modules in Hidden or Always Hidden are turned off in macOS, and they do not come back when the section is revealed. Move them to Visible to show them again." : {
       "localizations" : {
         "cs" : {
@@ -14075,6 +14351,9 @@
           }
         }
       }
+    },
+    "**Moving Apple’s items:** macOS 27 draws them itself, so %@ has to ask macOS to move them instead of moving them directly. Some refuse to move, and some return to Visible on their own." : {
+
     },
     "**Several items from one app:** some apps’ menu bar items cannot be hidden independently with the current macOS 27 mechanism. An item assigned to Hidden can remain visible when another item from the same app is assigned to Visible. #1125" : {
       "localizations" : {
@@ -14548,6 +14827,12 @@
         }
       }
     },
+    "**The Native hiding method:** it can’t hide Clock, Control Center or Siri, and macOS may show the screen recording indicator." : {
+
+    },
+    "**Wi-Fi, Bluetooth and Sound:** with the Native hiding method, they stay hidden even when you show hidden items. To reach them, turn on Replace Control Center items in the Apple’s Items tab and choose them there." : {
+
+    },
     "+%lld" : {
       "localizations" : {
         "cs" : {
@@ -14665,6 +14950,9 @@
           }
         }
       }
+    },
+    "0° runs top to bottom, 90° left to right" : {
+
     },
     "1 hidden item is not captured" : {
       "localizations" : {
@@ -15257,6 +15545,12 @@
         }
       }
     },
+    "1 to 100 MB" : {
+
+    },
+    "1 to 30 days" : {
+
+    },
     "2 pt" : {
       "localizations" : {
         "cs" : {
@@ -15728,6 +16022,15 @@
           }
         }
       }
+    },
+    "A Space" : {
+
+    },
+    "A Space takes priority over a display, and a Focus filter over both." : {
+
+    },
+    "A Space with its own look shows your edits only there. Every other Space keeps the shared look." : {
+
     },
     "A backup holds macOS's saved menu bar layout and the per-Mac preference files a positions reset deletes. It does not hold %@'s own settings, profiles, or which section an item is in." : {
       "localizations" : {
@@ -16319,6 +16622,12 @@
         }
       }
     },
+    "A click on the icon swaps your shown and hidden items instead of showing the hidden ones." : {
+
+    },
+    "A click on the icon swaps your shown and hidden items." : {
+
+    },
     "A custom icon in the menu bar" : {
       "localizations" : {
         "cs" : {
@@ -16555,6 +16864,9 @@
         }
       }
     },
+    "A new log file starts once the current one reaches this size." : {
+
+    },
     "A new update is available" : {
       "comment" : "Title of a notification when a new update is available.",
       "localizations" : {
@@ -16674,6 +16986,15 @@
         }
       }
     },
+    "A short notice under the menu bar names the app using the microphone. macOS doesn't say which app uses the camera." : {
+
+    },
+    "A short notice when the camera or microphone turns on." : {
+
+    },
+    "A small readout below the item with what it reports, such as a temperature or a count." : {
+
+    },
     "A strip under the menu bar that trades your shown and hidden items in one click." : {
       "localizations" : {
         "cs" : {
@@ -16791,6 +17112,9 @@
           }
         }
       }
+    },
+    "A tooltip with the item's name." : {
+
     },
     "ALPHA" : {
       "comment" : "The text displayed in the badge.",
@@ -17499,6 +17823,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無障礙"
+          }
+        }
+      }
+    },
+    "Accessibility and Screen Recording are cleared for %@, and so is its access to the files you picked: the menu bar layout table and Control Center's app list. %@ quits so you can grant them again on next launch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Accessibility and Screen Recording are cleared for %1$@, and so is its access to the files you picked: the menu bar layout table and Control Center's app list. %2$@ quits so you can grant them again on next launch."
           }
         }
       }
@@ -19396,6 +19730,16 @@
         }
       }
     },
+    "Add %@ as a Focus filter in System Settings %@ Focus and pick this profile. When the Focus ends, the display's profile comes back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add %1$@ as a Focus filter in System Settings %2$@ Focus and pick this profile. When the Focus ends, the display's profile comes back."
+          }
+        }
+      }
+    },
     "Add %@ itself for testing" : {
       "localizations" : {
         "cs" : {
@@ -19876,7 +20220,7 @@
       }
     },
     "Add Spacer" : {
-      "comment" : "Button creating a new menu bar spacer item.",
+      "comment" : "Undo menu action name for adding a menu bar spacer",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -19990,6 +20334,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增間隔"
+          }
+        }
+      }
+    },
+    "Add Trigger" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auslöser hinzufügen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーを追加"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj wyzwalacz"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить триггер"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มทริกเกอร์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加触发器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增觸發條件"
           }
         }
       }
@@ -20467,6 +20857,12 @@
         }
       }
     },
+    "Add color" : {
+
+    },
+    "Add to %@" : {
+
+    },
     "Add to Group" : {
       "localizations" : {
         "cs" : {
@@ -20704,6 +21100,9 @@
         }
       }
     },
+    "Add to group" : {
+
+    },
     "Adds Quit %@ to the bottom of the %@ menu you get by right-clicking the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -20827,6 +21226,15 @@
           }
         }
       }
+    },
+    "Adds a menu bar item with the name of the Space you're in. Its menu lists the Spaces on each display." : {
+
+    },
+    "Adds a second divider. Icons left of it stay hidden until you double-click %@'s icon." : {
+
+    },
+    "Adds a second divider. Icons left of it stay hidden when you show hidden items." : {
+
     },
     "Adds a third section for items you rarely need. They stay out of sight when you show your Hidden items." : {
       "localizations" : {
@@ -21301,6 +21709,12 @@
         }
       }
     },
+    "After %lld seconds" : {
+
+    },
+    "After 1 minute" : {
+
+    },
     "After revealing" : {
       "localizations" : {
         "cs" : {
@@ -21655,6 +22069,15 @@
         }
       }
     },
+    "Alert position" : {
+
+    },
+    "Alert when the camera or microphone turns on" : {
+
+    },
+    "All" : {
+
+    },
     "All Actions…" : {
       "comment" : "Button that opens the full item menu from the layout editor's item inspector popover.",
       "localizations" : {
@@ -21773,6 +22196,9 @@
           }
         }
       }
+    },
+    "All Displays" : {
+
     },
     "All Settings" : {
       "localizations" : {
@@ -24030,6 +24456,12 @@
         }
       }
     },
+    "Also every day" : {
+
+    },
+    "Also every hour" : {
+
+    },
     "Always Hidden" : {
       "localizations" : {
         "cs" : {
@@ -24383,6 +24815,9 @@
           }
         }
       }
+    },
+    "Always lists your items under the search field." : {
+
     },
     "Always show hidden items" : {
       "comment" : "A toggle that allows users to configure whether hidden menu bar items should always be visible in the native menu bar on a particular display.",
@@ -25096,6 +25531,9 @@
         }
       }
     },
+    "Always shown" : {
+
+    },
     "Always-Hidden" : {
       "comment" : "Localized string key for the \"Always-Hidden\" menu bar section.",
       "localizations" : {
@@ -25568,6 +26006,12 @@
           }
         }
       }
+    },
+    "An item has quit or changed since the move, so it stayed where it is." : {
+      "comment" : "Explanation shown when undoing or redoing a move of several Layout items was partly refused"
+    },
+    "Angle" : {
+
     },
     "Another Copy of %@ Is Running" : {
 
@@ -26637,6 +27081,12 @@
         }
       }
     },
+    "Apple’s Items" : {
+
+    },
+    "Apple’s items" : {
+
+    },
     "Applied %@." : {
       "localizations" : {
         "cs" : {
@@ -26872,6 +27322,9 @@
           }
         }
       }
+    },
+    "Applies to Settings and onboarding. Black suits OLED displays." : {
+
     },
     "Apply" : {
       "comment" : "A button that applies the current value of a slider to a setting.",
@@ -27583,6 +28036,9 @@
         }
       }
     },
+    "Apply a profile with a keyboard shortcut." : {
+
+    },
     "Apply a saved Thaw menu bar profile, restoring its layout and settings." : {
       "localizations" : {
         "cs" : {
@@ -27700,6 +28156,9 @@
           }
         }
       }
+    },
+    "Apply again when %@ starts" : {
+
     },
     "Apply briefly relaunches apps with menu bar items so they pick up the new spacing. Setting takes effect when this display is the active menu bar display." : {
       "comment" : "Tooltip for the spacing row in the display settings pane.",
@@ -29244,6 +29703,9 @@
         }
       }
     },
+    "Applying this profile changes" : {
+
+    },
     "Applying this spacing change will relaunch each app with a menu bar item. Relaunching apps may cause unsaved input, progress, or transient app state to be lost." : {
       "comment" : "Alert message variant shown when applying a spacing change for the active menu bar display and no profile is active.",
       "localizations" : {
@@ -29719,6 +30181,12 @@
         }
       }
     },
+    "Apps pick up the new spacing the next time they start" : {
+
+    },
+    "Apps that change settings" : {
+
+    },
     "Apps that request settings access will appear here after you approve them." : {
       "comment" : "A description of the allowed apps section.",
       "localizations" : {
@@ -29837,6 +30305,12 @@
           }
         }
       }
+    },
+    "Apps you approve can change %@ with thaw:// links. Each new app asks you once." : {
+
+    },
+    "Apps you approve can change settings with thaw:// links." : {
+
     },
     "Apps you approve can read and change %@ settings by opening thaw:// links." : {
       "localizations" : {
@@ -30784,6 +31258,9 @@
         }
       }
     },
+    "Ask before restarting menu bar apps" : {
+
+    },
     "Ask on Discord" : {
       "localizations" : {
         "cs" : {
@@ -31611,6 +32088,9 @@
           }
         }
       }
+    },
+    "At least" : {
+
     },
     "At least one destination must stay visible" : {
       "localizations" : {
@@ -33273,6 +33753,9 @@
         }
       }
     },
+    "Available while its app runs" : {
+
+    },
     "BETA" : {
       "comment" : "The text displayed in the badge.",
       "localizations" : {
@@ -34928,6 +35411,9 @@
         }
       }
     },
+    "Before and after a profile switches" : {
+
+    },
     "Before switching" : {
       "localizations" : {
         "cs" : {
@@ -35163,6 +35649,9 @@
           }
         }
       }
+    },
+    "Behind the Shape" : {
+
     },
     "Behind the shape" : {
       "localizations" : {
@@ -35517,6 +36006,9 @@
           }
         }
       }
+    },
+    "Black" : {
+
     },
     "Bluetooth" : {
       "localizations" : {
@@ -37057,136 +37549,6 @@
         }
       }
     },
-    "Couldn’t Quit %@" : {
-
-    },
-    "Couldn’t Quit the Other Copies" : {
-
-    },
-    "Couldn’t Quit the Other Copy" : {
-
-    },
-    "Can't read the record of hidden apps" : {
-
-    },
-    "Couldn’t restart the menu bar" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Couldn’t restart the menu bar"
-          }
-        }
-      }
-    },
     "CPU" : {
       "localizations" : {
         "cs" : {
@@ -37777,6 +38139,9 @@
         }
       }
     },
+    "Camera and microphone alerts" : {
+
+    },
     "Camera and microphone watch" : {
       "localizations" : {
         "cs" : {
@@ -38249,6 +38614,9 @@
         }
       }
     },
+    "Camera or microphone" : {
+
+    },
     "Can modify settings" : {
       "comment" : "A description of the permission that allows an app to modify Thaw settings.",
       "localizations" : {
@@ -38367,6 +38735,9 @@
           }
         }
       }
+    },
+    "Can't read the record of hidden apps" : {
+
     },
     "Cancel" : {
       "comment" : "The button to cancel the reset action.",
@@ -38606,6 +38977,9 @@
         }
       }
     },
+    "Capture Hidden Items" : {
+
+    },
     "Capture Now" : {
       "localizations" : {
         "cs" : {
@@ -38720,6 +39094,29 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Capture Now"
+          }
+        }
+      }
+    },
+    "Capture hidden items" : {
+
+    },
+    "Captured %lld of %lld items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Captured %1$lld of %2$lld items."
+          }
+        }
+      }
+    },
+    "Captured %lld of %lld items. No new picture for: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Captured %1$lld of %2$lld items. No new picture for: %3$@."
           }
         }
       }
@@ -38960,6 +39357,9 @@
         }
       }
     },
+    "Center" : {
+
+    },
     "Center symbol" : {
       "localizations" : {
         "cs" : {
@@ -39196,6 +39596,18 @@
         }
       }
     },
+    "Centered on the pointer" : {
+
+    },
+    "Change Icon" : {
+      "comment" : "Undo menu action name for choosing a menu bar item's icon"
+    },
+    "Change Image…" : {
+
+    },
+    "Change Spacer Width" : {
+      "comment" : "Undo menu action name for resizing a menu bar spacer"
+    },
     "Changing menu bar spacing for a display can relaunch apps with menu bar items. Unsaved input, progress, or transient app state may be lost." : {
       "localizations" : {
         "cs" : {
@@ -39314,6 +39726,9 @@
         }
       }
     },
+    "Changing spacing restarts menu bar apps" : {
+
+    },
     "Check" : {
       "localizations" : {
         "cs" : {
@@ -39431,6 +39846,9 @@
           }
         }
       }
+    },
+    "Check Again" : {
+
     },
     "Check Automatically" : {
       "comment" : "A button that enables automatic update checking.",
@@ -39786,6 +40204,9 @@
           }
         }
       }
+    },
+    "Check Permissions" : {
+
     },
     "Check System Settings %@ Menu Bar and enable %@" : {
       "comment" : "A message displayed when Thaw is disabled in System Settings and how to solve it; the first %@ is the path separator arrow, the second is the app name.",
@@ -40735,6 +41156,9 @@
         }
       }
     },
+    "Checking asks %@ whether a newer version exists. Downloading also fetches it in the background; without it, the download starts only after you accept an update. The release notes shown with an update come from the same server." : {
+
+    },
     "Checking connection" : {
       "localizations" : {
         "cs" : {
@@ -40971,6 +41395,9 @@
           }
         }
       }
+    },
+    "Checking menu bar visibility…" : {
+
     },
     "Chevron" : {
       "comment" : "Localized string key representation of the \"Chevron\" case in the `SectionDividerStyle` enum.",
@@ -41210,6 +41637,9 @@
         }
       }
     },
+    "Choose" : {
+
+    },
     "Choose Another" : {
       "localizations" : {
         "cs" : {
@@ -41328,6 +41758,9 @@
         }
       }
     },
+    "Choose App…" : {
+
+    },
     "Choose Beta or Alpha updates. Automatic updates can be Off, Check only, or Check and download." : {
       "localizations" : {
         "cs" : {
@@ -41445,6 +41878,9 @@
           }
         }
       }
+    },
+    "Choose File…" : {
+
     },
     "Choose Icon…" : {
       "localizations" : {
@@ -42156,6 +42592,9 @@
         }
       }
     },
+    "Choose a profile, then the display, Space or Focus that switches to it." : {
+
+    },
     "Choose an image file instead." : {
       "localizations" : {
         "cs" : {
@@ -42747,6 +43186,12 @@
         }
       }
     },
+    "Choose the file again, or turn on Full Disk Access for %@ instead." : {
+
+    },
+    "Choose when hidden items you showed go away again: never, when you click elsewhere, when you switch apps, or after a delay." : {
+
+    },
     "Choose where to move the menu bar items:" : {
       "localizations" : {
         "cs" : {
@@ -42864,6 +43309,18 @@
           }
         }
       }
+    },
+    "Choose whether a shortcut opens the %@ Bar where Location says or centered on the pointer." : {
+
+    },
+    "Choose whether a spacing change asks first, restarts menu bar apps right away, or waits until they restart." : {
+
+    },
+    "Choose whether hidden items appear on click, in the %@ Bar below the menu bar, or stay in the menu bar." : {
+
+    },
+    "Choose whether the search panel lists your items before you type." : {
+
     },
     "Choose whether you arrange menu bar items manually or let Thaw arrange them automatically." : {
       "localizations" : {
@@ -43692,6 +44149,46 @@
         }
       }
     },
+    "Choose…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle..."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือก…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇⋯"
+          }
+        }
+      }
+    },
     "Choosing that file gives %@ access to it alone. Without it, %@ moves items with the pointer, which takes over your cursor while it works." : {
       "localizations" : {
         "cs" : {
@@ -43812,6 +44309,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Choosing that file gives %1$@ access to it alone. Without it, %2$@ moves items with the pointer, which takes over your cursor while it works."
+          }
+        }
+      }
+    },
+    "Choosing that file gives %@ access to it alone. You may need to quit and reopen %@ before it takes effect." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choosing that file gives %1$@ access to it alone. You may need to quit and reopen %2$@ before it takes effect."
           }
         }
       }
@@ -44643,6 +45150,9 @@
         }
       }
     },
+    "Clear Accessibility, Screen Recording and the files you picked for %@, then quit so you can grant them again on next launch." : {
+
+    },
     "Clear History" : {
       "localizations" : {
         "cs" : {
@@ -44760,6 +45270,12 @@
           }
         }
       }
+    },
+    "Clear Search" : {
+
+    },
+    "Clear filter" : {
+
     },
     "Clear hook" : {
       "comment" : "A button that removes a hook.",
@@ -45117,6 +45633,9 @@
         }
       }
     },
+    "Click %@'s icon to show them again." : {
+
+    },
     "Click Item" : {
       "comment" : "A button label that appears when the item is currently being displayed.",
       "localizations" : {
@@ -45354,6 +45873,9 @@
           }
         }
       }
+    },
+    "Click an empty part of the menu bar to show them again." : {
+
     },
     "Click it for its readings or to open Network Settings." : {
       "localizations" : {
@@ -47833,6 +48355,9 @@
         }
       }
     },
+    "Collapse %@" : {
+
+    },
     "Collapse the menu bar while recording" : {
       "localizations" : {
         "cs" : {
@@ -49486,6 +50011,9 @@
         }
       }
     },
+    "Compact" : {
+
+    },
     "Complete" : {
       "localizations" : {
         "cs" : {
@@ -50789,6 +51317,9 @@
           }
         }
       }
+    },
+    "Continue without Accessibility" : {
+
     },
     "Contribute" : {
       "comment" : "A button that opens a website where users can contribute to the project.",
@@ -52799,6 +53330,12 @@
         }
       }
     },
+    "Copy the template’s settings onto this display" : {
+
+    },
+    "Copy the version and how %@ is set up, for a bug report" : {
+
+    },
     "Copy the version, build and commit for a bug report" : {
       "localizations" : {
         "cs" : {
@@ -53154,6 +53691,9 @@
         }
       }
     },
+    "Corners" : {
+
+    },
     "Could not relaunch: %@" : {
       "localizations" : {
         "cs" : {
@@ -53389,6 +53929,18 @@
           }
         }
       }
+    },
+    "Couldn't start. Switch it off and on to try again." : {
+
+    },
+    "Couldn’t Quit %@" : {
+
+    },
+    "Couldn’t Quit the Other Copies" : {
+
+    },
+    "Couldn’t Quit the Other Copy" : {
+
     },
     "Couldn’t clear the cache" : {
       "localizations" : {
@@ -53862,6 +54414,12 @@
         }
       }
     },
+    "Couldn’t move %@" : {
+
+    },
+    "Couldn’t move “%@”" : {
+      "comment" : "Title shown when a dragged menu bar item didn't end up where it was dropped"
+    },
     "Couldn’t overlay menu bar items" : {
       "comment" : "Title of the warning pill shown when the menu-bar-overlay experiment refuses to engage.",
       "localizations" : {
@@ -53980,6 +54538,9 @@
           }
         }
       }
+    },
+    "Couldn’t rebuild macOS's saved layout" : {
+
     },
     "Couldn’t relaunch %@" : {
       "localizations" : {
@@ -54807,6 +55368,124 @@
         }
       }
     },
+    "Couldn’t restart the menu bar" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Couldn’t restart the menu bar"
+          }
+        }
+      }
+    },
     "Couldn’t restore backup" : {
       "localizations" : {
         "cs" : {
@@ -55515,6 +56194,9 @@
         }
       }
     },
+    "Couldn’t save the file" : {
+
+    },
     "Couldn’t show menu bar items" : {
       "localizations" : {
         "cs" : {
@@ -55751,6 +56433,9 @@
         }
       }
     },
+    "Couldn’t switch to Reduced mode" : {
+
+    },
     "Covers Clock, Control Center, Siri, Weather, Battery, Wi-Fi, Sound and the rest of macOS's built-in items. Third-party items are unaffected and can always be hidden." : {
       "localizations" : {
         "cs" : {
@@ -55986,6 +56671,9 @@
           }
         }
       }
+    },
+    "Covers the Finder's menus after you click the desktop, until you switch to something else." : {
+
     },
     "Covers the items macOS pins to the right: Clock, Control Center and Siri." : {
       "localizations" : {
@@ -56578,6 +57266,9 @@
         }
       }
     },
+    "Crop regions are the exact pixels %@ reads for each menu bar item. Frames are shown once and never saved to disk." : {
+
+    },
     "Crop regions are the exact pixels Thaw reads for each menu bar item. Frames are shown once and never saved to disk." : {
       "localizations" : {
         "cs" : {
@@ -56932,6 +57623,9 @@
           }
         }
       }
+    },
+    "Current file" : {
+
     },
     "Current slide" : {
       "localizations" : {
@@ -59182,6 +59876,9 @@
         }
       }
     },
+    "Delete logs after" : {
+
+    },
     "Delete macOS's saved menu bar layout and restart the menu bar so it rebuilds from scratch. Use this when items won't come back to the menu bar after you move them. A backup is saved first; restore it from Layout backups below." : {
       "localizations" : {
         "cs" : {
@@ -59299,6 +59996,9 @@
           }
         }
       }
+    },
+    "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups below." : {
+
     },
     "Delete this backup?" : {
       "localizations" : {
@@ -59893,7 +60593,7 @@
       }
     },
     "Desktop %lld" : {
-      "comment" : "Label for a desktop Space, numbered as Mission Control numbers it.",
+      "comment" : "A desktop Space, numbered as Mission Control numbers it.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -60128,6 +60828,12 @@
           }
         }
       }
+    },
+    "Details" : {
+
+    },
+    "Details show what an item already reports in the space the menu bar has no room for; items that report nothing useful stay as they are." : {
+
     },
     "Detect menu bar items on your Mac and where they're positioned." : {
       "localizations" : {
@@ -60720,6 +61426,9 @@
           }
         }
       }
+    },
+    "Dim" : {
+
     },
     "Disable hover reveal in this Space" : {
       "comment" : "Toggle in the Spaces settings pane that disables the hidden menu bar's hover reveal in the current Space.",
@@ -61787,8 +62496,11 @@
         }
       }
     },
+    "Dismiss hint" : {
+
+    },
     "Display" : {
-      "comment" : "Label for the display picker in the Displays pane.",
+      "comment" : "A display whose name Thaw doesn't know.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -61905,6 +62617,9 @@
           }
         }
       }
+    },
+    "Display %@" : {
+      "comment" : "A saved display with no known name; the placeholder is the start of its ID."
     },
     "Display %lld" : {
       "comment" : "Accessibility value naming a display by its number in the Displays pane's spatial selector. The argument is the display's number.",
@@ -62498,6 +63213,12 @@
           }
         }
       }
+    },
+    "Divider image" : {
+
+    },
+    "Dividers show the chevron until you choose an image." : {
+
     },
     "Done" : {
       "comment" : "A button that dismisses the current view.",
@@ -63448,6 +64169,9 @@
         }
       }
     },
+    "Double-click Thaw icon" : {
+
+    },
     "Double-click an empty area of the menu bar to show Always Hidden menu bar items." : {
       "localizations" : {
         "cs" : {
@@ -64276,6 +65000,15 @@
         }
       }
     },
+    "Double-click the %@ icon to show Always Hidden" : {
+
+    },
+    "Double-click the %@ icon to show Always Hidden items." : {
+
+    },
+    "Download" : {
+
+    },
     "Download and install updates automatically" : {
       "localizations" : {
         "cs" : {
@@ -64630,6 +65363,9 @@
         }
       }
     },
+    "Drag items between sections, or ⌥-arrows to move the selected one. ⌘- or ⇧-click selects several. Hold ⌘ Command to drag in the menu bar." : {
+
+    },
     "Drag items between sections. Hold ⌘ Command to drag in the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -64865,6 +65601,9 @@
           }
         }
       }
+    },
+    "Drag to move items. ⌘- or ⇧-click selects several." : {
+
     },
     "Drag to move the group. Right-click for group actions." : {
       "localizations" : {
@@ -65456,6 +66195,9 @@
           }
         }
       }
+    },
+    "Draws the image in the menu bar's own color, light or dark, and drops its colors." : {
+
     },
     "Draws your menu bar items in a Thaw panel instead of the system menu bar." : {
       "comment" : "Settings-search description for the experimental menu-bar-overlay toggle.",
@@ -66643,6 +67385,9 @@
         }
       }
     },
+    "Each display and Space" : {
+
+    },
     "Each time %@ moves a menu bar item, the move is listed here, the same record the diagnostic log keeps. Moves happen only when you reorder. The list lives in memory only and is never saved to disk or sent anywhere." : {
       "localizations" : {
         "cs" : {
@@ -67233,6 +67978,12 @@
           }
         }
       }
+    },
+    "Edge" : {
+
+    },
+    "Edit" : {
+
     },
     "Edit Appearance" : {
       "localizations" : {
@@ -68061,6 +68812,12 @@
         }
       }
     },
+    "Edit This One" : {
+
+    },
+    "Edit the Menu Bar You're On" : {
+
+    },
     "Editing" : {
       "localizations" : {
         "cs" : {
@@ -68178,6 +68935,12 @@
           }
         }
       }
+    },
+    "Editing %@" : {
+
+    },
+    "Editing the current layout" : {
+
     },
     "Edits the template applied to displays the next time they connect. Existing displays keep their current settings." : {
       "localizations" : {
@@ -71495,6 +72258,9 @@
         }
       }
     },
+    "Every menu bar item Thaw can see. Samples are the pictures it captured." : {
+
+    },
     "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first, and Layout backups on this page can put it back." : {
       "localizations" : {
         "cs" : {
@@ -71612,6 +72378,9 @@
           }
         }
       }
+    },
+    "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first, and Layout backups on this page can put it back. %@ relaunches afterward." : {
+
     },
     "Every menu bar move is recorded here as the pipeline performs it. These are the same records the diagnostics log writes. Moves happen only when you reorder. Records live in memory only: nothing on this page is saved to disk or sent anywhere." : {
       "localizations" : {
@@ -71849,6 +72618,9 @@
           }
         }
       }
+    },
+    "Every setting goes back to its default, and Thaw forgets the apps allowed to change settings, the welcome and What's New, dismissed tips and item pictures. Your menu bar layout and saved profiles stay. This can't be undone." : {
+
     },
     "Every status item's saved position will be deleted and the system's menu bar host will restart, so your whole menu bar arrangement is rebuilt from scratch. A timestamped backup is saved first, and Layout Backups below can put it back." : {
       "localizations" : {
@@ -72794,6 +73566,9 @@
           }
         }
       }
+    },
+    "Expand %@" : {
+
     },
     "Expand “%@”" : {
       "localizations" : {
@@ -73861,6 +74636,9 @@
         }
       }
     },
+    "Export Logs" : {
+
+    },
     "Export Profile(s)" : {
       "comment" : "A button label that exports one or more profiles.",
       "localizations" : {
@@ -74098,6 +74876,15 @@
         }
       }
     },
+    "Export logs" : {
+
+    },
+    "Export zips the logs and any capture samples into one file to attach." : {
+
+    },
+    "Exported, except profiles that couldn't be read: %@" : {
+
+    },
     "Export…" : {
       "localizations" : {
         "cs" : {
@@ -74215,6 +75002,9 @@
           }
         }
       }
+    },
+    "Extended" : {
+
     },
     "External apps cannot read or modify %@ settings." : {
       "localizations" : {
@@ -75887,6 +76677,9 @@
         }
       }
     },
+    "Files for a bug report" : {
+
+    },
     "Fill" : {
       "localizations" : {
         "cs" : {
@@ -76596,6 +77389,9 @@
         }
       }
     },
+    "Filter items" : {
+
+    },
     "Find" : {
       "localizations" : {
         "cs" : {
@@ -77186,6 +77982,9 @@
         }
       }
     },
+    "Floe" : {
+
+    },
     "Focus" : {
       "comment" : "Localized string key for the \"Focus\" case in the `RehideStrategy` enum.",
       "localizations" : {
@@ -77422,6 +78221,9 @@
           }
         }
       }
+    },
+    "Focus is hidden" : {
+
     },
     "Fold sidebar" : {
       "localizations" : {
@@ -77777,6 +78579,9 @@
         }
       }
     },
+    "Folder Setting for %@" : {
+      "comment" : "Undo menu action name for showing a group as a folder or not"
+    },
     "Folder color" : {
       "localizations" : {
         "cs" : {
@@ -78131,6 +78936,15 @@
         }
       }
     },
+    "Forget" : {
+
+    },
+    "Forget Display…" : {
+
+    },
+    "Forget this display?" : {
+
+    },
     "Forward" : {
       "localizations" : {
         "cs" : {
@@ -78366,6 +79180,9 @@
           }
         }
       }
+    },
+    "Free under GPL-3.0, with no tracking and no account." : {
+
     },
     "Frequent Issues" : {
       "localizations" : {
@@ -78603,6 +79420,9 @@
           }
         }
       }
+    },
+    "Full Screen App" : {
+      "comment" : "A full screen Space whose app is unknown."
     },
     "Full Screen Space %lld" : {
       "comment" : "Label for a fullscreen Space, numbered as Mission Control numbers it.",
@@ -80619,6 +81439,9 @@
         }
       }
     },
+    "Grant Access to Restore Menu Bar Items" : {
+
+    },
     "Grant Access to the Menu Bar Layout Table" : {
       "localizations" : {
         "cs" : {
@@ -81329,6 +82152,15 @@
         }
       }
     },
+    "Group" : {
+
+    },
+    "Group %lld Items" : {
+      "comment" : "Menu entry that makes one group of the selected Layout items\nUndo menu action name for grouping several selected Layout items"
+    },
+    "Group Items" : {
+
+    },
     "Group With" : {
       "localizations" : {
         "cs" : {
@@ -81684,6 +82516,9 @@
         }
       }
     },
+    "Groups" : {
+
+    },
     "Groups always move and hide together. Drag any member in the bars above to move the whole group." : {
       "localizations" : {
         "cs" : {
@@ -81801,6 +82636,9 @@
           }
         }
       }
+    },
+    "Groups always move and hide together. Select a group to select its items, or drop items on a group to add them." : {
+
     },
     "Hang a small readout below a menu bar item while the pointer rests on it, showing what the item is already reporting in the space the menu bar has no room for. Items that report nothing useful stay as they are." : {
       "localizations" : {
@@ -82037,6 +82875,9 @@
           }
         }
       }
+    },
+    "Has no effect while the %@ Bar is on, because hidden items appear in it instead." : {
+
     },
     "Help Translate" : {
       "localizations" : {
@@ -82748,6 +83589,15 @@
         }
       }
     },
+    "Hidden items appear in a separate bar below the menu bar." : {
+
+    },
+    "Hidden items appear in the menu bar when you reveal them on this display." : {
+
+    },
+    "Hidden items appear in the menu bar when you reveal them." : {
+
+    },
     "Hidden items below the menu bar" : {
       "localizations" : {
         "cs" : {
@@ -82865,6 +83715,9 @@
           }
         }
       }
+    },
+    "Hidden items go away after you switch to another app." : {
+
     },
     "Hidden items go away again when you click elsewhere or switch apps." : {
       "localizations" : {
@@ -82984,6 +83837,12 @@
         }
       }
     },
+    "Hidden items go away once the pointer has been off the menu bar for that long." : {
+
+    },
+    "Hidden items go away when you click elsewhere or switch apps, but not while one of their menus is open." : {
+
+    },
     "Hidden items in a bar of their own" : {
       "localizations" : {
         "cs" : {
@@ -83101,6 +83960,27 @@
           }
         }
       }
+    },
+    "Hidden items stay in the menu bar instead of waiting for you to reveal them. Has no effect while the %@ Bar is on." : {
+
+    },
+    "Hidden items stay in the menu bar on new displays instead of waiting for you to reveal them." : {
+
+    },
+    "Hidden items stay in the menu bar on this display instead of waiting for you to reveal them." : {
+
+    },
+    "Hidden items stay in the menu bar on this display." : {
+
+    },
+    "Hidden items stay in the menu bar until you hide them yourself." : {
+
+    },
+    "Hidden items stay in the menu bar." : {
+
+    },
+    "Hidden items still show in the menu bar. Showing Always Hidden there would open Hidden too." : {
+
     },
     "Hidden this way, apps leave the camera and microphone indicators and Notification Center to macOS. Choosing the file gives %@ access to it alone." : {
       "localizations" : {
@@ -83693,6 +84573,9 @@
         }
       }
     },
+    "Hide Chosen Apps" : {
+
+    },
     "Hide Finder menus on the desktop" : {
       "localizations" : {
         "cs" : {
@@ -84166,6 +85049,9 @@
         }
       }
     },
+    "Hide after" : {
+
+    },
     "Hide again after" : {
       "localizations" : {
         "cs" : {
@@ -84519,6 +85405,15 @@
           }
         }
       }
+    },
+    "Hide app menus" : {
+
+    },
+    "Hide app menus on the desktop" : {
+
+    },
+    "Hide app menus when showing items" : {
+
     },
     "Hide app menus when showing menu bar items" : {
       "comment" : "A toggle that lets the user decide whether to hide the app menus when displaying menu bar items.",
@@ -84993,6 +85888,27 @@
         }
       }
     },
+    "Hide items again" : {
+
+    },
+    "Hide items again: After %lld seconds" : {
+
+    },
+    "Hide items again: After 1 minute" : {
+
+    },
+    "Hide items again: Never" : {
+
+    },
+    "Hide items again: When I click elsewhere" : {
+
+    },
+    "Hide items again: When I switch apps" : {
+
+    },
+    "Hide or show app menus" : {
+
+    },
     "Hide the Hidden and Always Hidden items and keep hovering from revealing them. Turning it off brings back what was showing." : {
       "localizations" : {
         "cs" : {
@@ -85110,6 +86026,9 @@
           }
         }
       }
+    },
+    "Hide the menu bar" : {
+
     },
     "Hide the menu bar in every Space" : {
       "comment" : "Toggle in the Spaces settings pane that hides the system menu bar in every Space.",
@@ -85349,6 +86268,9 @@
         }
       }
     },
+    "Hide these apps' menu bar items:" : {
+
+    },
     "Hide this from a different destination first" : {
       "localizations" : {
         "cs" : {
@@ -85466,6 +86388,15 @@
           }
         }
       }
+    },
+    "Hides any item, including Clock, Control Center and Siri, and macOS removes Live Activities and the camera indicator while it does." : {
+
+    },
+    "Hides apps’ items and leaves Apple’s items, Live Activities and the camera indicator on the menu bar." : {
+
+    },
+    "Hides the current app's menus when hidden items need the room." : {
+
     },
     "Hides the system menu bar in every context, full screen included." : {
       "localizations" : {
@@ -85823,6 +86754,12 @@
         }
       }
     },
+    "Hides the system menu bar while this Space is showing, or everywhere, full screen included." : {
+
+    },
+    "Hides the system menu bar while this Space is showing, or in every Space." : {
+
+    },
     "Hides your Hidden and Always Hidden items while a display is mirrored or your screen is shared, then brings them back." : {
       "localizations" : {
         "cs" : {
@@ -85940,6 +86877,9 @@
           }
         }
       }
+    },
+    "Hiding" : {
+
     },
     "Hiding isn’t available on this version of macOS." : {
       "comment" : "Reason a group move was refused: hiding unavailable",
@@ -86059,6 +86999,12 @@
           }
         }
       }
+    },
+    "Hiding method" : {
+
+    },
+    "Hiding the icon also shrinks the section dividers to nothing. If items start landing in the wrong section, show the icon again." : {
+
     },
     "Hiding the menu bar in this Space is not available right now." : {
       "comment" : "Failure message shown when hiding the menu bar for a Space fails, in the Spaces settings pane.",
@@ -86657,6 +87603,9 @@
           }
         }
       }
+    },
+    "Hold ⌘ and drag icons to the left of the divider in your menu bar to hide them." : {
+
     },
     "Home" : {
       "localizations" : {
@@ -87371,6 +88320,12 @@
         }
       }
     },
+    "Hover delay" : {
+
+    },
+    "Hover over an empty area of the menu bar or the %@ icon to show hidden menu bar items." : {
+
+    },
     "Hover over an empty area of the menu bar to show hidden menu bar items." : {
       "comment" : "Text displayed in a toggle that allows the user to enable or disable the feature of showing hidden menu bar items by hovering over an empty area of the menu bar.",
       "localizations" : {
@@ -87726,6 +88681,9 @@
         }
       }
     },
+    "How large items are in the %@ Bar. At 100%% they match the menu bar; smaller sizes fit more items in a row." : {
+
+    },
     "How long Thaw waits for macOS to apply a menu bar reorder before continuing with any remaining layout work." : {
       "localizations" : {
         "cs" : {
@@ -87962,6 +88920,9 @@
         }
       }
     },
+    "How long a hidden menu bar item you open from search or the Thaw Bar stays in the menu bar before it hides again." : {
+
+    },
     "How long a hidden menu bar item you open from search or the Thaw Bar stays in the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -88079,6 +89040,12 @@
           }
         }
       }
+    },
+    "How long the pointer rests on an item before its name shows." : {
+
+    },
+    "How long the pointer rests on the menu bar before hidden items show." : {
+
     },
     "How often animated menu bar icons are refreshed in panels. Higher values are smoother but use more CPU." : {
       "comment" : "Description of the icon refresh rate setting in the advanced settings pane.",
@@ -88554,6 +89521,9 @@
         }
       }
     },
+    "Icon" : {
+
+    },
     "Icon builder" : {
       "localizations" : {
         "cs" : {
@@ -89026,6 +89996,12 @@
           }
         }
       }
+    },
+    "Icons" : {
+
+    },
+    "Icons you move while this profile is active are saved into it. Turn off to keep the profile as a fixed layout." : {
+
     },
     "Identify" : {
       "comment" : "Button that flashes each connected display's number and name on that display.",
@@ -89503,6 +90479,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "若授予權限，此應用程式將能夠：\n\n讀取目前的設定與配置\n\n開啟或關閉功能與選項\n\n調整時間值（延遲、間隔、計時器）\n\n變更 %1$@ 列的運作方式\n\n為每個顯示器自訂設定\n\n此權限將持續有效，直到從 %2$@ 的「自動化」設定中移除為止。"
+          }
+        }
+      }
+    },
+    "If the pointer is on an empty part of the menu bar when the %@ Bar opens, it opens under the pointer. Otherwise it opens under the %@ icon, or at the right edge when the icon is hidden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "If the pointer is on an empty part of the menu bar when the %1$@ Bar opens, it opens under the pointer. Otherwise it opens under the %2$@ icon, or at the right edge when the icon is hidden."
           }
         }
       }
@@ -90219,6 +91205,15 @@
         }
       }
     },
+    "In every Space" : {
+
+    },
+    "In this Space" : {
+
+    },
+    "In this Space leaves other Spaces as they are. It is unavailable while %@ can't tell which Space is showing." : {
+
+    },
     "Include Always Hidden in search" : {
       "localizations" : {
         "cs" : {
@@ -90927,6 +91922,9 @@
         }
       }
     },
+    "Input menu" : {
+
+    },
     "Insert empty gap items into the menu bar and adjust their width." : {
       "localizations" : {
         "cs" : {
@@ -91400,6 +92398,9 @@
         }
       }
     },
+    "Inside the Shape" : {
+
+    },
     "Inside the shape" : {
       "localizations" : {
         "cs" : {
@@ -91754,6 +92755,9 @@
         }
       }
     },
+    "Invert" : {
+
+    },
     "It also stops hidden items from flashing when Notification Center opens. Choosing the file gives %@ access to it alone." : {
       "localizations" : {
         "cs" : {
@@ -91871,6 +92875,19 @@
           }
         }
       }
+    },
+    "It also stops hidden items from flashing when Notification Center opens. Choosing the file gives %@ access to it alone. You may need to quit and reopen %@ before it takes effect." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It also stops hidden items from flashing when Notification Center opens. Choosing the file gives %1$@ access to it alone. You may need to quit and reopen %2$@ before it takes effect."
+          }
+        }
+      }
+    },
+    "It turns off again when sharing stops or the camera and microphone go idle. While the camera or microphone is on, turning Zen Mode off by hand puts it back within a second." : {
+
     },
     "Item" : {
       "localizations" : {
@@ -92351,6 +93368,9 @@
         }
       }
     },
+    "Item arrangement is set to Manual, so an item's section is the side of the dividers it sits on. ⌘-drag it past a divider in the menu bar, or switch to Automatic in Settings %@ Layout." : {
+      "comment" : "Explanation shown when a section change is refused because arrangement mode is Manual"
+    },
     "Item groups" : {
       "localizations" : {
         "cs" : {
@@ -92468,6 +93488,21 @@
           }
         }
       }
+    },
+    "Item list" : {
+
+    },
+    "Item names" : {
+
+    },
+    "Item shortcuts" : {
+
+    },
+    "Item size" : {
+
+    },
+    "Item spacing" : {
+
     },
     "Items are arranged in a grid with multiple columns." : {
       "comment" : "A description of the grid layout.",
@@ -94243,6 +95278,17 @@
         }
       }
     },
+    "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %@ asks it not to. Choose Standard under Hiding method in Settings %@ Layout to move it." : {
+      "comment" : "Explanation shown when an Apple item was refused because system item hiding is off",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %1$@ asks it not to. Choose Standard under Hiding method in Settings %2$@ Layout to move it."
+          }
+        }
+      }
+    },
     "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %@ asks it not to. Turn on “Allow hiding Apple’s own menu bar items” in Settings %@ Layout to move it." : {
       "comment" : "Explanation shown when an Apple item was refused because system item hiding is off",
       "localizations" : {
@@ -94961,6 +96007,15 @@
       }
     },
     "Keep Hidden" : {
+
+    },
+    "Keep Live Activities and the camera indicator visible while apps are hidden." : {
+
+    },
+    "Keep layout changes in this profile" : {
+
+    },
+    "Keep opened items in the menu bar for" : {
 
     },
     "Keep search" : {
@@ -95909,6 +96964,15 @@
         }
       }
     },
+    "Keeps hidden items in the menu bar while it is on a display at least the width you choose." : {
+
+    },
+    "Keeps the %@ Bar where it opens. Turn off to drag it by its background." : {
+
+    },
+    "Keeps the %@ Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time." : {
+
+    },
     "Keeps the group's items in Hidden and puts a folder icon in the menu bar that opens them." : {
       "localizations" : {
         "cs" : {
@@ -96027,6 +97091,9 @@
         }
       }
     },
+    "Keyboard shortcut" : {
+
+    },
     "Keyboard shortcuts" : {
       "localizations" : {
         "cs" : {
@@ -96144,6 +97211,12 @@
           }
         }
       }
+    },
+    "Keyboard shortcuts, the Shortcuts app and Control Center open the %@ Bar centered on the pointer, wherever it is on the screen. This applies on every display." : {
+
+    },
+    "Keyboard shortcuts, the Shortcuts app and Control Center open the %@ Bar where Location says. This applies on every display." : {
+
     },
     "Known macOS 27 limitations" : {
       "localizations" : {
@@ -96380,6 +97453,9 @@
           }
         }
       }
+    },
+    "Language and theme" : {
+
     },
     "Last checked %@" : {
       "localizations" : {
@@ -97695,6 +98771,9 @@
         }
       }
     },
+    "Layout reset. Items were moved to the Visible section." : {
+
+    },
     "Layout restored. The positions in use before this are saved as a new backup." : {
       "localizations" : {
         "cs" : {
@@ -98050,6 +99129,9 @@
         }
       }
     },
+    "Leave Simple Mode and show every settings page" : {
+
+    },
     "Leave Zen Mode" : {
       "localizations" : {
         "cs" : {
@@ -98167,6 +99249,9 @@
           }
         }
       }
+    },
+    "Leave this off if you prefer macOS’s » button: macOS keeps the items that don’t fit there, and your layout stays exactly as you arranged it." : {
+
     },
     "Leave zen mode" : {
       "localizations" : {
@@ -98404,6 +99489,9 @@
         }
       }
     },
+    "Left %lld good pictures as they were. Option-click to retake them too." : {
+
+    },
     "Left aligned" : {
       "comment" : "Text displayed in a button to align the Thaw Bar to the left edge of the display.",
       "localizations" : {
@@ -98522,6 +99610,9 @@
           }
         }
       }
+    },
+    "Left edge" : {
+
     },
     "Left margin" : {
       "comment" : "Label for a slider that adjusts the left margin in the menu bar shape picker.",
@@ -98642,6 +99733,9 @@
         }
       }
     },
+    "Let %@ keep items in your Layout order, or arrange them yourself by ⌘-dragging in the menu bar." : {
+
+    },
     "Let Thaw keep items in your Layout order, or arrange them yourself by ⌘-dragging in the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -98759,6 +99853,9 @@
           }
         }
       }
+    },
+    "Let apps change settings" : {
+
     },
     "Lets %@ hide apps with the same switch System Settings > Menu Bar uses." : {
       "localizations" : {
@@ -98996,6 +100093,9 @@
         }
       }
     },
+    "Lets %@ read and move menu bar items. Required." : {
+
+    },
     "Lets %@ update macOS's saved menu bar layout directly, so items move into place without your pointer moving." : {
       "localizations" : {
         "cs" : {
@@ -99113,6 +100213,9 @@
           }
         }
       }
+    },
+    "Lets %@ update macOS's saved menu bar layout, which is how it puts items in their sections and order." : {
+
     },
     "Lets Thaw capture menu bar item images for search, the layout editor and the Thaw Bar. Optional." : {
       "localizations" : {
@@ -99349,6 +100452,9 @@
           }
         }
       }
+    },
+    "Lets Thaw tell you when an update is ready and when a shortcut changes a setting. Optional." : {
+
     },
     "Licenses" : {
       "localizations" : {
@@ -99823,6 +100929,9 @@
         }
       }
     },
+    "Line" : {
+
+    },
     "Liquid Glass" : {
       "localizations" : {
         "cs" : {
@@ -99940,6 +101049,9 @@
           }
         }
       }
+    },
+    "List" : {
+
     },
     "List the menu bar items Thaw is currently hiding, and reveal any of them." : {
       "localizations" : {
@@ -100412,6 +101524,12 @@
           }
         }
       }
+    },
+    "Little Snitch is running, but %@ can’t see its menu bar icon. In Little Snitch’s settings, under Security, turn on “Allow GUI Scripting access to Little Snitch.”" : {
+
+    },
+    "Live system readings (CPU, Wi-Fi, battery) and the multi-item status bar publishing pattern are adapted from Barometer by mackid1993, licensed under the GNU GPLv3. Used with permission." : {
+
     },
     "Loading menu bar items…" : {
       "comment" : "A message displayed while waiting for menu bar items to load.",
@@ -100888,6 +102006,9 @@
         }
       }
     },
+    "Logs" : {
+
+    },
     "Logs, backups and resets" : {
       "localizations" : {
         "cs" : {
@@ -101242,6 +102363,9 @@
         }
       }
     },
+    "Make Folder" : {
+      "comment" : "Menu entry that shows the selected Layout items as a folder\nUndo menu action name for showing selected Layout items as a folder"
+    },
     "Make more room in the menu bar by hiding the current app menus if needed." : {
       "localizations" : {
         "cs" : {
@@ -101478,6 +102602,15 @@
           }
         }
       }
+    },
+    "Makes room in the menu bar by taking app menus out of it. The Apple menu always stays." : {
+
+    },
+    "Makes the glass lighter so a tint color can show through." : {
+
+    },
+    "Manage" : {
+      "comment" : "A heading in the settings sidebar, over the Modules, Privacy and Troubleshooting pages, which look after Thaw itself."
     },
     "Manage Profiles…" : {
       "localizations" : {
@@ -101952,6 +103085,9 @@
         }
       }
     },
+    "Manually or by shortcut" : {
+
+    },
     "Margins" : {
       "localizations" : {
         "cs" : {
@@ -102306,6 +103442,9 @@
         }
       }
     },
+    "Match the menu bar's appearance" : {
+
+    },
     "Max" : {
       "comment" : "Text displayed in a setting that allows the user to select the maximum item spacing.",
       "localizations" : {
@@ -102424,6 +103563,9 @@
           }
         }
       }
+    },
+    "Maximum file size" : {
+
     },
     "Maximum number of items per row in the grid arrangement." : {
       "localizations" : {
@@ -103609,6 +104751,9 @@
           }
         }
       }
+    },
+    "Menu Bar Visibility Recovery" : {
+
     },
     "Menu bar" : {
       "localizations" : {
@@ -106213,6 +107358,9 @@
         }
       }
     },
+    "Missing menu bar items" : {
+
+    },
     "Mixed" : {
       "localizations" : {
         "cs" : {
@@ -106567,6 +107715,9 @@
           }
         }
       }
+    },
+    "Modules" : {
+      "comment" : "A heading in the settings sidebar, over the pages of the modules that are switched on. The same name as the Modules page."
     },
     "Moon" : {
       "localizations" : {
@@ -107749,6 +108900,9 @@
         }
       }
     },
+    "Move %lld Items" : {
+      "comment" : "Undo menu action name for moving several selected menu bar items"
+    },
     "Move %lld Items to %@" : {
       "comment" : "Menu entry that moves every selected Layout item to a section",
       "localizations" : {
@@ -108244,6 +109398,9 @@
         }
       }
     },
+    "Move Group" : {
+
+    },
     "Move down" : {
       "comment" : "Accessibility label for the down-chevron button that reorders a row to a lower position in a list.",
       "localizations" : {
@@ -108362,6 +109519,9 @@
           }
         }
       }
+    },
+    "Move it in the menu bar" : {
+      "comment" : "Title shown when a section change is refused because arrangement mode is Manual"
     },
     "Move items that don’t fit into Hidden" : {
       "localizations" : {
@@ -108952,6 +110112,9 @@
           }
         }
       }
+    },
+    "Move the items to %@ first, then drop them on the group again." : {
+      "comment" : "Explanation shown when items from another section are dropped on a Layout group"
     },
     "Move to" : {
       "localizations" : {
@@ -110140,6 +111303,17 @@
         }
       }
     },
+    "Moved ^[%lld item](inflect: true) to %@" : {
+      "comment" : "VoiceOver announcement after selected Layout items moved to a section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved ^[%1$lld item](inflect: true) to %2$@"
+          }
+        }
+      }
+    },
     "Moves every movable item except the %@ icon to the selected section, just like a fresh install." : {
       "localizations" : {
         "cs" : {
@@ -110973,6 +112147,12 @@
         }
       }
     },
+    "Name and icon" : {
+
+    },
+    "Name delay" : {
+
+    },
     "Name your current setup below and choose Save Current to keep it as a profile." : {
       "localizations" : {
         "cs" : {
@@ -111091,6 +112271,9 @@
         }
       }
     },
+    "Names need Screen Recording" : {
+
+    },
     "Names the app that just took the microphone, and says when a camera turns on." : {
       "localizations" : {
         "cs" : {
@@ -111208,6 +112391,25 @@
           }
         }
       }
+    },
+    "Native" : {
+
+    },
+    "Native didn't start, so %@ is using Standard: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Native didn't start, so %1$@ is using Standard: %2$@"
+          }
+        }
+      }
+    },
+    "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Standard hides any app’s items, and Clock, Control Center and Siri too." : {
+
+    },
+    "Needs a newer version of %@." : {
+
     },
     "Network (automatic)" : {
       "localizations" : {
@@ -112274,6 +113476,9 @@
           }
         }
       }
+    },
+    "Next Section" : {
+
     },
     "Next Track" : {
       "localizations" : {
@@ -113457,6 +114662,9 @@
         }
       }
     },
+    "No apps found" : {
+
+    },
     "No backups yet. %@ saves one before it resets saved item positions, and again before it restores one." : {
       "localizations" : {
         "cs" : {
@@ -113693,6 +114901,9 @@
         }
       }
     },
+    "No display or Space switches profiles yet." : {
+
+    },
     "No displays are known yet." : {
       "localizations" : {
         "cs" : {
@@ -113928,6 +115139,9 @@
           }
         }
       }
+    },
+    "No displays are known yet. Settings for new displays are in Displays, under Template." : {
+
     },
     "No icons found in this app" : {
       "localizations" : {
@@ -114401,6 +115615,9 @@
         }
       }
     },
+    "No item selected" : {
+
+    },
     "No items" : {
       "comment" : "Placeholder in the profile preview for a section with no saved items.",
       "localizations" : {
@@ -114757,6 +115974,9 @@
         }
       }
     },
+    "No items to list" : {
+
+    },
     "No menu bar items available" : {
       "comment" : "Text shown in the per-item hotkeys list when there are no menu bar items to assign a hotkey to.",
       "localizations" : {
@@ -114875,6 +116095,9 @@
           }
         }
       }
+    },
+    "No other apps are available for recovery. If an item is still missing, check its switch in System Settings → Menu Bar." : {
+
     },
     "No profile" : {
       "localizations" : {
@@ -116179,6 +117402,9 @@
         }
       }
     },
+    "Normal hiding is stopped in this window. Recovery changes app visibility only, not your saved layout or positions." : {
+
+    },
     "Not Now" : {
       "localizations" : {
         "cs" : {
@@ -116296,6 +117522,9 @@
           }
         }
       }
+    },
+    "Not available" : {
+
     },
     "Not available because the %@ Bar is enabled for this display." : {
       "comment" : "A message explaining that the \"Always show hidden items\" toggle is not available when the \"Use \\(Constants.displayName) Bar\" toggle is enabled.",
@@ -116889,6 +118118,9 @@
         }
       }
     },
+    "Not connected" : {
+
+    },
     "Not enough room to show “%@”" : {
       "comment" : "Title of an alert that appears when there is not enough room to show a menu bar item.",
       "localizations" : {
@@ -117127,6 +118359,9 @@
         }
       }
     },
+    "Not installed" : {
+
+    },
     "Not now" : {
       "localizations" : {
         "cs" : {
@@ -117244,6 +118479,12 @@
           }
         }
       }
+    },
+    "Not running" : {
+
+    },
+    "Not signed by %@'s developers, so it won't run." : {
+
     },
     "Not since %@" : {
       "localizations" : {
@@ -117480,6 +118721,9 @@
           }
         }
       }
+    },
+    "Not the menu bar you're editing" : {
+
     },
     "Notch" : {
       "comment" : "A label describing a display with a notch.",
@@ -118426,6 +119670,9 @@
           }
         }
       }
+    },
+    "Nothing in Always Hidden to preview. Drag items into Always Hidden in Layout to see them here." : {
+
     },
     "Nothing in Always Hidden yet." : {
       "localizations" : {
@@ -119844,6 +121091,9 @@
         }
       }
     },
+    "Nothing was moved. An item may have quit or changed since you selected it. Try the move again." : {
+      "comment" : "Explanation shown when a move of several selected Layout items was refused and they are selected again"
+    },
     "Nothing was moved: %@ is not managing the menu bar yet. Try again once your menu bar items appear." : {
       "localizations" : {
         "cs" : {
@@ -120079,6 +121329,12 @@
           }
         }
       }
+    },
+    "Notifications" : {
+
+    },
+    "Notifications are off. %@ can't tell you about updates or shortcut changes." : {
+
     },
     "Now Playing" : {
       "localizations" : {
@@ -120436,6 +121692,15 @@
         }
       }
     },
+    "Off, %@ stays out of the Dock and its recent apps." : {
+
+    },
+    "Off, Check only, or Check and download. Checking asks the update server whether a newer version exists." : {
+
+    },
+    "Off, Thaw stays out of the Dock and its recent apps." : {
+
+    },
     "Off, the %@ Bar uses the menu bar's look from the Appearance pane." : {
       "localizations" : {
         "cs" : {
@@ -120672,6 +121937,9 @@
         }
       }
     },
+    "Older log files are deleted after this many days." : {
+
+    },
     "On" : {
       "localizations" : {
         "cs" : {
@@ -120789,6 +122057,21 @@
           }
         }
       }
+    },
+    "On click" : {
+
+    },
+    "On hover" : {
+
+    },
+    "On hover, show" : {
+
+    },
+    "On the desktop" : {
+
+    },
+    "On this display" : {
+
     },
     "Onboarding" : {
       "localizations" : {
@@ -121380,6 +122663,9 @@
         }
       }
     },
+    "One menu bar icon that combines battery, Wi-Fi and other readings. It runs in Thaw Widgets, a module that comes with %@." : {
+
+    },
     "One or more section dividers are hidden by macOS" : {
       "comment" : "A message displayed when macOS hides one or more section dividers in the menu bar.",
       "localizations" : {
@@ -121735,7 +123021,27 @@
         }
       }
     },
+    "Only at the size limit" : {
+
+    },
+    "Only items in %@ can join “%@”" : {
+      "comment" : "Title shown when items from another section are dropped on a Layout group",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Only items in %1$@ can join “%2$@”"
+          }
+        }
+      }
+    },
     "Only one copy of %@ can manage the menu bar at a time." : {
+
+    },
+    "Only the %@ icon and the Show or hide hidden items shortcut show hidden menu bar items." : {
+
+    },
+    "Only the search field until you type." : {
 
     },
     "Opacity" : {
@@ -122566,6 +123872,12 @@
         }
       }
     },
+    "Open Always Hidden in the %@ Bar" : {
+
+    },
+    "Open App" : {
+
+    },
     "Open Focus Settings" : {
       "comment" : "A button that opens the Focus settings app.",
       "localizations" : {
@@ -122681,6 +123993,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟專注模式設定"
+          }
+        }
+      }
+    },
+    "Open Focus Settings…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít nastavení Soustředění…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokus-Einstellungen öffnen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes de Enfoque…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages du Focus…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fókuszbeállítások megnyitása…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Pengaturan Fokus…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri impostazioni Focus…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "集中モード設定を開く…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "집중 모드 설정 열기…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz ustawienia trybu skupienia…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes de Foco…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть настройки Фокуса…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดการตั้งค่า Focus…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odak Ayarlarını Aç…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити налаштування Фокусування…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở cài đặt Focus…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开专注模式…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟專注模式設定…"
           }
         }
       }
@@ -123039,6 +124463,9 @@
         }
       }
     },
+    "Open Little Snitch" : {
+
+    },
     "Open Menu Bar Item" : {
       "localizations" : {
         "cs" : {
@@ -123156,6 +124583,9 @@
           }
         }
       }
+    },
+    "Open Menu Bar Settings" : {
+
     },
     "Open Network Settings…" : {
       "localizations" : {
@@ -123754,6 +125184,9 @@
         }
       }
     },
+    "Open Tools" : {
+
+    },
     "Open a menu bar item's menu, revealing it first if it is hidden." : {
       "localizations" : {
         "cs" : {
@@ -124226,6 +125659,9 @@
         }
       }
     },
+    "Open items the notch pushes out in the Thaw Bar" : {
+
+    },
     "Open menu bar items" : {
       "comment" : "A disclosure group label in the hotkeys settings pane that expands the list of per-item hotkeys.",
       "localizations" : {
@@ -124344,6 +125780,12 @@
           }
         }
       }
+    },
+    "Open recovery from Troubleshooting so normal hiding can stop first." : {
+
+    },
+    "Open search with the text you last typed." : {
+
     },
     "Open source" : {
       "localizations" : {
@@ -124935,6 +126377,22 @@
         }
       }
     },
+    "Open visibility recovery?" : {
+
+    },
+    "Opens Layout in a window that stays on this menu bar while you work." : {
+
+    },
+    "Opens What’s New the first time %@ starts after an update. You can still open it from %@’s menu or About." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Opens What’s New the first time %1$@ starts after an update. You can still open it from %2$@’s menu or About."
+          }
+        }
+      }
+    },
     "Opens a new GitHub issue with your versions filled in" : {
       "localizations" : {
         "cs" : {
@@ -125171,6 +126629,27 @@
         }
       }
     },
+    "Opens the Scripts module, where you edit the scripts that run when a profile switches." : {
+
+    },
+    "Opens under the %@ icon. When the icon is hidden, it opens at the right edge." : {
+
+    },
+    "Opens under the menu bar at the left edge of the display." : {
+
+    },
+    "Opens under the menu bar at the right edge of the display." : {
+
+    },
+    "Opens under the menu bar, centered on the pointer." : {
+
+    },
+    "Open…" : {
+
+    },
+    "Option-click and gestures in empty menu bar space are unchanged." : {
+
+    },
     "Option-click to open Always Hidden" : {
       "localizations" : {
         "cs" : {
@@ -125406,6 +126885,12 @@
           }
         }
       }
+    },
+    "Optional parts that run on their own" : {
+
+    },
+    "Options" : {
+
     },
     "Options for all displays" : {
       "localizations" : {
@@ -126002,6 +127487,9 @@
     "Other Copies of %@ Are Running" : {
 
     },
+    "Other Space" : {
+      "comment" : "A Space of a kind Thaw doesn't recognize."
+    },
     "Other built-in items are managed separately, and third-party items can always be hidden.\n\nWhile the Thaw Bar is off, hidden Clock, Control Center and Siri stay pinned to the right side of the layout. You can still switch them between visible and hidden." : {
       "localizations" : {
         "cs" : {
@@ -126119,6 +127607,9 @@
           }
         }
       }
+    },
+    "Other disabled apps" : {
+
     },
     "Other network connection" : {
       "localizations" : {
@@ -126474,6 +127965,9 @@
         }
       }
     },
+    "Overflow and previews" : {
+
+    },
     "Own look" : {
       "localizations" : {
         "cs" : {
@@ -126709,6 +128203,15 @@
           }
         }
       }
+    },
+    "Panel layout" : {
+
+    },
+    "Part of %@" : {
+
+    },
+    "Part of macOS" : {
+
     },
     "Partial" : {
       "localizations" : {
@@ -128842,6 +130345,12 @@
         }
       }
     },
+    "Pointer or %@ icon" : {
+
+    },
+    "Pop Out Editor" : {
+
+    },
     "Position" : {
       "comment" : "Fact label showing an item's position within its section, in the layout editor's item inspector popover.",
       "localizations" : {
@@ -129907,6 +131416,12 @@
           }
         }
       }
+    },
+    "Preview uses the current Always Hidden section. Open the real %@ Bar to use it." : {
+
+    },
+    "Preview uses the current Always Hidden section. The real %@ Bar opens on a connected display." : {
+
     },
     "Preview uses the current hidden section. Open the real %@ Bar to use it." : {
       "localizations" : {
@@ -131326,6 +132841,9 @@
         }
       }
     },
+    "Profile shortcuts" : {
+
+    },
     "Profile switching by Space" : {
       "localizations" : {
         "cs" : {
@@ -131800,6 +133318,15 @@
         }
       }
     },
+    "Profiles are off. Turn them on in Thaw's Settings › Modules." : {
+
+    },
+    "Put items in their sections and order. In the file window that opens, choose the file it names." : {
+
+    },
+    "Puts %@ icons in place of Focus, AirDrop, Now Playing, Fast User Switching, Time Machine and the Input menu, so you can move or hide them." : {
+
+    },
     "Puts Thaw icons in place of Focus, AirDrop, Now Playing and Fast User Switching while they sit in Hidden." : {
       "localizations" : {
         "cs" : {
@@ -131917,6 +133444,12 @@
           }
         }
       }
+    },
+    "Puts a %@ icon in place of each item you choose below, which you can move or hide like any other item. Wi-Fi, Bluetooth and Sound get menus of their own; Apple's are still in Control Center. Turn this off to bring the originals back." : {
+
+    },
+    "Puts this profile's saved layout back each time %@ starts, instead of keeping the menu bar as you left it." : {
+
     },
     "Questions about privacy?" : {
       "localizations" : {
@@ -132394,6 +133927,9 @@
       }
     },
     "Quit %@ and Continue" : {
+
+    },
+    "Quit %@ and Open Recovery" : {
 
     },
     "Quit %@ without granting access" : {
@@ -132989,6 +134525,9 @@
     "Quit It and Continue" : {
 
     },
+    "Quit Recovery" : {
+
+    },
     "Quit Them and Continue" : {
 
     },
@@ -133466,6 +135005,9 @@
           }
         }
       }
+    },
+    "Quit other copies of %@ and Bartender before continuing. Recovery records have been kept." : {
+
     },
     "Quit this copy, or quit %@ and continue opening this one." : {
 
@@ -133948,6 +135490,9 @@
         }
       }
     },
+    "Read and write access was not granted. Try again or restore the app switches in System Settings → Menu Bar." : {
+
+    },
     "Reading your menu bar…" : {
       "localizations" : {
         "cs" : {
@@ -134419,6 +135964,18 @@
           }
         }
       }
+    },
+    "Rebuild Saved Layout" : {
+
+    },
+    "Rebuild Saved Layout…" : {
+
+    },
+    "Rebuild macOS's saved layout?" : {
+
+    },
+    "Rebuild macOS's saved menu bar layout" : {
+
     },
     "Recent" : {
       "localizations" : {
@@ -134892,6 +136449,9 @@
         }
       }
     },
+    "Record" : {
+
+    },
     "Record Hotkey" : {
       "comment" : "A label for the button that starts recording a hotkey.",
       "localizations" : {
@@ -135253,6 +136813,9 @@
         }
       }
     },
+    "Recorded changes to restore" : {
+
+    },
     "Recording announcement screen" : {
       "localizations" : {
         "cs" : {
@@ -135488,6 +137051,15 @@
           }
         }
       }
+    },
+    "Recovery records are kept until the visibility settings are verified. You can also enable the affected apps in System Settings." : {
+
+    },
+    "Recovery was skipped. Your saved layout and positions were not changed. Quit recovery and reopen Thaw. Native hiding remains off." : {
+
+    },
+    "Redo" : {
+
     },
     "Reduce Transparency is on" : {
       "localizations" : {
@@ -136079,6 +137651,9 @@
           }
         }
       }
+    },
+    "Relaunch %@" : {
+
     },
     "Relaunch Now" : {
       "comment" : "Button that relaunches the app to apply the language change.",
@@ -136790,6 +138365,9 @@
         }
       }
     },
+    "Remove %@" : {
+
+    },
     "Remove %@ from allowed apps" : {
       "comment" : "A label for a button that removes an app from the allowed apps list. The argument is the name of the app.",
       "localizations" : {
@@ -137264,6 +138842,9 @@
           }
         }
       }
+    },
+    "Remove Spacer" : {
+      "comment" : "Undo menu action name for removing a menu bar spacer"
     },
     "Remove from All %lld Spaces" : {
       "localizations" : {
@@ -137974,6 +139555,9 @@
         }
       }
     },
+    "Remove this display’s saved settings" : {
+
+    },
     "Remove this spacer" : {
       "comment" : "Help tooltip on the remove-spacer button.",
       "localizations" : {
@@ -138565,6 +140149,9 @@
         }
       }
     },
+    "Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar." : {
+
+    },
     "Rename" : {
       "comment" : "A menu item that lets the user rename a profile.",
       "localizations" : {
@@ -138684,6 +140271,9 @@
         }
       }
     },
+    "Rename Item" : {
+      "comment" : "Undo menu action name for renaming a menu bar item"
+    },
     "Rename Profile" : {
       "localizations" : {
         "cs" : {
@@ -138801,6 +140391,9 @@
           }
         }
       }
+    },
+    "Rename, group or move the item. ⌘1, ⌘2 and ⌘3 move it to Visible, Hidden or Always Hidden." : {
+
     },
     "Rename…" : {
       "localizations" : {
@@ -139275,6 +140868,9 @@
         }
       }
     },
+    "Reorders items in %@" : {
+
+    },
     "Reorders land without the cursor moving, because Thaw writes the system’s menu bar layout table. Thaw touches only that one file." : {
       "localizations" : {
         "cs" : {
@@ -139392,6 +140988,9 @@
           }
         }
       }
+    },
+    "Repair" : {
+
     },
     "Replace Control Center items" : {
       "localizations" : {
@@ -139864,6 +141463,12 @@
           }
         }
       }
+    },
+    "Replaces the settings of every display Thaw knows with this template. If the spacing in use changes, apps show it the next time they start." : {
+
+    },
+    "Replaces the settings of every display Thaw knows with this template. If the spacing in use changes, apps with menu bar items restart, as described under Spacing." : {
+
     },
     "Replay Onboarding" : {
       "localizations" : {
@@ -140455,6 +142060,9 @@
           }
         }
       }
+    },
+    "Required" : {
+
     },
     "Reset" : {
       "comment" : "The destructive button to confirm resetting settings.",
@@ -144258,120 +145866,120 @@
         }
       }
     },
-    "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward." : {
+    "Restart Menu Bar" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+            "value" : "Restart Menu Bar"
           }
         }
       }
@@ -144494,6 +146102,245 @@
         }
       }
     },
+    "Restart menu bar apps right away" : {
+
+    },
+    "Restart the menu bar" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar"
+          }
+        }
+      }
+    },
+    "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Restart the menu bar when it gets stuck, for example when it stays on top of full-screen apps. Your layout is kept, and %@ relaunches afterward."
+          }
+        }
+      }
+    },
     "Restart the menu bar?" : {
       "localizations" : {
         "cs" : {
@@ -144612,123 +146459,8 @@
         }
       }
     },
-    "Restart Menu Bar" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart Menu Bar"
-          }
-        }
-      }
+    "Restarts menu bar apps so they load the saved spacing." : {
+
     },
     "Restarts the system's menu bar service when it gets stuck, for example on top of full-screen apps. Your layout is kept." : {
       "localizations" : {
@@ -144844,124 +146576,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Restarts the system's menu bar service when it gets stuck, for example on top of full-screen apps. Your layout is kept."
-          }
-        }
-      }
-    },
-    "Restart the menu bar" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Restart the menu bar"
           }
         }
       }
@@ -145202,6 +146816,21 @@
         }
       }
     },
+    "Restore Missing Items…" : {
+
+    },
+    "Restore Visibility" : {
+
+    },
+    "Restore Visibility…" : {
+
+    },
+    "Restore app visibility without resetting saved positions or section assignments." : {
+
+    },
+    "Restore app visibility without resetting your layout. Normal hiding stops while a separate recovery window is open." : {
+
+    },
     "Restore apps %@ hid" : {
 
     },
@@ -145322,6 +146951,15 @@
           }
         }
       }
+    },
+    "Restore every setting to its default and clear the apps allowed to change them, the welcome and What's New, dismissed tips and item pictures. Your menu bar layout and saved profiles stay. This can't be undone." : {
+
+    },
+    "Restore missing menu bar items" : {
+
+    },
+    "Restore recorded states and enable the apps you selected. Your saved layout and positions will not be changed. Native hiding stays off." : {
+
     },
     "Restore the default menu bar appearance." : {
       "localizations" : {
@@ -145560,6 +147198,9 @@
         }
       }
     },
+    "Restore these visibility settings?" : {
+
+    },
     "Restore this layout backup?" : {
       "localizations" : {
         "cs" : {
@@ -145795,6 +147436,9 @@
           }
         }
       }
+    },
+    "Retake All Pictures" : {
+
     },
     "Reveal" : {
       "comment" : "Section header on the Simple Mode page grouping how hidden items come back (trigger, auto rehide, hotkey).",
@@ -148161,6 +149805,9 @@
         }
       }
     },
+    "Right edge" : {
+
+    },
     "Right margin" : {
       "comment" : "Label for a slider that adjusts the right margin in the menu bar shape picker.",
       "localizations" : {
@@ -148869,6 +150516,9 @@
           }
         }
       }
+    },
+    "Right-click an empty area of the menu bar to open a minimal version of %@'s menu. If macOS opens its own menu instead, hold Option as you right-click." : {
+
     },
     "Right-click an empty part of the menu bar to edit the look without opening Settings." : {
       "localizations" : {
@@ -149816,6 +151466,7 @@
       }
     },
     "Round" : {
+      "comment" : "Corners slider at its round end",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -150761,6 +152412,18 @@
           }
         }
       }
+    },
+    "Run scripts before and after a profile switches" : {
+
+    },
+    "Run scripts before and after a profile switches." : {
+
+    },
+    "Running" : {
+
+    },
+    "Runs your scripts when a profile switches." : {
+
     },
     "Safe vs maintenance tools" : {
       "localizations" : {
@@ -151825,6 +153488,9 @@
         }
       }
     },
+    "Save Item List" : {
+
+    },
     "Save Layout" : {
       "localizations" : {
         "cs" : {
@@ -152178,6 +153844,15 @@
           }
         }
       }
+    },
+    "Save a list of every menu bar item Thaw can see." : {
+
+    },
+    "Save item list" : {
+
+    },
+    "Save spacing to every profile" : {
+
     },
     "Save the current configuration into this profile" : {
       "localizations" : {
@@ -153598,6 +155273,9 @@
           }
         }
       }
+    },
+    "Save…" : {
+
     },
     "Screen Recording" : {
       "comment" : "Title of the screen recording permission.",
@@ -155136,6 +156814,9 @@
         }
       }
     },
+    "Scripts run in the Scripts module, which comes with %@." : {
+
+    },
     "Scroll" : {
       "comment" : "Segment in the empty-area gesture multi-select: reveal on scroll.",
       "localizations" : {
@@ -155729,6 +157410,9 @@
         }
       }
     },
+    "Search Menu Bar Items…" : {
+
+    },
     "Search items…" : {
       "localizations" : {
         "cs" : {
@@ -156084,6 +157768,9 @@
           }
         }
       }
+    },
+    "Search panel layout" : {
+
     },
     "Search section ordering" : {
       "localizations" : {
@@ -156559,6 +158246,9 @@
         }
       }
     },
+    "Section and group" : {
+
+    },
     "Section divider style" : {
       "comment" : "Label for a picker that lets the user choose the style of divider to use between menu bar sections.",
       "localizations" : {
@@ -156796,6 +158486,33 @@
         }
       }
     },
+    "Sections preview" : {
+
+    },
+    "See and move your menu bar items." : {
+
+    },
+    "Select" : {
+
+    },
+    "Select an item in the list or the bars to edit it." : {
+
+    },
+    "Select items in one section to group them" : {
+      "comment" : "Shown when the Layout selection spans sections"
+    },
+    "Select several items" : {
+      "comment" : "Title of the Layout tip that announces selecting several menu bar items at once"
+    },
+    "Select the items in %@" : {
+
+    },
+    "Select this group’s items in the list and the bars" : {
+
+    },
+    "Select two items that can be grouped" : {
+      "comment" : "Shown when fewer than two selected Layout items can be grouped"
+    },
     "Select “%@” to let Thaw reorder menu bar items without moving the cursor. Thaw is granted access to this one file only." : {
       "localizations" : {
         "cs" : {
@@ -157031,6 +158748,12 @@
           }
         }
       }
+    },
+    "Select “group.com.apple.controlcenter.plist” to restore app visibility. Recovery will not change saved item positions." : {
+
+    },
+    "Selected items" : {
+
     },
     "Selection cleared" : {
       "comment" : "VoiceOver announcement when the Layout pane's selection is cleared",
@@ -157275,9 +158998,6 @@
     "Set Aside Record…" : {
 
     },
-    "Set aside the unreadable record?" : {
-
-    },
     "Set Aside…" : {
 
     },
@@ -157517,6 +159237,9 @@
           }
         }
       }
+    },
+    "Set aside the unreadable record?" : {
+
     },
     "Sets item spacing to %lld, which quits and reopens every menu bar app" : {
       "localizations" : {
@@ -158107,6 +159830,12 @@
           }
         }
       }
+    },
+    "Settings opens next in Simple Mode. For everything else, click All Settings in its toolbar." : {
+
+    },
+    "Settings theme" : {
+
     },
     "Settings were reset to defaults." : {
       "localizations" : {
@@ -158817,6 +160546,21 @@
         }
       }
     },
+    "Sharing the screen" : {
+
+    },
+    "Sheer" : {
+
+    },
+    "Shortcut" : {
+
+    },
+    "Shortcut and behavior" : {
+
+    },
+    "Shortcut to show and hide" : {
+
+    },
     "Shortcuts" : {
       "localizations" : {
         "cs" : {
@@ -159289,6 +161033,9 @@
           }
         }
       }
+    },
+    "Show %@ in the menu bar" : {
+
     },
     "Show Again" : {
       "localizations" : {
@@ -159763,6 +161510,9 @@
         }
       }
     },
+    "Show Capture Samples" : {
+
+    },
     "Show Descriptions" : {
       "localizations" : {
         "cs" : {
@@ -159880,6 +161630,15 @@
           }
         }
       }
+    },
+    "Show Dock icon while Settings is open" : {
+
+    },
+    "Show Focus" : {
+
+    },
+    "Show Hidden Apps" : {
+
     },
     "Show Hidden Items" : {
       "localizations" : {
@@ -160946,6 +162705,9 @@
         }
       }
     },
+    "Show Samples" : {
+
+    },
     "Show Selected" : {
 
     },
@@ -161421,6 +163183,15 @@
         }
       }
     },
+    "Show Welcome Screens Again" : {
+
+    },
+    "Show When Its Icon Changes" : {
+
+    },
+    "Show When Their Icons Change" : {
+      "comment" : "Menu entry that reveals every selected Layout item when its icon changes"
+    },
     "Show a floating bar at the bottom of the screen with buttons to swap the shown and hidden items, show sections, switch profiles and turn on Zen Mode" : {
       "localizations" : {
         "cs" : {
@@ -161658,6 +163429,9 @@
         }
       }
     },
+    "Show alerts on" : {
+
+    },
     "Show all sections when ⌘ Command + dragging menu bar items" : {
       "comment" : "A toggle that enables or disables showing all menu bar sections when dragging them with ⌘ Command.",
       "localizations" : {
@@ -161776,6 +163550,9 @@
           }
         }
       }
+    },
+    "Show an item when its icon changes" : {
+
     },
     "Show announcements on" : {
       "localizations" : {
@@ -162722,6 +164499,12 @@
         }
       }
     },
+    "Show every item on wide displays" : {
+
+    },
+    "Show every section while dragging" : {
+
+    },
     "Show grouping and other actions for this item." : {
       "localizations" : {
         "cs" : {
@@ -163315,6 +165098,9 @@
         }
       }
     },
+    "Show in Finder" : {
+
+    },
     "Show in Menu Bar" : {
       "localizations" : {
         "cs" : {
@@ -163787,6 +165573,12 @@
         }
       }
     },
+    "Show item names on hover" : {
+
+    },
+    "Show items when an app runs or an icon changes" : {
+
+    },
     "Show live previews of your menu bar items." : {
       "localizations" : {
         "cs" : {
@@ -163904,6 +165696,15 @@
           }
         }
       }
+    },
+    "Show menu bar background is on" : {
+
+    },
+    "Show menu bar items while an app is running." : {
+
+    },
+    "Show modules as a list or as icons" : {
+
     },
     "Show on click" : {
       "comment" : "A toggle that enables or disables showing hidden menu bar items when the menu bar is clicked.",
@@ -164381,6 +166182,9 @@
         }
       }
     },
+    "Show or hide Always Hidden items" : {
+
+    },
     "Show or hide Always Hidden menu bar items" : {
       "localizations" : {
         "cs" : {
@@ -164735,6 +166539,9 @@
           }
         }
       }
+    },
+    "Show or hide hidden items" : {
+
     },
     "Show or hide hidden menu bar items" : {
       "comment" : "Accessibility label of the hidden-section divider in the menu-bar-overlay strip.",
@@ -165799,6 +167606,9 @@
         }
       }
     },
+    "Show release notes after an update" : {
+
+    },
     "Show setting descriptions" : {
       "comment" : "A toggle in General settings controlling whether explanatory captions appear below settings rows.",
       "localizations" : {
@@ -165918,6 +167728,9 @@
         }
       }
     },
+    "Show shortcut bar" : {
+
+    },
     "Show the %@ icon in the menu bar. Click to show hidden items, double-click for always-hidden, and right-click for settings." : {
       "comment" : "Toggle that lets the user decide whether to show the \\(Constants.displayName) icon in the menu bar.",
       "localizations" : {
@@ -166036,6 +167849,9 @@
           }
         }
       }
+    },
+    "Show the current Space in the menu bar" : {
+
     },
     "Show the item positions this backup holds" : {
       "localizations" : {
@@ -166511,6 +168327,12 @@
         }
       }
     },
+    "Show welcome screens again" : {
+
+    },
+    "Show when its icon changes" : {
+
+    },
     "Show “%@” as a Folder" : {
       "localizations" : {
         "cs" : {
@@ -166864,6 +168686,15 @@
           }
         }
       }
+    },
+    "Shown between sections while they are open." : {
+
+    },
+    "Shown in place of %@'s picture of the item." : {
+
+    },
+    "Shown in the menu bar" : {
+
     },
     "Shown when %@ has no picture of the item, which is always the case for a Thaw Bar Only item." : {
       "localizations" : {
@@ -167340,6 +169171,18 @@
         }
       }
     },
+    "Shows an item's name, or what it reports, while the pointer rests on it in the menu bar." : {
+
+    },
+    "Shows battery, Wi-Fi and other readings in one menu bar icon." : {
+
+    },
+    "Shows chosen menu bar items while an app runs or when their icon changes." : {
+
+    },
+    "Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it." : {
+
+    },
     "Shows only the essential settings. All features keep working and keep their configuration." : {
       "comment" : "Annotation under the Simple Mode toggle in General settings.",
       "localizations" : {
@@ -167458,6 +169301,9 @@
           }
         }
       }
+    },
+    "Shows your Visible, Hidden and Always Hidden items at the top of this page." : {
+
     },
     "Shrinks the shape slightly so it sits below the notch." : {
       "localizations" : {
@@ -167934,6 +169780,18 @@
         }
       }
     },
+    "Skip Recovery" : {
+
+    },
+    "Skip Recovery…" : {
+
+    },
+    "Skip recovery?" : {
+
+    },
+    "Slash" : {
+
+    },
     "Smart" : {
       "comment" : "Localized string key for the \"Smart\" rehide strategy.",
       "localizations" : {
@@ -168171,6 +170029,21 @@
           }
         }
       }
+    },
+    "Some apps hidden in a previous session couldn't be restored. Open Tools to review their recovery records." : {
+
+    },
+    "Some apps may still be hidden" : {
+
+    },
+    "Some hidden items show their app's icon until %@ takes their picture." : {
+
+    },
+    "Some items couldn’t be moved back" : {
+      "comment" : "Title shown when undoing or redoing a move of several Layout items was partly refused"
+    },
+    "Some items don’t fit in the menu bar" : {
+
     },
     "Some macOS items cannot be hidden" : {
       "localizations" : {
@@ -169352,6 +171225,12 @@
         }
       }
     },
+    "Space" : {
+      "comment" : "The Space indicator's title before Thaw knows the active Space."
+    },
+    "Space added between items in the %@ Bar. It doesn't change the menu bar spacing." : {
+
+    },
     "Space color stops evenly" : {
       "localizations" : {
         "cs" : {
@@ -169469,6 +171348,9 @@
           }
         }
       }
+    },
+    "Space indicator" : {
+
     },
     "Spacer" : {
       "comment" : "Row label for one menu bar spacer.",
@@ -170182,6 +172064,9 @@
         }
       }
     },
+    "Spacing" : {
+
+    },
     "Spacing hasn’t updated?" : {
       "localizations" : {
         "cs" : {
@@ -170538,6 +172423,7 @@
       }
     },
     "Square" : {
+      "comment" : "Corners slider at its square end",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -170892,6 +172778,15 @@
           }
         }
       }
+    },
+    "Standard" : {
+
+    },
+    "Start a new file" : {
+
+    },
+    "Start a new log file every hour or day, on top of the size limit." : {
+
     },
     "Start typing to find an item" : {
       "localizations" : {
@@ -171606,6 +173501,9 @@
           }
         }
       }
+    },
+    "Stopped after it kept quitting. Switch it off and on to try again." : {
+
     },
     "Stops a hidden menu bar from sliding down when the pointer reaches the top edge of the screen in this Space." : {
       "comment" : "Annotation for the per-Space disable-hover-reveal toggle in the Spaces settings pane.",
@@ -172910,6 +174808,9 @@
           }
         }
       }
+    },
+    "Swap Bar is off. Turn it back on in Settings %@ Visibility." : {
+
     },
     "Swap Items" : {
       "localizations" : {
@@ -175035,6 +176936,9 @@
         }
       }
     },
+    "Switch" : {
+
+    },
     "Switch from Manual to sort items." : {
       "localizations" : {
         "cs" : {
@@ -175271,6 +177175,18 @@
         }
       }
     },
+    "Switch profiles by display, Space or Focus" : {
+
+    },
+    "Switch to Reduced mode?" : {
+
+    },
+    "Switch to the Full %@" : {
+
+    },
+    "Switches Hide items again between Never and your last other choice." : {
+
+    },
     "Switches off every network call Thaw makes." : {
       "localizations" : {
         "cs" : {
@@ -175388,6 +177304,15 @@
           }
         }
       }
+    },
+    "Switches saved layouts by display, Space, Focus or shortcut." : {
+
+    },
+    "Switches when the menu bar moves to it." : {
+
+    },
+    "Switches when you go to it. Desktops are numbered as in Mission Control." : {
+
     },
     "Symbol" : {
       "localizations" : {
@@ -175625,6 +177550,9 @@
         }
       }
     },
+    "System" : {
+
+    },
     "System Default" : {
       "comment" : "Picker option: follow the system language, no per-app override.",
       "localizations" : {
@@ -175743,6 +177671,12 @@
           }
         }
       }
+    },
+    "Tab moves to the next section, Shift-Tab to the previous one." : {
+
+    },
+    "Take back your menu bar" : {
+
     },
     "Takes effect when this display is the active menu bar display." : {
       "comment" : "Annotation under the per-display menu bar item spacing slider in the Displays pane.",
@@ -175980,6 +177914,12 @@
           }
         }
       }
+    },
+    "Takes new pictures of your Hidden and Always Hidden items, for example when they show app icons instead." : {
+
+    },
+    "Takes pictures of your Hidden and Always Hidden items that have none or a poor one. Hold Option to retake every picture. They may appear in the menu bar for a moment, and with the Native hiding method other icons can move." : {
+
     },
     "Tell Us on Discord" : {
       "localizations" : {
@@ -176571,6 +178511,9 @@
         }
       }
     },
+    "Thank you to everyone who contributes code, documentation, and translations to Thaw." : {
+
+    },
     "That menu bar profile no longer exists." : {
       "localizations" : {
         "cs" : {
@@ -177160,6 +179103,12 @@
           }
         }
       }
+    },
+    "Thaw Bar for new displays" : {
+
+    },
+    "Thaw Bar on each display" : {
+
     },
     "Thaw can't read its record of the apps it hid" : {
 
@@ -177753,6 +179702,9 @@
           }
         }
       }
+    },
+    "Thaw keeps at most the 50 newest logs, and never deletes the one it is writing." : {
+
     },
     "Thaw keeps items in the order you set in Layout. To move another app’s item it sometimes has to drag it for you, and your mouse is briefly unavailable while it does." : {
       "localizations" : {
@@ -179186,6 +181138,9 @@
         }
       }
     },
+    "The %@ Bar settings and spacing new displays start with, and a button that applies them to every display." : {
+
+    },
     "The %@ Bar's location changes based on context." : {
       "comment" : "A description of how the location of the Ice Bar changes based on context.",
       "localizations" : {
@@ -179424,6 +181379,9 @@
         }
       }
     },
+    "The %@ icon isn't in the menu bar" : {
+
+    },
     "The %@ icon must always remain in the visible section." : {
       "comment" : "The message text in an alert that appears when the user tries to drag the \\(Constants.displayName) icon out of the visible section.",
       "localizations" : {
@@ -179542,12 +181500,6 @@
           }
         }
       }
-    },
-    "The file that lists which apps Thaw switched off in System Settings → Menu Bar is damaged or was written by a version this one can't read. Until it is set aside, Thaw can't show which apps it hid." : {
-
-    },
-    "The hiding method can change again once the unreadable record is set aside." : {
-
     },
     "The Lab" : {
       "comment" : "Sidebar and search title of The Lab pane.",
@@ -180379,6 +182331,12 @@
         }
       }
     },
+    "The band %@ reads, exactly as captured. That includes the frontmost app's menus and the wallpaper behind the bar." : {
+      "comment" : "Subtitle for the menu bar image in the Capture Inspector. The argument is the app name."
+    },
+    "The bar under the results with Settings, Rename, Actions and their keyboard shortcuts. The shortcuts work either way." : {
+
+    },
     "The custom status icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn the custom status icon off." : {
       "localizations" : {
         "cs" : {
@@ -180497,6 +182455,9 @@
         }
       }
     },
+    "The display and Space this window edits." : {
+
+    },
     "The drag never touches your pointer: the cursor is hidden and physical mouse input is held while the item is moved into place." : {
       "localizations" : {
         "cs" : {
@@ -180614,6 +182575,29 @@
           }
         }
       }
+    },
+    "The file holds %lld profiles; at most %lld can be imported at once." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The file holds %1$lld profiles; at most %2$lld can be imported at once."
+          }
+        }
+      }
+    },
+    "The file that lists which apps %@ switched off in System Settings → Menu Bar is damaged or was written by a version this one can't read. Until it is set aside, %@ can't show which apps it hid." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The file that lists which apps %1$@ switched off in System Settings → Menu Bar is damaged or was written by a version this one can't read. Until it is set aside, %2$@ can't show which apps it hid."
+          }
+        }
+      }
+    },
+    "The file that lists which apps Thaw switched off in System Settings → Menu Bar is damaged or was written by a version this one can't read. Until it is set aside, Thaw can't show which apps it hid." : {
+
     },
     "The file the menu bar host reads is in a protected container. Without Full Disk Access, a backup can only hold the older preference files beside it. Grant it on the Privacy page to back up and restore the whole layout." : {
       "localizations" : {
@@ -180851,6 +182835,15 @@
           }
         }
       }
+    },
+    "The gestures turned on here show hidden menu bar items from an empty area of the menu bar. With all three off, use the %@ icon or the Show or hide hidden items shortcut." : {
+
+    },
+    "The hidden items move onto the menu bar and the shown ones move off, each group in its own order. It's a real layout change, so it lasts through a relaunch until you swap back. The Swap Bar also holds the active profile, the section toggles and Zen Mode, and never takes focus from your app. Without it, swap with a keyboard shortcut, a Shortcuts action, or the More menu in Settings." : {
+
+    },
+    "The hiding method can change again once the unreadable record is set aside." : {
+
     },
     "The hover reveal setting could not be changed for this Space." : {
       "comment" : "Failure message shown when changing the hover reveal setting for a Space fails, in the Spaces settings pane.",
@@ -181800,6 +183793,12 @@
         }
       }
     },
+    "The menu bar could not be hidden there right now." : {
+
+    },
+    "The menu bar is full on this display, so %@ can't show your hidden items to take their pictures. Move some Visible items to Hidden, then try again." : {
+
+    },
     "The menu bar is set to hide itself" : {
       "comment" : "Title of the Simple Mode pill shown while macOS auto-hides the menu bar.",
       "localizations" : {
@@ -181915,6 +183914,124 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "The menu bar is set to hide itself"
+          }
+        }
+      }
+    },
+    "The menu bar was restarted. Relaunching…" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The menu bar was restarted. Relaunching…"
           }
         }
       }
@@ -182037,123 +184154,8 @@
         }
       }
     },
-    "The menu bar was restarted. Relaunching…" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The menu bar was restarted. Relaunching…"
-          }
-        }
-      }
+    "The move didn’t go through. Try again, or move it in Settings %@ Layout." : {
+
     },
     "The open source menu bar manager for macOS" : {
       "localizations" : {
@@ -183101,6 +185103,9 @@
           }
         }
       }
+    },
+    "The previous recovery records are kept at:" : {
+
     },
     "The profile's settings were applied, but its menu bar arrangement was not: %@ is not managing the menu bar yet. Apply it again once the menu bar is under %@'s control." : {
       "localizations" : {
@@ -184066,6 +186071,12 @@
         }
       }
     },
+    "The space between menu bar items on each display. Applying a change can restart apps with menu bar items." : {
+
+    },
+    "The spacing new displays start with. To use it on the displays you have, apply the template." : {
+
+    },
     "The system's layout table" : {
       "localizations" : {
         "cs" : {
@@ -184302,6 +186313,12 @@
         }
       }
     },
+    "The widget icon and %@'s panel" : {
+
+    },
+    "The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn Widgets off in Modules." : {
+
+    },
     "The widget preview reads connection type from macOS locally. It does not contact a server or send network details. Monitoring runs only while the widget item is enabled in Widgets." : {
       "localizations" : {
         "cs" : {
@@ -184416,6 +186433,19 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "The widget preview reads connection type from macOS locally. It does not contact a server or send network details. Monitoring runs only while the widget item is enabled in Widgets."
+          }
+        }
+      }
+    },
+    "Theme" : {
+
+    },
+    "There is no %@ release of %@ 3 yet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There is no %1$@ release of %2$@ 3 yet."
           }
         }
       }
@@ -185729,6 +187759,16 @@
         }
       }
     },
+    "This app was switched back on in System Settings after %@ hid it, so its icon stays on the bar until %@ restarts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This app was switched back on in System Settings after %1$@ hid it, so its icon stays on the bar until %2$@ restarts."
+          }
+        }
+      }
+    },
     "This backup does not include macOS's current saved menu bar layout." : {
       "localizations" : {
         "cs" : {
@@ -186202,6 +188242,9 @@
         }
       }
     },
+    "This display’s settings differ from the template for new displays" : {
+
+    },
     "This macOS build is missing the system capability %@ needs to hide items." : {
       "comment" : "Refusal reason in the menu-bar-overlay warning pill: the platform cannot conceal items. Placeholder is the app name.",
       "localizations" : {
@@ -186557,6 +188600,9 @@
           }
         }
       }
+    },
+    "This profile couldn't be read." : {
+
     },
     "This relaunches every app with a menu bar item, so unsaved work in those apps may be lost." : {
       "localizations" : {
@@ -187637,6 +189683,9 @@
         }
       }
     },
+    "This will overwrite the settings of ^[%lld display](inflect: true) with the global template. If the active display’s spacing changes, the new spacing appears the next time each menu bar app starts, and apps are not restarted." : {
+
+    },
     "This will reset app settings to their default values. Saved profiles, allowed apps, and user data will not be deleted. This action cannot be undone." : {
       "localizations" : {
         "cs" : {
@@ -187754,6 +189803,9 @@
           }
         }
       }
+    },
+    "Time Machine" : {
+
     },
     "Timed" : {
       "comment" : "Localized string key for the \"Timed\" option in the \"Auto-rehide\" settings.",
@@ -187992,6 +190044,9 @@
           }
         }
       }
+    },
+    "Timer" : {
+
     },
     "Tint" : {
       "localizations" : {
@@ -192137,6 +194192,58 @@
         }
       }
     },
+    "Triggers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auslöser"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガー"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyzwalacze"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Триггеры"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทริกเกอร์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "触发器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "觸發條件"
+          }
+        }
+      }
+    },
+    "Triggers run in the Triggers module, which comes with %@." : {
+
+    },
+    "Trim space around items" : {
+
+    },
     "Troubleshooting" : {
       "localizations" : {
         "cs" : {
@@ -193081,6 +195188,9 @@
         }
       }
     },
+    "Turn Off Swap Bar" : {
+
+    },
     "Turn On" : {
       "localizations" : {
         "cs" : {
@@ -193199,6 +195309,12 @@
         }
       }
     },
+    "Turn On & Open" : {
+
+    },
+    "Turn On Accessibility for the Full %@…" : {
+
+    },
     "Turn it on to see an item's name when you hover over it." : {
       "localizations" : {
         "cs" : {
@@ -193316,6 +195432,9 @@
           }
         }
       }
+    },
+    "Turn off automatic menu bar hiding in System Settings %@ Control Center" : {
+
     },
     "Turn off automatic menu bar hiding in System Settings > Control Center" : {
       "localizations" : {
@@ -193549,6 +195668,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Turn off “Automatically hide and show the menu bar” in System Settings %@ Menu Bar."
+          }
+        }
+      }
+    },
+    "Turn on %@ in Privacy & Security %@ Accessibility." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn on %1$@ in Privacy & Security %2$@ Accessibility."
           }
         }
       }
@@ -194025,6 +196154,9 @@
         }
       }
     },
+    "Turn on Zen Mode while" : {
+
+    },
     "Turn on zen mode" : {
       "localizations" : {
         "cs" : {
@@ -194143,6 +196275,9 @@
         }
       }
     },
+    "Turn saved layouts that switch by display, Space, Focus or shortcut on or off." : {
+
+    },
     "Turn the %@ Bar on per display, choose its layout, and set where it opens." : {
       "localizations" : {
         "cs" : {
@@ -194260,6 +196395,15 @@
           }
         }
       }
+    },
+    "Turn the Scripts module on or off." : {
+
+    },
+    "Turn the Triggers module on or off." : {
+
+    },
+    "Turn the Widgets module on or off." : {
+
     },
     "Turn this off if another app also uses right-clicks on the menu bar." : {
       "localizations" : {
@@ -194733,6 +196877,9 @@
         }
       }
     },
+    "Turn “Hide items again” on or off" : {
+
+    },
     "Turning on “Allow hiding macOS system items” in Layout settings may let this item move; macOS may still refuse it." : {
       "comment" : "Recovery suggestion for the move refusal that the experimental system-item-hiding gate unblocks; deliberately does not promise success.",
       "localizations" : {
@@ -194851,6 +196998,12 @@
           }
         }
       }
+    },
+    "Turns on Zen Mode while any app uses the camera or microphone, then turns it off when they go idle." : {
+
+    },
+    "Turns on Zen Mode while you share your screen or mirror a display." : {
+
     },
     "Type Hotkey" : {
       "comment" : "A label displayed in the leading segment of the hotkey recorder when it is recording.",
@@ -195327,6 +197480,15 @@
         }
       }
     },
+    "Under the %@ icon" : {
+
+    },
+    "Under the pointer" : {
+
+    },
+    "Undo" : {
+
+    },
     "Unfold sidebar" : {
       "localizations" : {
         "cs" : {
@@ -195681,6 +197843,9 @@
         }
       }
     },
+    "Ungroup %@" : {
+      "comment" : "Undo menu action name for ungrouping a menu bar item group"
+    },
     "Ungroup “%@”" : {
       "localizations" : {
         "cs" : {
@@ -195798,6 +197963,9 @@
           }
         }
       }
+    },
+    "Unknown app" : {
+
     },
     "Untitled" : {
       "comment" : "Name of an unnamed profile.",
@@ -196751,6 +198919,12 @@
         }
       }
     },
+    "Update Settings Only" : {
+
+    },
+    "Update Settings in Every Profile" : {
+
+    },
     "Update channel" : {
       "comment" : "A label displayed above a picker for selecting the update channel.",
       "localizations" : {
@@ -197224,6 +199398,9 @@
         }
       }
     },
+    "Update this profile with the current layout and settings" : {
+
+    },
     "Update this profile with the current state" : {
       "comment" : "A menu item that updates a profile with the current state of the app.",
       "localizations" : {
@@ -197342,6 +199519,9 @@
           }
         }
       }
+    },
+    "Update with Current Setup" : {
+
     },
     "Updates" : {
       "localizations" : {
@@ -197697,6 +199877,9 @@
           }
         }
       }
+    },
+    "Use %@ in a different language than the system." : {
+
     },
     "Use %@ in a different language than the system. Takes effect after a relaunch." : {
       "comment" : "Annotation under the app-language picker. %@ is the app name.",
@@ -198054,6 +200237,9 @@
           }
         }
       }
+    },
+    "Use Location" : {
+
     },
     "Use Option-click to open always-hidden section" : {
       "comment" : "A toggle that lets the user choose whether to use option-click to open the always-hidden section.",
@@ -199125,6 +201311,9 @@
         }
       }
     },
+    "Use the app's own menu bar icon when %@ finds one, and the app icon otherwise" : {
+
+    },
     "Use the app's own menu bar icon when Thaw finds one, and the app icon otherwise" : {
       "localizations" : {
         "cs" : {
@@ -199716,6 +201905,18 @@
         }
       }
     },
+    "Use your shortcut to show them again." : {
+
+    },
+    "Used while this display has the menu bar. Applying a change restarts menu bar apps, and each app can add its own padding." : {
+
+    },
+    "Used while this display has the menu bar. Apps show a change the next time they start, and each app can add its own padding." : {
+
+    },
+    "Using Standard for now: %@ Choose Standard and then Native to try again." : {
+
+    },
     "Using the usual hiding for now: %@ Turn this off and on to try again." : {
       "localizations" : {
         "cs" : {
@@ -200191,6 +202392,16 @@
         }
       }
     },
+    "Version %@, build %@, commit %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@, build %2$@, commit %3$@"
+          }
+        }
+      }
+    },
     "Version, updates and credits" : {
       "localizations" : {
         "cs" : {
@@ -200546,6 +202757,9 @@
         }
       }
     },
+    "Visibility settings were saved and verified. Quit recovery and check your menu bar before reopening Thaw. Native hiding remains off." : {
+
+    },
     "Visible" : {
       "comment" : "Localized string key for the display string of a menu bar section.",
       "localizations" : {
@@ -200664,6 +202878,9 @@
           }
         }
       }
+    },
+    "Visible, Hidden and Always Hidden" : {
+
     },
     "Volume" : {
       "localizations" : {
@@ -200901,6 +203118,12 @@
         }
       }
     },
+    "WIP" : {
+
+    },
+    "Wait until the apps restart" : {
+
+    },
     "Waiting for Accessibility…" : {
       "localizations" : {
         "cs" : {
@@ -201019,6 +203242,9 @@
         }
       }
     },
+    "Waiting for access" : {
+
+    },
     "Waiting for access…" : {
       "localizations" : {
         "cs" : {
@@ -201136,6 +203362,9 @@
           }
         }
       }
+    },
+    "Waiting…" : {
+
     },
     "Warning" : {
       "localizations" : {
@@ -202082,6 +204311,9 @@
         }
       }
     },
+    "What switches to this profile" : {
+
+    },
     "What will change" : {
       "localizations" : {
         "cs" : {
@@ -202673,6 +204905,12 @@
         }
       }
     },
+    "When I click elsewhere" : {
+
+    },
+    "When I switch apps" : {
+
+    },
     "When a display transition requires Thaw to apply a different menu bar spacing, Thaw relaunches apps with menu bar items. Relaunching apps may cause unsaved input, progress, or transient app state to be lost." : {
       "comment" : "A warning that a display transition requiring a different menu bar spacing relaunches menu bar apps, which can lose unsaved state.",
       "localizations" : {
@@ -202797,6 +205035,9 @@
           }
         }
       }
+    },
+    "When a profile is active and this is off, a spacing change saves to that profile only." : {
+
     },
     "When a profile is active, choose whether spacing changes save to just the active profile or to every profile." : {
       "comment" : "Annotation for the profile-target picker shown when relaunch confirmations are disabled.",
@@ -203153,6 +205394,9 @@
         }
       }
     },
+    "When an app runs" : {
+
+    },
     "When an app sends a thaw:// URL to change settings, Thaw checks whether you have allowed that app." : {
       "comment" : "A step in the process of how to use Thaw.",
       "localizations" : {
@@ -203271,6 +205515,9 @@
           }
         }
       }
+    },
+    "When an icon changes" : {
+
     },
     "When hidden items open on the menu bar, items kept to the %@ Bar appear in a small %@ Bar under it." : {
       "localizations" : {
@@ -203395,6 +205642,36 @@
           }
         }
       }
+    },
+    "When items don't fit beside the notch, the %@ Bar shows the ones macOS pushed out." : {
+
+    },
+    "When items don't fit beside the notch, the %@ Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room." : {
+
+    },
+    "When on, hidden items appear in the %@ Bar below the menu bar on new displays." : {
+
+    },
+    "When on, hidden items appear in the %@ Bar below the menu bar on this display." : {
+
+    },
+    "When on, hidden items appear in the %@ Bar below the menu bar." : {
+
+    },
+    "When opened by a shortcut" : {
+
+    },
+    "When showing items" : {
+
+    },
+    "When showing items, macOS requires %@ to show itself in the Dock while the menus are hidden. On the desktop, Finder windows keep their menus, and the cover is a capture of what sits behind the bar so it matches your wallpaper. Without Screen Recording it falls back to a flat patch of the bar's average color, which can show against the wallpaper." : {
+
+    },
+    "When spacing changes" : {
+
+    },
+    "When the menu bar is full, move the Visible items that don’t fit into Hidden and open them from the %@ Bar." : {
+
     },
     "When the menu bar is full, move the Visible items that don’t fit into Hidden, so they stay reachable instead of going behind macOS’s » button." : {
       "localizations" : {
@@ -203634,6 +205911,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "When you show hidden items, the items kept in the %1$@ Bar appear in a small %2$@ Bar below the menu bar."
+          }
+        }
+      }
+    },
+    "Where the %@ Bar opens: under the pointer, under the %@ icon, or at the left or right edge of the display." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Where the %1$@ Bar opens: under the pointer, under the %2$@ icon, or at the left or right edge of the display."
           }
         }
       }
@@ -204228,6 +206515,9 @@
         }
       }
     },
+    "While any app uses the camera or microphone, such as during a call." : {
+
+    },
     "While rearranging" : {
       "localizations" : {
         "cs" : {
@@ -204346,6 +206636,9 @@
         }
       }
     },
+    "While the menu bar is on a display at least this wide, hidden items stay in the menu bar, as if Always show hidden items were on for that display." : {
+
+    },
     "While the pointer rests on the menu bar, shows a blown-up view of the icons around it just below the bar. Each icon gets a large outline you can click to open the real one, and the icon you point at is named underneath. Needs Screen Recording to show the icons' pixels; the outlines and names work without it." : {
       "localizations" : {
         "cs" : {
@@ -204463,6 +206756,15 @@
           }
         }
       }
+    },
+    "While you share your screen or mirror a display. macOS offers no way to see that another app is recording the screen, so recordings are not covered." : {
+
+    },
+    "While you ⌘-drag an item in the menu bar, hidden sections open so you can drop it into any of them." : {
+
+    },
+    "While you ⌘-drag an item, hidden sections open so you can drop it into any of them." : {
+
     },
     "Wi-Fi" : {
       "localizations" : {
@@ -204699,6 +207001,15 @@
           }
         }
       }
+    },
+    "Wide Displays" : {
+
+    },
+    "Wide displays" : {
+
+    },
+    "Widget icon" : {
+
     },
     "Widgets" : {
       "localizations" : {
@@ -204937,6 +207248,9 @@
         }
       }
     },
+    "With a Focus" : {
+
+    },
     "With the update" : {
       "localizations" : {
         "cs" : {
@@ -205054,6 +207368,9 @@
           }
         }
       }
+    },
+    "Without Accessibility, you can still hide whole apps from a menu. Arranging items, the %@ Bar and search stay off." : {
+
     },
     "Without confirmation, save spacing to" : {
       "comment" : "Label for the picker choosing which profiles receive a spacing change when relaunch confirmations are disabled.",
@@ -206356,6 +208673,9 @@
         }
       }
     },
+    "You can hide whole apps from a menu. Arranging items, the %@ Bar and search stay off." : {
+
+    },
     "You can remove apps from this list at any time to revoke their access." : {
       "comment" : "A description of how to remove apps from the allowed apps list.",
       "localizations" : {
@@ -206830,6 +209150,9 @@
         }
       }
     },
+    "You may need to quit and reopen %@ before it takes effect." : {
+
+    },
     "You set the order yourself by ⌘-dragging items in the menu bar. Thaw still hides and shows items, but never moves them or changes the order macOS has saved." : {
       "localizations" : {
         "cs" : {
@@ -206948,6 +209271,9 @@
         }
       }
     },
+    "You set the order yourself by ⌘-dragging items in the menu bar. Thaw still hides and shows items, but only moves an item when you arrange it in Layout." : {
+
+    },
     "You're All Set" : {
       "localizations" : {
         "cs" : {
@@ -207062,6 +209388,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "You're All Set"
+          }
+        }
+      }
+    },
+    "You're on %@. Switch back to %@, or edit this one instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You're on %1$@. Switch back to %2$@, or edit this one instead."
           }
         }
       }
@@ -208128,6 +210464,9 @@
         }
       }
     },
+    "Zen Mode keeps hidden items out of sight, so a cluttered bar stays out of a call or a shared screen." : {
+
+    },
     "Zen Mode off" : {
       "localizations" : {
         "cs" : {
@@ -208363,6 +210702,12 @@
           }
         }
       }
+    },
+    "Zen Mode while sharing your screen" : {
+
+    },
+    "Zen Mode while the camera or microphone is on" : {
+
     },
     "Zen mode" : {
       "localizations" : {
@@ -209073,6 +211418,9 @@
         }
       }
     },
+    "Zip the logs and any capture samples into one file to attach to a bug report." : {
+
+    },
     "Zoom" : {
       "localizations" : {
         "cs" : {
@@ -209663,6 +212011,9 @@
         }
       }
     },
+    "^[%lld day](inflect: true)" : {
+
+    },
     "^[%lld hidden item is](inflect: true) not captured" : {
       "localizations" : {
         "cs" : {
@@ -209899,6 +212250,12 @@
         }
       }
     },
+    "^[%lld item](inflect: true)" : {
+      "comment" : "How many items the Layout list shows\nLabel on several Layout list rows being dragged"
+    },
+    "^[%lld match](inflect: true)" : {
+      "comment" : "How many Layout list rows match the filter"
+    },
     "^[%lld result](inflect: true)" : {
       "localizations" : {
         "cs" : {
@@ -210016,6 +212373,12 @@
           }
         }
       }
+    },
+    "a Space" : {
+
+    },
+    "a display" : {
+
     },
     "and %lld more" : {
       "localizations" : {
@@ -212295,6 +214658,9 @@
         }
       }
     },
+    "macOS doesn’t show this setting anywhere, so %@ can’t read its value. This starts at the height you last chose here, or at a default." : {
+
+    },
     "macOS doesn’t show this setting anywhere, so %@ can’t read your current value. This starts at a default instead." : {
       "localizations" : {
         "cs" : {
@@ -212412,6 +214778,9 @@
           }
         }
       }
+    },
+    "macOS draws its own background under the menu bar, which covers this look. Turn it off to see your changes." : {
+
     },
     "macOS draws the menu bar solid while it's on, which covers this look. Turn it off to see your changes." : {
       "localizations" : {
@@ -212531,6 +214900,19 @@
         }
       }
     },
+    "macOS forgets them when %@ quits, so %@ saves them and sends them again at launch and when a Space is added." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS forgets them when %1$@ quits, so %2$@ saves them and sends them again at launch and when a Space is added."
+          }
+        }
+      }
+    },
+    "macOS gave no reason." : {
+
+    },
     "macOS gives %@ this state for as long as it is running. Everything on this page reverts when %@ quits, and none of it is saved to your settings or profiles." : {
       "comment" : "Message of the session-scope notice in the Spaces settings pane. Both arguments are \\(Constants.displayName).",
       "localizations" : {
@@ -212649,6 +215031,9 @@
           }
         }
       }
+    },
+    "macOS hides Focus while items are hidden. %@ can show its own Focus icon instead." : {
+
     },
     "macOS hides Focus, AirDrop, Now Playing and Fast User Switching whenever any other item is hidden, even in Visible. %@ puts its own icon in each one’s place, with the main actions in its menu. You can move or hide it like any item.\n\nTurn this off to bring the originals back." : {
       "localizations" : {
@@ -213004,6 +215389,18 @@
         }
       }
     },
+    "macOS is hiding items it has no room for on this display, including %@. Move some items to Hidden to make room." : {
+
+    },
+    "macOS is hiding items it has no room for on this display. Move some items to Hidden to make room." : {
+
+    },
+    "macOS isn't allowing %@ in the menu bar" : {
+
+    },
+    "macOS isn’t showing some items" : {
+
+    },
     "macOS isn’t showing “%@” in the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -213358,6 +215755,42 @@
         }
       }
     },
+    "macOS keeps this item in place, so it can’t be hidden." : {
+
+    },
+    "macOS keeps this item shown, so it can’t be hidden." : {
+
+    },
+    "macOS leaves %@ off the menu bar while other items are hidden, and %@ can’t change that. Choose the Native hiding method to keep it in the menu bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS leaves %1$@ off the menu bar while other items are hidden, and %2$@ can’t change that. Choose the Native hiding method to keep it in the menu bar."
+          }
+        }
+      }
+    },
+    "macOS leaves %@ off the menu bar while other items are hidden, and %@ can’t change that. Choose the Native hiding method to keep them in the menu bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS leaves %1$@ off the menu bar while other items are hidden, and %2$@ can’t change that. Choose the Native hiding method to keep them in the menu bar."
+          }
+        }
+      }
+    },
+    "macOS may be blocking it. Check that %@ is switched on in System Settings %@ Menu Bar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS may be blocking it. Check that %1$@ is switched on in System Settings %2$@ Menu Bar."
+          }
+        }
+      }
+    },
     "macOS offers no way to see that another app is recording the screen, so recordings are not covered." : {
       "localizations" : {
         "cs" : {
@@ -213475,6 +215908,9 @@
           }
         }
       }
+    },
+    "macOS only reads the spacing when an app starts, so Thaw quits and reopens every app with a menu bar item to apply it. Apps with unsaved work may lose it. Thaw asks before each restart. Connecting or disconnecting a display only saves that display’s spacing; use Reapply Spacing to apply it." : {
+
     },
     "macOS prohibits “%@” from being moved." : {
       "comment" : "The text that appears below the main message text in the alert displayed when a menu bar item is not movable.",
@@ -213713,6 +216149,12 @@
         }
       }
     },
+    "macOS put it back." : {
+      "comment" : "Explanation shown when a dragged menu bar item didn't end up where it was dropped"
+    },
+    "macOS put it back. Try again, or move it in Settings %@ Layout." : {
+
+    },
     "macOS refused access to its saved menu bar layout this session. Grant Menu Bar Layout Access on the Privacy page." : {
       "localizations" : {
         "cs" : {
@@ -213949,6 +216391,9 @@
         }
       }
     },
+    "macOS takes pinned Control Center items like this one off the menu bar while other icons are hidden. It comes back when you show them." : {
+
+    },
     "macOS won't let %@ switch this app off, so its icon stays on the bar." : {
       "localizations" : {
         "cs" : {
@@ -214066,6 +216511,15 @@
           }
         }
       }
+    },
+    "macOS's saved layout" : {
+
+    },
+    "macOS's saved layout was deleted. Backup saved as %@. Relaunching…" : {
+
+    },
+    "macOS's saved layout was deleted. Relaunching…" : {
+
     },
     "macOS's saved layout, by position" : {
       "localizations" : {
@@ -217679,6 +220133,9 @@
         }
       }
     },
+    "“%@” is a Control Center control, so macOS places it and Thaw cannot. Hold ⌘ and drag it in the menu bar to move it" : {
+
+    },
     "“%@” is anchored by macOS and cannot be moved" : {
       "comment" : "Move refusal sentence for a system-anchored item such as Clock, Control Center, or Siri.",
       "localizations" : {
@@ -218390,6 +220847,9 @@
         }
       }
     },
+    "“%@” will be deleted. If its saved content is available, you can undo this with Command-Z." : {
+
+    },
     "“%@” will be deleted. You can undo this with Command-Z." : {
       "localizations" : {
         "cs" : {
@@ -218869,392 +221329,6 @@
           }
         }
       }
-    },
-    "Add Trigger" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auslöser hinzufügen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トリガーを追加"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dodaj wyzwalacz"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Добавить триггер"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เพิ่มทริกเกอร์"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加触发器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新增觸發條件"
-          }
-        }
-      }
-    },
-    "Choose…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wähle..."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wybierz…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрать…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เลือก…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇⋯"
-          }
-        }
-      }
-    },
-    "Triggers" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auslöser"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トリガー"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyzwalacze"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Триггеры"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ทริกเกอร์"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "触发器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "觸發條件"
-          }
-        }
-      }
-    },
-    "%@ Settings" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nastavení %@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Einstellungen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Ajustes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réglages de %@"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Beállítások"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pengaturan %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Impostazioni %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 設定"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 설정"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Instellingen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustawienia %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurações %@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Настройки %@"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ตั้งค่า"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Ayarlar"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Налаштування %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Cài đặt"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 設定"
-          }
-        }
-      }
-    },
-    "Open Focus Settings…" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otevřít nastavení Soustředění…"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fokus-Einstellungen öffnen…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajustes de Enfoque…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir les réglages du Focus…"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fókuszbeállítások megnyitása…"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buka Pengaturan Fokus…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri impostazioni Focus…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "集中モード設定を開く…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "집중 모드 설정 열기…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz ustawienia trybu skupienia…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir Ajustes de Foco…"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть настройки Фокуса…"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดการตั้งค่า Focus…"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odak Ayarlarını Aç…"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Відкрити налаштування Фокусування…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở cài đặt Focus…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开专注模式…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟專注模式設定…"
-          }
-        }
-      }
-    },
-    "On click" : {
-
-    },
-    "Always shown" : {
-
-    },
-    "Hidden items appear in the menu bar when you reveal them on this display." : {
-
-    },
-    "Hidden items appear in the menu bar when you reveal them." : {
-
-    },
-    "Hidden items appear in a separate bar below the menu bar." : {
-
-    },
-    "Hidden items stay in the menu bar on this display." : {
-
-    },
-    "Hidden items stay in the menu bar." : {
-
-    },
-    "Choose whether hidden items appear on click, in the %@ Bar below the menu bar, or stay in the menu bar." : {
-
     }
   },
   "version" : "1.1"

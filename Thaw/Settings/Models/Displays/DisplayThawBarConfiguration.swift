@@ -40,6 +40,16 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
     /// size. See ThawBarItemSize for the range.
     private(set) var thawBarItemScale: Double
 
+    /// The gap between items in the Thaw Bar on this display, in points before
+    /// the item size scales it. Unlike itemSpacingOffset it leaves the menu bar
+    /// alone. See ThawBarItemSize.itemSpacingRange.
+    private(set) var thawBarItemSpacing = ThawBarItemSize.defaultItemSpacing
+
+    /// Whether the Thaw Bar trims the empty space at the sides of each item's
+    /// picture on this display, so every gap is thawBarItemSpacing. When off, a
+    /// picture keeps the space macOS and its app leave around the item.
+    private(set) var thawBarTrimsItemMargins = false
+
     /// Whether only Always Hidden opens in the Thaw Bar on this display, as in
     /// Thaw 2: reaching it inline would also open Hidden. Ignored while useThawBar is on.
     var useThawBarForAlwaysHidden = false
@@ -53,6 +63,8 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
         gridColumns: 4,
         itemSpacingOffset: 0,
         thawBarItemScale: ThawBarItemSize.defaultScale,
+        thawBarItemSpacing: ThawBarItemSize.defaultItemSpacing,
+        thawBarTrimsItemMargins: false,
         useThawBarForAlwaysHidden: false
     )
 
@@ -85,6 +97,15 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
     /// Values are clamped to ThawBarItemSize.scaleRange.
     func withThawBarItemScale(_ value: Double) -> DisplayThawBarConfiguration {
         with { $0.thawBarItemScale = ThawBarItemSize.clampedScale(value) }
+    }
+
+    /// Values are clamped to ThawBarItemSize.itemSpacingRange, in whole points.
+    func withThawBarItemSpacing(_ value: Double) -> DisplayThawBarConfiguration {
+        with { $0.thawBarItemSpacing = ThawBarItemSize.clampedItemSpacing(value) }
+    }
+
+    func withThawBarTrimsItemMargins(_ value: Bool) -> DisplayThawBarConfiguration {
+        with { $0.thawBarTrimsItemMargins = value }
     }
 
     func withUseThawBarForAlwaysHidden(_ value: Bool) -> DisplayThawBarConfiguration {
@@ -129,6 +150,8 @@ nonisolated extension DisplayThawBarConfiguration {
         case gridColumns
         case itemSpacingOffset
         case thawBarItemScale
+        case thawBarItemSpacing
+        case thawBarTrimsItemMargins
         case useThawBarForAlwaysHidden
     }
 
@@ -144,6 +167,10 @@ nonisolated extension DisplayThawBarConfiguration {
         self.itemSpacingOffset = Swift.max(-16, Swift.min(decodedSpacing, 16))
         let decodedItemScale = try container.decodeIfPresent(Double.self, forKey: .thawBarItemScale) ?? ThawBarItemSize.defaultScale
         self.thawBarItemScale = ThawBarItemSize.clampedScale(decodedItemScale)
+        // A bar saved before the setting starts with no added gap, so it looks like the menu bar.
+        self.thawBarItemSpacing = try container.decodeIfPresent(Double.self, forKey: .thawBarItemSpacing)
+            .map(ThawBarItemSize.clampedItemSpacing) ?? ThawBarItemSize.defaultItemSpacing
+        self.thawBarTrimsItemMargins = try container.decodeIfPresent(Bool.self, forKey: .thawBarTrimsItemMargins) ?? false
         // Thaw 2 wrote this key; reading it again restores the choice for configurations Thaw 3 hasn't rewritten.
         self.useThawBarForAlwaysHidden = try container.decodeIfPresent(Bool.self, forKey: .useThawBarForAlwaysHidden) ?? false
     }

@@ -22,6 +22,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     @Binding var layout: ThawBarLayout
     @Binding var gridColumns: Int
     @Binding var itemScale: Double
+    @Binding var itemSpacing: Double
+    @Binding var trimsItemMargins: Bool
 
     /// App-wide, so only the Thaw Bar page passes it; the template for new displays has no row for it.
     private let shortcutPlacement: Binding<ThawBarShortcutPlacement>?
@@ -36,6 +38,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
         layout: Binding<ThawBarLayout>,
         gridColumns: Binding<Int>,
         itemScale: Binding<Double>,
+        itemSpacing: Binding<Double>,
+        trimsItemMargins: Binding<Bool>,
         shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context,
@@ -47,6 +51,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
         _layout = layout
         _gridColumns = gridColumns
         _itemScale = itemScale
+        _itemSpacing = itemSpacing
+        _trimsItemMargins = trimsItemMargins
         self.shortcutPlacement = shortcutPlacement
         self.useThawBarForAlwaysHidden = useThawBarForAlwaysHidden
         self.context = context
@@ -105,6 +111,16 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 
             ThawBarItemSizeRow(scale: $itemScale)
                 .settingsSearchAnchor("displays.thawBarItemSize")
+
+            SliderRow("Item spacing", value: $itemSpacing, in: ThawBarItemSize.itemSpacingRange, step: ThawBarItemSize.itemSpacingStep) { value in
+                Text(verbatim: "\(Int(value)) pt")
+            }
+            .settingsSearchAnchor("displays.thawBarItemSpacing")
+            .annotation("Space added between items in the \(Constants.displayName) Bar. It doesn't change the menu bar spacing.")
+
+            Toggle("Trim space around items", isOn: $trimsItemMargins)
+                .settingsSearchAnchor("displays.thawBarTrimsItemMargins")
+                .annotation("Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar.")
         }
     }
 
@@ -192,6 +208,8 @@ extension ThawBarConfigurationControls where ExtraControls == EmptyView {
         layout: Binding<ThawBarLayout>,
         gridColumns: Binding<Int>,
         itemScale: Binding<Double>,
+        itemSpacing: Binding<Double>,
+        trimsItemMargins: Binding<Bool>,
         shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context
@@ -203,6 +221,8 @@ extension ThawBarConfigurationControls where ExtraControls == EmptyView {
             layout: layout,
             gridColumns: gridColumns,
             itemScale: itemScale,
+            itemSpacing: itemSpacing,
+            trimsItemMargins: trimsItemMargins,
             shortcutPlacement: shortcutPlacement,
             useThawBarForAlwaysHidden: useThawBarForAlwaysHidden,
             context: context

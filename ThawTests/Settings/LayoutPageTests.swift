@@ -20,12 +20,14 @@ struct LayoutBannerTests {
         denied: Bool = false,
         outOfReach: Bool = false,
         outOfRoom: Bool = false,
+        hiddenByMacOS: Bool = false,
         recording: Bool = true
     ) -> LayoutBanner? {
         LayoutBanner.mostSerious(
             isDeniedBySystem: denied,
             hasItemsOutOfReach: outOfReach,
             isOutOfRoom: outOfRoom,
+            hasItemsMacOSHides: hiddenByMacOS,
             hasScreenRecording: recording
         )
     }
@@ -45,6 +47,38 @@ struct LayoutBannerTests {
         #expect(banner(outOfReach: true, outOfRoom: true) == .outOfReach)
         #expect(banner(outOfRoom: true, recording: false) == .outOfRoom)
         #expect(!LayoutBanner.allowsTips(beside: .outOfRoom))
+    }
+
+    @Test("Items macOS leaves off a bar with room rank after a bar out of room and before Screen Recording")
+    func hiddenByMacOSComesFourth() {
+        #expect(banner(outOfRoom: true, hiddenByMacOS: true) == .outOfRoom)
+        #expect(banner(hiddenByMacOS: true, recording: false) == .hiddenByMacOS)
+        #expect(!LayoutBanner.allowsTips(beside: .hiddenByMacOS))
+    }
+
+    @Test("An app outside Applications can be moved unless it sits in a Library folder; elsewhere or unknown is ordinary")
+    func placeOfAnApp() {
+        #expect(HiddenByMacOSWarning.place(of: URL(fileURLWithPath: "/Users/someone/Downloads/Meter.app")) == .movable)
+        #expect(HiddenByMacOSWarning.place(of: URL(fileURLWithPath: "/Users/someone/Library/Application Support/Drive/Drive.app")) == .keptByItsApp)
+        #expect(HiddenByMacOSWarning.place(of: URL(fileURLWithPath: "/Applications/Drive.app")) == .ordinary)
+        #expect(HiddenByMacOSWarning.place(of: URL(fileURLWithPath: "/System/Library/CoreServices/Siri.app")) == .ordinary)
+        #expect(HiddenByMacOSWarning.place(of: nil) == .ordinary)
+    }
+
+    @Test("The warning blames the folder only when it holds for every item, and asks for a move only when every app can be moved")
+    func hiddenByMacOSMessage() {
+        let movable = HiddenByMacOSWarning.Item(name: "Meter", place: .movable)
+        let kept = HiddenByMacOSWarning.Item(name: "Drive", place: .keptByItsApp)
+        let ordinary = HiddenByMacOSWarning.Item(name: "Clock", place: .ordinary)
+        func text(_ items: [HiddenByMacOSWarning.Item]) -> String { String(localized: HiddenByMacOSWarning.message(for: items)) }
+
+        #expect(text([movable]).contains("Move the app into Applications"))
+        #expect(text([kept]).contains("can’t be moved") && !text([kept]).contains("Move the app"))
+        #expect(text([movable, kept]).contains("can’t be moved") && !text([movable, kept]).contains("Move the app"))
+        #expect(!text([kept, ordinary]).contains("Applications folder"))
+        let namesake = HiddenByMacOSWarning.Item(name: "Meter", place: .ordinary)
+        #expect(text([movable, namesake]).contains("leaves Meter off") && !text([movable, namesake]).contains("Applications folder"))
+        #expect([[movable], [kept], [movable, kept], [kept, ordinary]].allSatisfy { text($0).contains("Native hiding method") })
     }
 
     @Test("The items macOS is not drawing are named in bar order, each name once")

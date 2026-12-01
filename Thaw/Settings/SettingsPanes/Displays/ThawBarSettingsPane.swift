@@ -33,7 +33,8 @@ struct ThawBarSettingsPane: View {
                     gridColumns: configuration.gridColumns,
                     useThawBar: configuration.useThawBar,
                     displayID: previewDisplayID,
-                    itemSpacingOffset: configuration.itemSpacingOffset,
+                    itemSpacing: configuration.thawBarItemSpacing,
+                    trimsItemMargins: configuration.thawBarTrimsItemMargins,
                     itemScale: configuration.thawBarItemScale,
                     useThawBarForAlwaysHidden: configuration.useThawBarForAlwaysHidden
                 )
@@ -140,6 +141,8 @@ struct ThawBarSettingsPane: View {
                 layout: displaySettings.binding(for: target, \.thawBarLayout) { $0.withThawBarLayout($1) },
                 gridColumns: displaySettings.binding(for: target, \.gridColumns) { $0.withGridColumns($1) },
                 itemScale: displaySettings.binding(for: target, \.thawBarItemScale) { $0.withThawBarItemScale($1) },
+                itemSpacing: displaySettings.binding(for: target, \.thawBarItemSpacing) { $0.withThawBarItemSpacing($1) },
+                trimsItemMargins: displaySettings.binding(for: target, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
                 shortcutPlacement: Binding(
                     get: { ThawBarShortcutPlacement(opensAtPointer: appState.settings.thawBar.thawBarLocationOnHotkey) },
                     set: { appState.settings.thawBar.thawBarLocationOnHotkey = $0.opensAtPointer }
@@ -177,16 +180,6 @@ struct ThawBarSettingsPane: View {
         )
         .settingsSearchAnchor("general.lockThawBarPosition")
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
-
-        Toggle(
-            "Show clicked items in the menu bar",
-            isOn: Binding(
-                get: { appState.settings.thawBar.openHiddenItemsInMenuBar },
-                set: { appState.settings.thawBar.openHiddenItemsInMenuBar = $0 }
-            )
-        )
-        .settingsSearchAnchor("general.openHiddenItemsInMenuBar")
-        .annotation("When you open a hidden item from the \(Constants.displayName) Bar or search, \(Constants.displayName) shows it in the menu bar and opens its menu under its icon. Turn off to open the menu without showing the item.")
 
         Toggle(
             "Open items the notch pushes out in the Thaw Bar",

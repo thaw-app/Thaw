@@ -16,7 +16,8 @@ nonisolated protocol MenuBarCaptureReading: Sendable {
     func captureBand(displayID: CGDirectDisplayID) async -> (frame: CGRect, menuMaxX: CGFloat?)
     /// The CG frames of the displays an item may be seated on, for the parked-frame checks.
     func displayBounds() -> [CGRect]
-    func overflowBounds(displayID: CGDirectDisplayID) async -> [CGRect]
+    /// The native overflow controls' frames: empty when the display has none, nil when that could not be read.
+    func overflowBounds(displayID: CGDirectDisplayID) async -> [CGRect]?
     func hostingCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
     func barWindowCapture(ownerPID: pid_t, displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
     func displayStripCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
@@ -83,8 +84,12 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         BarAxis.liveDisplayBounds()
     }
 
-    func overflowBounds(displayID: CGDirectDisplayID) async -> [CGRect] {
-        await MenuBarItemAXProvider.nativeOverflowControlBoundsConcurrent(on: displayID)
+    func overflowBounds(displayID: CGDirectDisplayID) async -> [CGRect]? {
+        switch await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: displayID) {
+        case .unavailable: nil
+        case .absent: []
+        case let .present(bounds): bounds
+        }
     }
 
     func hostingCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {

@@ -157,6 +157,43 @@ struct LayoutDashboardEditorTests {
         #expect(LayoutItemAppDetails(item: wifi).isPartOfMacOS)
     }
 
+    @Test("An item's place counts from the left of its section, and its width is in whole points")
+    func itemFacts() {
+        let alpha = World.item("Alpha")
+        let beta = World.item("Beta")
+        #expect(LayoutItemFacts.position(of: beta, in: [alpha, beta]) == String(localized: "\(2) of \(2)"))
+        #expect(LayoutItemFacts.position(of: beta, in: [alpha]) == nil, "the section doesn't list it")
+        #expect(LayoutItemFacts.width(of: alpha) == "24 pt")
+        #expect(!LayoutItemFacts.hidesThroughSystemSwitch(alpha))
+    }
+
+    @Test("An app macOS places as a whole gets a note and a move of all its items; any other item gets neither")
+    func appWideMoves() {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.seat([alpha], in: .visible)
+        #expect(LayoutAppWideMoves.make(for: alpha, appState: world.appState) == nil)
+
+        let override = AppWideOverride.hiddenWithApp(.alwaysHidden)
+        let appWide = LayoutAppWideMoves(override: override, item: alpha, appState: world.appState)
+        let appName = alpha.sourceApplication?.localizedName ?? alpha.displayName
+        #expect(appWide.note == override.menuNote(appName: appName))
+        #expect(appWide.moves.count == 2)
+        #expect(appWide.moves.first?.title.contains(MenuBarSectionName.visible.localizedName) == true)
+        #expect(appWide.moves.last?.title.contains(MenuBarSectionName.alwaysHidden.localizedName) == true)
+    }
+
+    @Test("Show When Their Icons Change reads as on only when every selected item has it")
+    func revealsAll() {
+        let identifiers = [World.item("Alpha"), World.item("Beta")].map(\.tag.tagIdentifier)
+        defer { identifiers.forEach { MenuBarItemAlertReveals.setEnabled(false, for: $0) } }
+        #expect(!LayoutSelectionActions.revealsAll([]))
+        MenuBarItemAlertReveals.setEnabled(true, for: identifiers[0])
+        #expect(!LayoutSelectionActions.revealsAll(identifiers))
+        MenuBarItemAlertReveals.setEnabled(true, for: identifiers[1])
+        #expect(LayoutSelectionActions.revealsAll(identifiers))
+    }
+
     @Test("An editor showing an item stays idle: no selection or undo churn")
     func idleEditor() async throws {
         let world = World()

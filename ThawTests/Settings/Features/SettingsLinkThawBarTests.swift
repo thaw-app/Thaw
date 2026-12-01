@@ -71,13 +71,11 @@ struct SettingsLinkThawBarTests {
         let app = ThawBarSettings()
         let child = ThawBarSettings()
         child.lockThawBarPosition.toggle()
-        child.openHiddenItemsInMenuBar.toggle()
         child.useThawBarOnNotchOverflow.toggle()
         child.thawBarLocationOnHotkey.toggle()
 
         app.loadInitialState()
         #expect(app.lockThawBarPosition == child.lockThawBarPosition)
-        #expect(app.openHiddenItemsInMenuBar == child.openHiddenItemsInMenuBar)
         #expect(app.useThawBarOnNotchOverflow == child.useThawBarOnNotchOverflow)
         #expect(app.thawBarLocationOnHotkey == child.thawBarLocationOnHotkey)
     }

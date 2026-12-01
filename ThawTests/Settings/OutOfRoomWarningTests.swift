@@ -75,24 +75,24 @@ struct OutOfRoomWarningTests {
         manager.itemsNotShownOnBarTags = [item.tag]
         let presence = NativeOverflowPresence()
 
-        var reported: (isOutOfRoom: Bool, names: [String]) = (true, ["stale"])
+        var reported = BarShortfall(isOutOfRoom: true, namesNotDrawn: ["stale"])
         let render = OffscreenRender(
-            Color.clear.modifier(OutOfRoomSync(itemManager: manager, presence: presence) { reported = ($0, $1) }),
+            Color.clear.modifier(OutOfRoomSync(itemManager: manager, presence: presence) { reported = $0 }),
             size: Self.size
         )
+        // With room on the bar, an undrawn Visible item is one macOS is leaving off.
         await render.settle { !reported.isOutOfRoom }
-        #expect(!reported.isOutOfRoom)
-        #expect(reported.names.isEmpty)
+        #expect(reported.namesNotDrawn.isEmpty)
+        #expect(reported.hiddenByMacOS == [.init(name: "Alpha", place: .ordinary)])
 
         presence.refresh(displays: [display]) { _ in true }
         await render.settle { reported.isOutOfRoom }
-        #expect(reported.isOutOfRoom)
-        #expect(reported.names == ["Alpha"])
+        #expect(reported.namesNotDrawn == ["Alpha"])
+        #expect(reported.hiddenByMacOS.isEmpty)
 
         manager.itemsNotShownOnBarTags = []
-        await render.settle { reported.names.isEmpty }
+        await render.settle { reported.namesNotDrawn.isEmpty }
         #expect(reported.isOutOfRoom)
-        #expect(reported.names.isEmpty)
 
         presence.refresh(displays: [display]) { _ in false }
         await render.settle { !reported.isOutOfRoom }

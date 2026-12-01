@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Foundation
+import SwiftUI
 import Testing
 @testable import Thaw
 
@@ -109,16 +110,21 @@ struct LayoutDashboardTests {
 
     // MARK: Migration
 
-    @Test("The reorder editor's hidden flag is removed, harmlessly again, and nothing else")
-    func removesReorderFlag() throws {
+    @Test("The stored values of retired options are removed, harmlessly again, and nothing else")
+    func removesRetiredFlags() throws {
         let suiteName = ScratchDefaults.name("LayoutDashboardTests")
         let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { ScratchDefaults.remove(suiteName) }
-        defaults.set(true, forKey: MigrationManager.reorderEditorFlagKey)
+        let retired = [MigrationManager.reorderEditorFlagKey, MigrationManager.showClickedItemsOptionKey, MigrationManager.statusMenuPanelOptionKey]
+        retired.forEach { defaults.set(true, forKey: $0) }
         defaults.set(true, forKey: "RememberSearchQuery")
         for _ in 0 ..< 2 {
             MigrationManager().removeReorderEditorFlag(from: defaults)
-            #expect(defaults.persistentDomain(forName: suiteName)?[MigrationManager.reorderEditorFlagKey] == nil)
+            MigrationManager().removeShowClickedItemsOption(from: defaults)
+            MigrationManager().removeStatusMenuPanelOption(from: defaults)
+            for key in retired {
+                #expect(defaults.persistentDomain(forName: suiteName)?[key] == nil)
+            }
         }
         #expect(defaults.bool(forKey: "RememberSearchQuery"))
     }
@@ -137,6 +143,43 @@ struct LayoutDashboardTests {
         panel.close()
         #expect(!panel.isShown)
         #expect(!world.appState.navigationState.isLayoutEditorPresented)
+    }
+
+    @Test("A toggle closes only a window that was in front before it: one a link's sender just raised counts as behind")
+    func inFront() {
+        #expect(LayoutDashboardWindow.isInFront(isKey: true, activeFor: .seconds(5)))
+        #expect(!LayoutDashboardWindow.isInFront(isKey: true, activeFor: .milliseconds(50)))
+        #expect(!LayoutDashboardWindow.isInFront(isKey: false, activeFor: .seconds(5)))
+    }
+
+    @Test("The shortcut opens the Layout window")
+    func shortcutOpensWindow() {
+        let world = LayoutEditorWorld()
+        let panel = MenuBarLayoutEditorPanel()
+        panel.performSetup(with: world.appState, displayInvalidations: PassthroughSubject<Void, Never>())
+        world.appState.menuBarManager.layoutEditorPanelIfCreated = panel
+        HotkeyAction.toggleLayoutWindow.perform(appState: world.appState)
+        #expect(panel.isShown)
+        panel.close()
+    }
+
+    @Test("A menu bar that hides automatically gets the notice in place of the bars and the list")
+    func autoHiddenMenuBar() throws {
+        func pixels(seating items: [MenuBarItem], menuBarHides: Bool) throws -> Data {
+            let world = LayoutEditorWorld()
+            world.seat(items)
+            world.appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults = menuBarHides
+            let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
+            let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
+            let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
+            host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
+            host.layoutSubtreeIfNeeded()
+            return try host.cachedPixels()
+        }
+        let alpha = [LayoutEditorWorld.item("Alpha")]
+        let notice = try pixels(seating: alpha, menuBarHides: true)
+        #expect(try pixels(seating: [], menuBarHides: true) == notice, "the notice lists no items")
+        #expect(try pixels(seating: alpha, menuBarHides: false) != notice)
     }
 }
 

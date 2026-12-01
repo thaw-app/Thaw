@@ -1453,10 +1453,6 @@ extension ControlItem {
 extension ControlItem {
     /// Presents the control item's menu beneath the status item.
     private func showMenu() {
-        if let panel = appState?.controlItemPanel, panel.isEnabled {
-            panel.toggle(anchor: statusItem.button, fallbackPoint: MouseHelpers.locationAppKit)
-            return
-        }
         guard let menu = menuController?.makeMenu() else {
             return
         }
@@ -1469,10 +1465,6 @@ extension ControlItem {
     /// through the remotely hosted status button, so the menu has to be raised
     /// at the point the HID event reported.
     func showContextMenu(at point: CGPoint) {
-        if let panel = appState?.controlItemPanel, panel.isEnabled {
-            panel.toggle(anchor: statusItem.button, fallbackPoint: point)
-            return
-        }
         guard let menu = menuController?.makeMenu() else {
             return
         }

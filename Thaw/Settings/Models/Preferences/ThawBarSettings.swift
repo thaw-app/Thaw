@@ -23,16 +23,6 @@ final class ThawBarSettings: SettingsURIHandling {
         }
     }
 
-    /// Whether clicking a hidden item, in the Thaw Bar, search or elsewhere,
-    /// shows it in the menu bar and opens its menu there. Off, the menu opens
-    /// without the icon appearing, and only apps that ignore that are shown.
-    var openHiddenItemsInMenuBar = Defaults.DefaultValue.openHiddenItemsInMenuBar {
-        didSet {
-            guard oldValue != openHiddenItemsInMenuBar else { return }
-            Defaults.set(openHiddenItemsInMenuBar, forKey: .openHiddenItemsInMenuBar)
-        }
-    }
-
     /// Whether items notch overflow pushes out of the menu bar open in the Thaw Bar.
     /// Off, they stay out of reach until the bar has room.
     var useThawBarOnNotchOverflow = Defaults.DefaultValue.useThawBarOnNotchOverflow {
@@ -93,7 +83,6 @@ final class ThawBarSettings: SettingsURIHandling {
     /// Reads the stored values.
     func loadInitialState() {
         Defaults.ifPresent(key: .lockThawBarPosition, assign: &lockThawBarPosition)
-        Defaults.ifPresent(key: .openHiddenItemsInMenuBar, assign: &openHiddenItemsInMenuBar)
         Defaults.ifPresent(key: .useThawBarOnNotchOverflow, assign: &useThawBarOnNotchOverflow)
         Defaults.ifPresent(key: .useThawBar, assign: &useThawBar)
         Defaults.ifPresent(key: .useThawBarOnlyOnNotchedDisplay, assign: &useThawBarOnlyOnNotchedDisplay)
@@ -108,7 +97,6 @@ final class ThawBarSettings: SettingsURIHandling {
     /// The thaw:// keys of this page's Bool settings.
     private static let uriBoolKeys: [String: ReferenceWritableKeyPath<ThawBarSettings, Bool>] = [
         "lockThawBarPosition": \.lockThawBarPosition,
-        "openHiddenItemsInMenuBar": \.openHiddenItemsInMenuBar,
         "useThawBarOnNotchOverflow": \.useThawBarOnNotchOverflow,
         "useThawBarOnlyOnNotchedDisplay": \.useThawBarOnlyOnNotchedDisplay,
         "thawBarLocationOnHotkey": \.thawBarLocationOnHotkey,

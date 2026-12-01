@@ -24,7 +24,7 @@ nonisolated enum NativeHidingStart {
     /// would otherwise look like the picker ignoring the click.
     static func failureNotice(reason: String?) -> String {
         let reason = reason ?? String(localized: "macOS gave no reason.")
-        return String(localized: "Native didn't start, so \(Constants.displayName) is using Standard: \(reason)")
+        return String(localized: "Native didn't start, so \(Constants.displayName) is using Full: \(reason)")
     }
 
     /// Why this session uses Standard while Native stays chosen, or nil when Native is running.

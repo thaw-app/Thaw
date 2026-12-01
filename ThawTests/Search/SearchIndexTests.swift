@@ -49,7 +49,6 @@ struct SearchIndexDriftTests {
             Page(name: "SpacesSettings", property: SettingsProperty.spaces, stored: observedPropertyNames(of: SpacesSettings())),
             Page(name: "PrivacySettings", property: SettingsProperty.privacy, stored: observedPropertyNames(of: PrivacySettings())),
             Page(name: "ToolsSettings", property: SettingsProperty.tools, stored: observedPropertyNames(of: ToolsSettings())),
-            Page(name: "WidgetsSettings", property: SettingsProperty.widgets, stored: observedPropertyNames(of: WidgetsSettings())),
         ]
     }
 

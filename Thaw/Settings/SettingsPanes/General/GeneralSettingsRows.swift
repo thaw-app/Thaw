@@ -200,3 +200,43 @@ struct RehideChoiceRow: View {
         .annotation(choice.explanation)
     }
 }
+
+#if DEBUG
+    #Preview("Launch at Login") {
+        GeneralSettingsPreview { _ in
+            LaunchAtLoginRow(setting: GeneralPreviewSettings.launchAtLogin())
+        }
+    }
+
+    #Preview("Show Thaw icon") {
+        GeneralSettingsPreview { appState in
+            ShowThawIconRow(settings: appState.settings.general)
+        }
+    }
+
+    #Preview("Thaw icon hidden") {
+        GeneralSettingsPreview(
+            prepare: { $0.settings.general.showThawIcon = false },
+            content: { appState in ShowThawIconRow(settings: appState.settings.general) }
+        )
+    }
+
+    #Preview("Placement warnings") {
+        GeneralSettingsPreview { _ in
+            ThawPlacementWarning(block: .deniedBySystem)
+            ThawPlacementWarning(block: .unknown)
+        }
+    }
+
+    #Preview("Show hidden items on") {
+        GeneralSettingsPreview { appState in
+            ShowHiddenItemsOnRow(settings: appState.settings.visibility)
+        }
+    }
+
+    #Preview("Hide items again") {
+        GeneralSettingsPreview { appState in
+            RehideChoiceRow(settings: appState.settings.visibility)
+        }
+    }
+#endif

@@ -108,6 +108,11 @@ struct ThawBarDisplaysGapsTests {
         #expect(apply("itemSpacingOffset", ["stringValue": "nan"]) == nil, "clamping would turn it into -16")
         #expect(apply("itemSpacingOffset", ["stringValue": "inf"]) == nil)
         #expect(apply("thawBarItemScale", ["stringValue": "nan"]) == nil)
+        #expect(apply("thawBarItemSpacing", ["stringValue": "99"])?.thawBarItemSpacing == 24)
+        #expect(apply("thawBarItemSpacing", ["stringValue": "3.6"])?.thawBarItemSpacing == 4)
+        #expect(apply("thawBarItemSpacing", ["stringValue": "nan"]) == nil)
+        #expect(apply("thawBarTrimsItemMargins", ["toggle": true])?.thawBarTrimsItemMargins == !base.thawBarTrimsItemMargins)
+        #expect(apply("thawBarTrimsItemMargins", ["value": true])?.thawBarTrimsItemMargins == true)
         #expect(apply("useThawBar", [:]) == nil)
         #expect(apply("unknown", ["value": true]) == nil)
     }
@@ -136,12 +141,16 @@ struct ThawBarDisplaysGapsTests {
             "alwaysShowHiddenItems": .allNonThawBarDisplays, "useThawBarForAlwaysHidden": .allNonThawBarDisplays,
             "thawBarLocation": .allEnabledDisplays, "thawBarLayout": .allEnabledDisplays,
             "gridColumns": .allEnabledDisplays, "thawBarItemScale": .allEnabledDisplays,
+            "thawBarItemSpacing": .allEnabledDisplays, "thawBarTrimsItemMargins": .allEnabledDisplays,
         ])
         #expect(SettingsURIHandler.perDisplayKeys == [
             "useThawBar", "thawBarLocation", "alwaysShowHiddenItems", "thawBarLayout",
-            "gridColumns", "thawBarItemScale", "itemSpacingOffset", "useThawBarForAlwaysHidden",
+            "gridColumns", "thawBarItemScale", "thawBarItemSpacing", "thawBarTrimsItemMargins",
+            "itemSpacingOffset", "useThawBarForAlwaysHidden",
         ])
-        #expect(PerDisplayURIKeys.all.filter(\.isFlag).map(\.name) == ["useThawBar", "alwaysShowHiddenItems", "useThawBarForAlwaysHidden"])
+        #expect(PerDisplayURIKeys.all.filter(\.isFlag).map(\.name) == [
+            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "useThawBarForAlwaysHidden",
+        ])
 
         func forwarded(_ key: String, _ value: String) -> String? {
             guard case let .value(accept, _, _) = PerDisplayURIKeys.key(key)?.kind else { return nil }

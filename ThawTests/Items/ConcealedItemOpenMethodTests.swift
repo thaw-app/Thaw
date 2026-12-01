@@ -8,7 +8,7 @@
 import Testing
 @testable import Thaw
 
-/// Pins the order ConcealedItemOpenMethod.openAttempts(for:learned:showInMenuBar:) tries
+/// Pins the order ConcealedItemOpenMethod.openAttempts(for:learned:onAnotherDisplay:) tries
 /// the ways of opening a concealed item.
 @MainActor
 struct ConcealedItemOpenMethodTests {
@@ -65,35 +65,17 @@ struct ConcealedItemOpenMethodTests {
         )
     }
 
-    @Test("showing items in the menu bar reveals first and keeps the press as a fallback")
-    func showInMenuBarRevealsFirst() {
-        #expect(
-            ConcealedItemOpenMethod.openAttempts(for: .left, learned: nil, showInMenuBar: true)
-                == [[.revealAndPress, .revealAndClick], [.pressInPlace]]
-        )
-        #expect(
-            ConcealedItemOpenMethod.openAttempts(for: .left, learned: .revealAndClick, showInMenuBar: true)
-                == [[.revealAndClick], [.pressInPlace]]
-        )
-        #expect(
-            ConcealedItemOpenMethod.openAttempts(for: .right, learned: nil, showInMenuBar: true)
-                == [[.revealAndClick]]
-        )
-    }
-
     @Test("an item opened from another display is clicked on that display's bar before any press")
     func anotherDisplayClicksFirst() {
         for learned in [nil] + ConcealedItemOpenMethod.allCases.map(Optional.some) {
-            for showInMenuBar in [false, true] {
-                #expect(
-                    ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned, showInMenuBar: showInMenuBar, onAnotherDisplay: true)
-                        == [[.revealAndClick], [.pressInPlace]]
-                )
-                #expect(
-                    ConcealedItemOpenMethod.openAttempts(for: .right, learned: learned, showInMenuBar: showInMenuBar, onAnotherDisplay: true)
-                        == [[.revealAndClick], [.showMenuInPlace]]
-                )
-            }
+            #expect(
+                ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned, onAnotherDisplay: true)
+                    == [[.revealAndClick], [.pressInPlace]]
+            )
+            #expect(
+                ConcealedItemOpenMethod.openAttempts(for: .right, learned: learned, onAnotherDisplay: true)
+                    == [[.revealAndClick], [.showMenuInPlace]]
+            )
         }
     }
 }

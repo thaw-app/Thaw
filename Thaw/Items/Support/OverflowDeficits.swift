@@ -45,7 +45,7 @@ nonisolated struct OverflowDeficits {
     private(set) var parkedLanes: [CGDirectDisplayID: (displayWidth: CGFloat, width: CGFloat)] = [:]
 
     /// Nominal width used for the macOS 27 overflow budget when an item's AX
-    /// bounds have collapsed to an untrusted sliver (see minimumTrustedGlyphWidth).
+    /// bounds have collapsed to an untrusted sliver (see isCollapsedWidth).
     /// Matches the standard status-item footprint so the budget approximates the
     /// real rendered width rather than the collapsed measurement.
     static let nominalStatusItemWidth: CGFloat = 24
@@ -62,7 +62,7 @@ nonisolated struct OverflowDeficits {
     /// profile baseline. Below the trust threshold the item is charged a nominal
     /// status-item width instead; otherwise the measured width is used as-is.
     static func budgetWidth(forMeasuredWidth measured: CGFloat) -> CGFloat {
-        measured < MenuBarItemImageCache.minimumTrustedGlyphWidth ? nominalStatusItemWidth : measured
+        MenuBarItemImageCache.isCollapsedWidth(measured) ? nominalStatusItemWidth : measured
     }
 
     /// The width a held deficit carries into this pass: all of it while the same items

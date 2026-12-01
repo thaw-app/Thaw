@@ -21,6 +21,12 @@ extension MenuBarItemImageCache {
         !capture.isEffectivelyBlank && capture.pointSize.width >= minimumTrustedGlyphWidth
     }
 
+    /// Whether the width an item reports is too narrow to be its real one. macOS 27 collapses a hidden or
+    /// overflowed item's AX bounds to a sliver, which says nothing about the item's footprint.
+    static nonisolated func isCollapsedWidth(_ width: CGFloat) -> Bool {
+        width < minimumTrustedGlyphWidth
+    }
+
     /// Chooses between an existing cache entry and a newly captured candidate.
     ///
     /// Keeps a settled glyph over a blank or much narrower (chevron bleed) one, and takes the candidate when
@@ -62,13 +68,10 @@ extension MenuBarItemImageCache {
         retakesClipped: Bool = false
     ) -> Bool {
         guard wouldAttemptCapture else { return false }
-        guard let cachedImage, !cachedImage.isEffectivelyBlank else { return true }
+        // A blank picture is a miss, and a narrow one may be the native overflow chevron («») stored as a crop.
+        guard let cachedImage, isTrustedGlyph(cachedImage) else { return true }
         // An earlier build's picture stands in until this build takes its own.
         if cachedImage.isFromEarlierBuild {
-            return true
-        }
-        // Recover from a native overflow chevron («») stored as a successful crop.
-        if cachedImage.pointSize.width < Self.minimumTrustedGlyphWidth {
             return true
         }
         return retakesClipped && (isClippedAtLeadingEdge(cachedImage) || isClippedAtTrailingEdge(cachedImage))
