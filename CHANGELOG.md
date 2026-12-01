@@ -24,10 +24,6 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Fixed
-
-- After Control Center restarted, the menu bar took about three seconds longer than it needed to put your items back in order. Thaw was waiting for Live Activities and camera or microphone indicators that weren't showing.
-
 ## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**
@@ -43,6 +39,8 @@ the items under New and Fixed.
 - With the Full hiding method, Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
 - The Thaw Bar settings have Item spacing and Trim space around items.
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+- The Sound replacement opens a panel like Apple's Sound module, with the volume slider, your outputs and Sound Settings. Hold Option when you click it to see inputs too.
+- When a monitor plays your sound over HDMI or DisplayPort, the Sound replacement's slider and mute set the monitor's own volume.
 
 ### Changed
 
@@ -67,6 +65,9 @@ the items under New and Fixed.
 - The Thaw Bar spaces items as the menu bar does, also with reduced menu bar spacing.
 - A copy of Thaw you build yourself without a signing team no longer quits about a minute after you log in.
 - Grant Access for Notifications in Settings › Privacy now asks macOS, and Thaw learns of a permission granted there when Settings closes.
+- Moving Wi-Fi, Bluetooth, Sound or another Control Center item into or out of Visible no longer empties the right side of the menu bar for a few seconds. Thaw used to restart Control Center for each change.
+- Quitting or opening Thaw with a Control Center replacement on no longer empties the right side of the menu bar either.
+- After Control Center restarted, the menu bar took about three seconds longer than it needed to put your items back in order. Thaw was waiting for Live Activities and camera or microphone indicators that weren't showing.
 
 ### Thanks
 
