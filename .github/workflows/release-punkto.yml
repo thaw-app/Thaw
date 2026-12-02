@@ -1,0 +1,182 @@
+name: Release Punkto
+
+# Manual, on an existing punkto-X.Y.Z tag (scripts/release-punkto.sh). The DMG goes on the
+# tag's release here, never Latest; the ZIP, deltas and appcast go to thaw-app/punkto-updates.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing Punkto tag to publish (for example, punkto-0.1.0)
+        required: true
+        type: string
+      publish_release:
+        description: Publish the GitHub Release (uncheck to leave as draft)
+        required: false
+        type: boolean
+        default: false
+      publish_appcast:
+        description: Push signed appcast.xml to thaw-app/punkto-updates gh-pages
+        required: false
+        type: boolean
+        default: true
+      dry_run:
+        description: "Dry run: build, sign and notarize; attests, publishes and pushes nothing."
+        required: false
+        type: boolean
+        default: false
+      release_notes:
+        description: >-
+          Optional override for the release notes (Markdown/HTML). Blank reads the
+          "## [tag]" section of packages/Punkto/CHANGELOG.md. Used for both the
+          GitHub Release and the appcast.
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  # Punkto's feed is its own, so it never queues behind Thaw's.
+  group: punkto-appcast${{ inputs.dry_run && '-dry-run' || '' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  meta:
+    if: github.repository == 'thaw-app/Thaw'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      channel: ${{ steps.meta.outputs.channel }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve tag and channel
+        id: meta
+        env:
+          TAG_NAME: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          # Only the suffixes org-ci's Sparkle step reads, spelled as it reads them: any other
+          # suffix would reach stable users as a stable item.
+          if [[ ! "$TAG_NAME" =~ ^punkto-([0-9]+\.[0-9]+\.[0-9]+(-(alpha|nightly|beta|rc)\.[0-9]+)?)$ ]]; then
+            echo "::error::Punkto tags look like punkto-1.2.3 or punkto-1.2.3-beta.1 (alpha, nightly, beta or rc), got: ${TAG_NAME}"
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          # Punkto follows only stable items; a beta or alpha is a GitHub prerelease for testers.
+          channel=stable
+          if [[ "$version" =~ -(alpha|nightly)\. ]]; then
+            channel=alpha
+          elif [[ "$version" =~ -(beta|rc)\. ]]; then
+            channel=beta
+          fi
+          prerelease=false
+          [[ "$channel" == stable ]] || prerelease=true
+          {
+            echo "tag=$TAG_NAME"
+            echo "version=$version"
+            echo "channel=$channel"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG_NAME version=$version channel=$channel prerelease=$prerelease"
+
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.meta.outputs.tag }}
+          persist-credentials: false
+          sparse-checkout: packages/Punkto
+
+      # Before building: without its own notes the release would list Thaw's commits since the last tag.
+      - name: Check the version and the notes
+        env:
+          TAG_NAME: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          project=packages/Punkto/App/Punkto.xcodeproj/project.pbxproj
+          versions="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION = "?([^";]+)"?;/\1/p' "$project" | sort -u)"
+          if [[ "$versions" != "$VERSION" ]]; then
+            echo "::error::${TAG_NAME} needs MARKETING_VERSION ${VERSION} in ${project}, found: ${versions//$'\n'/ }"
+            exit 1
+          fi
+          if [[ -z "$NOTES" ]] && ! grep -qF "## [${TAG_NAME}]" packages/Punkto/CHANGELOG.md; then
+            echo "::error::packages/Punkto/CHANGELOG.md has no \"## [${TAG_NAME}]\" section; add one or pass release_notes"
+            exit 1
+          fi
+
+  # Built and attested in org-ci's reusable workflow, as Thaw is (SLSA v1.0
+  # Build L3). Needs approval on the `release` environment.
+  build:
+    needs: meta
+    if: github.repository == 'thaw-app/Thaw'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: thaw-app/org-ci/.github/workflows/build-macos-app.yml@d57f5f99c6641bbe12e87a54898356000d94f904
+    with:
+      ref: refs/tags/${{ needs.meta.outputs.tag }}
+      version: ${{ needs.meta.outputs.tag }}
+      project-name: packages/Punkto/App/Punkto.xcodeproj
+      target-name: Punkto
+      scheme-name: Punkto
+      app-name: Punkto.app
+      dmg-name: Punkto.dmg
+      asset-prefix: Punkto
+      environment: release
+      runner: xcode-27
+      attest: ${{ !inputs.dry_run }}
+    secrets: inherit
+
+  # The thaw-release App writes to punkto-updates: RELEASE_APP_CLIENT_ID is a variable here,
+  # RELEASE_APP_PRIVATE_KEY a secret here or in `release`.
+  release:
+    needs: [meta, build]
+    if: github.repository == 'thaw-app/Thaw'
+    permissions:
+      contents: write
+      id-token: write
+    # The org-ci revision with make-latest and release-app-client-id.
+    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@404a67416ac310e87874522d3adfd4a28d597af9
+    with:
+      tag: ${{ needs.meta.outputs.tag }}
+      channel: ${{ needs.meta.outputs.channel }}
+      prerelease: ${{ needs.meta.outputs.prerelease == 'true' }}
+      make-latest: false
+      project-name: packages/Punkto/App/Punkto.xcodeproj
+      target-name: Punkto
+      app-name: Punkto.app
+      asset-prefix: Punkto
+      appcast-title: Punkto
+      commit: ${{ needs.build.outputs.commit }}
+      build-artifact: ${{ needs.build.outputs.artifact-name }}
+      provenance-artifact: ${{ needs.build.outputs.provenance-artifact-name }}
+      app-zip-name: ${{ needs.build.outputs.app-zip-name }}
+      dmg-name: ${{ needs.build.outputs.dmg-name }}
+      dmg-digest: ${{ needs.build.outputs.dmg-digest }}
+      sbom-name: ${{ needs.build.outputs.sbom-name }}
+      sbom-digest: ${{ needs.build.outputs.sbom-digest }}
+      dmg-bundle-name: ${{ needs.build.outputs.dmg-bundle-name }}
+      sbom-bundle-name: ${{ needs.build.outputs.sbom-bundle-name }}
+      release-notes: ${{ inputs.release_notes }}
+      changelog-paths: packages/Punkto/CHANGELOG.md
+      # Matches the Sparkle version in packages/Punkto/Package.resolved.
+      sparkle-version: "2.10.1"
+      sparkle-sha256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+      # Never empty: org-ci would start Punkto's appcast from this repository's, which is Thaw's.
+      updates-repository: thaw-app/punkto-updates
+      appcast-repository: thaw-app/punkto-updates
+      appcast-branch: gh-pages
+      appcast-url: https://updates.thaw.run/punkto/appcast.xml
+      release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+      environment: release
+      runner: xcode-27
+      publish-release: ${{ inputs.publish_release }}
+      publish-appcast: ${{ inputs.publish_appcast }}
+      dry-run: ${{ inputs.dry_run }}
+    secrets: inherit

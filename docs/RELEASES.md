@@ -398,6 +398,40 @@ Run the tests locally (no signing credentials or network access needed):
 python3 -B -m unittest discover -s .github/actions/prepare-appcasts/tests -v
 ```
 
+## Punkto
+
+Punkto, the app in `packages/Punkto`, is released from this repository with
+its own workflow, `release-punkto.yml`, which uses the same org-ci build and
+release as Thaw. Its tags start with `punkto-`, such as `punkto-0.1.0`, so
+they never mix with Thaw's.
+
+| What | Where |
+|------|-------|
+| DMG | The tag's release on `thaw-app/Thaw`, never marked Latest, so Thaw's download links still find Thaw |
+| Sparkle ZIP and deltas | A release of the same tag on `thaw-app/punkto-updates`, as Thaw's are on `thaw-app/updates` |
+| Appcast | `thaw-app/punkto-updates` `gh-pages`; Punkto reads it at `https://updates.thaw.run/punkto/appcast.xml`, which redirects there, as Floe's does |
+| Signing | The `release` environment's Developer ID and Sparkle key, the same as Thaw's |
+| Writes to `punkto-updates` | The `thaw-release` GitHub App, installed there: the repository variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY` |
+
+To release:
+
+1. Set `MARKETING_VERSION` in `packages/Punkto/App/Punkto.xcodeproj` to the
+   new version, and raise `CURRENT_PROJECT_VERSION`, which Sparkle compares.
+2. Add a `## [punkto-X.Y.Z]` section to `packages/Punkto/CHANGELOG.md`.
+3. Tag the commit `punkto-X.Y.Z`, push the tag, and run
+   `scripts/release-punkto.sh`.
+
+The workflow refuses a tag whose version the project doesn't carry, and one
+without a changelog section unless `release_notes` is given. Punkto follows
+only stable items: a tag with a `-beta.N`, `-rc.N`, `-alpha.N` or
+`-nightly.N` suffix becomes a prerelease with a DMG for testers, and its
+appcast item reaches no installed copy. Any other suffix is refused, because
+org-ci's Sparkle step would publish it as stable.
+
+`updates-repository` must stay `thaw-app/punkto-updates`: without it, org-ci
+starts Punkto's appcast from this repository's `gh-pages`, which is Thaw's
+feed, and Punkto would be offered Thaw's builds.
+
 ## Related
 
 - [Verifying releases](VERIFYING_RELEASES.md): signatures, public key, how to check a build
