@@ -112,6 +112,27 @@ struct PostRestrictionRepairScheduleTests {
         #expect(!schedule.isRunning)
     }
 
+    @Test("A request during the last allowed poll gets a fresh run")
+    func requestDuringLastPollIsKept() async {
+        let schedule = makeSchedule()
+        let lastPoll = 1 + PostRestrictionRepairSchedule.maximumPolls
+        var runs = 0
+        schedule.schedule { [weak schedule] in
+            runs += 1
+            if runs == lastPoll {
+                schedule?.schedule { nil }
+            }
+            return runs < lastPoll
+        }
+        let first = schedule.task
+        await first?.value
+
+        #expect(schedule.task != first)
+        await schedule.task?.value
+        #expect(runs == lastPoll + 1)
+        #expect(!schedule.isRunning)
+    }
+
     @Test("A request while the first pass still waits replaces it")
     func requestDuringDelayReplaces() async {
         var gate: CheckedContinuation<Void, Never>?

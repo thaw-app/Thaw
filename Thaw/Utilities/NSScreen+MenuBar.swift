@@ -260,14 +260,14 @@ extension NSScreen {
         }
 
         let generation = NSScreen.displayCache.withLock { $0.generation }
-        let result = computeApplicationMenuFrame()
+        let result = computeApplicationMenuFrame(bypassCache: bypassCache)
         if !bypassCache, let result {
             NSScreen.displayCache.withLock { $0.storeMenuFrame(result, for: id, generation: generation) }
         }
         return result
     }
 
-    private func computeApplicationMenuFrame() -> CGRect? {
+    private func computeApplicationMenuFrame(bypassCache: Bool) -> CGRect? {
         // Treat the degenerate no-main-screen case like the main screen.
         let isMainScreen = NSScreen.main.map { self == $0 } ?? true
 
@@ -279,7 +279,7 @@ extension NSScreen {
 
         // AX often reports nothing for secondary screens; borrow the main
         // screen's menu width.
-        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame() else {
+        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame(bypassCache: bypassCache) else {
             return nil
         }
         return CGRect(x: frame.minX, y: mainFrame.minY, width: mainFrame.width, height: mainFrame.height)

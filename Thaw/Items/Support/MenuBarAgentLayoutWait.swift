@@ -149,16 +149,19 @@ enum MenuBarAgentLayoutWait {
         case agentIgnored
         /// The bar never shifted, but no nudge ran: the write was never given a chance to be seen.
         case unverified
-        /// The bar moved, or the wait was cancelled: nothing to conclude.
+        /// The bar moved or could not be read, or the wait was cancelled: nothing to conclude.
         case inconclusive
     }
 
     /// Judges a wait that followed a batch order write.
     ///
-    /// A satisfied bar wins over every other reading. A cancelled wait proves
-    /// nothing about the agent, and a write without a nudge is only evidence
-    /// when the nudge actually ran.
+    /// An unreadable bar comes first: its empty item list can pass or fail any order check.
+    /// Otherwise a satisfied bar wins. A cancelled wait proves nothing about the agent, and
+    /// a write without a nudge is only evidence when the nudge actually ran.
     static func resortVerdict(of result: Result, satisfied: Bool, nudgeRan: Bool) -> ResortVerdict {
+        guard !result.observationUnavailable else {
+            return .inconclusive
+        }
         if satisfied {
             return .satisfied
         }

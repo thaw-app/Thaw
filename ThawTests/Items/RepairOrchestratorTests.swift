@@ -98,7 +98,8 @@ struct RepairOrchestratorTests {
     @Test("A move that starts alone keeps a pass waiting until it ends")
     func moveHoldsAFreeLane() async throws {
         let repairs = RepairOrchestrator()
-        let move = try #require(repairs.beginMove())
+        let move = repairs.beginMove()
+        #expect(move.hold != nil)
         var passRan = false
 
         let pass = await startedTask {
@@ -122,7 +123,7 @@ struct RepairOrchestratorTests {
         let pass = try #require(await repairs.enter(.postRestrictionRepair))
 
         let move = repairs.beginMove()
-        #expect(move == nil)
+        #expect(move.hold == nil)
         #expect(repairs.ledger.isRunning(.itemMove))
         repairs.endMove(move)
 
@@ -138,6 +139,67 @@ struct RepairOrchestratorTests {
         StoreWriteAudit.note(StoreWritePermit(hold), write: "test")
         repairs.leave(hold)
         return true
+    }
+
+    @Test("Two moves that overlap outside the lane each keep their own run")
+    func overlappingMovesKeepTheirRuns() async throws {
+        let repairs = RepairOrchestrator()
+        let pass = try #require(await repairs.enter(.postRestrictionRepair))
+        let first = repairs.beginMove()
+        let second = repairs.beginMove()
+
+        repairs.endMove(first)
+        #expect(repairs.ledger.isRunning(.itemMove))
+        repairs.endMove(second)
+        #expect(!repairs.ledger.isRunning(.itemMove))
+        repairs.leave(pass)
+    }
+
+    @Test("A pass queued when the pass ahead starts a pause does not write")
+    func queuedPassMeetsThePause() async throws {
+        let repairs = RepairOrchestrator()
+        for _ in 0 ..< AutomaticWriteBudget.limit {
+            #expect(await writingPass(repairs))
+        }
+        let last = try #require(await repairs.enter(.postRestrictionRepair))
+        let queued = await startedTask { await repairs.enter(.overflowRebalance) }
+        StoreWriteAudit.note(StoreWritePermit(last), write: "test")
+
+        repairs.leave(last)
+
+        #expect(await queued.value == nil)
+        #expect(!repairs.ledger.isRunning(.overflowRebalance))
+    }
+
+    @Test("Writes other work makes between a pass's steps are not charged to the pass")
+    func otherWritersAreNotCharged() async throws {
+        let repairs = RepairOrchestrator()
+        for _ in 0 ... AutomaticWriteBudget.limit {
+            let hold = try #require(await repairs.enter(.postRestrictionRepair))
+            _ = repairs.writeNow(.manualLayoutEdit, cause: .settingChanged) { permit in
+                StoreWriteAudit.note(permit, write: "test")
+            }
+            repairs.leave(hold)
+        }
+        #expect(await writingPass(repairs))
+    }
+
+    @Test("A late leave from a hold the lane no longer has leaves the same work's next run alone")
+    func lateLeaveLeavesTheNewHolderAlone() async throws {
+        let repairs = RepairOrchestrator()
+        let old = try #require(await repairs.enter(.postRestrictionRepair))
+        let next = await startedTask { await repairs.enter(.postRestrictionRepair) }
+        repairs.leave(old)
+        let current = try #require(await next.value)
+
+        // Same shape as a stale holder's leave arriving after the takeover.
+        repairs.leave(old)
+
+        #expect(repairs.ledger.isRunning(.postRestrictionRepair))
+        repairs.interruptAutomaticWork(by: .userDragStarted)
+        #expect(repairs.userWorkIsWaiting, "the running pass still hears the input")
+        repairs.leave(current)
+        #expect(!repairs.ledger.isRunning(.postRestrictionRepair))
     }
 
     @Test("Automatic passes that keep writing with nobody at the bar are paused")

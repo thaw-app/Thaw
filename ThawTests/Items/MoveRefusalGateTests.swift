@@ -24,6 +24,7 @@ struct MoveRefusalGateTests {
         isScreenLocked: Bool = false,
         isCircuitBreakerOpen: Bool = false,
         isUserInitiated: Bool = false,
+        bypassesCircuitBreaker: Bool = false,
         isSystemClone: Bool = false,
         involvesNativeOverflowControl: Bool = false,
         isPositionStoreRecovery: Bool = false,
@@ -45,6 +46,7 @@ struct MoveRefusalGateTests {
                 return isCircuitBreakerOpen
             },
             isUserInitiated: isUserInitiated,
+            bypassesCircuitBreaker: bypassesCircuitBreaker,
             isSystemClone: isSystemClone,
             involvesNativeOverflowControl: involvesNativeOverflowControl,
             isPositionStoreRecovery: isPositionStoreRecovery,
@@ -137,6 +139,18 @@ struct MoveRefusalGateTests {
         #expect(
             MoveRefusalGate.firstRejection(makeRequest(isCircuitBreakerOpen: true, isUserInitiated: false))
                 == .circuitBreakerOpen
+        )
+    }
+
+    @Test("A move of a user pass already under way goes through an open breaker")
+    func userPassMoveBypassesTheBreaker() {
+        #expect(
+            MoveRefusalGate.firstRejection(makeRequest(isCircuitBreakerOpen: true, bypassesCircuitBreaker: true)) == nil
+        )
+        #expect(
+            MoveRefusalGate.firstRejection(
+                makeRequest(isCircuitBreakerOpen: true, bypassesCircuitBreaker: true, isSystemClone: true)
+            ) == .systemClone
         )
     }
 

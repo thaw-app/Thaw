@@ -22,6 +22,8 @@ nonisolated struct ItemMoveOptions {
     var anchorFallbacks: [MoveDestination] = []
     /// Marks the user's own action, which preempts background passes.
     var isUserInitiated = false
+    /// Passes an open move breaker without preempting anything, for the moves of a user pass already under way.
+    var bypassesMoveBreaker = false
     /// Skips the after-move position check, which a recovery move cannot pass.
     var recoveringUnplacedItem = false
 }

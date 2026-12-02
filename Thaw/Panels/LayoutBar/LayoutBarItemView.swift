@@ -408,10 +408,8 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// Asks the platform backend to light up the real item after a short
     /// hover-intent delay. Canceled by endSpotlight().
     private func scheduleSpotlight() {
-        guard let name = spotlightName,
-              let spotlighting = MenuBarPresentationProvider.itemSpotlighting,
-              spotlighting.isSupported
-        else {
+        let spotlighting = MenuBarPresentationProvider.itemSpotlighting
+        guard let name = spotlightName, spotlighting.isSupported else {
             return
         }
         spotlightTask?.cancel()
@@ -435,12 +433,11 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     private func endSpotlight() {
         spotlightTask?.cancel()
         spotlightTask = nil
-        guard isSpotlighted, let name = spotlightName,
-              let spotlighting = MenuBarPresentationProvider.itemSpotlighting
-        else {
+        guard isSpotlighted, let name = spotlightName else {
             return
         }
         isSpotlighted = false
+        let spotlighting = MenuBarPresentationProvider.itemSpotlighting
         Task { await spotlighting.setItemSpotlighted(false, forItemNamed: name) }
     }
 

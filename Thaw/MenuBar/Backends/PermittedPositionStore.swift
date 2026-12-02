@@ -72,13 +72,17 @@ struct PermittedPositionStore {
         experimentalSystemItemHiding: Bool,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        StoreWriteAudit.note(permit, write: "move")
-        return base.move(
+        let moved = base.move(
             item: item,
             to: destination,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding
         )
+        // A refused move wrote nothing, so it must not count toward the automatic write budget.
+        if moved {
+            StoreWriteAudit.note(permit, write: "move")
+        }
+        return moved
     }
 
     @discardableResult
@@ -90,14 +94,17 @@ struct PermittedPositionStore {
         mayRewriteAroundUnplaceableItems: Bool,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        StoreWriteAudit.note(permit, write: "move")
-        return base.move(
+        let moved = base.move(
             item: item,
             to: destination,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding,
             mayRewriteAroundUnplaceableItems: mayRewriteAroundUnplaceableItems
         )
+        if moved {
+            StoreWriteAudit.note(permit, write: "move")
+        }
+        return moved
     }
 
     func applyOrder(

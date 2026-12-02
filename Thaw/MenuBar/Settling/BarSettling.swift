@@ -144,9 +144,11 @@ final class BarSettling {
 
     /// A count-stable settle also needs barQuiet: after a display change macOS keeps re-laying the bar
     /// past a stable count, and a restore read from those frames scrambles it. Only new, complete reads count.
+    /// It also waits for `yielded`, the IDs of launches that joined it after it started.
     static nonisolated func verdict(
         for sample: Sample,
         expecting: Set<String>?,
+        yielded: Set<String> = [],
         minimumElapsed: Bool,
         barQuiet: Bool,
         streak: inout Streak
@@ -172,7 +174,7 @@ final class BarSettling {
         }
         if pidsOK, sample.managedCount == streak.lastSeenCount, minimumElapsed, sample.hostReady, barQuiet {
             streak.stablePolls += 1
-            return streak.stablePolls >= stableTarget ? .settled : .waiting(.counting)
+            return streak.stablePolls >= stableTarget ? awaiting(yielded, in: sample) : .waiting(.counting)
         }
         let wait: Wait = if sample.managedCount != streak.lastSeenCount {
             .countChanged(from: streak.lastSeenCount, to: sample.managedCount)
@@ -188,6 +190,11 @@ final class BarSettling {
         streak.stablePolls = 0
         streak.lastSeenCount = sample.managedCount
         return .waiting(wait)
+    }
+
+    private static nonisolated func awaiting(_ bundleIDs: Set<String>, in sample: Sample) -> Verdict {
+        let missing = bundleIDs.subtracting(sample.bundleIDs)
+        return missing.isEmpty ? .settled : .waiting(.missing(missing))
     }
 
     // MARK: Running a settle
@@ -210,16 +217,17 @@ final class BarSettling {
                 break
             }
             let sample = await host.sample()
-            // Read on every poll: an app launch that yielded to this wait adds its ID later.
+            // Read on every poll: an app launch that yielded to this settle adds its ID later.
             let verdict = Self.verdict(
                 for: sample,
                 expecting: waitsForSet ? expectedBundleIDs : nil,
+                yielded: waitsForSet ? [] : expectedBundleIDs,
                 minimumElapsed: startedAt.duration(to: now()) >= minimumDuration,
                 barQuiet: !disturbance.waitsForQuietBar || isBarQuiet(),
                 streak: &streak
             )
             if verdict == .settled {
-                logSettled(label, sample: sample, waitsForSet: waitsForSet)
+                logSettled(label, sample: sample, waitsForSet: waitsForSet || !expectedBundleIDs.isEmpty)
                 break
             }
             if case let .waiting(wait) = verdict {

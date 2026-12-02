@@ -80,9 +80,11 @@ enum StoreWriteAudit {
         }
     }
 
-    /// Every write so far, whatever door it came through.
-    static var totalWrites: Int {
-        counts.values.reduce(0, +)
+    /// Writes an automatic pass of this work has made: its own lane door, and the move door its moves take.
+    /// Other writers' unsequenced writes stay out; a user move made during the pass still counts.
+    static func passWrites(of work: RepairOrchestrator.Work) -> Int {
+        counts[StoreWritePermit.Door.repairLane(work).description, default: 0]
+            + counts[StoreWritePermit.Door.moveMutation.description, default: 0]
     }
 
     /// Writes that came through neither door, by path.

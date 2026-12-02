@@ -139,6 +139,45 @@ struct RepairLaneTests {
         #expect(lane.current == nil)
     }
 
+    @Test("Passes queued behind a holder that never returns get the lane once it goes stale, with no later enter")
+    func staleHolderHandsOnToWaiters() async throws {
+        let lane = RepairLane()
+        // Held since just short of staleAfter ago, so the holder goes stale while the test waits.
+        let start = ContinuousClock.now - RepairLane.staleAfter + .milliseconds(50)
+        let stuck = try #require(await lane.enter(.postRestrictionRepair, at: start))
+        let waiting = await startedTask { await lane.enter(.overflowRebalance, at: start) }
+
+        let hold = try #require(await waiting.value)
+
+        #expect(lane.takeovers == 1)
+        #expect(lane.current == .overflowRebalance)
+        lane.leave(stuck)
+        #expect(lane.current == .overflowRebalance)
+        lane.leave(hold)
+        #expect(lane.current == nil)
+    }
+
+    @Test("A takeover goes to the head of the line, not past user work already waiting")
+    func takeoverKeepsTheLine() async throws {
+        let lane = RepairLane()
+        let start = ContinuousClock.now
+        _ = try #require(await lane.enter(.postRestrictionRepair, at: start))
+        let user = await startedTask { await lane.enter(.revealReconcile, priority: .user, at: start) }
+
+        let taker = await startedTask {
+            await lane.enter(.structuralNormalization, at: start + RepairLane.staleAfter + .seconds(1))
+        }
+
+        #expect(lane.takeovers == 1)
+        let userHold = try #require(await user.value)
+        #expect(lane.current == .revealReconcile)
+        #expect(lane.queued == [.structuralNormalization])
+        lane.leave(userHold)
+        let takerHold = try #require(await taker.value)
+        lane.leave(takerHold)
+        #expect(lane.current == nil)
+    }
+
     @Test("A holder within its time is not taken over")
     func freshHolderKeepsTheLane() async throws {
         let lane = RepairLane()

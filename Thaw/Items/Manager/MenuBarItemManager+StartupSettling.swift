@@ -56,10 +56,14 @@ extension MenuBarItemManager {
         // NSWorkspace which apps exist. Latched because profile applies
         // also settle through here.
         if !didRunPositionStoreHygiene {
-            didRunPositionStoreHygiene = true
             repairs.request(.storeHygiene, cause: .settled)
+            // Latched only once it holds the lane: a paused or dropped entry leaves it to the next settle,
+            // and a settle queued behind this one finds it done.
             if let hold = await repairs.enter(.storeHygiene) {
-                PositionStoreHygiene.pruneCurrentStore(permit: StoreWritePermit(hold))
+                if !didRunPositionStoreHygiene {
+                    didRunPositionStoreHygiene = true
+                    PositionStoreHygiene.pruneCurrentStore(permit: StoreWritePermit(hold))
+                }
                 repairs.leave(hold)
             }
         }

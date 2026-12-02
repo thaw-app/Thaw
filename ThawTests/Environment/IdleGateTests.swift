@@ -76,4 +76,28 @@ struct IdleGateTests {
         await iterator.next()
         token.cancel()
     }
+
+    @Test("Closing the gate cancels a tick still running", .timeLimit(.minutes(1)))
+    func closingCancelsRunningTick() async {
+        let (events, event) = AsyncStream.makeStream(of: String.self)
+        let timer = IdleGatedTimer(interval: 0.01, tolerance: 0, mode: .default, onResume: nil) {
+            event.yield("started")
+            try? await Task.sleep(for: .seconds(3600))
+            event.yield(Task.isCancelled ? "cancelled" : "finished")
+        }
+        timer.apply(mayRun: true, resuming: false)
+        var iterator = events.makeAsyncIterator()
+        #expect(await iterator.next() == "started")
+        timer.apply(mayRun: false, resuming: false)
+        // A faster timer can have started more than one tick; each must end cancelled.
+        var running = 1
+        while running > 0, let next = await iterator.next() {
+            if next == "started" {
+                running += 1
+            } else {
+                #expect(next == "cancelled")
+                running -= 1
+            }
+        }
+    }
 }

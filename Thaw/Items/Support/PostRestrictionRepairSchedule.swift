@@ -41,7 +41,7 @@ final class PostRestrictionRepairSchedule {
         }
     }
 
-    private func run(_ pass: @MainActor () async -> Bool?) async {
+    private func run(_ pass: @escaping @MainActor () async -> Bool?) async {
         do {
             try await sleep(Self.firstDelay)
         } catch {
@@ -65,5 +65,9 @@ final class PostRestrictionRepairSchedule {
             stillParked = parked
             poll += 1
         }
+        // A change that arrived during the last allowed pass gets a fresh run rather than being dropped.
+        guard needsRerun, !Task.isCancelled else { return }
+        isRunning = false
+        schedule(pass)
     }
 }

@@ -153,10 +153,6 @@ struct StrandRepairPass {
 
     private mutating func take(_ strand: MenuBarItem, controlItems: ControlItemPair, permit: borrowing StoreWritePermit) async -> Step {
         guard !isInterrupted else { return .finish((liveItems, true, false)) }
-        guard pass.takeTurn() else {
-            MenuBarItemManager.diagLog.error(pass.giveUpMessage(for: strand.logString))
-            return .endLoop
-        }
         if let reveal = revealedSection {
             guard !Task.isCancelled, controller.revealedSection == reveal else { return .finish((liveItems, true, true)) }
         } else {
@@ -176,6 +172,11 @@ struct StrandRepairPass {
             pass.skip(strand)
             return .nextStrand
         }
+        // Taken after the skip above, so strands macOS hides never spend the budget.
+        guard pass.takeTurn() else {
+            MenuBarItemManager.diagLog.error(pass.giveUpMessage(for: strand.logString))
+            return .endLoop
+        }
 
         pass.recordAttempt(strand)
         selection.forgetWeights()
@@ -190,7 +191,8 @@ struct StrandRepairPass {
     ) async -> Step {
         // Rung 1, a targeted store write judged by the bar, since a respace can report success across the
         // divider. A transitioned item skips the store rungs: only a drag teaches the agent its new slot.
-        let mustDrag = memory.pendingPhysicalSeatIDs.remove(strand.uniqueIdentifier) != nil
+        // Kept until a repair verifies or the strand is suppressed, so a deferred or failed drag still owes one.
+        let mustDrag = memory.pendingPhysicalSeatIDs.contains(strand.uniqueIdentifier)
         let storeWrote = !mustDrag && !environment.agentIgnoresPreferredPositions && environment.moveInStore(
             strand,
             to: destination,
@@ -297,6 +299,7 @@ extension StrandRepairPass {
         liveItems = await environment.readBar()
         guard !isInterrupted else { return .finish((liveItems, true, false)) }
         if selection.satisfiesVisibleBoundary(items: liveItems, item: strand, controlItems: controlItems) {
+            memory.pendingPhysicalSeatIDs.remove(strand.uniqueIdentifier)
             MenuBarItemManager.diagLog.info("Repaired macOS 27 visible boundary for \(strand.logString) via verified move")
             return .nextStrand
         }
@@ -342,6 +345,7 @@ extension StrandRepairPass {
         liveItems = await environment.readBar()
         guard !isInterrupted else { return .aborted }
         if selection.satisfiesVisibleBoundary(items: liveItems, item: strand, controlItems: controlItems) {
+            memory.pendingPhysicalSeatIDs.remove(strand.uniqueIdentifier)
             MenuBarItemManager.diagLog.info("Repaired macOS 27 visible boundary for \(strand.logString) via \(label)")
             return .repaired
         }
@@ -354,6 +358,7 @@ extension StrandRepairPass {
         guard !isInterrupted else { return }
         for suppression in selection.scoreOutcomes(attempted: pass.attempted, liveItems: liveItems, controlItems: controlItems) {
             let strand = suppression.strand
+            memory.pendingPhysicalSeatIDs.remove(strand.uniqueIdentifier)
             environment.recordStrand(strand)
             MenuBarItemManager.diagLog.error(
                 "post-restriction repair: suppressing boundary repair for persistently stranded " +

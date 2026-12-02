@@ -126,13 +126,21 @@ struct PostRestrictionUnparkTests {
         #expect(Self.fallbacks(for: anchor, among: clockOnRight, experimentalSystemItemHiding: true) == [.leftOfItem(rightClock)])
     }
 
-    @Test("An anchor that isn't among the items a drop can be placed against has no fallbacks")
+    @Test("The visible control item as anchor has the items on either side as fallbacks, never another control item")
+    func controlAnchorHasFallbacks() {
+        let left = Self.item("Left", x: 100, windowID: 1)
+        let hiddenControl = Self.item(.hiddenControlItem, x: 150, windowID: 2)
+        let control = Self.item(.visibleControlItem, x: 200, windowID: 3)
+        let right = Self.item("Right", x: 300, windowID: 4)
+        #expect(Self.fallbacks(for: control, among: [right, control, hiddenControl, left]) == [.rightOfItem(left), .leftOfItem(right)])
+    }
+
+    @Test("An anchor that isn't on the bar has no fallbacks")
     func anchorOutsideTheOrderHasNoFallbacks() {
         let left = Self.item("Left", x: 100, windowID: 1)
         let control = Self.item(.visibleControlItem, x: 200, windowID: 2)
         let right = Self.item("Right", x: 300, windowID: 3)
         let absent = Self.item("Absent", x: 250, windowID: 4)
-        #expect(Self.fallbacks(for: control, among: [left, control, right]).isEmpty)
         #expect(Self.fallbacks(for: absent, among: [left, control, right]).isEmpty)
     }
 

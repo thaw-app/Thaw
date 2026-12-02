@@ -129,6 +129,8 @@ final class IdleGatedTimer {
     private let onResume: (@MainActor () async -> Void)?
     private let tick: @MainActor () async -> Void
     private var timer: Timer?
+    /// Ticks still running, cancelled when the gate closes so none outlives it.
+    private var ticks: [UUID: Task<Void, Never>] = [:]
 
     var isArmed: Bool {
         timer != nil
@@ -156,6 +158,8 @@ final class IdleGatedTimer {
         guard mayRun else {
             timer?.invalidate()
             timer = nil
+            ticks.values.forEach { $0.cancel() }
+            ticks.removeAll()
             return
         }
         if resuming, let onResume {
@@ -172,6 +176,10 @@ final class IdleGatedTimer {
     }
 
     private func fire() {
-        Task { await tick() }
+        let id = UUID()
+        ticks[id] = Task { [weak self, tick] in
+            await tick()
+            self?.ticks[id] = nil
+        }
     }
 }

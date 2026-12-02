@@ -15,7 +15,7 @@ nonisolated enum WriteHold {
         case userDragging
         case profileApplying
         case membershipReadPending
-        /// The layout publication is forbidden, so reads would show an old bar.
+        /// A move or authored edit is writing the bar right now, so a read would catch it mid-change.
         case layoutPublicationStale
         case sectionRevealed
         case revealTransitionActive

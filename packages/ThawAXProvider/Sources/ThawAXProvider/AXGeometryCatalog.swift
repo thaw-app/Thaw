@@ -234,7 +234,7 @@ public nonisolated enum AXGeometryCatalog {
                 )
                 walk(
                     child,
-                    scope: AXGeometryWalkScope(ownerPID: pid, itemIndex: itemIndex, identityTitle: identity, deadline: deadline),
+                    scope: AXGeometryWalkScope(ownerPID: pid, itemIndex: itemIndex, identityTitle: identity, itemHeightCeiling: itemHeightCeiling, deadline: deadline),
                     attributes: attributes,
                     childAttributes: innerAttributes,
                     depth: 1,
@@ -272,8 +272,7 @@ public nonisolated enum AXGeometryCatalog {
             includingChildren: depth < maxWalkDepth
         )
         // Clamped like discovery's item frames, so a crop is checked against the same rectangle.
-        let ceiling = MenuBarItemAXProvider.maxItemHeight(menuBarHeight: AXProviderConfiguration.current.menuBarHeight())
-        let frame = attributes.frame.map { AXPrimitives.itemFrame($0, maximumHeight: ceiling) ?? $0 } ?? .zero
+        let frame = attributes.frame.map { AXPrimitives.itemFrame($0, maximumHeight: scope.itemHeightCeiling) ?? $0 } ?? .zero
         results.append(Entry(
             ownerPID: scope.ownerPID,
             itemIndex: scope.itemIndex,
@@ -350,19 +349,21 @@ public nonisolated enum AXGeometryCatalog {
 /// The synchronous actor method cannot interleave walks at suspension points.
 /// Awaiting it from MainActor frees the UI while AX requests are in flight.
 private actor GeometryWalkExecutor {
-    public static let shared = GeometryWalkExecutor()
+    static let shared = GeometryWalkExecutor()
 
-    public func snapshot(hostProcessIdentifiers: [pid_t], deadline: ContinuousClock.Instant) -> [AXGeometryCatalog.Entry] {
+    func snapshot(hostProcessIdentifiers: [pid_t], deadline: ContinuousClock.Instant) -> [AXGeometryCatalog.Entry] {
         AXGeometryCatalog.performSnapshot(hostProcessIdentifiers: hostProcessIdentifiers, deadline: deadline)
     }
 }
 
 /// The item one geometry walk belongs to, and when it must stop, the same at every depth.
 private nonisolated struct AXGeometryWalkScope {
-    public let ownerPID: pid_t
-    public let itemIndex: Int
-    public let identityTitle: String?
-    public let deadline: ContinuousClock.Instant
+    let ownerPID: pid_t
+    let itemIndex: Int
+    let identityTitle: String?
+    /// Read once per host, not per element: the menu bar height lookup can cost a window-list query per screen.
+    let itemHeightCeiling: CGFloat
+    let deadline: ContinuousClock.Instant
 }
 
 nonisolated extension AXGeometryCatalog {
