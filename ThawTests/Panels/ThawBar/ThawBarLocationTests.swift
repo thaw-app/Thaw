@@ -192,7 +192,7 @@ private struct PlacementFixture {
         let pointer = pointer
         panel = ThawBarPanel(
             pointerLocation: { pointer.location },
-            pointerInEmptyMenuBarSpace: { _, _ in pointer.inEmptyMenuBarSpace }
+            pointerInEmptyMenuBarSpace: { _ in pointer.inEmptyMenuBarSpace }
         )
         panel.performSetup(
             with: appState,

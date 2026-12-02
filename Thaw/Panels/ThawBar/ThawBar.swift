@@ -11,13 +11,15 @@ import MenuBarModel
 
 final class ThawBarPanel: NSPanel {
     let diagLog = DiagLog(category: "ThawBarPanel")
-    private(set) weak var appState: AppState?
 
-    private let colorManager = ThawBarColorManager()
+    /// The app's settings, look and hooks, set by performSetup(host:spaceOrDisplayChanges:).
+    private(set) var host: (any ThawBarHost)?
+
     let pointerLocation: @MainActor () -> CGPoint?
-    let pointerInEmptyMenuBarSpace: @MainActor (AppState, NSScreen) -> Bool
+    /// Tests answer this themselves; nil asks the host.
+    private let pointerInEmptyMenuBarSpaceOverride: (@MainActor (NSScreen) -> Bool)?
 
-    private(set) var currentSection: MenuBarSection.Name?
+    private(set) var currentSection: MenuBarSectionName?
 
     enum Presentation {
         /// A section's items: the panel owns the reveal.
@@ -61,10 +63,10 @@ final class ThawBarPanel: NSPanel {
 
     /// Global monitor that dismisses the panel on an outside click while shown.
     /// Global monitors cannot consume the click, so the app still receives it.
-    var outsideClickMonitor: EventMonitor?
+    var outsideClickMonitor: ThawBarEventMonitor?
 
     /// Watch unmodified Esc only while shown; from another app, close only when the pointer is over the bar.
-    var escapeMonitor: EventMonitor?
+    var escapeMonitor: ThawBarEventMonitor?
 
     /// The keyboard highlight, shared with the content view.
     private let keyboardFocus = ThawBarKeyboardFocus()
@@ -91,27 +93,27 @@ final class ThawBarPanel: NSPanel {
     /// Presentation tests disable global outside-click dismissal so unrelated clicks cannot close the test panel.
     var dismissesOnOutsideClick = true
 
+    /// Set while hide() asks the host to hide the section, so a host that calls hide() from there doesn't recurse.
+    private var isAskingHostToHideSection = false
+
     deinit {
         lockPositionObservationTask?.cancel()
     }
 
-    private static func livePointerInEmptyMenuBarSpace(_ appState: AppState, _ screen: NSScreen) -> Bool {
-        appState.hidEventManager.isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen)
-    }
-
+    /// Tests inject the pointer and whether it is on empty menu bar space; nil asks the host.
     init(
-        pointerLocation: @escaping @MainActor () -> CGPoint? = { MouseHelpers.locationAppKit },
-        pointerInEmptyMenuBarSpace: @escaping @MainActor (AppState, NSScreen) -> Bool = ThawBarPanel.livePointerInEmptyMenuBarSpace
+        pointerLocation: @escaping @MainActor () -> CGPoint? = { CGEvent(source: nil)?.unflippedLocation },
+        pointerInEmptyMenuBarSpace: (@MainActor (NSScreen) -> Bool)? = nil
     ) {
         self.pointerLocation = pointerLocation
-        self.pointerInEmptyMenuBarSpace = pointerInEmptyMenuBarSpace
+        self.pointerInEmptyMenuBarSpaceOverride = pointerInEmptyMenuBarSpace
         super.init(
             contentRect: .zero,
             styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless],
             backing: .buffered,
             defer: false
         )
-        self.title = String(localized: "\(Constants.displayName) Bar")
+        self.title = String(localized: "\(Bundle.main.displayName) Bar")
         self.titlebarAppearsTransparent = true
         self.isMovableByWindowBackground = true
         self.allowsToolTipsWhenApplicationIsInactive = true
@@ -126,13 +128,23 @@ final class ThawBarPanel: NSPanel {
         self.canHide = false
     }
 
-    func performSetup(with appState: AppState, displayInvalidations: some Publisher<Void, Never>, displaySettlements: some Publisher<EnvironmentChange, Never>) {
-        self.appState = appState
+    /// Whether the pointer is on empty menu bar space, which sends Dynamic placement to the pointer.
+    func pointerInEmptyMenuBarSpace(on screen: NSScreen) -> Bool {
+        if let pointerInEmptyMenuBarSpaceOverride {
+            return pointerInEmptyMenuBarSpaceOverride(screen)
+        }
+        return host?.isPointerInEmptyMenuBarSpace(on: screen) ?? false
+    }
+
+    /// Takes the host and starts following its lock, and Space or display changes, which close a bar that
+    /// has been up for a second.
+    func performSetup(host: any ThawBarHost, spaceOrDisplayChanges: some Publisher<Void, Never>) {
+        self.host = host
 
         // Observations delivers the current lock value before subsequent changes.
         lockPositionObservationTask?.cancel()
-        lockPositionObservationTask = Task { @MainActor [weak self, thawBarSettings = appState.settings.thawBar] in
-            let changes = Observations { thawBarSettings.lockThawBarPosition }
+        lockPositionObservationTask = Task { @MainActor [weak self, host] in
+            let changes = Observations { host.isPositionLocked }
             for await locked in changes {
                 guard let self else { return }
                 isMovableByWindowBackground = !locked
@@ -140,7 +152,7 @@ final class ThawBarPanel: NSPanel {
         }
 
         // Activating an inactive screen posts a screen change; don't let it close a bar opened under a second ago.
-        DisplayEnvironment.spaceOrDisplayChanges(merging: displayInvalidations)
+        spaceOrDisplayChanges
             .sink { [weak self] in
                 guard
                     let self,
@@ -162,54 +174,55 @@ final class ThawBarPanel: NSPanel {
                 updateOrigin(for: screen)
             }
             .store(in: &cancellables)
-
-        colorManager.performSetup(with: self, appearanceManager: appState.appearanceManager, menuBarManager: appState.menuBarManager, displaySettlements: displaySettlements)
     }
 
     func show(
-        section: MenuBarSection.Name,
+        section: MenuBarSectionName,
         on screen: NSScreen,
         triggeredByHotkey: Bool = false,
         presentation: Presentation = .section,
         folderMembers: [String]? = nil,
         openedFrom iconFrame: CGRect? = nil
     ) {
-        guard let appState else { return }
+        guard let host,
+              let source = host.makeSource(for: section, folderMembers: presentation == .folder ? folderMembers : nil)
+        else {
+            return
+        }
         self.presentation = presentation
         folderMemberIdentifiers = presentation == .folder ? folderMembers : nil
         openingIconFrame = iconFrame
-        appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemManager.managedItems)
-        let location = appState.settings.displaySettings.thawBarLocation(for: screen.displayID)
+        host.barWillOpen(section: section)
+        let location = host.location(on: screen.thawBarDisplayID)
         let opensAtPointer = Self.concreteLocation(
             for: location,
             pointerInEmptyMenuBarSpace: location == .dynamic
-                && pointerInEmptyMenuBarSpace(appState, screen),
+                && pointerInEmptyMenuBarSpace(on: screen),
             hasPointerLocation: pointerLocation() != nil,
-            showsThawIcon: appState.settings.general.showThawIcon
+            showsThawIcon: host.showsAnchorIcon
         ) == .mousePointer
         openingPointerX = opensAtPointer ? pointerLocation()?.x : nil
 
-        logShow(on: screen)
+        logShow(on: screen, host: host)
 
-        hotkeyLocationOverride = triggeredByHotkey && appState.settings.thawBar.thawBarLocationOnHotkey
+        hotkeyLocationOverride = triggeredByHotkey && host.opensAtPointerFromShortcut
         // Probe once per open; the stale marker only suppresses repeated layout-pass lookups.
         staleAnchorWindowID = nil
 
-        hasShadow = appState.appearanceManager.configuration.resolvedThawBarAppearance.hasShadow
-            || appState.appearanceManager.configuration.resolvedThawBarAppearance.backgroundHasShadow
+        hasShadow = host.outline.castsShadow
 
-        // Set navigation state and section before updating caches.
-        appState.navigationState.isThawBarPresented = true
+        // Tell the host before taking the section, ahead of any cache update.
+        host.barPresentedDidChange(true)
         currentSection = section
         lastShowTimestamp = .now
 
-        installContent(appState: appState, screen: screen, section: section)
+        installContent(host: host, source: source, screen: screen, section: section)
 
         // Measure before placement: a zero-size panel at the right edge has no NSWindow.screen for later repositioning.
         resizeToContent(on: screen)
 
-        // Update color after placement but before showing; queued frame-change updates would flash the wrong color.
-        colorManager.updateAllProperties(with: frame, screen: screen)
+        // After placement but before showing, so the host can match the bar to where it lands.
+        host.barWillAppear(self, on: screen)
 
         // Keep the frontmost app's focus; keyboard-triggered opens take key focus separately.
         ThawBarEntrance.present(self)
@@ -224,15 +237,15 @@ final class ThawBarPanel: NSPanel {
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.
         installOutsideClickMonitor()
 
-        startRefreshAfterOpening(appState: appState)
+        startRefreshAfterOpening(host: host)
     }
 
-    private func logShow(on screen: NSScreen) {
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
+    private func logShow(on screen: NSScreen, host: any ThawBarHost) {
+        let menuBarHeight = host.menuBarHeight(on: screen)
         diagLog.notice("""
-        show: window=\(windowNumber) screen=\(screen.displayID) \
+        show: window=\(windowNumber) screen=\(screen.thawBarDisplayID) \
         backingScaleFactor=\(Double(screen.backingScaleFactor)) \
-        hasNotch=\(screen.hasNotch) \
+        hasNotch=\(host.hasNotch(screen)) \
         menuBarHeight=\(Double(menuBarHeight)) \
         frame=\(screen.frame.debugDescription) \
         visibleFrame=\(screen.visibleFrame.debugDescription)
@@ -240,14 +253,14 @@ final class ThawBarPanel: NSPanel {
     }
 
     /// Show cached data immediately; Observation renders background updates as they arrive.
-    private func installContent(appState: AppState, screen: NSScreen, section: MenuBarSection.Name) {
+    private func installContent(host: any ThawBarHost, source: any ThawBarSource, screen: NSScreen, section: MenuBarSectionName) {
         let inputs = ThawBarHostingView.Inputs(
-            appState: appState,
-            colorManager: colorManager,
+            host: host,
+            source: source,
             keyboardFocus: keyboardFocus,
+            panel: self,
             screen: screen,
-            section: section,
-            folderMembers: folderMemberIdentifiers
+            section: section
         )
         if let hostingView = contentView as? ThawBarHostingView {
             hostingView.update(inputs)
@@ -256,7 +269,7 @@ final class ThawBarPanel: NSPanel {
         }
     }
 
-    private func startRefreshAfterOpening(appState: AppState) {
+    private func startRefreshAfterOpening(host: any ThawBarHost) {
         // Non-section items are never on the bar, so there is nothing to refresh.
         guard presentation == .section else {
             cacheTask?.cancel()
@@ -264,26 +277,18 @@ final class ThawBarPanel: NSPanel {
             return
         }
 
-        // Cancel background refresh on close to avoid retaining appState.
+        // Cancel background refresh on close to avoid retaining the host's state.
         cacheTask?.cancel()
-        cacheTask = Task { [weak appState] in
-            guard let appState else { return }
-            guard !Task.isCancelled else { return }
-            // Wait for control windows after screen activation; stale bounds can classify everything Visible and empty Hidden.
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
-            await appState.itemManager.cacheItemsIfNeeded()
-            guard !Task.isCancelled else { return }
-            await appState.imageCache.recaptureIfWarranted()
+        cacheTask = Task { [weak host] in
+            await host?.refreshAfterOpening()
         }
     }
 
     func hide() {
-        if presentation == .section,
-           let name = currentSection,
-           let section = appState?.menuBarManager.section(withName: name)
-        {
-            section.hide()
+        if presentation == .section, let name = currentSection, !isAskingHostToHideSection {
+            isAskingHostToHideSection = true
+            defer { isAskingHostToHideSection = false }
+            host?.hideSection(name, closing: self)
         }
         close()
     }
@@ -304,25 +309,10 @@ final class ThawBarPanel: NSPanel {
         currentSection = nil
         let ownedSection = presentation == .section
         presentation = .section
-        appState?.navigationState.isThawBarPresented = false
+        host?.barPresentedDidChange(false)
         ThawBarEntrance.dismiss(self)
         super.close()
-        if ownedSection {
-            resetSectionStateAfterClose(closingSection)
-        }
-        appState?.restoreAccessoryPolicyIfUnused()
-        MemoryReclaimer.scheduleRelief(reason: "Thaw Bar closed")
-    }
-
-    /// Stops the closed section's countdown too, or it outlives the bar and hides a section revealed inline later.
-    private func resetSectionStateAfterClose(_ closingSection: MenuBarSection.Name?) {
-        guard let closingSection, let menuBarManager = appState?.menuBarManager else { return }
-        menuBarManager.rehideController?.hidden(closingSection, closingPresentation: false)
-        menuBarManager.showOnHoverAllowed = true
-        for section in menuBarManager.sections {
-            section.desiredState = .hideSection
-            section.updateControlItemState(for: nil)
-        }
+        host?.barDidClose(owningSection: ownedSection ? closingSection : nil)
     }
 
     func resizeToContent(on targetScreen: NSScreen? = nil) {

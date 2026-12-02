@@ -163,6 +163,7 @@ struct ThawBarItemViewsTests {
     @Test("The glyph view draws an item with an image and nothing without one")
     func glyphDraws() throws {
         let world = World()
+        let host = ThawBarAppHost(appState: world.appState)
         let source = ThawBarItemSource(appState: world.appState, section: .hidden)
         let alpha = ThawBarEntry(item: World.item("Alpha"))
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
@@ -173,7 +174,7 @@ struct ThawBarItemViewsTests {
         func view(_ displayImage: MenuBarItemDisplayImage?, focused: Bool) -> some View {
             ThawBarItemView(
                 source: source,
-                menuBarManager: world.appState.menuBarManager,
+                host: host,
                 entry: alpha,
                 section: .hidden,
                 displayID: CGMainDisplayID(),

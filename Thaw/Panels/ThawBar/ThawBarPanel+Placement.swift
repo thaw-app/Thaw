@@ -17,36 +17,36 @@ extension ThawBarPanel {
     }
 
     /// The origin Y that rests the panel's top edge just under the menu bar.
-    private func restingY(on screen: NSScreen) -> CGFloat {
-        return (screen.frame.maxY - 1) - screen.getMenuBarHeightEstimate() - frame.height
+    private func restingY(on screen: NSScreen, host: any ThawBarHost) -> CGFloat {
+        return (screen.frame.maxY - 1) - host.menuBarHeight(on: screen) - frame.height
     }
 
     /// Prefer Bridging bounds, which remain reliable offscreen.
     /// Window-ID churn can invalidate lookup; use cached bounds before falling back to the right edge.
-    func controlItemAnchorBounds(appState: AppState) -> CGRect? {
-        guard let item = appState.itemManager.managedItems.first(matching: .visibleControlItem) else {
+    func controlItemAnchorBounds(host: any ThawBarHost) -> CGRect? {
+        guard let icon = host.anchorIcon else {
             diagLog.warning("ThawBar: no visible control item in the item list; cannot anchor to the icon")
             return nil
         }
-        if item.windowID == staleAnchorWindowID {
-            return item.bounds.isEmpty ? nil : item.bounds
+        if icon.windowID == staleAnchorWindowID {
+            return icon.cachedBounds.isEmpty ? nil : icon.cachedBounds
         }
-        if let bounds = Bridging.getWindowBounds(for: item.windowID) {
+        if let bounds = Bridging.getWindowBounds(for: icon.windowID) {
             staleAnchorWindowID = nil
             return bounds
         }
-        staleAnchorWindowID = item.windowID
-        if !item.bounds.isEmpty {
+        staleAnchorWindowID = icon.windowID
+        if !icon.cachedBounds.isEmpty {
             diagLog.debug(
                 """
                 ThawBar: no window bounds for the visible control item \
-                (windowID \(item.windowID)); anchoring to its last known bounds \(item.bounds) \
+                (windowID \(icon.windowID)); anchoring to its last known bounds \(icon.cachedBounds) \
                 until it reports a new window ID
                 """
             )
-            return item.bounds
+            return icon.cachedBounds
         }
-        diagLog.warning("ThawBar: the visible control item has neither window bounds nor cached bounds (windowID \(item.windowID))")
+        diagLog.warning("ThawBar: the visible control item has neither window bounds nor cached bounds (windowID \(icon.windowID))")
         return nil
     }
 
@@ -93,7 +93,7 @@ extension ThawBarPanel {
     }
 
     /// The x a concrete location asks for, before clamping; nil when its anchor can't be found.
-    private func desiredX(for resolved: ThawBarLocation, on screen: NSScreen, appState: AppState) -> CGFloat? {
+    private func desiredX(for resolved: ThawBarLocation, on screen: NSScreen, host: any ThawBarHost) -> CGFloat? {
         switch resolved {
         case .dynamic:
             // Reduced to a concrete location before this is asked.
@@ -101,7 +101,7 @@ extension ThawBarPanel {
         case .mousePointer:
             pointerLocation().map { $0.x - frame.width / 2 }
         case .thawIcon:
-            controlItemAnchorBounds(appState: appState).flatMap { anchor -> CGFloat? in
+            controlItemAnchorBounds(host: host).flatMap { anchor -> CGFloat? in
                 guard Self.isUsableThawIconAnchor(anchor, screenFrame: screen.frame) else {
                     diagLog.warning(
                         "ThawBar: visible control item anchor \(anchor) is off-band; " +
@@ -119,8 +119,8 @@ extension ThawBarPanel {
     }
 
     /// Resolve a concrete location and clamp it on-screen; missing anchors or oversized panels use the right edge.
-    private func floatingOrigin(for location: ThawBarLocation, on screen: NSScreen, appState: AppState) -> CGPoint {
-        let y = restingY(on: screen)
+    private func floatingOrigin(for location: ThawBarLocation, on screen: NSScreen, host: any ThawBarHost) -> CGPoint {
+        let y = restingY(on: screen, host: host)
 
         if let origin = hotkeyOrigin(on: screen) {
             return origin
@@ -129,9 +129,9 @@ extension ThawBarPanel {
         let concrete = Self.concreteLocation(
             for: location,
             pointerInEmptyMenuBarSpace: location == .dynamic
-                && pointerInEmptyMenuBarSpace(appState, screen),
+                && pointerInEmptyMenuBarSpace(on: screen),
             hasPointerLocation: pointerLocation() != nil,
-            showsThawIcon: appState.settings.general.showThawIcon
+            showsThawIcon: host.showsAnchorIcon
         )
 
         let rightEdgeX = screen.frame.maxX - frame.width
@@ -152,7 +152,7 @@ extension ThawBarPanel {
             return CGPoint(x: rightEdgeX, y: y)
         }
 
-        guard let desiredX = desiredX(for: resolved, on: screen, appState: appState) else {
+        guard let desiredX = desiredX(for: resolved, on: screen, host: host) else {
             // Log the unresolved anchor so right-edge fallback is distinguishable from an ignored setting.
             diagLog.warning("ThawBar: \(resolved) did not resolve an anchor; parking at the screen's right edge")
             let lookAgain: @MainActor () -> Void = { [weak self] in self?.retryIconAnchor(on: screen) }
@@ -169,8 +169,8 @@ extension ThawBarPanel {
     }
 
     func updateOrigin(for screen: NSScreen) {
-        guard let appState else { return }
-        let origin = floatingOrigin(for: appState.settings.displaySettings.thawBarLocation(for: screen.displayID), on: screen, appState: appState)
+        guard let host else { return }
+        let origin = floatingOrigin(for: host.location(on: screen.thawBarDisplayID), on: screen, host: host)
         guard origin != frame.origin else { return }
         setFrameOrigin(origin)
     }

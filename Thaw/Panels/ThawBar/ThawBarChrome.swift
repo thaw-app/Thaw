@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Isolate color-driven foreground, background, and clipping so sample ticks do not rebuild the item grid.
+/// Isolate color-driven foreground and background so sample ticks do not rebuild the item grid.
+/// The bar clips the result to its shape.
 struct ThawBarChrome<Content: View>: View {
     let colorManager: ThawBarColorManager
     let menuBarManager: MenuBarManager
@@ -41,6 +42,10 @@ struct ThawBarChrome<Content: View>: View {
                     shape: shape
                 )
             }
-            .clipShape(shape)
+            // The panel's shadow follows the bar's alpha, which a fill change alters too.
+            // The bar itself switches the shadow on and off.
+            .onChange(of: appearance, initial: true) {
+                menuBarManager.thawBarPanelIfCreated?.invalidateShadow()
+            }
     }
 }

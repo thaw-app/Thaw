@@ -13,7 +13,7 @@ import ThawUI
 extension ThawBarContentView {
     /// Hides the current section first, so the link's window isn't covered by the bar.
     private func follow(_ action: ThawBarAction) {
-        menuBarManager.section(withName: section)?.hide()
+        host.hideSection(section, closing: panel)
         action.perform()
     }
 

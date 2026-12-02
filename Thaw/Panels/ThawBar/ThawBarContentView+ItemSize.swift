@@ -33,12 +33,12 @@ extension ThawBarItemSize {
 extension ThawBarContentView {
     /// The item size and trimming saved for this bar's display.
     var itemSizing: ThawBarItemSize {
-        let configuration = appState.settings.displaySettings.configuration(for: screen.displayID)
+        let arrangement = arrangement
         return ThawBarItemSize(
             fittingHeight: itemMaxHeight,
-            scale: configuration.thawBarItemScale,
+            scale: arrangement.itemScale,
             displayScale: screen.backingScaleFactor,
-            trimsCapturePadding: configuration.thawBarTrimsItemMargins
+            trimsCapturePadding: arrangement.trimsItemMargins
         )
     }
 

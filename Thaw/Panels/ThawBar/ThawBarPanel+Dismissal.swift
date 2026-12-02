@@ -11,14 +11,14 @@ extension ThawBarPanel {
     func installOutsideClickMonitor() {
         if escapeMonitor == nil {
             // Key code 53 is Esc on every layout.
-            escapeMonitor = EventMonitor.startUniversal(
-                for: .keyDown,
-                localHandler: { [weak self] event in
+            escapeMonitor = ThawBarEventMonitor.universal(
+                .keyDown,
+                local: { [weak self] event in
                     guard event.keyCode == 53 else { return event }
                     MainActor.assumeIsolated { self?.hide() }
                     return nil
                 },
-                globalHandler: { [weak self] event in
+                global: { [weak self] event in
                     guard event.keyCode == 53 else { return }
                     MainActor.assumeIsolated {
                         // Do not use another app's Esc to close the bar unless the pointer is over it.
@@ -29,10 +29,10 @@ extension ThawBarPanel {
             )
         }
         guard dismissesOnOutsideClick, outsideClickMonitor == nil else { return }
-        outsideClickMonitor = EventMonitor.startGlobal(for: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+        outsideClickMonitor = ThawBarEventMonitor.global([.leftMouseDown, .rightMouseDown]) { [weak self] event in
             // Global event monitors deliver on the main run loop; an actor hop would delay dismissal.
             MainActor.assumeIsolated {
-                self?.hideIfClickIsOutside(MousePress(event))
+                self?.hideIfClickIsOutside(event)
             }
         }
     }
@@ -62,30 +62,35 @@ extension ThawBarPanel {
     }
 
     /// Exclude the Thaw icon from outside-click dismissal because its click toggles the panel.
-    private func hideIfClickIsOutside(_ press: MousePress) {
+    private func hideIfClickIsOutside(_ event: NSEvent) {
         // Test AppKit panel and Core Graphics anchor in their own coordinate spaces or the icon never matches.
         if frame.contains(NSEvent.mouseLocation) {
             return
         }
         // With the icon off there is no icon to click, only its 2-pt stand-in.
         // Without a live window the cached frame still decides.
-        let iconWindow = appState?.menuBarManager.section(withName: .visible)?.controlItem.window
-        if let appState,
-           appState.settings.general.showThawIcon,
+        let iconWindow = host?.anchorIconWindow
+        if let host,
+           host.showsAnchorIcon,
            Self.isControlItemClick(
                appKitLocation: NSEvent.mouseLocation,
                liveControlItemFrame: iconWindow?.frame,
                liveScreenMaxY: iconWindow?.screen?.frame.maxY,
-               quartzLocation: MouseHelpers.locationCoreGraphics,
-               cachedControlItemFrame: controlItemAnchorBounds(appState: appState),
-               cachedScreenMinY: iconWindow?.screen.map { CGDisplayBounds($0.displayID).minY }
+               quartzLocation: ThawBarPointer.quartzLocation,
+               cachedControlItemFrame: controlItemAnchorBounds(host: host),
+               cachedScreenMinY: iconWindow?.screen.map { CGDisplayBounds($0.thawBarDisplayID).minY }
            )
         {
             return
         }
-        if presentation == .folder, appState?.groupFolders.iconContainsPointer() == true {
+        if presentation == .folder, host?.isPointerOnFolderIcon() == true {
             return
         }
-        hide(dismissedBy: press)
+        // The host notes the press if it needs to, then hides the bar.
+        if let host {
+            host.dismissBar(self, onOutsidePress: event)
+        } else {
+            hide()
+        }
     }
 }

@@ -31,12 +31,13 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
 
     /// What one showing of the Thaw Bar is built from.
     struct Inputs {
-        let appState: AppState
-        let colorManager: ThawBarColorManager
+        let host: any ThawBarHost
+        let source: any ThawBarSource
         let keyboardFocus: ThawBarKeyboardFocus
+        /// The bar the content is in; weak, because the panel holds this view.
+        weak var panel: ThawBarPanel?
         let screen: NSScreen
-        let section: MenuBarSection.Name
-        let folderMembers: [String]?
+        let section: MenuBarSectionName
     }
 
     init(_ inputs: Inputs) {
@@ -50,11 +51,10 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
 
     private static func makeContentView(_ inputs: Inputs) -> ThawBarContentView {
         ThawBarContentView(
-            appState: inputs.appState,
-            colorManager: inputs.colorManager,
+            host: inputs.host,
+            source: inputs.source,
             keyboardFocus: inputs.keyboardFocus,
-            source: ThawBarItemSource(appState: inputs.appState, section: inputs.section, folderMembers: inputs.folderMembers),
-            menuBarManager: inputs.appState.menuBarManager,
+            panel: inputs.panel,
             screen: inputs.screen,
             section: inputs.section
         )

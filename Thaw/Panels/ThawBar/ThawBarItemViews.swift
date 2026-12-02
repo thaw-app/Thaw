@@ -16,10 +16,12 @@ struct ThawBarItemView: View {
     private static let diagLog = DiagLog(category: "ThawBar.ItemView")
 
     let source: any ThawBarSource
-    let menuBarManager: MenuBarManager
+    let host: any ThawBarHost
+    /// The bar the item is on, which a click waits to close before opening the item.
+    weak var panel: ThawBarPanel?
 
     let entry: ThawBarEntry
-    let section: MenuBarSection.Name
+    let section: MenuBarSectionName
     let displayID: CGDirectDisplayID
     /// The menu bar height glyphs fit to, and the Thaw Bar's item size.
     let sizing: ThawBarItemSize
@@ -60,25 +62,26 @@ struct ThawBarItemView: View {
 
     func clickAction(with button: CGMouseButton) -> () -> Void {
         // Bind the values out of self before the closure: reading self.entry
-        // inside it would retain the view and defeat the weak manager capture.
+        // inside it would retain the view and defeat the weak host capture.
         let entry = self.entry
         let section = self.section
         let displayID = self.displayID
-        return { [source, weak menuBarManager] in
-            guard let menuBarManager else {
+        return { [source, weak host, weak panel] in
+            guard let host else {
                 return
             }
             let clickStartTime = ContinuousClock.now
             ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): user clicked \(entry.item.logString)")
-            let panel = menuBarManager.thawBarPanelIfCreated
-            menuBarManager.section(withName: section)?.hide()
+            let panel = panel
+            host.hideSection(section, closing: panel)
             Task {
                 // Wait for the panel to close (KVO on isVisible) before
                 // checking item visibility.
                 await panel?.waitUntilClosed(timeout: .milliseconds(200))
                 let opened = await source.open(entry, with: button, on: displayID)
-                let duration = clickStartTime.duration(to: .now)
-                ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): completed in \(Int(duration.milliseconds))ms, opened: \(opened) (macOS 27 concealed-item path)")
+                let (seconds, attoseconds) = clickStartTime.duration(to: .now).components
+                let milliseconds = Int(Double(seconds) * 1000 + Double(attoseconds) / 1_000_000_000_000_000)
+                ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): completed in \(milliseconds)ms, opened: \(opened) (macOS 27 concealed-item path)")
             }
         }
     }

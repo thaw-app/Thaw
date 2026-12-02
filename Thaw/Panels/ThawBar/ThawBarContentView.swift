@@ -7,7 +7,6 @@
 
 import MenuBarModel
 import SwiftUI
-import ThawCapture
 import ThawUI
 
 /// What the keyboard highlight has to follow: the item count and layout.
@@ -18,59 +17,38 @@ private struct KeyboardLayoutKey: Equatable {
 }
 
 struct ThawBarContentView: View {
-    let appState: AppState
-    let colorManager: ThawBarColorManager
-    let keyboardFocus: ThawBarKeyboardFocus
+    let host: any ThawBarHost
     let source: any ThawBarSource
-    let menuBarManager: MenuBarManager
+    let keyboardFocus: ThawBarKeyboardFocus
+    /// The bar this content is in, closed before an item opens; nil where there is none, as in tests.
+    weak var panel: ThawBarPanel?
     @State var frame = CGRect.zero
     @State var scrollIndicatorsFlashTrigger = 0
     @State var cacheGracePeriodActive = true
     @State var loadingTimedOut = false
 
     let screen: NSScreen
-    let section: MenuBarSection.Name
+    let section: MenuBarSectionName
 
-    init(
-        appState: AppState,
-        colorManager: ThawBarColorManager,
-        keyboardFocus: ThawBarKeyboardFocus,
-        source: any ThawBarSource,
-        menuBarManager: MenuBarManager,
-        screen: NSScreen,
-        section: MenuBarSection.Name
-    ) {
-        self.appState = appState
-        self.colorManager = colorManager
-        self.keyboardFocus = keyboardFocus
-        self.source = source
-        self.menuBarManager = menuBarManager
-        self.screen = screen
-        self.section = section
+    private var outline: ThawBarOutline {
+        host.outline
     }
 
-    private var configuration: MenuBarAppearanceConfigurationV2 {
-        appState.appearanceManager.configuration
-    }
-
-    private var thawBarAppearance: ResolvedThawBarAppearance {
-        configuration.resolvedThawBarAppearance
-    }
-
-    private var displaySettings: DisplaySettingsManager {
-        appState.settings.displaySettings
+    /// The layout and item sizing saved for this bar's display.
+    var arrangement: ThawBarArrangement {
+        host.arrangement(on: screen.thawBarDisplayID)
     }
 
     var layout: ThawBarLayout {
-        displaySettings.configuration(for: screen.displayID).thawBarLayout
+        arrangement.layout
     }
 
     var gridColumns: Int {
-        displaySettings.configuration(for: screen.displayID).gridColumns
+        arrangement.gridColumns
     }
 
     var itemSpacing: CGFloat {
-        itemSizing.itemSpacing(points: displaySettings.configuration(for: screen.displayID).thawBarItemSpacing)
+        itemSizing.itemSpacing(points: arrangement.itemSpacing)
     }
 
     private var horizontalPadding: CGFloat {
@@ -78,26 +56,26 @@ struct ThawBarContentView: View {
     }
 
     private var verticalPadding: CGFloat {
-        screen.hasNotch && thawBarAppearance.hasRoundedShape ? 2 : 0
+        host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
     }
 
     var contentHeight: CGFloat {
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
-        if configuration.shapeKind != .noShape, configuration.isInset, screen.hasNotch {
-            return menuBarHeight - appState.appearanceManager.menuBarInsetAmount * 2
+        let menuBarHeight = host.menuBarHeight(on: screen)
+        if outline.notchInset > 0, host.hasNotch(screen) {
+            return menuBarHeight - outline.notchInset * 2
         }
         return menuBarHeight
     }
 
     var itemMaxHeight: CGFloat? {
         // Preserve native icon height regardless of shape insets; the clip trims overflow.
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
+        let menuBarHeight = host.menuBarHeight(on: screen)
         return menuBarHeight > 0 ? menuBarHeight : nil
     }
 
     /// Cap vertical and grid content to keep the panel within the visible screen.
     private var maxContentHeight: CGFloat {
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
+        let menuBarHeight = host.menuBarHeight(on: screen)
         let available = (screen.frame.maxY - menuBarHeight) - screen.visibleFrame.minY
         let totalPadding: CGFloat = 10 + verticalPadding * 2
         return max(available - totalPadding, contentHeight)
@@ -116,18 +94,19 @@ struct ThawBarContentView: View {
     }
 
     private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: thawBarAppearance.cornerRoundness)
+        ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: outline.cornerRoundness)
     }
 
     func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
         ThawBarItemView(
             source: source,
-            menuBarManager: menuBarManager,
+            host: host,
+            panel: panel,
             entry: ThawBarEntry(item: item),
             section: section,
-            displayID: screen.displayID,
+            displayID: screen.thawBarDisplayID,
             sizing: itemSizing,
-            tooltipDelay: appState.settings.visibility.tooltipDelay,
+            tooltipDelay: host.tooltipDelay,
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
             activationRequest: keyboardFocus.activationRequest,
@@ -144,16 +123,12 @@ struct ThawBarContentView: View {
 
     var body: some View {
         // Pictures are keyed by item tag, so the layout works with the entries' items.
-        let items = source.entries(on: screen.displayID).map(\.item)
+        let items = source.entries(on: screen.thawBarDisplayID).map(\.item)
+        let outline = self.outline
+        let clipShape = self.clipShape
         ZStack {
-            ThawBarChrome(
-                colorManager: colorManager,
-                menuBarManager: menuBarManager,
-                screen: screen,
-                appearance: thawBarAppearance,
-                overridesMenuBar: configuration.thawBarAppearance.overridesMenuBar,
-                shape: clipShape
-            ) {
+            // The host's backdrop and ink, clipped here so its own view needn't.
+            host.chrome(
                 Group {
                     if layout == .horizontal {
                         content(items: items).frame(height: contentHeight)
@@ -163,23 +138,31 @@ struct ThawBarContentView: View {
                     }
                 }
                 .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding)
-            }
+                .padding(.vertical, verticalPadding),
+                shape: clipShape,
+                on: screen
+            )
+            .clipShape(clipShape)
 
-            if thawBarAppearance.hasBorder {
+            if let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
                     height: contentHeight,
-                    roundness: thawBarAppearance.cornerRoundness,
-                    borderWidth: CGFloat(thawBarAppearance.borderWidth)
+                    roundness: outline.cornerRoundness,
+                    borderWidth: border.width
                 )
-                .stroke(lineWidth: CGFloat(thawBarAppearance.borderWidth))
-                .foregroundStyle(Color(cgColor: thawBarAppearance.borderColor))
+                .stroke(lineWidth: border.width)
+                .foregroundStyle(Color(cgColor: border.color))
             }
         }
         // The 5pt inset is what makes this read as a floating bar.
         .padding(5)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
+        // show() sets it, and this follows a change while the bar is open.
+        .onChange(of: outline.castsShadow) { _, castsShadow in
+            panel?.hasShadow = castsShadow
+            panel?.invalidateShadow()
+        }
         .frame(maxWidth: screen.frame.width)
         .fixedSize(horizontal: true, vertical: layout == .horizontal)
         // Keep keyboard focus in range and map arrows to the current layout.
@@ -191,19 +174,15 @@ struct ThawBarContentView: View {
             }
             keyboardFocus.update(itemCount: key.count, arrangement: arrangement)
         }
-        .onChange(of: thawBarAppearance, initial: true) { _, appearance in
-            menuBarManager.thawBarPanelIfCreated?.hasShadow = appearance.hasShadow || appearance.backgroundHasShadow
-            menuBarManager.thawBarPanelIfCreated?.invalidateShadow()
-        }
         .onAppear {
             Self.diagLog.notice("""
             ThawBarContentView appeared: \
-            displayID=\(screen.displayID) \
+            displayID=\(screen.thawBarDisplayID) \
             backingScaleFactor=\(Double(screen.backingScaleFactor)) \
-            hasNotch=\(screen.hasNotch) \
+            hasNotch=\(host.hasNotch(screen)) \
             contentHeight=\(Double(contentHeight)) \
             itemMaxHeight=\(Double(itemMaxHeight ?? 0)) itemScale=\(Double(itemSizing.scale)) \
-            menuBarHeight=\(Double(screen.getMenuBarHeightEstimate())) \
+            menuBarHeight=\(Double(host.menuBarHeight(on: screen))) \
             layout=\(String(describing: layout)) \
             items=\(items.count) \
             section=\(section.logString)

@@ -69,13 +69,19 @@ struct ThawBarItemThroughSourceTests {
     }
 
     private let world = World()
+    /// Kept here, because a click holds its host weakly and does nothing once it's gone.
+    private let host: ThawBarAppHost
     private let source = RecordingSource()
     private let entry = ThawBarEntry(item: World.item("Alpha"))
+
+    init() {
+        host = ThawBarAppHost(appState: world.appState)
+    }
 
     private var view: ThawBarItemView {
         ThawBarItemView(
             source: source,
-            menuBarManager: world.appState.menuBarManager,
+            host: host,
             entry: entry,
             section: .hidden,
             displayID: 7,
