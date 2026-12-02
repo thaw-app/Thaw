@@ -580,7 +580,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 
 #### get-item-image
 
-`thaw://get-item-image?id=<id>&callback=<url>[&requestId=<id>]` returns one item's picture as the Thaw Bar draws it.
+`thaw://get-item-image?id=<id>&callback=<url>[&display=<uuid>][&requestId=<id>]` returns one item's picture as the Thaw Bar draws it. `display` defaults as for `get-items`; pass the one you listed the item on.
 
 ```
 {"requestId":"7","operation":"get-item-image","status":"success",
@@ -591,7 +591,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 - `png` is a base64 PNG, `width` by `height` points at `scale` pixels per point.
 - `isTemplate` is `true` for a symbol standing in for a missing picture. Draw it in your own ink.
 - The picture goes only to a `callback` whose URL scheme the requesting app handles itself, never to a web address or a broadcast. Any other request gets no answer.
-- The errors are `invalidRequest` without an `id`, `itemUnavailable` when the Thaw Bar has no item with that `id`, and `pictureUnavailable` when the item has no picture yet.
+- The errors are `invalidRequest` without an `id`, `itemUnavailable` when the Thaw Bar has no item with that `id`, `pictureUnavailable` when the item has no picture yet, and `displayUnavailable` for a display that isn't connected.
 
 #### open-item
 

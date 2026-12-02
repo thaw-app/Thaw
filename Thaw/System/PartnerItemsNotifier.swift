@@ -18,10 +18,15 @@ final class PartnerItemsNotifier {
     /// The app's one notifier, started once the item manager is set up.
     static let shared = PartnerItemsNotifier()
 
-    /// What a partner can see: the ids the Thaw Bar lists and the capture each one shows, nil for an icon.
+    /// What a partner can see, one entry per section so an item moving between sections changes it.
+    /// Stand-in icons are made again on each read, so only whether an item has a picture and its
+    /// capture are compared, along with which icons people picked.
     nonisolated struct Snapshot: Equatable, Sendable {
-        var ids: [String] = []
-        var captures: [MenuBarItemGlyphCapture?] = []
+        var hasFoundItems: [Bool] = []
+        var ids: [[String]] = []
+        var hasPicture: [[Bool]] = []
+        var captures: [[MenuBarItemGlyphCapture?]] = []
+        var iconChoices = 0
     }
 
     private var task: Task<Void, Never>?
@@ -48,16 +53,16 @@ final class PartnerItemsNotifier {
     }
 
     /// Reads sources while Observations tracks it, so a change to their entries or pictures arms the next snapshot.
-    static func snapshot(of sources: [any ThawBarSource], on display: CGDirectDisplayID) -> Snapshot {
-        sources.reduce(into: Snapshot()) { snapshot, source in
-            for entry in source.entries(on: display) {
-                snapshot.ids.append(entry.id)
-                if case let .capture(capture) = source.picture(for: entry) {
-                    snapshot.captures.append(capture)
-                } else {
-                    snapshot.captures.append(nil)
-                }
-            }
+    static func snapshot(of sources: [any ThawBarSource], on display: CGDirectDisplayID, iconChoices: Int = 0) -> Snapshot {
+        sources.reduce(into: Snapshot(iconChoices: iconChoices)) { snapshot, source in
+            let entries = source.entries(on: display)
+            let pictures = entries.map { source.picture(for: $0) }
+            snapshot.hasFoundItems.append(source.hasFoundItems)
+            snapshot.ids.append(entries.map(\.id))
+            snapshot.hasPicture.append(pictures.map { $0 != nil })
+            snapshot.captures.append(pictures.map { picture in
+                if case let .capture(capture) = picture { capture } else { nil }
+            })
         }
     }
 
@@ -72,7 +77,11 @@ extension PartnerItemsNotifier {
         start { [weak appState] in
             guard let appState else { return Snapshot() }
             let sources = PartnerItemsEnvironment.sections.map { ThawBarItemSource(appState: appState, section: $0) }
-            return Self.snapshot(of: sources, on: NSScreen.activeMenuBarScreenOrMain?.displayID ?? CGMainDisplayID())
+            return Self.snapshot(
+                of: sources,
+                on: NSScreen.activeMenuBarScreenOrMain?.displayID ?? CGMainDisplayID(),
+                iconChoices: MenuBarItemIconChoices.shared.revision
+            )
         }
     }
 }

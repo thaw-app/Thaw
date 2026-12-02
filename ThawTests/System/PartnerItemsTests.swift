@@ -187,15 +187,33 @@ struct PartnerItemsNotifierTests {
         #expect(model.posts == 1)
     }
 
-    @Test("A snapshot changes with the bar's ids and captures, not with the icons standing in for them")
-    func snapshotFollowsIdsAndCaptures() throws {
+    @Test("A snapshot changes when an item gets a picture, a capture or another section, readiness changes or an icon is picked")
+    func snapshotFollowsWhatPartnersSee() throws {
         let alpha = LayoutEditorWorld.item("Alpha")
-        let source = FakeThawBarSource([alpha])
-        let empty = PartnerItemsNotifier.snapshot(of: [source], on: 1)
-        source.pictures[alpha.uniqueIdentifier] = .icon(NSImage(size: NSSize(width: 16, height: 16)))
-        #expect(PartnerItemsNotifier.snapshot(of: [source], on: 1) == empty)
-        source.pictures[alpha.uniqueIdentifier] = try .capture(ItemsFixture.glyph(width: 16, height: 16))
-        #expect(PartnerItemsNotifier.snapshot(of: [source], on: 1) != empty)
-        #expect(PartnerItemsNotifier.snapshot(of: [source, FakeThawBarSource([LayoutEditorWorld.item("Beta")])], on: 1).ids.count == 2)
+        let hidden = FakeThawBarSource([alpha])
+        let alwaysHidden = FakeThawBarSource()
+        func snapshot(iconChoices: Int = 0) -> PartnerItemsNotifier.Snapshot {
+            PartnerItemsNotifier.snapshot(of: [hidden, alwaysHidden], on: 1, iconChoices: iconChoices)
+        }
+        var last = snapshot()
+
+        hidden.pictures[alpha.uniqueIdentifier] = .icon(NSImage(size: NSSize(width: 16, height: 16)))
+        #expect(snapshot() != last)
+        last = snapshot()
+        hidden.pictures[alpha.uniqueIdentifier] = .icon(NSImage(size: NSSize(width: 16, height: 16)))
+        #expect(snapshot() == last, "an icon made again on the next read")
+        hidden.pictures[alpha.uniqueIdentifier] = try .capture(ItemsFixture.glyph(width: 16, height: 16))
+        #expect(snapshot() != last)
+        last = snapshot()
+
+        alwaysHidden.listed = hidden.listed
+        alwaysHidden.pictures = hidden.pictures
+        hidden.listed = []
+        #expect(snapshot() != last)
+        last = snapshot()
+        hidden.hasFoundItems = false
+        #expect(snapshot() != last)
+        last = snapshot()
+        #expect(snapshot(iconChoices: 1) != last)
     }
 }
