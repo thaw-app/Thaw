@@ -44,7 +44,7 @@ private final class ReadLog: Sendable {
 }
 
 /// The walk over the test host's running apps, with a reader that stands in for Accessibility.
-@Suite("Menu bar walk concurrency", .serialized)
+@Suite("Menu bar walk concurrency", .serialized, .scratchDefaults)
 struct MenuBarWalkConcurrencyTests {
     private typealias Provider = MenuBarItemAXProvider
 
