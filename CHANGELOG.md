@@ -58,7 +58,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - **The welcome is shorter,** and a first launch starts in Simple Mode.
 - **The permissions window is smaller,** with every permission in one list.
 - **Simple Mode can take pictures of your hidden items.** Capture Hidden Items shows under the sections preview while any of them has no picture.
-- **Thaw takes pictures of hidden items only when you press Capture Hidden Items,** with either hiding method. Reported by @alexbuildsthings in [#1534](https://github.com/thaw-app/Thaw/issues/1534).
+- **Thaw takes pictures of hidden items only when you press Capture Hidden Items or an approved app sends `thaw://capture-hidden-items`,** with either hiding method. Reported by @alexbuildsthings in [#1534](https://github.com/thaw-app/Thaw/issues/1534).
 - **Setup and Troubleshooting no longer offer Reduced mode.** A new app is coming to replace it.
 - **The Standard hiding method is now called Full,** and works as before.
 - **An item that shows details on hover no longer shows its name as well,** so the two don't overlap.

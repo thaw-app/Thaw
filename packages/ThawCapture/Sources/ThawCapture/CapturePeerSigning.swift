@@ -19,8 +19,8 @@ public enum CapturePeerSigning {
         case sameTeam(signingIdentifier: String?)
         /// A build without a team: the executable in the bundled peer, byte for byte.
         case codeDirectoryHash(Data)
-        /// A build whose signature can't be read runs without a check.
-        case unverified
+        /// No check can be built from this build's signature, so the link stays closed.
+        case unavailable
     }
 
     /// The team comes from this process's own signature, so a peer can't supply the identity it is checked against.
@@ -29,7 +29,7 @@ public enum CapturePeerSigning {
             return .sameTeam(signingIdentifier: peerIdentifier)
         }
         guard let hash = peerHash() else {
-            return .unverified
+            return .unavailable
         }
         return .codeDirectoryHash(hash)
     }
@@ -46,7 +46,7 @@ public enum CapturePeerSigning {
             return .isFromSameTeam(andMatchesSigningIdentifier: signingIdentifier)
         case let .codeDirectoryHash(hash):
             return try? .codeRequirement(ProcessCodeRequirement.allOf { CodeDirectoryHash.in([hash]) })
-        case .unverified:
+        case .unavailable:
             return nil
         }
     }
