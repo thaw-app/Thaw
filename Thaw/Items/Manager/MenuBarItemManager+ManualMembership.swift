@@ -63,7 +63,7 @@ extension MenuBarItemManager {
     }
 
     /// Saves the stored weights in Manual so the next launch can adopt what was ⌘-dragged while Thaw was off.
-    func recordBarAtQuit(to defaults: UserDefaults = Defaults.store) {
+    func recordBarAtQuit(to defaults: UserDefaults = MenuBarEngineDefaults.store) {
         // A quit before setup can't tell the arrangement, so it keeps the last session's bar.
         guard isStarted else { return }
         guard arrangementIsManual, let observed = currentObservedMembership(),

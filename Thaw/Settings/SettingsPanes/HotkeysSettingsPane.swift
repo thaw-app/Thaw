@@ -55,6 +55,7 @@ struct HotkeysSettingsPane: View {
                     )
                 case .layout:
                     hotkeyRecorder(forAction: .toggleLayoutEditor)
+                    hotkeyRecorder(forAction: .toggleLayoutWindow)
                 case .thawBar:
                     hotkeyRecorder(forAction: .enableThawBar)
                 case .profiles:
@@ -117,9 +118,10 @@ struct HotkeysSettingsPane: View {
                 case .toggleLayoutEditor:
                     Text("Show Layout")
                         .settingsSearchAnchor("hotkeys.toggleLayoutEditor")
-                case .profileApply:
-                    EmptyView()
-                case .openMenuBarItem:
+                case .toggleLayoutWindow:
+                    Text("Show Layout in a window")
+                        .settingsSearchAnchor("hotkeys.toggleLayoutWindow")
+                case .profileApply, .openMenuBarItem:
                     EmptyView()
                 }
             }

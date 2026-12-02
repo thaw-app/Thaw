@@ -19,14 +19,9 @@ struct AppMenuHidingRow: View {
             Toggle("When showing items", isOn: $settings.hideApplicationMenus)
                 .settingsSearchAnchor("advanced.hideApplicationMenus")
                 .help("Hides the current app's menus when hidden items need the room.")
-            Toggle(isOn: $settings.enableDesktopMenuHiding) {
-                HStack(spacing: ThawSpacing.compact) {
-                    Text("On the desktop")
-                    ThawBadge.alpha
-                }
-            }
-            .settingsSearchAnchor("lab.enableDesktopMenuHiding")
-            .help("Covers the Finder's menus after you click the desktop, until you switch to something else.")
+            Toggle("On the desktop", isOn: $settings.enableDesktopMenuHiding)
+                .settingsSearchAnchor("lab.enableDesktopMenuHiding")
+                .help("Covers the Finder's menus after you click the desktop, until you switch to something else.")
         }
         .annotation(
             "Makes room in the menu bar by taking app menus out of it. The Apple menu always stays.",

@@ -19,6 +19,7 @@ Thaw registers the `thaw://` scheme in `Info.plist` (`CFBundleURLTypes`).
 | `thaw://toggle-application-menus` | Toggle App Menus      | Shows/hides application menus            |
 | `thaw://toggle-zen-mode`          | Toggle Zen Mode       | Turns Zen Mode on or off. Zen Mode locks reveal gestures and conceals sections until toggled back |
 | `thaw://toggle-layout-editor`     | Toggle Layout Editor  | Opens or closes the Layout editor        |
+| `thaw://toggle-layout-window`     | Toggle Layout Window  | Opens the Layout window that Pop Out Editor opens, brings it forward when it is behind another window, and closes it when it is in front |
 | `thaw://item-hints`               | Item Hints            | Puts a letter under every menu bar item; typing a letter opens that item |
 | `thaw://open-settings`            | Open Settings         | Opens the Thaw settings window           |
 | `thaw://authorize`                | Authorize App         | Triggers auth dialog to grant an app whitelist access to settings |
@@ -130,7 +131,6 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `alwaysUseAppIconForMenuBarItems`         | Bool | Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot |
 | `enableSwapBar`                           | Bool | Show the Swap Bar, a strip under the menu bar that trades shown and hidden items in one click |
 | `swapOnThawIconClick`                     | Bool | Clicking the Thaw icon swaps shown and hidden items |
-| `enableControlItemPanel`                  | Bool | Right-click the Thaw icon for a panel of controls instead of a text menu |
 | `showSpaceIndicator`                      | Bool | Add a menu bar item with the name of the current Space |
 | `enableRecordingWatch`                    | Bool | Show a short notice when the camera or microphone turns on |
 | `zenModeWhileRecording`                   | Bool | Turn on Zen Mode while any app uses the camera or microphone |

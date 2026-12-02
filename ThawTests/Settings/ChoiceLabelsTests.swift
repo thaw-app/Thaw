@@ -41,7 +41,7 @@ struct ChoiceLabelsTests {
         #expect(MenuBarGlassStyle.liquidGlassFinishes == [.edge, .sheer, .dim, .solid, .dynamic])
         let listed = MenuBarGlassStyle.glassFinishes + MenuBarGlassStyle.liquidGlassFinishes
         #expect(Set(listed) == Set(MenuBarGlassStyle.allCases) && listed.count == MenuBarGlassStyle.allCases.count)
-        #expect(MenuBarGlassStyle.liquidGlassFinishes.filter(\.isExperimental) == [.edge, .sheer, .dim, .solid], "only Dynamic Glass is not Alpha")
+        #expect(MenuBarGlassStyle.liquidGlassFinishes.filter(\.usesPrivateVariant) == [.edge, .sheer, .dim, .solid], "only Dynamic Glass is built on public settings")
     }
 
     @Test("Saved glass finishes keep their stored numbers", arguments: [

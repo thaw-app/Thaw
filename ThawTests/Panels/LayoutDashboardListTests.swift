@@ -11,6 +11,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawUI
 
 @MainActor
 @Suite("Layout window list", .serialized, .scratchDefaults)
@@ -248,5 +249,13 @@ struct LayoutDashboardListTests {
         host.frame = NSRect(origin: .zero, size: minimum)
         host.layoutSubtreeIfNeeded()
         #expect(host.fittingSize.width <= minimum.width + 1, "the content asks for no more than the window's minimum")
+    }
+
+    @Test("The list's filter, count and section strip fit the list at its narrowest, with every section on")
+    func headerFitsNarrowList() {
+        let header = LayoutItemListHeader(query: .constant(""), scope: .constant(.all), offered: LayoutItemListScope.allCases, count: 165)
+        let narrow = CGSize(width: LayoutDashboardMetrics.listMinWidth, height: 200)
+        let taken = NSHostingController(rootView: header.padding(ThawSpacing.base)).sizeThatFits(in: narrow)
+        #expect(taken.width <= narrow.width)
     }
 }

@@ -73,6 +73,7 @@ struct HotkeyTests {
         #expect(SettingsURIAction.toggleApplicationMenus.hotkeyAction == .toggleApplicationMenus)
         #expect(SettingsURIAction.toggleZenMode.hotkeyAction == .toggleZenMode)
         #expect(SettingsURIAction.toggleLayoutEditor.hotkeyAction == .toggleLayoutEditor)
+        #expect(SettingsURIAction.toggleLayoutWindow.hotkeyAction == .toggleLayoutWindow)
         #expect(SettingsURIAction.openSettings.hotkeyAction == nil)
         #expect(SettingsURIAction.itemHints.hotkeyAction == nil)
     }

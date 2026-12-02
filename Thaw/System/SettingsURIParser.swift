@@ -16,6 +16,7 @@ nonisolated enum SettingsURIAction: String, CaseIterable, Equatable, Sendable {
     case toggleApplicationMenus = "toggle-application-menus"
     case toggleZenMode = "toggle-zen-mode"
     case toggleLayoutEditor = "toggle-layout-editor"
+    case toggleLayoutWindow = "toggle-layout-window"
     case openSettings = "open-settings"
     case itemHints = "item-hints"
 }

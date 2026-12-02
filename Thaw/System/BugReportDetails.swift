@@ -32,9 +32,9 @@ nonisolated struct BugReportDetails: Equatable {
     var hidingMethod: String {
         switch (nativeChosen, nativeRunning) {
         case (true, true): "Native"
-        case (true, false): "Standard (Native is chosen but is not running)"
-        case (false, true): "Native (Standard is chosen)"
-        case (false, false): "Standard"
+        case (true, false): "Full (Native is chosen but is not running)"
+        case (false, true): "Native (Full is chosen)"
+        case (false, false): "Full"
         }
     }
 

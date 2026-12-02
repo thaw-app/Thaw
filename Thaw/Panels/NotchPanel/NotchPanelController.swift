@@ -166,6 +166,7 @@ final class NotchPanelController {
         else {
             return nil
         }
+        guard MenuBarItemHoverReadouts.isOn(for: item.tag.tagIdentifier) else { return nil }
         guard let widget = registry.widget(for: item) else { return nil }
         guard
             let appKitLocation = MouseHelpers.locationAppKit,
@@ -193,6 +194,9 @@ final class NotchPanelController {
             }
 
             model.stage(presentation)
+            // The details replace the item's name: a tooltip already up goes, and none follows.
+            MenuBarItemHoverReadouts.detailsItemWindowID = presentation.itemWindowID
+            CustomTooltipPanel.shared.dismiss(owner: MenuBarItemHoverReadouts.nameTooltipOwner)
             panel.apply(presentation)
             panel.orderFrontRegardless()
             panel.ignoresMouseEvents = false
@@ -207,6 +211,7 @@ final class NotchPanelController {
     }
 
     private func dismiss() {
+        MenuBarItemHoverReadouts.detailsItemWindowID = nil
         guard model.presentation != nil || model.isRevealed else { return }
 
         transition?.cancel()

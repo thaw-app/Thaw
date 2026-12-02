@@ -22,7 +22,7 @@ nonisolated struct OpenMethodIdentity: Equatable {
 nonisolated struct LearnedOpenMethods {
     static let defaultsKey = "MenuBarItemManager.learnedOpenMethods"
     static var standard: LearnedOpenMethods {
-        LearnedOpenMethods(defaults: .standard)
+        LearnedOpenMethods(defaults: MenuBarEngineDefaults.store)
     }
 
     let defaults: UserDefaults

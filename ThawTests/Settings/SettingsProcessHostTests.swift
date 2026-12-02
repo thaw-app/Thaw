@@ -16,16 +16,13 @@ import Testing
 @MainActor
 func settingsLinkWait(timeout: Duration = .seconds(15), until condition: () -> Bool) async -> Bool {
     let clock = ContinuousClock()
-    let deadline = clock.now + timeout
+    let tick = Duration.milliseconds(10)
+    var waited = Duration.zero
     while !condition() {
-        guard clock.now < deadline else {
-            // A main actor stalled past the deadline wakes this ahead of the delivery queued behind it.
-            for _ in 0 ..< 3 {
-                await mainActorQueueDrained()
-            }
-            return condition()
-        }
-        try? await Task.sleep(for: .milliseconds(10))
+        guard waited < timeout else { return false }
+        let slept = await clock.measure { try? await Task.sleep(for: tick) }
+        // Time another test holds the main actor doesn't count, since the delivery waits behind it too.
+        waited += min(slept, tick * 5)
     }
     return true
 }
@@ -116,7 +113,8 @@ private final class AppSideCalls {
                     self.processEnds += 1
                     self.steps.append("ended")
                 }
-            )]
+            )],
+            refreshPermissions: { self.steps.append("permissions") }
         )
     }
 }
@@ -237,9 +235,9 @@ struct SettingsProcessHostTests {
         calls.steps = []
         launched.onEnd(0)
         #expect(await settingsLinkWait { calls.processEnds == 1 })
-        #expect(calls.steps == ["settings", "page", "store", "ended"])
+        #expect(calls.steps == ["settings", "permissions", "page", "store", "ended"])
         await mainActorQueueDrained()
-        #expect(calls.steps.count == 4, "the reads send nothing that comes back")
+        #expect(calls.steps.count == 5, "the reads send nothing that comes back")
     }
 
     @Test("The late end of an earlier process reads nothing again")

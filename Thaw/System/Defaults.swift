@@ -14,15 +14,15 @@ import ThawUI
 /// Forwards to store with a typed Key, so each settings name is spelled once.
 /// Missing values, coercion and thread safety are UserDefaults' own.
 nonisolated enum Defaults {
-    /// The store every accessor below reads and writes.
+    /// The store every accessor below reads and writes, and MenuBarEngineDefaults follows.
     ///
     /// Tests and Xcode previews assign this, pointing at a scratch suite, since
     /// per-key restore cannot protect the real domain under parallel tests. The
     /// unchecked annotation covers that setup reassignment.
     static nonisolated(unsafe) var store: UserDefaults = .standard {
         didSet {
-            // A scratch suite starts with no registered defaults, so re-register
-            // whenever the facade is pointed somewhere new.
+            MenuBarEngineDefaults.store = store
+            // A scratch suite starts with no registered defaults, so re-register whenever the facade moves.
             registerDefaults()
         }
     }
@@ -163,7 +163,6 @@ nonisolated enum Defaults {
             // .enableSwapBar
             // Not registered: the legacy-key migration runs only while this
             // is unset, and unset already reads as false.
-            .enableControlItemPanel: DefaultValue.enableControlItemPanel,
             .swapOnThawIconClick: DefaultValue.swapOnThawIconClick,
             .showAlwaysHiddenOnIconDoubleClick: DefaultValue.showAlwaysHiddenOnIconDoubleClick,
             .swapActive: DefaultValue.swapActive,
@@ -327,9 +326,6 @@ extension Defaults {
         case enableSwapBar = "EnableSwapBar"
         case swapOnThawIconClick = "SwapOnThawIconClick"
         case showAlwaysHiddenOnIconDoubleClick = "ShowAlwaysHiddenOnIconDoubleClick"
-        /// The control item panel, hung under Thaw's own icon. Read live so the
-        /// secondary click changes what it raises without a relaunch.
-        case enableControlItemPanel = "EnableControlItemPanel"
         /// The Swap bar's key while it was the Lab "transport bar". Read once
         /// at launch so a tester who had it on keeps it; never written.
         case legacyEnableTransportBar = "EnableTransportBar"

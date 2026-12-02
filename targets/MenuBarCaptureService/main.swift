@@ -450,13 +450,14 @@ private enum MenuBarCaptureServiceMain {
         enableDiagnosticLoggingIfRequested()
         ScreenCapture.desktopIndependentWindowCaptureEnabled = false
         let serviceName = Bundle.main.bundleIdentifier ?? CaptureService.baseServiceBundleIdentifier
+        // MenuBarCaptureService.xpc is embedded at Contents/XPCServices in the app bundle.
+        let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        guard let requirement = CapturePeerSigning.requirement(forPeerAt: appURL) else {
+            diagLog.error("Capture listener not started: no peer check could be built from the signature")
+            exit(1)
+        }
         do {
-            if CodeSigningInfo.processTeamIdentifier == nil {
-                listener = try XPCListener(service: serviceName) { acceptSession($0) }
-                diagLog.warning("Capture listener is active WITHOUT peer validation (ad-hoc/teamless build): any local process may connect")
-            } else {
-                listener = try XPCListener(service: serviceName, requirement: .isFromSameTeam()) { acceptSession($0) }
-            }
+            listener = try XPCListener(service: serviceName, requirement: requirement) { acceptSession($0) }
         } catch {
             diagLog.error("Failed to create XPCListener for \(serviceName): \(error)")
             exit(1)

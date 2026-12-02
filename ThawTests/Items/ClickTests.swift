@@ -278,3 +278,19 @@ struct MenuBarItemDirectPresserTests {
         #expect(!MenuBarItemDirectPresser.isPressable(elementPID: 0, for: [990], sameApp: true))
     }
 }
+
+@MainActor
+@Suite("Clicking before setup")
+struct ClickBeforeSetupTests {
+    @Test("A manager that hasn't started refuses the click and leaves Thaw's event taps running")
+    func refusesWithoutPausingInput() async {
+        let manager = MenuBarItemManager()
+        var inputPauses = 0
+        manager.host.pauseInput = { inputPauses += 1 }
+
+        await #expect(throws: MenuBarItemManager.EventError.self) {
+            try await manager.click(item: .fixture("Clock", x: 900), with: .left, skipInputPause: true, pressFirst: false)
+        }
+        #expect(inputPauses == 0)
+    }
+}

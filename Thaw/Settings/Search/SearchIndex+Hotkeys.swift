@@ -124,5 +124,14 @@ nonisolated extension SearchIndex {
             keywords: ["layout", "show", "open", "settings", "hotkey", "shortcut"],
             property: nil
         ),
+        SearchEntry(
+            id: "hotkeys.toggleLayoutWindow",
+            title: "Show Layout in a window",
+            descriptionText: String(localized: "Opens the window that Pop Out Editor opens, or closes it when it is in front."),
+            pane: .hotkeys,
+            section: "Layout",
+            keywords: ["layout", "window", "pop out", "editor", "show", "open", "hotkey", "shortcut"],
+            property: nil
+        ),
     ]
 }

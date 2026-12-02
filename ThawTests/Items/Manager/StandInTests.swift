@@ -132,7 +132,7 @@ struct ItemStandInSlotTests {
     func slotLabel() throws {
         let slot = try #require(ItemStandInSlot.all.first)
         let tag = MenuBarItemTag(namespace: .string(slot.bundleIdentifier), title: slot.autosaveName, instanceIndex: 0)
-        let stored = UserDefaults.standard.dictionary(forKey: "MenuBarItemManager.itemStandInLabels") as? [String: String]
+        let stored = MenuBarEngineDefaults.store.dictionary(forKey: "MenuBarItemManager.itemStandInLabels") as? [String: String]
         #expect(ItemStandInSlot.label(for: tag) == stored?[slot.bundleIdentifier])
     }
 }

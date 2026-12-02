@@ -26,6 +26,7 @@ extension MigrationManager {
         removeAXBridgeLogs()
         removeReorderEditorFlag(from: Defaults.store)
         removeShowClickedItemsOption(from: Defaults.store)
+        removeStatusMenuPanelOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
         migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
@@ -57,6 +58,17 @@ extension MigrationManager {
 
     func removeReorderEditorFlag(from defaults: UserDefaults) {
         defaults.removeObject(forKey: Self.reorderEditorFlagKey)
+    }
+}
+
+// MARK: - Remove Retired Status Menu Panel Option
+
+extension MigrationManager {
+    /// "Panel instead of the status menu" is gone: the Thaw icon opens its menu.
+    static let statusMenuPanelOptionKey = "EnableControlItemPanel"
+
+    func removeStatusMenuPanelOption(from defaults: UserDefaults) {
+        defaults.removeObject(forKey: Self.statusMenuPanelOptionKey)
     }
 }
 

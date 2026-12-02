@@ -89,7 +89,7 @@ struct LayoutSelectionActions {
     /// The single-item menu's Show When Its Icon Changes, for every selected item at once.
     private func alertRevealEntry() -> NSMenuItem {
         let identifiers = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemManager.managedItems)
-        let isEnabled = !identifiers.isEmpty && identifiers.allSatisfy(MenuBarItemAlertReveals.contains)
+        let isEnabled = Self.revealsAll(identifiers)
         let entry = ClosureMenuItem(
             title: String(localized: "Show When Their Icons Change", comment: "Menu entry that reveals every selected Layout item when its icon changes")
         ) {
@@ -100,6 +100,11 @@ struct LayoutSelectionActions {
         entry.state = isEnabled ? .on : .off
         entry.isEnabled = !identifiers.isEmpty
         return entry
+    }
+
+    /// Whether every one of the items is shown when its icon changes.
+    static func revealsAll(_ identifiers: [String]) -> Bool {
+        !identifiers.isEmpty && identifiers.allSatisfy(MenuBarItemAlertReveals.contains)
     }
 
     /// The alert-reveal identifiers of the selected items, skipping Thaw's own.

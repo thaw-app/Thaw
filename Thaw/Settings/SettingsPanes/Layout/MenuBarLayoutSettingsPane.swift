@@ -8,41 +8,18 @@
 import MenuBarModel
 import PlatformRuntimeKit
 import SwiftUI
-import ThawCapture
 import ThawUI
 
 struct MenuBarLayoutSettingsPane: View {
     @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
     @State private var isHidingAvailable = true
-    /// Why the out-of-reach warning's Relaunch did not happen, shown instead
-    /// of a button that silently does nothing.
-    @State private var relaunchErrorMessage: String?
-    /// Set while macOS has Thaw itself switched off in its menu bar settings.
-    @State private var isDeniedBySystem = false
+    @State private var warnings = LayoutWarningState()
     /// Refresh hidden occupancy from tags, not geometry, to avoid jitter; see MenuBarLayoutGroupsSection.
     @State private var isNothingHidden = false
-    /// Set while macOS's own overflow is hiding items on the display the bars show.
-    @State private var shortfall = BarShortfall()
 
     private var menuBarManager: MenuBarManager {
         appState.menuBarManager
-    }
-
-    /// Format warning names as a localized list with singular/plural sentences for subject agreement.
-    private static func outOfReachMessage(for bundleIDs: Set<String>) -> LocalizedStringResource {
-        let names = appNames(for: bundleIDs)
-        return bundleIDs.count == 1
-            ? "\(names) is running, but \(Constants.displayName) can't see its menu bar items, so it can't hide or arrange them. If its icon is missing from the menu bar too, quit and reopen \(names). Otherwise, relaunch \(Constants.displayName)."
-            : "\(names) are running, but \(Constants.displayName) can't see their menu bar items, so it can't hide or arrange them. If their icons are missing from the menu bar too, quit and reopen them. Otherwise, relaunch \(Constants.displayName)."
-    }
-
-    private static func appNames(for bundleIDs: Set<String>) -> String {
-        let names = bundleIDs.sorted().map { bundleID in
-            NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-                .first?.localizedName ?? bundleID
-        }
-        return names.formatted(.list(type: .and))
     }
 
     private var showsHideByDragHint: Bool {
@@ -64,7 +41,6 @@ struct MenuBarLayoutSettingsPane: View {
     }
 
     var body: some View {
-        let hasScreenRecordingPermission = ScreenCapture.hasCachedScreenRecordingPermission
         // Accessibility alone supports arrangement; without Screen Recording, use app icons as for failed crops.
         let canArrangeLayout = !appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults
 
@@ -73,45 +49,8 @@ struct MenuBarLayoutSettingsPane: View {
             if !canArrangeLayout {
                 CannotArrangeLayoutView()
             } else {
-                let banner = LayoutBanner.mostSerious(
-                    isDeniedBySystem: isDeniedBySystem,
-                    hasItemsOutOfReach: !itemManager.unseenHostBundleIDs.isEmpty,
-                    isOutOfRoom: shortfall.isOutOfRoom,
-                    hasItemsMacOSHides: !shortfall.hiddenByMacOS.isEmpty,
-                    hasScreenRecording: hasScreenRecordingPermission
-                )
-                switch banner {
-                case .deniedBySystem:
-                    ThawPlacementWarning(block: .deniedBySystem)
-                case .outOfReach:
-                    SettingsWarningPill(
-                        title: "Some menu bar items are out of reach",
-                        message: Self.outOfReachMessage(for: itemManager.unseenHostBundleIDs),
-                        systemImage: "eye.trianglebadge.exclamationmark",
-                        actionTitle: "Relaunch \(Constants.displayName)",
-                        action: {
-                            do {
-                                try AppRelauncher.relaunch()
-                            } catch {
-                                relaunchErrorMessage = error.localizedDescription
-                            }
-                        }
-                    )
-                case .outOfRoom:
-                    OutOfRoomWarning(hiddenItemNames: shortfall.namesNotDrawn)
-                case .hiddenByMacOS:
-                    HiddenByMacOSWarning(items: shortfall.hiddenByMacOS)
-                case .noScreenRecording:
-                    SettingsWarningPill(
-                        title: "Showing app icons",
-                        message: "Add Screen Recording to see your real menu bar icons instead.",
-                        systemImage: "eye.slash",
-                        actionTitle: "Grant Access",
-                        action: { appState.permissions.screenRecording.performRequest() }
-                    )
-                case nil:
-                    EmptyView()
-                }
+                let banner = warnings.banner(itemManager: itemManager)
+                LayoutWarningView(banner: banner, state: $warnings, itemManager: itemManager)
                 if LayoutBanner.allowsTips(beside: banner) {
                     LayoutMultiSelectTipView()
                     LayoutSuggestionCards(itemManager: itemManager)
@@ -135,23 +74,14 @@ struct MenuBarLayoutSettingsPane: View {
         }
         .thawAnimation(ThawMotion.settle, value: showsHideByDragHint)
         .modifier(LayoutUndoShortcuts(undoManager: appState.layoutUndo))
-        .errorAlert("Couldn’t relaunch \(Constants.displayName)", message: $relaunchErrorMessage)
+        .modifier(LayoutWarningSync(state: $warnings, itemManager: itemManager))
         .modifier(
             HiddenSectionOccupancySync(itemManager: itemManager) {
                 syncHiddenSectionOccupancy()
             }
         )
-        .modifier(
-            OutOfRoomSync(itemManager: itemManager, presence: appState.nativeOverflowPresence, usesNativeHiding: appState.settings.layout.enableNativeAppHiding) { shortfall = $0 }
-        )
         .onAppear {
             syncHidingAvailability()
-        }
-        .task {
-            guard let item = menuBarManager.controlItem(withName: .visible) else { return }
-            for await block in item.$placementBlock.values {
-                isDeniedBySystem = block == .deniedBySystem
-            }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             menuBarManager.sectionController.refreshHidingAvailability()

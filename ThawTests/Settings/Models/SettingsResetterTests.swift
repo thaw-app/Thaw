@@ -126,16 +126,6 @@ struct SettingsResetterTests {
         #expect(!Defaults.bool(forKey: .rememberSearchQuery))
     }
 
-    @Test("Resetting Widgets puts the control item panel switch back")
-    func resetWidgets() {
-        let settings = AppSettings()
-        settings.widgets.enableControlItemPanel = !Defaults.DefaultValue.enableControlItemPanel
-
-        settings.resetWidgets()
-
-        #expect(settings.widgets.enableControlItemPanel == Defaults.DefaultValue.enableControlItemPanel)
-    }
-
     @Test("Resetting everything reaches every page, Hotkeys and Display together")
     func resetAll() throws {
         let zoom = try #require(suites.make())
@@ -146,7 +136,6 @@ struct SettingsResetterTests {
         settings.visibility.showOnHover = !Defaults.DefaultValue.showOnHover
         settings.visibility.tooltipDelay = 9
         settings.visibility.recordingWatchPlacement = .trailing
-        settings.widgets.enableControlItemPanel = !Defaults.DefaultValue.enableControlItemPanel
         settings.privacy.showReleaseNotesAfterUpdate = !Defaults.DefaultValue.showReleaseNotesAfterUpdate
         settings.displaySettings.confirmSpacingRelaunch = !Defaults.DefaultValue.confirmSpacingRelaunch
 
@@ -156,7 +145,6 @@ struct SettingsResetterTests {
         #expect(settings.visibility.showOnHover == Defaults.DefaultValue.showOnHover)
         #expect(settings.visibility.tooltipDelay == Defaults.DefaultValue.tooltipDelay)
         #expect(settings.visibility.recordingWatchPlacement == Defaults.DefaultValue.recordingWatchPlacement)
-        #expect(settings.widgets.enableControlItemPanel == Defaults.DefaultValue.enableControlItemPanel)
         #expect(settings.privacy.showReleaseNotesAfterUpdate == Defaults.DefaultValue.showReleaseNotesAfterUpdate)
         #expect(settings.displaySettings.confirmSpacingRelaunch == Defaults.DefaultValue.confirmSpacingRelaunch)
         #expect(!Defaults.bool(forKey: .rememberSearchQuery))

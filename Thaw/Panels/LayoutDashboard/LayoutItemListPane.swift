@@ -46,21 +46,13 @@ struct LayoutItemListPane: View {
         let sections = LayoutItemList.sections(appState: appState, query: query, scope: shownScope)
         let rows = sections.flatMap(\.rows)
         return VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: ThawSpacing.base) {
-                SettingsFilterField(prompt: "Filter items", clearLabel: "Clear filter", text: $query)
-                    .background(LayoutFilterAnchor(register: filterAnchor))
-                HStack(spacing: ThawSpacing.base) {
-                    ThawPillPicker(
-                        "Show",
-                        selection: Binding(get: { shownScope }, set: { scope = $0 }),
-                        options: LayoutItemListScope.offered(enabled: enabled).map { ThawSegment($0, title: $0.title) }
-                    )
-                    .labelsHidden()
-                    Spacer(minLength: 0)
-                    SettingsSearchResultCount(Text(LayoutItemListText.count(rows.count, isFiltered: !query.trimmingCharacters(in: .whitespaces).isEmpty)))
-                        .rollingNumber(rows.count)
-                }
-            }
+            LayoutItemListHeader(
+                query: $query,
+                scope: Binding(get: { shownScope }, set: { scope = $0 }),
+                offered: LayoutItemListScope.offered(enabled: enabled),
+                count: rows.count,
+                filterAnchor: filterAnchor
+            )
             .padding(ThawSpacing.base)
             Divider()
             list(sections: sections, rows: rows)
@@ -277,6 +269,30 @@ struct LayoutItemListPane: View {
         keyboardHead = (row.id, selection.changeCount)
         proxy.scrollTo(row.id)
         return true
+    }
+}
+
+/// The list's filter and count, over a strip that picks the sections shown.
+struct LayoutItemListHeader: View {
+    @Binding var query: String
+    @Binding var scope: LayoutItemListScope
+    let offered: [LayoutItemListScope]
+    let count: Int
+    var filterAnchor: (NSView) -> Void = { _ in /* Does nothing until the owner sets it. */ }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThawSpacing.base) {
+            HStack(spacing: ThawSpacing.base) {
+                SettingsFilterField(prompt: "Filter items", clearLabel: "Clear filter", text: $query)
+                    .background(LayoutFilterAnchor(register: filterAnchor))
+                SettingsSearchResultCount(Text(LayoutItemListText.count(count, isFiltered: !query.trimmingCharacters(in: .whitespaces).isEmpty)))
+                    .rollingNumber(count)
+                    .fixedSize()
+            }
+            // A strip, because it narrows with the list; pills sized to their names don't.
+            ThawTabStrip(selection: $scope, items: offered.map { ThawSegment($0, title: $0.title) })
+                .accessibilityLabel("Show")
+        }
     }
 }
 

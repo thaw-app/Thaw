@@ -22,18 +22,13 @@ struct HoverReadoutsRow: View {
                 .settingsSearchAnchor("general.showMenuBarTooltips")
                 .help("A tooltip with the item's name.")
                 .disabled(!ScreenCapture.hasCachedScreenRecordingPermission)
-            Toggle(isOn: $settings.enableMenuBarItemDescenders) {
-                HStack(spacing: ThawSpacing.compact) {
-                    Text("Details")
-                    ThawBadge.beta
-                }
-            }
-            .settingsSearchAnchor("lab.enableMenuBarItemDescenders")
-            .help("A small readout below the item with what it reports, such as a temperature or a count.")
+            Toggle("Details", isOn: $settings.enableMenuBarItemDescenders)
+                .settingsSearchAnchor("lab.enableMenuBarItemDescenders")
+                .help("A small readout below the item with what it reports, such as a temperature or a count.")
         }
         .annotation(
             "Shows an item's name, or what it reports, while the pointer rests on it in the menu bar.",
-            more: "Details show what an item already reports in the space the menu bar has no room for; items that report nothing useful stay as they are."
+            more: "Details show what an item already reports in the space the menu bar has no room for; items that report nothing useful stay as they are. An item that shows details doesn’t show its name as well. To leave one item out, click it in Layout and turn off “Show name and details on hover”."
         )
         if !ScreenCapture.hasCachedScreenRecordingPermission {
             SettingsWarningPill(

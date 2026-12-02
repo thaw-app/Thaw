@@ -12,21 +12,6 @@ import TipKit
 // ThawUI holds no text of its own. These supply Thaw's words once, as literals in the app, so Xcode extracts them
 // into Thaw's catalog and call sites don't repeat them.
 
-extension ThawBadge {
-    static var alpha: ThawBadge {
-        .alpha("ALPHA")
-    }
-
-    static var beta: ThawBadge {
-        .beta("BETA")
-    }
-
-    /// A feature that ships unfinished and is still changing.
-    static var workInProgress: ThawBadge {
-        ThawBadge("WIP", tone: .tinted(.orange))
-    }
-}
-
 extension ToggleStyle where Self == ThawCheckboxToggleStyle {
     /// The shared checkbox, with Thaw's names for its state.
     static var thawCheckbox: ThawCheckboxToggleStyle {

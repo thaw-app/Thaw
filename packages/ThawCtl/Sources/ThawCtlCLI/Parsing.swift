@@ -32,6 +32,7 @@ struct Command {
         Command(name: "toggle-application-menus", host: "toggle-application-menus", valueParams: [], flagParams: [], usage: "thawctl toggle-application-menus", needsAuth: false),
         Command(name: "toggle-zen-mode", host: "toggle-zen-mode", valueParams: [], flagParams: [], usage: "thawctl toggle-zen-mode", needsAuth: false),
         Command(name: "toggle-layout-editor", host: "toggle-layout-editor", valueParams: [], flagParams: [], usage: "thawctl toggle-layout-editor", needsAuth: false),
+        Command(name: "toggle-layout-window", host: "toggle-layout-window", valueParams: [], flagParams: [], usage: "thawctl toggle-layout-window", needsAuth: false),
         Command(name: "open-settings", host: "open-settings", valueParams: [], flagParams: [], usage: "thawctl open-settings", needsAuth: false),
         Command(name: "dump-items", host: "dump-items", valueParams: [], flagParams: [], usage: "thawctl dump-items", needsAuth: true),
         Command(name: "set", host: "set", valueParams: ["key", "value"], flagParams: ["display"], usage: "thawctl set <key>=<value> [--display <uuid>]", needsAuth: true),

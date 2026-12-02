@@ -11,7 +11,7 @@ import Foundation
 nonisolated enum SavedSectionOrderDefaults {
     static let key = "MenuBarItemManager.savedSectionOrder"
 
-    static func read(from defaults: UserDefaults = .standard) -> [String: [String]] {
+    static func read(from defaults: UserDefaults = MenuBarEngineDefaults.store) -> [String: [String]] {
         defaults.dictionary(forKey: key) as? [String: [String]] ?? [:]
     }
 }

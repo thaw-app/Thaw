@@ -229,8 +229,7 @@ nonisolated enum MenuBarGlassStyle: Int, CaseIterable, Hashable {
         }
     }
 
-    /// The finishes built on private settings, marked Alpha in the appearance editor.
-    var isExperimental: Bool {
+    var usesPrivateVariant: Bool {
         privateVariant != nil
     }
 
@@ -243,7 +242,7 @@ nonisolated enum MenuBarGlassStyle: Int, CaseIterable, Hashable {
     /// Whether the finish takes the icons' light or dark. Invert doesn't: dark,
     /// it turns bright and would hide light icons.
     var followsIconShade: Bool {
-        isExperimental && self != .solid
+        usesPrivateVariant && self != .solid
     }
 
     /// How dark the finish makes what's behind it, for reading the icons' contrast.

@@ -78,7 +78,11 @@ extension AppState {
                     lastCheck: self?.updatesManager.lastUpdateCheckDate
                 )
             },
-            features: SettingsLinkFeatures.app(self)
+            features: SettingsLinkFeatures.app(self),
+            refreshPermissions: { [weak self] in
+                self?.permissions.refreshPermissionsState()
+                self?.userNotificationManager.refreshAlertPermission()
+            }
         )
     }
 
