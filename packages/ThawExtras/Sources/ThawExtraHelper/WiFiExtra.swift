@@ -9,14 +9,16 @@ import AppKit
 import CoreWLAN
 import OSLog
 
-/// Nothing here needs Location access, so the network name and nearby networks
-/// stay in Control Center.
+/// The Wi-Fi stand-in: the signal in the menu bar, and a panel like Apple's module with the switch,
+/// the connection and its addresses.
 @MainActor
-final class WiFiExtra: NSObject, MenuActionTarget {
+final class WiFiExtra: NSObject {
     private let button: NSStatusBarButton
     private let label: String
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "ThawExtraHelper", category: "wifi")
     private let events = WiFiEvents()
+    private let model = WiFiPanelModel()
+    private var panel: ControlCenterPanel?
     private var pollTask: Task<Void, Never>?
 
     init(button: NSStatusBarButton, label: String) {
@@ -26,8 +28,13 @@ final class WiFiExtra: NSObject, MenuActionTarget {
     }
 
     func start() {
+        panel = ControlCenterPanel(button: button) { [model, weak self] in
+            WiFiPanelView(model: model) { self?.panel?.close() }
+        }
+        button.target = self
+        button.action = #selector(togglePanel)
         events.onChange = { [weak self] in
-            Task { @MainActor in self?.refreshIcon() }
+            Task { @MainActor in self?.wiFiChanged() }
         }
         do {
             try events.start()
@@ -36,54 +43,27 @@ final class WiFiExtra: NSObject, MenuActionTarget {
             pollTask = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(10))
-                    guard let self else { return }
-                    refreshIcon()
+                    self?.wiFiChanged()
                 }
             }
         }
-        refreshIcon()
+        wiFiChanged()
     }
 
     func stop() {
+        panel?.close()
         pollTask?.cancel()
         events.stop()
     }
 
-    func populate(_ menu: NSMenu) {
-        let reading = WiFiReading.current()
-        menu.addItem(actionItem(
-            reading.isPoweredOn ? String(localized: "Turn Wi-Fi Off") : String(localized: "Turn Wi-Fi On"),
-            #selector(togglePower)
-        ))
-        if reading.isPoweredOn {
-            menu.addItem(.separator())
-            if reading.isConnected {
-                for line in reading.detailLines {
-                    menu.addItem(NSMenuItem.info(line))
-                }
-            } else {
-                menu.addItem(NSMenuItem.info(String(localized: "Not connected")))
-            }
-            let addresses = NetworkAddresses.current(interface: reading.interfaceName)
-            if let address = addresses.address {
-                let item = actionItem(String(localized: "Copy IP Address (\(address))"), #selector(copyText(_:)))
-                item.representedObject = address
-                menu.addItem(item)
-            }
-            if let router = addresses.router {
-                let item = actionItem(String(localized: "Open Router Page (\(router))"), #selector(openRouter(_:)))
-                item.representedObject = router
-                menu.addItem(item)
-            }
-        }
-        menu.addItem(.separator())
-        menu.addItem(actionItem(String(localized: "Wi-Fi Settings…"), #selector(openSettings)))
+    @objc private func togglePanel() {
+        model.refresh()
+        panel?.toggle()
     }
 
-    // MARK: Icon
-
-    private func refreshIcon() {
-        let reading = WiFiReading.current()
+    private func wiFiChanged() {
+        model.refresh()
+        let reading = model.reading
         let image = NSImage(
             systemSymbolName: reading.symbolName,
             variableValue: reading.signalLevel,
@@ -93,33 +73,9 @@ final class WiFiExtra: NSObject, MenuActionTarget {
         button.image = image
         button.appearsDisabled = !reading.isConnected
         button.toolTip = label
-    }
-
-    // MARK: Actions
-
-    @objc private func togglePower() {
-        guard let interface = CWWiFiClient.shared().interface() else { return }
-        do {
-            try interface.setPower(!interface.powerOn())
-        } catch {
-            logger.error("Wi-Fi power change failed: \(error.localizedDescription, privacy: .public)")
+        if panel?.isShown == true {
+            panel?.resizeToFit()
         }
-        refreshIcon()
-    }
-
-    @objc private func copyText(_ sender: NSMenuItem) {
-        guard let text = sender.representedObject as? String else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-    }
-
-    @objc private func openRouter(_ sender: NSMenuItem) {
-        guard let router = sender.representedObject as? String, let url = URL(string: "http://\(router)") else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    @objc private func openSettings() {
-        SystemSettings.open("com.apple.wifi-settings-extension")
     }
 }
 
