@@ -49,6 +49,11 @@ final class PunktoHider {
         return true
     }
 
+    /// Waits for the last apply to reach the bar. It reads the bar first, so it ends later.
+    func finishApplying() async {
+        await refresh?.value
+    }
+
     /// Reads the bar and assigns, again, after something about it may have changed.
     func reapply() {
         refresh?.cancel()

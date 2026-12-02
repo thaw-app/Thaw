@@ -174,14 +174,16 @@ struct PunktoModelTests {
     }
 
     @Test
-    func `quitting shows what Punkto hid, and only that once`() {
+    func `quitting shows what Punkto hid, only that once, and waits for it to reach the bar`() async {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]
         let model = fake.makeModel()
 
         model.release()
         model.release()
+        await model.finishReleasing()
         #expect(fake.hides == [["com.example.a"], []])
+        #expect(fake.calls.suffix(2) == ["hide []", "finish"])
     }
 
     @Test

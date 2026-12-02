@@ -22,6 +22,7 @@ final class PunktoFake {
     var narrowed = false
     var narrowRequests = 0
     var loginItem = false
+    var checksForUpdates = false
     var apps = [HideableApp(bundleID: "com.example.a", name: "A"), HideableApp(bundleID: "com.example.b", name: "B")]
     var appListReads = 0
     var method = PunktoHidingMethod.full
@@ -38,18 +39,24 @@ final class PunktoFake {
     /// Whether Native may hide; Full follows `available`.
     var appListAccess = false
     var rehideSeconds = 0
+    /// Makes every hide fail, as Native does when the app list can't be written.
+    var hidingFails = false
+    var lastHideFailed = false
+    var orderFileReadable = true
     /// Work handed to `after`, run by the test when it chooses.
     var timers: [(delay: Duration, work: () -> Void)] = []
 
     /// A model reading and writing this fake, refreshed once like at launch.
     func makeModel() -> PunktoModel {
         let fake = self
-        let model = PunktoModel(environment: .init(
+        var environment = PunktoModel.Environment(
             hidingIsAvailable: { fake.method == .native ? fake.appListAccess : fake.available },
             thawIsRunning: { fake.thawRunning },
             hide: {
                 fake.hides.append($0)
                 fake.calls.append("hide \($0.sorted())")
+                fake.lastHideFailed = fake.hidingFails
+                return !fake.hidingFails
             },
             rememberOrder: { fake.calls.append("remember") },
             restoreOrder: { fake.calls.append("restore") },
@@ -69,10 +76,6 @@ final class PunktoFake {
             iconStyle: { fake.iconStyle },
             setIconStyle: { fake.iconStyle = $0 },
             loadHiddenOrder: { fake.hiddenOrder },
-            saveOrder: {
-                fake.orders.append(($0, $1))
-                fake.hiddenOrder = $1
-            },
             hasAccessibility: { fake.accessibility },
             requestAccessibility: { fake.accessibilityRequests += 1 },
             accessibilityWasAsked: { fake.accessibilityAsked },
@@ -88,9 +91,25 @@ final class PunktoFake {
             loadRehideSeconds: { fake.rehideSeconds },
             saveRehideSeconds: { fake.rehideSeconds = $0 },
             after: { fake.timers.append(($0, $1)) }
-        ))
+        )
+        addOptionalFields(to: &environment)
+        let model = PunktoModel(environment: environment)
         model.refresh()
         return model
+    }
+
+    /// The fields the environment gives a default to.
+    private func addOptionalFields(to environment: inout PunktoModel.Environment) {
+        let fake = self
+        environment.finishHiding = { fake.calls.append("finish") }
+        environment.checksForUpdates = { fake.checksForUpdates }
+        environment.setChecksForUpdates = { fake.checksForUpdates = $0 }
+        environment.saveOrder = {
+            fake.orders.append(($0, $1))
+            fake.hiddenOrder = $1
+        }
+        environment.hidingFailed = { fake.lastHideFailed }
+        environment.canReorder = { fake.orderFileReadable }
     }
 }
 

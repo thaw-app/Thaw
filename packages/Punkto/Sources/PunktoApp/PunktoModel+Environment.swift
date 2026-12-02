@@ -11,7 +11,14 @@ extension PunktoModel {
     struct Environment {
         var hidingIsAvailable: () -> Bool
         var thawIsRunning: () -> Bool
-        var hide: (Set<String>) -> Void
+        /// Returns false when the hide didn't reach the bar, as when Native's app list can't be written.
+        var hide: (Set<String>) -> Bool
+        /// Whether the menu bar process's last hide failed. The panel process reads it, as it hides nothing itself.
+        var hidingFailed: () -> Bool = { false }
+        /// Whether the menu bar's order file can be read, without which a reorder can't reach the bar.
+        var canReorder: () -> Bool = { true }
+        /// Waits for the last hide to reach the bar.
+        var finishHiding: () async -> Void = {}
         /// Copies the menu bar's order before apps are hidden.
         var rememberOrder: () -> Void
         /// Puts the copied order back once hidden apps are shown again.
@@ -42,6 +49,9 @@ extension PunktoModel {
         var requestAppListAccess: () -> Void
         var launchesAtLogin: () -> Bool
         var setLaunchesAtLogin: (Bool) -> Void
+        /// Whether Sparkle checks for updates on its own.
+        var checksForUpdates: () -> Bool = { false }
+        var setChecksForUpdates: (Bool) -> Void = { _ in }
         /// Seconds before shown apps hide again; 0 for never.
         var loadRehideSeconds: () -> Int
         var saveRehideSeconds: (Int) -> Void

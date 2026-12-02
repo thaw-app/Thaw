@@ -8,17 +8,10 @@
 import AppKit
 import Observation
 
-/// Punkto's one status item. A click shows or hides the chosen apps. A right or Control click
-/// opens the panel, and so does a click while no app is chosen.
-///
-/// The panel opens as a macOS 27 expanded interface session, so the menu bar lights the item
-/// while it is open. macOS starts a session only on a left click, so a right click asks for one
-/// through AppKit's private `_requestExpandedInterfaceSession`, and a left click that toggles
-/// ends the session macOS started. Without that method the item handles its own clicks and the
-/// panel opens unlit.
-///
-/// The panel itself is a separate process (PunktoPanelProcess), so this one never loads it.
+/// Punkto's one status item. The panel opens in a macOS 27 expanded interface session, so the bar
+/// lights the item while it's open; the panel itself runs in PunktoPanelProcess, never loaded here.
 final class StatusItemController: NSObject {
+    /// Private AppKit call: macOS starts a session only on a left click, so a right click asks for one.
     private static let requestSession = NSSelectorFromString("_requestExpandedInterfaceSession")
     /// How long a requested session may take to begin before the panel opens without one.
     private static let sessionTimeout = Duration.milliseconds(300)
@@ -37,6 +30,9 @@ final class StatusItemController: NSObject {
     private var appearanceObservation: NSKeyValueObservation?
     /// Set while Punkto waits for the session a right click asked for.
     private var awaitsRequestedSession = false
+    /// Set when the wait ran out and the panel opened without that session, so one that begins
+    /// late lights the open panel instead of counting as a click.
+    private var openedBeforeSession = false
 
     /// The icon's and the Hidden divider's windows, for the order engine. Both nil while it is off.
     var controlItemWindows: (visible: NSWindow?, hidden: NSWindow?) {
@@ -64,6 +60,7 @@ final class StatusItemController: NSObject {
         }
         super.init()
         statusItem.button?.setAccessibilityLabel("Punkto")
+        // Without the private call the item handles its own clicks and the panel opens unlit.
         if statusItem.responds(to: Self.requestSession) {
             statusItem.expandedInterfaceDelegate = self
             rightClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
@@ -105,6 +102,7 @@ final class StatusItemController: NSObject {
             guard awaitsRequestedSession else { return }
             awaitsRequestedSession = false
             openPanel()
+            openedBeforeSession = panel != nil
         }
     }
 
@@ -123,12 +121,19 @@ final class StatusItemController: NSObject {
 
     /// Punkto was opened again: with no item to click, this is how the panel comes up.
     func reopened() {
-        guard panel == nil, !statusItem.isVisible else { return }
+        guard panel == nil, !showsIcon else { return }
         openPanel()
     }
 
+    /// Whether the item draws an icon. With the order engine on it stays on the bar at no width.
+    private var showsIcon: Bool {
+        model.iconStyle != .none
+    }
+
     private func openPanel() {
-        guard let itemFrame = statusItem.isVisible ? statusItem.button?.window?.frame : Self.cornerFrame, let executable = Bundle.main.executableURL else {
+        // One panel process at a time.
+        guard panel == nil else { return }
+        guard let itemFrame = showsIcon ? statusItem.button?.window?.frame : Self.cornerFrame, let executable = Bundle.main.executableURL else {
             statusItem.expandedInterfaceSession?.cancel()
             return
         }
@@ -153,7 +158,7 @@ final class StatusItemController: NSObject {
         panelIsPickingFile = true
     }
 
-    /// The panel reported a choice or a grant, so its picker is closed.
+    /// The panel's picker closed, or the panel reported a choice or a grant.
     func panelFinishedPickingFile() {
         panelIsPickingFile = false
     }
@@ -162,6 +167,7 @@ final class StatusItemController: NSObject {
         guard panel === ended else { return }
         panel = nil
         panelIsPickingFile = false
+        openedBeforeSession = false
         statusItem.expandedInterfaceSession?.cancel()
     }
 
@@ -179,6 +185,7 @@ final class StatusItemController: NSObject {
         guard !panelIsPickingFile else { return }
         panel?.terminate()
         panel = nil
+        openedBeforeSession = false
     }
 
     /// MenuBarAgent acts on another app's write to the order table only once that app's own item
@@ -216,7 +223,13 @@ final class StatusItemController: NSObject {
     private func updateIcon() {
         let isHiding = model.isHidingSomething
         let style = model.iconStyle
-        statusItem.isVisible = style != .none
+        if divider != nil {
+            // The engine reads its control item through this item's window, which hiding the item takes away.
+            statusItem.isVisible = true
+            statusItem.length = style == .none ? 0 : NSStatusItem.squareLength
+        } else {
+            statusItem.isVisible = style != .none
+        }
         let image = switch style {
         case .dot, .none: NSImage(named: isHiding ? "DotFill" : "DotStroke")
         case .custom: PunktoCustomIcon.load() ?? NSImage(named: isHiding ? "DotFill" : "DotStroke")
@@ -228,7 +241,7 @@ final class StatusItemController: NSObject {
             image?.size = Self.iconSize
         }
         // A copy each time, so the menu bar draws it again rather than keeping the old rendering.
-        let fresh = image?.copy() as? NSImage
+        let fresh = style == .none ? nil : image?.copy() as? NSImage
         fresh?.isTemplate = true
         statusItem.button?.image = fresh
     }
@@ -236,11 +249,21 @@ final class StatusItemController: NSObject {
 
 extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate {
     func statusItem(_: NSStatusItem, didBegin _: NSStatusItemExpandedInterfaceSession) {
+        if openedBeforeSession, panel != nil {
+            openedBeforeSession = false
+            // A late session for the panel already open stays with it; a left click closes the panel.
+            if [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) {
+                dismiss()
+            }
+            return
+        }
+        openedBeforeSession = false
         let secondary = awaitsRequestedSession || NSApp.currentEvent?.modifierFlags.contains(.control) == true
         awaitsRequestedSession = false
         if model.clicked(secondary: secondary) == .openPanel {
             openPanel()
         } else {
+            // A toggle opens no panel, so it ends the session macOS started.
             statusItem.expandedInterfaceSession?.cancel()
         }
     }

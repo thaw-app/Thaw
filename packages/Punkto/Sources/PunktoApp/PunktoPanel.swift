@@ -14,6 +14,7 @@ import ThawUI
 struct PunktoPanel: View {
     let model: PunktoModel
     var about: () -> Void = {}
+    var checkForUpdates: () -> Void = {}
     /// Quits Punkto, not only the panel's process.
     var quit: () -> Void = {}
 
@@ -31,12 +32,18 @@ struct PunktoPanel: View {
             )) {
                 PanelIcon(systemName: "power", isActive: model.launchesAtLogin)
             }
+            if PunktoUpdates.isAvailable {
+                updatesRow
+            }
             rehideRow
             iconRow
             if model.iconStyle == .custom {
                 PanelActionRow("Choose Another Image…", action: model.chooseIcon)
             }
             PanelDivider()
+            if PunktoUpdates.isAvailable {
+                PanelActionRow("Check for Updates…", action: checkForUpdates)
+            }
             PanelActionRow("About Punkto", action: about)
             PanelActionRow("Quit Punkto", action: quit)
         }
@@ -100,6 +107,14 @@ struct PunktoPanel: View {
 
     @ViewBuilder
     private var content: some View {
+        if model.hidingFailed {
+            notice(
+                "Punkto couldn't change the app switches in System Settings › Menu Bar. Another app may be using them, or they were changed there.",
+                systemImage: "exclamationmark.triangle.fill",
+                isWarning: true
+            )
+            PanelDivider()
+        }
         switch model.status {
         case .hidingUnavailable:
             notice("Hiding is not available on this version of macOS.", systemImage: "exclamationmark.triangle.fill", isWarning: true)
@@ -138,10 +153,6 @@ struct PunktoPanel: View {
         }
     }
 
-    private func narrowList() {
-        Task { await model.narrowList() }
-    }
-
     /// Full or Native, as in Thaw, with what each one costs.
     private var methodRow: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.tight) {
@@ -173,36 +184,6 @@ struct PunktoPanel: View {
         }
         .padding(.horizontal, ThawSpacing.inset)
         .padding(.vertical, ThawSpacing.tight)
-    }
-
-    private var appList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if model.visibleApps.count + model.hiddenApps.count > Self.rowsBeforeScrolling {
-                ScrollViewReader { scroller in
-                    ScrollView {
-                        lists
-                    }
-                    // The arrow keys can move past the visible part; the list follows them.
-                    .onChange(of: model.focusedApp) { _, focused in
-                        guard let focused else { return }
-                        scroller.scrollTo(focused)
-                    }
-                }
-                .frame(height: PanelMetrics.listHeight)
-            } else {
-                lists
-            }
-            if !model.listIsNarrowed {
-                PanelActionRow(
-                    title: "Show Only Apps with Menu Bar Items…",
-                    subtitle: "Lists only apps with menu bar items, and keeps their order.",
-                    action: narrowList
-                ) {
-                    PanelIcon(systemName: "line.3.horizontal.decrease", isActive: false)
-                }
-                .padding(.top, ThawSpacing.hairline)
-            }
-        }
     }
 
     private var lists: some View {
@@ -280,6 +261,61 @@ struct PunktoPanel: View {
     }
 }
 
+extension PunktoPanel {
+    private var appList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if model.visibleApps.count + model.hiddenApps.count > Self.rowsBeforeScrolling {
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        lists
+                    }
+                    // The arrow keys can move past the visible part; the list follows them.
+                    .onChange(of: model.focusedApp) { _, focused in
+                        guard let focused else { return }
+                        scroller.scrollTo(focused)
+                    }
+                }
+                .frame(height: PanelMetrics.listHeight)
+            } else {
+                lists
+            }
+            if model.reorderNeedsAccess {
+                PanelActionRow(
+                    title: "Grant Access to the Menu Bar Layout Table…",
+                    subtitle: "Punkto needs this file to put apps in the order you drag them.",
+                    action: narrowList
+                ) {
+                    PanelIcon(systemName: "lock.fill", color: .orange)
+                }
+                .padding(.top, ThawSpacing.hairline)
+            } else if !model.listIsNarrowed {
+                PanelActionRow(
+                    title: "Show Only Apps with Menu Bar Items…",
+                    subtitle: "Lists only apps with menu bar items, and keeps their order.",
+                    action: narrowList
+                ) {
+                    PanelIcon(systemName: "line.3.horizontal.decrease", isActive: false)
+                }
+                .padding(.top, ThawSpacing.hairline)
+            }
+        }
+    }
+
+    private func narrowList() {
+        Task { await model.narrowList() }
+    }
+
+    /// Whether Sparkle checks on its own. Debug builds don't update, so they leave it out.
+    var updatesRow: some View {
+        PanelSwitchRow(title: Text("Automatic Updates"), isOn: Binding(
+            get: { model.checksForUpdates },
+            set: { model.setChecksForUpdates($0) }
+        )) {
+            PanelIcon(systemName: "arrow.down.circle", isActive: model.checksForUpdates)
+        }
+    }
+}
+
 #if DEBUG
     extension PunktoModel {
         /// A model with made-up apps and nothing behind it, for previews.
@@ -301,7 +337,7 @@ struct PunktoPanel: View {
             let model = PunktoModel(environment: .init(
                 hidingIsAvailable: { status != .hidingUnavailable },
                 thawIsRunning: { status == .thawIsRunning },
-                hide: { _ in },
+                hide: { _ in true },
                 rememberOrder: {},
                 restoreOrder: {},
                 apps: { apps },

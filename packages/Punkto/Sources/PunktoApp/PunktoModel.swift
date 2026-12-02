@@ -21,9 +21,8 @@ struct HideableApp: Equatable, Identifiable {
     var isSystem: Bool { bundleID.hasPrefix(PunktoInventory.systemPrefix) }
 }
 
-/// Punkto's decisions: which apps are chosen, whether they are hidden right now, and what a click
-/// does. Everything that touches the menu bar or saved settings comes in through Environment, so a
-/// test or a preview can drive the model without either.
+/// Punkto's decisions: which apps are chosen, whether they're hidden now, and what a click does. The
+/// menu bar and saved settings come in through Environment, so tests and previews run without either.
 @Observable
 final class PunktoModel {
     enum Status: Equatable {
@@ -54,6 +53,7 @@ final class PunktoModel {
     private(set) var status = Status.ready
     private(set) var listIsNarrowed = false
     private(set) var launchesAtLogin = false
+    private(set) var checksForUpdates = false
     private(set) var rehideSeconds = 0
     private(set) var hidingMethod = PunktoHidingMethod.full
     private(set) var iconStyle = PunktoIconStyle.dot
@@ -61,6 +61,8 @@ final class PunktoModel {
     private(set) var iconRevision = 0
     private(set) var hasAccessibility = true
     private(set) var accessibilityWasAsked = false
+    /// Set when a reorder was refused for want of the menu bar's order file, so the panel offers it.
+    var reorderNeedsAccess = false
     /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧
     /// extends, a plain click selects one.
     private(set) var selection = LayoutSelection()
@@ -80,6 +82,11 @@ final class PunktoModel {
     /// Whether the status item should show that something is hidden.
     var isHidingSomething: Bool {
         canToggle && !isShowingHidden
+    }
+
+    /// Whether the menu bar process's last hide didn't reach the bar. Every later hide tries again.
+    var hidingFailed: Bool {
+        status != .hidingUnavailable && environment.hidingFailed()
     }
 
     /// Whether there are chosen apps to show or hide.
@@ -157,8 +164,12 @@ final class PunktoModel {
         hiddenOrder = environment.loadHiddenOrder()
         listIsNarrowed = environment.listIsNarrowed()
         launchesAtLogin = environment.launchesAtLogin()
+        checksForUpdates = environment.checksForUpdates()
         rehideSeconds = environment.loadRehideSeconds()
         iconStyle = environment.iconStyle()
+        if environment.canReorder() {
+            reorderNeedsAccess = false
+        }
         apps = await environment.apps()
     }
 
@@ -175,10 +186,13 @@ final class PunktoModel {
         rehideSeconds = environment.loadRehideSeconds()
     }
 
-    /// A click shows or hides the chosen apps. A right or Control click opens the panel, and so
-    /// does a click while there is nothing to toggle.
+    /// A right or Control click, or a click with nothing to toggle, opens the panel. After a failed
+    /// hide a click retries, and opens the panel, which says why, if that fails too.
     func clicked(secondary: Bool) -> ClickOutcome {
-        guard !secondary, canToggle else { return .openPanel }
+        if hidingFailed {
+            refresh()
+        }
+        guard !secondary, canToggle, !hidingFailed else { return .openPanel }
         toggleHiding()
         return .toggled
     }
@@ -197,7 +211,7 @@ final class PunktoModel {
 
     /// A drop between the panel's lists: hides or shows the apps dragged, all at once.
     func setHidden(_ isHidden: Bool, for bundleIDs: [String]) {
-        choose(isHidden ? hidden.union(bundleIDs.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }) : hidden.subtracting(bundleIDs))
+        choose(isHidden ? hidden.union(bundleIDs) : hidden.subtracting(bundleIDs))
     }
 
     /// A click on a row. The pointer takes over from the arrow keys, so the focus ring goes.
@@ -244,6 +258,8 @@ final class PunktoModel {
     }
 
     private func choose(_ chosen: Set<String>) {
+        // Apple's items can't be hidden, by any path: a click, a drag or the keyboard.
+        let chosen = chosen.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }
         guard chosen != hidden else { return }
         selection.clear()
         hidden = chosen
@@ -259,9 +275,10 @@ final class PunktoModel {
         return selection.itemIDs.values.flatMap(\.self).sorted()
     }
 
-    /// The panel process chose other apps: hides them, the same as choosing one here.
-    func choicesChanged(to chosen: Set<String>) {
-        hidden = chosen
+    /// The panel process chose other apps: hides them, the same as choosing one here. They are read
+    /// from the saved settings, never from the signal, which any process can send.
+    func choicesChanged() {
+        hidden = environment.loadHidden().filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }
         isShowingHidden = false
         applyHiding()
     }
@@ -276,9 +293,12 @@ final class PunktoModel {
         launchesAtLogin = environment.launchesAtLogin()
     }
 
-    /// Runs a punkto:// request: `toggle` shows the hidden apps or hides them again, `show` and
-    /// `hide` leave them in that state however they were. None of them changes anything saved,
-    /// so any app may send one.
+    func setChecksForUpdates(_ isOn: Bool) {
+        environment.setChecksForUpdates(isOn)
+        checksForUpdates = environment.checksForUpdates()
+    }
+
+    /// Runs a punkto:// request. None changes anything saved, so any app may send one.
     @discardableResult
     func handle(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "punkto" else { return false }
@@ -291,15 +311,6 @@ final class PunktoModel {
             Self.log.warning("no such request: \(url.absoluteString, privacy: .public)")
             return false
         }
-        return true
-    }
-
-    /// Shows everything Punkto hid, before it quits. Returns whether anything was hidden.
-    @discardableResult
-    func release() -> Bool {
-        guard !applied.isEmpty else { return false }
-        environment.hide([])
-        applied = []
         return true
     }
 
@@ -321,7 +332,11 @@ final class PunktoModel {
             if !wanted.isSubset(of: applied) {
                 environment.rememberOrder()
             }
-            environment.hide(wanted)
+            guard environment.hide(wanted) else {
+                // `applied` stays at the last hide that worked, so the next one retries the whole change.
+                Self.log.error("hiding \(wanted.count) app(s) didn't reach the bar")
+                return
+            }
             if !applied.isSubset(of: wanted) {
                 environment.restoreOrder()
             }
@@ -332,5 +347,24 @@ final class PunktoModel {
         case .hidingUnavailable:
             break
         }
+    }
+}
+
+/// Quitting.
+extension PunktoModel {
+    /// Shows everything Punkto hid, before it quits. Returns whether anything was hidden. What
+    /// couldn't be shown stays applied, so the next release tries again.
+    @discardableResult
+    func release() -> Bool {
+        guard !applied.isEmpty || hidingFailed else { return false }
+        if environment.hide([]) {
+            applied = []
+        }
+        return true
+    }
+
+    /// Waits for what release() showed to be back on the bar.
+    func finishReleasing() async {
+        await environment.finishHiding()
     }
 }

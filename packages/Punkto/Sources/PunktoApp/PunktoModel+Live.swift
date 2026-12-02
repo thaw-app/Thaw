@@ -47,7 +47,9 @@ extension PunktoModel.Environment {
             }
             hidingWith = method
             hide(bundleIDs, with: method)
+            return true
         }
+        environment.finishHiding = { await full.finishApplying() }
         guard !usesOrderEngine else { return environment }
         environment.rememberOrder = {
             orderKeeper.hiding = PunktoSettings.hidden(in: defaults)
@@ -65,7 +67,7 @@ extension PunktoModel.Environment {
         var environment = shared(defaults: defaults)
         environment.saveHidden = { hidden in
             PunktoSettings.save(hidden, in: defaults)
-            PunktoSignal.choicesChanged.post(hidden: hidden)
+            PunktoSignal.hiddenChanged.post()
         }
         environment.narrowList = {
             PunktoPanelProcess.pickFile { MenuBarLayoutTableAccess.shared.requestAccessViaOpenPanel() }
@@ -74,6 +76,11 @@ extension PunktoModel.Environment {
         }
         environment.setHidingMethod = { method in
             defaults.set(method.rawValue, forKey: PunktoSettings.hidingMethodKey)
+            PunktoSignal.choicesChanged.post()
+        }
+        environment.setChecksForUpdates = { isOn in
+            defaults.set(isOn, forKey: PunktoUpdates.checksAutomaticallyKey)
+            // The menu bar process runs the updater, which schedules by the new setting.
             PunktoSignal.choicesChanged.post()
         }
         environment.chooseIcon = {
@@ -85,8 +92,9 @@ extension PunktoModel.Environment {
         // The menu bar process asks, because this one closes when the prompt takes the focus.
         environment.requestAccessibility = { PunktoSignal.requestAccessibility.post() }
         environment.saveOrder = { visible, hidden in
+            defaults.set(visible, forKey: PunktoSettings.visibleOrderKey)
             defaults.set(hidden, forKey: PunktoSettings.hiddenOrderKey)
-            PunktoSignal.orderChanged.post(visible: visible, hidden: hidden)
+            PunktoSignal.orderChanged.post()
         }
         environment.setIconStyle = { style in
             defaults.set(style.rawValue, forKey: PunktoSettings.iconStyleKey)
@@ -111,7 +119,7 @@ extension PunktoModel.Environment {
                     NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { !$0.isTerminated }
                 }
             },
-            hide: { _ in },
+            hide: { _ in true },
             rememberOrder: {},
             restoreOrder: {},
             apps: { await PunktoInventory.current() },
@@ -131,6 +139,7 @@ extension PunktoModel.Environment {
             requestAppListAccess: { PunktoNativeHider.appListAccess.requestAccessViaOpenPanel() },
             launchesAtLogin: { SMAppService.mainApp.status == .enabled },
             setLaunchesAtLogin: PunktoModel.setLoginItem,
+            checksForUpdates: { PunktoUpdates.checksAutomatically(in: defaults) },
             loadRehideSeconds: { PunktoSettings.rehideSeconds(in: defaults) },
             saveRehideSeconds: { defaults.set($0, forKey: PunktoSettings.rehideKey) },
             after: { delay, work in

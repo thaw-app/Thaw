@@ -9,11 +9,8 @@ import Foundation
 import MenuBarModel
 import PlatformRuntimeKit
 
-/// Reads and writes the menu bar's order table for PunktoOrder. Does nothing until the user has
-/// picked the table with "Show Only Apps with Menu Bar Items…".
-///
-/// The path for the `UseOrderEngine` flag being off. With it on, the order engine keeps the order
-/// and nothing here is wired (PunktoModel+Live, PunktoAppDelegate). Delete this with PunktoOrder.
+/// Reads and writes the order table for PunktoOrder, once the user has picked it with "Show Only Apps
+/// with Menu Bar Items…". Only wired with `UseOrderEngine` off; delete with PunktoOrder.
 final class PunktoOrderKeeper {
     /// macOS ignores writes for items it is still putting back. Thaw waits the same.
     private static let settleDelay = Duration.seconds(1)
@@ -44,7 +41,8 @@ final class PunktoOrderKeeper {
             self.pendingRestore = nil
             remembered = PunktoOrder.merged(remembered, over: current)
         } else {
-            remembered = PunktoOrder.merged(current, over: remembered)
+            // Apps already hidden keep the place remembered for them before they were parked.
+            remembered = PunktoOrder.merged(PunktoOrder.unparked(current, isParked: store.isParkedWeight), over: remembered)
         }
     }
 
@@ -80,9 +78,7 @@ final class PunktoOrderKeeper {
                 in: table,
                 owner: ownerMapper(),
                 isParked: store.isParkedWeight,
-                isParticipant: { app in
-                    !PunktoSettings.thawBundleIDs.contains { ThawMenuBarIdentity.isFamily(app, of: $0) }
-                }
+                isParticipant: Self.isParticipant
             ) ?? current
         }
         if let visible = pendingVisible {
@@ -99,6 +95,11 @@ final class PunktoOrderKeeper {
         store.writePositions(table)
         await nudge()
         PunktoModel.log.info("put the menu bar's order back")
+    }
+
+    /// Whether an app's items are visible ones the hidden block must lead: Thaw's aren't.
+    private static func isParticipant(_ app: String) -> Bool {
+        !PunktoSettings.thawBundleIDs.contains { ThawMenuBarIdentity.isFamily(app, of: $0) }
     }
 
     /// The visible order the panel last asked for while apps were still being put back, which only
@@ -118,10 +119,10 @@ final class PunktoOrderKeeper {
         }
     }
 
-    /// Puts the shown apps in this order on the bar. Apps still being put back can't be placed yet,
-    /// so the order is kept for the restore. The hidden order is kept by the panel and applied when
-    /// they are shown. Does nothing without the table.
-    func arrange(visible: [String]) async {
+    /// Puts the shown apps in this order, or keeps it for the restore while apps are still being put
+    /// back. Hidden apps take their order once on the bar. Does nothing without the table.
+    func arrange(visible: [String], hidden: [String]) async {
+        hiddenOrder = hidden
         pendingVisible = restoring.isEmpty ? nil : visible
         guard store.positionsDomainIsAccessible() else { return }
         let table = store.readPositions()
@@ -130,7 +131,19 @@ final class PunktoOrderKeeper {
         let mapper = ownerMapper()
         let owner: (String) -> String? = { key in systemKeys.contains(key) ? PunktoInventory.systemPrefix + key : mapper(key) }
         // The host rewrites the table all the time, so the edit is made on a fresh read.
-        guard let arranged = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) else { return }
+        var arranged = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) ?? table
+        if restoring.isEmpty, let own = Bundle.main.bundleIdentifier {
+            // Hidden apps' rows are parked, so this moves only apps shown for the moment.
+            arranged = PunktoOrder.hiddenFirst(
+                hidden,
+                own: own,
+                in: arranged,
+                owner: mapper,
+                isParked: store.isParkedWeight,
+                isParticipant: Self.isParticipant
+            ) ?? arranged
+        }
+        guard arranged != table else { return }
         store.writePositions(arranged)
         await nudge()
         PunktoModel.log.info("arranged the menu bar")

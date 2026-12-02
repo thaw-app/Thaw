@@ -5,20 +5,22 @@
 //  Copyright (Punkto) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-/// Keeps the menu bar's order across hiding. macOS puts a shown app's items back at slots it
-/// remembers, not where they were, so Punkto copies the order table before it hides and writes
-/// the copy back once the apps are shown again. Used only with the `UseOrderEngine` flag off;
-/// delete it with PunktoOrderKeeper once the engine is the only path.
+/// macOS puts a shown app's items back at remembered slots, so Punkto copies the order table before
+/// hiding and writes it back after. Only with `UseOrderEngine` off; delete with PunktoOrderKeeper.
 nonisolated enum PunktoOrder {
     /// Both tables' positions, taking `preferred`'s where both have a row.
     static func merged(_ preferred: [String: Int], over fallback: [String: Int]) -> [String: Int] {
         preferred.merging(fallback) { kept, _ in kept }
     }
 
-    /// The table to write once hidden apps are back: `current` with every row `remembered` also
-    /// has moved back. Nil when nothing needs to move.
-    /// Only the rows `isRestored` accepts move: the shown apps', since the rest of the bar was never
-    /// parked and macOS keeps those in place.
+    /// `table` without the rows of apps hidden now: their weight is where they're parked, not their
+    /// place on the bar, so it must never replace a remembered one.
+    static func unparked(_ table: [String: Int], isParked: (Int) -> Bool) -> [String: Int] {
+        table.filter { !isParked($0.value) }
+    }
+
+    /// The table to write once hidden apps are back, or nil when nothing moves. Only `isRestored` rows
+    /// move (the shown apps'): the rest of the bar was never parked, so macOS keeps it in place.
     static func restored(
         current: [String: Int],
         remembered: [String: Int],
@@ -31,11 +33,8 @@ nonisolated enum PunktoOrder {
         return table == current ? nil : table
     }
 
-    /// The table with these apps in this order, left to right. The apps trade the slots they
-    /// already occupy, so everything else on the bar, and every parked row, stays where it is. An
-    /// app's own items stay in their order and end up side by side. Higher weights sit further
-    /// left. Nil when nothing moves.
-    /// - Parameter owner: The app a key belongs to, or nil for a key that isn't an app's item.
+    /// These apps in this order, left to right (higher weight is further left), or nil when nothing moves.
+    /// They trade the slots they hold, so the rest of the bar and parked rows stay; an app's items stay together.
     static func arranged(
         _ sequence: [String],
         in table: [String: Int],
@@ -61,12 +60,24 @@ nonisolated enum PunktoOrder {
         return result == table ? nil : result
     }
 
-    /// `list` with `ids` taken out and put back beside `target`, or at the end without one. The
-    /// moved apps keep the order they had in the list, and any of them that weren't in it come last.
+    /// `list` with `ids` moved beside `target`, or to the end without one. A target that is itself
+    /// moving stands for the place it had, so a row dropped on itself stays.
     static func moved(_ ids: [String], beside target: String?, after: Bool, in list: [String]) -> [String] {
         let moving = list.filter(ids.contains) + ids.filter { !list.contains($0) }
         var rest = list.filter { !ids.contains($0) }
-        guard let target, let index = rest.firstIndex(of: target) else { return rest + moving }
+        guard let target else { return rest + moving }
+        if ids.contains(target), let place = list.firstIndex(of: target) {
+            // Before the first row after it that stays, or after the last one before it.
+            let neighbour = after
+                ? list[..<place].last { !ids.contains($0) }
+                : list[(place + 1)...].first { !ids.contains($0) }
+            guard let neighbour, let index = rest.firstIndex(of: neighbour) else {
+                return after ? moving + rest : rest + moving
+            }
+            rest.insert(contentsOf: moving, at: after ? index + 1 : index)
+            return rest
+        }
+        guard let index = rest.firstIndex(of: target) else { return rest + moving }
         rest.insert(contentsOf: moving, at: after ? index + 1 : index)
         return rest
     }
@@ -74,14 +85,8 @@ nonisolated enum PunktoOrder {
     /// The gap between the weights the hidden block is given.
     private static let blockStep = 10
 
-    /// The table with the hidden apps as one block to the left of every other app and of Punkto's
-    /// own item, or nil when they already are: hidden | visible, as in Thaw. Only the hidden apps'
-    /// rows get new weights, above every other row, so nothing visible moves, Wi-Fi and Bluetooth
-    /// included. A stopgap until the order engine copied from Thaw replaces it.
-    /// - Parameters:
-    ///   - hidden: The hidden apps, left to right as the panel lists them.
-    ///   - isParticipant: Whether an app's items count as visible ones the block must lead. Apple's
-    ///     own items do, one entry each. Thaw's don't.
+    /// The hidden apps as one block, in the order given, left of every other app and Punkto's own item
+    /// (hidden | visible, as in Thaw), or nil when already so. Only their rows get new weights.
     static func hiddenFirst(
         _ hidden: [String],
         own: String,
@@ -91,6 +96,7 @@ nonisolated enum PunktoOrder {
         isParticipant: (String) -> Bool
     ) -> [String: Int]? {
         var hiddenKeys = [String: [String]]()
+        // The block must lead Punkto and every participant: Apple's items, one entry each, but not Thaw's.
         var otherTop: Int?
         var hiddenEdge: Int?
         for (key, weight) in table where !isParked(weight) {
@@ -102,10 +108,10 @@ nonisolated enum PunktoOrder {
                 otherTop = max(otherTop ?? weight, weight)
             }
         }
-        guard let hiddenEdge, let otherTop, otherTop > hiddenEdge else { return nil }
-        let rows = hidden.flatMap { app in
-            (hiddenKeys[app] ?? []).sorted { (table[$0] ?? 0, $1) > (table[$1] ?? 0, $0) }
-        }
+        guard let hiddenEdge, let otherTop else { return nil }
+        let leftToRight = { (keys: [String]) in keys.sorted { (table[$0] ?? 0, $1) > (table[$1] ?? 0, $0) } }
+        let rows = hidden.flatMap { leftToRight(hiddenKeys[$0] ?? []) }
+        guard otherTop > hiddenEdge || leftToRight(rows) != rows else { return nil }
         var result = table
         for (index, key) in rows.enumerated() {
             result[key] = otherTop + (rows.count - index) * blockStep

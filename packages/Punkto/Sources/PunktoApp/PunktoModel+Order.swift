@@ -28,16 +28,24 @@ extension PunktoModel {
     }
 
     private func move(_ allIDs: [String], beside target: String?, after: Bool, hiding: Bool) {
-        // Apple's items can be ordered but not hidden.
-        let ids = hiding ? allIDs.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) } : allIDs
+        // A drop can carry any text, so only the panel's own rows move. Apple's items can be
+        // ordered but not hidden.
+        let rows = Set(apps.map(\.bundleID))
+        let ids = allIDs.filter { rows.contains($0) && !(hiding && $0.hasPrefix(PunktoInventory.systemPrefix)) }
         guard !ids.isEmpty else { return }
         if !ids.allSatisfy({ hidden.contains($0) == hiding }) {
             setHidden(hiding, for: ids)
         }
+        let list = (hiding ? hiddenApps : visibleApps).map(\.bundleID)
+        let order = PunktoOrder.moved(ids, beside: target, after: after, in: list)
+        // Without the order file a reorder can't reach the bar, so the lists keep the bar's order.
+        guard order == list || environment.canReorder() else {
+            reorderNeedsAccess = true
+            return
+        }
         if hiding {
-            hiddenOrder = PunktoOrder.moved(ids, beside: target, after: after, in: hiddenApps.map(\.bundleID))
+            hiddenOrder = order
         } else {
-            let order = PunktoOrder.moved(ids, beside: target, after: after, in: visibleApps.map(\.bundleID))
             let byID = Dictionary(apps.map { ($0.bundleID, $0) }, uniquingKeysWith: { first, _ in first })
             apps = order.compactMap { byID[$0] } + apps.filter { !order.contains($0.bundleID) }
         }

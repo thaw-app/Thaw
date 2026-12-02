@@ -43,6 +43,18 @@ struct PunktoReorderTests {
     }
 
     @Test
+    func `a drop of anything but the panel's own rows changes nothing`() async {
+        let fake = fakeWithApps(["a", "b"])
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.dropAtEnd(["some dragged text"], hiding: true)
+        model.drop(["com.example.gone", "com.example.b"], onto: model.visibleApps[0], hiding: true)
+        #expect(fake.saved == ["com.example.b"])
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b"])
+    }
+
+    @Test
     func `Move Up and Move Down step an app past its neighbour, and stop at the ends`() async {
         let fake = fakeWithApps(["a", "b", "c"])
         let model = fake.makeModel()

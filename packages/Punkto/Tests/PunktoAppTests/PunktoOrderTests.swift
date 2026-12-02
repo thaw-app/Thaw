@@ -30,6 +30,16 @@ struct PunktoOrderTests {
         #expect(merged == ["status:a::Item-0": 1, "status:hidden::Item-0": 5])
     }
 
+    @Test
+    func `an app hidden earlier keeps its remembered place when another is hidden`() {
+        // a was hidden first, so the bar now holds its parked weight, not its place.
+        let parked = 1_000_000
+        let current = ["status:a::Item-0": parked, "status:b::Item-0": 20]
+        let remembered = ["status:a::Item-0": 40, "status:b::Item-0": 30]
+        let merged = PunktoOrder.merged(PunktoOrder.unparked(current, isParked: { $0 >= parked }), over: remembered)
+        #expect(merged == ["status:a::Item-0": 40, "status:b::Item-0": 20])
+    }
+
     private func owner(_ key: String) -> String? {
         key.split(separator: ":").first.map(String.init)
     }
@@ -67,6 +77,16 @@ struct PunktoOrderTests {
         #expect(PunktoOrder.moved(["x"], beside: "a", after: true, in: list) == ["a", "x", "b", "c", "d"])
     }
 
+    @Test
+    func `a drop on one of the moving rows leaves them where that row was`() {
+        let list = ["a", "b", "c", "d"]
+        #expect(PunktoOrder.moved(["b"], beside: "b", after: false, in: list) == list)
+        #expect(PunktoOrder.moved(["b"], beside: "b", after: true, in: list) == list)
+        #expect(PunktoOrder.moved(["a", "c"], beside: "c", after: false, in: list) == ["b", "a", "c", "d"])
+        #expect(PunktoOrder.moved(["a", "d"], beside: "d", after: false, in: list) == ["b", "c", "a", "d"])
+        #expect(PunktoOrder.moved(["a", "c"], beside: "a", after: true, in: list) == ["a", "c", "b", "d"])
+    }
+
     private func hiddenFirst(_ hidden: [String], _ table: [String: Int]) -> [String: Int]? {
         PunktoOrder.hiddenFirst(
             hidden,
@@ -89,6 +109,12 @@ struct PunktoOrderTests {
     func `the saved hidden order decides the order inside the block`() {
         let table = ["a:1": 60, "b:1": 50, "c:1": 40]
         #expect(hiddenFirst(["c", "a"], table) == ["c:1": 70, "a:1": 60, "b:1": 50])
+    }
+
+    @Test
+    func `hidden apps that already lead are put in the saved order when they are out of it`() {
+        let table = ["a:1": 60, "c:1": 50, "b:1": 40, "me:1": 30]
+        #expect(hiddenFirst(["c", "a"], table) == ["c:1": 60, "a:1": 50, "b:1": 40, "me:1": 30])
     }
 
     @Test

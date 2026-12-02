@@ -16,6 +16,8 @@ let package = Package(
         .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.23"),
         // The pinned version Thaw uses, for the same glass controls.
         .package(url: "https://github.com/thaw-app/ThawUI", exact: "1.5.2"),
+        // The range Thaw allows.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
         .target(
@@ -26,6 +28,7 @@ let package = Package(
                 .product(name: "PunktoEngine", package: "PunktoEngine"),
                 .product(name: "PlatformRuntimeKit", package: "prk-bin"),
                 .product(name: "ThawUI", package: "ThawUI"),
+                .product(name: "Sparkle", package: "Sparkle"),
             ],
             swiftSettings: swiftSettings
         ),

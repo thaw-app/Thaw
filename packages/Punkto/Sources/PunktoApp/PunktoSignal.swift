@@ -7,56 +7,30 @@
 
 import Foundation
 
-/// What the panel process tells the menu bar process. Both run the same app, so the names carry
-/// the bundle ID, and Punkto Debug never hears Punkto.
+/// What the panel process tells the menu bar process. Names carry the bundle ID so Punkto Debug never
+/// hears Punkto; any process can post one, so none carries data and the receiver reads saved settings.
 nonisolated enum PunktoSignal: String {
-    /// The user changed which apps to hide, with the chosen apps in `hiddenKey`. Without them, a
-    /// setting or a grant changed, and the menu bar process reads everything again.
+    /// A setting or a grant changed, and the menu bar process reads everything again.
     case choicesChanged
+    /// The user changed which apps to hide. The panel saved them first.
+    case hiddenChanged
     /// The panel opened a file picker. The menu bar process keeps the panel's process alive until
-    /// the next choicesChanged, even when the picker ends its session.
+    /// pickedFile, even when the picker ends its session.
     case pickingFile
+    /// The panel's file picker closed, whether a file was picked or not.
+    case pickedFile
     /// The panel asks the menu bar process, which stays running, to ask for Accessibility.
     case requestAccessibility
-    /// The user reordered the apps in the panel: the bar should follow, in `visibleKey` and `hiddenKey` order.
+    /// The user reordered the apps in the panel, which saved both lists first: the bar should follow.
     case orderChanged
-
-    static let hiddenKey = "hidden"
-    static let visibleOrderKey = "visibleOrder"
-    static let hiddenOrderKey = "hiddenOrder"
+    /// The panel's Check for Updates. Only the menu bar process runs the updater.
+    case checkForUpdates
 
     var name: Notification.Name {
         Notification.Name("\(Bundle.main.bundleIdentifier ?? "org.thaw.punkto").\(rawValue)")
     }
 
-    func post(hidden: Set<String>? = nil) {
-        DistributedNotificationCenter.default().postNotificationName(
-            name,
-            object: nil,
-            userInfo: hidden.map { [Self.hiddenKey: $0.sorted()] },
-            deliverImmediately: true
-        )
-    }
-
-    func post(visible: [String], hidden: [String]) {
-        DistributedNotificationCenter.default().postNotificationName(
-            name,
-            object: nil,
-            userInfo: [Self.visibleOrderKey: visible, Self.hiddenOrderKey: hidden],
-            deliverImmediately: true
-        )
-    }
-
-    /// The two orders an orderChanged signal carries.
-    static func order(in userInfo: [AnyHashable: Any]?) -> (visible: [String], hidden: [String])? {
-        guard let visible = userInfo?[visibleOrderKey] as? [String], let hidden = userInfo?[hiddenOrderKey] as? [String] else {
-            return nil
-        }
-        return (visible, hidden)
-    }
-
-    /// The chosen apps a choicesChanged signal carries, or nil when it carries none.
-    static func hidden(in userInfo: [AnyHashable: Any]?) -> Set<String>? {
-        (userInfo?[hiddenKey] as? [String]).map(Set.init)
+    func post() {
+        DistributedNotificationCenter.default().postNotificationName(name, object: nil, userInfo: nil, deliverImmediately: true)
     }
 }

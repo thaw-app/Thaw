@@ -8,9 +8,8 @@
 import AppKit
 import SwiftUI
 
-/// The panel runs as its own short-lived process. The menu bar process starts it on a right
-/// click and it quits when the panel closes, so SwiftUI, the app list and everything the panel
-/// touched leave memory with it. The menu bar process stays at its idle size.
+/// The panel runs as its own process, started on a right click and quit on close, so SwiftUI and all
+/// the panel touched leave memory with it and the menu bar process stays at its idle size.
 enum PunktoPanelProcess {
     nonisolated static let argument = "--panel"
 
@@ -22,7 +21,10 @@ enum PunktoPanelProcess {
     static func pickFile(_ pick: () -> Void) {
         isPickingFile = true
         PunktoSignal.pickingFile.post()
-        defer { isPickingFile = false }
+        defer {
+            isPickingFile = false
+            PunktoSignal.pickedFile.post()
+        }
         pick()
     }
 
@@ -72,9 +74,7 @@ private final class PanelProcessController {
         static let space: UInt16 = 49
     }
 
-    /// The panel's keys: arrows move through the lists, Shift extends the selection, Return or
-    /// Space moves it to the other list, and Escape clears it before it closes the panel.
-    /// Returns whether the key was used.
+    /// The panel's keys. Returns whether the key was used.
     private static func handle(_ event: NSEvent, in model: PunktoModel) -> Bool {
         switch event.keyCode {
         case Key.escape:
@@ -102,6 +102,10 @@ private final class PanelProcessController {
             model: model,
             about: {
                 PunktoAbout.open()
+                exit(0)
+            },
+            checkForUpdates: {
+                PunktoSignal.checkForUpdates.post()
                 exit(0)
             },
             quit: {

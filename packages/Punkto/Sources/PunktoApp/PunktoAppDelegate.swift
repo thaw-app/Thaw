@@ -14,6 +14,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     /// Set only while the `UseOrderEngine` flag is on. Everything the engine does goes through it.
     private var engineHost: PunktoEngineHost?
+    private let updates = PunktoUpdates()
     private var observers: [NSObjectProtocol] = []
     private var terminationSignal: DispatchSourceSignal?
     /// How long the shown apps get to settle on the bar before the engine stops.
@@ -33,7 +34,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         guard !Self.isHostingTool else { return }
         PunktoAccessibility.prepare()
         if !PunktoAccessibility.isGranted, !PunktoAccessibility.wasAsked() {
-            PunktoAccessibility.request { [weak self] in self?.model?.refresh() }
+            PunktoAccessibility.request { [weak self] in self?.accessibilityGranted() }
         }
         let orderKeeper = PunktoOrderKeeper()
         let usesEngine = PunktoSettings.usesOrderEngine(in: .standard)
@@ -56,10 +57,17 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         observeThaw()
         observePanel()
         quitOnTerminationSignal()
+        updates.start()
     }
 
     /// Access granted in System Settings takes effect without a relaunch.
     func applicationDidBecomeActive(_: Notification) {
+        model?.refresh()
+        engineHost?.startIfReady()
+    }
+
+    /// The engine waits for Accessibility too, so the grant starts it as well.
+    private func accessibilityGranted() {
         model?.refresh()
         engineHost?.startIfReady()
     }
@@ -75,14 +83,19 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Quitting shows every hidden app, so it waits a moment to put them back in their places.
+    /// Quitting shows every hidden app, so it waits for them to be back, and a moment more to put
+    /// them in their places.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if let engineHost {
             return terminateWithEngine(engineHost, sender)
         }
-        guard let model, let orderKeeper, orderKeeper.canRestore, model.release() else { return .terminateNow }
+        guard let model, model.release() else { return .terminateNow }
         Task {
-            await orderKeeper.restoreAfterSettling()
+            // Showing them reads the bar first, so it would still be under way.
+            await model.finishReleasing()
+            if let orderKeeper, orderKeeper.canRestore {
+                await orderKeeper.restoreAfterSettling()
+            }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
@@ -93,7 +106,10 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private func terminateWithEngine(_ host: PunktoEngineHost, _ sender: NSApplication) -> NSApplication.TerminateReply {
         let released = model?.release() ?? false
         Task {
-            if released { try? await Task.sleep(for: Self.settleBeforeStop) }
+            if released {
+                await model?.finishReleasing()
+                try? await Task.sleep(for: Self.settleBeforeStop)
+            }
             await host.stop()
             sender.reply(toApplicationShouldTerminate: true)
         }
@@ -109,35 +125,30 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     /// The panel runs in its own process and reports what the user chose.
     private func observePanel() {
         let center = DistributedNotificationCenter.default()
-        observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] note in
-            let chosen = PunktoSignal.hidden(in: note.userInfo)
+        observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.statusItem?.panelFinishedPickingFile()
-                guard let chosen else {
-                    // A setting or a grant changed: pick up the grants and read everything again.
-                    MenuBarLayoutTableAccess.shared.activateIfNeeded()
-                    PunktoNativeHider.appListAccess.activateIfNeeded()
-                    self?.model?.refresh()
-                    return
-                }
-                self?.model?.choicesChanged(to: chosen)
+                // A setting or a grant changed: pick up the grants and read everything again.
+                MenuBarLayoutTableAccess.shared.activateIfNeeded()
+                PunktoNativeHider.appListAccess.activateIfNeeded()
+                self?.model?.refresh()
+                self?.updates.settingChanged()
             }
         })
-        observers.append(center.addObserver(forName: PunktoSignal.orderChanged.name, object: nil, queue: .main) { [weak self] note in
-            let order = PunktoSignal.order(in: note.userInfo)
+        observers.append(center.addObserver(forName: PunktoSignal.hiddenChanged.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                // Thaw rewrites the bar's order itself while it runs.
-                guard let order, let orderKeeper = self?.orderKeeper, self?.model?.status == .ready else { return }
-                if let engineHost = self?.engineHost {
-                    engineHost.applyPanelOrder(visible: order.visible, hidden: order.hidden)
-                    return
-                }
-                Task { await orderKeeper.arrange(visible: order.visible) }
+                self?.statusItem?.panelFinishedPickingFile()
+                self?.model?.choicesChanged()
+            }
+        })
+        observers.append(center.addObserver(forName: PunktoSignal.orderChanged.name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.panelOrderChanged()
             }
         })
         observers.append(center.addObserver(forName: PunktoSignal.requestAccessibility.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                PunktoAccessibility.request { self?.model?.refresh() }
+                PunktoAccessibility.request { self?.accessibilityGranted() }
             }
         })
         observers.append(center.addObserver(forName: PunktoSignal.pickingFile.name, object: nil, queue: .main) { [weak self] _ in
@@ -145,6 +156,29 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
                 self?.statusItem?.panelStartedPickingFile()
             }
         })
+        observers.append(center.addObserver(forName: PunktoSignal.pickedFile.name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.statusItem?.panelFinishedPickingFile()
+            }
+        })
+        observers.append(center.addObserver(forName: PunktoSignal.checkForUpdates.name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updates.checkNow()
+            }
+        })
+    }
+
+    /// The panel saved a new order. Both consumers place only the items a fresh read finds on the bar.
+    private func panelOrderChanged() {
+        // Thaw rewrites the bar's order itself while it runs.
+        guard let orderKeeper, model?.status == .ready else { return }
+        let visible = PunktoSettings.visibleOrder(in: .standard)
+        let hidden = PunktoSettings.hiddenOrder(in: .standard)
+        if let engineHost {
+            engineHost.applyPanelOrder(visible: visible, hidden: hidden)
+            return
+        }
+        Task { await orderKeeper.arrange(visible: visible, hidden: hidden) }
     }
 
     /// SIGTERM quits the normal way, so hidden apps come back in their places. The panel's Quit

@@ -20,7 +20,8 @@ struct PunktoPanelModelTests {
         let model = fake.makeModel()
         model.toggleHiding()
 
-        model.choicesChanged(to: ["com.example.a", "com.example.b"])
+        fake.saved = ["com.example.a", "com.example.b"]
+        model.choicesChanged()
         #expect(!model.isShowingHidden)
         #expect(fake.hides.last == ["com.example.a", "com.example.b"])
     }
@@ -155,6 +156,18 @@ struct PunktoPanelModelTests {
         #expect(model.launchesAtLogin)
         model.setLaunchesAtLogin(false)
         #expect(!model.launchesAtLogin)
+    }
+
+    @Test
+    func `the update switch shows the saved setting, as the panel opens and after a change`() async {
+        let fake = PunktoFake()
+        fake.checksForUpdates = true
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        #expect(model.checksForUpdates)
+        model.setChecksForUpdates(false)
+        #expect(!fake.checksForUpdates)
+        #expect(!model.checksForUpdates)
     }
 
     @Test
