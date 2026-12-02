@@ -7,6 +7,7 @@
 
 import Combine
 import MenuBarModel
+import ThawConcurrency
 
 @MainActor
 protocol DisplayChangeEffects: AnyObject {

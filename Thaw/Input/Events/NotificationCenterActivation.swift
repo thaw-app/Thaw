@@ -9,6 +9,7 @@ import AppKit
 import CoreGraphics
 import DequeModule
 import Foundation
+import ThawConcurrency
 
 @MainActor
 final class NotificationCenterActivation {

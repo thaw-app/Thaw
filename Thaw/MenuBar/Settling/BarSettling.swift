@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
+import ThawConcurrency
 
 /// Whether the menu bar is still settling after Thaw's launch, an app launch, a display change or a spacing
 /// wave, or was disturbed recently enough to hold a purpose off. The item cache's owner attaches the Host.

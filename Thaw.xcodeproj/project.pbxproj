@@ -35,6 +35,7 @@
 		D6D6D6D6D6D6D6D6D6D6D603 /* ThawWidgets in Embed Modules */ = {isa = PBXBuildFile; productRef = D6D6D6D6D6D6D6D6D6D6D602 /* ThawWidgets */; };
 		A1A1A1A1A1A1A1A1A1A1A10A /* ThawAXCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A109 /* ThawAXCore */; };
 		C0C0C0C0C0C0C0C0C0C0C003 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C002 /* ThawConcurrency */; };
+		C0C0C0C0C0C0C0C0C0C0C004 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */; };
 		B1B1B1B1B1B1B1B1B1B1B104 /* ThawLayout in Frameworks */ = {isa = PBXBuildFile; productRef = B1B1B1B1B1B1B1B1B1B1B102 /* ThawLayout */; };
 		B1B1B1B1B1B1B1B1B1B1B105 /* ThawLayout in Frameworks */ = {isa = PBXBuildFile; productRef = B1B1B1B1B1B1B1B1B1B1B103 /* ThawLayout */; };
 		C3C3C3C3C3C3C3C3C3C3C304 /* ThawModuleKit in Frameworks */ = {isa = PBXBuildFile; productRef = C3C3C3C3C3C3C3C3C3C3C302 /* ThawModuleKit */; };
@@ -237,6 +238,7 @@
 				C3C3C3C3C3C3C3C3C3C3C305 /* ThawModuleKit in Frameworks */,
 				D27A00022F40000000000002 /* PlatformRuntimeKit in Frameworks */,
 				A9E1F0042F70000000000004 /* ThawUI in Frameworks */,
+				C0C0C0C0C0C0C0C0C0C0C004 /* ThawConcurrency in Frameworks */,
 			);
 		};
 		CC01A0002F80000000000005 /* Frameworks */ = {
@@ -377,6 +379,7 @@
 				C3C3C3C3C3C3C3C3C3C3C303 /* ThawModuleKit */,
 				D27A00042F40000000000004 /* PlatformRuntimeKit */,
 				A9E1F0052F70000000000005 /* ThawUI */,
+				C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */,
 			);
 			productName = ThawTests;
 			productReference = E2TESTS0012F2C000000001 /* ThawTests.xctest */;
@@ -1306,6 +1309,11 @@
 			productName = ThawAXCore;
 		};
 		C0C0C0C0C0C0C0C0C0C0C002 /* ThawConcurrency */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */;
+			productName = ThawConcurrency;
+		};
+		C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */;
 			productName = ThawConcurrency;

@@ -10,23 +10,25 @@ import Foundation
 /// The newest request wins; check its ticket after every await before touching shared state.
 /// Cancellation alone cannot stop a task past its last cancellation point.
 @MainActor
-final class TaskSlot {
+public final class TaskSlot {
     /// A ticket stays current until replacement or cancellation.
-    struct Ticket: Equatable, Sendable {
+    public struct Ticket: Equatable, Sendable {
         fileprivate let id = UUID()
     }
 
     private var task: Task<Void, Never>?
     private var ticket: Ticket?
 
+    public init() {}
+
     /// Whether an operation is still running. False once the current
     /// operation finishes, and false immediately after cancel().
-    var isRunning: Bool {
+    public var isRunning: Bool {
         task != nil
     }
 
     /// Replace with a fresh ticket; use isCurrent after awaits to reject superseded work.
-    func replace(_ operation: @escaping @MainActor (Ticket) async -> Void) {
+    public func replace(_ operation: @escaping @MainActor (Ticket) async -> Void) {
         task?.cancel()
         let ticket = Ticket()
         self.ticket = ticket
@@ -41,20 +43,20 @@ final class TaskSlot {
 
     /// Whether ticket still identifies the operation in the slot. Call it
     /// after every await before writing shared state.
-    func isCurrent(_ ticket: Ticket) -> Bool {
+    public func isCurrent(_ ticket: Ticket) -> Bool {
         self.ticket == ticket
     }
 
     /// Cancels the current operation and makes its ticket stale. Safe to call
     /// when the slot is already empty.
-    func cancel() {
+    public func cancel() {
         task?.cancel()
         task = nil
         ticket = nil
     }
 
     /// Wait through replacements until the slot is empty, not just until the original task finishes.
-    func waitUntilFinished() async {
+    public func waitUntilFinished() async {
         while let task {
             await task.value
         }

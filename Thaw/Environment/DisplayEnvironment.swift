@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import MenuBarModel
+import ThawConcurrency
 
 /// Publishes screen-parameter changes: each posting at once, and the snapshot once two geometry
 /// reads agree, so a burst of postings publishes a single change.

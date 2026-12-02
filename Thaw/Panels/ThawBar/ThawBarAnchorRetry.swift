@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import ThawConcurrency
 
 /// One later look for the Thaw icon when an open found no usable frame for it, so a frame that
 /// arrives a moment late doesn't leave the bar at the right edge.

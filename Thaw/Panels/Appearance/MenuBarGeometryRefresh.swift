@@ -7,6 +7,7 @@
 //
 
 import CoreGraphics
+import ThawConcurrency
 
 /// Coalesces menu-bar geometry reads and publishes only the current request.
 @MainActor

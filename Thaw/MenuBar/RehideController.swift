@@ -7,6 +7,7 @@
 
 import Foundation
 import MenuBarModel
+import ThawConcurrency
 
 /// Owns every rehide timer: one per revealed section, one for focus changes and one for outside clicks.
 ///
