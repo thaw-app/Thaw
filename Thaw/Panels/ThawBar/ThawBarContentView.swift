@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import Algorithms
-import Combine
 import MenuBarModel
 import SwiftUI
 import ThawCapture
@@ -23,52 +22,32 @@ struct ThawBarContentView: View {
     let appState: AppState
     let colorManager: ThawBarColorManager
     let keyboardFocus: ThawBarKeyboardFocus
-    let itemManager: MenuBarItemManager
-    let imageCache: MenuBarItemImageCache
+    let source: any ThawBarSource
     let menuBarManager: MenuBarManager
     @State private var frame = CGRect.zero
     @State private var scrollIndicatorsFlashTrigger = 0
     @State private var cacheGracePeriodActive = true
     @State private var loadingTimedOut = false
-    @State private var visibleControlItemState: ControlItem.HidingState
 
-    let visibleControlItem: ControlItem?
     let screen: NSScreen
     let section: MenuBarSection.Name
-    /// Set for both small bars, which carry only the Thaw Bar Only items.
-    /// A folder's members, when the panel shows one folder.
-    let folderMembers: [String]?
 
     init(
         appState: AppState,
         colorManager: ThawBarColorManager,
         keyboardFocus: ThawBarKeyboardFocus,
-        itemManager: MenuBarItemManager,
-        imageCache: MenuBarItemImageCache,
+        source: any ThawBarSource,
         menuBarManager: MenuBarManager,
-        visibleControlItem: ControlItem?,
         screen: NSScreen,
-        section: MenuBarSection.Name,
-        folderMembers: [String]?
+        section: MenuBarSection.Name
     ) {
         self.appState = appState
         self.colorManager = colorManager
         self.keyboardFocus = keyboardFocus
-        self.itemManager = itemManager
-        self.imageCache = imageCache
+        self.source = source
         self.menuBarManager = menuBarManager
-        self.visibleControlItem = visibleControlItem
         self.screen = screen
         self.section = section
-        self.folderMembers = folderMembers
-        self._visibleControlItemState = State(initialValue: visibleControlItem?.state ?? .hideSection)
-    }
-
-    private var visibleControlItemStatePublisher: AnyPublisher<ControlItem.HidingState, Never> {
-        guard let visibleControlItem else {
-            return Empty().eraseToAnyPublisher()
-        }
-        return visibleControlItem.$state.eraseToAnyPublisher()
     }
 
     private var configuration: MenuBarAppearanceConfigurationV2 {
@@ -158,9 +137,9 @@ struct ThawBarContentView: View {
 
     private func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
         ThawBarItemView(
-            itemManager: itemManager,
+            source: source,
             menuBarManager: menuBarManager,
-            item: item,
+            entry: ThawBarEntry(item: item),
             section: section,
             displayID: screen.displayID,
             sizing: itemSizing,
@@ -172,29 +151,16 @@ struct ThawBarContentView: View {
         )
     }
 
-    /// Resolve each image once by tag, using this bar's single section.
+    /// Resolve each picture once by tag, shared by layout measurement and drawing.
     private func resolvedImages(items: [MenuBarItem]) -> [MenuBarItemTag: MenuBarItemDisplayImage] {
-        OverflowFallbackIcon.resolvedImages(
-            for: items,
-            appState: appState,
-            imageCache: imageCache,
-            visibleControlItemState: visibleControlItemState,
-            section: { _ in section }
-        )
-    }
-
-    /// Concealed sections can still render from app icons when captures fail.
-    private var canShowItemsWithoutCaptures: Bool {
-        OverflowFallbackIcon.supportsMissingCaptureFallback(for: section)
+        items.reduce(into: [MenuBarItemTag: MenuBarItemDisplayImage]()) { images, item in
+            images[item.tag] = source.picture(for: ThawBarEntry(item: item))
+        }
     }
 
     var body: some View {
-        let items = ThawBarItems.items(
-            in: section,
-            folderMembers: folderMembers,
-            itemManager: itemManager,
-            menuBarManager: menuBarManager
-        )
+        // Pictures are keyed by item tag, so the layout works with the entries' items.
+        let items = source.entries(on: screen.displayID).map(\.item)
         ZStack {
             ThawBarChrome(
                 colorManager: colorManager,
@@ -260,9 +226,6 @@ struct ThawBarContentView: View {
             """)
         }
         .onFrameChange(update: $frame)
-        .onReceive(visibleControlItemStatePublisher) { state in
-            visibleControlItemState = state
-        }
         .task(id: section) {
             cacheGracePeriodActive = true
             loadingTimedOut = false
@@ -348,7 +311,7 @@ struct ThawBarContentView: View {
             .onAppear {
                 Self.diagLog.debug("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "No items")' for section \(self.section.logString) (grace period active: \(self.cacheGracePeriodActive))")
             }
-        } else if itemManager.hasNoManagedItems {
+        } else if !source.hasFoundItems {
             HStack {
                 if loadingTimedOut {
                     failureRow(Text("Couldn’t load menu bar items"))
@@ -364,7 +327,7 @@ struct ThawBarContentView: View {
             .onAppear {
                 Self.diagLog.warning("ThawBar content: showing 'Loading menu bar items…', itemCache.managedItems is EMPTY. This means the item cache has never been populated.")
             }
-        } else if imageCache.hasNoRenderableItems(in: section), !canShowItemsWithoutCaptures {
+        } else if !source.canShowPictures {
             HStack {
                 if loadingTimedOut, !cacheGracePeriodActive {
                     // Final state: no further automatic retry.
@@ -380,7 +343,7 @@ struct ThawBarContentView: View {
                 Self.diagLog.warning("ThawBar content: hasNoRenderableItems timeout changed to \(self.loadingTimedOut) for section \(self.section.logString)")
             }
             .onAppear {
-                Self.diagLog.warning("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "Unable to display")' for section \(self.section.logString), imageCache.hasNoRenderableItems=true (grace period active: \(self.cacheGracePeriodActive), loadingTimedOut: \(self.loadingTimedOut), cached images count: \(self.imageCache.capturesByTag.count), items in section: \(self.itemManager.itemCache[self.section].count))")
+                Self.diagLog.warning("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "Unable to display")' for section \(self.section.logString), the source can't show pictures (grace period active: \(self.cacheGracePeriodActive), loadingTimedOut: \(self.loadingTimedOut), items in section: \(items.count))")
             }
         } else {
             let images = resolvedImages(items: items)

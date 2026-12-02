@@ -68,7 +68,7 @@ nonisolated enum AuthoredLayout {
     /// it. The hidden and always-hidden dividers stay out; they are always
     /// inserted into desiredFlat at the section boundary.
     static func isPersistable(_ item: MenuBarItem) -> Bool {
-        if item.tag.matchesVisibleControlItem {
+        if item.tag == .visibleControlItem {
             return true
         }
         return !item.isControlItem && item.sourcePID != nil

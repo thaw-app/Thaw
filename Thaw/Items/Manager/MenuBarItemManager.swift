@@ -559,7 +559,7 @@ final class MenuBarItemManager {
     /// that no longer mean anything. Reading and clearing the keys once removes
     /// them from the user's defaults.
     private func purgeLegacyPendingRelocations() {
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         let relocationKey = "MenuBarItemManager.pendingRelocations"
         let destinationKey = "MenuBarItemManager.pendingReturnDestinations"
         let relocationCount = (defaults.dictionary(forKey: relocationKey) as? [String: String])?.count ?? 0
@@ -705,10 +705,10 @@ final class MenuBarItemManager {
         }
     }
 
-    /// Writes the recorded Visible order back after an arrival disturbed it.
+    /// Writes the recorded Visible order back after the item set changes.
     /// Position writes only and a single attempt; if the bar does not follow, the next mirror records the bar.
     func scheduleArrivalOrderRestore() {
-        guard !arrangementIsManual,
+        guard !arrangementIsManual, canRestoreRecordedVisibleOrder,
               let controller = sectionController
         else { return }
         guard (savedSectionOrder[sectionKey(for: .visible)]?.count ?? 0) > 1 else { return }
@@ -1480,15 +1480,11 @@ final class MenuBarItemManager {
     /// drags in its own layout memory but never persists them as weights, so
     /// without this the arrangement reverts on the next assertion reflow.
     func recordExternalMoveOperation() {
+        lastUserMenuBarDragEnd = .now
         moveActivity.noteMoveOperation()
-        // The user just placed an icon by hand. That outranks a pane edit Thaw
-        // has not managed to enact, and it must, or an edit stuck pending would
-        // keep the cache mirror from ever learning their arrangement.
+        // A drop outranks pending edits and restores that would hide the new order from the mirror.
         if authoredVisibleOrderPendingPhysicalApply {
-            authoredVisibleOrderApplyTask?.cancel()
-            authoredVisibleOrderApplyTask = nil
-            authoredVisibleOrderPendingPhysicalApply = false
-            repairs.withdraw(.arrivalOrderRestore)
+            cancelPendingSectionOrderApply()
             MenuBarItemManager.diagLog.info(
                 "User ⌘-drag supersedes the pending authored visible order"
             )

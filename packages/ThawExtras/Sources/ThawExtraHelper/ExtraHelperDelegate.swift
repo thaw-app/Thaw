@@ -63,9 +63,12 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             return
         }
 
-        let menu = NSMenu()
-        menu.delegate = self
-        item.menu = menu
+        // These open a panel from their button; a menu would take the click first.
+        if ![.sound, .wiFi, .bluetooth].contains(role) {
+            let menu = NSMenu()
+            menu.delegate = self
+            item.menu = menu
+        }
 
         if role == .focus {
             let focus = FocusExtra { [weak self] symbol, label in self?.setImage(symbol, label: label) }
@@ -144,13 +147,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             textInput?.populate(menu)
         case .space:
             spaceIndicator?.populate(menu)
-        case .wiFi:
-            wiFi?.populate(menu)
-        case .bluetooth:
-            bluetooth?.populate(menu)
-        case .sound:
-            sound?.populate(menu)
-        case .slot1, .slot2, .slot3, .slot4, .slot5, .slot6, nil:
+        case .sound, .wiFi, .bluetooth, .slot1, .slot2, .slot3, .slot4, .slot5, .slot6, nil:
             break
         }
     }

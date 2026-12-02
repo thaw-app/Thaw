@@ -9,17 +9,14 @@ import AppKit
 import IOBluetooth
 import OSLog
 
-/// IOBluetooth blocks on the permission prompt and while it connects, so every
-/// call runs off the main thread and the menu shows the last reading.
+/// The Bluetooth stand-in: the glyph in the menu bar, and a panel like Apple's module with the
+/// switch and the paired devices.
 @MainActor
-final class BluetoothExtra: NSObject, MenuActionTarget {
+final class BluetoothExtra: NSObject {
     private let button: NSStatusBarButton
     private let label: String
-    private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "ThawExtraHelper", category: "bluetooth")
-    private var reading = BluetoothReading(isPoweredOn: true, devices: [])
-    private var busyAddresses: Set<String> = []
-    /// The menu last opened, refilled when a reading lands while it is still up.
-    private weak var openMenu: NSMenu?
+    private let model = BluetoothPanelModel()
+    private var panel: ControlCenterPanel?
     private var pollTask: Task<Void, Never>?
 
     init(button: NSStatusBarButton, label: String) {
@@ -29,101 +26,38 @@ final class BluetoothExtra: NSObject, MenuActionTarget {
     }
 
     func start() {
+        panel = ControlCenterPanel(button: button) { [model, weak self] in
+            BluetoothPanelView(model: model) { self?.panel?.close() }
+        }
+        button.target = self
+        button.action = #selector(togglePanel)
         button.image = PrivateSymbolGlyph.bluetooth(accessibilityDescription: label)
         button.toolTip = label
+        model.onChange = { [weak self] in self?.readingChanged() }
         // Bluetooth posts no power change short of registering per device, so poll.
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.refresh()
+                await self?.model.refresh()
                 try? await Task.sleep(for: .seconds(15))
             }
         }
     }
 
     func stop() {
+        panel?.close()
         pollTask?.cancel()
     }
 
-    func populate(_ menu: NSMenu) {
-        // Autoenabling would turn a busy device's row back on.
-        menu.autoenablesItems = false
-        openMenu = menu
-        Task { await refresh() }
-        fill(menu)
+    @objc private func togglePanel() {
+        panel?.toggle()
+        Task { await model.refresh() }
     }
 
-    private func fill(_ menu: NSMenu) {
-        menu.removeAllItems()
-        menu.addItem(actionItem(
-            reading.isPoweredOn ? String(localized: "Turn Bluetooth Off") : String(localized: "Turn Bluetooth On"),
-            #selector(togglePower)
-        ))
-        if reading.isPoweredOn {
-            menu.addItem(.separator())
-            menu.addItem(.sectionHeader(title: String(localized: "Devices")))
-            if reading.devices.isEmpty {
-                menu.addItem(.info(String(localized: "No Devices")))
-            }
-            for device in reading.devices {
-                let busy = busyAddresses.contains(device.address)
-                let title = busy
-                    ? (device.isConnected ? String(localized: "\(device.name) (Disconnecting…)") : String(localized: "\(device.name) (Connecting…)"))
-                    : device.name
-                let item = actionItem(title, #selector(toggleConnection(_:)))
-                item.representedObject = device.address
-                item.state = device.isConnected ? .on : .off
-                item.image = NSImage(systemSymbolName: device.symbolName, accessibilityDescription: nil)
-                item.isEnabled = !busy
-                item.toolTip = device.isConnected ? String(localized: "Click to disconnect") : String(localized: "Click to connect")
-                menu.addItem(item)
-            }
+    private func readingChanged() {
+        button.appearsDisabled = !model.reading.isPoweredOn
+        if panel?.isShown == true {
+            panel?.resizeToFit()
         }
-        menu.addItem(.separator())
-        menu.addItem(actionItem(String(localized: "Bluetooth Settings…"), #selector(openSettings)))
-    }
-
-    // MARK: Reading
-
-    /// Refills an open menu when the reading changes, or always with `refillingMenu`.
-    private func refresh(refillingMenu: Bool = false) async {
-        let fresh = await Task.detached { BluetoothReading.current() }.value
-        guard fresh != reading || refillingMenu else { return }
-        reading = fresh
-        button.appearsDisabled = !fresh.isPoweredOn
-        if let openMenu {
-            fill(openMenu)
-        }
-    }
-
-    // MARK: Actions
-
-    @objc private func togglePower() {
-        let on = !reading.isPoweredOn
-        Task {
-            await Task.detached { BluetoothPower.set(on) }.value
-            try? await Task.sleep(for: .seconds(1))
-            await refresh()
-        }
-    }
-
-    @objc private func toggleConnection(_ sender: NSMenuItem) {
-        guard let address = sender.representedObject as? String,
-              let device = reading.devices.first(where: { $0.address == address }),
-              busyAddresses.insert(address).inserted
-        else { return }
-        let connect = !device.isConnected
-        Task {
-            let status = await Task.detached { BluetoothReading.setConnected(connect, address: address) }.value
-            if status != kIOReturnSuccess {
-                logger.error("Bluetooth \(connect ? "connect" : "disconnect", privacy: .public) failed: \(status)")
-            }
-            busyAddresses.remove(address)
-            await refresh(refillingMenu: true)
-        }
-    }
-
-    @objc private func openSettings() {
-        SystemSettings.open("com.apple.BluetoothSettings")
     }
 }
 

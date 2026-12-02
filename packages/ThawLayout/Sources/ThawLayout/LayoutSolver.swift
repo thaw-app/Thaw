@@ -209,7 +209,7 @@ public nonisolated enum LayoutSolver {
             }
         }
 
-        let hideableLeftmost = leftmostItems.filter { !$0.isControlItem && $0.canBeHiddenInLegacySectionLayout }
+        let hideableLeftmost = leftmostItems.filter(\.canBeHiddenInLegacySectionLayout)
 
         // Unresolved sourcePID short-circuit. Without sourcePID
         // resolution, third-party items hosted by Control Center fall
@@ -236,12 +236,12 @@ public nonisolated enum LayoutSolver {
 
             // Items with a saved section belong to restoreItemsToSavedSections,
             // not to the new-item relocation path.
-            let hasSavedSection = savedSectionForIdentifier[item.canonicalIdentifier] != nil
+            let hasSavedSection = savedSectionForIdentifier[identifier] != nil
             guard !hasSavedSection else { return false }
 
             // Newness is identity-based: macOS 27 mints synthetic window IDs that
             // churn and get recycled, so a windowID match says nothing about seating.
-            let isNewIdentity = !knownItemIdentifiers.contains(identifier) && !knownItemIdentifiers.contains(item.canonicalIdentifier)
+            let isNewIdentity = !knownItemIdentifiers.contains(identifier)
             let notPlacedHidden = !hiddenTags.contains(item.tag) && !alwaysHiddenTags.contains(item.tag)
             return notPlacedHidden && isNewIdentity
         }

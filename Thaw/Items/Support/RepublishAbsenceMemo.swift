@@ -146,9 +146,15 @@ nonisolated struct RepublishAbsenceMemo {
     /// The wanted members nothing can republish: their app has no item on the bar and is not
     /// running, as when an app was removed or changed its bundle identifier. A running app may
     /// still publish, so it is waited for. Members not named by a bundle identifier are kept.
+    /// Live Activity and camera pills count too: they are on the bar only while something is live.
     static func unreachable(wanted: Set<String>, liveNamespaces: Set<String>, runningBundleIDs: Set<String>) -> Set<String> {
         wanted.filter { identifier in
-            let namespace = MenuBarItemTag.persistentIdentifierParts(identifier)?.namespace ?? identifier
+            let parts = MenuBarItemTag.persistentIdentifierParts(identifier)
+            // A pill missing from the bar has nothing live behind it.
+            if let parts, MenuBarItemTag(namespace: .string(parts.namespace), title: parts.title).isTransientIndicator {
+                return true
+            }
+            let namespace = parts?.namespace ?? identifier
             return namespace.contains(".") && !liveNamespaces.contains(namespace) && !runningBundleIDs.contains(namespace)
         }
     }

@@ -56,6 +56,9 @@ struct MenuBarItemManagerHostTests {
         #expect(!host.isUserDraggingItem())
         #expect(!host.ownsWindow(0))
 
+        appState.hidEventManager.isDraggingMenuBarItem = true
+        #expect(host.isUserDraggingItem())
+
         host.noteManualSectionChange()
         #expect(appState.layoutFeedback.refusal != nil)
 

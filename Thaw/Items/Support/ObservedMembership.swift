@@ -196,17 +196,17 @@ nonisolated enum ObservedMembership {
 
         private static let key = "ManualBarAtQuit"
 
-        func save(to defaults: UserDefaults = Defaults.store) {
+        func save(to defaults: UserDefaults = MenuBarEngineDefaults.store) {
             guard let data = try? JSONEncoder().encode(self) else { return Self.clear(defaults) }
             defaults.set(data, forKey: Self.key)
         }
 
-        static func clear(_ defaults: UserDefaults = Defaults.store) {
+        static func clear(_ defaults: UserDefaults = MenuBarEngineDefaults.store) {
             defaults.removeObject(forKey: key)
         }
 
         /// Read once: a launch after a crash must not compare against an older quit.
-        static func take(from defaults: UserDefaults = Defaults.store) -> DragBaseline? {
+        static func take(from defaults: UserDefaults = MenuBarEngineDefaults.store) -> DragBaseline? {
             defer { clear(defaults) }
             return defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(Self.self, from: $0) }?.baseline
         }

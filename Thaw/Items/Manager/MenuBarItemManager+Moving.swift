@@ -1794,8 +1794,7 @@ extension MenuBarItemManager {
         return (refreshed, updatedOrder)
     }
 
-    /// One cursor-free write for the section: structural for visible, a
-    /// permutation otherwise. Returns refreshed geometry and whether it wrote.
+    /// Writes the section order without moving the cursor and returns refreshed geometry.
     private func applyCursorFreeSectionWrite(
         section: MenuBarSection.Name,
         desiredOrder: [String],
@@ -1805,8 +1804,8 @@ extension MenuBarItemManager {
         controller: any MenuBarSectionControlling,
         permit: borrowing StoreWritePermit
     ) async -> (liveItems: [MenuBarItem], didReorder: Bool) {
-        // An arrival carries a far-side weight no permutation can fix, so the
-        // structural write places members by authored position.
+        // An item can move by hand while the restore waits for fresh AX geometry.
+        guard reason != .arrivalRestore || canRestoreRecordedVisibleOrder else { return (liveItems, false) }
         var liveItems = liveItems
         var didReorder = false
         var structuralApplied = false

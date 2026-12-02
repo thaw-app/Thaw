@@ -313,7 +313,7 @@ extension MenuBarItemManager {
         guard !authoredVisibleOrderPendingPhysicalApply,
               !arrangementIsManual,
               !menuBarAgentIgnoresPreferredPositions,
-              !placedByUser, !savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd),
+              !placedByUser, canRestoreRecordedVisibleOrder,
               let previousLiveVisible
         else { return nil }
         let visibleKey = sectionKey(for: .visible)
@@ -336,7 +336,7 @@ extension MenuBarItemManager {
     ) {
         let controller = controller ?? sectionController
         let isAnySectionRevealed = controller?.revealedSection != nil
-        let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended
+        let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended && !host.isUserDraggingItem()
             && !isAnySectionRevealed
             && LayoutSolver.shouldPersistSavedOrder(
                 isRestoringItemOrder: isRestoringItemOrder,

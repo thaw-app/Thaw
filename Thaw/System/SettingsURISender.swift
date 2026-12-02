@@ -7,6 +7,7 @@
 
 import Algorithms
 import AppKit
+import MenuBarModel
 import Security
 
 /// The app that sent a thaw:// Apple Event, identified by its own validated code signature

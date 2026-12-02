@@ -1100,9 +1100,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2256
+    "line": 2255
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2256",
+   "reason": "File should contain 1000 lines or less: currently contains 2255",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1147,7 +1147,7 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
     "line": 29
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 838 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 836 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1235,9 +1235,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
-    "line": 1498
+    "line": 1494
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1498",
+   "reason": "File should contain 1000 lines or less: currently contains 1494",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -2165,13 +2165,13 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/ThawBar/ThawBarContentView.swift",
-    "line": 22
+    "line": 21
    },
-   "reason": "Struct body should span 350 lines or less excluding comments and whitespace: currently spans 373 lines",
+   "reason": "Struct body should span 250 lines or less excluding comments and whitespace: currently spans 341 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -2210,9 +2210,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/ThawBar/ThawBarContentView.swift",
-    "line": 485
+    "line": 448
    },
-   "reason": "File should contain 400 lines or less: currently contains 485",
+   "reason": "File should contain 400 lines or less: currently contains 448",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

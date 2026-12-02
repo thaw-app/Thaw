@@ -10,7 +10,7 @@ extension AppState {
     func makeItemManagerHost() -> MenuBarItemManager.Host {
         var host = MenuBarItemManager.Host(
             sectionController: { [weak self] in self?.menuBarManager.sectionController },
-            isUserDraggingItem: { [weak self] in self?.isDraggingMenuBarItem ?? false },
+            isUserDraggingItem: { [weak self] in self?.hidEventManager.isDraggingMenuBarItem ?? false },
             ownsWindow: { [weak self] windowID in
                 guard let self else { return false }
                 return spacerManager.ownsWindowID(windowID) || groupFolders.ownsWindowID(windowID)

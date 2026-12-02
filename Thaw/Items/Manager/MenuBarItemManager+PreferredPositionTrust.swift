@@ -58,7 +58,7 @@ extension MenuBarItemManager {
     func loadPreferredPositionsVerdict() {
         // No persisted "agent ignores the store" verdict: AX bounds lag a
         // reorder, so one false positive would disable the store path for good.
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         defaults.removeObject(forKey: Self.preferredPositionsIgnoredKey)
         defaults.removeObject(forKey: Self.preferredPositionsIgnoredBuildKey)
     }

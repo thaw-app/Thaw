@@ -215,10 +215,20 @@ extension NSScreen {
             Self.diagLog.debug("getMenuBarHeightEstimate: display=\(id) cacheHit=\(Double(cached))")
             return cached
         }
-        // Notched bars are about 37 pt; others use the status bar thickness.
-        let fallback = hasNotch ? 37.0 : NSStatusBar.system.thickness
+        let fallback = menuBarHeightFallback
         Self.diagLog.notice("getMenuBarHeightEstimate: display=\(displayID) FALLBACK hasNotch=\(hasNotch) fallback=\(Double(fallback))")
         return fallback
+    }
+
+    /// The height to assume before the bar can be measured: a notched bar is as tall as the
+    /// notch, any other the status bar's thickness.
+    var menuBarHeightFallback: CGFloat {
+        Self.menuBarHeightFallback(notchHeight: hasNotch ? safeAreaInsets.top : nil)
+    }
+
+    static func menuBarHeightFallback(notchHeight: CGFloat?, thickness: CGFloat = NSStatusBar.system.thickness) -> CGFloat {
+        guard let notchHeight, notchHeight > 0 else { return thickness }
+        return notchHeight
     }
 
     /// False while the bar is auto-hidden behind a fullscreen app.

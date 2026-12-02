@@ -40,13 +40,10 @@ struct ThawBarContentViewTests {
                 appState: appState,
                 colorManager: ThawBarColorManager(),
                 keyboardFocus: focus,
-                itemManager: appState.itemManager,
-                imageCache: appState.imageCache,
+                source: ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers),
                 menuBarManager: appState.menuBarManager,
-                visibleControlItem: nil,
                 screen: screen,
-                section: section,
-                folderMembers: folderMembers
+                section: section
             )
             return OffscreenRender(view, size: CGSize(width: 400, height: 300))
         }
