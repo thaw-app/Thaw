@@ -231,11 +231,12 @@ the last client session closes, and a watchdog exits it when one capture
 outlives its budget; XPC relaunches it on the next call. The dictionary leak is
 separate from the Core Animation fence-port leak tracked as issue #933.
 
-Thaw and the capture helper each require the peer to match the executable
-in the same app bundle. XPC checks its code-directory hash on the running
-peer. This also works for signatures without a Developer Team ID. If Thaw
-or the helper cannot read the peer's signing information, it declines to
-open its XPC endpoint.
+Thaw and the capture helper each check the process on the other end. A
+build signed with a team requires the peer to have the same team and the
+bundled peer's signing identifier. A build without a team, such as an
+ad-hoc local build, requires the code-directory hash of the executable in
+the bundled peer. A build whose signature can't be read runs without a
+check and logs a warning, so capture keeps working there.
 
 Backdrop composites also run in this helper, even when the legacy
 `CaptureViaXPCService` flag is off. They borrow a one-shot capture ticket so

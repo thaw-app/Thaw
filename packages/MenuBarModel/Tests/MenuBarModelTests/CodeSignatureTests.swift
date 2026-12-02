@@ -6,9 +6,9 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+@testable import MenuBarModel
 import Security
 import Testing
-@testable import Thaw
 
 @Suite("Code signature")
 struct CodeSignatureTests {

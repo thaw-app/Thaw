@@ -452,13 +452,13 @@ private enum MenuBarCaptureServiceMain {
         let serviceName = Bundle.main.bundleIdentifier ?? CaptureService.baseServiceBundleIdentifier
         // MenuBarCaptureService.xpc is embedded at Contents/XPCServices in the app bundle.
         let appURL = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        guard appURL.pathExtension == "app" else {
-            diagLog.error("MenuBarCaptureService could not locate its enclosing app bundle")
-            exit(1)
-        }
         do {
-            let requirement = try CapturePeerSigning.requirement(for: appURL)
-            listener = try XPCListener(service: serviceName, requirement: .codeRequirement(requirement)) { acceptSession($0) }
+            if let requirement = CapturePeerSigning.requirement(forPeerAt: appURL) {
+                listener = try XPCListener(service: serviceName, requirement: requirement) { acceptSession($0) }
+            } else {
+                listener = try XPCListener(service: serviceName) { acceptSession($0) }
+                diagLog.warning("Capture listener is active WITHOUT peer validation (unreadable signature): any local process may connect")
+            }
         } catch {
             diagLog.error("Failed to create XPCListener for \(serviceName): \(error)")
             exit(1)
