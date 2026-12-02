@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Thaw and its menu bar capture helper now verify each other's signatures, including in locally signed builds.
+
 ## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**
