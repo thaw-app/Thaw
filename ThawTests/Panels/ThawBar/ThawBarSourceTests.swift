@@ -10,6 +10,7 @@ import MenuBarModel
 import os
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// A Thaw Bar item asks its source to open it and for its menu, so the bar never reaches into the app.
 @MainActor

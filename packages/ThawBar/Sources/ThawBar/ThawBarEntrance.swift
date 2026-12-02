@@ -10,7 +10,7 @@ import AppKit
 /// The Thaw Bar drops a few points out of the menu bar as it fades in, quick enough for a hotkey opened many
 /// times a day. Closing stays instant. Reduce Motion keeps a short fade without movement.
 @MainActor
-public enum ThawBarEntrance {
+enum ThawBarEntrance {
     static let animationKey = "thawBarEntrance"
     private static let drop: CGFloat = 6
     private static let startScale: CGFloat = 0.97
@@ -38,7 +38,7 @@ public enum ThawBarEntrance {
     }
 
     /// A reopen while the panel is still visible fades on from the alpha it shows, without a second drop.
-    public static func present(
+    static func present(
         _ panel: NSWindow,
         reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     ) {
@@ -61,7 +61,7 @@ public enum ThawBarEntrance {
     }
 
     /// Orders the panel out at once, ending any entrance still playing so the next open starts clean.
-    public static func dismiss(_ panel: NSWindow) {
+    static func dismiss(_ panel: NSWindow) {
         panel.contentView?.layer?.removeAnimation(forKey: animationKey)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0

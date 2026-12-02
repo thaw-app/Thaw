@@ -5,7 +5,6 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Algorithms
 import MenuBarModel
 import SwiftUI
 
@@ -17,7 +16,7 @@ extension ThawBarContentView {
         using images: [MenuBarItemTag: MenuBarItemDisplayImage]
     ) -> [CGFloat] {
         guard let maxHeight = itemMaxHeight, maxHeight > 0 else { return [] }
-        let rows = items.chunks(ofCount: gridColumns)
+        let rows = items.thawBarRows(of: gridColumns)
         return (0 ..< gridColumns).map { col in
             rows.compactMap { row in
                 guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
@@ -65,7 +64,7 @@ extension ThawBarContentView {
         let columnWidths = self.columnWidths(items: items, using: images)
         return ScrollView(.vertical) {
             VStack(spacing: 0) {
-                let rows = items.chunks(ofCount: gridColumns)
+                let rows = items.thawBarRows(of: gridColumns)
                 ForEach(Array(rows.enumerated()), id: \.element.first?.uniqueIdentifier) { rowIndex, rowItems in
                     HStack(spacing: itemSpacing) {
                         ForEach(Array(rowItems.enumerated()), id: \.element.uniqueIdentifier) { colIndex, item in
@@ -88,5 +87,12 @@ extension ThawBarContentView {
                 }
             }
         }
+    }
+}
+
+extension Array {
+    /// Runs of count elements in order, the last one shorter when they don't divide evenly: a grid's rows.
+    func thawBarRows(of count: Int) -> [ArraySlice<Element>] {
+        stride(from: 0, to: self.count, by: count).map { self[$0 ..< Swift.min($0 + count, self.count)] }
     }
 }

@@ -10,6 +10,7 @@ import Combine
 import Foundation
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 @MainActor
 @Suite("Thaw Bar pointer placement", .serialized, .scratchDefaults)

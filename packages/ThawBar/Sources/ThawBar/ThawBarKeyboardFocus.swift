@@ -16,9 +16,9 @@ import Observation
 /// and index stays nil.
 @MainActor
 @Observable
-public final class ThawBarKeyboardFocus {
+final class ThawBarKeyboardFocus {
     /// How the arrow keys map onto the layout.
-    public enum Arrangement: Equatable {
+    enum Arrangement: Equatable {
         /// One row: left and right move; up and down do nothing.
         case row
         /// One column: every arrow moves one item.
@@ -28,28 +28,26 @@ public final class ThawBarKeyboardFocus {
     }
 
     /// The highlighted item's position among the bar's items.
-    public private(set) var index: Int?
+    private(set) var index: Int?
 
     /// Bumped when Return or Space asks the highlighted item to click.
-    public private(set) var activationRequest = 0
+    private(set) var activationRequest = 0
 
     private var itemCount = 0
     private var arrangement = Arrangement.row
 
-    public init() {}
-
     /// Starts keyboard use: highlights the first item.
-    public func begin() {
+    func begin() {
         index = itemCount > 0 ? 0 : nil
     }
 
     /// Ends keyboard use.
-    public func end() {
+    func end() {
         index = nil
     }
 
     /// Keeps the highlight inside the current items after they change.
-    public func update(itemCount: Int, arrangement: Arrangement) {
+    func update(itemCount: Int, arrangement: Arrangement) {
         self.itemCount = itemCount
         self.arrangement = arrangement
         guard let index else { return }
@@ -58,7 +56,7 @@ public final class ThawBarKeyboardFocus {
 
     /// Moves the highlight. dx is -1 or 1 for left and right, dy for up
     /// and down.
-    public func move(dx: Int, dy: Int) {
+    func move(dx: Int, dy: Int) {
         guard itemCount > 0, let index else { return }
         let step = switch arrangement {
         case .row: dx
@@ -72,13 +70,13 @@ public final class ThawBarKeyboardFocus {
     /// The pointer moved onto an item: the highlight follows it, so only one
     /// item is ever marked and the arrow keys carry on from where the pointer
     /// is. Does nothing while the keyboard is not in use.
-    public func pointerEntered(_ newIndex: Int) {
+    func pointerEntered(_ newIndex: Int) {
         guard index != nil, newIndex >= 0, newIndex < itemCount else { return }
         index = newIndex
     }
 
     /// Asks the highlighted item to click.
-    public func activate() {
+    func activate() {
         guard index != nil else { return }
         activationRequest += 1
     }

@@ -85,8 +85,12 @@ public nonisolated struct ThawBarAnchorIcon: Equatable, Sendable {
 
 /// What the Thaw Bar asks of the app that hosts it, beside the items its source supplies.
 /// The panel holds its host strongly, so a host must not hold the panel, or the panel's owner, strongly.
+///
+/// The bar's own text is looked up in the host app's Localizable string catalog, which needs these
+/// keys to show it translated: "%@ Bar" (the panel's title, with the app's name), "Loading menu bar
+/// items…", "Couldn’t load menu bar items", "Couldn’t show menu bar items", "Click" and "Right-click".
 @MainActor
-protocol ThawBarHost: AnyObject {
+public protocol ThawBarHost: AnyObject {
     // MARK: Drawing: read while the bar draws, so observable state read here redraws it.
 
     var outline: ThawBarOutline { get }
@@ -147,7 +151,7 @@ protocol ThawBarHost: AnyObject {
     func barDidClose(owningSection: MenuBarSectionName?)
 }
 
-extension ThawBarHost {
+public extension ThawBarHost {
     func chrome(_ content: some View, shape: ThawBarBorderShape, on _: NSScreen) -> AnyView {
         AnyView(content.background(.regularMaterial, in: shape))
     }

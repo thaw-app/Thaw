@@ -1338,6 +1338,7 @@
     },
     "%@ Bar" : {
       "comment" : "The title of the window displayed in the menu bar.",
+      "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -56198,6 +56199,7 @@
 
     },
     "Couldn’t show menu bar items" : {
+      "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -149928,6 +149930,7 @@
       }
     },
     "Right-click" : {
+      "extractionState" : "manual",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

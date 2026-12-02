@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// The postings go to a private center, since the default one would reach the app hosting the tests.
 @MainActor

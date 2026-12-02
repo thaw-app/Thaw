@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// The Thaw Bar's content in each layout and empty state, hosted off screen.
 @MainActor

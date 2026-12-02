@@ -10,6 +10,7 @@ import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 @Suite("Layout suggestions")
 struct LayoutSuggestionsTests {

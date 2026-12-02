@@ -9,29 +9,31 @@ import AppKit
 import Combine
 import MenuBarModel
 
-final class ThawBarPanel: NSPanel {
+/// The Thaw Bar: a panel under the menu bar that shows a section's items, or a folder's.
+/// Its host supplies the items, settings, look and lifecycle hooks.
+public final class ThawBarPanel: NSPanel {
     let diagLog = DiagLog(category: "ThawBarPanel")
 
     /// The app's settings, look and hooks, set by performSetup(host:spaceOrDisplayChanges:).
-    private(set) var host: (any ThawBarHost)?
+    public private(set) var host: (any ThawBarHost)?
 
     let pointerLocation: @MainActor () -> CGPoint?
     /// Tests answer this themselves; nil asks the host.
     private let pointerInEmptyMenuBarSpaceOverride: (@MainActor (NSScreen) -> Bool)?
 
-    private(set) var currentSection: MenuBarSectionName?
+    public private(set) var currentSection: MenuBarSectionName?
 
-    enum Presentation {
+    public enum Presentation {
         /// A section's items: the panel owns the reveal.
         case section
         /// Folder items opened from their icon, with no section ownership.
         case folder
     }
 
-    private(set) var presentation = Presentation.section
+    public private(set) var presentation = Presentation.section
 
     /// Members in folder order, set only for folder presentation.
-    private(set) var folderMemberIdentifiers: [String]?
+    public private(set) var folderMemberIdentifiers: [String]?
 
     /// Opening icon bounds in cache-global coordinates; its horizontal center overrides normal placement.
     private(set) var openingIconFrame: CGRect?
@@ -74,11 +76,11 @@ final class ThawBarPanel: NSPanel {
     /// Take key focus only for shortcut opens; click opens preserve the front app's focus.
     private var acceptsKeyboard = false
 
-    override var canBecomeKey: Bool {
+    public override var canBecomeKey: Bool {
         acceptsKeyboard
     }
 
-    override func keyDown(with event: NSEvent) {
+    public override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case 123: keyboardFocus.move(dx: -1, dy: 0)
         case 124: keyboardFocus.move(dx: 1, dy: 0)
@@ -101,7 +103,7 @@ final class ThawBarPanel: NSPanel {
     }
 
     /// Tests inject the pointer and whether it is on empty menu bar space; nil asks the host.
-    init(
+    public init(
         pointerLocation: @escaping @MainActor () -> CGPoint? = { CGEvent(source: nil)?.unflippedLocation },
         pointerInEmptyMenuBarSpace: (@MainActor (NSScreen) -> Bool)? = nil
     ) {
@@ -138,7 +140,7 @@ final class ThawBarPanel: NSPanel {
 
     /// Takes the host and starts following its lock, and Space or display changes, which close a bar that
     /// has been up for a second.
-    func performSetup(host: any ThawBarHost, spaceOrDisplayChanges: some Publisher<Void, Never>) {
+    public func performSetup(host: any ThawBarHost, spaceOrDisplayChanges: some Publisher<Void, Never>) {
         self.host = host
 
         // Observations delivers the current lock value before subsequent changes.
@@ -176,7 +178,7 @@ final class ThawBarPanel: NSPanel {
             .store(in: &cancellables)
     }
 
-    func show(
+    public func show(
         section: MenuBarSectionName,
         on screen: NSScreen,
         triggeredByHotkey: Bool = false,
@@ -284,7 +286,7 @@ final class ThawBarPanel: NSPanel {
         }
     }
 
-    func hide() {
+    public func hide() {
         if presentation == .section, let name = currentSection, !isAskingHostToHideSection {
             isAskingHostToHideSection = true
             defer { isAskingHostToHideSection = false }
@@ -293,7 +295,7 @@ final class ThawBarPanel: NSPanel {
         close()
     }
 
-    override func close() {
+    public override func close() {
         let closingSection = currentSection
         CustomTooltipPanel.shared.dismiss()
         cacheTask?.cancel()

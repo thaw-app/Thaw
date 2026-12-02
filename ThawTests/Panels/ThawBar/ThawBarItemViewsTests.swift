@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// A Thaw Bar item's click surface and glyph, driven with synthetic events and never clicking a real item.
 @MainActor
