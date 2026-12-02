@@ -288,9 +288,13 @@ public actor MenuBarCaptureServiceClient {
         if let session, let sessionToken {
             return (session, sessionToken)
         }
+        let helperURL = Bundle.main.bundleURL.appending(path: "Contents/XPCServices/MenuBarCaptureService.xpc")
+        guard let requirement = CapturePeerSigning.requirement(forPeerAt: helperURL) else {
+            Self.diagLog.error("MenuBarCaptureService session not opened: no peer check could be built from the signature")
+            return nil
+        }
         let token = UUID()
         do {
-            let helperURL = Bundle.main.bundleURL.appending(path: "Contents/XPCServices/MenuBarCaptureService.xpc")
             let created = try XPCSession(
                 xpcService: serviceName,
                 options: .inactive,
@@ -303,11 +307,7 @@ public actor MenuBarCaptureServiceClient {
                     Task { await self?.sessionCancelled(token: token, reason: "cancelled: \(error)") }
                 }
             )
-            if let requirement = CapturePeerSigning.requirement(forPeerAt: helperURL) {
-                created.setPeerRequirement(requirement)
-            } else {
-                Self.diagLog.warning("MenuBarCaptureService session has no peer validation (unreadable signature)")
-            }
+            created.setPeerRequirement(requirement)
             try created.activate()
             Self.diagLog.debug("Opened MenuBarCaptureService session (\(self.serviceName))")
             session = created

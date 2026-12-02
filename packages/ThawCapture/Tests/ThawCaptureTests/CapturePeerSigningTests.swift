@@ -21,7 +21,7 @@ struct CapturePeerSigningTests {
         #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { hash }
             == .codeDirectoryHash(hash))
         #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { nil }
-            == .unverified)
+            == .unavailable)
     }
 
     @Test("Each signed app has its own hash")
