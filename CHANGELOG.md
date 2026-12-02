@@ -168,7 +168,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - @amanthanvi stopped the HUD capsule from resizing its own panel ([ThawUI#14](https://github.com/thaw-app/ThawUI/pull/14)).
 - @hvbris asked for the hover switch, and @PurtucRobert, @macdaddy1944, @zinowiewfilip, @Macador, @okwme, @felixkaiser, @flwrenn, @ldjessee-code, @ksinan647 and @scnario reported the bugs this release fixes.
 
-## [3.0.0-alpha.17] - 2026-12-01
+## [3.0.0-alpha.17] - 2026-12-02
 
 **macOS 27 only · Build 129**
 
