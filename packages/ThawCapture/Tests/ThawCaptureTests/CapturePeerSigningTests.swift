@@ -6,42 +6,49 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
-import LightweightCodeRequirements
 import Testing
 @testable import ThawCapture
 
 @Suite("Capture peer signing")
 struct CapturePeerSigningTests {
-    @Test("The requirement identifies the specific signed executable")
-    func signedBundlesHaveDistinctRequirements() throws {
-        let calculator = URL(fileURLWithPath: "/System/Applications/Calculator.app")
-        let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+    private struct Unreadable: Error {}
 
-        let calculatorRequirement = try CapturePeerSigning.requirement(for: calculator)
-        let repeatedRequirement = try CapturePeerSigning.requirement(for: calculator)
-        let textEditRequirement = try CapturePeerSigning.requirement(for: textEdit)
-
-        #expect(calculatorRequirement == repeatedRequirement)
-        #expect(calculatorRequirement != textEditRequirement)
+    @Test("A team build checks the team and the peer's identifier, a teamless one the peer's hash, and an unreadable one nothing")
+    func check() {
+        let hash = Data([1, 2, 3])
+        #expect(CapturePeerSigning.check(teamIdentifier: "TEAM", peerIdentifier: "com.stonerl.Thaw") { hash }
+            == .sameTeam(signingIdentifier: "com.stonerl.Thaw"))
+        #expect(CapturePeerSigning.check(teamIdentifier: "TEAM", peerIdentifier: nil) { throw Unreadable() }
+            == .sameTeam(signingIdentifier: nil))
+        #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { hash }
+            == .codeDirectoryHash(hash))
+        #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { throw Unreadable() }
+            == .unverified)
     }
 
-    @Test("An ad-hoc signed app supplies a peer requirement")
-    func adHocSignedBundleHasRequirement() throws {
+    @Test("Each signed app has its own hash")
+    func signedHashes() throws {
+        let calculator = URL(fileURLWithPath: "/System/Applications/Calculator.app")
+        let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
+        let calculatorHash = try CapturePeerSigning.codeDirectoryHash(for: calculator)
+        #expect(try CapturePeerSigning.codeDirectoryHash(for: calculator) == calculatorHash)
+        #expect(try CapturePeerSigning.codeDirectoryHash(for: textEdit) != calculatorHash)
+    }
+
+    @Test("An ad-hoc signed app has a hash, and a missing one has none")
+    func adHocAndMissing() throws {
         let bundle = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).app")
-        let contents = bundle.appending(path: "Contents")
-        let executables = contents.appending(path: "MacOS")
+        let executables = bundle.appending(path: "Contents/MacOS")
         try FileManager.default.createDirectory(at: executables, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: bundle) }
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: executables.appending(path: "Fixture"))
-
         let info = [
             "CFBundleExecutable": "Fixture",
             "CFBundleIdentifier": "com.stonerl.Thaw.CapturePeerSigningFixture",
             "CFBundlePackageType": "APPL",
         ]
-        let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
-        try plist.write(to: contents.appending(path: "Info.plist"))
-
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: bundle.appending(path: "Contents/Info.plist"))
         let signer = Process()
         signer.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
         signer.arguments = ["--force", "--sign", "-", bundle.path]
@@ -49,15 +56,9 @@ struct CapturePeerSigningTests {
         signer.waitUntilExit()
         try #require(signer.terminationStatus == 0)
 
-        _ = try CapturePeerSigning.requirement(for: bundle)
-    }
-
-    @Test("A missing bundle has no acceptable requirement")
-    func missingBundleFails() {
-        let missing = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).app")
-
-        #expect(throws: CapturePeerSigning.Failure.self) {
-            try CapturePeerSigning.requirement(for: missing)
+        #expect(try !CapturePeerSigning.codeDirectoryHash(for: bundle).isEmpty)
+        #expect(throws: (any Error).self) {
+            try CapturePeerSigning.codeDirectoryHash(for: bundle.appending(path: "missing.app"))
         }
     }
 }

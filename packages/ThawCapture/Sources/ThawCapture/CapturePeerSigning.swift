@@ -1,51 +1,73 @@
 //
 //  CapturePeerSigning.swift
 //  Project: Thaw
+//
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import Foundation
 import LightweightCodeRequirements
+import MenuBarModel
 import Security
+import XPC
 
+/// How Thaw and its capture helper check the process on the other end of the link.
 public enum CapturePeerSigning {
+    /// What the other end must be.
+    enum Check: Equatable {
+        /// Signed by this build's team, as the bundled peer.
+        case sameTeam(signingIdentifier: String?)
+        /// A build without a team: the executable in the bundled peer, byte for byte.
+        case codeDirectoryHash(Data)
+        /// A build whose signature can't be read runs without a check.
+        case unverified
+    }
+
     enum Failure: Error {
-        case missingExecutable(URL)
         case security(OSStatus)
         case missingCodeDirectoryHash(URL)
     }
 
-    /// Identifies the executable in the expected peer bundle, including ad-hoc builds.
-    /// XPC checks the running peer against the requirement before delivering its messages.
-    public static func requirement(for bundleURL: URL) throws -> ProcessCodeRequirement {
-        guard let architectures = Bundle(url: bundleURL)?.executableArchitectures, !architectures.isEmpty else {
-            throw Failure.missingExecutable(bundleURL)
+    /// The team comes from this process's own signature, so a peer can't supply the identity it is checked against.
+    static func check(teamIdentifier: String?, peerIdentifier: String?, peerHash: () throws -> Data) -> Check {
+        if teamIdentifier != nil {
+            return .sameTeam(signingIdentifier: peerIdentifier)
         }
+        guard let hash = try? peerHash() else {
+            return .unverified
+        }
+        return .codeDirectoryHash(hash)
+    }
 
-        // The app and service can run different slices of a universal build under Rosetta.
-        let hashes = try architectures.map { try codeDirectoryHash(for: bundleURL, architecture: $0) }
-        return try ProcessCodeRequirement.allOf {
-            CodeDirectoryHash.in(hashes)
+    /// The requirement for the peer bundled at bundleURL, or nil when this build's signature can't support one.
+    public static func requirement(forPeerAt bundleURL: URL) -> XPCPeerRequirement? {
+        let check = check(
+            teamIdentifier: CodeSigningInfo.processTeamIdentifier,
+            peerIdentifier: Bundle(url: bundleURL)?.bundleIdentifier,
+            peerHash: { try codeDirectoryHash(for: bundleURL) }
+        )
+        switch check {
+        case let .sameTeam(signingIdentifier):
+            return .isFromSameTeam(andMatchesSigningIdentifier: signingIdentifier)
+        case let .codeDirectoryHash(hash):
+            return try? .codeRequirement(ProcessCodeRequirement.allOf { CodeDirectoryHash.in([hash]) })
+        case .unverified:
+            return nil
         }
     }
 
-    private static func codeDirectoryHash(for bundleURL: URL, architecture: NSNumber) throws -> Data {
+    static func codeDirectoryHash(for bundleURL: URL) throws -> Data {
         var code: SecStaticCode?
-        let attributes = [kSecCodeAttributeArchitecture as String: architecture] as CFDictionary
-        let createStatus = SecStaticCodeCreateWithPathAndAttributes(bundleURL as CFURL, [], attributes, &code)
+        let createStatus = SecStaticCodeCreateWithPath(bundleURL as CFURL, [], &code)
         guard createStatus == errSecSuccess, let code else {
             throw Failure.security(createStatus)
         }
-
         var information: CFDictionary?
         let readStatus = SecCodeCopySigningInformation(code, [], &information)
         guard readStatus == errSecSuccess else {
             throw Failure.security(readStatus)
         }
-        guard let info = information as? [String: Any],
-              let hash = info[kSecCodeInfoUnique as String] as? Data,
-              !hash.isEmpty
-        else {
+        guard let hash = (information as? [String: Any])?[kSecCodeInfoUnique as String] as? Data, !hash.isEmpty else {
             throw Failure.missingCodeDirectoryHash(bundleURL)
         }
         return hash

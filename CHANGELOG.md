@@ -24,10 +24,6 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Fixed
-
-- Thaw and its menu bar capture helper now verify each other's signatures, including in locally signed builds.
-
 ## [3.0.0-alpha.17] - 2026-11-30
 
 **macOS 27 only · Build 129**
@@ -56,6 +52,7 @@ the items under New and Fixed.
 - The Thaw Bar's "Show clicked items in the menu bar" option is gone, since a clicked item is shown in the menu bar first either way.
 - Copy Version Information on the About page also copies how Thaw is set up, without naming any app or item.
 - The `enableControlItemPanel` and `openHiddenItemsInMenuBar` keys are gone from `thaw://`.
+- A copy of Thaw you build yourself without a signing team now checks that it only talks to its own menu bar capture helper, as release builds already do.
 
 ### Fixed
 
@@ -82,6 +79,7 @@ the items under New and Fixed.
 - @mithulpranav24012008 added previews for the General settings rows ([#1723](https://github.com/thaw-app/Thaw/pull/1723)).
 - @elior-esh made the item list's timing test judge its fastest run ([#1732](https://github.com/thaw-app/Thaw/pull/1732)).
 - @pengusto made the description under the captured menu bar image translatable ([#1742](https://github.com/thaw-app/Thaw/pull/1742)).
+- @EvanProgramming made Thaw and its capture helper check each other in builds without a signing team ([#1757](https://github.com/thaw-app/Thaw/pull/1757)).
 - @hvbris asked for the hover switch, and @flwrenn, @ldjessee-code, @zinowiewfilip, @ksinan647 and @scnario reported the bugs this release fixes.
 
 ## [3.0.0-alpha.16] - 2026-11-27
