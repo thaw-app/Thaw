@@ -23,17 +23,12 @@ public enum CapturePeerSigning {
         case unverified
     }
 
-    enum Failure: Error {
-        case security(OSStatus)
-        case missingCodeDirectoryHash(URL)
-    }
-
     /// The team comes from this process's own signature, so a peer can't supply the identity it is checked against.
-    static func check(teamIdentifier: String?, peerIdentifier: String?, peerHash: () throws -> Data) -> Check {
+    static func check(teamIdentifier: String?, peerIdentifier: String?, peerHash: () -> Data?) -> Check {
         if teamIdentifier != nil {
             return .sameTeam(signingIdentifier: peerIdentifier)
         }
-        guard let hash = try? peerHash() else {
+        guard let hash = peerHash() else {
             return .unverified
         }
         return .codeDirectoryHash(hash)
@@ -44,7 +39,7 @@ public enum CapturePeerSigning {
         let check = check(
             teamIdentifier: CodeSigningInfo.processTeamIdentifier,
             peerIdentifier: Bundle(url: bundleURL)?.bundleIdentifier,
-            peerHash: { try codeDirectoryHash(for: bundleURL) }
+            peerHash: { codeDirectoryHash(for: bundleURL) }
         )
         switch check {
         case let .sameTeam(signingIdentifier):
@@ -56,20 +51,8 @@ public enum CapturePeerSigning {
         }
     }
 
-    static func codeDirectoryHash(for bundleURL: URL) throws -> Data {
-        var code: SecStaticCode?
-        let createStatus = SecStaticCodeCreateWithPath(bundleURL as CFURL, [], &code)
-        guard createStatus == errSecSuccess, let code else {
-            throw Failure.security(createStatus)
-        }
-        var information: CFDictionary?
-        let readStatus = SecCodeCopySigningInformation(code, [], &information)
-        guard readStatus == errSecSuccess else {
-            throw Failure.security(readStatus)
-        }
-        guard let hash = (information as? [String: Any])?[kSecCodeInfoUnique as String] as? Data, !hash.isEmpty else {
-            throw Failure.missingCodeDirectoryHash(bundleURL)
-        }
-        return hash
+    static func codeDirectoryHash(for bundleURL: URL) -> Data? {
+        let info = try? CodeSignature(appAt: bundleURL).signingInformation()
+        return (info?[kSecCodeInfoUnique as String] as? Data).flatMap { $0.isEmpty ? nil : $0 }
     }
 }

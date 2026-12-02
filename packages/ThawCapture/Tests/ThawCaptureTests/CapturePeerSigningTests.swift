@@ -11,28 +11,27 @@ import Testing
 
 @Suite("Capture peer signing")
 struct CapturePeerSigningTests {
-    private struct Unreadable: Error {}
-
     @Test("A team build checks the team and the peer's identifier, a teamless one the peer's hash, and an unreadable one nothing")
     func check() {
         let hash = Data([1, 2, 3])
         #expect(CapturePeerSigning.check(teamIdentifier: "TEAM", peerIdentifier: "com.stonerl.Thaw") { hash }
             == .sameTeam(signingIdentifier: "com.stonerl.Thaw"))
-        #expect(CapturePeerSigning.check(teamIdentifier: "TEAM", peerIdentifier: nil) { throw Unreadable() }
+        #expect(CapturePeerSigning.check(teamIdentifier: "TEAM", peerIdentifier: nil) { nil }
             == .sameTeam(signingIdentifier: nil))
         #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { hash }
             == .codeDirectoryHash(hash))
-        #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { throw Unreadable() }
+        #expect(CapturePeerSigning.check(teamIdentifier: nil, peerIdentifier: "com.stonerl.Thaw") { nil }
             == .unverified)
     }
 
     @Test("Each signed app has its own hash")
-    func signedHashes() throws {
+    func signedHashes() {
         let calculator = URL(fileURLWithPath: "/System/Applications/Calculator.app")
         let textEdit = URL(fileURLWithPath: "/System/Applications/TextEdit.app")
-        let calculatorHash = try CapturePeerSigning.codeDirectoryHash(for: calculator)
-        #expect(try CapturePeerSigning.codeDirectoryHash(for: calculator) == calculatorHash)
-        #expect(try CapturePeerSigning.codeDirectoryHash(for: textEdit) != calculatorHash)
+        let calculatorHash = CapturePeerSigning.codeDirectoryHash(for: calculator)
+        #expect(calculatorHash != nil)
+        #expect(CapturePeerSigning.codeDirectoryHash(for: calculator) == calculatorHash)
+        #expect(CapturePeerSigning.codeDirectoryHash(for: textEdit) != calculatorHash)
     }
 
     @Test("An ad-hoc signed app has a hash, and a missing one has none")
@@ -56,9 +55,7 @@ struct CapturePeerSigningTests {
         signer.waitUntilExit()
         try #require(signer.terminationStatus == 0)
 
-        #expect(try !CapturePeerSigning.codeDirectoryHash(for: bundle).isEmpty)
-        #expect(throws: (any Error).self) {
-            try CapturePeerSigning.codeDirectoryHash(for: bundle.appending(path: "missing.app"))
-        }
+        #expect(CapturePeerSigning.codeDirectoryHash(for: bundle) != nil)
+        #expect(CapturePeerSigning.codeDirectoryHash(for: bundle.appending(path: "missing.app")) == nil)
     }
 }
