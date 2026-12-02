@@ -5,7 +5,6 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Algorithms
 import MenuBarModel
 import SwiftUI
 import ThawCapture
@@ -24,10 +23,10 @@ struct ThawBarContentView: View {
     let keyboardFocus: ThawBarKeyboardFocus
     let source: any ThawBarSource
     let menuBarManager: MenuBarManager
-    @State private var frame = CGRect.zero
-    @State private var scrollIndicatorsFlashTrigger = 0
-    @State private var cacheGracePeriodActive = true
-    @State private var loadingTimedOut = false
+    @State var frame = CGRect.zero
+    @State var scrollIndicatorsFlashTrigger = 0
+    @State var cacheGracePeriodActive = true
+    @State var loadingTimedOut = false
 
     let screen: NSScreen
     let section: MenuBarSection.Name
@@ -62,15 +61,15 @@ struct ThawBarContentView: View {
         appState.settings.displaySettings
     }
 
-    private var layout: ThawBarLayout {
+    var layout: ThawBarLayout {
         displaySettings.configuration(for: screen.displayID).thawBarLayout
     }
 
-    private var gridColumns: Int {
+    var gridColumns: Int {
         displaySettings.configuration(for: screen.displayID).gridColumns
     }
 
-    private var itemSpacing: CGFloat {
+    var itemSpacing: CGFloat {
         itemSizing.itemSpacing(points: displaySettings.configuration(for: screen.displayID).thawBarItemSpacing)
     }
 
@@ -94,21 +93,6 @@ struct ThawBarContentView: View {
         // Preserve native icon height regardless of shape insets; the clip trims overflow.
         let menuBarHeight = screen.getMenuBarHeightEstimate()
         return menuBarHeight > 0 ? menuBarHeight : nil
-    }
-
-    /// Reuse resolved images for grid column widths instead of resolving twice.
-    private func columnWidths(
-        items: [MenuBarItem],
-        using images: [MenuBarItemTag: MenuBarItemDisplayImage]
-    ) -> [CGFloat] {
-        guard let maxHeight = itemMaxHeight, maxHeight > 0 else { return [] }
-        let rows = items.chunks(ofCount: gridColumns)
-        return (0 ..< gridColumns).map { col in
-            rows.compactMap { row in
-                guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
-                return itemSizing.glyphSize(for: image).width
-            }.max() ?? 0
-        }
     }
 
     /// Cap vertical and grid content to keep the panel within the visible screen.
@@ -135,7 +119,7 @@ struct ThawBarContentView: View {
         ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: thawBarAppearance.cornerRoundness)
     }
 
-    private func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
+    func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
         ThawBarItemView(
             source: source,
             menuBarManager: menuBarManager,
@@ -152,7 +136,7 @@ struct ThawBarContentView: View {
     }
 
     /// Resolve each picture once by tag, shared by layout measurement and drawing.
-    private func resolvedImages(items: [MenuBarItem]) -> [MenuBarItemTag: MenuBarItemDisplayImage] {
+    func resolvedImages(items: [MenuBarItem]) -> [MenuBarItemTag: MenuBarItemDisplayImage] {
         items.reduce(into: [MenuBarItemTag: MenuBarItemDisplayImage]()) { images, item in
             images[item.tag] = source.picture(for: ThawBarEntry(item: item))
         }
@@ -236,213 +220,19 @@ struct ThawBarContentView: View {
         }
     }
 
-    private static let diagLog = DiagLog(category: "ThawBar.Content")
-
-    /// Opens the permissions settings pane, hiding the current section first.
-    private func openPermissionsSettings() {
-        menuBarManager.section(withName: section)?.hide()
-        appState.navigationState.settingsNavigationIdentifier = .privacy
-        appState.activate(withPolicy: appState.userWindowActivationPolicy)
-        appState.openWindow(.settings)
-    }
-
-    private func openLayoutEditor() {
-        menuBarManager.section(withName: section)?.hide()
-        HotkeyAction.toggleLayoutEditor.perform(appState: appState)
-    }
-
-    private var loadingRow: some View {
-        Text("Loading menu bar items…")
-            .transition(.opacity)
-    }
-
-    /// Offer permissions settings on load failure, since missing permission is a common cause.
-    @ViewBuilder
-    private func failureRow(_ message: Text) -> some View {
-        message
-            .transition(.opacity)
-        Button {
-            openPermissionsSettings()
-        } label: {
-            // Link blue may miss 4.5:1 on sampled wallpaper; use an underline for the affordance.
-            Text("Check Permissions")
-                .underline()
-                .padding(.horizontal, ThawSpacing.tight)
-                .padding(.vertical, ThawSpacing.hairline)
-        }
-        .buttonStyle(.plain)
-        .thawRowHover()
-    }
+    static let diagLog = DiagLog(category: "ThawBar.Content")
 
     @ViewBuilder
     private func content(items: [MenuBarItem]) -> some View {
         // App-icon fallbacks keep the bar usable with Accessibility alone, without a screen-recording gate.
         if section == .alwaysHidden || section == .hidden, items.isEmpty {
-            HStack {
-                if cacheGracePeriodActive {
-                    loadingRow
-                } else {
-                    Text(section == .alwaysHidden
-                        ? "Nothing in Always Hidden yet."
-                        : "Nothing in Hidden yet.")
-                        .transition(.opacity)
-                    Button {
-                        openLayoutEditor()
-                    } label: {
-                        // Use an underline instead of link blue for wallpaper contrast, as in failureRow.
-                        Text("Open Layout")
-                            .underline()
-                            .padding(.horizontal, ThawSpacing.tight)
-                            .padding(.vertical, ThawSpacing.hairline)
-                    }
-                    .buttonStyle(.plain)
-                    .thawRowHover()
-                }
-            }
-            .thawAnimation(ThawMotion.quick, value: cacheGracePeriodActive)
-            .padding(.horizontal, ThawSpacing.row)
-            .onChange(of: cacheGracePeriodActive) {
-                Self.diagLog.debug("ThawBar content: grace period changed to \(self.cacheGracePeriodActive) for section \(self.section.logString), items still empty: \(items.isEmpty)")
-            }
-            .onChange(of: loadingTimedOut) {
-                // Empty sections are not stalled loads; the timeout is diagnostic only here.
-                Self.diagLog.debug("ThawBar content: loading timeout changed to \(self.loadingTimedOut) for section \(self.section.logString), items still empty: \(items.isEmpty)")
-            }
-            .onAppear {
-                Self.diagLog.debug("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "No items")' for section \(self.section.logString) (grace period active: \(self.cacheGracePeriodActive))")
-            }
+            emptySectionRow(items: items)
         } else if !source.hasFoundItems {
-            HStack {
-                if loadingTimedOut {
-                    failureRow(Text("Couldn’t load menu bar items"))
-                } else {
-                    loadingRow
-                }
-            }
-            .thawAnimation(ThawMotion.quick, value: loadingTimedOut)
-            .padding(.horizontal, ThawSpacing.row)
-            .onChange(of: loadingTimedOut) {
-                Self.diagLog.warning("ThawBar content: loading timeout changed to \(self.loadingTimedOut), itemCache.managedItems is still EMPTY")
-            }
-            .onAppear {
-                Self.diagLog.warning("ThawBar content: showing 'Loading menu bar items…', itemCache.managedItems is EMPTY. This means the item cache has never been populated.")
-            }
+            notFoundRow
         } else if !source.canShowPictures {
-            HStack {
-                if loadingTimedOut, !cacheGracePeriodActive {
-                    // Final state: no further automatic retry.
-                    failureRow(Text("Couldn’t show menu bar items"))
-                } else {
-                    loadingRow
-                }
-            }
-            .thawAnimation(ThawMotion.quick, value: cacheGracePeriodActive)
-            .thawAnimation(ThawMotion.quick, value: loadingTimedOut)
-            .padding(.horizontal, ThawSpacing.row)
-            .onChange(of: loadingTimedOut) {
-                Self.diagLog.warning("ThawBar content: hasNoRenderableItems timeout changed to \(self.loadingTimedOut) for section \(self.section.logString)")
-            }
-            .onAppear {
-                Self.diagLog.warning("ThawBar content: showing '\(self.cacheGracePeriodActive ? "Loading…" : "Unable to display")' for section \(self.section.logString), the source can't show pictures (grace period active: \(self.cacheGracePeriodActive), loadingTimedOut: \(self.loadingTimedOut), items in section: \(items.count))")
-            }
+            unableToShowRow(items: items)
         } else {
-            let images = resolvedImages(items: items)
-            Group {
-                switch layout {
-                case .horizontal:
-                    ScrollView(.horizontal) {
-                        HStack(spacing: itemSpacing) {
-                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                                itemView(for: item, image: images[item.tag], at: index)
-                            }
-                        }
-                        .frame(height: contentHeight)
-                    }
-                    .environment(\.isScrollEnabled, frame.width == screen.frame.width)
-                    .defaultScrollAnchor(.trailing)
-
-                case .vertical:
-                    ScrollView(.vertical) {
-                        VStack(spacing: itemSpacing) {
-                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                                itemView(for: item, image: images[item.tag], at: index)
-                            }
-                        }
-                    }
-
-                case .grid:
-                    let columnWidths = self.columnWidths(items: items, using: images)
-                    ScrollView(.vertical) {
-                        VStack(spacing: 0) {
-                            let rows = items.chunks(ofCount: gridColumns)
-                            ForEach(Array(rows.enumerated()), id: \.element.first?.uniqueIdentifier) { rowIndex, rowItems in
-                                HStack(spacing: itemSpacing) {
-                                    ForEach(Array(rowItems.enumerated()), id: \.element.uniqueIdentifier) { colIndex, item in
-                                        if rows.count > 1 {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                                .frame(width: columnWidths[colIndex], alignment: .center)
-                                        } else {
-                                            itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
-                                        }
-                                    }
-                                    // Pad partial rows only in multi-row grids to align with the columns above.
-                                    if rows.count > 1, rowItems.count < gridColumns {
-                                        ForEach(rowItems.count ..< gridColumns, id: \.self) { colIndex in
-                                            Color.clear
-                                                .frame(width: columnWidths[colIndex], height: itemRowHeight)
-                                        }
-                                    }
-                                }
-                                .frame(height: itemRowHeight)
-                            }
-                        }
-                    }
-                }
-            }
-            .scrollIndicatorsFlash(trigger: scrollIndicatorsFlashTrigger)
-            .task {
-                scrollIndicatorsFlashTrigger += 1
-            }
+            arrangedItems(items)
         }
-    }
-}
-
-// MARK: - ThawBarChrome
-
-/// Isolate color-driven foreground, background, and clipping so sample ticks do not rebuild the item grid.
-private struct ThawBarChrome<Content: View>: View {
-    let colorManager: ThawBarColorManager
-    let menuBarManager: MenuBarManager
-    let screen: NSScreen
-    let appearance: ResolvedThawBarAppearance
-    let overridesMenuBar: Bool
-    let shape: ThawBarBorderShape
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        let sample = ThawBarColorManager.backgroundSample(
-            for: screen.displayID,
-            overridesMenuBar: overridesMenuBar,
-            sharedSamples: menuBarManager.averageColors,
-            localSample: colorManager.colorDisplayID == screen.displayID ? colorManager.colorInfo : nil
-        )
-        content
-            .foregroundStyle(ThawBarAppearanceForeground.resolve(
-                appearance: appearance,
-                sampledInfo: sample,
-                adaptiveInfo: menuBarManager.averageColors[screen.displayID],
-                palette: menuBarManager.wallpaperPalettes[screen.displayID],
-                screen: screen
-            ))
-            .background {
-                ThawBarAppearanceBackground(
-                    appearance: appearance,
-                    sampledColor: sample?.color,
-                    adaptiveColor: menuBarManager.averageColors[screen.displayID]?.color,
-                    palette: menuBarManager.wallpaperPalettes[screen.displayID],
-                    shape: shape
-                )
-            }
-            .clipShape(shape)
     }
 }

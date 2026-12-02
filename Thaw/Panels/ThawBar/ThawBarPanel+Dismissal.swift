@@ -1,0 +1,91 @@
+//
+//  ThawBarPanel+Dismissal.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+
+extension ThawBarPanel {
+    func installOutsideClickMonitor() {
+        if escapeMonitor == nil {
+            // Key code 53 is Esc on every layout.
+            escapeMonitor = EventMonitor.startUniversal(
+                for: .keyDown,
+                localHandler: { [weak self] event in
+                    guard event.keyCode == 53 else { return event }
+                    MainActor.assumeIsolated { self?.hide() }
+                    return nil
+                },
+                globalHandler: { [weak self] event in
+                    guard event.keyCode == 53 else { return }
+                    MainActor.assumeIsolated {
+                        // Do not use another app's Esc to close the bar unless the pointer is over it.
+                        guard let self, self.frame.contains(NSEvent.mouseLocation) else { return }
+                        self.hide()
+                    }
+                }
+            )
+        }
+        guard dismissesOnOutsideClick, outsideClickMonitor == nil else { return }
+        outsideClickMonitor = EventMonitor.startGlobal(for: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            // Global event monitors deliver on the main run loop; an actor hop would delay dismissal.
+            MainActor.assumeIsolated {
+                self?.hideIfClickIsOutside(MousePress(event))
+            }
+        }
+    }
+
+    /// The live status window can move displays before the AX cache catches up.
+    /// Consuming that icon's mouse-down would close the panel before its action toggles it open again.
+    /// With the screen's top given, a click above the icon at the top of the screen counts too.
+    static nonisolated func isControlItemClick(
+        appKitLocation: CGPoint,
+        liveControlItemFrame: CGRect?,
+        liveScreenMaxY: CGFloat? = nil,
+        quartzLocation: CGPoint?,
+        cachedControlItemFrame: CGRect?,
+        cachedScreenMinY: CGFloat? = nil
+    ) -> Bool {
+        if let liveControlItemFrame {
+            let column = liveScreenMaxY.map { ControlItemHitColumn.appKit(liveControlItemFrame, screenMaxY: $0) } ?? liveControlItemFrame
+            if column.contains(appKitLocation) {
+                return true
+            }
+        }
+        if let quartzLocation, let cachedControlItemFrame {
+            let column = cachedScreenMinY.map { ControlItemHitColumn.quartz(cachedControlItemFrame, screenMinY: $0) } ?? cachedControlItemFrame
+            return column.contains(quartzLocation)
+        }
+        return false
+    }
+
+    /// Exclude the Thaw icon from outside-click dismissal because its click toggles the panel.
+    private func hideIfClickIsOutside(_ press: MousePress) {
+        // Test AppKit panel and Core Graphics anchor in their own coordinate spaces or the icon never matches.
+        if frame.contains(NSEvent.mouseLocation) {
+            return
+        }
+        // With the icon off there is no icon to click, only its 2-pt stand-in.
+        // Without a live window the cached frame still decides.
+        let iconWindow = appState?.menuBarManager.section(withName: .visible)?.controlItem.window
+        if let appState,
+           appState.settings.general.showThawIcon,
+           Self.isControlItemClick(
+               appKitLocation: NSEvent.mouseLocation,
+               liveControlItemFrame: iconWindow?.frame,
+               liveScreenMaxY: iconWindow?.screen?.frame.maxY,
+               quartzLocation: MouseHelpers.locationCoreGraphics,
+               cachedControlItemFrame: controlItemAnchorBounds(appState: appState),
+               cachedScreenMinY: iconWindow?.screen.map { CGDisplayBounds($0.displayID).minY }
+           )
+        {
+            return
+        }
+        if presentation == .folder, appState?.groupFolders.iconContainsPointer() == true {
+            return
+        }
+        hide(dismissedBy: press)
+    }
+}

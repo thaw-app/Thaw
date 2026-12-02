@@ -1,0 +1,46 @@
+//
+//  ThawBarChrome.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import SwiftUI
+
+/// Isolate color-driven foreground, background, and clipping so sample ticks do not rebuild the item grid.
+struct ThawBarChrome<Content: View>: View {
+    let colorManager: ThawBarColorManager
+    let menuBarManager: MenuBarManager
+    let screen: NSScreen
+    let appearance: ResolvedThawBarAppearance
+    let overridesMenuBar: Bool
+    let shape: ThawBarBorderShape
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let sample = ThawBarColorManager.backgroundSample(
+            for: screen.displayID,
+            overridesMenuBar: overridesMenuBar,
+            sharedSamples: menuBarManager.averageColors,
+            localSample: colorManager.colorDisplayID == screen.displayID ? colorManager.colorInfo : nil
+        )
+        content
+            .foregroundStyle(ThawBarAppearanceForeground.resolve(
+                appearance: appearance,
+                sampledInfo: sample,
+                adaptiveInfo: menuBarManager.averageColors[screen.displayID],
+                palette: menuBarManager.wallpaperPalettes[screen.displayID],
+                screen: screen
+            ))
+            .background {
+                ThawBarAppearanceBackground(
+                    appearance: appearance,
+                    sampledColor: sample?.color,
+                    adaptiveColor: menuBarManager.averageColors[screen.displayID]?.color,
+                    palette: menuBarManager.wallpaperPalettes[screen.displayID],
+                    shape: shape
+                )
+            }
+            .clipShape(shape)
+    }
+}

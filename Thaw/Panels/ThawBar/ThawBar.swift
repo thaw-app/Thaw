@@ -10,12 +10,12 @@ import Combine
 import MenuBarModel
 
 final class ThawBarPanel: NSPanel {
-    private let diagLog = DiagLog(category: "ThawBarPanel")
-    private weak var appState: AppState?
+    let diagLog = DiagLog(category: "ThawBarPanel")
+    private(set) weak var appState: AppState?
 
     private let colorManager = ThawBarColorManager()
-    private let pointerLocation: @MainActor () -> CGPoint?
-    private let pointerInEmptyMenuBarSpace: @MainActor (AppState, NSScreen) -> Bool
+    let pointerLocation: @MainActor () -> CGPoint?
+    let pointerInEmptyMenuBarSpace: @MainActor (AppState, NSScreen) -> Bool
 
     private(set) var currentSection: MenuBarSection.Name?
 
@@ -32,18 +32,18 @@ final class ThawBarPanel: NSPanel {
     private(set) var folderMemberIdentifiers: [String]?
 
     /// Opening icon bounds in cache-global coordinates; its horizontal center overrides normal placement.
-    private var openingIconFrame: CGRect?
+    private(set) var openingIconFrame: CGRect?
 
     /// The pointer's x when the bar opened at the pointer. Resizes reposition the panel, and
     /// re-reading a pointer that has since moved off empty menu bar space would resolve Dynamic
     /// to the Thaw icon, or to the right edge while that icon is hidden.
-    private var openingPointerX: CGFloat?
+    private(set) var openingPointerX: CGFloat?
 
     /// Override configured placement with the pointer location.
-    private var hotkeyLocationOverride = false
+    private(set) var hotkeyLocationOverride = false
 
     /// Suppress auto-hide when activating an inactive screen posts a notification racing with show().
-    private var lastShowTimestamp: ContinuousClock.Instant?
+    private(set) var lastShowTimestamp: ContinuousClock.Instant?
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -53,7 +53,7 @@ final class ThawBarPanel: NSPanel {
     /// Stop repeated failed WindowServer measurements until the control item gets a new ID.
     var staleAnchorWindowID: CGWindowID?
 
-    private var clampReport = ThawBarClampReport()
+    var clampReport = ThawBarClampReport()
     let anchorRetry = ThawBarAnchorRetry()
 
     /// Observe the lock setting through Observation rather than a Combine projection.
@@ -61,10 +61,10 @@ final class ThawBarPanel: NSPanel {
 
     /// Global monitor that dismisses the panel on an outside click while shown.
     /// Global monitors cannot consume the click, so the app still receives it.
-    private var outsideClickMonitor: EventMonitor?
+    var outsideClickMonitor: EventMonitor?
 
     /// Watch unmodified Esc only while shown; from another app, close only when the pointer is over the bar.
-    private var escapeMonitor: EventMonitor?
+    var escapeMonitor: EventMonitor?
 
     /// The keyboard highlight, shared with the content view.
     private let keyboardFocus = ThawBarKeyboardFocus()
@@ -166,162 +166,6 @@ final class ThawBarPanel: NSPanel {
         colorManager.performSetup(with: self, appearanceManager: appState.appearanceManager, menuBarManager: appState.menuBarManager, displaySettlements: displaySettlements)
     }
 
-    /// Nil when the panel is wider than the screen and no placement fits.
-    private func fittableXRange(on screen: NSScreen) -> ClosedRange<CGFloat>? {
-        let lower = screen.frame.minX
-        let upper = screen.frame.maxX - frame.width
-        return lower <= upper ? lower ... upper : nil
-    }
-
-    /// The origin Y that rests the panel's top edge just under the menu bar.
-    private func restingY(on screen: NSScreen) -> CGFloat {
-        return (screen.frame.maxY - 1) - screen.getMenuBarHeightEstimate() - frame.height
-    }
-
-    /// Prefer Bridging bounds, which remain reliable offscreen.
-    /// Window-ID churn can invalidate lookup; use cached bounds before falling back to the right edge.
-    private func controlItemAnchorBounds(appState: AppState) -> CGRect? {
-        guard let item = appState.itemManager.managedItems.first(matching: .visibleControlItem) else {
-            diagLog.warning("ThawBar: no visible control item in the item list; cannot anchor to the icon")
-            return nil
-        }
-        if item.windowID == staleAnchorWindowID {
-            return item.bounds.isEmpty ? nil : item.bounds
-        }
-        if let bounds = Bridging.getWindowBounds(for: item.windowID) {
-            staleAnchorWindowID = nil
-            return bounds
-        }
-        staleAnchorWindowID = item.windowID
-        if !item.bounds.isEmpty {
-            diagLog.debug(
-                """
-                ThawBar: no window bounds for the visible control item \
-                (windowID \(item.windowID)); anchoring to its last known bounds \(item.bounds) \
-                until it reports a new window ID
-                """
-            )
-            return item.bounds
-        }
-        diagLog.warning("ThawBar: the visible control item has neither window bounds nor cached bounds (windowID \(item.windowID))")
-        return nil
-    }
-
-    /// Reject parked x = -1 frames, which would incorrectly anchor the bar at the left edge.
-    static nonisolated func isUsableThawIconAnchor(_ anchor: CGRect, screenFrame: CGRect) -> Bool {
-        anchor.height > 0
-            && anchor.width > 0
-            && anchor.minX > screenFrame.minX
-            && anchor.maxX <= screenFrame.maxX
-    }
-
-    /// Nil when placement resolves to an icon that is switched off, sending callers to the right edge.
-    /// Its movable 2-point stand-in would make the bar jump between opens.
-    static nonisolated func concreteLocation(
-        for location: ThawBarLocation,
-        pointerInEmptyMenuBarSpace: Bool,
-        hasPointerLocation: Bool,
-        showsThawIcon: Bool
-    ) -> ThawBarLocation? {
-        var resolved = location
-        if resolved == .dynamic {
-            resolved = pointerInEmptyMenuBarSpace ? .mousePointer : .thawIcon
-        }
-        if resolved == .mousePointer, !hasPointerLocation {
-            resolved = .thawIcon
-        }
-        if resolved == .thawIcon, !showsThawIcon {
-            return nil
-        }
-        return resolved
-    }
-
-    /// Resolve a concrete location and clamp it on-screen; missing anchors or oversized panels use the right edge.
-    private func floatingOrigin(for location: ThawBarLocation, on screen: NSScreen, appState: AppState) -> CGPoint {
-        let y = restingY(on: screen)
-
-        // Hotkey placement overrides configuration and centers on the pointer in both axes.
-        if hotkeyLocationOverride, let mouse = pointerLocation() {
-            let x = (mouse.x - frame.width / 2).clamped(to: fittableXRange(on: screen) ?? screen.frame.minX ... screen.frame.minX)
-            let maxOriginY = max(screen.frame.minY, screen.frame.maxY - frame.height)
-            return CGPoint(
-                x: x,
-                y: (mouse.y - frame.height / 2).clamped(to: screen.frame.minY ... maxOriginY)
-            )
-        }
-
-        let concrete = Self.concreteLocation(
-            for: location,
-            pointerInEmptyMenuBarSpace: location == .dynamic
-                && pointerInEmptyMenuBarSpace(appState, screen),
-            hasPointerLocation: pointerLocation() != nil,
-            showsThawIcon: appState.settings.general.showThawIcon
-        )
-
-        let rightEdgeX = screen.frame.maxX - frame.width
-        guard let xRange = fittableXRange(on: screen) else {
-            return CGPoint(x: rightEdgeX, y: y)
-        }
-
-        // Opening icons override configured placement.
-        if let openingIconFrame, (screen.frame.minX ... screen.frame.maxX).contains(openingIconFrame.midX) {
-            return CGPoint(x: (openingIconFrame.midX - frame.width / 2).clamped(to: xRange), y: y)
-        }
-        if let openingPointerX {
-            return CGPoint(x: (openingPointerX - frame.width / 2).clamped(to: xRange), y: y)
-        }
-
-        // A disabled icon falls back silently; logging normal behavior would repeat every layout pass.
-        guard let resolved = concrete else {
-            return CGPoint(x: rightEdgeX, y: y)
-        }
-
-        let desiredX: CGFloat? = switch resolved {
-        case .dynamic:
-            // Reduced to a concrete location above.
-            nil
-        case .mousePointer:
-            pointerLocation().map { $0.x - frame.width / 2 }
-        case .thawIcon:
-            controlItemAnchorBounds(appState: appState).flatMap { anchor -> CGFloat? in
-                guard Self.isUsableThawIconAnchor(anchor, screenFrame: screen.frame) else {
-                    diagLog.warning(
-                        "ThawBar: visible control item anchor \(anchor) is off-band; " +
-                            "parking at the screen's right edge"
-                    )
-                    return nil
-                }
-                return anchor.midX - frame.width / 2
-            }
-        case .leftAligned:
-            screen.frame.minX + 24
-        case .rightAligned:
-            screen.frame.maxX - frame.width - 24
-        }
-
-        guard let desiredX else {
-            // Log the unresolved anchor so right-edge fallback is distinguishable from an ignored setting.
-            diagLog.warning("ThawBar: \(resolved) did not resolve an anchor; parking at the screen's right edge")
-            let lookAgain: @MainActor () -> Void = { [weak self] in self?.retryIconAnchor(on: screen) }
-            anchorRetry.schedule(for: resolved, opening: lastShowTimestamp, lookAgain)
-            return CGPoint(x: rightEdgeX, y: y)
-        }
-        let clamped = desiredX.clamped(to: xRange)
-        if clampReport.isNew(desiredX: desiredX, clamped: clamped, since: lastShowTimestamp) {
-            diagLog.debug(
-                "ThawBar: \(resolved) wanted x=\(desiredX) but the fittable range \(xRange) clamped it to \(clamped)"
-            )
-        }
-        return CGPoint(x: clamped, y: y)
-    }
-
-    func updateOrigin(for screen: NSScreen) {
-        guard let appState else { return }
-        let origin = floatingOrigin(for: appState.settings.displaySettings.thawBarLocation(for: screen.displayID), on: screen, appState: appState)
-        guard origin != frame.origin else { return }
-        setFrameOrigin(origin)
-    }
-
     func show(
         section: MenuBarSection.Name,
         on screen: NSScreen,
@@ -345,15 +189,7 @@ final class ThawBarPanel: NSPanel {
         ) == .mousePointer
         openingPointerX = opensAtPointer ? pointerLocation()?.x : nil
 
-        let menuBarHeight = screen.getMenuBarHeightEstimate()
-        diagLog.notice("""
-        show: window=\(windowNumber) screen=\(screen.displayID) \
-        backingScaleFactor=\(Double(screen.backingScaleFactor)) \
-        hasNotch=\(screen.hasNotch) \
-        menuBarHeight=\(Double(menuBarHeight)) \
-        frame=\(screen.frame.debugDescription) \
-        visibleFrame=\(screen.visibleFrame.debugDescription)
-        """)
+        logShow(on: screen)
 
         hotkeyLocationOverride = triggeredByHotkey && appState.settings.thawBar.thawBarLocationOnHotkey
         // Probe once per open; the stale marker only suppresses repeated layout-pass lookups.
@@ -367,20 +203,7 @@ final class ThawBarPanel: NSPanel {
         currentSection = section
         lastShowTimestamp = .now
 
-        // Show cached data immediately; Observation renders background updates as they arrive.
-        let inputs = ThawBarHostingView.Inputs(
-            appState: appState,
-            colorManager: colorManager,
-            keyboardFocus: keyboardFocus,
-            screen: screen,
-            section: section,
-            folderMembers: folderMemberIdentifiers
-        )
-        if let hostingView = contentView as? ThawBarHostingView {
-            hostingView.update(inputs)
-        } else {
-            contentView = ThawBarHostingView(inputs)
-        }
+        installContent(appState: appState, screen: screen, section: section)
 
         // Measure before placement: a zero-size panel at the right edge has no NSWindow.screen for later repositioning.
         resizeToContent(on: screen)
@@ -401,6 +224,39 @@ final class ThawBarPanel: NSPanel {
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.
         installOutsideClickMonitor()
 
+        startRefreshAfterOpening(appState: appState)
+    }
+
+    private func logShow(on screen: NSScreen) {
+        let menuBarHeight = screen.getMenuBarHeightEstimate()
+        diagLog.notice("""
+        show: window=\(windowNumber) screen=\(screen.displayID) \
+        backingScaleFactor=\(Double(screen.backingScaleFactor)) \
+        hasNotch=\(screen.hasNotch) \
+        menuBarHeight=\(Double(menuBarHeight)) \
+        frame=\(screen.frame.debugDescription) \
+        visibleFrame=\(screen.visibleFrame.debugDescription)
+        """)
+    }
+
+    /// Show cached data immediately; Observation renders background updates as they arrive.
+    private func installContent(appState: AppState, screen: NSScreen, section: MenuBarSection.Name) {
+        let inputs = ThawBarHostingView.Inputs(
+            appState: appState,
+            colorManager: colorManager,
+            keyboardFocus: keyboardFocus,
+            screen: screen,
+            section: section,
+            folderMembers: folderMemberIdentifiers
+        )
+        if let hostingView = contentView as? ThawBarHostingView {
+            hostingView.update(inputs)
+        } else {
+            contentView = ThawBarHostingView(inputs)
+        }
+    }
+
+    private func startRefreshAfterOpening(appState: AppState) {
         // Non-section items are never on the bar, so there is nothing to refresh.
         guard presentation == .section else {
             cacheTask?.cancel()
@@ -420,87 +276,6 @@ final class ThawBarPanel: NSPanel {
             guard !Task.isCancelled else { return }
             await appState.imageCache.recaptureIfWarranted()
         }
-    }
-
-    private func installOutsideClickMonitor() {
-        if escapeMonitor == nil {
-            // Key code 53 is Esc on every layout.
-            escapeMonitor = EventMonitor.startUniversal(
-                for: .keyDown,
-                localHandler: { [weak self] event in
-                    guard event.keyCode == 53 else { return event }
-                    MainActor.assumeIsolated { self?.hide() }
-                    return nil
-                },
-                globalHandler: { [weak self] event in
-                    guard event.keyCode == 53 else { return }
-                    MainActor.assumeIsolated {
-                        // Do not use another app's Esc to close the bar unless the pointer is over it.
-                        guard let self, self.frame.contains(NSEvent.mouseLocation) else { return }
-                        self.hide()
-                    }
-                }
-            )
-        }
-        guard dismissesOnOutsideClick, outsideClickMonitor == nil else { return }
-        outsideClickMonitor = EventMonitor.startGlobal(for: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            // Global event monitors deliver on the main run loop; an actor hop would delay dismissal.
-            MainActor.assumeIsolated {
-                self?.hideIfClickIsOutside(MousePress(event))
-            }
-        }
-    }
-
-    /// The live status window can move displays before the AX cache catches up.
-    /// Consuming that icon's mouse-down would close the panel before its action toggles it open again.
-    /// With the screen's top given, a click above the icon at the top of the screen counts too.
-    static nonisolated func isControlItemClick(
-        appKitLocation: CGPoint,
-        liveControlItemFrame: CGRect?,
-        liveScreenMaxY: CGFloat? = nil,
-        quartzLocation: CGPoint?,
-        cachedControlItemFrame: CGRect?,
-        cachedScreenMinY: CGFloat? = nil
-    ) -> Bool {
-        if let liveControlItemFrame {
-            let column = liveScreenMaxY.map { ControlItemHitColumn.appKit(liveControlItemFrame, screenMaxY: $0) } ?? liveControlItemFrame
-            if column.contains(appKitLocation) {
-                return true
-            }
-        }
-        if let quartzLocation, let cachedControlItemFrame {
-            let column = cachedScreenMinY.map { ControlItemHitColumn.quartz(cachedControlItemFrame, screenMinY: $0) } ?? cachedControlItemFrame
-            return column.contains(quartzLocation)
-        }
-        return false
-    }
-
-    /// Exclude the Thaw icon from outside-click dismissal because its click toggles the panel.
-    private func hideIfClickIsOutside(_ press: MousePress) {
-        // Test AppKit panel and Core Graphics anchor in their own coordinate spaces or the icon never matches.
-        if frame.contains(NSEvent.mouseLocation) {
-            return
-        }
-        // With the icon off there is no icon to click, only its 2-pt stand-in.
-        // Without a live window the cached frame still decides.
-        let iconWindow = appState?.menuBarManager.section(withName: .visible)?.controlItem.window
-        if let appState,
-           appState.settings.general.showThawIcon,
-           Self.isControlItemClick(
-               appKitLocation: NSEvent.mouseLocation,
-               liveControlItemFrame: iconWindow?.frame,
-               liveScreenMaxY: iconWindow?.screen?.frame.maxY,
-               quartzLocation: MouseHelpers.locationCoreGraphics,
-               cachedControlItemFrame: controlItemAnchorBounds(appState: appState),
-               cachedScreenMinY: iconWindow?.screen.map { CGDisplayBounds($0.displayID).minY }
-           )
-        {
-            return
-        }
-        if presentation == .folder, appState?.groupFolders.iconContainsPointer() == true {
-            return
-        }
-        hide(dismissedBy: press)
     }
 
     func hide() {
