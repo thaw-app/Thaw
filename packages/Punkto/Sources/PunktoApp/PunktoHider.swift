@@ -39,10 +39,19 @@ extension PunktoHider {
         var assignment = [String: MenuBarSectionName]()
         var owners = [String: String]()
         for bundleID in bundleIDs {
-            let identifier = "punkto:\(bundleID)"
+            let identifier = standInIdentifier(for: bundleID)
             assignment[identifier] = .hidden
             owners[identifier] = bundleID
         }
         return (assignment, owners)
+    }
+
+    /// The identifier input(hiding:) conceals an app under. No item on the bar has it.
+    nonisolated static func standInIdentifier(for bundleID: String) -> String {
+        "punkto:\(bundleID)"
+    }
+
+    nonisolated static func isStandIn(_ identifier: String) -> Bool {
+        identifier.hasPrefix("punkto:")
     }
 }

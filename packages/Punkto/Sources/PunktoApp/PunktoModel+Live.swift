@@ -12,17 +12,18 @@ import ServiceManagement
 /// The model's inputs on a real Mac. The menu bar process hides; the panel process only chooses,
 /// and tells the menu bar process what it chose.
 extension PunktoModel.Environment {
-    /// The menu bar process: the kit, the order table and the saved settings. With `usesOrderEngine`
-    /// the order engine keeps the order, so the keeper's remember and restore are not wired.
+    /// The menu bar process. With `usesOrderEngine` the engine keeps the order, so the keeper's remember
+    /// and restore aren't wired. The hiders come in so the Thaw Bar opens items through the same ones.
     static func live(
         orderKeeper: PunktoOrderKeeper,
         defaults: UserDefaults = .standard,
         hider full: PunktoHider = PunktoHider(),
+        nativeHider native: PunktoNativeHider = PunktoNativeHider(),
         usesOrderEngine: Bool = false
     ) -> PunktoModel.Environment {
-        let native = PunktoNativeHider()
-        /// The method the last hide used, so a switch releases what the other one hid.
-        var hidingWith: PunktoHidingMethod?
+        /// The methods that may still have apps hidden, so a switch releases what the other one hid,
+        /// and keeps trying until that works.
+        var inUse: Set<PunktoHidingMethod> = []
         // Restores access to the files the user picked on an earlier launch.
         MenuBarLayoutTableAccess.shared.activateIfNeeded()
         PunktoNativeHider.appListAccess.activateIfNeeded()
@@ -30,24 +31,39 @@ extension PunktoModel.Environment {
             into: defaults,
             from: UserDefaults(suiteName: PunktoSettings.thawSuiteName(forOwnBundleID: Bundle.main.bundleIdentifier))
         )
+        // A failure from an earlier run says nothing about this one.
+        defaults.removeObject(forKey: PunktoSettings.hidingFailedKey)
+        native.didWrite = { succeeded in
+            defaults.set(!succeeded, forKey: PunktoSettings.hidingFailedKey)
+        }
         var environment = shared(defaults: defaults)
         environment.hidingIsAvailable = {
             PunktoSettings.hidingMethod(in: defaults) == .native ? native.isAvailable : full.isAvailable
         }
         environment.hide = { bundleIDs in
             let method = PunktoSettings.hidingMethod(in: defaults)
-            @MainActor func hide(_ apps: Set<String>, with method: PunktoHidingMethod) {
+            @MainActor func hide(_ apps: Set<String>, with method: PunktoHidingMethod) -> Bool {
                 switch method {
-                case .full: full.apply(hiding: apps)
-                case .native: native.apply(hiding: apps)
+                case .full:
+                    // Only Native's app list refuses writes; the kit keeps reapplying Full on its own.
+                    full.apply(hiding: apps)
+                    return true
+                case .native:
+                    return native.apply(hiding: apps)
                 }
             }
-            if let previous = hidingWith, previous != method {
-                hide([], with: previous)
+            var reached = true
+            for previous in inUse.subtracting([method]) {
+                if hide([], with: previous) {
+                    inUse.remove(previous)
+                } else {
+                    reached = false
+                }
             }
-            hidingWith = method
-            hide(bundleIDs, with: method)
-            return true
+            inUse.insert(method)
+            reached = hide(bundleIDs, with: method) && reached
+            defaults.set(!reached, forKey: PunktoSettings.hidingFailedKey)
+            return reached
         }
         environment.finishHiding = { await full.finishApplying() }
         guard !usesOrderEngine else { return environment }
@@ -108,7 +124,7 @@ extension PunktoModel.Environment {
     }
 
     private static func shared(defaults: UserDefaults) -> PunktoModel.Environment {
-        PunktoModel.Environment(
+        var environment = PunktoModel.Environment(
             hidingIsAvailable: {
                 PunktoSettings.hidingMethod(in: defaults) == .native
                     ? PunktoNativeHider.appListAccess.hasAccess
@@ -149,6 +165,9 @@ extension PunktoModel.Environment {
                 }
             }
         )
+        environment.hidingFailed = { PunktoSettings.hidingFailed(in: defaults) }
+        environment.canReorder = { RuntimePositionStoreAdapter().positionsDomainIsAccessible() }
+        return environment
     }
 }
 

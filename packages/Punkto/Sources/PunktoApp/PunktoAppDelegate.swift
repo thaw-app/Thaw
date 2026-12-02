@@ -39,7 +39,8 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         let orderKeeper = PunktoOrderKeeper()
         let usesEngine = PunktoSettings.usesOrderEngine(in: .standard)
         let hider = PunktoHider()
-        let model = PunktoModel(environment: .live(orderKeeper: orderKeeper, hider: hider, usesOrderEngine: usesEngine))
+        let nativeHider = PunktoNativeHider()
+        let model = PunktoModel(environment: .live(orderKeeper: orderKeeper, hider: hider, nativeHider: nativeHider, usesOrderEngine: usesEngine))
         model.refresh()
         self.model = model
         let statusItem = StatusItemController(model: model)

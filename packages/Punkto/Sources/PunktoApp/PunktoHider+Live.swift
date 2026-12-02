@@ -10,10 +10,8 @@ import MenuBarModel
 import PlatformRuntimeKit
 import ThawAXProvider
 
-/// Hides whole apps the way Thaw does: the menu bar is read through Accessibility, every item of
-/// a chosen app is assigned to the hidden section, and the kit's section controller conceals
-/// them and keeps doing so as items come and go. Without Accessibility there is nothing to read,
-/// so the kit hides on a bundle-to-identifier map instead.
+/// Hides whole apps as Thaw does: every Accessibility-read item of a chosen app goes to the hidden
+/// section, which the kit keeps concealed. Without Accessibility it hides on a bundle-to-identifier map.
 final class PunktoHider {
     private let session = RuntimeSessionController()
     private let context = PunktoSectionContext()
@@ -34,6 +32,9 @@ final class PunktoHider {
     /// The controller Punkto hides through, for the order engine to be given the same one.
     var sectionController: RuntimeSectionController { controller }
 
+    /// The last read of the bar, and its menu checks, for opening a hidden item.
+    var sectionContext: PunktoSectionContext { context }
+
     var isAvailable: Bool { session.refreshAvailability() }
 
     /// Hides exactly these apps. An empty set shows everything.
@@ -51,7 +52,12 @@ final class PunktoHider {
 
     /// Waits for the last apply to reach the bar. It reads the bar first, so it ends later.
     func finishApplying() async {
-        await refresh?.value
+        // A launch or quit can start a newer apply while this waits; wait for that one too.
+        var waited: Task<Void, Never>?
+        while let current = refresh, current != waited {
+            waited = current
+            await current.value
+        }
     }
 
     /// Reads the bar and assigns, again, after something about it may have changed.
