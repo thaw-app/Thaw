@@ -51,6 +51,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - **With the Full hiding method, Layout warns when macOS leaves a Visible item off a menu bar that has room,** and says what to do.
 - **The Thaw Bar settings have Item spacing and Trim space around items.**
 - **`thaw://capture-hidden-items` takes the pictures of hidden items,** as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+- **Another app can show the Thaw Bar's items and open them,** with `thaw://get-items`, `thaw://get-item-image` and `thaw://open-item`. It needs Settings URI on and an approved app.
 
 ### Changed
 
@@ -167,7 +168,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - @amanthanvi stopped the HUD capsule from resizing its own panel ([ThawUI#14](https://github.com/thaw-app/ThawUI/pull/14)).
 - @hvbris asked for the hover switch, and @PurtucRobert, @macdaddy1944, @zinowiewfilip, @Macador, @okwme, @felixkaiser, @flwrenn, @ldjessee-code, @ksinan647 and @scnario reported the bugs this release fixes.
 
-## [3.0.0-alpha.17] - 2026-12-01
+## [3.0.0-alpha.17] - 2026-12-02
 
 **macOS 27 only · Build 129**
 
@@ -182,6 +183,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - With the Full hiding method, Layout warns when macOS leaves a Visible item off a menu bar that has room, and says what to do.
 - The Thaw Bar settings have Item spacing and Trim space around items.
 - `thaw://capture-hidden-items` takes the pictures of hidden items, as the Capture Hidden Items button in Layout does. It needs Settings URI on and an approved app.
+- Another app can show the Thaw Bar's items and open them, with `thaw://get-items`, `thaw://get-item-image` and `thaw://open-item`. It needs Settings URI on and an approved app.
 - The Sound replacement opens a panel like Apple's Sound module, with the volume slider, your outputs and Sound Settings. Hold Option when you click it to see inputs too.
 - When a monitor plays your sound over HDMI or DisplayPort, the Sound replacement's slider and mute set the monitor's own volume.
 - The Wi-Fi and Bluetooth replacements open a panel like Sound's, with the on/off switch, your connection or devices, and their settings.

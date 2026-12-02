@@ -30,15 +30,24 @@ nonisolated enum LauncherURIOperation: String, CaseIterable, Sendable {
     case applyProfile = "apply-profile"
     case getAppearance = "get-appearance"
     case moveItem = "move-item"
+    case getItems = "get-items"
+    case getItemImage = "get-item-image"
+    case openItem = "open-item"
 
     /// The query parameter carrying the identifier the operation acts on.
     var identifierParameter: String? {
         switch self {
-        case .listItems, .listProfiles, .getAppearance: nil
+        case .listItems, .listProfiles, .getAppearance, .getItems: nil
         case .activateItem: "item-id"
         case .applyProfile: "profile-id"
         case .moveItem: "item-id"
+        case .getItemImage, .openItem: "id"
         }
+    }
+
+    /// The operations that read or open the Thaw Bar's items for a partner app.
+    var readsThawBar: Bool {
+        self == .getItems || self == .getItemImage || self == .openItem
     }
 }
 
@@ -76,6 +85,13 @@ nonisolated struct SettingsURIMoveQuery: Equatable, Sendable {
     }
 }
 
+/// The Thaw Bar parameters of get-items, get-item-image and open-item, as given. Empty values count as absent.
+nonisolated struct SettingsURIThawBarQuery: Equatable, Sendable {
+    let section: String?
+    let displayUUID: String?
+    let button: String?
+}
+
 /// The parameters of a launcher operation. Empty values count as absent.
 nonisolated struct SettingsURILauncherQuery: Equatable, Sendable {
     /// The item or profile identifier, nil when the operation takes none.
@@ -85,6 +101,8 @@ nonisolated struct SettingsURILauncherQuery: Equatable, Sendable {
     let requestId: String?
     /// Present only for move-item.
     let move: SettingsURIMoveQuery?
+    /// Present only for the operations that read the Thaw Bar.
+    var thawBar: SettingsURIThawBarQuery?
 }
 
 /// The decoded intent of an incoming thaw:// URL, with the parameters each route needs.
@@ -246,7 +264,14 @@ nonisolated enum SettingsURIParser {
             callback: parameters.nonEmpty("callback"),
             broadcast: parameters.nonEmpty("broadcast") == "true",
             requestId: parameters.nonEmpty("requestId"),
-            move: operation == .moveItem ? SettingsURIMoveQuery(queryItems: parameters.items) : nil
+            move: operation == .moveItem ? SettingsURIMoveQuery(queryItems: parameters.items) : nil,
+            thawBar: operation.readsThawBar
+                ? SettingsURIThawBarQuery(
+                    section: parameters.nonEmpty("section"),
+                    displayUUID: parameters.nonEmpty("display"),
+                    button: parameters.nonEmpty("button")
+                )
+                : nil
         )
     }
 }

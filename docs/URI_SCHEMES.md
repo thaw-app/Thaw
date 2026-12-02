@@ -95,6 +95,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 4. Silent failures: unauthorized requests fail without user interruption
 5. Signature pinning: the sending app is identified by its own code signature, not only by its bundle ID. An approval is tied to the app's signing team, or for an app signed without a team, to that exact build, so a rebuilt unsigned app is asked again
 6. Diagnostics: `thaw://proxy-press`, `thaw://dump-items` and `thaw://capture-hidden-items` need the same switch and approval. `dump-items` writes its report to `~/Library/Logs/Thaw` and sends the report path only to a `callback` whose URL scheme the requesting app handles itself, never to a web address
+7. Item pictures: `thaw://get-item-image` sends a picture only under the same callback rule as `dump-items`, because pictures come from screen recordings. It doesn't write them to a file
 
 ### Supported Settings Keys
 
@@ -560,6 +561,56 @@ Settings URI requests fail silently when the feature is disabled, the requesting
 - `border` is omitted when the border is off; its `style` is `solid`, `dashed` or `dotted`.
 
 Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` when the appearance changes. It carries no payload: fetch again. The values are for one color scheme, so also fetch again when the system switches between light and dark.
+
+#### get-items
+
+`thaw://get-items?callback=<url>[&section=hidden|alwaysHidden][&display=<uuid>][&requestId=<id>]` returns the items the Thaw Bar shows for a section, so a partner app can show them too. `section` defaults to `hidden` and is matched without regard to case. `display` defaults to the display the Thaw Bar opens on.
+
+```
+{"requestId":"6","operation":"get-items","status":"success",
+ "data":{"version":1,"hasFoundItems":true,
+  "items":[{"id":"com.example.app:Item-0","name":"Example","bundleId":"com.example.app","section":"hidden"}]}}
+```
+
+- `id` is the value `get-item-image` and `open-item` take. It is the same identifier `list-items` uses.
+- `name` is the name Thaw shows for the item. `bundleId` is omitted when the owner is unknown.
+- `hasFoundItems` is `false` until Thaw has read the menu bar, so an empty list then means "not yet", not "nothing hidden".
+- The list carries no pictures. Fetch each with `get-item-image`.
+- The errors are `invalidRequest` for a `section` other than `hidden` or `alwaysHidden`, and `displayUnavailable` for a display that isn't connected.
+
+#### get-item-image
+
+`thaw://get-item-image?id=<id>&callback=<url>[&display=<uuid>][&requestId=<id>]` returns one item's picture as the Thaw Bar draws it. `display` defaults as for `get-items`; pass the one you listed the item on.
+
+```
+{"requestId":"7","operation":"get-item-image","status":"success",
+ "data":{"version":1,"id":"com.example.app:Item-0","png":"iVBORw0KGgo…",
+  "width":16,"height":22,"scale":2,"isTemplate":false}}
+```
+
+- `png` is a base64 PNG, `width` by `height` points at `scale` pixels per point.
+- `isTemplate` is `true` for a symbol standing in for a missing picture. Draw it in your own ink.
+- The picture goes only to a `callback` whose URL scheme the requesting app handles itself, never to a web address or a broadcast. Any other request gets no answer.
+- The errors are `invalidRequest` without an `id`, `itemUnavailable` when the Thaw Bar has no item with that `id`, `pictureUnavailable` when the item has no picture yet, and `displayUnavailable` for a display that isn't connected.
+
+#### open-item
+
+`thaw://open-item?id=<id>[&button=left|right][&display=<uuid>][&callback=<url>][&requestId=<id>]` opens an item the way clicking it in the Thaw Bar does, and takes a new picture of it once it is open. `button` defaults to `left`; `display` defaults as for `get-items`. The callback is optional.
+
+```
+{"requestId":"8","operation":"open-item","status":"success",
+ "data":{"version":1,"id":"com.example.app:Item-0","outcome":"opened"}}
+```
+
+`outcome` is `opened`, `notOpened` or `itemUnavailable`; the last two have `status` `error`. A missing `id` or a `button` other than `left` or `right` is `invalidRequest`, and a display that isn't connected is `displayUnavailable`.
+
+```bash
+open "thaw://get-items?callback=myapp://thaw-response&requestId=6"
+open "thaw://get-item-image?id=com.example.app%3AItem-0&callback=myapp://thaw-response&requestId=7"
+open "thaw://open-item?id=com.example.app%3AItem-0&button=right"
+```
+
+Thaw posts the distributed notification `com.stonerl.Thaw.itemsDidChange` when the Thaw Bar's items or their pictures change. It carries no payload: fetch again. A burst of changes, such as a round of new pictures, posts once after it settles.
 
 ## Notes
 
