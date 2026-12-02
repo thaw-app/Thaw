@@ -6,49 +6,50 @@
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
+import MenuBarModel
 
 /// How large the Thaw Bar draws its items, as a share of their size in the menu bar.
 ///
 /// Only the Thaw Bar reads this; Layout, search and the menu bar overlays keep their sizes.
-nonisolated struct ThawBarItemSize: Equatable {
+public nonisolated struct ThawBarItemSize: Equatable, Sendable {
     /// Below this, a capture's glyph drops under about ten points on a notched menu bar.
-    static let minimumScale = 0.6
+    public static let minimumScale = 0.6
 
     /// The menu bar's own size. Larger would blur the upscaled captures.
-    static let maximumScale = 1.0
+    public static let maximumScale = 1.0
 
-    static let scaleStep = 0.1
+    public static let scaleStep = 0.1
 
     /// Full size, so existing bars look unchanged.
-    static let defaultScale = maximumScale
+    public static let defaultScale = maximumScale
 
-    static let scaleRange: ClosedRange<Double> = minimumScale ... maximumScale
+    public static let scaleRange: ClosedRange<Double> = minimumScale ... maximumScale
 
     /// The Thaw Bar's own gap between items, in points before scaling. macOS's
     /// menu bar spacing reaches the bar through the pictures instead, which keep
     /// the space macOS draws around each item unless they are trimmed.
-    static let itemSpacingRange: ClosedRange<Double> = 0 ... 24
+    public static let itemSpacingRange: ClosedRange<Double> = 0 ... 24
 
-    static let itemSpacingStep = 1.0
+    public static let itemSpacingStep = 1.0
 
     /// No added gap: untrimmed pictures then sit as their items do in the menu bar.
-    static let defaultItemSpacing = 0.0
+    public static let defaultItemSpacing = 0.0
 
     /// The height glyphs are first fitted to: the menu bar's height. Nil draws
     /// them at their intrinsic size.
-    let fittingHeight: CGFloat?
+    public let fittingHeight: CGFloat?
 
     /// The chosen scale, clamped to scaleRange.
-    let scale: CGFloat
+    public let scale: CGFloat
 
     /// The display's backing scale, so scaled sizes land on whole pixels.
-    let displayScale: CGFloat
+    public let displayScale: CGFloat
 
     /// Whether pictures are drawn without the transparent columns at their sides,
     /// so the gap between items is the item spacing alone.
-    let trimsCapturePadding: Bool
+    public let trimsCapturePadding: Bool
 
-    init(fittingHeight: CGFloat?, scale: Double = defaultScale, displayScale: CGFloat = 2, trimsCapturePadding: Bool = false) {
+    public init(fittingHeight: CGFloat?, scale: Double = defaultScale, displayScale: CGFloat = 2, trimsCapturePadding: Bool = false) {
         self.fittingHeight = fittingHeight
         self.scale = CGFloat(Self.clampedScale(scale))
         self.displayScale = displayScale > 0 ? displayScale : 1
@@ -56,19 +57,19 @@ nonisolated struct ThawBarItemSize: Equatable {
     }
 
     /// Clamps to scaleRange; a non-finite value becomes the default.
-    static func clampedScale(_ value: Double) -> Double {
+    public static func clampedScale(_ value: Double) -> Double {
         guard value.isFinite else { return defaultScale }
         return value.clamped(to: scaleRange)
     }
 
     /// Clamps to itemSpacingRange in whole points; a non-finite value becomes the default.
-    static func clampedItemSpacing(_ value: Double) -> Double {
+    public static func clampedItemSpacing(_ value: Double) -> Double {
         guard value.isFinite else { return defaultItemSpacing }
         return value.rounded().clamped(to: itemSpacingRange)
     }
 
     /// Whether items are drawn at the menu bar's size, unscaled.
-    var isFullSize: Bool {
+    public var isFullSize: Bool {
         scale >= 1
     }
 
@@ -80,7 +81,7 @@ nonisolated struct ThawBarItemSize: Equatable {
 
     /// A fitted glyph's size, scaled. The height lands on whole pixels and the
     /// width follows it to keep the shape. Full size returns fitted untouched.
-    func scaledGlyphSize(_ fitted: CGSize) -> CGSize {
+    public func scaledGlyphSize(_ fitted: CGSize) -> CGSize {
         guard !isFullSize, fitted.width > 0, fitted.height > 0 else { return fitted }
         let height = Self.pixelAligned(fitted.height * scale, displayScale: displayScale)
         let width = Self.pixelAligned(fitted.width * height / fitted.height, displayScale: displayScale)
@@ -88,7 +89,7 @@ nonisolated struct ThawBarItemSize: Equatable {
     }
 
     /// The height of one row of items in the vertical and grid arrangements.
-    func rowHeight(fitting contentHeight: CGFloat) -> CGFloat {
+    public func rowHeight(fitting contentHeight: CGFloat) -> CGFloat {
         guard !isFullSize, contentHeight > 0 else { return contentHeight }
         return Self.pixelAligned(contentHeight * scale, displayScale: displayScale)
     }
@@ -100,7 +101,7 @@ nonisolated struct ThawBarItemSize: Equatable {
     }
 
     /// The gap the bar puts between items for a saved item spacing, clamped and then scaled.
-    func itemSpacing(points: Double) -> CGFloat {
+    public func itemSpacing(points: Double) -> CGFloat {
         spacing(CGFloat(Self.clampedItemSpacing(points)))
     }
 }

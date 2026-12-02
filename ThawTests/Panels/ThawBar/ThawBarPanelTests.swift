@@ -10,6 +10,7 @@ import Combine
 import CoreGraphics
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 @MainActor
 struct ThawBarOutsideClickTests {

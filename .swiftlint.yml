@@ -7,6 +7,7 @@ included:
   - packages/ThawModuleKit
   - packages/ThawTriggers
   - packages/ThawWidgets
+  - packages/ThawBar
 
 excluded:
   - packages/MenuBarModel/.build
@@ -16,6 +17,7 @@ excluded:
   - packages/ThawModuleKit/.build
   - packages/ThawTriggers/.build
   - packages/ThawWidgets/.build
+  - packages/ThawBar/.build
   - ThawTests
   - packages/ThawAutomation/Tests
   - packages/ThawModuleKit/Tests
@@ -28,6 +30,7 @@ excluded:
   - packages/ThawModuleKit/Package.swift
   - packages/ThawTriggers/Package.swift
   - packages/ThawWidgets/Package.swift
+  - packages/ThawBar/Package.swift
 
 disabled_rules:
   - function_parameter_count

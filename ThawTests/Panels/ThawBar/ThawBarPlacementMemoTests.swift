@@ -8,6 +8,7 @@
 import CoreGraphics
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// A window keeps whole points, so a half-point content size never matched the panel's frame and
 /// every layout pass resized and repositioned the Thaw Bar, logging the clamp each time.

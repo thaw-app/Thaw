@@ -10,8 +10,8 @@ import Cocoa
 // MARK: - CustomTooltipPanel
 
 /// Native-looking tooltip with custom display timing.
-final class CustomTooltipPanel: NSPanel {
-    static let shared = CustomTooltipPanel()
+public final class CustomTooltipPanel: NSPanel {
+    public static let shared = CustomTooltipPanel()
 
     /// Owner token prevents other owners from dismissing the shared tooltip.
     private(set) var currentOwner: AnyHashable?
@@ -83,7 +83,7 @@ final class CustomTooltipPanel: NSPanel {
     }
 
     /// The owner token prevents other callers from dismissing this tooltip.
-    func show(text: String, near point: CGPoint, in screen: NSScreen?, owner: AnyHashable? = nil) {
+    public func show(text: String, near point: CGPoint, in screen: NSScreen?, owner: AnyHashable? = nil) {
         label.stringValue = text
         label.sizeToFit()
 
@@ -153,7 +153,7 @@ final class CustomTooltipPanel: NSPanel {
     }
 
     /// Dismiss only for a matching owner; nil dismisses unconditionally.
-    func dismiss(owner: AnyHashable? = nil) {
+    public func dismiss(owner: AnyHashable? = nil) {
         if let owner, let currentOwner, owner != currentOwner {
             return
         }
@@ -176,16 +176,16 @@ final class CustomTooltipPanel: NSPanel {
 
 /// Each view needing delayed tooltips owns a controller for the shared panel.
 @MainActor
-final class CustomTooltipController {
+public final class CustomTooltipController {
     private var timer: Timer?
     private weak var view: NSView?
 
     /// A unique identifier for this controller, used as the tooltip owner token.
     private let id = UUID()
 
-    var text: String
+    public var text: String
 
-    init(text: String, view: NSView? = nil) {
+    public init(text: String, view: NSView? = nil) {
         self.text = text
         self.view = view
     }
@@ -195,7 +195,7 @@ final class CustomTooltipController {
     }
 
     @MainActor
-    func scheduleShow(delay: TimeInterval) {
+    public func scheduleShow(delay: TimeInterval) {
         cancel()
         if delay <= 0 {
             showNow()
@@ -209,7 +209,7 @@ final class CustomTooltipController {
     }
 
     @MainActor
-    func cancel() {
+    public func cancel() {
         timer?.invalidate()
         timer = nil
         CustomTooltipPanel.shared.dismiss(owner: id)

@@ -5,6 +5,7 @@
 --exclude packages/MenuBarModel/.build
 --exclude packages/ThawCapture/.build
 --exclude packages/ThawCtl/.build
+--exclude packages/ThawBar/.build
 
 # --swift-version: Specify Swift version to enable all formatting features.
 --swift-version 6.0

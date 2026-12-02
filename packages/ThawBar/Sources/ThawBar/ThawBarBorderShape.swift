@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import MenuBarModel
 import SwiftUI
 
 /// The Thaw Bar's rounded-rectangle geometry, serving as both its clip and
@@ -17,23 +18,30 @@ import SwiftUI
 /// When square corners meet the display's rounded screen corners,
 /// the top edge of the stroke would be clipped and look broken, so the
 /// border omits it and draws only the leading, trailing, and bottom edges.
-nonisolated struct ThawBarBorderShape: InsettableShape {
+public nonisolated struct ThawBarBorderShape: InsettableShape {
     /// Corner radius of the un-inset path.
-    var cornerRadius: CGFloat
+    public var cornerRadius: CGFloat
     /// Circular for fully rounded ends, continuous for square corners.
-    var cornerStyle: RoundedCornerStyle = .continuous
+    public var cornerStyle: RoundedCornerStyle
     /// When true, the path starts at the top-leading corner, runs down the
     /// leading side, across the bottom, and up the trailing side, leaving the
     /// top edge open.
-    var omitTopEdge: Bool
+    public var omitTopEdge: Bool
     /// Inset applied before constructing the path. Accumulated through
     /// inset(by:) rather than set directly.
-    var insetAmount: CGFloat = 0
+    public var insetAmount: CGFloat
+
+    public init(cornerRadius: CGFloat, cornerStyle: RoundedCornerStyle = .continuous, omitTopEdge: Bool, insetAmount: CGFloat = 0) {
+        self.cornerRadius = cornerRadius
+        self.cornerStyle = cornerStyle
+        self.omitTopEdge = omitTopEdge
+        self.insetAmount = insetAmount
+    }
 
     /// The Thaw Bar's clip for a given content height and a roundness from 0 to 1, the Corners
     /// slider: square corners get a continuous quarter-height radius, fully round ends a circular
     /// half-height one, and the values between them a radius between the two.
-    static func thawBarClip(height: CGFloat, roundness: Double) -> ThawBarBorderShape {
+    public static func thawBarClip(height: CGFloat, roundness: Double) -> ThawBarBorderShape {
         let roundness = CGFloat(roundness.isFinite ? roundness.clamped(to: 0 ... 1) : 0)
         return ThawBarBorderShape(
             cornerRadius: height / 4 * (1 + roundness),
@@ -43,7 +51,7 @@ nonisolated struct ThawBarBorderShape: InsettableShape {
     }
 
     /// thawBarClip(height:roundness:) with square or fully round corners.
-    static func thawBarClip(height: CGFloat, hasRoundedShape: Bool) -> ThawBarBorderShape {
+    public static func thawBarClip(height: CGFloat, hasRoundedShape: Bool) -> ThawBarBorderShape {
         thawBarClip(height: height, roundness: hasRoundedShape ? 1 : 0)
     }
 
@@ -52,7 +60,7 @@ nonisolated struct ThawBarBorderShape: InsettableShape {
     /// Derived from the clip so the two cannot drift apart, inset by half the
     /// stroke width so the stroke sits centred on the clip edge, and opened at
     /// the top on square corners.
-    static func thawBarBorder(
+    public static func thawBarBorder(
         height: CGFloat,
         roundness: Double,
         borderWidth: CGFloat
@@ -63,17 +71,17 @@ nonisolated struct ThawBarBorderShape: InsettableShape {
     }
 
     /// thawBarBorder(height:roundness:borderWidth:) with square or fully round corners.
-    static func thawBarBorder(height: CGFloat, hasRoundedShape: Bool, borderWidth: CGFloat) -> ThawBarBorderShape {
+    public static func thawBarBorder(height: CGFloat, hasRoundedShape: Bool, borderWidth: CGFloat) -> ThawBarBorderShape {
         thawBarBorder(height: height, roundness: hasRoundedShape ? 1 : 0, borderWidth: borderWidth)
     }
 
-    func inset(by amount: CGFloat) -> ThawBarBorderShape {
+    public func inset(by amount: CGFloat) -> ThawBarBorderShape {
         var shape = self
         shape.insetAmount += amount
         return shape
     }
 
-    func path(in rect: CGRect) -> Path {
+    public func path(in rect: CGRect) -> Path {
         let drawRect = rect.insetBy(dx: insetAmount, dy: insetAmount)
         let radius = min(max(cornerRadius - insetAmount, 0), min(drawRect.width, drawRect.height) / 2)
 

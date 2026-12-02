@@ -7,13 +7,13 @@
 
 import Combine
 import SwiftUI
-import ThawCapture
+import ThawConcurrency
 
 extension NSPanel {
     /// Waits until the panel is no longer visible, or until timeout elapses.
     /// Observes isVisible with KVO rather than polling the main thread.
     @MainActor
-    func waitUntilClosed(timeout: Duration = .milliseconds(200)) async {
+    public func waitUntilClosed(timeout: Duration = .milliseconds(200)) async {
         guard isVisible else { return }
 
         // The wait observes cancellation, so the timeout ends it.
