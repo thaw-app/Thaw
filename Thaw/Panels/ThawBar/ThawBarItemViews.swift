@@ -125,6 +125,7 @@ struct ThawBarItemView: View {
             .overlay {
                 ThawBarItemClickView(
                     item: entry.item,
+                    name: source.name(for: entry),
                     tooltipDelay: tooltipDelay,
                     leftClickAction: leftClickAction,
                     rightClickAction: rightClickAction,
@@ -138,9 +139,9 @@ struct ThawBarItemView: View {
                     onPress: { isPressed = $0 }
                 )
             }
-            // displayName mints an NSRunningApplication per call, faster than
-            // the autorelease pool drains here; MenuBarItemDisplayName caches.
-            .accessibilityLabel(MenuBarItemDisplayName.displayName(for: entry.item))
+            // The source caches names: an app's name mints an NSRunningApplication
+            // per call, faster than the autorelease pool drains here.
+            .accessibilityLabel(source.name(for: entry))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, leftClickAction)
             .accessibilityAction(named: "Click", leftClickAction)
@@ -156,6 +157,8 @@ struct ThawBarItemClickView: NSViewRepresentable {
         private static let diagLog = DiagLog(category: "ThawBar.ItemView")
 
         var item: MenuBarItem
+        /// The item's name, shown in its tooltip.
+        var name: String
         var tooltipDelay: TimeInterval
 
         var leftClickAction: () -> Void
@@ -167,22 +170,24 @@ struct ThawBarItemClickView: NSViewRepresentable {
         /// Told when a press starts, and when it ends or turns into a drag of the panel.
         var onPress: (Bool) -> Void = { _ in /* Set by the SwiftUI side. */ }
 
-        /// Resolved through MenuBarItemDisplayName so the continuous
+        /// The name comes from the bar's source, which caches it, so the continuous
         /// updateNSView calls do not leak an NSRunningApplication per tick.
         private lazy var tooltipController = CustomTooltipController(
-            text: MenuBarItemDisplayName.displayName(for: item),
+            text: name,
             view: self
         )
         private var tooltipTrackingArea: NSTrackingArea?
 
         init(
             item: MenuBarItem,
+            name: String,
             tooltipDelay: TimeInterval,
             leftClickAction: @escaping () -> Void,
             rightClickAction: @escaping () -> Void,
             onHover: @escaping (Bool) -> Void
         ) {
             self.item = item
+            self.name = name
             self.tooltipDelay = tooltipDelay
             self.leftClickAction = leftClickAction
             self.rightClickAction = rightClickAction
@@ -192,17 +197,19 @@ struct ThawBarItemClickView: NSViewRepresentable {
 
         func update(
             item: MenuBarItem,
+            name: String,
             tooltipDelay: TimeInterval,
             leftClickAction: @escaping () -> Void,
             rightClickAction: @escaping () -> Void,
             onHover: @escaping (Bool) -> Void
         ) {
             self.item = item
+            self.name = name
             self.tooltipDelay = tooltipDelay
             self.leftClickAction = leftClickAction
             self.rightClickAction = rightClickAction
             self.onHover = onHover
-            tooltipController.text = MenuBarItemDisplayName.displayName(for: item)
+            tooltipController.text = name
         }
 
         @available(*, unavailable)
@@ -298,6 +305,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
     }
 
     let item: MenuBarItem
+    let name: String
     let tooltipDelay: TimeInterval
 
     let leftClickAction: () -> Void
@@ -311,6 +319,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
     func makeNSView(context _: Context) -> Represented {
         let view = Represented(
             item: item,
+            name: name,
             tooltipDelay: tooltipDelay,
             leftClickAction: leftClickAction,
             rightClickAction: rightClickAction,
@@ -326,6 +335,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
         // tooltip timing, and click handlers can all change after creation.
         nsView.update(
             item: item,
+            name: name,
             tooltipDelay: tooltipDelay,
             leftClickAction: leftClickAction,
             rightClickAction: rightClickAction,

@@ -225,8 +225,8 @@ struct ThawBarContentView: View {
     @ViewBuilder
     private func content(items: [MenuBarItem]) -> some View {
         // App-icon fallbacks keep the bar usable with Accessibility alone, without a screen-recording gate.
-        if section == .alwaysHidden || section == .hidden, items.isEmpty {
-            emptySectionRow(items: items)
+        if items.isEmpty, let emptyState = source.emptyState {
+            emptyRow(emptyState, items: items)
         } else if !source.hasFoundItems {
             notFoundRow
         } else if !source.canShowPictures {

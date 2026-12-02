@@ -77,4 +77,33 @@ final class ThawBarItemSource: ThawBarSource {
             MenuBarSearchItemActions.openSettings(appState: appState)
         }
     }
+
+    /// Cached, because the bar asks on every draw and an app's name otherwise mints an NSRunningApplication.
+    func name(for entry: ThawBarEntry) -> String {
+        MenuBarItemDisplayName.displayName(for: entry.item)
+    }
+
+    /// Hidden and Always Hidden say they're empty and offer Layout; other sections wait for items.
+    var emptyState: ThawBarEmptyState? {
+        guard section == .hidden || section == .alwaysHidden else {
+            return nil
+        }
+        return ThawBarEmptyState(
+            message: section == .alwaysHidden
+                ? "Nothing in Always Hidden yet."
+                : "Nothing in Hidden yet.",
+            action: ThawBarAction(title: "Open Layout") { [appState] in
+                HotkeyAction.toggleLayoutEditor.perform(appState: appState)
+            }
+        )
+    }
+
+    /// Missing permission is a common reason loading fails, so the failure row offers its settings.
+    var failureAction: ThawBarAction? {
+        ThawBarAction(title: "Check Permissions") { [appState] in
+            appState.navigationState.settingsNavigationIdentifier = .privacy
+            appState.activate(withPolicy: appState.userWindowActivationPolicy)
+            appState.openWindow(.settings)
+        }
+    }
 }

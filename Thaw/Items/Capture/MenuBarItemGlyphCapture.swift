@@ -136,3 +136,6 @@ struct MenuBarItemGlyphCapture: Hashable, @unchecked Sendable {
         hasher.combine(scale)
     }
 }
+
+/// The Thaw Bar draws Thaw's captures through the package's protocol.
+extension MenuBarItemGlyphCapture: MenuBarItemGlyphCapturing {}

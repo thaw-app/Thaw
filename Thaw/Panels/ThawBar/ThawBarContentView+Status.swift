@@ -11,34 +11,18 @@ import ThawUI
 
 /// The rows the bar shows instead of items: loading, empty, and the two failures.
 extension ThawBarContentView {
-    /// Opens the permissions settings pane, hiding the current section first.
-    private func openPermissionsSettings() {
+    /// Hides the current section first, so the link's window isn't covered by the bar.
+    private func follow(_ action: ThawBarAction) {
         menuBarManager.section(withName: section)?.hide()
-        appState.navigationState.settingsNavigationIdentifier = .privacy
-        appState.activate(withPolicy: appState.userWindowActivationPolicy)
-        appState.openWindow(.settings)
+        action.perform()
     }
 
-    private func openLayoutEditor() {
-        menuBarManager.section(withName: section)?.hide()
-        HotkeyAction.toggleLayoutEditor.perform(appState: appState)
-    }
-
-    private var loadingRow: some View {
-        Text("Loading menu bar items…")
-            .transition(.opacity)
-    }
-
-    /// Offer permissions settings on load failure, since missing permission is a common cause.
-    @ViewBuilder
-    private func failureRow(_ message: Text) -> some View {
-        message
-            .transition(.opacity)
+    /// Link blue may miss 4.5:1 on sampled wallpaper; use an underline for the affordance.
+    private func link(_ action: ThawBarAction) -> some View {
         Button {
-            openPermissionsSettings()
+            follow(action)
         } label: {
-            // Link blue may miss 4.5:1 on sampled wallpaper; use an underline for the affordance.
-            Text("Check Permissions")
+            Text(action.title)
                 .underline()
                 .padding(.horizontal, ThawSpacing.tight)
                 .padding(.vertical, ThawSpacing.hairline)
@@ -47,27 +31,32 @@ extension ThawBarContentView {
         .thawRowHover()
     }
 
-    /// Hidden or Always Hidden with nothing in it: loading during the grace period, then a way into Layout.
-    func emptySectionRow(items: [MenuBarItem]) -> some View {
+    private var loadingRow: some View {
+        Text("Loading menu bar items…")
+            .transition(.opacity)
+    }
+
+    /// The source's failure link, often to settings for a missing permission, follows the message.
+    @ViewBuilder
+    private func failureRow(_ message: Text) -> some View {
+        message
+            .transition(.opacity)
+        if let action = source.failureAction {
+            link(action)
+        }
+    }
+
+    /// A bar with no entries: loading during the grace period, then the source's message and link.
+    func emptyRow(_ emptyState: ThawBarEmptyState, items: [MenuBarItem]) -> some View {
         HStack {
             if cacheGracePeriodActive {
                 loadingRow
             } else {
-                Text(section == .alwaysHidden
-                    ? "Nothing in Always Hidden yet."
-                    : "Nothing in Hidden yet.")
+                Text(emptyState.message)
                     .transition(.opacity)
-                Button {
-                    openLayoutEditor()
-                } label: {
-                    // Use an underline instead of link blue for wallpaper contrast, as in failureRow.
-                    Text("Open Layout")
-                        .underline()
-                        .padding(.horizontal, ThawSpacing.tight)
-                        .padding(.vertical, ThawSpacing.hairline)
+                if let action = emptyState.action {
+                    link(action)
                 }
-                .buttonStyle(.plain)
-                .thawRowHover()
             }
         }
         .thawAnimation(ThawMotion.quick, value: cacheGracePeriodActive)

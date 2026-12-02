@@ -29,6 +29,7 @@ struct ThawBarItemViewsTests {
     private func clickView(_ calls: Calls, item: MenuBarItem = World.item("Alpha")) -> (ThawBarItemClickView.Represented, NSWindow) {
         let view = ThawBarItemClickView.Represented(
             item: item,
+            name: "Alpha",
             tooltipDelay: 60,
             leftClickAction: { calls.left += 1 },
             rightClickAction: { calls.right += 1 },
@@ -129,6 +130,7 @@ struct ThawBarItemViewsTests {
         let (view, window) = clickView(calls)
         view.update(
             item: World.item("Beta"),
+            name: "Beta",
             tooltipDelay: 30,
             leftClickAction: { replacement.left += 1 },
             rightClickAction: { replacement.right += 1 },
@@ -238,7 +240,7 @@ struct ThawBarItemClickViewTests {
             bounds: CGRect(x: 0, y: 0, width: 22, height: 22), title: "Press", isOnScreen: true
         )
         let view = ThawBarItemClickView.Represented(
-            item: item, tooltipDelay: 1,
+            item: item, name: "Press", tooltipDelay: 1,
             leftClickAction: { clicks += 1 }, rightClickAction: { /* Not exercised here. */ },
             onHover: { _ in /* Not exercised here. */ }
         )

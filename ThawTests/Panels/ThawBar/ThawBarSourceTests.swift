@@ -54,6 +54,18 @@ struct ThawBarItemThroughSourceTests {
             menuRequests.append(entry)
             return menu
         }
+
+        func name(for entry: ThawBarEntry) -> String {
+            entry.item.title ?? entry.id
+        }
+
+        var emptyState: ThawBarEmptyState? {
+            nil
+        }
+
+        var failureAction: ThawBarAction? {
+            nil
+        }
     }
 
     private let world = World()
@@ -144,7 +156,7 @@ struct ThawBarItemSourceTests {
             Issue.record("a usable capture should replace the icon")
             return
         }
-        #expect(capture == glyph)
+        #expect(capture as? MenuBarItemGlyphCapture == glyph)
     }
 
     @Test("An item opened before the section controller is set up reports that it didn't open")
