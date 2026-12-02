@@ -203,6 +203,7 @@ This release candidate has everything from alpha.15, alpha.16 and alpha.17. Thaw
 - An app without a bundle identifier, such as a command-line tool with a menu bar icon, keeps its place in the menu bar while other items are hidden.
 - The Layout window's filter and section strip fit a narrow list and are no longer cut off at both ends.
 - About 600 texts added since late October, such as the Layout page's tabs, tips and hiding options, can now be translated. They had not reached the string catalog, so they stayed in English in every language.
+- ⌘Z while you type a group name on the Layout settings page undoes the typing first, instead of undoing your last layout change.
 - The description under the captured menu bar image can now use your app language.
 - Pressing Return right after typing in menu bar search opens a result for the current search text.
 - A click on another app's overlay over the menu bar, such as an island drawn at the top of the screen, no longer shows or hides the Hidden section as well.
