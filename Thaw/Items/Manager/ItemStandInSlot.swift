@@ -70,7 +70,7 @@ nonisolated struct ItemStandInSlot: Hashable, Comparable {
     /// The name of the item a stand-in draws, for MenuBarItem.displayName.
     static func label(for tag: MenuBarItemTag) -> String? {
         guard let slot = ItemStandInSlot(tag: tag) else { return nil }
-        let labels = UserDefaults.standard.dictionary(forKey: "MenuBarItemManager.itemStandInLabels") as? [String: String]
+        let labels = MenuBarEngineDefaults.store.dictionary(forKey: "MenuBarItemManager.itemStandInLabels") as? [String: String]
         return labels?[slot.bundleIdentifier]
     }
 

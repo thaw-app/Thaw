@@ -17,7 +17,7 @@ extension MenuBarItemManager {
 
     func loadKnownItemIdentifiers() {
         let key = "MenuBarItemManager.knownItemIdentifiers"
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         if let stored = defaults.array(forKey: key) as? [String] {
             knownItemIdentifiers = Set(stored.map(MenuBarItemTag.canonicalPersistentIdentifier))
         }
@@ -25,7 +25,7 @@ extension MenuBarItemManager {
 
     func persistKnownItemIdentifiers() {
         let key = "MenuBarItemManager.knownItemIdentifiers"
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         defaults.set(
             Array(Set(knownItemIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier))),
             forKey: key
@@ -37,7 +37,7 @@ extension MenuBarItemManager {
     func noteUnseenMenuBarHosts(in cache: ItemCache, running: RunningApplicationSnapshot) {
         guard !barSettling.isSettling, !areControlItemsMissing else { return }
         let key = UnseenMenuBarHosts.defaultsKey
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         var tracker = unseenHosts
             ?? UnseenMenuBarHosts(expected: defaults.dictionary(forKey: key) as? [String: Int] ?? [:])
 
@@ -78,7 +78,7 @@ extension MenuBarItemManager {
     }
 
     func loadPinnedBundleIDs() {
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         if let hidden = defaults.array(forKey: "MenuBarItemManager.pinnedHiddenBundleIDs") as? [String] {
             pinnedHiddenBundleIDs = Set(hidden)
         }
@@ -88,13 +88,13 @@ extension MenuBarItemManager {
     }
 
     func persistPinnedBundleIDs() {
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         defaults.set(Array(pinnedHiddenBundleIDs), forKey: "MenuBarItemManager.pinnedHiddenBundleIDs")
         defaults.set(Array(pinnedAlwaysHiddenBundleIDs), forKey: "MenuBarItemManager.pinnedAlwaysHiddenBundleIDs")
     }
 
     func loadSavedSectionOrder() {
-        if let stored = UserDefaults.standard.dictionary(forKey: SavedSectionOrderDefaults.key) as? [String: [String]] {
+        if let stored = MenuBarEngineDefaults.store.dictionary(forKey: SavedSectionOrderDefaults.key) as? [String: [String]] {
             savedSectionOrder = Self.canonicalizedSectionOrder(stored)
         }
     }
@@ -139,7 +139,7 @@ extension MenuBarItemManager {
 
     func persistSavedSectionOrder() {
         savedSectionOrder = Self.canonicalizedSectionOrder(savedSectionOrder)
-        UserDefaults.standard.set(savedSectionOrder, forKey: SavedSectionOrderDefaults.key)
+        MenuBarEngineDefaults.store.set(savedSectionOrder, forKey: SavedSectionOrderDefaults.key)
     }
 
     /// Hands a mirror to the controller and adopts its committed order, since it may refuse membership changes.

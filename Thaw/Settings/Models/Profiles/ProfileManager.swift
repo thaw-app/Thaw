@@ -593,7 +593,7 @@ final class ProfileManager {
         let computedItemOrder = itemManager.computeSectionOrder(
             from: itemManager.itemCache
         )
-        let persistedSectionOrder = UserDefaults.standard.dictionary(
+        let persistedSectionOrder = MenuBarEngineDefaults.store.dictionary(
             forKey: SavedSectionOrderDefaults.key
         ) as? [String: [String]] ?? [:]
 
@@ -608,10 +608,10 @@ final class ProfileManager {
         }
         // macOS 27 membership lives in RuntimeSectionController; mirror curated cache order for complete visible/hidden profile snapshots.
         let savedSectionOrder: [String: [String]] = itemOrder
-        let pinnedHiddenBundleIDs = UserDefaults.standard.array(
+        let pinnedHiddenBundleIDs = MenuBarEngineDefaults.store.array(
             forKey: "MenuBarItemManager.pinnedHiddenBundleIDs"
         ) as? [String] ?? []
-        let pinnedAlwaysHiddenBundleIDs = UserDefaults.standard.array(
+        let pinnedAlwaysHiddenBundleIDs = MenuBarEngineDefaults.store.array(
             forKey: "MenuBarItemManager.pinnedAlwaysHiddenBundleIDs"
         ) as? [String] ?? []
         let customNames = Defaults.dictionary(
