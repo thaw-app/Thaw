@@ -22,7 +22,8 @@ protocol ThawBarSource: AnyObject {
     /// Read while the bar draws, so observable state read here redraws the bar when it changes.
     func entries(on display: CGDirectDisplayID) -> [ThawBarEntry]
 
-    /// Until true, an empty bar shows a loading row, then a failure row once loading times out.
+    /// Hidden and Always Hidden show their own message when empty, so only another empty section reads this:
+    /// until true, it shows a loading row, then a failure row once loading times out.
     var hasFoundItems: Bool { get }
 
     /// Called once the bar has closed; returns whether the entry opened.
