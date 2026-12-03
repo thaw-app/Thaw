@@ -168,7 +168,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@d57f5f99c6641bbe12e87a54898356000d94f904
+    # The org-ci revision with release-app-client-id.
+    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@404a67416ac310e87874522d3adfd4a28d597af9
     with:
       tag: ${{ needs.meta.outputs.tag }}
       channel: ${{ needs.meta.outputs.channel }}
@@ -198,6 +199,8 @@ jobs:
       appcast-repository: thaw-app/updates
       appcast-branch: gh-pages
       appcast-url: https://thaw-app.github.io/updates/appcast.xml
+      # The thaw-release App writes to thaw-app/updates; unset, UPDATES_GITHUB_TOKEN does.
+      release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
       # org-ci runs the script with a fixed environment, so the choice is which script to run.
       appcast-script: ${{ inputs.staged_rollout && '.github/actions/prepare-appcasts/prepare_appcasts.py' || '.github/actions/prepare-appcasts/prepare_appcasts_unstaged.py' }}
       # Keep historical 1.x entries and the 2.x line, never 3.x or newer; the
