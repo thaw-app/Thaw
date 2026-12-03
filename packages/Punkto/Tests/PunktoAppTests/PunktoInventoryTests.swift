@@ -222,4 +222,10 @@ struct PunktoInventoryTests {
         #expect(PunktoInventory.isSystemRow(agentItem("WiFi", sourcePID: pid), isOwn: notOwn))
         #expect(!PunktoInventory.isSystemRow(agentItem("Philips Hue", sourcePID: pid), isOwn: notOwn))
     }
+
+    @Test
+    func `an item MenuBarAgent hosts for an app resolves to that app, so it can be listed and hidden`() throws {
+        let app = try #require(NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier != nil })
+        #expect(PunktoHider.bundleID(of: agentItem("Philips Hue", sourcePID: app.processIdentifier)) == app.bundleIdentifier)
+    }
 }

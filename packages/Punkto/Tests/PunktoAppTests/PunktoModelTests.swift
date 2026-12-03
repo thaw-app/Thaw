@@ -108,6 +108,8 @@ struct PunktoModelTests {
         model.refresh()
         #expect(model.status == .thawIsRunning)
         #expect(fake.hides == [["com.example.a"], []])
+        // Thaw rewrites the order itself while it runs.
+        #expect(!fake.calls.contains("restore"))
 
         // Choices made meanwhile are saved but leave the bar to Thaw.
         model.refresh()

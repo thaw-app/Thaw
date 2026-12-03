@@ -103,6 +103,7 @@ struct PunktoPanelModelTests {
         #expect(model.status == .needsAppListAccess)
         #expect(model.hidingMethod == .native)
         #expect(fake.hides == [["com.example.a"], []])
+        #expect(fake.calls.contains("restore"))
 
         model.grantAppListAccess()
         #expect(model.status == .ready)

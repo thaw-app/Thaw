@@ -10,8 +10,10 @@ import MenuBarModel
 /// What Punkto asks the kit to hide. The calls into the kit are in PunktoHider+Live.swift.
 extension PunktoHider {
     /// The bundle an item belongs to: the one that created it, else the one that owns its window.
+    /// MenuBarAgent hosts other apps' items too, so its namespace doesn't name their app.
     nonisolated static func bundleID(of item: MenuBarItem) -> String? {
-        item.tag.namespace.bundleIdentifier
+        let namespace = item.tag.namespace == .menuBarAgent ? nil : item.tag.namespace.bundleIdentifier
+        return namespace
             ?? item.sourceApplication?.bundleIdentifier
             ?? item.owningApplication?.bundleIdentifier
     }

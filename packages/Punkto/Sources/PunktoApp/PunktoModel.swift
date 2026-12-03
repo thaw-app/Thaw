@@ -332,7 +332,10 @@ final class PunktoModel {
             toggleHiding()
         }
     }
+}
 
+/// Applying the choice to the bar.
+extension PunktoModel {
     private func applyHiding() {
         switch status {
         case .ready:
@@ -350,8 +353,13 @@ final class PunktoModel {
             }
             applied = wanted
             Self.log.info("hiding \(wanted.count) app(s): \(wanted.sorted().joined(separator: ", "), privacy: .public)")
-        case .thawIsRunning, .needsAppListAccess:
+        case .thawIsRunning:
+            // Thaw rewrites the bar's order itself while it runs.
             release()
+        case .needsAppListAccess:
+            if release() {
+                environment.restoreOrder()
+            }
         case .hidingUnavailable:
             break
         }
