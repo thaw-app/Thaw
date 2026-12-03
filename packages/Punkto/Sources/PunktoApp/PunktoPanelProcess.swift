@@ -67,6 +67,8 @@ enum PunktoPanelProcess {
 private final class PanelProcessController {
     private enum Key {
         static let escape: UInt16 = 53
+        static let left: UInt16 = 123
+        static let right: UInt16 = 124
         static let down: UInt16 = 125
         static let up: UInt16 = 126
         static let returnKey: UInt16 = 36
@@ -81,7 +83,15 @@ private final class PanelProcessController {
             guard model.hasKeyboardTarget else { exit(0) }
             model.clearSelection()
         case Key.down, Key.up:
-            model.moveFocus(by: event.keyCode == Key.down ? 1 : -1, extending: event.modifierFlags.contains(.shift))
+            let down = event.keyCode == Key.down
+            let step = PunktoSettings.appListLayout(in: .standard) == .icons
+                ? model.iconRowStep(down: down)
+                : down ? 1 : -1
+            model.moveFocus(by: step, extending: event.modifierFlags.contains(.shift))
+        case Key.left, Key.right:
+            // In the list, Left and Right stay with whichever control has focus.
+            guard PunktoSettings.appListLayout(in: .standard) == .icons else { return false }
+            model.moveFocus(by: event.keyCode == Key.right ? 1 : -1, extending: event.modifierFlags.contains(.shift))
         case Key.returnKey, Key.enter, Key.space:
             // Without a selection, Space and Return stay with whichever button has focus.
             guard model.hasKeyboardTarget else { return false }

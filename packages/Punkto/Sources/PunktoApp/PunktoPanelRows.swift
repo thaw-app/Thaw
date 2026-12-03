@@ -28,11 +28,13 @@ enum PanelMetrics {
 }
 
 /// The capsule behind a row: under the pointer, while pressed, or when selected.
-private struct RowHighlight: View {
+struct RowHighlight: View {
     var isHovered = false
     var isPressed = false
     var isSelected = false
     var isFocused = false
+    /// No inset makes a square icon's capsule a circle.
+    var horizontalInset = ThawSpacing.compact
 
     var body: some View {
         Capsule(style: .continuous)
@@ -43,7 +45,7 @@ private struct RowHighlight: View {
                     .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
                     .opacity(isFocused ? 1 : 0)
             }
-            .padding(.horizontal, ThawSpacing.compact)
+            .padding(.horizontal, horizontalInset)
     }
 
     private var fill: Color {
@@ -229,16 +231,7 @@ struct PanelDropList<Content: View>: View {
 /// by drag with the rest of the selection, Return, its context menu or its accessibility action.
 struct PanelAppRow: View {
     let app: HideableApp
-    let isSelected: Bool
-    let isFocused: Bool
-    /// The apps dragging this row carries: the whole selection when the row is in it.
-    let moving: [String]
-    let moveTitle: String
-    let select: (LayoutSelection.Click) -> Void
-    let move: () -> Void
-    /// Reorders: the apps dropped on this row go in its list, before it.
-    let reorder: ([String]) -> Void
-    let nudge: (Int) -> Void
+    let actions: PanelAppActions
     @State private var isHovered = false
     @State private var isTargeted = false
 
@@ -254,15 +247,15 @@ struct PanelAppRow: View {
         .foregroundStyle(textStyle)
         .panelRowPadding()
         .contentShape(Rectangle())
-        .background(RowHighlight(isHovered: isHovered, isSelected: isSelected, isFocused: isFocused))
+        .background(RowHighlight(isHovered: isHovered, isSelected: actions.isSelected, isFocused: actions.isFocused))
         .onHover { isHovered = $0 }
         .onTapGesture {
             let flags = NSEvent.modifierFlags
-            select(LayoutSelection.Click(command: flags.contains(.command), shift: flags.contains(.shift)))
+            actions.select(LayoutSelection.Click(command: flags.contains(.command), shift: flags.contains(.shift)))
         }
-        .draggable(moving.joined(separator: String(PanelDropList<EmptyView>.separator))) {
-            if moving.count > 1 {
-                Text("\(moving.count) Apps")
+        .draggable(actions.moving.joined(separator: String(PanelDropList<EmptyView>.separator))) {
+            if actions.moving.count > 1 {
+                Text("\(actions.moving.count) Apps")
             } else {
                 HStack(spacing: ThawSpacing.base) {
                     AppIconView(app: app)
@@ -280,25 +273,25 @@ struct PanelAppRow: View {
                 .opacity(isTargeted ? 1 : 0)
         }
         .dropDestination(for: String.self) { payloads, _ in
-            reorder(payloads.flatMap { $0.split(separator: PanelDropList<EmptyView>.separator).map(String.init) })
+            actions.reorder(payloads.flatMap { $0.split(separator: PanelDropList<EmptyView>.separator).map(String.init) })
             return true
         } isTargeted: {
             isTargeted = $0
         }
         .contextMenu {
-            Button(moveTitle, action: move)
+            Button(actions.moveTitle, action: actions.move)
                 .disabled(app.isSystem)
             Divider()
-            Button("Move Up") { nudge(-1) }
-            Button("Move Down") { nudge(1) }
+            Button("Move Up") { actions.nudge(-1) }
+            Button("Move Down") { actions.nudge(1) }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityAction(named: Text(moveTitle), move)
+        .accessibilityAddTraits(actions.isSelected ? .isSelected : [])
+        .accessibilityAction(named: Text(actions.moveTitle), actions.move)
     }
 
     private var textStyle: AnyShapeStyle {
-        if isSelected {
+        if actions.isSelected {
             AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
         } else {
             AnyShapeStyle(.primary)

@@ -19,6 +19,8 @@ nonisolated enum PunktoSettings {
     static let rehideChoices = [0, 5, 10]
     static let hidingMethodKey = "HidingMethod"
     static let iconStyleKey = "IconStyle"
+    /// How the panel lists the apps. One per row unless set.
+    static let appListLayoutKey = "AppListLayout"
     /// A click on Punkto's item opens the Thaw Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.
@@ -63,6 +65,10 @@ nonisolated enum PunktoSettings {
         defaults.bool(forKey: useOrderEngineKey)
     }
 
+    static func appListLayout(in defaults: UserDefaults) -> PunktoAppListLayout {
+        defaults.string(forKey: appListLayoutKey).flatMap(PunktoAppListLayout.init(rawValue:)) ?? .list
+    }
+
     static func iconStyle(in defaults: UserDefaults) -> PunktoIconStyle {
         defaults.string(forKey: iconStyleKey).flatMap(PunktoIconStyle.init(rawValue:)) ?? .dot
     }
@@ -93,6 +99,13 @@ nonisolated enum PunktoSettings {
 }
 
 /// How Punkto's own item looks on the bar.
+nonisolated enum PunktoAppListLayout: String, CaseIterable, Equatable {
+    /// One app per row, with its name.
+    case list
+    /// Icons left to right in menu bar order, wrapping, with the name on hover.
+    case icons
+}
+
 nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {
     /// Thaw's dot: filled while apps are hidden.
     case dot
