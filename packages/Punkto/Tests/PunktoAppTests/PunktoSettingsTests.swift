@@ -113,11 +113,15 @@ struct PunktoSettingsTests {
     }
 
     @Test
-    func `from macOS 27.3 Punkto is added to the access list by hand`() {
-        #expect(!PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 9)))
-        #expect(PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)))
-        #expect(PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)))
-        #expect(!PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 26, minorVersion: 4, patchVersion: 0)))
+    func `names the section macOS 27 renamed twice`() {
+        func pane(_ major: Int, _ minor: Int) -> PunktoAccessibility.Pane {
+            PunktoAccessibility.pane(on: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+        }
+        #expect(pane(26, 4) == .accessibility)
+        #expect(pane(27, 0) == .deviceControl)
+        #expect(pane(27, 2) == .deviceControl)
+        #expect(pane(27, 3) == .protectionOverride)
+        #expect(pane(28, 0) == .protectionOverride)
     }
 
     @Test

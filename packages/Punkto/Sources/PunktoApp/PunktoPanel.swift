@@ -284,19 +284,28 @@ extension PunktoPanel {
 #endif
 
 extension PunktoPanel {
-    /// macOS 27.3 doesn't add Punkto to the list when it asks, so the row says where to add it.
+    /// Where to grant access, named as the running macOS names it. From 27.3 Punkto is added by hand.
     var accessibilityRow: some View {
-        let byHand = PunktoAccessibility.addsByHand()
         let asked = model.accessibilityWasAsked
-        let title: LocalizedStringKey = switch (byHand, asked) {
-        case (true, _): "Grant Access in System Settings…"
-        case (false, true): "Open Accessibility Settings…"
-        case (false, false): "Grant Accessibility…"
-        }
-        let subtitle: LocalizedStringKey = switch (byHand, asked) {
-        case (true, _): "In System & App Protection Override, click +, choose Punkto under Recently Requested, and let it control your entire Mac."
-        case (false, true): "Turn on Punkto in Privacy & Security › Accessibility. Until then Punkto lists every open app."
-        case (false, false): "Punkto reads the menu bar to list the apps on it. Until then it lists every open app."
+        let title: LocalizedStringKey
+        let subtitle: LocalizedStringKey
+        switch PunktoAccessibility.pane() {
+        case .protectionOverride where model.accessibilityIsLimited:
+            title = "Let Punkto Control Your Entire Mac…"
+            subtitle = "Punkto was added with Choose Apps. Click ⓘ next to it and turn on Control Your Entire Mac and All Apps."
+        case .protectionOverride:
+            title = "Grant Access in System Settings…"
+            subtitle = "In System & App Protection Override, click +, choose Punkto, then Override System Protections."
+        case .deviceControl:
+            title = asked ? "Open Privacy & Security…" : "Grant Access…"
+            subtitle = asked
+                ? "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app."
+                : "Punkto reads the menu bar to list the apps on it. Until then it lists every open app."
+        case .accessibility:
+            title = asked ? "Open Accessibility Settings…" : "Grant Accessibility…"
+            subtitle = asked
+                ? "Turn on Punkto in Privacy & Security › Accessibility. Until then Punkto lists every open app."
+                : "Punkto reads the menu bar to list the apps on it. Until then it lists every open app."
         }
         return PanelActionRow(title: title, subtitle: subtitle, action: model.grantAccessibility) {
             PanelIcon(systemName: "lock.fill", color: .orange)

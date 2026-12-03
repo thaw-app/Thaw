@@ -64,6 +64,7 @@ final class PunktoModel {
     private(set) var iconRevision = 0
     private(set) var hasAccessibility = true
     private(set) var accessibilityWasAsked = false
+    private(set) var accessibilityIsLimited = false
     /// Set when a reorder was refused for want of the menu bar's order file, so the panel offers it.
     var reorderNeedsAccess = false
     /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧
@@ -165,6 +166,7 @@ final class PunktoModel {
     func refreshPanel() async {
         hasAccessibility = environment.hasAccessibility()
         accessibilityWasAsked = environment.accessibilityWasAsked()
+        accessibilityIsLimited = environment.accessibilityIsLimited()
         hiddenOrder = environment.loadHiddenOrder()
         listIsNarrowed = environment.listIsNarrowed()
         launchesAtLogin = environment.launchesAtLogin()

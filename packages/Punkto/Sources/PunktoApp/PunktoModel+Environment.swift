@@ -42,6 +42,8 @@ extension PunktoModel {
         /// Saves the order the panel shows, and has the bar follow it.
         var saveOrder: (_ visible: [String], _ hidden: [String]) -> Void = { _, _ in }
         var hasAccessibility: () -> Bool
+        /// Added with Choose Apps on macOS 27.3, so only some apps can be read.
+        var accessibilityIsLimited: () -> Bool = { false }
         var requestAccessibility: () -> Void = {}
         /// Whether the system prompt was shown already, so the next request is System Settings.
         var accessibilityWasAsked: () -> Bool

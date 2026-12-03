@@ -173,6 +173,7 @@ extension PunktoModel.Environment {
         environment.showsBar = { PunktoSettings.showsBar(in: defaults) }
         environment.setShowsBar = { defaults.set($0, forKey: PunktoSettings.showsBarKey) }
         environment.canReorder = { RuntimePositionStoreAdapter().positionsDomainIsAccessible() }
+        environment.accessibilityIsLimited = { PunktoAccessibility.isLimited }
         return environment
     }
 }
