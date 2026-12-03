@@ -177,6 +177,36 @@ struct PanelActionRow<Leading: View>: View {
     }
 }
 
+/// A row that shows or hides the rows under it, with a chevron that turns as it opens.
+struct PanelDisclosureRow: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    @Binding var isExpanded: Bool
+    @State private var isHovered = false
+
+    var body: some View {
+        Button {
+            isExpanded.toggle()
+        } label: {
+            HStack(spacing: ThawSpacing.base) {
+                PanelIcon(systemName: systemImage, isActive: false)
+                Text(title)
+                Spacer(minLength: ThawSpacing.base)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(ThawInk.supporting)
+                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .panelRowPadding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
+        .onHover { isHovered = $0 }
+        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+    }
+}
+
 /// The room a chip takes, for a row without one, so its text lines up with the rest.
 struct PanelChipSpace: View {
     var body: some View {

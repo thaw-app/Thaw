@@ -118,6 +118,12 @@ private final class PanelProcessController {
                 PunktoSignal.checkForUpdates.post()
                 exit(0)
             },
+            openShortcuts: {
+                if let shortcuts = URL(string: "shortcuts://") {
+                    NSWorkspace.shared.open(shortcuts)
+                }
+                exit(0)
+            },
             quit: {
                 PunktoPanelProcess.quitPunkto()
                 exit(0)

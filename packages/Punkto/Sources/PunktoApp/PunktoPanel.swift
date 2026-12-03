@@ -15,43 +15,24 @@ struct PunktoPanel: View {
     let model: PunktoModel
     var about: () -> Void = {}
     var checkForUpdates: () -> Void = {}
+    var openShortcuts: () -> Void = {}
     /// Quits Punkto, not only the panel's process.
     var quit: () -> Void = {}
 
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PunktoAppListLayout.list
+    @AppStorage(PunktoSettings.settingsExpandedKey) var settingsExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             content
             PanelDivider()
-            methodRow
-            PanelSwitchRow(title: Text("Launch at Login"), isOn: Binding(
-                get: { model.launchesAtLogin },
-                set: { model.setLaunchesAtLogin($0) }
-            )) {
-                PanelIcon(systemName: "power", isActive: model.launchesAtLogin)
-            }
-            if PunktoUpdates.isAvailable {
-                updatesRow
-            }
-            PanelSwitchRow(title: Text("Show hidden apps in a bar below the menu bar"), isOn: Binding(
-                get: { model.showsBar },
-                set: { model.setShowsBar($0) }
-            )) {
-                PanelIcon(systemName: "menubar.rectangle", isActive: model.showsBar)
-            }
-            rehideRow
-            iconRow
-            if model.iconStyle == .custom {
-                PanelActionRow("Choose Another Image…", action: model.chooseIcon)
+            PanelDisclosureRow(title: "Settings", systemImage: "gearshape", isExpanded: $settingsExpanded)
+            if settingsExpanded {
+                settings
             }
             PanelDivider()
-            if PunktoUpdates.isAvailable {
-                PanelActionRow("Check for Updates…", action: checkForUpdates)
-            }
-            PanelActionRow("About Punkto", action: about)
             PanelActionRow("Quit Punkto", action: quit)
         }
         .padding(.vertical, ThawSpacing.base)
@@ -62,7 +43,7 @@ struct PunktoPanel: View {
     }
 
     /// How Punkto's own item looks, or that it has none. Without an item, the note says how to get back here.
-    private var iconRow: some View {
+    var iconRow: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
             iconPicker
             if model.iconStyle == .none {
@@ -104,7 +85,7 @@ struct PunktoPanel: View {
     }
 
     /// How long shown apps stay on the bar before Punkto hides them again.
-    private var rehideRow: some View {
+    var rehideRow: some View {
         HStack(spacing: ThawSpacing.base) {
             PanelIcon(systemName: "timer", isActive: model.rehideSeconds > 0)
             Text("Hide Again After")
@@ -166,7 +147,7 @@ struct PunktoPanel: View {
     }
 
     /// Full or Native, as in Thaw, with what each one costs.
-    private var methodRow: some View {
+    var methodRow: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.tight) {
             HStack(spacing: ThawSpacing.base) {
                 // A choice, not a setting that's on or off, so the chip stays neutral.
