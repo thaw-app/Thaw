@@ -59,6 +59,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         self.orderKeeper = orderKeeper
         observeThaw()
         observePanel()
+        PunktoRequests.handle { [weak self] in self?.perform($0) }
         quitOnTerminationSignal()
         updates.start()
     }
@@ -75,6 +76,16 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         engineHost?.startIfReady()
     }
 
+    /// A punkto:// link or a Shortcuts action.
+    private func perform(_ request: PunktoRequest) {
+        PunktoModel.log.info("request: \(request.rawValue, privacy: .public)")
+        switch request {
+        case .toggle, .show, .hide: model?.handle(request)
+        case .bar: statusItem?.toggleBar()
+        case .panel: statusItem?.showPanel()
+        }
+    }
+
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
         statusItem?.reopened()
         return false
@@ -82,7 +93,11 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_: NSApplication, open urls: [URL]) {
         for url in urls {
-            model?.handle(url)
+            guard let request = PunktoRequest(url: url) else {
+                PunktoModel.log.warning("no such request: \(url.absoluteString, privacy: .public)")
+                continue
+            }
+            PunktoRequests.send(request)
         }
     }
 

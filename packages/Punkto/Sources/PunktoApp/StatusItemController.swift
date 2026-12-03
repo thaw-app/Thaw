@@ -135,6 +135,21 @@ final class StatusItemController: NSObject {
         openPanel()
     }
 
+    /// `punkto://panel`: the panel, from wherever the request came.
+    func showPanel() {
+        openPanel()
+    }
+
+    /// `punkto://bar`: the Thaw Bar as a click on the item would open or close it. With the bar off,
+    /// or nothing to show in it, the request shows or hides the apps instead.
+    func toggleBar() {
+        guard let bar, model.canToggle, !model.isShowingHidden else {
+            model.toggleIfPossible()
+            return
+        }
+        bar.toggle()
+    }
+
     /// Whether the item draws an icon. With the order engine on it stays on the bar at no width.
     private var showsIcon: Bool {
         model.iconStyle != .none

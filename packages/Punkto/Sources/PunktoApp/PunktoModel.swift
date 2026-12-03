@@ -308,22 +308,6 @@ final class PunktoModel {
         checksForUpdates = environment.checksForUpdates()
     }
 
-    /// Runs a punkto:// request. None changes anything saved, so any app may send one.
-    @discardableResult
-    func handle(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == "punkto" else { return false }
-        switch url.host?.lowercased() {
-        case "toggle": toggleIfPossible()
-        case "show" where canToggle && !isShowingHidden: toggleHiding()
-        case "hide" where canToggle && isShowingHidden: toggleHiding()
-        case "show", "hide": break
-        default:
-            Self.log.warning("no such request: \(url.absoluteString, privacy: .public)")
-            return false
-        }
-        return true
-    }
-
     private func hideAgainLater() {
         shows += 1
         let seconds = environment.loadRehideSeconds()
