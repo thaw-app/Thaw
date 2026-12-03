@@ -135,6 +135,11 @@ final class StatusItemController: NSObject {
         openPanel()
     }
 
+    /// After a grant: the panel lists the apps on the bar now that Punkto can read it.
+    func showPanel() {
+        openPanel()
+    }
+
     /// Whether the item draws an icon. With the order engine on it stays on the bar at no width.
     private var showsIcon: Bool {
         model.iconStyle != .none

@@ -9,8 +9,8 @@ import AppKit
 import Observation
 import SwiftUI
 
-/// A small window under System Settings that walks the user through granting access, and closes
-/// once Punkto has it. From macOS 27.3 asking adds nothing, so the user adds Punkto by hand.
+/// A small window under System Settings that walks the user through granting access, confirms the
+/// grant, and closes. From macOS 27.3 asking adds nothing, so the user adds Punkto by hand.
 @MainActor
 final class PunktoAccessGuide {
     static let shared = PunktoAccessGuide()
@@ -20,6 +20,8 @@ final class PunktoAccessGuide {
     final class State {
         var pane = PunktoAccessibility.Pane.accessibility
         var steps: [Step] = []
+        /// Access was granted: the guide confirms it before it closes.
+        var isDone = false
     }
 
     nonisolated enum Step: Equatable {
@@ -38,6 +40,9 @@ final class PunktoAccessGuide {
     private static let tick = Duration.milliseconds(250)
     /// Ticks without a Settings window before the guide gives up, ten seconds: Settings closed, or never opened.
     private static let patience = 40
+    /// How long the confirmation stays before the guide closes.
+    private static let confirmation = Duration.seconds(1.5)
+    private static let fadeOut = 0.15
 
     private let state = State()
     private var window: NSPanel?
@@ -45,14 +50,24 @@ final class PunktoAccessGuide {
     private var content: NSView?
     private var follow: Task<Void, Never>?
     private var ticksWithoutSettings = 0
+    /// Whether the window is on screen now, so it animates in each time it comes back.
+    private var isShown = false
+    /// VoiceOver hears the steps once per request, not each time Settings comes back to the front.
+    private var announced = false
+    private var onGranted: (@MainActor () -> Void)?
 
-    /// Opens System Settings at the right section with the guide under it.
-    func present() {
+    /// Opens System Settings at the right section with the guide under it. `granted` runs once
+    /// Punkto has full access and the guide has said so.
+    func present(onGranted granted: @escaping @MainActor () -> Void) {
         PunktoModel.log.info("access guide: shown")
+        onGranted = granted
+        state.isDone = false
+        announced = false
         PunktoAccessibility.openSettings()
         update()
         if window == nil {
             window = makeWindow()
+            isShown = false
         }
         ticksWithoutSettings = 0
         follow?.cancel()
@@ -67,9 +82,18 @@ final class PunktoAccessGuide {
     func close() {
         follow?.cancel()
         follow = nil
-        window?.close()
-        window = nil
+        guard let window else { return }
+        self.window = nil
         content = nil
+        isShown = false
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeOut
+            window.animator().alphaValue = 0
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(Self.fadeOut))
+            window.close()
+        }
     }
 
     private func update() {
@@ -79,14 +103,13 @@ final class PunktoAccessGuide {
 
     private func followSettings() {
         guard !PunktoAccessibility.isGranted else {
-            PunktoModel.log.info("access guide: closed, access granted")
-            close()
+            finish()
             return
         }
         update()
         guard let window else { return }
         guard let frame = Self.settingsWindowFrame() else {
-            window.orderOut(nil)
+            hide(window)
             ticksWithoutSettings += 1
             if ticksWithoutSettings > Self.patience {
                 PunktoModel.log.info("access guide: closed, no Settings window")
@@ -97,16 +120,65 @@ final class PunktoAccessGuide {
         ticksWithoutSettings = 0
         // Only over Settings: another app in front would have the guide floating over it.
         guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.settingsBundleID else {
-            window.orderOut(nil)
+            hide(window)
             return
         }
+        place(window, below: frame)
+        guard !isShown else { return }
+        isShown = true
+        PunktoPanelEntrance.present(window)
+        if !announced {
+            announced = true
+            announce(([Self.title(for: state.pane, steps: state.steps)] + state.steps.map(Self.text(for:))).joined(separator: " "))
+        }
+    }
+
+    /// Confirms the grant in place, then closes and hands back to Punkto.
+    private func finish() {
+        PunktoModel.log.info("access guide: closed, access granted")
+        follow?.cancel()
+        follow = nil
+        let granted = onGranted
+        onGranted = nil
+        guard let window, isShown, let frame = Self.settingsWindowFrame() else {
+            close()
+            granted?()
+            return
+        }
+        state.isDone = true
+        announce(Self.doneText)
+        // The confirmation is shorter than the steps; the guide stays centered under Settings.
+        DispatchQueue.main.async { [weak self] in
+            self?.place(window, below: frame)
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.confirmation)
+            self?.close()
+            granted?()
+        }
+    }
+
+    private func hide(_ window: NSWindow) {
+        window.orderOut(nil)
+        isShown = false
+    }
+
+    private func place(_ window: NSWindow, below frame: CGRect) {
         let size = content?.fittingSize ?? window.frame.size
         let visible = NSScreen.screens.first { $0.frame.contains(NSPoint(x: frame.midX, y: frame.midY)) }?.visibleFrame
             ?? NSScreen.main?.visibleFrame ?? frame
         window.setFrame(NSRect(origin: Self.origin(below: frame, size: size, in: visible), size: size), display: true)
         // The glass sits in a clipping container that doesn't resize it.
         window.contentView?.subviews.first?.frame = window.contentView?.bounds ?? .zero
-        window.orderFront(nil)
+    }
+
+    /// The guide never takes focus, so VoiceOver would otherwise not read it.
+    private func announce(_ text: String) {
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue]
+        )
     }
 
     private func makeWindow() -> NSPanel {
@@ -130,6 +202,48 @@ final class PunktoAccessGuide {
         panel.contentView = PunktoPanelWindow.glass(around: host, cornerRadius: Self.cornerRadius)
         content = host
         return panel
+    }
+}
+
+/// What the guide says, shared by the window and VoiceOver.
+extension PunktoAccessGuide {
+    nonisolated static var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
+            ?? "Punkto"
+    }
+
+    nonisolated static func title(for pane: PunktoAccessibility.Pane, steps: [Step], name: String = appName) -> String {
+        switch pane {
+        case .protectionOverride where steps.contains(.clickInfo): String(localized: "Let \(name) control your entire Mac")
+        case .protectionOverride: String(localized: "Add \(name) to System & App Protection Override")
+        case .deviceControl, .accessibility: String(localized: "Turn on \(name)")
+        }
+    }
+
+    nonisolated static func text(for step: Step) -> String {
+        text(for: step, name: appName)
+    }
+
+    nonisolated static func text(for step: Step, name: String) -> String {
+        switch step {
+        case .clickAdd: String(localized: "Click + below the list.")
+        case .chooseApp: String(localized: "Choose \(name).")
+        case .overrideProtections: String(localized: "Choose Override System Protections, not Choose Apps.")
+        case .allow: String(localized: "Allow it, and enter your password if macOS asks.")
+        case .clickInfo: String(localized: "Click ⓘ next to \(name).")
+        case .turnOnEntireMac: String(localized: "Turn on Control Your Entire Mac and All Apps.")
+        case .findOrDrag: String(localized: "Find \(name) in the list, or drag it there from below.")
+        case .turnOnSwitch: String(localized: "Turn on its switch.")
+        }
+    }
+
+    nonisolated static var doneText: String {
+        doneText(name: appName)
+    }
+
+    nonisolated static func doneText(name: String) -> String {
+        String(localized: "\(name) can now see your menu bar.")
     }
 }
 

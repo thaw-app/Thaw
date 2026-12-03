@@ -89,7 +89,9 @@ enum PunktoAccessibility {
 
     /// Asks as Thaw does: the system prompt once, System Settings after that, then polls and calls
     /// `granted` on the grant. Runs in the menu bar process, which stays alive while Settings has focus.
-    static func request(defaults: UserDefaults = .standard, granted: @escaping @MainActor () -> Void) {
+    static func request(defaults: UserDefaults = .standard, granted reportGranted: @escaping @MainActor () -> Void) {
+        // The guide and the poll below can both see the grant.
+        let granted = once(reportGranted)
         guard !isGranted else {
             PunktoModel.log.info("access: already granted")
             granted()
@@ -100,7 +102,7 @@ enum PunktoAccessibility {
             // The prompt shows nothing and adds nothing on 27.3, and only once before it: the guide
             // walks the user through Settings instead.
             defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)
-            PunktoAccessGuide.shared.present()
+            PunktoAccessGuide.shared.present(onGranted: granted)
         } else {
             defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)
             AXHelpers.isProcessTrusted(prompt: true)
@@ -117,5 +119,19 @@ enum PunktoAccessibility {
                 }
             }
         }
+    }
+
+    /// Runs `action` the first time it's called, and never again.
+    static func once(_ action: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
+        let ran = Flag()
+        return {
+            guard !ran.isSet else { return }
+            ran.isSet = true
+            action()
+        }
+    }
+
+    private final class Flag {
+        var isSet = false
     }
 }

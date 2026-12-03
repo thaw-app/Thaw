@@ -9,24 +9,46 @@ import AppKit
 import SwiftUI
 import ThawUI
 
-/// The guide's content: what to do in System Settings, one numbered step at a time.
+/// The guide's content: what to do in System Settings, one numbered step at a time, then a
+/// confirmation once Punkto has access.
 struct PunktoAccessGuideView: View {
     let state: PunktoAccessGuide.State
     let close: () -> Void
 
     private static let width: CGFloat = 320
-    private let name = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
-        ?? "Punkto"
 
     var body: some View {
+        Group {
+            if state.isDone {
+                done
+            } else {
+                steps
+            }
+        }
+        .padding(ThawSpacing.inset)
+        .frame(width: Self.width, alignment: .leading)
+    }
+
+    private var done: some View {
+        HStack(spacing: ThawSpacing.base) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text(PunktoAccessGuide.doneText)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var steps: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.compact) {
             HStack(spacing: ThawSpacing.base) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 32, height: 32)
                     .accessibilityHidden(true)
-                Text(title)
+                Text(PunktoAccessGuide.title(for: state.pane, steps: state.steps))
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -44,7 +66,7 @@ struct PunktoAccessGuideView: View {
                     Text(verbatim: "\(index + 1)")
                         .font(.callout.weight(.semibold).monospacedDigit())
                         .foregroundStyle(ThawInk.supporting)
-                    Text(text(for: step))
+                    Text(PunktoAccessGuide.text(for: step))
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -52,29 +74,6 @@ struct PunktoAccessGuideView: View {
             if state.steps.contains(.findOrDrag) {
                 dragTile
             }
-        }
-        .padding(ThawSpacing.inset)
-        .frame(width: Self.width, alignment: .leading)
-    }
-
-    private var title: LocalizedStringKey {
-        switch state.pane {
-        case .protectionOverride where state.steps.contains(.clickInfo): "Let \(name) control your entire Mac"
-        case .protectionOverride: "Add \(name) to System & App Protection Override"
-        case .deviceControl, .accessibility: "Turn on \(name)"
-        }
-    }
-
-    private func text(for step: PunktoAccessGuide.Step) -> LocalizedStringKey {
-        switch step {
-        case .clickAdd: "Click + below the list."
-        case .chooseApp: "Choose \(name)."
-        case .overrideProtections: "Choose Override System Protections, not Choose Apps."
-        case .allow: "Allow it, and enter your password if macOS asks."
-        case .clickInfo: "Click ⓘ next to \(name)."
-        case .turnOnEntireMac: "Turn on Control Your Entire Mac and All Apps."
-        case .findOrDrag: "Find \(name) in the list, or drag it there from below."
-        case .turnOnSwitch: "Turn on its switch."
         }
     }
 
@@ -84,7 +83,7 @@ struct PunktoAccessGuideView: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 24, height: 24)
-            Text(verbatim: name)
+            Text(verbatim: PunktoAccessGuide.appName)
                 .font(.callout.weight(.medium))
         }
         .padding(.horizontal, ThawSpacing.base)

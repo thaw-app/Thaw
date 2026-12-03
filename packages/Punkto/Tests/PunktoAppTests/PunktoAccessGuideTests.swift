@@ -49,4 +49,22 @@ struct PunktoAccessGuideTests {
         let frame = PunktoAccessGuide.appKitFrame(fromWindowList: CGRect(x: 100, y: 50, width: 600, height: 400), mainDisplayHeight: 1000)
         #expect(frame == CGRect(x: 100, y: 550, width: 600, height: 400))
     }
+
+    @Test
+    func `the guide names the app in its title, its steps and its confirmation`() {
+        #expect(PunktoAccessGuide.title(for: .protectionOverride, steps: [.clickAdd], name: "Punkto") == "Add Punkto to System & App Protection Override")
+        #expect(PunktoAccessGuide.title(for: .protectionOverride, steps: [.clickInfo], name: "Punkto") == "Let Punkto control your entire Mac")
+        #expect(PunktoAccessGuide.title(for: .deviceControl, steps: [.findOrDrag], name: "Punkto") == "Turn on Punkto")
+        #expect(PunktoAccessGuide.text(for: .chooseApp, name: "Punkto") == "Choose Punkto.")
+        #expect(PunktoAccessGuide.doneText(name: "Punkto") == "Punkto can now see your menu bar.")
+    }
+
+    @Test @MainActor
+    func `a grant seen by both the guide and the poll is reported once`() {
+        var reports = 0
+        let granted = PunktoAccessibility.once { reports += 1 }
+        granted()
+        granted()
+        #expect(reports == 1)
+    }
 }
