@@ -70,6 +70,9 @@ struct PunktoAboutView: View {
 
     @State private var isSavingLogs = false
     @State private var logError: String?
+    /// Raised by each copy, so a second click restarts the confirmation.
+    @State private var copies = 0
+    @State private var showsCopied = false
 
     /// Thaw's About sets its name at half the icon's height, so the name doesn't outweigh it.
     private static let iconSize: CGFloat = 80
@@ -114,7 +117,14 @@ struct PunktoAboutView: View {
             .buttonStyle(.thawGrouped)
             HStack(spacing: ThawSpacing.base) {
                 ThawActionGroup {
-                    Button("Copy Details", action: copyDetails)
+                    Button(action: copyDetails) {
+                        // Both labels take space, so the button keeps its width while it confirms.
+                        ZStack {
+                            Text("Copy Details").opacity(showsCopied ? 0 : 1)
+                            Label("Copied", systemImage: "checkmark").opacity(showsCopied ? 1 : 0)
+                        }
+                    }
+                    .accessibilityLabel(showsCopied ? "Copied" : "Copy Details")
                     Button("Save Logs…", action: saveLogs)
                         .disabled(isSavingLogs)
                 }
@@ -134,6 +144,13 @@ struct PunktoAboutView: View {
         }
         // Glass controls are capsules, as in Thaw's windows.
         .buttonBorderShape(.capsule)
+        .task(id: copies) {
+            guard copies > 0 else { return }
+            withAnimation(.easeOut(duration: 0.15)) { showsCopied = true }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.2)) { showsCopied = false }
+        }
         .alert("Punkto couldn't save its logs", isPresented: Binding(
             get: { logError != nil },
             set: { if !$0 { logError = nil } }
@@ -147,6 +164,8 @@ struct PunktoAboutView: View {
     private func copyDetails() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(details.text, forType: .string)
+        copies += 1
+        AccessibilityNotification.Announcement("Details copied").post()
     }
 
     private func saveLogs() {
