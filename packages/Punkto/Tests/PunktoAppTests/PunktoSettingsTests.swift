@@ -86,12 +86,11 @@ struct PunktoSettingsTests {
     }
 
     @Test
-    func `the icon is a dot until another style is chosen, and an unknown or retired value reads as a dot`() throws {
+    func `the icon is a dot until another style is chosen, and an unknown value reads as a dot`() throws {
         let scratch = try Scratch()
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
-        // None is gone: with no item, nothing reliably brought the panel back.
         scratch.defaults.set("none", forKey: PunktoSettings.iconStyleKey)
-        #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
+        #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .none)
         scratch.defaults.set("star", forKey: PunktoSettings.iconStyleKey)
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
     }

@@ -230,9 +230,9 @@ struct PunktoPanelModelTests {
         let model = fake.makeModel()
         #expect(model.iconStyle == .dot)
 
-        model.setIconStyle(.eye)
-        #expect(fake.iconStyle == .eye)
-        #expect(model.iconStyle == .eye)
+        model.setIconStyle(.none)
+        #expect(fake.iconStyle == .none)
+        #expect(model.iconStyle == .none)
     }
 
     @Test

@@ -61,8 +61,23 @@ struct PunktoPanel: View {
         .buttonBorderShape(.capsule)
     }
 
-    /// How Punkto's own item looks, or that it has none.
+    /// How Punkto's own item looks, or that it has none. Without an item, the note says how to get back here.
     private var iconRow: some View {
+        VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
+            iconPicker
+            if model.iconStyle == .none {
+                Text("Open Punkto again from Finder or Spotlight to see this panel.")
+                    .font(.caption)
+                    .foregroundStyle(ThawInk.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, PanelMetrics.textInset)
+            }
+        }
+        .padding(.horizontal, ThawSpacing.inset)
+        .padding(.vertical, ThawSpacing.tight)
+    }
+
+    private var iconPicker: some View {
         HStack(spacing: ThawSpacing.base) {
             PanelIcon(systemName: "circle.dotted", isActive: false)
             Text("Menu Bar Icon")
@@ -79,13 +94,13 @@ struct PunktoPanel: View {
                 Text("Ellipsis").tag(PunktoIconStyle.ellipsis)
                 Text("Eye").tag(PunktoIconStyle.eye)
                 Text("Image").tag(PunktoIconStyle.custom)
+                Divider()
+                Text("None").tag(PunktoIconStyle.none)
             }
             .pickerStyle(.menu)
             .labelsHidden()
             .fixedSize()
         }
-        .padding(.horizontal, ThawSpacing.inset)
-        .padding(.vertical, ThawSpacing.tight)
     }
 
     /// How long shown apps stay on the bar before Punkto hides them again.

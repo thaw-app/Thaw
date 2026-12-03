@@ -76,7 +76,8 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
-        false
+        statusItem?.reopened()
+        return false
     }
 
     func application(_: NSApplication, open urls: [URL]) {
