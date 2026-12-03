@@ -117,7 +117,7 @@ extension PunktoPanel {
                 Text(PunktoUpdates.isAvailable
                     ? "It goes online only to check for updates: when Automatic Updates is on, or you choose Check for Updates."
                     : "This build doesn't go online.")
-                Text("Other apps can show and hide your apps with its links and Shortcuts, but can't change its settings.")
+                Text("Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings.")
             }
             .font(.caption)
             .foregroundStyle(ThawInk.supporting)
