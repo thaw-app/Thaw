@@ -111,4 +111,11 @@ struct PunktoSettingsTests {
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: "org.thaw.punkto") == "com.stonerl.Thaw")
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: nil) == "com.stonerl.Thaw")
     }
+
+    @Test
+    func `only the release bundle ID checks Punkto's update feed`() {
+        #expect(PunktoUpdates.isReleaseBundle("org.thaw.punkto"))
+        #expect(!PunktoUpdates.isReleaseBundle("org.thaw.punkto.debug"))
+        #expect(!PunktoUpdates.isReleaseBundle(nil))
+    }
 }

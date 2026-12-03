@@ -15,13 +15,18 @@ final class PunktoUpdates: NSObject {
     /// it is unset.
     nonisolated static let checksAutomaticallyKey = "SUEnableAutomaticChecks"
 
-    /// Debug builds don't update: Punkto Debug would be offered Punkto's releases.
+    /// Debug builds don't update, nor does devrun.sh's Release build under the debug bundle ID:
+    /// either would be offered Punkto's releases.
     static var isAvailable: Bool {
         #if DEBUG
             false
         #else
-            feed != nil
+            isReleaseBundle(Bundle.main.bundleIdentifier) && feed != nil
         #endif
+    }
+
+    nonisolated static func isReleaseBundle(_ bundleID: String?) -> Bool {
+        bundleID.map { !$0.hasSuffix(".debug") } ?? false
     }
 
     private static var feed: String? {
