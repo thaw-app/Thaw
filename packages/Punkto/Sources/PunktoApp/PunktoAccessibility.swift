@@ -91,15 +91,16 @@ enum PunktoAccessibility {
     /// `granted` on the grant. Runs in the menu bar process, which stays alive while Settings has focus.
     static func request(defaults: UserDefaults = .standard, granted: @escaping @MainActor () -> Void) {
         guard !isGranted else {
+            PunktoModel.log.info("access: already granted")
             granted()
             return
         }
-        if pane() == .protectionOverride {
-            // The prompt shows nothing and adds nothing on 27.3; the user adds Punkto in the pane.
+        PunktoModel.log.info("access: requested, pane \(String(describing: pane()), privacy: .public), limited \(isLimited)")
+        if pane() == .protectionOverride || wasAsked(in: defaults) {
+            // The prompt shows nothing and adds nothing on 27.3, and only once before it: the guide
+            // walks the user through Settings instead.
             defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)
-            openSettings()
-        } else if wasAsked(in: defaults) {
-            openSettings()
+            PunktoAccessGuide.shared.present()
         } else {
             defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)
             AXHelpers.isProcessTrusted(prompt: true)

@@ -38,19 +38,24 @@ final class PunktoPanelWindow: NSPanel {
         hasShadow = true
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
 
+        contentView = Self.glass(around: content, cornerRadius: Self.cornerRadius)
+    }
+
+    /// Glass behind content, clipped to rounded corners. The access guide uses it too.
+    static func glass(around content: NSView, cornerRadius: CGFloat) -> NSView {
         let glass = NSGlassEffectView()
-        glass.cornerRadius = Self.cornerRadius
+        glass.cornerRadius = cornerRadius
         glass.contentView = content
         glass.autoresizingMask = [.width, .height]
         // The glass view's square bounds otherwise show past its rounded corners as dark edges,
         // so a container clips everything to the panel's shape.
         let shape = NSView()
         shape.wantsLayer = true
-        shape.layer?.cornerRadius = Self.cornerRadius
+        shape.layer?.cornerRadius = cornerRadius
         shape.layer?.cornerCurve = .continuous
         shape.layer?.masksToBounds = true
         shape.addSubview(glass)
-        contentView = shape
+        return shape
     }
 
     override var canBecomeKey: Bool {
