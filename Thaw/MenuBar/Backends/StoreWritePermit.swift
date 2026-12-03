@@ -37,14 +37,21 @@ struct StoreWritePermit: ~Copyable {
     }
 
     let door: Door
+    private let hold: RepairLane.Hold?
 
-    fileprivate init(door: Door) {
+    fileprivate init(door: Door, hold: RepairLane.Hold? = nil) {
         self.door = door
+        self.hold = hold
     }
 
     /// For a pass the lane has admitted.
     init(_ hold: RepairLane.Hold) {
-        self.init(door: .repairLane(hold.work))
+        self.init(door: .repairLane(hold.work), hold: hold)
+    }
+
+    /// False for a lane permit whose pass lost the lane to a stale takeover; that pass must not write.
+    @MainActor var isCurrent: Bool {
+        hold?.isCurrent ?? true
     }
 
     /// For a writer that does not yet come through a door. `path` names it.
@@ -72,6 +79,15 @@ enum StoreWriteAudit {
     private static let diagLog = DiagLog(category: "StoreWriteAudit")
 
     private(set) static var counts: [String: Int] = [:]
+
+    /// Whether the permit may still write. A pass taken over as stale can resume and try.
+    static func admits(_ permit: borrowing StoreWritePermit, write: String) -> Bool {
+        guard permit.isCurrent else {
+            diagLog.warning("\(write) refused: \(permit.door) lost the lane to a stale takeover")
+            return false
+        }
+        return true
+    }
 
     static func note(_ permit: borrowing StoreWritePermit, write: String) {
         counts[permit.door.description, default: 0] += 1

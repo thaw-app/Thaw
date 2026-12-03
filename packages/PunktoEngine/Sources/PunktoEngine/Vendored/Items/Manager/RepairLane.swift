@@ -28,6 +28,22 @@ final class RepairLane {
     struct Hold: Hashable {
         let work: RepairOrchestrator.Work
         fileprivate let token: UInt64
+        /// The lane that admitted it, so a write can check the hold wasn't taken over since.
+        fileprivate weak var lane: RepairLane?
+
+        static func == (lhs: Hold, rhs: Hold) -> Bool {
+            lhs.work == rhs.work && lhs.token == rhs.token
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(work)
+            hasher.combine(token)
+        }
+
+        /// False once the lane has moved on, as after a stale takeover.
+        @MainActor var isCurrent: Bool {
+            lane?.isHolder(self) ?? false
+        }
     }
 
     /// Who is waiting. Decides the place in line, not who may enter.
@@ -87,7 +103,7 @@ final class RepairLane {
     ) async -> Hold? {
         guard !Task.isCancelled else { return nil }
         nextToken += 1
-        let hold = Hold(work: work, token: nextToken)
+        let hold = Hold(work: work, token: nextToken, lane: self)
         // The holder never came back. Its eventual leave() carries an old token and is ignored.
         let isTakeover = heldSince.map { $0.duration(to: now) > Self.staleAfter } ?? false
         if isTakeover {
@@ -129,7 +145,7 @@ final class RepairLane {
     ) -> Hold? {
         guard holder == nil else { return nil }
         nextToken += 1
-        let hold = Hold(work: work, token: nextToken)
+        let hold = Hold(work: work, token: nextToken, lane: self)
         admit(hold, at: now)
         return hold
     }

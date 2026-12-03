@@ -132,11 +132,18 @@ struct RepairLaneTests {
         #expect(lane.takeovers == 1)
         #expect(lane.current == .structuralNormalization)
 
+        // The stuck pass can still resume; its permit no longer lets it write over the new holder.
+        #expect(!stuck.isCurrent)
+        let stuckMayWrite = StoreWritePermit(stuck).isCurrent
+        #expect(!stuckMayWrite)
+        #expect(taker.isCurrent)
+
         lane.leave(stuck)
         #expect(lane.current == .structuralNormalization)
 
         lane.leave(taker)
         #expect(lane.current == nil)
+        #expect(!taker.isCurrent)
     }
 
     @Test("Passes queued behind a holder that never returns get the lane once it goes stale, with no later enter")

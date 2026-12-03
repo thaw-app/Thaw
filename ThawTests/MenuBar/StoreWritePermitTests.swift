@@ -21,6 +21,10 @@ struct StoreWritePermitTests {
         let door = StoreWritePermit(hold).door
         #expect(door == .repairLane(.structuralNormalization))
         #expect(door.description == "repairLane(structuralNormalization)")
+        let laneIsCurrent = StoreWritePermit(hold).isCurrent
+        let unsequencedIsCurrent = StoreWritePermit.unsequenced("test").isCurrent
+        #expect(laneIsCurrent)
+        #expect(unsequencedIsCurrent)
     }
 
     @Test("The move permit hands out a permit only while it is held")
