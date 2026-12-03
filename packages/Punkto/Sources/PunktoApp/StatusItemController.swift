@@ -129,27 +129,11 @@ final class StatusItemController: NSObject {
         }
     }
 
-    /// Punkto was opened again: with no item to click, this is how the panel comes up.
-    func reopened() {
-        guard panel == nil, !showsIcon else { return }
-        openPanel()
-    }
-
-    /// After a grant: the panel lists the apps on the bar now that Punkto can read it.
-    func showPanel() {
-        openPanel()
-    }
-
-    /// Whether the item draws an icon. With the order engine on it stays on the bar at no width.
-    private var showsIcon: Bool {
-        model.iconStyle != .none
-    }
-
     private func openPanel() {
         // One panel process at a time.
         guard panel == nil else { return }
         bar?.close()
-        guard let itemFrame = showsIcon ? statusItem.button?.window?.frame : Self.cornerFrame, let executable = Bundle.main.executableURL else {
+        guard let itemFrame = statusItem.button?.window?.frame, let executable = Bundle.main.executableURL else {
             statusItem.expandedInterfaceSession?.cancel()
             return
         }
@@ -217,12 +201,6 @@ final class StatusItemController: NSObject {
         statusItem.length = baseline
     }
 
-    /// Where the panel opens while there is no item: the top right of the main screen.
-    private static var cornerFrame: NSRect? {
-        guard let screen = NSScreen.main else { return nil }
-        return NSRect(x: screen.visibleFrame.maxX - PanelMetrics.width - 12, y: screen.visibleFrame.maxY, width: 0, height: 0)
-    }
-
     /// Thaw's Dot icon, at the size Thaw draws it.
     private static let iconSize = NSSize(width: 17, height: 17)
 
@@ -239,15 +217,11 @@ final class StatusItemController: NSObject {
     private func updateIcon() {
         let isHiding = model.isHidingSomething
         let style = model.iconStyle
-        if divider != nil {
-            // The engine reads its control item through this item's window, which hiding the item takes away.
-            statusItem.isVisible = true
-            statusItem.length = style == .none ? 0 : NSStatusItem.squareLength
-        } else {
-            statusItem.isVisible = style != .none
-        }
+        // The engine reads its control item through this item's window, so the item always stays.
+        statusItem.isVisible = true
+        statusItem.length = NSStatusItem.squareLength
         let image = switch style {
-        case .dot, .none: NSImage(named: isHiding ? "DotFill" : "DotStroke")
+        case .dot: NSImage(named: isHiding ? "DotFill" : "DotStroke")
         case .custom: PunktoCustomIcon.load() ?? NSImage(named: isHiding ? "DotFill" : "DotStroke")
         case .ellipsis: NSImage(named: isHiding ? "EllipsisFill" : "EllipsisStroke")
         case .puck: PunktoPuckIcon.image(filled: isHiding)
@@ -257,7 +231,7 @@ final class StatusItemController: NSObject {
             image?.size = Self.iconSize
         }
         // A copy each time, so the menu bar draws it again rather than keeping the old rendering.
-        let fresh = style == .none ? nil : image?.copy() as? NSImage
+        let fresh = image?.copy() as? NSImage
         fresh?.isTemplate = true
         statusItem.button?.image = fresh
     }

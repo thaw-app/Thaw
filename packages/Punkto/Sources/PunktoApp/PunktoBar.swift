@@ -90,7 +90,7 @@ final class PunktoBarHost: ThawBarHost {
 
     let opensAtPointerFromShortcut = false
 
-    /// Without a window, as with the None icon style, the bar opens at the right edge.
+    /// Without a window, before the item is on the bar, the bar opens at the right edge.
     var showsAnchorIcon: Bool {
         anchorIconWindow != nil
     }

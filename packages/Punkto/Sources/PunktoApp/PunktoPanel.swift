@@ -79,8 +79,6 @@ struct PunktoPanel: View {
                 Text("Ellipsis").tag(PunktoIconStyle.ellipsis)
                 Text("Eye").tag(PunktoIconStyle.eye)
                 Text("Image").tag(PunktoIconStyle.custom)
-                Divider()
-                Text("None").tag(PunktoIconStyle.none)
             }
             .pickerStyle(.menu)
             .labelsHidden()

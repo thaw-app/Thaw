@@ -69,17 +69,14 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         engineHost?.startIfReady()
     }
 
-    /// The engine waits for Accessibility too, so the grant starts it as well. The panel opens to
-    /// show the apps Punkto can now read.
+    /// The engine waits for Accessibility too, so the grant starts it as well.
     private func accessibilityGranted() {
         model?.refresh()
         engineHost?.startIfReady()
-        statusItem?.showPanel()
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows _: Bool) -> Bool {
-        statusItem?.reopened()
-        return false
+        false
     }
 
     func application(_: NSApplication, open urls: [URL]) {

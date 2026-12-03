@@ -117,8 +117,6 @@ nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {
     case eye
     /// A picture the user chose.
     case custom
-    /// No item at all. Opening Punkto again from Finder or Spotlight brings the panel up.
-    case none
 }
 
 /// How Punkto takes apps off the bar. Thaw offers the same two.
