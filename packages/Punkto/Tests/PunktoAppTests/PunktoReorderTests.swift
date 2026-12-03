@@ -28,6 +28,17 @@ struct PunktoReorderTests {
     }
 
     @Test
+    func `hidden apps the panel never placed are listed in menu bar order, not by name`() async {
+        let fake = fakeWithApps(["c", "a", "b"])
+        fake.saved = ["com.example.c", "com.example.a", "com.example.b"]
+        fake.hiddenOrder = ["com.example.b"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b", "com.example.c", "com.example.a"])
+    }
+
+    @Test
     func `dropping a visible app on a hidden one hides it there, and the hidden order is kept`() async {
         let fake = fakeWithApps(["a", "b", "c"])
         fake.saved = ["com.example.a", "com.example.b"]

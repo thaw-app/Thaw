@@ -110,11 +110,13 @@ final class PunktoModel {
     /// The panel's Hidden list: the chosen apps that have an item on the bar. A chosen app that isn't
     /// running stays chosen, so it hides when it opens, but there's nothing to list until then.
     var hiddenApps: [HideableApp] {
+        // Apps the panel hasn't placed keep their place on the bar, as the Visible list does.
+        let bar = Dictionary(apps.enumerated().map { ($1.bundleID, $0) }, uniquingKeysWith: { first, _ in first })
         let place = { (app: HideableApp) in self.hiddenOrder.firstIndex(of: app.bundleID) ?? Int.max }
         return apps.filter { hidden.contains($0.bundleID) }.sorted { first, second in
             place(first) != place(second)
                 ? place(first) < place(second)
-                : first.name.localizedStandardCompare(second.name) == .orderedAscending
+                : bar[first.bundleID, default: .max] < bar[second.bundleID, default: .max]
         }
     }
 
