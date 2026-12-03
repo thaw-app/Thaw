@@ -59,6 +59,13 @@ final class RepairLane {
     /// stop every later repair for the rest of the session.
     static nonisolated let staleAfter: Duration = .seconds(30)
 
+    /// This lane's limit: `staleAfter`, or longer in tests whose runner can stall past it.
+    let staleAfter: Duration
+
+    init(staleAfter: Duration = RepairLane.staleAfter) {
+        self.staleAfter = staleAfter
+    }
+
     private struct Waiter {
         let hold: Hold
         let priority: Priority
@@ -105,7 +112,7 @@ final class RepairLane {
         nextToken += 1
         let hold = Hold(work: work, token: nextToken, lane: self)
         // The holder never came back. Its eventual leave() carries an old token and is ignored.
-        let isTakeover = heldSince.map { $0.duration(to: now) > Self.staleAfter } ?? false
+        let isTakeover = heldSince.map { $0.duration(to: now) > staleAfter } ?? false
         if isTakeover {
             takeovers += 1
         }
@@ -207,7 +214,7 @@ final class RepairLane {
     private func armStaleTimer() {
         guard let holder, let heldSince, staleTimer?.holder != holder else { return }
         staleTimer?.task.cancel()
-        let deadline = heldSince.advanced(by: Self.staleAfter)
+        let deadline = heldSince.advanced(by: staleAfter)
         let task = Task { @MainActor [weak self] in
             guard (try? await Task.sleep(until: deadline, clock: .continuous)) != nil else { return }
             self?.takeOverIfStale(holder)

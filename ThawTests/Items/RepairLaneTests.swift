@@ -11,12 +11,12 @@ import Testing
 @MainActor
 @Suite("Automatic repair passes follow one another")
 struct RepairLaneTests {
-    /// One instant for every enter, so a runner that stalls past staleAfter can't make a holder look abandoned.
+    /// One instant for every enter, so the tests that check order read the same time throughout.
     private let now = ContinuousClock.now
 
     @Test("A free lane admits at once; later passes run in the order they asked")
     func passesRunInOrder() async throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         var order: [RepairOrchestrator.Work] = []
 
         let first = try #require(await lane.enter(.postRestrictionRepair, at: now))
@@ -45,7 +45,7 @@ struct RepairLaneTests {
 
     @Test("User work goes ahead of waiting automatic passes, behind earlier user work, and never interrupts the holder")
     func userWorkJumpsTheQueue() async throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         var order: [RepairOrchestrator.Work] = []
         func queue(_ work: RepairOrchestrator.Work, _ priority: RepairLane.Priority) async -> Task<Void, Never> {
             await startedTask {
@@ -73,7 +73,7 @@ struct RepairLaneTests {
 
     @Test("A synchronous writer takes a free lane and is refused a held one")
     func enterIfFree() throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
 
         let first = try #require(lane.enterIfFree(.preRevealOrder))
         #expect(lane.current == .preRevealOrder)
@@ -87,7 +87,7 @@ struct RepairLaneTests {
 
     @Test("A pass cancelled while it queued drops out of line and never runs")
     func cancelledWaiterDropsOut() async throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         let first = try #require(await lane.enter(.postRestrictionRepair, at: now))
 
         let superseded = await startedTask {
@@ -110,7 +110,7 @@ struct RepairLaneTests {
 
     @Test("An already cancelled task is not admitted")
     func cancelledTaskIsNotAdmitted() async {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         let task = Task { @MainActor in
             withUnsafeCurrentTask { $0?.cancel() }
             return await lane.enter(.overflowRebalance, at: now)
@@ -206,7 +206,7 @@ struct RepairLaneTests {
 
     @Test("Dropping automatic waiters turns them away and leaves user work in line")
     func dropAutomaticWaiters() async throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         let holder = try #require(await lane.enter(.postRestrictionRepair, at: now))
         let automatic = await startedTask { await lane.enter(.overflowRebalance, at: now) }
         let user = await startedTask { await lane.enter(.revealReconcile, priority: .user, at: now) }
@@ -223,7 +223,7 @@ struct RepairLaneTests {
 
     @Test("A pass cancelled in the same turn it is admitted hands the lane straight back")
     func cancelledAsAdmitted() async throws {
-        let lane = RepairLane()
+        let lane = RepairLane(staleAfter: RepairLane.neverInTests)
         let first = try #require(await lane.enter(.postRestrictionRepair, at: now))
         let waiter = await startedTask { await lane.enter(.overflowRebalance, at: now) }
 
@@ -236,4 +236,9 @@ struct RepairLaneTests {
         #expect(lane.current == nil)
         #expect(lane.queued.isEmpty)
     }
+}
+
+extension RepairLane {
+    /// For tests about order: a CI runner can stall past the real limit and hand the lane on mid-test.
+    static let neverInTests: Duration = .seconds(86400)
 }

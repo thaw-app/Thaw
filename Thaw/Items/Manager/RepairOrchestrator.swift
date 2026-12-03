@@ -93,7 +93,7 @@ final class RepairOrchestrator {
     private static let diagLog = DiagLog(category: "RepairOrchestrator")
 
     private(set) var ledger = RepairLedger()
-    private let lane = RepairLane()
+    private let lane: RepairLane
     private var budget = AutomaticWriteBudget()
     private var interruption = AutomaticPassInterruption()
     /// Writes counted when each automatic pass took the lane, so leaving can say how many it made.
@@ -105,6 +105,10 @@ final class RepairOrchestrator {
     /// How many writers have finished. A plan made at one count is stale at another: something
     /// wrote the bar's order after the plan read it. Every door counts, the unsequenced one too.
     private(set) var writeGeneration: UInt64 = 0
+
+    init(staleAfter: Duration = RepairLane.staleAfter) {
+        lane = RepairLane(staleAfter: staleAfter)
+    }
 
     // MARK: Asking
 
@@ -180,7 +184,7 @@ final class RepairOrchestrator {
         if lane.takeovers != takeoversBefore {
             Self.diagLog.error(
                 "\(work.rawValue): took the lane from \(ahead?.rawValue ?? "unknown work"),"
-                    + " which held it for over \(RepairLane.staleAfter)"
+                    + " which held it for over \(lane.staleAfter)"
             )
         }
         // The pass ahead may have started a pause as it left, after this one queued.
