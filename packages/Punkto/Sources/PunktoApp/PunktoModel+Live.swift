@@ -142,7 +142,7 @@ extension PunktoModel.Environment {
             hide: { _ in true },
             rememberOrder: {},
             restoreOrder: {},
-            apps: { await PunktoInventory.current() },
+            apps: { await PunktoInventory.current(chosen: PunktoSettings.hidden(in: defaults)) },
             listIsNarrowed: { PunktoInventory.listIsNarrowed },
             narrowList: { MenuBarLayoutTableAccess.shared.requestAccessViaOpenPanel() },
             loadHidden: { PunktoSettings.hidden(in: defaults) },

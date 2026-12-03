@@ -12,7 +12,7 @@ import ThawAXProvider
 /// The read of the running apps and the order file. The rule that picks from them is in PunktoInventory.swift.
 extension PunktoInventory {
     /// The apps to offer, left to right as they sit on the bar when the order file can be read.
-    static func current() async -> [HideableApp] {
+    static func current(chosen: Set<String>) async -> [HideableApp] {
         let own = Bundle.main.bundleIdentifier
         if PunktoAccessibility.isGranted {
             // Off the main thread, so the panel draws while the bar is read.
@@ -21,26 +21,20 @@ extension PunktoInventory {
                 let names = ownerResolver(names: true)
                 let store = RuntimePositionStoreAdapter()
                 let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
-                return apps(
+                let onBar = apps(
                     from: items,
                     name: { names[$0] ?? name(of: $0) },
                     isOwn: { $0 == own },
                     systemKey: { store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items) }
                 )
+                return adding(chosen: chosen, running: running(), to: onBar)
             }
         }
         let store = RuntimePositionStoreAdapter()
         let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
         let owners = ownerResolver()
         let apps = candidates(
-            running: NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.map {
-                Running(
-                    bundleID: $0.bundleIdentifier,
-                    name: $0.localizedName,
-                    isBackgroundOnly: $0.activationPolicy == .prohibited,
-                    executableName: $0.executableURL?.lastPathComponent
-                )
-            },
+            running: running(),
             // An empty table means nothing was learned, not that nothing has an item.
             tableKeys: positions.isEmpty ? nil : Array(positions.keys),
             isListed: controlCenterList(),
@@ -52,6 +46,17 @@ extension PunktoInventory {
             isParked: store.isParkedWeight
         )
         return inBarOrder(apps, places: places)
+    }
+
+    private static func running() -> [Running] {
+        NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.map {
+            Running(
+                bundleID: $0.bundleIdentifier,
+                name: $0.localizedName,
+                isBackgroundOnly: $0.activationPolicy == .prohibited,
+                executableName: $0.executableURL?.lastPathComponent
+            )
+        }
     }
 
     /// Turns a key's owner into a bundle ID: some apps register their items under their display

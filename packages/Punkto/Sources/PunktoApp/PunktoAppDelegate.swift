@@ -49,6 +49,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         if usesEngine, let own = Bundle.main.bundleIdentifier {
             let host = PunktoEngineHost(hider: hider, defaults: .standard, ownBundleID: own)
             host.controlItemWindows = { [weak statusItem] in statusItem?.controlItemWindows ?? (nil, nil) }
+            host.mayStart = { [weak model] in model?.status != .thawIsRunning }
             host.install(on: hider)
             statusItem.onControlItemWindowsChange = { [weak host] in host?.startIfReady() }
             host.startIfReady()
@@ -209,11 +210,36 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
                 let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
                 guard let bundleID = app?.bundleIdentifier, PunktoSettings.thawBundleIDs.contains(bundleID) else { return }
                 MainActor.assumeIsolated {
-                    self?.model?.refresh()
+                    self?.thawChanged()
                 }
             }
             observers.append(observer)
         }
+    }
+
+    private func thawChanged() {
+        model?.refresh()
+        guard let engineHost else { return }
+        if model?.status == .thawIsRunning, engineHost.started {
+            relaunch()
+        } else {
+            engineHost.startIfReady()
+        }
+    }
+
+    /// The order engine can't pause, so with Thaw now running Punkto starts again without it.
+    private func relaunch() {
+        let reopen = Process()
+        reopen.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // Waits for this process to exit; the bundle path arrives as $0, so it needs no quoting.
+        reopen.arguments = ["-c", "while kill -0 \(getpid()) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        do {
+            try reopen.run()
+        } catch {
+            PunktoModel.log.error("couldn't relaunch without the order engine: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        NSApp.terminate(nil)
     }
 }
 

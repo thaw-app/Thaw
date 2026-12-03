@@ -98,6 +98,19 @@ enum PunktoInventory {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
+    /// Adds the chosen apps that are running but missing from a bar read. Native hiding switches
+    /// their items off, and without a row the user couldn't show them again.
+    nonisolated static func adding(chosen: Set<String>, running: [Running], to apps: [HideableApp]) -> [HideableApp] {
+        var listed = Set(apps.map(\.bundleID))
+        var result = apps
+        for app in running {
+            guard let bundleID = app.bundleID, chosen.contains(bundleID), !listed.contains(bundleID) else { continue }
+            listed.insert(bundleID)
+            result.append(HideableApp(bundleID: bundleID, name: app.name ?? bundleID))
+        }
+        return result
+    }
+
     /// Each app's place from the left, from the order file, whose weights measure distance from the
     /// trailing edge (Clock at 0). An app sits at its leftmost item; parked items don't count.
     nonisolated static func barPlaces(

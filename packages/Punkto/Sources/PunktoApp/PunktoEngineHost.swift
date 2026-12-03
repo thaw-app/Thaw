@@ -24,7 +24,9 @@ final class PunktoEngineHost: PunktoOrderDriving {
     private let ownBundleID: String
     /// The Visible icon's and the Hidden divider's windows, once the divider exists.
     var controlItemWindows: () -> (visible: NSWindow?, hidden: NSWindow?) = { (nil, nil) }
-    private var started = false
+    /// False while Thaw runs: Thaw writes the same order table.
+    var mayStart: () -> Bool = { true }
+    private(set) var started = false
     private var stopped = false
     private var revealObservation: AnyCancellable?
     /// Watches for the user's ⌘-drags while the engine runs.
@@ -78,7 +80,7 @@ final class PunktoEngineHost: PunktoOrderDriving {
     /// engine reads the bar and the dividers' places from the first pass on.
     func startIfReady() {
         let windows = controlItemWindows()
-        guard !started, windows.visible != nil, windows.hidden != nil, PunktoAccessibility.isGranted else { return }
+        guard !started, mayStart(), windows.visible != nil, windows.hidden != nil, PunktoAccessibility.isGranted else { return }
         started = true
         let engine = engine
         dragWatch.began = { engine.userDragBegan() }

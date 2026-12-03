@@ -35,6 +35,18 @@ struct PunktoInventoryTests {
     }
 
     @Test
+    func `a running chosen app missing from the bar read still gets a row, once`() {
+        let onBar = [HideableApp(bundleID: "com.example.a", name: "A")]
+        let apps = PunktoInventory.adding(
+            chosen: ["com.example.a", "com.example.hidden", "com.example.quit"],
+            running: [app("com.example.a", "A"), app("com.example.hidden", "Hidden"), app("com.example.other", "Other")],
+            to: onBar
+        )
+        #expect(apps.map(\.bundleID) == ["com.example.a", "com.example.hidden"])
+        #expect(apps.last?.name == "Hidden")
+    }
+
+    @Test
     func `keeps only apps with a row in the order file when the file can be read`() {
         let apps = PunktoInventory.candidates(
             running: [app("com.example.withitem", "With"), app("com.example.noitem", "Without")],

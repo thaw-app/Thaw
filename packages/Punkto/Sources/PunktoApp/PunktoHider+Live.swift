@@ -18,6 +18,8 @@ final class PunktoHider {
     private lazy var controller = RuntimeSectionController(context: context)
     private var hiding: Set<String> = []
     private var started = false
+    /// Set while the standalone session holds a hide, so handing over to the read bar releases it.
+    private var standaloneHides = false
     private var refresh: Task<Void, Never>?
     private var observers: [any NSObjectProtocol] = []
 
@@ -41,13 +43,28 @@ final class PunktoHider {
     @discardableResult
     func apply(hiding bundleIDs: Set<String>) -> Bool {
         hiding = bundleIDs
+        observeAppsIfNeeded()
         guard AXHelpers.isProcessTrusted() else {
-            let input = Self.input(hiding: bundleIDs)
-            return session.applyPersisted(sectionAssignment: input.assignment, knownBundleIDs: input.owners)
+            return applyStandalone(hiding: bundleIDs)
+        }
+        // The read bar's controller has its own session; the standalone one keeps hiding until told to show.
+        if standaloneHides, !applyStandalone(hiding: []) {
+            return false
         }
         startIfNeeded()
         reapply()
         return true
+    }
+
+    /// Hides without reading the bar. The kit builds its allowlist from the apps running now.
+    @discardableResult
+    private func applyStandalone(hiding bundleIDs: Set<String>) -> Bool {
+        let input = Self.input(hiding: bundleIDs)
+        let reached = session.applyPersisted(sectionAssignment: input.assignment, knownBundleIDs: input.owners)
+        if reached {
+            standaloneHides = !bundleIDs.isEmpty
+        }
+        return reached
     }
 
     /// Waits for the last apply to reach the bar. It reads the bar first, so it ends later.
@@ -77,6 +94,11 @@ final class PunktoHider {
         guard !started else { return }
         started = true
         controller.start()
+    }
+
+    /// A launch or quit changes which apps the hide covers, with or without Accessibility.
+    private func observeAppsIfNeeded() {
+        guard observers.isEmpty else { return }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -88,7 +110,12 @@ final class PunktoHider {
     private func reapplyAfterSettling() {
         Task { [weak self] in
             try? await Task.sleep(for: Self.settleDelay)
-            self?.reapply()
+            guard let self else { return }
+            if AXHelpers.isProcessTrusted() {
+                if started { reapply() }
+            } else if standaloneHides {
+                applyStandalone(hiding: hiding)
+            }
         }
     }
 }
