@@ -94,7 +94,7 @@ final class RepairOrchestrator {
 
     private(set) var ledger = RepairLedger()
     private let lane: RepairLane
-    private var budget = AutomaticWriteBudget()
+    private var budget: AutomaticWriteBudget
     private var interruption = AutomaticPassInterruption()
     /// Writes counted when each automatic pass took the lane, so leaving can say how many it made.
     private var writesAtEntry = [RepairLane.Hold: Int]()
@@ -106,8 +106,9 @@ final class RepairOrchestrator {
     /// wrote the bar's order after the plan read it. Every door counts, the unsequenced one too.
     private(set) var writeGeneration: UInt64 = 0
 
-    init(staleAfter: Duration = RepairLane.staleAfter) {
+    init(staleAfter: Duration = RepairLane.staleAfter, budgetWindow: Duration = AutomaticWriteBudget.window) {
         lane = RepairLane(staleAfter: staleAfter)
+        budget = AutomaticWriteBudget(window: budgetWindow)
     }
 
     // MARK: Asking

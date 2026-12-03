@@ -12,8 +12,14 @@ nonisolated struct AutomaticWriteBudget {
     static let window = Duration.seconds(30)
     static let pause = Duration.seconds(60)
 
+    private let window: Duration
     private var writingPasses = [ContinuousClock.Instant]()
     private var pausedUntil: ContinuousClock.Instant?
+
+    /// Tests pass a window no stalled runner outlasts, so passes they make in a row stay in it.
+    init(window: Duration = Self.window) {
+        self.window = window
+    }
 
     func allowsAutomaticWrites(at now: ContinuousClock.Instant = .now) -> Bool {
         pausedUntil.map { now >= $0 } ?? true
@@ -22,7 +28,8 @@ nonisolated struct AutomaticWriteBudget {
     /// Records an automatic pass that wrote, and returns true when it starts a pause.
     @discardableResult
     mutating func noteWritingPass(at now: ContinuousClock.Instant = .now) -> Bool {
-        writingPasses.removeAll { $0.duration(to: now) >= Self.window }
+        let window = window
+        writingPasses.removeAll { $0.duration(to: now) >= window }
         writingPasses.append(now)
         guard writingPasses.count > Self.limit else { return false }
         writingPasses.removeAll()

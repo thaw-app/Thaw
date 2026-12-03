@@ -12,7 +12,7 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
-## [punkto-0.1.0] - 2026-12-02
+## [punkto-0.1.0] - 2026-12-03
 
 ### New
 
