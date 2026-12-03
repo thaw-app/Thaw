@@ -49,6 +49,11 @@ struct StoreWritePermit: ~Copyable {
         self.init(door: .repairLane(hold.work), hold: hold)
     }
 
+    /// The pass this permit writes for, so the moves it makes answer to the same hold.
+    var laneHold: RepairLane.Hold? {
+        hold
+    }
+
     /// False for a lane permit whose pass lost the lane to a stale takeover; that pass must not write.
     @MainActor var isCurrent: Bool {
         hold?.isCurrent ?? true
@@ -63,12 +68,14 @@ struct StoreWritePermit: ~Copyable {
 extension SimpleSemaphore {
     /// Runs an operation inside one permit of this semaphore and hands it the
     /// right to write the position table for as long as it holds that permit.
+    /// A move made for a pass passes its hold, so its write is refused once that pass loses the lane.
     func withStoreWritePermit<Result: Sendable>(
+        for laneHold: RepairLane.Hold? = nil,
         isolation: isolated (any Actor)? = #isolation,
         _ operation: (borrowing StoreWritePermit) async throws -> Result
     ) async throws -> Result {
         try await withPermit(isolation: isolation) {
-            try await operation(StoreWritePermit(door: .moveMutation))
+            try await operation(StoreWritePermit(door: .moveMutation, hold: laneHold))
         }
     }
 }

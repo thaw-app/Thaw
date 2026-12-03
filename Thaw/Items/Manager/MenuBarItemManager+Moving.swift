@@ -153,7 +153,7 @@ extension MenuBarItemManager {
         if !options.skipInputPause {
             guard await waitForUserToPauseInput(timeout: nil) else { throw CancellationError() }
         }
-        let fulfilled = try await withMenuBarMutation(isUserInitiated: options.isUserInitiated) { permit in
+        let fulfilled = try await withMenuBarMutation(options: options) { permit in
             try await moveWhileHoldingMutation(
                 item: item,
                 to: destination,
@@ -174,11 +174,11 @@ extension MenuBarItemManager {
     }
 
     private func withMenuBarMutation<Result: Sendable>(
-        isUserInitiated: Bool,
+        options: ItemMoveOptions,
         _ operation: (borrowing StoreWritePermit) async throws -> Result
     ) async throws -> Result {
-        var awaitingUserMove = isUserInitiated
-        if isUserInitiated {
+        var awaitingUserMove = options.isUserInitiated
+        if options.isUserInitiated {
             cancelPendingSectionOrderApply()
             PendingPassTeardown.callOff([.structuralNormalization], of: self, on: repairs)
             pendingUserReorderCount += 1
@@ -188,7 +188,7 @@ extension MenuBarItemManager {
                 pendingUserReorderCount -= 1
             }
         }
-        let result = try await moveSerialSemaphore.withStoreWritePermit { permit in
+        let result = try await moveSerialSemaphore.withStoreWritePermit(for: options.laneHold) { permit in
             if awaitingUserMove {
                 pendingUserReorderCount -= 1
                 awaitingUserMove = false
@@ -202,7 +202,7 @@ extension MenuBarItemManager {
         }
         // A successful user mutation is the user's retry, so clear the breaker.
         // Boxed through Any because section transitions return Void.
-        if isUserInitiated, (result as Any) as? Bool == true {
+        if options.isUserInitiated, (result as Any) as? Bool == true {
             moveCircuitBreaker.noteUserOverride()
         }
         return result
@@ -1011,7 +1011,7 @@ extension MenuBarItemManager {
                 let moved = try await move(
                     item: liveItem,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true)
+                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
                 liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
                 // A re-hide mid-move leaves nothing to judge; no strike.
@@ -1145,7 +1145,7 @@ extension MenuBarItemManager {
             return
         }
         do {
-            try await withMenuBarMutation(isUserInitiated: true) { permit in
+            try await withMenuBarMutation(options: ItemMoveOptions(isUserInitiated: true)) { permit in
                 if items.allSatisfy({
                     MenuBarBackendProvider.current.canAssign(
                         $0,
@@ -1625,7 +1625,7 @@ extension MenuBarItemManager {
                     let fulfilled = try await move(
                         item: plannedMove.item,
                         to: plannedMove.destination,
-                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated)
+                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
                     )
                     guard fulfilled else {
                         moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)

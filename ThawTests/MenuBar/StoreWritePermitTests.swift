@@ -52,6 +52,31 @@ struct StoreWritePermitTests {
         #expect(order == ["first in", "first out", "second in"])
     }
 
+    @Test("A move made for a pass is refused once that pass loses the lane, so it can't undo the new holder's layout")
+    func passMoveAnswersToThePass() async throws {
+        let lane = RepairLane()
+        let start = ContinuousClock.now
+        let stale = try #require(await lane.enter(.structuralNormalization, at: start))
+        let taker = try #require(await lane.enter(.postRestrictionRepair, at: start + RepairLane.staleAfter + .seconds(1)))
+        defer { lane.leave(taker) }
+        let base = RecordingStore()
+        let store = PermittedPositionStore(wrapping: base)
+        let semaphore = SimpleSemaphore(value: 1)
+
+        let staleWrote = try await semaphore.withStoreWritePermit(for: StoreWritePermit(stale).laneHold) { permit in
+            #expect(permit.door == .moveMutation, "still counted as a move")
+            store.writePositions(["a": 1], permit: permit)
+            return !base.positions.isEmpty
+        }
+        let currentWrote = try await semaphore.withStoreWritePermit(for: StoreWritePermit(taker).laneHold) { permit in
+            store.writePositions(["a": 2], permit: permit)
+            return base.positions == ["a": 2]
+        }
+
+        #expect(!staleWrote)
+        #expect(currentWrote)
+    }
+
     @Test("A writer through neither door is named, and counted apart")
     func unsequencedIsNamedAndCounted() {
         let store = PermittedPositionStore(wrapping: RecordingStore())

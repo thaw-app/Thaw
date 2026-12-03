@@ -62,7 +62,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Manager/BoundaryRepairPass.swift` | 53 | identical |
 | `Thaw/Items/Manager/ConvergenceBudget.swift` | 51 | identical |
 | `Thaw/Items/Manager/ExplicitLayoutEdit.swift` | 45 | identical |
-| `Thaw/Items/Manager/ItemMoveOptions.swift` | 29 | identical |
+| `Thaw/Items/Manager/ItemMoveOptions.swift` | 31 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+AbsentAppSiblings.swift` | 23 | differs (2 lines) |
 | `Thaw/Items/Manager/MenuBarItemManager+AppLaunch.swift` | 25 | differs (1 lines) |
 | `Thaw/Items/Manager/MenuBarItemManager+Cache.swift` | 949 | differs (57 lines) |
@@ -72,7 +72,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Manager/MenuBarItemManager+DrawnStoreMovePeers.swift` | 28 | differs (2 lines) |
 | `Thaw/Items/Manager/MenuBarItemManager+LayoutMoveSequence.swift` | 44 | differs (11 lines) |
 | `Thaw/Items/Manager/MenuBarItemManager+ManualMembership.swift` | 199 | differs (8 lines) |
-| `Thaw/Items/Manager/MenuBarItemManager+Moving.swift` | 2320 | differs (214 lines) |
+| `Thaw/Items/Manager/MenuBarItemManager+Moving.swift` | 2242 | differs (213 lines) |
 | `Thaw/Items/Manager/MenuBarItemManager+NotShownOnBar.swift` | 36 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+OrderConfirmation.swift` | 35 | identical |
 | `Thaw/Items/Manager/MenuBarItemManager+OwnerLiveness.swift` | 53 | differs (3 lines) |
@@ -92,7 +92,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Manager/RepairCauseTraits.swift` | 53 | identical |
 | `Thaw/Items/Manager/RepairLane.swift` | 222 | identical |
 | `Thaw/Items/Manager/RepairLedger.swift` | 143 | identical |
-| `Thaw/Items/Manager/RepairOrchestrator.swift` | 323 | identical |
+| `Thaw/Items/Manager/RepairOrchestrator.swift` | 328 | identical |
 | `Thaw/Items/Manager/RepairTurn.swift` | 124 | identical |
 | `Thaw/Items/Manager/SectionOrderApplyGate.swift` | 105 | differs (4 lines) |
 | `Thaw/Items/Manager/StrandRepairPass.swift` | 380 | identical |
@@ -108,7 +108,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/AuthoredLayout.swift` | 162 | identical |
 | `Thaw/Items/Support/AuthoredOrder.swift` | 78 | identical |
 | `Thaw/Items/Support/AutomaticPassInterruption.swift` | 72 | identical |
-| `Thaw/Items/Support/AutomaticWriteBudget.swift` | 37 | differs (3 lines) |
+| `Thaw/Items/Support/AutomaticWriteBudget.swift` | 41 | differs (6 lines) |
 | `Thaw/Items/Support/BarReadRecord.swift` | 43 | identical |
 | `Thaw/Items/Support/BoundaryRepairBreaker.swift` | 94 | identical |
 | `Thaw/Items/Support/BoundaryRepairMemory.swift` | 128 | identical |
@@ -167,7 +167,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/MenuBar/Backends/MenuBarPresentationProvider.swift` | 33 | identical |
 | `Thaw/MenuBar/Backends/PermittedPositionStore.swift` | 215 | identical |
 | `Thaw/MenuBar/Backends/ReadOnlyPositionStore.swift` | 215 | identical |
-| `Thaw/MenuBar/Backends/StoreWritePermit.swift` | 94 | identical |
+| `Thaw/MenuBar/Backends/StoreWritePermit.swift` | 117 | identical |
 | `Thaw/MenuBar/InertSectionController.swift` | 150 | identical |
 | `Thaw/MenuBar/MenuBarCapacitySnapshot.swift` | 196 | identical |
 | `Thaw/MenuBar/RevealAttribution.swift` | 82 | identical |
