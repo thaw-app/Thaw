@@ -18,4 +18,5 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 - **Punkto hides the menu bar items you choose.** Click its item to show them, click again to hide them, and right-click it to choose which apps hide.
 - **The hidden apps can open from a bar below the menu bar.** Turn on Show hidden apps in a bar below the menu bar, and a click on Punkto's item lists them there instead of showing them all on the menu bar; click one to open its menu.
+- **About Punkto has what a bug report needs.** Copy Details copies the version, macOS and your setup, and Save Logs saves the last hour of Punkto's log to a file you can attach.
 - **Punkto updates itself,** checking automatically if you agree, or when you choose Check for Updates.

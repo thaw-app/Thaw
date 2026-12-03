@@ -8,6 +8,7 @@
 import AppKit
 import SwiftUI
 import ThawUI
+import UniformTypeIdentifiers
 
 /// About Punkto: a small window in its own short-lived process, like the panel, so the menu bar
 /// process never pays for it. Laid out like Thaw's About, from the same ThawUI pieces, and smaller.
@@ -30,12 +31,12 @@ enum PunktoAbout {
     static func run() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let info = Bundle.main.infoDictionary ?? [:]
-        let host = NSHostingView(rootView: PunktoAboutView(
-            name: info["CFBundleDisplayName"] as? String ?? "Punkto",
-            version: info["CFBundleShortVersionString"] as? String ?? "?",
-            build: info["CFBundleVersion"] as? String ?? "?"
-        ))
+        let details = PunktoAboutDetails.read(
+            info: Bundle.main.infoDictionary ?? [:],
+            defaults: .standard,
+            accessibilityGranted: PunktoAccessibility.isGranted
+        )
+        let host = NSHostingView(rootView: PunktoAboutView(details: details))
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: host.fittingSize),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -61,13 +62,14 @@ enum PunktoAbout {
     }
 }
 
-/// The About window's content: the identity, the version, and where to go next.
+/// The About window's content: the identity, the version, what a bug report needs, and where to go next.
 struct PunktoAboutView: View {
     @Environment(\.openURL) private var openURL
 
-    let name: String
-    let version: String
-    let build: String
+    let details: PunktoAboutDetails
+
+    @State private var isSavingLogs = false
+    @State private var logError: String?
 
     /// Thaw's About sets its name at half the icon's height, so the name doesn't outweigh it.
     private static let iconSize: CGFloat = 80
@@ -80,7 +82,7 @@ struct PunktoAboutView: View {
         VStack(spacing: ThawSpacing.section) {
             VStack(spacing: ThawSpacing.base) {
                 HStack(spacing: ThawSpacing.inset) {
-                    Text(verbatim: name)
+                    Text(verbatim: details.name)
                         .font(.system(size: Self.nameSize, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
                     // Drawn from the catalog: macOS hands back only the light face of the app's icon.
@@ -96,7 +98,7 @@ struct PunktoAboutView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text(verbatim: "\(version) (\(build))")
+            Text(verbatim: "\(details.version) (\(details.build))")
                 .font(ThawType.detail)
                 .monospaced()
                 .foregroundStyle(ThawInk.supporting)
@@ -110,6 +112,17 @@ struct PunktoAboutView: View {
                 }
             }
             .buttonStyle(.thawGrouped)
+            HStack(spacing: ThawSpacing.base) {
+                ThawActionGroup {
+                    Button("Copy Details", action: copyDetails)
+                    Button("Save Logs…", action: saveLogs)
+                        .disabled(isSavingLogs)
+                }
+                .buttonStyle(.thawGrouped)
+                if isSavingLogs {
+                    ProgressView().controlSize(.small)
+                }
+            }
         }
         .padding(.horizontal, 40)
         .padding(.top, 44)
@@ -121,11 +134,53 @@ struct PunktoAboutView: View {
         }
         // Glass controls are capsules, as in Thaw's windows.
         .buttonBorderShape(.capsule)
+        .alert("Punkto couldn't save its logs", isPresented: Binding(
+            get: { logError != nil },
+            set: { if !$0 { logError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: logError ?? "")
+        }
+    }
+
+    private func copyDetails() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(details.text, forType: .string)
+    }
+
+    private func saveLogs() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = PunktoLogs.fileName(at: .now)
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let subsystem = Bundle.main.bundleIdentifier ?? "org.thaw.punkto"
+        isSavingLogs = true
+        Task {
+            defer { isSavingLogs = false }
+            do {
+                try await PunktoLogs.save(to: url, details: details.text, subsystem: subsystem)
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            } catch {
+                logError = error.localizedDescription
+            }
+        }
     }
 }
 
 #if DEBUG
     #Preview("About") {
-        PunktoAboutView(name: "Punkto", version: "0.1.0", build: "1")
+        PunktoAboutView(details: PunktoAboutDetails(
+            name: "Punkto",
+            version: "0.1.0",
+            build: "1",
+            macOS: "Version 27.3",
+            hidingMethod: .full,
+            hidingFailed: false,
+            hiddenCount: 3,
+            showsBar: true,
+            usesOrderEngine: false,
+            accessibilityGranted: true
+        ))
     }
 #endif
