@@ -95,7 +95,7 @@ struct PunktoAboutView: View {
                         .frame(width: Self.iconSize, height: Self.iconSize)
                         .accessibilityHidden(true)
                 }
-                Text("Hides the menu bar items you choose. From the makers of Thaw.")
+                Text("Hides the menu bar apps you choose. From the makers of Thaw.")
                     .font(ThawType.detail)
                     .foregroundStyle(ThawInk.supporting)
                     .multilineTextAlignment(.center)

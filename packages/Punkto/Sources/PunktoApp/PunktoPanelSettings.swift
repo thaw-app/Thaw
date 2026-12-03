@@ -115,7 +115,7 @@ extension PunktoPanel {
             VStack(alignment: .leading, spacing: ThawSpacing.tight) {
                 Text("Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac.")
                 Text(PunktoUpdates.isAvailable
-                    ? "It goes online only to check for updates: when Automatic Updates is on, or you choose Check for Updates."
+                    ? "It goes online only to check for updates, when Automatic Updates is on or when you choose Check for Updates."
                     : "This build doesn't go online.")
                 Text("Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings.")
             }

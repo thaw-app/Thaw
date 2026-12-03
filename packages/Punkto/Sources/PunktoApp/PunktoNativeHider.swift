@@ -18,7 +18,7 @@ final class PunktoNativeHider {
         fileURL: URL(fileURLWithPath: CFPreferencesTrackedApplications.defaultDomain + ".plist"),
         bookmarkKey: "AppListBookmark",
         title: String(localized: "Grant Access to Control Center's App List"),
-        message: String(localized: "Select “group.com.apple.controlcenter.plist” to let Punkto hide apps the way System Settings does. Punkto is granted access to this one file only."),
+        message: String(localized: "Select “group.com.apple.controlcenter.plist” to let Punkto hide apps the way System Settings does. Punkto gets access to this one file only."),
         prompt: String(localized: "Grant Access")
     )
 

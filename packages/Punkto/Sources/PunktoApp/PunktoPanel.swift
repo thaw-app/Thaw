@@ -117,7 +117,7 @@ struct PunktoPanel: View {
     private var content: some View {
         if model.hidingFailed {
             notice(
-                "Punkto couldn't change the app switches in System Settings › Menu Bar. Another app may be using them, or they were changed there.",
+                "Punkto couldn't change the app switches in System Settings › Menu Bar. Another app may be using them, or someone changed them there.",
                 systemImage: "exclamationmark.triangle.fill",
                 isWarning: true
             )
