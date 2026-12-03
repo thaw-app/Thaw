@@ -13,6 +13,8 @@ import ThawUI
 /// Hiding and showing stay on the status item itself.
 struct PunktoPanel: View {
     let model: PunktoModel
+    /// The page shown in place of the lists. The panel opens on the lists every time.
+    var navigation = PunktoPanelNavigation()
     var about: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var openShortcuts: () -> Void = {}
@@ -22,18 +24,23 @@ struct PunktoPanel: View {
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PunktoAppListLayout.list
-    /// The section open above the footer tabs; empty while none is.
-    @AppStorage(PunktoSettings.panelSectionKey) var openSection = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            content
-            if let section = PunktoPanelSection(rawValue: openSection) {
+            if let page = navigation.page {
+                PanelBackRow(title: page.title) { navigation.page = nil }
                 PanelDivider()
-                view(for: section)
+                view(for: page)
+            } else {
+                content
+                PanelDivider()
+                ForEach(PunktoPanelPage.allCases, id: \.self) { page in
+                    PanelPageRow(title: page.title, systemImage: page.systemImage) { navigation.page = page }
+                }
+                PanelDivider()
+                PanelActionRow("About Punkto", action: about)
+                PanelActionRow("Quit Punkto", action: quit)
             }
-            PanelDivider()
-            footer
         }
         .padding(.vertical, ThawSpacing.base)
         .frame(width: PanelMetrics.width)

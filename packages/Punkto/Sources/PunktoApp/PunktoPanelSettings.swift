@@ -9,50 +9,42 @@ import AppKit
 import SwiftUI
 import ThawUI
 
-/// The sections behind the panel's footer tabs. One is open at a time, so the panel stays short.
-nonisolated enum PunktoPanelSection: String, CaseIterable, Equatable {
+/// The pages under the lists. One replaces the lists at a time, so the panel stays short.
+nonisolated enum PunktoPanelPage: CaseIterable, Equatable {
     case settings
     case privacy
     case automation
-    case about
 
-    /// The section open after a click on `tab`: that one, or none when it was already open.
-    static func opening(_ tab: PunktoPanelSection, from open: PunktoPanelSection?) -> PunktoPanelSection? {
-        tab == open ? nil : tab
+    var title: LocalizedStringKey {
+        switch self {
+        case .settings: "Settings"
+        case .privacy: "Privacy"
+        case .automation: "Links and Shortcuts"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .settings: "gearshape"
+        case .privacy: "hand.raised"
+        case .automation: "link"
+        }
     }
 }
 
+/// Which page the panel shows. The key handler reads it too, so Escape goes back before it closes.
+@Observable
+final class PunktoPanelNavigation {
+    var page: PunktoPanelPage?
+}
+
 extension PunktoPanel {
-    /// The tabs, then Quit at the end.
-    var footer: some View {
-        HStack(spacing: ThawSpacing.base) {
-            tab(.settings, title: "Settings", systemImage: "gearshape")
-            tab(.privacy, title: "Privacy", systemImage: "hand.raised")
-            tab(.automation, title: "Links and Shortcuts", systemImage: "link")
-            tab(.about, title: "About Punkto", systemImage: "info")
-            Spacer(minLength: ThawSpacing.base)
-            Button("Quit Punkto", action: quit)
-                .buttonStyle(.plain)
-                .foregroundStyle(ThawInk.supporting)
-        }
-        .padding(.horizontal, ThawSpacing.inset)
-        .padding(.vertical, ThawSpacing.tight)
-    }
-
-    private func tab(_ section: PunktoPanelSection, title: LocalizedStringKey, systemImage: String) -> some View {
-        let open = PunktoPanelSection(rawValue: openSection)
-        return PanelFooterTab(title: title, systemImage: systemImage, isSelected: open == section) {
-            openSection = PunktoPanelSection.opening(section, from: open)?.rawValue ?? ""
-        }
-    }
-
     @ViewBuilder
-    func view(for section: PunktoPanelSection) -> some View {
-        switch section {
+    func view(for page: PunktoPanelPage) -> some View {
+        switch page {
         case .settings: settings
         case .privacy: privacy
         case .automation: automation
-        case .about: aboutSection
         }
     }
 
@@ -79,6 +71,7 @@ extension PunktoPanel {
             }
             if PunktoUpdates.isAvailable {
                 updatesRow
+                PanelActionRow("Check for Updates…", action: checkForUpdates)
             }
         }
     }
@@ -89,36 +82,6 @@ extension PunktoPanel {
             linksRow
             PanelActionRow("Open Shortcuts", action: openShortcuts)
         }
-    }
-
-    /// The version, updates, and the About window with what a bug report needs.
-    private var aboutSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: ThawSpacing.base) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                    .accessibilityHidden(true)
-                Text(verbatim: "Punkto")
-                Spacer(minLength: ThawSpacing.base)
-                Text(verbatim: Self.version)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(ThawInk.supporting)
-            }
-            .padding(.horizontal, ThawSpacing.inset)
-            .padding(.vertical, ThawSpacing.tight)
-            if PunktoUpdates.isAvailable {
-                PanelActionRow("Check for Updates…", action: checkForUpdates)
-            }
-            PanelActionRow("Details, Logs and Help…", action: about)
-        }
-    }
-
-    private static var version: String {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let short = info["CFBundleShortVersionString"] as? String ?? "?"
-        let build = info["CFBundleVersion"] as? String ?? "?"
-        return "\(short) (\(build))"
     }
 
     /// What Punkto may read, and what leaves the Mac. Each line holds for the code as it is: the

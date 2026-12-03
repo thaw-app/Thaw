@@ -177,30 +177,57 @@ struct PanelActionRow<Leading: View>: View {
     }
 }
 
-/// One of the footer's tabs: an icon that opens its section above the footer, filled while it's open.
-struct PanelFooterTab: View {
+/// A row that opens a page in place of the lists.
+struct PanelPageRow: View {
     let title: LocalizedStringKey
     let systemImage: String
-    let isSelected: Bool
     let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 12))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                .background(Circle().fill(
-                    isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.16 : 0.1)
-                ))
-                .contentShape(Circle())
+            HStack(spacing: ThawSpacing.base) {
+                PanelIcon(systemName: systemImage, isActive: false)
+                Text(title)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(ThawInk.supporting)
+                    .accessibilityHidden(true)
+            }
+            .panelRowPadding()
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
         .onHover { isHovered = $0 }
-        .help(title)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// A page's title, which goes back to the lists.
+struct PanelBackRow: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: ThawSpacing.base) {
+                Image(systemName: "chevron.left")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(ThawInk.supporting)
+                    .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
+                Text(title)
+                    .font(.headline)
+                Spacer(minLength: 0)
+            }
+            .panelRowPadding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
+        .onHover { isHovered = $0 }
+        .help("Back")
+        .accessibilityLabel(Text("Back to Apps"))
+        .accessibilityHint(Text(title))
     }
 }
 

@@ -50,13 +50,3 @@ struct PunktoRequestTests {
         #expect(fake.hides.count == before)
     }
 }
-
-struct PunktoPanelSectionTests {
-    @Test
-    func `a footer tab opens its section, closes it when open, and switches from another`() {
-        #expect(PunktoPanelSection.opening(.settings, from: nil) == .settings)
-        #expect(PunktoPanelSection.opening(.settings, from: .settings) == nil)
-        #expect(PunktoPanelSection.opening(.privacy, from: .settings) == .privacy)
-        #expect(PunktoPanelSection(rawValue: "") == nil)
-    }
-}

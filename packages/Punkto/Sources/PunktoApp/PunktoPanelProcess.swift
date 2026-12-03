@@ -77,7 +77,13 @@ private final class PanelProcessController {
     }
 
     /// The panel's keys. Returns whether the key was used.
-    private static func handle(_ event: NSEvent, in model: PunktoModel) -> Bool {
+    private static func handle(_ event: NSEvent, in model: PunktoModel, navigation: PunktoPanelNavigation) -> Bool {
+        // On a page, Escape goes back to the lists and the other keys stay with its controls.
+        if navigation.page != nil {
+            guard event.keyCode == Key.escape else { return false }
+            navigation.page = nil
+            return true
+        }
         switch event.keyCode {
         case Key.escape:
             guard model.hasKeyboardTarget else { exit(0) }
@@ -103,6 +109,7 @@ private final class PanelProcessController {
     }
 
     private let model = PunktoModel(environment: .panel())
+    private let navigation = PunktoPanelNavigation()
     private var window: PunktoPanelWindow?
     private var monitors: [Any] = []
 
@@ -110,6 +117,7 @@ private final class PanelProcessController {
         model.refresh()
         let content = PunktoPanel(
             model: model,
+            navigation: navigation,
             about: {
                 PunktoAbout.open()
                 exit(0)
@@ -151,8 +159,8 @@ private final class PanelProcessController {
             monitors.append(monitor)
         }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
-            guard let model = self?.model, !PunktoPanelProcess.isPickingFile else { return event }
-            return Self.handle(event, in: model) ? nil : event
+            guard let self, !PunktoPanelProcess.isPickingFile else { return event }
+            return Self.handle(event, in: model, navigation: navigation) ? nil : event
         }) {
             monitors.append(monitor)
         }
