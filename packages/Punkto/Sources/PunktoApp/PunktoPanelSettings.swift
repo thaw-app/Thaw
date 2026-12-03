@@ -36,9 +36,53 @@ extension PunktoPanel {
                 PanelActionRow("Check for Updates…", action: checkForUpdates)
             }
             PanelDivider()
+            PanelDisclosureRow(title: "Privacy", systemImage: "hand.raised", isExpanded: $privacyExpanded)
+            if privacyExpanded {
+                privacy
+            }
             linksRow
             PanelActionRow("Open Shortcuts", action: openShortcuts)
             PanelActionRow("About Punkto", action: about)
+        }
+    }
+
+    /// What Punkto may read, and what leaves the Mac. Each line holds for the code as it is: the
+    /// update feed is the only network use, and nothing is captured from the screen.
+    private var privacy: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PanelAccessRow(
+                title: "Accessibility",
+                systemImage: "accessibility",
+                state: model.hasAccessibility ? .granted : model.accessibilityIsLimited ? .limited : .missing,
+                grant: model.grantAccessibility
+            )
+            PanelAccessRow(
+                title: "Menu Bar Layout Table",
+                systemImage: "list.number",
+                state: model.listIsNarrowed ? .granted : .missing,
+                grant: { Task { await model.narrowList() } }
+            )
+            if model.hidingMethod == .native {
+                PanelAccessRow(
+                    title: "Control Center's App List",
+                    systemImage: "switch.2",
+                    state: model.status == .needsAppListAccess ? .missing : .granted,
+                    grant: model.grantAppListAccess
+                )
+            }
+            VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+                Text("Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac.")
+                Text(PunktoUpdates.isAvailable
+                    ? "It goes online only to check for updates: when Automatic Updates is on, or you choose Check for Updates."
+                    : "This build doesn't go online.")
+                Text("Other apps can show and hide your apps with its links and Shortcuts, but can't change its settings.")
+            }
+            .font(.caption)
+            .foregroundStyle(ThawInk.supporting)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, PanelMetrics.textInset)
+            .padding(.horizontal, ThawSpacing.inset)
+            .padding(.vertical, ThawSpacing.tight)
         }
     }
 
@@ -100,5 +144,44 @@ struct PanelLinkChip: View {
         .buttonStyle(.plain)
         .help(link)
         .accessibilityLabel(Text("Copy \(link)"))
+    }
+}
+
+/// Something Punkto needs from macOS: granted, limited, or a button to grant it.
+struct PanelAccessRow: View {
+    enum State {
+        case granted
+        case limited
+        case missing
+    }
+
+    let title: LocalizedStringKey
+    let systemImage: String
+    let state: State
+    let grant: () -> Void
+
+    var body: some View {
+        HStack(spacing: ThawSpacing.base) {
+            PanelIcon(systemName: systemImage, isActive: false)
+            Text(title)
+            Spacer(minLength: ThawSpacing.base)
+            switch state {
+            case .granted:
+                Label("Granted", systemImage: "checkmark.circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption)
+                    .foregroundStyle(ThawInk.supporting)
+            case .limited:
+                Button("Allow All Apps…", action: grant)
+                    .controlSize(.small)
+                    .help("Punkto was added with Choose Apps. It needs Control Your Entire Mac and All Apps.")
+            case .missing:
+                Button("Grant…", action: grant)
+                    .controlSize(.small)
+            }
+        }
+        .padding(.horizontal, ThawSpacing.inset)
+        .padding(.vertical, ThawSpacing.tight)
+        .accessibilityElement(children: .combine)
     }
 }

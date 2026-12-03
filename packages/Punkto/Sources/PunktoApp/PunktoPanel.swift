@@ -23,6 +23,7 @@ struct PunktoPanel: View {
     static let rowsBeforeScrolling = 12
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PunktoAppListLayout.list
     @AppStorage(PunktoSettings.settingsExpandedKey) var settingsExpanded = false
+    @AppStorage(PunktoSettings.privacyExpandedKey) var privacyExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

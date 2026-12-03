@@ -22,6 +22,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 - **Settings keep the panel short.** The panel opens on your apps; how Punkto hides, its menu bar icon, Launch at Login, updates and About sit under Settings, which stays open or closed the way you left it.
 - **Punkto can do without a menu bar icon.** Set Menu Bar Icon to None, and open Punkto again from Finder or Spotlight to reach the panel.
 - **Other apps and Shortcuts can show and hide your apps.** `punkto://toggle`, `punkto://show` and `punkto://hide` show or hide them, `punkto://bar` opens the bar and `punkto://panel` the panel; Settings lists them to copy. Shortcuts, Spotlight and Siri get Show Hidden Apps, Hide Apps and Toggle Hidden Apps.
+- **Privacy, under Settings, says what Punkto may read and what leaves your Mac.** It shows whether Accessibility, the menu bar layout table and Control Center's app list are granted, with a button for any that isn't. Punkto goes online only to check for updates.
 - **Granting access walks you through System Settings.** A small guide under the Settings window lists the steps for your version of macOS, and says so once Punkto has access. On macOS 27.3 that's System & App Protection Override, where you add Punkto yourself.
 - **About Punkto has what a bug report needs.** Copy Details copies the version, macOS and your setup, and Save Logs saves the last hour of Punkto's log to a file you can attach.
 - **Punkto updates itself,** checking automatically if you agree, or when you choose Check for Updates.
