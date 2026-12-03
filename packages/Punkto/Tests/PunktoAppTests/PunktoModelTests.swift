@@ -150,6 +150,7 @@ struct PunktoModelTests {
         fake.calls = []
         model.setHidden(false, for: .exampleA)
         #expect(fake.calls == ["hide [\"com.example.b\"]", "restore"])
+        #expect(fake.restored == [["com.example.a"]], "B is still hidden, so its row stays parked")
     }
 
     @Test

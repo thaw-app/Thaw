@@ -235,7 +235,7 @@ extension PunktoPanel {
                 thawIsRunning: { status == .thawIsRunning },
                 hide: { _ in true },
                 rememberOrder: {},
-                restoreOrder: {},
+                restoreOrder: { _ in },
                 apps: { apps },
                 listIsNarrowed: { narrowed },
                 narrowList: {},

@@ -45,9 +45,8 @@ extension PunktoModel.Environment {
             @MainActor func hide(_ apps: Set<String>, with method: PunktoHidingMethod) -> Bool {
                 switch method {
                 case .full:
-                    // Only Native's app list refuses writes; the kit keeps reapplying Full on its own.
-                    full.apply(hiding: apps)
-                    return true
+                    // Without full Accessibility the runtime can refuse the change; with it, the kit keeps reapplying.
+                    return full.apply(hiding: apps)
                 case .native:
                     return native.apply(hiding: apps)
                 }
@@ -73,7 +72,8 @@ extension PunktoModel.Environment {
             orderKeeper.hiddenOrder = PunktoSettings.hiddenOrder(in: defaults)
             orderKeeper.remember()
         }
-        environment.restoreOrder = { orderKeeper.restoreSoon() }
+        environment.restoreOrder = { orderKeeper.restoreSoon(showing: $0) }
+        orderKeeper.standsAside = environment.thawIsRunning
         return environment
     }
 
@@ -141,7 +141,7 @@ extension PunktoModel.Environment {
             },
             hide: { _ in true },
             rememberOrder: {},
-            restoreOrder: {},
+            restoreOrder: { _ in },
             apps: { await PunktoInventory.current(chosen: PunktoSettings.hidden(in: defaults)) },
             listIsNarrowed: { PunktoInventory.listIsNarrowed },
             narrowList: { MenuBarLayoutTableAccess.shared.requestAccessViaOpenPanel() },

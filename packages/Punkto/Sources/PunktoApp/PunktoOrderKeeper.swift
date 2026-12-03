@@ -21,6 +21,10 @@ final class PunktoOrderKeeper {
     var hiding: Set<String> = []
     /// Every app hidden since the bar was last put back, since each needs its rows restored.
     var restoring: Set<String> = []
+    /// The apps shown since then, whose rows the next restore puts back. One still hidden keeps its parked row.
+    private var shown: Set<String> = []
+    /// True while Thaw runs. It keeps the order then, so a restore queued before it launched writes nothing.
+    var standsAside: () -> Bool = { false }
     /// The hidden apps left to right, as the panel last saved them.
     var hiddenOrder: [String] = []
     private var pendingRestore: Task<Void, Never>?
@@ -33,6 +37,7 @@ final class PunktoOrderKeeper {
     }
 
     func remember() {
+        shown.subtract(hiding)
         guard store.positionsDomainIsAccessible() else { return }
         let current = store.readPositions()
         if let pendingRestore {
@@ -46,8 +51,10 @@ final class PunktoOrderKeeper {
         }
     }
 
-    func restoreSoon() {
+    /// Puts these apps' rows back once macOS has, or every hidden app's when `apps` is nil.
+    func restoreSoon(showing apps: Set<String>?) {
         guard canRestore else { return }
+        shown.formUnion(apps ?? restoring)
         pendingRestore?.cancel()
         pendingRestore = Task { [weak self] in
             await self?.restoreAfterSettling()
@@ -55,19 +62,21 @@ final class PunktoOrderKeeper {
     }
 
     /// Waits for macOS to put the shown items back, then writes the remembered order. Quitting
-    /// waits on this, since it shows everything.
-    func restoreAfterSettling() async {
+    /// waits on this with `showingAll`, since it shows everything.
+    func restoreAfterSettling(showingAll: Bool = false) async {
         try? await Task.sleep(for: Self.settleDelay)
         guard !Task.isCancelled else { return }
         pendingRestore = nil
+        let putBack = showingAll ? restoring : restoring.intersection(shown)
+        shown = []
+        guard !standsAside() else { return }
         let current = store.readPositions()
         let store = store
         let owners = PunktoInventory.ownerResolver()
-        let restoring = restoring
         var table = PunktoOrder.restored(
             current: current,
             remembered: remembered,
-            isRestored: { key in store.parseStatusKey(key).map { restoring.contains(owners($0.owner)) } ?? false }
+            isRestored: { key in store.parseStatusKey(key).map { putBack.contains(owners($0.owner)) } ?? false }
         ) ?? current
         if let own = Bundle.main.bundleIdentifier {
             let current = table
@@ -90,7 +99,7 @@ final class PunktoOrderKeeper {
             table = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) ?? table
             pendingVisible = nil
         }
-        self.restoring = []
+        restoring.subtract(putBack)
         guard table != current else { return }
         store.writePositions(table)
         await nudge()

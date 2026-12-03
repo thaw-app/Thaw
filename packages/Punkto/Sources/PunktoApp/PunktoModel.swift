@@ -60,6 +60,8 @@ final class PunktoModel {
     }
 
     private(set) var listIsNarrowed = false
+    /// Whether Punkto can read the menu bar's order file, which reordering needs.
+    private(set) var hasLayoutTable = false
     private(set) var launchesAtLogin = false
     private(set) var checksForUpdates = false
     private(set) var rehideSeconds = 0
@@ -181,7 +183,8 @@ final class PunktoModel {
         checksForUpdates = environment.checksForUpdates()
         rehideSeconds = environment.loadRehideSeconds()
         iconStyle = environment.iconStyle()
-        if environment.canReorder() {
+        hasLayoutTable = environment.canReorder()
+        if hasLayoutTable {
             reorderNeedsAccess = false
         }
         apps = await environment.apps()
@@ -350,7 +353,7 @@ extension PunktoModel {
                 return
             }
             if !applied.isSubset(of: wanted) {
-                environment.restoreOrder()
+                environment.restoreOrder(applied.subtracting(wanted))
             }
             applied = wanted
             // Notice, not info: info is dropped from the log store, and these are what a bug report needs.
@@ -360,7 +363,7 @@ extension PunktoModel {
             release()
         case .needsAppListAccess:
             if release() {
-                environment.restoreOrder()
+                environment.restoreOrder(nil)
             }
         case .hidingUnavailable:
             break

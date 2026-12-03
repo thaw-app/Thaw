@@ -17,6 +17,8 @@ final class PunktoFake {
     var hides: [Set<String>] = []
     /// The kit calls and order requests, in the order they came.
     var calls: [String] = []
+    /// The apps each restore was asked to put back; nil for every app.
+    var restored: [Set<String>?] = []
     var available = true
     var thawRunning = false
     var narrowed = false
@@ -60,7 +62,7 @@ final class PunktoFake {
                 return !fake.hidingFails
             },
             rememberOrder: { fake.calls.append("remember") },
-            restoreOrder: { fake.calls.append("restore") },
+            restoreOrder: { _ in },
             apps: {
                 fake.appListReads += 1
                 return fake.apps
@@ -99,9 +101,13 @@ final class PunktoFake {
         return model
     }
 
-    /// The fields the environment gives a default to.
+    /// The fields the environment gives a default to, and the restore, which records what it puts back.
     private func addOptionalFields(to environment: inout PunktoModel.Environment) {
         let fake = self
+        environment.restoreOrder = {
+            fake.calls.append("restore")
+            fake.restored.append($0)
+        }
         environment.finishHiding = { fake.calls.append("finish") }
         environment.showsBar = { fake.showsBar }
         environment.setShowsBar = { fake.showsBar = $0 }

@@ -111,6 +111,21 @@ struct PunktoPanelModelTests {
     }
 
     @Test
+    func `Control Center's list narrows the list but doesn't count as the layout table, which reordering needs`() async {
+        let fake = PunktoFake()
+        fake.narrowed = true
+        fake.orderFileReadable = false
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        #expect(model.listIsNarrowed)
+        #expect(!model.hasLayoutTable)
+
+        fake.orderFileReadable = true
+        await model.refreshPanel()
+        #expect(model.hasLayoutTable)
+    }
+
+    @Test
     func `switching back to Full hides with Full again`() {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]

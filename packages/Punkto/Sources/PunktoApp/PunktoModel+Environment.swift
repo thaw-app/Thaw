@@ -21,8 +21,8 @@ extension PunktoModel {
         var finishHiding: () async -> Void = {}
         /// Copies the menu bar's order before apps are hidden.
         var rememberOrder: () -> Void
-        /// Puts the copied order back once hidden apps are shown again.
-        var restoreOrder: () -> Void
+        /// Puts the copied order back for the apps shown again, or for every app when nil.
+        var restoreOrder: (Set<String>?) -> Void
         var apps: () async -> [HideableApp]
         /// Whether the list is narrowed to apps with a menu bar item, which needs the menu bar's order file.
         var listIsNarrowed: () -> Bool

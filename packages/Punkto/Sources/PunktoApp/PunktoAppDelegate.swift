@@ -112,7 +112,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
             // Showing them reads the bar first, so it would still be under way.
             await model.finishReleasing()
             if let orderKeeper, orderKeeper.canRestore {
-                await orderKeeper.restoreAfterSettling()
+                await orderKeeper.restoreAfterSettling(showingAll: true)
             }
             sender.reply(toApplicationShouldTerminate: true)
         }

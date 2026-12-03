@@ -101,7 +101,8 @@ extension PunktoPanel {
             PanelAccessRow(
                 title: "Menu Bar Layout Table",
                 systemImage: "list.number",
-                state: model.listIsNarrowed ? .granted : .missing,
+                // Control Center's list also narrows the panel's list, but reordering still needs this file.
+                state: model.hasLayoutTable ? .granted : .missing,
                 grant: { Task { await model.narrowList() } }
             )
             if model.hidingMethod == .native {

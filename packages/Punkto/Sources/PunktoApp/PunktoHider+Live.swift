@@ -44,7 +44,8 @@ final class PunktoHider {
     func apply(hiding bundleIDs: Set<String>) -> Bool {
         hiding = bundleIDs
         observeAppsIfNeeded()
-        guard AXHelpers.isProcessTrusted() else {
+        // A Choose Apps grant reads only some apps' items, so it hides by bundle ID like no grant does.
+        guard PunktoAccessibility.isGranted else {
             return applyStandalone(hiding: bundleIDs)
         }
         // The read bar's controller has its own session; the standalone one keeps hiding until told to show.
@@ -111,7 +112,7 @@ final class PunktoHider {
         Task { [weak self] in
             try? await Task.sleep(for: Self.settleDelay)
             guard let self else { return }
-            if AXHelpers.isProcessTrusted() {
+            if PunktoAccessibility.isGranted {
                 if started { reapply() }
             } else if standaloneHides {
                 applyStandalone(hiding: hiding)
