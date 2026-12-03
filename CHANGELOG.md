@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Visible items keep their recorded order when an item disappears or is replaced in Automatic arrangement. A ⌘-drag takes priority over an automatic restore.
+
 ## [3.0.0-rc.1] - 2026-12-03
 
 **macOS 27 only · Build 130**

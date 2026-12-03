@@ -122,4 +122,58 @@ struct ObservedOrderRecordingTests {
 
         #expect(controller.observedOrders.isEmpty)
     }
+
+    @Test("A ⌘-drag wins when an app arrives, leaves, or replaces another", .scratchDefaults, arguments: [
+        [2, 1, 3, 4], [2, 1], [2, 1, 4],
+    ])
+    func userDragWinsAcrossInventoryChange(windowIDs: [CGWindowID]) {
+        let before = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2), Self.item(x: 220, windowID: 3)]
+        let saved = before.map(\.uniqueIdentifier)
+        let changed = windowIDs.enumerated().map { index, windowID in
+            Self.item(x: 100 + CGFloat(index) * 60, windowID: windowID)
+        }
+        let liveOrder = changed.map(\.uniqueIdentifier)
+        let controller = RecordingSectionController(order: [.visible: saved])
+        let manager = MenuBarItemManager()
+        manager.savedSectionOrder = ["visible": saved]
+        manager.lastMirroredLiveVisibleIdentifiers = Set(saved)
+        manager.positionsDomainAccessCache = (true, .now)
+
+        manager.host.isUserDraggingItem = { true }
+        manager.mirrorSavedSectionOrderIfSettled(from: Self.cache(visible: changed), displays: Self.displays, controller: controller)
+        #expect(controller.observedOrders.isEmpty)
+        #expect(manager.savedSectionOrder["visible"] == saved)
+
+        manager.lastUserMenuBarDragEnd = .now
+        manager.host.isUserDraggingItem = { false }
+        manager.mirrorSavedSectionOrderIfSettled(from: Self.cache(visible: changed), displays: Self.displays, controller: controller)
+        #expect(controller.observedOrders.last?[.visible]?.filter(Set(liveOrder).contains) == liveOrder)
+        #expect(manager.savedSectionOrder["visible"]?.filter(Set(liveOrder).contains) == liveOrder.filter(Set(saved).contains))
+        #expect(!manager.authoredVisibleOrderPendingPhysicalApply)
+    }
+
+    @Test("A drag interrupts a restore that has already taken the repair lane")
+    func dragInterruptsRunningRestore() async throws {
+        let manager = MenuBarItemManager()
+        manager.repairs.request(.arrivalOrderRestore, cause: .arrivalDisturbedOrder)
+        let hold = try #require(await manager.repairs.enter(.arrivalOrderRestore))
+        defer { manager.repairs.leave(hold) }
+        #expect(manager.canRestoreRecordedVisibleOrder)
+
+        manager.repairs.interruptAutomaticWork(by: .userDragStarted)
+        #expect(!manager.canRestoreRecordedVisibleOrder)
+    }
+
+    @Test("A pre-drag mirror remains stale after the drag's quiet period")
+    func restoreWaitsForPostDragMirror() {
+        let manager = MenuBarItemManager()
+        let drop = ContinuousClock.now - .seconds(10)
+        manager.lastUserMenuBarDragEnd = drop
+        manager.savedOrderMirrorGate.noteMirrored(at: drop - .seconds(1))
+        #expect(!manager.isUserArrangingMenuBar)
+        #expect(!manager.canRestoreRecordedVisibleOrder)
+
+        manager.savedOrderMirrorGate.noteMirrored(at: drop + .seconds(1))
+        #expect(manager.canRestoreRecordedVisibleOrder)
+    }
 }

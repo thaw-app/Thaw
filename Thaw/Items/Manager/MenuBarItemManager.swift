@@ -509,7 +509,7 @@ final class MenuBarItemManager {
     var profileOrderHold: ProfileOrderHold?
 
     /// The Visible items that were live when the order was last mirrored, so
-    /// the next mirror can tell an arrival from a ⌘-drag.
+    /// a change in membership can hold onto the order already recorded.
     var lastMirroredLiveVisibleIdentifiers: Set<String>?
 
     /// How many ordering passes an authored pane edit gets before Thaw reports
@@ -705,10 +705,10 @@ final class MenuBarItemManager {
         }
     }
 
-    /// Writes the recorded Visible order back after an arrival disturbed it.
+    /// Writes the recorded Visible order back after the item set changes.
     /// Position writes only and a single attempt; if the bar does not follow, the next mirror records the bar.
     func scheduleArrivalOrderRestore() {
-        guard !arrangementIsManual,
+        guard !arrangementIsManual, canRestoreRecordedVisibleOrder,
               let controller = sectionController
         else { return }
         guard (savedSectionOrder[sectionKey(for: .visible)]?.count ?? 0) > 1 else { return }
@@ -729,7 +729,7 @@ final class MenuBarItemManager {
             guard let hold = await repairs.enter(.arrivalOrderRestore) else { return }
             guard let identifiers = ProfileOrderHold.arrivalRestoreOrder(saved: savedSectionOrder[sectionKey(for: .visible)], isApplyingLayout: isApplyingProfileLayout || isResettingLayout) else { return repairs.leave(hold) }
             MenuBarItemManager.diagLog.info(
-                "macOS 27: restoring recorded visible order after an arrival (\(identifiers.count) item(s))"
+                "macOS 27: restoring recorded visible order after an inventory change (\(identifiers.count) item(s))"
             )
             await applySectionItemOrder(
                 sections: [.visible],
@@ -1480,15 +1480,11 @@ final class MenuBarItemManager {
     /// drags in its own layout memory but never persists them as weights, so
     /// without this the arrangement reverts on the next assertion reflow.
     func recordExternalMoveOperation() {
+        lastUserMenuBarDragEnd = .now
         moveActivity.noteMoveOperation()
-        // The user just placed an icon by hand. That outranks a pane edit Thaw
-        // has not managed to enact, and it must, or an edit stuck pending would
-        // keep the cache mirror from ever learning their arrangement.
+        // A drop outranks pending edits and restores that would hide the new order from the mirror.
         if authoredVisibleOrderPendingPhysicalApply {
-            authoredVisibleOrderApplyTask?.cancel()
-            authoredVisibleOrderApplyTask = nil
-            authoredVisibleOrderPendingPhysicalApply = false
-            repairs.withdraw(.arrivalOrderRestore)
+            cancelPendingSectionOrderApply()
             MenuBarItemManager.diagLog.info(
                 "User ⌘-drag supersedes the pending authored visible order"
             )

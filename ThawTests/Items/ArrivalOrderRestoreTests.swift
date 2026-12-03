@@ -10,7 +10,7 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("Recorded order across an arrival")
+@Suite("Recorded order when menu bar items come and go")
 struct ArrivalOrderRestoreTests {
     private func preserved(
         saved: [String],
@@ -18,7 +18,7 @@ struct ArrivalOrderRestoreTests {
         previous: Set<String>,
         current: Set<String>
     ) -> [String]? {
-        OrderRecording.visibleOrderPreservedAcrossArrival(
+        OrderRecording.visibleOrderPreservedAcrossInventoryChange(
             savedOrder: saved,
             mirroredOrder: mirrored,
             previousLive: previous,
@@ -70,19 +70,29 @@ struct ArrivalOrderRestoreTests {
         #expect(result == nil)
     }
 
-    @Test("A departure, or a swap of one item for another, is not an arrival")
-    func departureAndSwapAreNotArrivals() {
+    @Test("A departure or replacement cannot save a new order for the items that stayed")
+    func departureAndSwapKeepRecordedOrder() {
         #expect(preserved(
             saved: ["a", "b", "c"],
-            mirrored: ["c", "a"],
+            mirrored: ["c", "b", "a"],
             previous: ["a", "b", "c"],
             current: ["a", "c"]
-        ) == nil)
+        ) == ["a", "b", "c"])
         #expect(preserved(
             saved: ["a", "b", "c"],
             mirrored: ["c", "a", "new"],
             previous: ["a", "b", "c"],
             current: ["a", "c", "new"]
+        ) == ["a", "c", "new"])
+    }
+
+    @Test("An item leaving on its own does not trigger a write")
+    func orderlyDepartureIsLeftAlone() {
+        #expect(preserved(
+            saved: ["a", "b", "c"],
+            mirrored: ["a", "b", "c"],
+            previous: ["a", "b", "c"],
+            current: ["a", "c"]
         ) == nil)
     }
 

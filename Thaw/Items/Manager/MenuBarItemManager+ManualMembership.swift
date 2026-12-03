@@ -24,6 +24,12 @@ extension MenuBarItemManager {
         return lastUserMenuBarDragEnd.duration(to: .now) < Self.userArrangementQuietPeriod
     }
 
+    /// The saved order must have caught up with the user's drag before a repair can reuse it.
+    var canRestoreRecordedVisibleOrder: Bool {
+        !isUserArrangingMenuBar && !repairs.userWorkIsWaiting
+            && !savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd)
+    }
+
     /// The stored weights as a baseline for a ⌘-drag starting now; nil unless the dividers read in order.
     func dragStartReading() -> ObservedMembership.DragBaseline? {
         currentObservedMembership().flatMap { observed in
@@ -32,9 +38,8 @@ extension MenuBarItemManager {
         }
     }
 
-    /// Records the end of a ⌘-drag and reads the sections it produced.
+    /// Reads the sections after a ⌘-drag ends.
     func noteUserMenuBarDragEnded() {
-        lastUserMenuBarDragEnd = .now
         // Coalesced drags share one adoption, so the last drop's visibility is what counts.
         let alwaysHiddenShownAtDrop = sectionController?.revealedSection == .alwaysHidden
         scheduleObservedMembershipAdoption(
