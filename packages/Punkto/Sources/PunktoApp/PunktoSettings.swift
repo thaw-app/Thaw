@@ -21,10 +21,8 @@ nonisolated enum PunktoSettings {
     static let iconStyleKey = "IconStyle"
     /// How the panel lists the apps. One per row unless set.
     static let appListLayoutKey = "AppListLayout"
-    /// Whether the panel's Settings were left open. Closed unless set.
-    static let settingsExpandedKey = "SettingsExpanded"
-    /// Whether Privacy, inside Settings, was left open. Closed unless set.
-    static let privacyExpandedKey = "PrivacyExpanded"
+    /// The panel section left open under the lists, a `PunktoPanelSection`. None unless set.
+    static let panelSectionKey = "PanelSection"
     /// A click on Punkto's item opens the Thaw Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.

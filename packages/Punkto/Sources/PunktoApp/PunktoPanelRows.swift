@@ -177,33 +177,30 @@ struct PanelActionRow<Leading: View>: View {
     }
 }
 
-/// A row that shows or hides the rows under it, with a chevron that turns as it opens.
-struct PanelDisclosureRow: View {
+/// One of the footer's tabs: an icon that opens its section above the footer, filled while it's open.
+struct PanelFooterTab: View {
     let title: LocalizedStringKey
     let systemImage: String
-    @Binding var isExpanded: Bool
+    let isSelected: Bool
+    let action: () -> Void
     @State private var isHovered = false
 
     var body: some View {
-        Button {
-            isExpanded.toggle()
-        } label: {
-            HStack(spacing: ThawSpacing.base) {
-                PanelIcon(systemName: systemImage, isActive: false)
-                Text(title)
-                Spacer(minLength: ThawSpacing.base)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(ThawInk.supporting)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .accessibilityHidden(true)
-            }
-            .panelRowPadding()
-            .contentShape(Rectangle())
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 12))
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
+                .background(Circle().fill(
+                    isSelected ? Color.accentColor : Color.primary.opacity(isHovered ? 0.16 : 0.1)
+                ))
+                .contentShape(Circle())
         }
-        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
+        .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

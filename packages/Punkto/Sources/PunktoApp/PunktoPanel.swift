@@ -22,19 +22,18 @@ struct PunktoPanel: View {
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PunktoAppListLayout.list
-    @AppStorage(PunktoSettings.settingsExpandedKey) var settingsExpanded = false
-    @AppStorage(PunktoSettings.privacyExpandedKey) var privacyExpanded = false
+    /// The section open above the footer tabs; empty while none is.
+    @AppStorage(PunktoSettings.panelSectionKey) var openSection = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             content
-            PanelDivider()
-            PanelDisclosureRow(title: "Settings", systemImage: "gearshape", isExpanded: $settingsExpanded)
-            if settingsExpanded {
-                settings
+            if let section = PunktoPanelSection(rawValue: openSection) {
+                PanelDivider()
+                view(for: section)
             }
             PanelDivider()
-            PanelActionRow("Quit Punkto", action: quit)
+            footer
         }
         .padding(.vertical, ThawSpacing.base)
         .frame(width: PanelMetrics.width)
