@@ -10,7 +10,7 @@ import Combine
 import MenuBarModel
 import ThawBar
 
-/// The Thaw Bar under Punkto's item, listing the hidden apps. The panel is made on first use, so
+/// The Punkto Bar under Punkto's item, listing the hidden apps. The panel is made on first use, so
 /// the menu bar process stays small for users who leave the setting off.
 final class PunktoBar {
     private let host: PunktoBarHost

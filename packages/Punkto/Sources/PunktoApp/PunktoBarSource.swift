@@ -9,7 +9,7 @@ import AppKit
 import MenuBarModel
 import ThawBar
 
-/// The Thaw Bar's items: the hidden apps' items as the bar was last read, each shown with its app's icon.
+/// The Punkto Bar's items: the hidden apps' items as the bar was last read, each shown with its app's icon.
 /// Read once per open, since the bar asks on every draw.
 final class PunktoBarSource: ThawBarSource {
     private let listed: [ThawBarEntry]

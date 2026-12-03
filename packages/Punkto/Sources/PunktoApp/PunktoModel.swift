@@ -38,7 +38,7 @@ final class PunktoModel {
     enum ClickOutcome: Equatable {
         case toggled
         case openPanel
-        /// Opens the Thaw Bar, or closes it when it is open.
+        /// Opens the Punkto Bar, or closes it when it is open.
         case toggleBar
     }
 
@@ -52,7 +52,13 @@ final class PunktoModel {
     private(set) var hidden: Set<String>
     /// True while the user has asked to see the hidden apps.
     private(set) var isShowingHidden = false
-    private(set) var status = Status.ready
+    private(set) var status = Status.ready {
+        didSet {
+            guard status != oldValue else { return }
+            Self.log.notice("status: \(String(describing: self.status), privacy: .public)")
+        }
+    }
+
     private(set) var listIsNarrowed = false
     private(set) var launchesAtLogin = false
     private(set) var checksForUpdates = false
@@ -201,12 +207,19 @@ final class PunktoModel {
         if hidingFailed {
             refresh()
         }
-        guard !secondary, canToggle, !hidingFailed else { return .openPanel }
-        if showsBar, !isShowingHidden {
-            return .toggleBar
+        let outcome: ClickOutcome = if secondary || !canToggle || hidingFailed {
+            .openPanel
+        } else if showsBar, !isShowingHidden {
+            .toggleBar
+        } else {
+            .toggled
         }
-        toggleHiding()
-        return .toggled
+        let state = "status \(status), showing \(isShowingHidden), \(hidden.count) chosen"
+        Self.log.notice("click: \(String(describing: outcome), privacy: .public); \(state, privacy: .public)")
+        if outcome == .toggled {
+            toggleHiding()
+        }
+        return outcome
     }
 
     /// `punkto://toggle`.
@@ -340,7 +353,8 @@ extension PunktoModel {
                 environment.restoreOrder()
             }
             applied = wanted
-            Self.log.info("hiding \(wanted.count) app(s): \(wanted.sorted().joined(separator: ", "), privacy: .public)")
+            // Notice, not info: info is dropped from the log store, and these are what a bug report needs.
+            Self.log.notice("hiding \(wanted.count) app(s): \(wanted.sorted().joined(separator: ", "), privacy: .public)")
         case .thawIsRunning:
             // Thaw rewrites the bar's order itself while it runs.
             release()

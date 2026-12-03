@@ -8,7 +8,7 @@
 import Foundation
 import MenuBarModel
 
-/// Opens one hidden item from the Thaw Bar as Thaw does: shows it in place, presses it once drawn and
+/// Opens one hidden item from the Punkto Bar as Thaw does: shows it in place, presses it once drawn and
 /// hides it after its menu; other hidden apps stay hidden. The live Environment is in PunktoItemOpener+Live.swift.
 final class PunktoItemOpener {
     struct Environment {

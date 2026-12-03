@@ -33,7 +33,7 @@ struct PunktoAboutDetailsTests {
         macOS: Version 27.3
         Hiding method: Native, last hide failed
         Hidden apps: 2
-        Thaw Bar: on
+        Punkto Bar: on
         Order engine: off
         Accessibility: not granted
         """)

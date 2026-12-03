@@ -48,7 +48,7 @@ nonisolated struct PunktoAboutDetails: Equatable {
         macOS: \(macOS)
         Hiding method: \(method)\(hidingFailed ? ", last hide failed" : "")
         Hidden apps: \(hiddenCount)
-        Thaw Bar: \(showsBar ? "on" : "off")
+        Punkto Bar: \(showsBar ? "on" : "off")
         Order engine: \(usesOrderEngine ? "on" : "off")
         Accessibility: \(accessibilityGranted ? "granted" : "not granted")
         """

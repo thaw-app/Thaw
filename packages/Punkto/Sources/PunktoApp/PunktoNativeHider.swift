@@ -24,7 +24,7 @@ final class PunktoNativeHider {
 
     private lazy var store = NativeAppVisibilityStore()
     private var hiding: Set<String> = []
-    /// Apps switched back on while one of their items is being opened from the Thaw Bar. A hide
+    /// Apps switched back on while one of their items is being opened from the Punkto Bar. A hide
     /// that comes in meanwhile leaves them on, so it can't close the menu under the user.
     private var opening: Set<String> = []
 

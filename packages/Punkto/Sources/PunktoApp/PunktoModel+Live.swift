@@ -13,7 +13,7 @@ import ServiceManagement
 /// and tells the menu bar process what it chose.
 extension PunktoModel.Environment {
     /// The menu bar process. With `usesOrderEngine` the engine keeps the order, so the keeper's remember
-    /// and restore aren't wired. The hiders come in so the Thaw Bar opens items through the same ones.
+    /// and restore aren't wired. The hiders come in so the Punkto Bar opens items through the same ones.
     static func live(
         orderKeeper: PunktoOrderKeeper,
         defaults: UserDefaults = .standard,

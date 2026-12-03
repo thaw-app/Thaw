@@ -14,7 +14,7 @@ nonisolated enum PunktoRequest: String, CaseIterable, Equatable {
     case toggle
     case show
     case hide
-    /// Opens the Thaw Bar, or closes it. With the bar off in settings, this shows the hidden apps.
+    /// Opens the Punkto Bar, or closes it. With the bar off in settings, this shows the hidden apps.
     case bar
     /// Opens the panel, the way back without a menu bar icon.
     case panel

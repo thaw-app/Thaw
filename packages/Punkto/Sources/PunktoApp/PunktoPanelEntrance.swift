@@ -7,7 +7,7 @@
 
 import AppKit
 
-/// The panel drops a few points from the bar as it fades in, as the Thaw Bar does. Its process ends
+/// The panel drops a few points from the bar as it fades in, as the Punkto Bar does. Its process ends
 /// when it closes, so there's no exit to animate.
 @MainActor
 enum PunktoPanelEntrance {

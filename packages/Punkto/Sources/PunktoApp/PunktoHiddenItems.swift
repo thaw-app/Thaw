@@ -8,7 +8,7 @@
 import AppKit
 import MenuBarModel
 
-/// One entry of the Thaw Bar: an item of a hidden app, or under Native the app itself.
+/// One entry of the Punkto Bar: an item of a hidden app, or under Native the app itself.
 nonisolated struct PunktoHiddenItem: Identifiable, Equatable {
     let id: String
     let bundleID: String
@@ -20,7 +20,7 @@ nonisolated struct PunktoHiddenItem: Identifiable, Equatable {
     let item: MenuBarItem?
 }
 
-/// What the Thaw Bar lists while Punkto hides apps.
+/// What the Punkto Bar lists while Punkto hides apps.
 enum PunktoHiddenItems {
     /// Starts the id of a Native entry, which stands for the whole app.
     nonisolated static let appPrefix = "punkto-app:"
@@ -61,7 +61,7 @@ enum PunktoHiddenItems {
         }
     }
 
-    /// The Thaw Bar shows app icons: a picture of the item would need Screen Recording.
+    /// The Punkto Bar shows app icons: a picture of the item would need Screen Recording.
     static func icon(forBundleID bundleID: String) -> NSImage? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
         return NSWorkspace.shared.icon(forFile: url.path)

@@ -58,7 +58,7 @@ struct RowHighlight: View {
 }
 
 /// A row that acts when clicked: highlighted under the pointer and darker while pressed.
-private struct PanelRowButtonStyle: ButtonStyle {
+struct PanelRowButtonStyle: ButtonStyle {
     let isHovered: Bool
 
     func makeBody(configuration: Configuration) -> some View {
@@ -67,7 +67,7 @@ private struct PanelRowButtonStyle: ButtonStyle {
     }
 }
 
-private extension View {
+extension View {
     func panelRowPadding() -> some View {
         padding(.horizontal, ThawSpacing.inset)
             .padding(.vertical, ThawSpacing.tight)
@@ -114,6 +114,7 @@ struct PanelDivider: View {
 /// A row that switches something on or off when clicked anywhere, with a switch at the end.
 struct PanelSwitchRow<Leading: View>: View {
     let title: Text
+    var subtitle: Text?
     @Binding var isOn: Bool
     @ViewBuilder var leading: Leading
     @State private var isHovered = false
@@ -124,9 +125,17 @@ struct PanelSwitchRow<Leading: View>: View {
         } label: {
             HStack(spacing: ThawSpacing.base) {
                 leading
-                title
-                    .lineLimit(2)
-                    .truncationMode(.tail)
+                VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
+                    title
+                        .lineLimit(2)
+                        .truncationMode(.tail)
+                    if let subtitle {
+                        subtitle
+                            .font(.caption)
+                            .foregroundStyle(ThawInk.supporting)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 Spacer(minLength: ThawSpacing.base)
                 Toggle(isOn: $isOn) { title }
                     .toggleStyle(.switch)
@@ -174,60 +183,6 @@ struct PanelActionRow<Leading: View>: View {
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
         .onHover { isHovered = $0 }
-    }
-}
-
-/// A row that opens a page in place of the lists.
-struct PanelPageRow: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: ThawSpacing.base) {
-                PanelIcon(systemName: systemImage, isActive: false)
-                Text(title)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(ThawInk.supporting)
-                    .accessibilityHidden(true)
-            }
-            .panelRowPadding()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
-        .onHover { isHovered = $0 }
-    }
-}
-
-/// A page's title, which goes back to the lists.
-struct PanelBackRow: View {
-    let title: LocalizedStringKey
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: ThawSpacing.base) {
-                Image(systemName: "chevron.left")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(ThawInk.supporting)
-                    .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                Text(title)
-                    .font(.headline)
-                Spacer(minLength: 0)
-            }
-            .panelRowPadding()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
-        .onHover { isHovered = $0 }
-        .help("Back")
-        .accessibilityLabel(Text("Back to Apps"))
-        .accessibilityHint(Text(title))
     }
 }
 

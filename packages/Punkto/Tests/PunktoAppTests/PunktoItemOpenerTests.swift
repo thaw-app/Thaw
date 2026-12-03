@@ -230,7 +230,7 @@ struct PunktoItemOpenerTests {
     }
 }
 
-/// What the Thaw Bar lists under each hiding method.
+/// What the Punkto Bar lists under each hiding method.
 struct PunktoHiddenItemsTests {
     private let names = ["com.example.a": "Alpha", "com.example.b": "Beta"]
 

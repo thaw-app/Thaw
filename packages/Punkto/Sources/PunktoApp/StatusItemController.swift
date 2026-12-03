@@ -34,10 +34,10 @@ final class StatusItemController: NSObject {
     /// late lights the open panel instead of counting as a click.
     private var openedBeforeSession = false
 
-    /// The Thaw Bar a click opens while its setting is on.
+    /// The Punkto Bar a click opens while its setting is on.
     var bar: PunktoBar?
 
-    /// The item's window, which the Thaw Bar opens under.
+    /// The item's window, which the Punkto Bar opens under.
     var itemWindow: NSWindow? {
         statusItem.button?.window
     }
@@ -140,7 +140,7 @@ final class StatusItemController: NSObject {
         openPanel()
     }
 
-    /// `punkto://bar`: the Thaw Bar as a click on the item would open or close it. With the bar off,
+    /// `punkto://bar`: the Punkto Bar as a click on the item would open or close it. With the bar off,
     /// or nothing to show in it, the request shows or hides the apps instead.
     func toggleBar() {
         guard let bar, model.canToggle, !model.isShowingHidden else {
