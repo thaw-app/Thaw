@@ -32,6 +32,9 @@ extension PunktoModel {
         var saveHidden: (Set<String>) -> Void
         var hidingMethod: () -> PunktoHidingMethod
         var setHidingMethod: (PunktoHidingMethod) -> Void
+        /// Whether a click opens the Thaw Bar instead of showing the hidden apps.
+        var showsBar: () -> Bool = { false }
+        var setShowsBar: (Bool) -> Void = { _ in }
         var iconStyle: () -> PunktoIconStyle
         var setIconStyle: (PunktoIconStyle) -> Void
         /// The hidden apps left to right, as last saved.

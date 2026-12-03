@@ -112,6 +112,10 @@ extension PunktoModel.Environment {
             defaults.set(hidden, forKey: PunktoSettings.hiddenOrderKey)
             PunktoSignal.orderChanged.post()
         }
+        environment.setShowsBar = { isOn in
+            defaults.set(isOn, forKey: PunktoSettings.showsBarKey)
+            PunktoSignal.choicesChanged.post()
+        }
         environment.setIconStyle = { style in
             defaults.set(style.rawValue, forKey: PunktoSettings.iconStyleKey)
             PunktoSignal.choicesChanged.post()
@@ -166,6 +170,8 @@ extension PunktoModel.Environment {
             }
         )
         environment.hidingFailed = { PunktoSettings.hidingFailed(in: defaults) }
+        environment.showsBar = { PunktoSettings.showsBar(in: defaults) }
+        environment.setShowsBar = { defaults.set($0, forKey: PunktoSettings.showsBarKey) }
         environment.canReorder = { RuntimePositionStoreAdapter().positionsDomainIsAccessible() }
         return environment
     }

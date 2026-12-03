@@ -13,9 +13,10 @@ let package = Package(
         .package(path: "../MenuBarModel"),
         .package(path: "../ThawAXProvider"),
         .package(path: "../PunktoEngine"),
+        .package(path: "../ThawBar"),
         .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.23"),
-        // The pinned version Thaw uses, for the same glass controls.
-        .package(url: "https://github.com/thaw-app/ThawUI", exact: "1.5.2"),
+        // The pinned version Thaw and ThawBar use, for the same glass controls.
+        .package(url: "https://github.com/thaw-app/ThawUI", exact: "1.5.3"),
         // The range Thaw allows.
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
@@ -26,6 +27,7 @@ let package = Package(
                 "MenuBarModel",
                 "ThawAXProvider",
                 .product(name: "PunktoEngine", package: "PunktoEngine"),
+                .product(name: "ThawBar", package: "ThawBar"),
                 .product(name: "PlatformRuntimeKit", package: "prk-bin"),
                 .product(name: "ThawUI", package: "ThawUI"),
                 .product(name: "Sparkle", package: "Sparkle"),
@@ -34,7 +36,7 @@ let package = Package(
         ),
         .testTarget(
             name: "PunktoAppTests",
-            dependencies: ["PunktoApp", "MenuBarModel"],
+            dependencies: ["PunktoApp", "MenuBarModel", .product(name: "ThawBar", package: "ThawBar")],
             // Tests choose their actor themselves, as they did in the app's test target.
             swiftSettings: concurrencyFeatures
         ),

@@ -38,6 +38,8 @@ final class PunktoModel {
     enum ClickOutcome: Equatable {
         case toggled
         case openPanel
+        /// Opens the Thaw Bar, or closes it when it is open.
+        case toggleBar
     }
 
     static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "org.thaw.punkto", category: "Punkto")
@@ -56,6 +58,7 @@ final class PunktoModel {
     private(set) var checksForUpdates = false
     private(set) var rehideSeconds = 0
     private(set) var hidingMethod = PunktoHidingMethod.full
+    private(set) var showsBar = false
     private(set) var iconStyle = PunktoIconStyle.dot
     /// Counts the reads of the settings, so the item redraws when the picture changes under the same style.
     private(set) var iconRevision = 0
@@ -117,6 +120,7 @@ final class PunktoModel {
     /// Reads whether Punkto may hide, and applies the hiding that calls for.
     func refresh() {
         hidingMethod = environment.hidingMethod()
+        showsBar = environment.showsBar()
         iconStyle = environment.iconStyle()
         iconRevision += 1
         if !environment.hidingIsAvailable() {
@@ -187,12 +191,16 @@ final class PunktoModel {
     }
 
     /// A right or Control click, or a click with nothing to toggle, opens the panel. After a failed
-    /// hide a click retries, and opens the panel, which says why, if that fails too.
+    /// hide a click retries, and opens the panel, which says why, if that fails too. With the bar on,
+    /// a click opens the bar, unless the hidden apps are shown, which it hides again.
     func clicked(secondary: Bool) -> ClickOutcome {
         if hidingFailed {
             refresh()
         }
         guard !secondary, canToggle, !hidingFailed else { return .openPanel }
+        if showsBar, !isShowingHidden {
+            return .toggleBar
+        }
         toggleHiding()
         return .toggled
     }
@@ -347,6 +355,13 @@ final class PunktoModel {
         case .hidingUnavailable:
             break
         }
+    }
+}
+
+extension PunktoModel {
+    func setShowsBar(_ isOn: Bool) {
+        environment.setShowsBar(isOn)
+        showsBar = environment.showsBar()
     }
 }
 

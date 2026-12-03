@@ -123,7 +123,7 @@ struct PanelSwitchRow<Leading: View>: View {
             HStack(spacing: ThawSpacing.base) {
                 leading
                 title
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .truncationMode(.tail)
                 Spacer(minLength: ThawSpacing.base)
                 Toggle(isOn: $isOn) { title }

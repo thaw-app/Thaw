@@ -34,6 +34,14 @@ final class StatusItemController: NSObject {
     /// late lights the open panel instead of counting as a click.
     private var openedBeforeSession = false
 
+    /// The Thaw Bar a click opens while its setting is on.
+    var bar: PunktoBar?
+
+    /// The item's window, which the Thaw Bar opens under.
+    var itemWindow: NSWindow? {
+        statusItem.button?.window
+    }
+
     /// The icon's and the Hidden divider's windows, for the order engine. Both nil while it is off.
     var controlItemWindows: (visible: NSWindow?, hidden: NSWindow?) {
         (divider?.visibleWindow, divider?.hiddenWindow)
@@ -114,8 +122,10 @@ final class StatusItemController: NSObject {
         }
         let event = NSApp.currentEvent
         let secondary = event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true
-        if model.clicked(secondary: secondary) == .openPanel {
-            openPanel()
+        switch model.clicked(secondary: secondary) {
+        case .openPanel: openPanel()
+        case .toggleBar: bar?.toggle()
+        case .toggled: break
         }
     }
 
@@ -133,6 +143,7 @@ final class StatusItemController: NSObject {
     private func openPanel() {
         // One panel process at a time.
         guard panel == nil else { return }
+        bar?.close()
         guard let itemFrame = showsIcon ? statusItem.button?.window?.frame : Self.cornerFrame, let executable = Bundle.main.executableURL else {
             statusItem.expandedInterfaceSession?.cancel()
             return
@@ -260,11 +271,15 @@ extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate
         openedBeforeSession = false
         let secondary = awaitsRequestedSession || NSApp.currentEvent?.modifierFlags.contains(.control) == true
         awaitsRequestedSession = false
-        if model.clicked(secondary: secondary) == .openPanel {
+        let outcome = model.clicked(secondary: secondary)
+        if outcome == .openPanel {
             openPanel()
-        } else {
-            // A toggle opens no panel, so it ends the session macOS started.
-            statusItem.expandedInterfaceSession?.cancel()
+            return
+        }
+        // A toggle opens no panel, so it ends the session macOS started.
+        statusItem.expandedInterfaceSession?.cancel()
+        if outcome == .toggleBar {
+            bar?.toggle()
         }
     }
 

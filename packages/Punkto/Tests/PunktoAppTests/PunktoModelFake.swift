@@ -26,6 +26,7 @@ final class PunktoFake {
     var apps = [HideableApp(bundleID: "com.example.a", name: "A"), HideableApp(bundleID: "com.example.b", name: "B")]
     var appListReads = 0
     var method = PunktoHidingMethod.full
+    var showsBar = false
     var iconStyle = PunktoIconStyle.dot
     var hasCustomIcon = false
     var accessibility = true
@@ -102,6 +103,8 @@ final class PunktoFake {
     private func addOptionalFields(to environment: inout PunktoModel.Environment) {
         let fake = self
         environment.finishHiding = { fake.calls.append("finish") }
+        environment.showsBar = { fake.showsBar }
+        environment.setShowsBar = { fake.showsBar = $0 }
         environment.checksForUpdates = { fake.checksForUpdates }
         environment.setChecksForUpdates = { fake.checksForUpdates = $0 }
         environment.saveOrder = {

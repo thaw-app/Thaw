@@ -44,6 +44,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         model.refresh()
         self.model = model
         let statusItem = StatusItemController(model: model)
+        statusItem.bar = Self.makeBar(hider: hider, nativeHider: nativeHider, itemWindow: { [weak statusItem] in statusItem?.itemWindow })
         orderKeeper.nudge = { [weak statusItem] in await statusItem?.nudgeMenuBar() }
         if usesEngine, let own = Bundle.main.bundleIdentifier {
             let host = PunktoEngineHost(hider: hider, defaults: .standard, ownBundleID: own)
@@ -213,5 +214,27 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
             }
             observers.append(observer)
         }
+    }
+}
+
+extension PunktoAppDelegate {
+    /// The bar opens items through the same hiders the model hides with, and lists what Full last read.
+    private static func makeBar(hider: PunktoHider, nativeHider: PunktoNativeHider, itemWindow: @escaping () -> NSWindow?) -> PunktoBar {
+        let host = PunktoBarHost(
+            entries: {
+                let read = hider.sectionContext.items
+                return PunktoHiddenItems.entries(
+                    method: PunktoSettings.hidingMethod(in: .standard),
+                    hidden: PunktoSettings.hidden(in: .standard),
+                    order: PunktoSettings.hiddenOrder(in: .standard),
+                    items: read.isEmpty ? nil : read,
+                    isRunning: { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty },
+                    name: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName }
+                )
+            },
+            opener: PunktoItemOpener(environment: .live(full: hider, native: nativeHider)),
+            itemWindow: itemWindow
+        )
+        return PunktoBar(host: host)
     }
 }

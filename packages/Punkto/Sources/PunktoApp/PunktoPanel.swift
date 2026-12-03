@@ -35,6 +35,12 @@ struct PunktoPanel: View {
             if PunktoUpdates.isAvailable {
                 updatesRow
             }
+            PanelSwitchRow(title: Text("Show hidden apps in a bar below the menu bar"), isOn: Binding(
+                get: { model.showsBar },
+                set: { model.setShowsBar($0) }
+            )) {
+                PanelIcon(systemName: "menubar.rectangle", isActive: model.showsBar)
+            }
             rehideRow
             iconRow
             if model.iconStyle == .custom {
