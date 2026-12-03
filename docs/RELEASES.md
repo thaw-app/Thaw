@@ -107,11 +107,18 @@ run's generated file in that case.
 Workflow: [`.github/workflows/release.yml`](../.github/workflows/release.yml).  
 Shared Sparkle action: [`thaw-app/org-ci` `sparkle-release`](https://github.com/thaw-app/org-ci/tree/main/actions/sparkle-release).
 
-Required **release-environment** secret on Thaw: `UPDATES_GITHUB_TOKEN`
-(`contents: write` on `thaw-app/updates`). The reusable workflows receive it,
-the Sparkle key and the Apple signing secrets through `secrets: inherit`, which
-matches them by name, so the names in this repository's settings must stay as
-org-ci documents them.
+Writes to `thaw-app/updates` use a token from the `thaw-release` GitHub App,
+installed on `thaw-app/updates`. Set on Thaw:
+
+- the repository variable `RELEASE_APP_CLIENT_ID`, the App's client ID
+- the **release-environment** secret `RELEASE_APP_PRIVATE_KEY`, its private key
+
+Without the variable, `release.yml` and `promote.yml` fall back to the
+**release-environment** secret `UPDATES_GITHUB_TOKEN` (`contents: write` on
+`thaw-app/updates`). The reusable workflows receive these, the Sparkle key and
+the Apple signing secrets through `secrets: inherit`, which matches them by
+name, so the names in this repository's settings must stay as org-ci documents
+them.
 
 ## Dispatching a release
 
