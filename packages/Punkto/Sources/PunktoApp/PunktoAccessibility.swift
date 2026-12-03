@@ -54,6 +54,14 @@ enum PunktoAccessibility {
         NSWorkspace.shared.open(url)
     }
 
+    /// From macOS 27.3 the pane is System & App Protection Override, and an app that asks isn't added
+    /// to it: the user adds it from + › Recently Requested.
+    nonisolated static func addsByHand(
+        on version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> Bool {
+        (version.majorVersion, version.minorVersion) >= (27, 3)
+    }
+
     /// Asks as Thaw does: the system prompt once, System Settings after that, then polls and calls
     /// `granted` on the grant. Runs in the menu bar process, which stays alive while Settings has focus.
     static func request(defaults: UserDefaults = .standard, granted: @escaping @MainActor () -> Void) {
@@ -61,7 +69,12 @@ enum PunktoAccessibility {
             granted()
             return
         }
-        if wasAsked(in: defaults) {
+        if addsByHand() {
+            // Each ask keeps Punkto under Recently Requested; the pane opens behind the prompt.
+            defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)
+            AXHelpers.isProcessTrusted(prompt: true)
+            openSettings()
+        } else if wasAsked(in: defaults) {
             openSettings()
         } else {
             defaults.set(true, forKey: PunktoSettings.accessibilityAskedKey)

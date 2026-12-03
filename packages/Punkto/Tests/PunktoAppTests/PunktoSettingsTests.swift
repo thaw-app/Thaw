@@ -113,6 +113,14 @@ struct PunktoSettingsTests {
     }
 
     @Test
+    func `from macOS 27.3 Punkto is added to the access list by hand`() {
+        #expect(!PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 27, minorVersion: 2, patchVersion: 9)))
+        #expect(PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)))
+        #expect(PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 28, minorVersion: 0, patchVersion: 0)))
+        #expect(!PunktoAccessibility.addsByHand(on: OperatingSystemVersion(majorVersion: 26, minorVersion: 4, patchVersion: 0)))
+    }
+
+    @Test
     func `only the release bundle ID checks Punkto's update feed`() {
         #expect(PunktoUpdates.isReleaseBundle("org.thaw.punkto"))
         #expect(!PunktoUpdates.isReleaseBundle("org.thaw.punkto.debug"))

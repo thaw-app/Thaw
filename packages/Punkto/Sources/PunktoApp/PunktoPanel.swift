@@ -145,15 +145,7 @@ struct PunktoPanel: View {
             appList
         case .ready:
             if !model.hasAccessibility {
-                PanelActionRow(
-                    title: model.accessibilityWasAsked ? "Open Accessibility Settings…" : "Grant Accessibility…",
-                    subtitle: model.accessibilityWasAsked
-                        ? "Turn on Punkto in Privacy & Security › Accessibility. Until then Punkto lists every open app."
-                        : "Punkto reads the menu bar to list the apps on it. Until then it lists every open app.",
-                    action: model.grantAccessibility
-                ) {
-                    PanelIcon(systemName: "lock.fill", color: .orange)
-                }
+                accessibilityRow
                 PanelDivider()
             }
             appList
@@ -290,3 +282,24 @@ extension PunktoPanel {
         PunktoPanel(model: .preview(status: .hidingUnavailable))
     }
 #endif
+
+extension PunktoPanel {
+    /// macOS 27.3 doesn't add Punkto to the list when it asks, so the row says where to add it.
+    var accessibilityRow: some View {
+        let byHand = PunktoAccessibility.addsByHand()
+        let asked = model.accessibilityWasAsked
+        let title: LocalizedStringKey = switch (byHand, asked) {
+        case (true, _): "Grant Access in System Settings…"
+        case (false, true): "Open Accessibility Settings…"
+        case (false, false): "Grant Accessibility…"
+        }
+        let subtitle: LocalizedStringKey = switch (byHand, asked) {
+        case (true, _): "In System & App Protection Override, click +, choose Punkto under Recently Requested, and let it control your entire Mac."
+        case (false, true): "Turn on Punkto in Privacy & Security › Accessibility. Until then Punkto lists every open app."
+        case (false, false): "Punkto reads the menu bar to list the apps on it. Until then it lists every open app."
+        }
+        return PanelActionRow(title: title, subtitle: subtitle, action: model.grantAccessibility) {
+            PanelIcon(systemName: "lock.fill", color: .orange)
+        }
+    }
+}
