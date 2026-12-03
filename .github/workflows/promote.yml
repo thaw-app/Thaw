@@ -66,6 +66,19 @@ jobs:
             CHANGELOG.md
           sparse-checkout-cone-mode: false
 
+      # The thaw-release App writes to thaw-app/updates; unset, UPDATES_GITHUB_TOKEN does.
+      - name: Mint the updates token
+        id: app-token
+        if: ${{ vars.RELEASE_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # UPDATES_REPOSITORY without its owner.
+          repositories: updates
+          permission-contents: write
+
       - name: Resolve versions
         id: meta
         env:
@@ -139,7 +152,7 @@ jobs:
         id: inputs
         env:
           TAG: ${{ steps.meta.outputs.tag }}
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.UPDATES_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/promote"
@@ -264,7 +277,7 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
           STABLE: ${{ steps.meta.outputs.stable }}
           ZIP_PATH: ${{ steps.inputs.outputs.zip }}
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.UPDATES_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           stable_zip="$RUNNER_TEMP/promote/Thaw_${STABLE}.zip"
@@ -339,7 +352,7 @@ jobs:
           branch: gh-pages
           source-path: ${{ steps.appcasts.outputs.appcast-path }}
           destination-path: appcast.xml
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.UPDATES_GITHUB_TOKEN }}
           commit-message: "chore(sparkle): promote ${{ steps.meta.outputs.tag }} to ${{ steps.meta.outputs.stable }}"
           gitignore-allowlist: |
             *
