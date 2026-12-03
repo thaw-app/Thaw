@@ -169,7 +169,7 @@ jobs:
       contents: write
       id-token: write
     # The org-ci revision with release-app-client-id.
-    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@404a67416ac310e87874522d3adfd4a28d597af9
+    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@841f46f04c3f971b1250dda1f181701aa37c0575
     with:
       tag: ${{ needs.meta.outputs.tag }}
       channel: ${{ needs.meta.outputs.channel }}
