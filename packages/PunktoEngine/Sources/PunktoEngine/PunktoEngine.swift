@@ -142,6 +142,17 @@ public final class PunktoOrderEngine {
         state.itemManager.mirrorSectionOrderNow(identifiers, for: section)
     }
 
+    /// The items of `items` the engine keeps in the Visible order, Punkto's own among them. It adds
+    /// the ones a Visible order leaves out, each after its left neighbour on the bar.
+    public func visibleOrderItems(in items: [MenuBarModel.MenuBarItem]) -> [MenuBarModel.MenuBarItem] {
+        let kept = Set(VisibleOrderCompletion.liveVisibleIdentifiers(
+            in: items,
+            controller: state.menuBarManager.sectionController,
+            experimentalSystemItemHiding: state.settings.enableExperimentalSystemItemHiding
+        ))
+        return items.filter { kept.contains($0.uniqueIdentifier) }
+    }
+
     /// Commits an order the user authored for one section, as Thaw's Layout editor does on a drop:
     /// record it with the kit, then place it on the bar (a concealed section waits for its reveal).
     public func setSectionOrder(_ items: [MenuBarModel.MenuBarItem], for section: MenuBarSectionName) {
