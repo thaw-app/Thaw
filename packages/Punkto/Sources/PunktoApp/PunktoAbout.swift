@@ -106,15 +106,26 @@ struct PunktoAboutView: View {
                 .monospaced()
                 .foregroundStyle(ThawInk.supporting)
                 .textSelection(.enabled)
-            ThawActionGroup {
-                if let url = Self.sourceCode {
-                    Button("Source Code") { openURL(url) }
+            VStack(spacing: ThawSpacing.base) {
+                ThawActionGroup {
+                    if let url = Self.sourceCode {
+                        Button("Source Code") { openURL(url) }
+                    }
+                    if let url = Self.reportBug {
+                        Button("Report a Bug") { openURL(url) }
+                    }
                 }
-                if let url = Self.reportBug {
-                    Button("Report a Bug") { openURL(url) }
+                .buttonStyle(.thawGrouped)
+                // Both buttons open Thaw's repository, which would look like the wrong place.
+                HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.tight) {
+                    Image(systemName: "info.circle")
+                        .accessibilityHidden(true)
+                    Text("Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both.")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .font(ThawType.footnote)
+                .foregroundStyle(ThawInk.supporting)
             }
-            .buttonStyle(.thawGrouped)
             HStack(spacing: ThawSpacing.base) {
                 ThawActionGroup {
                     Button(action: copyDetails) {
