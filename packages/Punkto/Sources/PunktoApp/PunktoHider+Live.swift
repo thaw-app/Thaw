@@ -42,6 +42,8 @@ final class PunktoHider {
     /// apps add theirs seconds later and login items a minute later, so the last read is as late as
     /// Thaw's last look after a launch.
     private static let lateItemDelays: [Duration] = [.seconds(2), .seconds(4), .seconds(13), .seconds(20), .seconds(20), .seconds(30)]
+    /// How long after the Punkto Bar opens the bar is read, as long as Thaw waits after its own opens.
+    private static let barOpenDelay = Duration.milliseconds(500)
 
     /// The controller Punkto hides through, for the order engine to be given the same one.
     var sectionController: RuntimeSectionController { controller }
@@ -189,11 +191,17 @@ final class PunktoHider {
         settling = Task { [weak self] in await self?.awaitItems() }
     }
 
-    private func awaitItems() async {
+    /// The Punkto Bar's look after it opens. An app the reads missed is hidden once found, and listed
+    /// the next time the bar opens: the open bar keeps the list it was given.
+    func lookAfterBarOpens() async {
+        await awaitItems(waits: [Self.barOpenDelay])
+    }
+
+    private func awaitItems(waits: [Duration] = lateItemDelays) async {
         await finishApplying()
         guard !Task.isCancelled else { return }
         await Self.awaitItems(
-            waits: Self.lateItemDelays,
+            waits: waits,
             awaited: { [weak self] in self?.appsAwaitingItems ?? [] },
             read: { [weak self] in
                 guard let self, PunktoAccessibility.isGranted, started else { return false }
@@ -210,11 +218,11 @@ final class PunktoHider {
 /// The kit won't assign an item MenuBarAgent draws for an app to a section, so an app with only such
 /// items is hidden by bundle ID through the standalone session, alongside the controller.
 extension PunktoHider {
-    private func hideAppsTheControllerCannot() {
+    /// Returns false when the hide didn't reach the bar.
+    @discardableResult
+    private func hideAppsTheControllerCannot() -> Bool {
         let wanted = Self.appsHiddenByBundle(hiding: hiding, items: context.items).subtracting(opening.values)
-        if wanted != standaloneHiding {
-            applyStandalone(hiding: wanted)
-        }
+        return wanted == standaloneHiding || applyStandalone(hiding: wanted)
     }
 
     /// Shows the app of an item the Punkto Bar opens, when the standalone session hides it. The kit
@@ -230,7 +238,15 @@ extension PunktoHider {
 
     /// Hides the app again after an open, if it is still hidden. Called after every reveal.
     func endOpening(_ identifier: String) {
-        guard opening.removeValue(forKey: identifier) != nil, PunktoAccessibility.isGranted else { return }
-        hideAppsTheControllerCannot()
+        let wasShown = opening.removeValue(forKey: identifier) != nil
+        // Accessibility taken away during the open: the hide moves to bundle IDs, as on any other apply.
+        guard PunktoAccessibility.isGranted else {
+            if wasShown || controllerHides { apply(hiding: hiding) }
+            return
+        }
+        // A hide that didn't reach the bar leaves the app shown, so it is tried again once things settle.
+        if wasShown, !hideAppsTheControllerCannot() {
+            reapplyAfterSettling()
+        }
     }
 }

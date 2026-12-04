@@ -84,12 +84,17 @@ final class PunktoDragWatch {
         }
     }
 
-    private static func pointerIsInMenuBar() -> Bool {
+    /// How far under the menu bar the pointer still counts as on it for hiding again, as in Thaw,
+    /// so a pointer resting at the bar's edge doesn't count as gone.
+    nonisolated static let hoverBand: CGFloat = 8
+
+    /// Whether the pointer is on a screen's menu bar, or within `band` points under it.
+    static func pointerIsInMenuBar(below band: CGFloat = 0) -> Bool {
         let pointer = NSEvent.mouseLocation
         return NSScreen.screens.contains { screen in
             let bar = menuBar(screenFrame: screen.frame, visibleFrame: screen.visibleFrame, thickness: NSStatusBar.system.thickness)
             // Inclusive at the top: the pointer can rest on the screen's last row.
-            return bar.minX <= pointer.x && pointer.x < bar.maxX && bar.minY <= pointer.y && pointer.y <= bar.maxY
+            return bar.minX <= pointer.x && pointer.x < bar.maxX && bar.minY - band <= pointer.y && pointer.y <= bar.maxY
         }
     }
 }

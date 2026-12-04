@@ -46,8 +46,20 @@ final class PunktoFake {
     var hidingFails = false
     var lastHideFailed = false
     var orderFileReadable = true
+    /// Whether the pointer is on the menu bar or a menu is open, for the wait to hide again.
+    var menuBarInUse = false
     /// Work handed to `after`, run by the test when it chooses.
-    var timers: [(delay: Duration, work: () -> Void)] = []
+    var timers: [(delay: Duration, work: () async -> Void)] = []
+
+    /// Runs the timers as they come due until this much time has passed or none is left.
+    func pass(_ time: Duration) async {
+        var left = time
+        while left > .zero, !timers.isEmpty {
+            let timer = timers.removeFirst()
+            left -= timer.delay
+            await timer.work()
+        }
+    }
 
     /// A model reading and writing this fake, refreshed once like at launch.
     func makeModel() -> PunktoModel {
@@ -109,6 +121,7 @@ final class PunktoFake {
             fake.restored.append($0)
         }
         environment.finishHiding = { fake.calls.append("finish") }
+        environment.menuBarIsInUse = { fake.menuBarInUse }
         environment.showsBar = { fake.showsBar }
         environment.setShowsBar = { fake.showsBar = $0 }
         environment.checksForUpdates = { fake.checksForUpdates }
