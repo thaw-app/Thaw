@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import MenuBarModel
 import ThawAXProvider
 
@@ -20,21 +21,18 @@ extension ControlItem {
         case unknown
     }
 
-    /// The block for what Control Center's switch and the overflow arrow read.
-    /// Pure, so the rule is testable without the app list or a live bar.
-    static nonisolated func placementBlock(systemAllowsThaw: Bool?, isMenuBarFull: Bool) -> PlacementBlock {
+    /// The block for what Control Center's switch reads and where macOS's overflow
+    /// arrow was at the last look: the bar is full when the arrow is on any menu bar.
+    /// Pure, so the rule is testable without the app list or a live bar. Callers pass
+    /// the cached frames, as a walk of the bar can stall the main actor for seconds.
+    static nonisolated func placementBlock(systemAllowsThaw: Bool?, overflowArrowFrames: [CGRect]) -> PlacementBlock {
         if systemAllowsThaw == false { return .deniedBySystem }
-        return isMenuBarFull ? .menuBarFull : .unknown
+        return overflowArrowFrames.isEmpty ? .unknown : .menuBarFull
     }
 
-    /// Whether macOS's overflow arrow was on a menu bar at the last look. Never walks
-    /// the bar, which can stall the main actor for seconds.
-    static func isMenuBarFull() -> Bool {
-        !MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: nil).isEmpty
-    }
-
-    /// Looks for the overflow arrow off the main actor, so isMenuBarFull() has an
-    /// answer when the section engine has not looked yet.
+    /// Looks for the overflow arrow off the main actor, so the next cached read has
+    /// an answer when the section engine has not looked yet. A stuck item is noted
+    /// again each cooldown, and each note asks for a look.
     static func refreshMenuBarFullness() {
         guard let display = Bridging.getActiveMenuBarDisplayID() else { return }
         Task { _ = await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display) }

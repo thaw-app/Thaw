@@ -9,6 +9,7 @@ import AsyncAlgorithms
 import Cocoa
 import Combine
 import MenuBarModel
+import ThawAXProvider
 
 // MARK: - ControlItem
 
@@ -465,8 +466,7 @@ extension ControlItem {
     /// Records why the item is still missing and returns it.
     @discardableResult
     private func notePlacementBlocked() -> PlacementBlock {
-        let block = Self.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw(), isMenuBarFull: Self.isMenuBarFull())
-        // A stuck item is noted again each cooldown; this keeps the next reading current.
+        let block = Self.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw(), overflowArrowFrames: MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: nil))
         Self.refreshMenuBarFullness()
         if placementBlock != block {
             placementBlock = block
