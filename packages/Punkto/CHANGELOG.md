@@ -26,6 +26,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 - **A hidden app whose icon shows up late no longer stays on the menu bar.** Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
 - **Hide Again After no longer hides apps under an open menu or the pointer.**
 - **An app opened from the Punkto Bar no longer stays on the menu bar after its menu closes.**
+- **Moving an app in the panel no longer moves Punkto's own icon along with it.**
 
 ## [punkto-0.1.0] - 2026-12-03
 
