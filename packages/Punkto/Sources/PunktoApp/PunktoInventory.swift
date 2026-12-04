@@ -98,9 +98,8 @@ enum PunktoInventory {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// Adds the chosen apps that are running but missing from a bar read. Native hiding switches
-    /// their items off, and without a row the user couldn't show them again. The chosen ones of
-    /// Apple's own items are added too: macOS takes some of them off the bar while they're hidden.
+    /// Adds chosen apps that run but are missing from a bar read, so the user can show them again.
+    /// Chosen ones of Apple's own items too: macOS takes some off the bar while they're hidden.
     nonisolated static func adding(chosen: Set<String>, running: [Running], to apps: [HideableApp]) -> [HideableApp] {
         var listed = Set(apps.map(\.bundleID))
         var result = apps
