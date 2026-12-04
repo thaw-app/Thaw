@@ -8,35 +8,17 @@
 import AppKit
 import MenuBarModel
 
-/// Keeps a second copy of Thaw from managing the menu bar next to the first. A normal launch takes the
-/// instance lock; when another copy holds it or runs, the person chooses which one to keep, and this copy
-/// either quits or stops the other and goes on.
-@MainActor
-enum SingleInstanceGuard {
-    enum Choice {
-        case quitThisCopy
-        case quitOtherCopies
+nonisolated extension InstanceLock {
+    /// Shared by every Thaw build, so a release and a debug copy exclude each other.
+    static var defaultURL: URL {
+        url(forAppNamed: "Thaw")
     }
+}
 
-    /// The live effects, swapped out in tests.
-    struct Actions {
-        var ask: ([SingleInstanceRule.RunningProcess]) -> Choice
-        var stop: ([SingleInstanceRule.RunningProcess]) -> Bool
-        /// Waits a few seconds for the lock to come free and reports whether this copy took it.
-        var retakeLock: () -> Bool
-        var reportFailure: ([SingleInstanceRule.RunningProcess]) -> Void
-        var quitThisCopy: () -> Void
-    }
-
-    /// Waits counted in polls a tenth of a second apart: for a copy to quit on its own, after a forced
-    /// quit, for the lock after the other copy quit, and for the copy a restart replaces to exit.
-    static let gracefulPolls = 50
-    static let forcedPolls = 20
-    static let lockPolls = 50
-    static let relaunchPolls = 100
-
-    private static let diagLog = DiagLog(category: "SingleInstanceGuard")
-    fileprivate static let lock = InstanceLock()
+/// Thaw's side of the single-instance guard: a normal launch takes the instance lock, and when another
+/// copy holds it or runs, the person chooses which one to keep.
+extension SingleInstanceGuard {
+    fileprivate static let lock = InstanceLock(url: InstanceLock.defaultURL)
 
     /// True once this process holds the instance lock, which it keeps until it exits.
     static var holdsInstanceLock: Bool {
@@ -63,109 +45,11 @@ enum SingleInstanceGuard {
         )
         return resolve(decision, actions: .live)
     }
-
-    /// Carries out a decision. Returns true when this copy goes on launching.
-    static func resolve(_ decision: SingleInstanceRule.Decision, actions: Actions) -> Bool {
-        guard case let .ask(others, lockHeldElsewhere) = decision else { return true }
-        diagLog.info(
-            "Another copy is running: \(others.map(\.displayName).joined(separator: ", ")), lock held elsewhere: \(lockHeldElsewhere)"
-        )
-        switch actions.ask(others) {
-        case .quitThisCopy:
-            actions.quitThisCopy()
-            return false
-        case .quitOtherCopies:
-            let stopped = others.isEmpty || actions.stop(others)
-            guard stopped, !lockHeldElsewhere || actions.retakeLock() else {
-                actions.reportFailure(others)
-                actions.quitThisCopy()
-                return false
-            }
-            return true
-        }
-    }
-
-    /// Asks each copy to quit, forces the ones still running after the grace period, and reports whether
-    /// all of them exited.
-    static func stop(
-        _ processes: [pid_t],
-        terminate: (pid_t) -> Void,
-        forceTerminate: (pid_t) -> Void,
-        isRunning: (pid_t) -> Bool,
-        pause: () -> Void
-    ) -> Bool {
-        let allExited = { !processes.contains(where: isRunning) }
-        processes.forEach(terminate)
-        guard !poll(gracefulPolls, pause: pause, until: allExited) else { return true }
-        processes.filter(isRunning).forEach(forceTerminate)
-        return poll(forcedPolls, pause: pause, until: allExited)
-    }
-
-    /// Tries the lock until it is no longer held by another process, at most `polls` more times.
-    static func waitForLock(
-        polls: Int,
-        pause: () -> Void,
-        attempt: () -> SingleInstanceRule.LockState
-    ) -> SingleInstanceRule.LockState {
-        var state = attempt()
-        for _ in 0 ..< polls where state == .heldElsewhere {
-            pause()
-            state = attempt()
-        }
-        return state
-    }
-
-    /// Checks `done`, then pauses and checks again up to `polls` times. Reports whether it came true.
-    private static func poll(_ polls: Int, pause: () -> Void, until done: () -> Bool) -> Bool {
-        if done() { return true }
-        for _ in 0 ..< polls {
-            pause()
-            if done() { return true }
-        }
-        return false
-    }
-
-    fileprivate static func pause() {
-        usleep(100_000)
-    }
-
-    static func runningProcesses() -> [SingleInstanceRule.RunningProcess] {
-        NSWorkspace.shared.runningApplications.map { app in
-            let entry = ProcessTable.entry(for: app.processIdentifier)
-            return SingleInstanceRule.RunningProcess(
-                processIdentifier: app.processIdentifier,
-                parentProcessIdentifier: entry?.parentProcessIdentifier,
-                bundleIdentifier: app.bundleIdentifier,
-                localizedName: app.localizedName,
-                isTerminated: app.isTerminated || (entry?.isZombie ?? false)
-            )
-        }
-    }
 }
 
 extension SingleInstanceGuard.Actions {
     static var live: Self {
-        Self(
-            ask: askWhichCopyToKeep,
-            stop: { processes in
-                SingleInstanceGuard.stop(
-                    processes.map(\.processIdentifier),
-                    terminate: { NSRunningApplication(processIdentifier: $0)?.terminate() },
-                    forceTerminate: { NSRunningApplication(processIdentifier: $0)?.forceTerminate() },
-                    isRunning: ProcessTable.isRunning,
-                    pause: SingleInstanceGuard.pause
-                )
-            },
-            retakeLock: {
-                SingleInstanceGuard.waitForLock(
-                    polls: SingleInstanceGuard.lockPolls,
-                    pause: SingleInstanceGuard.pause,
-                    attempt: SingleInstanceGuard.lock.tryAcquire
-                ) != .heldElsewhere
-            },
-            reportFailure: showFailure,
-            quitThisCopy: { exit(EXIT_SUCCESS) }
-        )
+        .live(lock: SingleInstanceGuard.lock, ask: askWhichCopyToKeep, reportFailure: showFailure)
     }
 
     private static func askWhichCopyToKeep(_ others: [SingleInstanceRule.RunningProcess]) -> SingleInstanceGuard.Choice {

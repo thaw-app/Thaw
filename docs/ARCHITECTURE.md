@@ -58,7 +58,7 @@ where new code goes instead.
 | Path | What it holds | Package dependencies |
 | --- | --- | --- |
 | `Thaw/` | The app: menu bar logic, settings, panels, input, permissions | Local libraries and external runtime/UI packages |
-| `packages/MenuBarModel/` | Menu bar items, sections, identity, move planning and the backend protocols | Nothing |
+| `packages/MenuBarModel/` | Menu bar items, sections, identity, move planning and the backend protocols. Also the single-instance rule and guard that Thaw and Punkto share | Nothing |
 | `packages/ThawLayout/` | The layout solver: saved section order, where new items go | `MenuBarModel` |
 | `packages/ThawCapture/` | Item image capture with ScreenCaptureKit, and the client for the capture service | `MenuBarModel`, `ThawConcurrency` |
 | `packages/ThawConcurrency/` | Timeouts and one-shot continuations | Nothing |
