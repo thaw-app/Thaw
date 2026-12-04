@@ -38,9 +38,8 @@ final class PunktoHider {
 
     /// How long after an app launches or quits the bar is read again, so its items have appeared.
     private static let settleDelay = Duration.seconds(1)
-    /// The waits between the further reads while a chosen app that is running has no item yet. Some
-    /// apps add theirs seconds later and login items a minute later, so the last read is as late as
-    /// Thaw's last look after a launch.
+    /// The waits between further reads while a running chosen app has no item yet. Login items can
+    /// take a minute, so the last read is as late as Thaw's last look after a launch.
     private static let lateItemDelays: [Duration] = [.seconds(2), .seconds(4), .seconds(13), .seconds(20), .seconds(20), .seconds(30)]
     /// How long after the Punkto Bar opens the bar is read, as long as Thaw waits after its own opens.
     private static let barOpenDelay = Duration.milliseconds(500)
@@ -133,10 +132,8 @@ final class PunktoHider {
         controller.start()
     }
 
-    /// A launch or quit changes which apps the hide covers, with or without Accessibility. NSWorkspace
-    /// announces only apps with a Dock icon, so the chosen apps without one come from Thaw's watch.
-    /// Apps also start again while the displays sleep or another user is switched in, so coming back
-    /// reads too, on the notices Thaw resumes its own reads on.
+    /// NSWorkspace announces only apps with a Dock icon, so chosen apps without one come from Thaw's
+    /// watch. Apps also start while the displays sleep or another user is in, so coming back reads too.
     private func observeAppsIfNeeded() {
         guard appWatch == nil else { return }
         appWatch = PunktoRunningApps { [weak self] launched, terminated in

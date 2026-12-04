@@ -66,9 +66,8 @@ extension PunktoHider {
         running.subtracting(items.filter { hidesWithApp($0, bundleID: bundleID) }.compactMap(bundleID))
     }
 
-    /// Looks at the bar after each wait while chosen apps are awaited, and assigns when a look has
-    /// the items of one of them. A look that finds nothing new changes nothing on the bar. It ends
-    /// when no app is awaited, when `read` can't read any more, or after the last wait.
+    /// Looks at the bar after each wait while chosen apps are awaited, and assigns only when a look
+    /// has an item of one. It ends when none is awaited, `read` can't read, or the waits run out.
     static func awaitItems(
         waits: [Duration],
         sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
