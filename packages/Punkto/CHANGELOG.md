@@ -16,9 +16,9 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### Fixed
 
-- **A hidden app no longer stays on the menu bar because Punkto read it too early.** An app that was slow to answer, or that added its icon after Punkto started, stayed on the menu bar and was missing from the Punkto Bar until some other app started or quit. Punkto now keeps looking for a hidden app's icon for a minute and a half, and looks again when the display wakes and when the Punkto Bar opens. It also notices when a hidden app without a Dock icon starts. Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
-- **Hide Again After waits while you use the menu bar.** The apps Punkto showed were hidden again when the delay ran out, even under an open menu or the pointer. The delay now counts only time with no menu open and the pointer off the menu bar, as in Thaw.
-- **An app opened from the Punkto Bar is hidden again when the first try fails.** If hiding it after its menu closed didn't reach the menu bar, or Accessibility was turned off while the menu was open, the app stayed on the menu bar until another app started or quit. Punkto now hides it again within a second.
+- **A hidden app whose icon shows up late no longer stays on the menu bar.** Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
+- **Hide Again After no longer hides apps under an open menu or the pointer.**
+- **An app opened from the Punkto Bar no longer stays on the menu bar after its menu closes.**
 
 ## [punkto-0.1.0] - 2026-12-03
 
