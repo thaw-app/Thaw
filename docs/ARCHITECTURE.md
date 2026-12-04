@@ -64,6 +64,9 @@ where new code goes instead.
 | `packages/ThawConcurrency/` | Timeouts and one-shot continuations | Nothing |
 | `packages/ThawAX/` | Accessibility reading: `ThawAXCore`, `ThawAXClient` and the `ThawAXHelper` process | No other package; client and helper use `ThawAXCore` |
 | `packages/ThawAXProvider/` | The menu bar walk over Accessibility: enumerating items with their owners, drawn-only recovery and the helper hookup. Thaw and Punkto both use it | `MenuBarModel`, `ThawAX`, `ThawConcurrency`, PlatformRuntimeKit |
+| `packages/ThawBar/` | The Thaw Bar, the panel that shows a section's items under the menu bar. The app that hosts it supplies the items, settings and look: Thaw's host is in `Thaw/Panels/ThawBar`, and Punkto uses it for the Punkto Bar | `MenuBarModel`, `ThawConcurrency`, ThawUI |
+| `packages/Punkto/` | Punkto, a minimal menu bar app released from this repository. Its code is in `Sources/PunktoApp`; `App/Punkto.xcodeproj` only bundles, signs and runs it | `MenuBarModel`, `ThawAXProvider`, `PunktoEngine`, `ThawBar`, PlatformRuntimeKit, ThawUI, Sparkle |
+| `packages/PunktoEngine/` | Punkto's menu bar order engine, a trimmed copy of Thaw's; [VENDORED.md](../packages/PunktoEngine/VENDORED.md) says which files match | `MenuBarModel`, `ThawAXProvider`, `ThawAX`, `ThawConcurrency`, `ThawLayout`, `ThawCapture`, PlatformRuntimeKit |
 | `packages/ThawExtras/` | `ThawExtraHelper`, stand-ins for Apple items Thaw hides (Focus, AirDrop and others) | Nothing |
 | `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | |
 | `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | |
@@ -101,7 +104,7 @@ CompactSlider is locked there too, as a dependency of ThawUI.
 | `MenuBar/` | Sections, the control items, appearance and backdrop, and the backends |
 | `Environment/` | Reacting to display, Space and arrangement changes |
 | `Input/` | Mouse and keyboard events, and hotkeys |
-| `Panels/` | Search, the Thaw Bar, the Layout editor, the swap bar and other floating panels |
+| `Panels/` | Search, Thaw's host for the Thaw Bar (the bar is in `packages/ThawBar`), the Layout editor, the swap bar and other floating panels |
 | `Settings/` | The settings model, profiles, the panes and settings search |
 | `System/` | Permissions, updates, `thaw://` handling, script hooks and other system glue |
 | `RecordingWatch/` | Noticing when the camera, microphone or screen recording is in use |

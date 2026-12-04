@@ -31,6 +31,8 @@ Outside the Thaw team, `devrun.sh` retries with a local signature when team sign
 
 Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs next to a released Thaw with separate settings and permissions. Run it from /Applications: macOS 27 only treats a status item as Thaw's when the app is there, so a build run straight from Xcode's build folder loses its own icon when it hides items. `open Thaw.xcodeproj` is still the way to edit and debug the code.
 
+`./scripts/devrun.sh --app punkto` builds Punkto instead and installs it as `/Applications/Punkto Debug.app` (`org.thaw.punkto.debug`). Like Thaw Debug, it stops a running copy and launches the new one, and it changes your real menu bar, so an agent asks before running it, as the [agent workflow](../AGENTS.md#build-and-run) says for Thaw.
+
 ## Xcode previews
 
 Open `Thaw.xcodeproj`, select the Thaw scheme with the Debug configuration, and open a file containing `#Preview`. Show Xcode's Canvas and resume the preview. Use the canvas appearance controls to check both light and dark mode. A preview builds the view without installing or launching Thaw Debug through `devrun.sh`.
@@ -107,8 +109,10 @@ xcodebuild test -project Thaw.xcodeproj -scheme Thaw -destination 'platform=macO
 The app tests don't run a package's own test targets. To test a package you changed, name its folder:
 
 ```sh
-swift test --package-path packages/ThawConcurrency
+sh scripts/test-packages.sh ThawConcurrency
 ```
+
+For most packages that runs `swift test --package-path packages/<name>`, which also works on its own. A package that links PlatformRuntimeKit (`prk-bin` in its `Package.swift`, such as `Punkto` and `ThawAXProvider`) can't load it under `swift test`, so the script tests that one with `xcodebuild` and the package's scheme.
 
 To run every package's tests, as CI does, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`.
 
