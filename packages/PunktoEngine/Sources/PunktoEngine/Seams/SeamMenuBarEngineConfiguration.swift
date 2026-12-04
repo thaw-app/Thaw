@@ -21,12 +21,14 @@ protocol MenuBarEngineConfiguration: AnyObject, Observable {
     var menuBarArrangementMode: MenuBarArrangementMode { get }
 }
 
-/// Punkto's case: no Always Hidden, automatic arrangement, no experiments.
+/// Punkto's case: no Always Hidden, automatic arrangement, and Apple's items as Thaw's hiding methods have them.
 @MainActor @Observable
 final class PunktoEngineSettings: MenuBarEngineConfiguration {
     var isAlwaysHiddenSectionEnabled: Bool { false }
     var tempShowInterval: TimeInterval = 15
-    var enableExperimentalSystemItemHiding: Bool { false }
+    /// As in Thaw, on exactly when native hiding is off: Clock, Control Center and Siri need the assertion it releases.
+    var enableExperimentalSystemItemHiding: Bool { hidesAppleItems() }
+    @ObservationIgnored var hidesAppleItems: () -> Bool = { false }
     var enableExperimentalOverflowPrevention: Bool { false }
     var enableMenuBarItemOverflow: Bool { false }
     var menuBarOrderFulfillmentTimeout: TimeInterval = 15

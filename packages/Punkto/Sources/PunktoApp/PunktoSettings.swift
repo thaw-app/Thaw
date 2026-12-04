@@ -128,4 +128,10 @@ nonisolated enum PunktoHidingMethod: String, CaseIterable, Equatable {
     case full
     /// macOS's own per-app switch, the one in System Settings > Menu Bar.
     case native
+
+    /// Whether the method can hide Apple's own items, Clock, Control Center and Siri among them.
+    /// As in Thaw, they need the restriction Native doesn't hold.
+    var hidesAppleItems: Bool {
+        self == .full
+    }
 }

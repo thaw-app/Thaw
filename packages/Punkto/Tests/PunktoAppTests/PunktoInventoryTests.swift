@@ -271,7 +271,7 @@ struct PunktoInventoryTests {
         #expect(PunktoHider.hidesWithApp(agentItem("Philips Hue"), bundleID: resolve))
         #expect(!PunktoHider.hidesWithApp(agentItem("Helper"), bundleID: resolve))
         #expect(!PunktoHider.hidesWithApp(agentItem("live-activity-pill-1"), bundleID: resolve))
-        #expect(!PunktoHider.hidesWithApp(agentItem("Clock"), bundleID: { _ in "com.example.hue" }))
+        #expect(!PunktoHider.hidesWithApp(agentItem("Battery"), bundleID: { _ in "com.example.hue" }))
     }
 
     @Test

@@ -63,6 +63,7 @@ final class PunktoEngineState {
         controlWindows: @escaping () -> ControlWindows = { ControlWindows() }
     ) {
         self.settings = settings
+        settings.hidesAppleItems = { !usesNativeHiding() }
         self.defaults = defaults
         self.ownBundleID = ownBundleID
         self.sectionController = sectionController

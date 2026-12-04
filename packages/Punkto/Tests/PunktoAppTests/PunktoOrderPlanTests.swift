@@ -70,6 +70,32 @@ struct PunktoOrderPlanTests {
         #expect(entries.map(\.name) == [wifi.autoDetectedName])
     }
 
+    @Test(arguments: ["com.apple.menuextra.clock", "com.apple.menuextra.controlcenter"])
+    func `Full hiding hides Clock and Control Center when their rows are chosen, as Thaw does`(title: String) {
+        let pinned = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, windowID: nil, instanceIndex: 0),
+            windowID: 2,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: 40, y: 0, width: 24, height: 24),
+            title: title,
+            isOnScreen: true
+        )
+        let row = PunktoInventory.systemPrefix + pinned.canonicalIdentifier
+        let full: (MenuBarItem, MenuBarSectionName) -> Bool = { item, section in
+            RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: true)
+        }
+
+        #expect(PunktoInventory.apps(from: [pinned], name: { $0 }, isOwn: { _ in false }).map(\.isLocked) == [false])
+        let chosen = PunktoOrderPlan.assignment(
+            hiding: [row],
+            items: [pinned],
+            choiceID: { PunktoHider.choiceID(of: $0, isOwn: { _ in false }) },
+            canAssign: full
+        )
+        #expect(chosen == [pinned.uniqueIdentifier: .hidden])
+    }
+
     @Test
     func `an item the kit refuses to hide is left out even when its app is chosen`() {
         let items = [item("com.example.a", x: 10), item("com.example.b", x: 40)]
