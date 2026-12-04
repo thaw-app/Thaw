@@ -25,6 +25,8 @@ nonisolated enum PunktoSignal: String {
     case orderChanged
     /// The panel's Check for Updates. Only the menu bar process runs the updater.
     case checkForUpdates
+    /// What the Punkto Bar lists changed. An app showing the list asks for it again with get-items.
+    case itemsChanged
 
     var name: Notification.Name {
         Notification.Name("\(Bundle.main.bundleIdentifier ?? "org.thaw.punkto").\(rawValue)")

@@ -17,6 +17,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 ### New
 
 - **Full hiding can hide macOS's own items, such as Wi-Fi and Bluetooth.** Requested by @wlo2 in [#1772](https://github.com/thaw-app/Thaw/issues/1772).
+- **Other apps can show the Punkto Bar's list in its place.** `punkto://get-items` lists the hidden items and `punkto://open-item` opens one.
 
 ## [punkto-0.1.1] - 2026-12-04
 
