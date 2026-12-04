@@ -462,25 +462,12 @@ extension ControlItem {
         }
     }
 
-    /// Why the visible item stays out of the bar once the ladder is spent.
-    nonisolated enum PlacementBlock: Equatable {
-        /// macOS has Thaw switched off in its menu bar settings, which no
-        /// re-register can change.
-        case deniedBySystem
-        /// The item never landed and the switch could not be read.
-        case unknown
-    }
-
-    /// The block for what Control Center's switch reads. Pure, so the rule is
-    /// testable without the app list.
-    static nonisolated func placementBlock(systemAllowsThaw: Bool?) -> PlacementBlock {
-        systemAllowsThaw == false ? .deniedBySystem : .unknown
-    }
-
     /// Records why the item is still missing and returns it.
     @discardableResult
     private func notePlacementBlocked() -> PlacementBlock {
-        let block = Self.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw())
+        let block = Self.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw(), isMenuBarFull: Self.isMenuBarFull())
+        // A stuck item is noted again each cooldown; this keeps the next reading current.
+        Self.refreshMenuBarFullness()
         if placementBlock != block {
             placementBlock = block
             if block == .deniedBySystem {
@@ -523,6 +510,8 @@ extension ControlItem {
             return
         }
         lastOffBandEscalation = now
+        // Asked on every rung, so the first reading is in by the time the ladder is spent.
+        Self.refreshMenuBarFullness()
 
         // Switched off in System Settings: no rung can seat the item, so only the switch is watched.
         if MenuBarAllowState.ofThaw() == false {

@@ -151,6 +151,14 @@ macOS 27 has its own switch for each app's menu bar items, separate from Thaw's 
 1. **System Settings → Menu Bar → Allow in Menu Bar → Thaw**.
 2. **General → Show Thaw icon** in Thaw's settings. To open them without the icon, see [Thaw's own icon is missing: how to open Settings](#thaws-own-icon-is-missing-how-to-open-settings).
 
+If both are on, the menu bar may be full. When macOS runs out of room, it shows its own arrow to the left of the items, and a newly installed Thaw gets no place for its icon. Thaw can't hide anything until the icon is there, so Layout stays empty and Thaw's settings say "The menu bar is full".
+
+1. Quit a few menu bar apps until macOS's arrow is gone. The Thaw icon can take a minute to appear.
+2. In **Menu Bar Layout**, move the items you don't need to Hidden.
+3. Open the apps you quit again.
+
+Related report: [#1766](https://github.com/thaw-app/Thaw/issues/1766).
+
 ## macOS 15 and 26 (Thaw 2.x)
 
 ### `brew` says thaw@beta does not run on this macOS

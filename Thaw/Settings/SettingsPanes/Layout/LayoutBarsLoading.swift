@@ -26,6 +26,7 @@ struct LayoutBarsLoading: ViewModifier {
     @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
     @State private var loadDeadlineReached = false
+    @State private var placementBlock: ControlItem.PlacementBlock?
 
     private let diagLog = DiagLog(category: "MenuBarLayoutPane")
 
@@ -55,12 +56,26 @@ struct LayoutBarsLoading: ViewModifier {
             .task(id: hasItems) {
                 await loadItemsIfNeeded()
             }
+            .task {
+                guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
+                for await block in item.$placementBlock.values {
+                    placementBlock = block
+                }
+            }
     }
 
     @ViewBuilder
     private var loadingOverlay: some View {
         if loadDeadlineReached {
-            if itemManager.areControlItemsMissing {
+            if placementBlock == .menuBarFull {
+                // Nothing loads while the icon has no place, and nothing in System Settings explains a full bar.
+                ThawEmptyState(
+                    systemImage: "exclamationmark.triangle",
+                    title: ThawPlacementWarning.title(for: .menuBarFull),
+                    caption: ThawPlacementWarning.message(for: .menuBarFull)
+                )
+                .transition(layoutTransition)
+            } else if itemManager.areControlItemsMissing {
                 ThawEmptyState(
                     systemImage: "exclamationmark.triangle",
                     title: "The section dividers are not on the menu bar yet",

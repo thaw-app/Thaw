@@ -28,19 +28,23 @@ struct SettingsSectionRenderTests {
 
     // MARK: General
 
-    @Test("Both placement warnings say why the icon is missing")
+    @Test("Each placement warning says why the icon is missing")
     func placementWarnings() async {
         let appState = AppState()
         let page = page(
             VStack {
                 ThawPlacementWarning(block: .deniedBySystem)
+                ThawPlacementWarning(block: .menuBarFull)
                 ThawPlacementWarning(block: .unknown)
             },
             appState: appState
         )
         let texts = await page.texts(once: "isn't in the menu bar")
         #expect(texts.contains { $0.contains("isn't allowing \(Constants.displayName)") })
+        #expect(texts.contains { $0.contains("menu bar is full") })
         #expect(texts.contains { $0.contains("icon isn't in the menu bar") })
+        #expect(!ThawPlacementWarning.offersSystemSettings(for: .menuBarFull))
+        #expect(ThawPlacementWarning.offersSystemSettings(for: .unknown))
     }
 
     @Test("The hide-again picker draws for each kind of choice")
