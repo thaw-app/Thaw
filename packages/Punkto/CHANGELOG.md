@@ -16,7 +16,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### New
 
-- **Full hiding can hide macOS's own items, such as Wi-Fi and Bluetooth.** Requested by @wlo2 in [#1772](https://github.com/thaw-app/Thaw/issues/1772).
+- **Full hiding can hide macOS's own items, such as Wi-Fi, the clock and Control Center.** Requested by @wlo2 in [#1772](https://github.com/thaw-app/Thaw/issues/1772).
 
 ## [punkto-0.1.1] - 2026-12-04
 

@@ -30,7 +30,7 @@ enum PunktoInventory {
         name: (String) -> String?,
         isOwn: (String) -> Bool,
         systemKey: (MenuBarItem) -> String? = { _ in nil },
-        canHide: (MenuBarItem) -> Bool = \.canBeHidden,
+        canHide: (MenuBarItem) -> Bool = PunktoHider.canHide,
         bundleID resolve: (MenuBarItem) -> String? = PunktoHider.bundleID(of:)
     ) -> [HideableApp] {
         var leftmost = [String: CGFloat]()

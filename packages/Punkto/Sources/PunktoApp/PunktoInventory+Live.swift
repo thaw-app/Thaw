@@ -27,7 +27,7 @@ extension PunktoInventory {
                     name: { names[$0] ?? name(of: $0) },
                     isOwn: { $0 == own },
                     systemKey: { store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items) },
-                    canHide: { RuntimeSectionController.canAssign($0, to: .hidden, experimentalSystemItemHiding: false) }
+                    canHide: { RuntimeSectionController.canAssign($0, to: .hidden, experimentalSystemItemHiding: true) }
                 )
                 return adding(chosen: chosen, running: running(), to: onBar)
             }

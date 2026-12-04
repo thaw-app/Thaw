@@ -37,13 +37,19 @@ extension PunktoHider {
         return bundleID(item)
     }
 
+    /// Whether Full hiding can put the item in the hidden section. As in Thaw, the method that holds
+    /// the restriction hides Clock, Control Center and Siri too.
+    nonisolated static func canHide(_ item: MenuBarItem) -> Bool {
+        item.canBeHidden(experimentalSystemItemHiding: true)
+    }
+
     /// Whether hiding the item's app hides the item. The model keeps an item MenuBarAgent draws for
     /// another app visible, as it does MenuBarAgent's own, but macOS hides it with the app behind it.
     nonisolated static func hidesWithApp(
         _ item: MenuBarItem,
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> Bool {
-        if item.canBeHidden { return true }
+        if canHide(item) { return true }
         guard item.sectionManagementPolicy.isForcedVisible, !item.tag.isLiveActivityPill, isAgentDrawnForApp(item),
               let bundleID = bundleID(item)
         else { return false }
@@ -62,7 +68,7 @@ extension PunktoHider {
         var assignable = Set<String>()
         for item in items where hidesWithApp(item, bundleID: bundleID) {
             guard let app = bundleID(item), bundleIDs.contains(app) else { continue }
-            if item.canBeHidden {
+            if canHide(item) {
                 assignable.insert(app)
             } else {
                 drawn.insert(app)
@@ -108,7 +114,7 @@ extension PunktoHider {
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> [String: MenuBarSectionName] {
         var assignment = [String: MenuBarSectionName]()
-        for item in items where item.canBeHidden {
+        for item in items where canHide(item) {
             let hidden = bundleID(item).map(bundleIDs.contains) ?? false
             assignment[item.uniqueIdentifier] = hidden ? .hidden : .visible
         }
