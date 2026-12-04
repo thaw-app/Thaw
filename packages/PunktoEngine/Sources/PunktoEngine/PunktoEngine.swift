@@ -202,3 +202,14 @@ public final class PunktoOrderEngine {
         _ = await itemManager.repairs.enterForUserEdit()
     }
 }
+
+/// Thaw's watch of apps starting and quitting, for Punkto's hider: NSWorkspace's own notices skip
+/// apps without a Dock icon, which most menu bar apps are.
+@MainActor
+public final class PunktoRunningApps {
+    private let watch: RunningApplicationsWatch
+
+    public init(onChange: @escaping @MainActor (_ launched: [NSRunningApplication], _ terminated: [NSRunningApplication]) -> Void) {
+        watch = RunningApplicationsWatch { onChange($0.launched, $0.terminated) }
+    }
+}

@@ -35,6 +35,9 @@ table; Punkto answers it with its own status item, as Thaw does with its Visible
 context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. Only the restriction change is
 passed on so far.
 
+`PunktoRunningApps`, in the same file, hands Punkto's hider the vendored `RunningApplicationsWatch`, so it
+hears apps without a Dock icon start and quit the way Thaw does. It needs no engine and runs with it off.
+
 ## Seams (not copied; written here)
 
 | Seam file | Replaces / stands in for | Why |

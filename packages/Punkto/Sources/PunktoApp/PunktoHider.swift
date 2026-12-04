@@ -57,13 +57,33 @@ extension PunktoHider {
         return drawn.subtracting(assignable)
     }
 
-    /// The chosen apps a launch brought up whose items the last read didn't have yet.
+    /// The chosen apps that are running whose items the last read didn't have.
     nonisolated static func awaitingItems(
-        _ launched: Set<String>,
+        _ running: Set<String>,
         items: [MenuBarItem],
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> Set<String> {
-        launched.subtracting(items.filter { hidesWithApp($0, bundleID: bundleID) }.compactMap(bundleID))
+        running.subtracting(items.filter { hidesWithApp($0, bundleID: bundleID) }.compactMap(bundleID))
+    }
+
+    /// Looks at the bar after each wait while chosen apps are awaited, and assigns when a look has
+    /// the items of one of them. A look that finds nothing new changes nothing on the bar. It ends
+    /// when no app is awaited, when `read` can't read any more, or after the last wait.
+    static func awaitItems(
+        waits: [Duration],
+        sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        awaited: () -> Set<String>,
+        read: () async -> Bool,
+        assign: () -> Void
+    ) async {
+        var awaiting = awaited()
+        for wait in waits where !awaiting.isEmpty {
+            do { try await sleep(wait) } catch { return }
+            guard await read() else { return }
+            let still = awaited()
+            if !awaiting.isSubset(of: still) { assign() }
+            awaiting = still
+        }
     }
 
     /// Every item of a chosen app goes to the hidden section, and every other item stays visible.

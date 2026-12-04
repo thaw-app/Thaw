@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import PlatformRuntimeKit
+import PunktoEngine
 import ThawAXProvider
 
 /// Hides whole apps as Thaw does: every Accessibility-read item of a chosen app goes to the hidden
@@ -25,8 +26,7 @@ final class PunktoHider {
     private var controllerHides = false
     private var refresh: Task<Void, Never>?
     private var settling: Task<Void, Never>?
-    /// Chosen apps that launched and had no item on the last read yet.
-    private var awaitingItems: Set<String> = []
+    private var appWatch: PunktoRunningApps?
     private var observers: [any NSObjectProtocol] = []
     /// Items the Punkto Bar is opening, by identifier, with the app the standalone session shows for each.
     private var opening: [String: String] = [:]
@@ -38,8 +38,10 @@ final class PunktoHider {
 
     /// How long after an app launches or quits the bar is read again, so its items have appeared.
     private static let settleDelay = Duration.seconds(1)
-    /// The further reads after a launch while a chosen app has no item yet, as some apps add theirs late.
-    private static let lateItemDelays = [Duration.seconds(2), .seconds(4)]
+    /// The waits between the further reads while a chosen app that is running has no item yet. Some
+    /// apps add theirs seconds later and login items a minute later, so the last read is as late as
+    /// Thaw's last look after a launch.
+    private static let lateItemDelays: [Duration] = [.seconds(2), .seconds(4), .seconds(13), .seconds(20), .seconds(20), .seconds(30)]
 
     /// The controller Punkto hides through, for the order engine to be given the same one.
     var sectionController: RuntimeSectionController { controller }
@@ -53,7 +55,6 @@ final class PunktoHider {
     @discardableResult
     func apply(hiding bundleIDs: Set<String>) -> Bool {
         hiding = bundleIDs
-        awaitingItems.formIntersection(bundleIDs)
         observeAppsIfNeeded()
         // A Choose Apps grant reads only some apps' items, so it hides by bundle ID like no grant does.
         guard PunktoAccessibility.isGranted else {
@@ -67,6 +68,7 @@ final class PunktoHider {
         }
         startIfNeeded()
         reapply()
+        awaitItemsAfterApplying()
         return true
     }
 
@@ -109,13 +111,18 @@ final class PunktoHider {
             guard let self else { return }
             await context.requestCacheWalk()
             guard !Task.isCancelled else { return }
-            let assignment = makeAssignment?(hiding, context.items) ?? Self.assignment(hiding: hiding, items: context.items)
-            controller.resetAssignment(to: assignment)
-            controllerHides = assignment.values.contains(.hidden)
-            didAssign?(context.items)
-            controller.refresh(forceReapply: true)
-            hideAppsTheControllerCannot()
+            assign()
         }
+    }
+
+    /// Assigns the items of the last read.
+    private func assign() {
+        let assignment = makeAssignment?(hiding, context.items) ?? Self.assignment(hiding: hiding, items: context.items)
+        controller.resetAssignment(to: assignment)
+        controllerHides = assignment.values.contains(.hidden)
+        didAssign?(context.items)
+        controller.refresh(forceReapply: true)
+        hideAppsTheControllerCannot()
     }
 
     private func startIfNeeded() {
@@ -124,49 +131,77 @@ final class PunktoHider {
         controller.start()
     }
 
-    /// A launch or quit changes which apps the hide covers, with or without Accessibility.
+    /// A launch or quit changes which apps the hide covers, with or without Accessibility. NSWorkspace
+    /// announces only apps with a Dock icon, so the chosen apps without one come from Thaw's watch.
+    /// Apps also start again while the displays sleep or another user is switched in, so coming back
+    /// reads too, on the notices Thaw resumes its own reads on.
     private func observeAppsIfNeeded() {
-        guard observers.isEmpty else { return }
+        guard appWatch == nil else { return }
+        appWatch = PunktoRunningApps { [weak self] launched, terminated in
+            guard let self, Self.changesHiding(launched + terminated, hiding: hiding) else { return }
+            reapplyAfterSettling()
+        }
         let center = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            let isLaunch = name == NSWorkspace.didLaunchApplicationNotification
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
-                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-                let launched = isLaunch ? app?.bundleIdentifier : nil
-                MainActor.assumeIsolated { self?.reapplyAfterSettling(launched: launched) }
+        for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reapplyAfterSettling() }
             })
         }
     }
 
-    /// Reads the bar once after a launch or quit settles. While a chosen app that launched has no
-    /// item on the read, it reads again a few times, since some apps add their items seconds later.
-    private func reapplyAfterSettling(launched: String?) {
-        if let launched, hiding.contains(launched) {
-            awaitingItems.insert(launched)
-        }
+    /// Whether these apps starting or quitting calls for a read: the ones NSWorkspace announces, as
+    /// before, and every chosen app.
+    private static func changesHiding(_ apps: [NSRunningApplication], hiding: Set<String>) -> Bool {
+        apps.contains { $0.activationPolicy == .regular || $0.bundleIdentifier.map(hiding.contains) == true }
+    }
+
+    /// The chosen apps that are running with no item on the last read.
+    private var appsAwaitingItems: Set<String> {
+        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+        return Self.awaitingItems(hiding.intersection(running), items: context.items)
+    }
+
+    /// Reads the bar once after a launch, quit or wake settles, then keeps looking for the
+    /// items of chosen apps the read didn't have.
+    private func reapplyAfterSettling() {
         settling?.cancel()
         settling = Task { [weak self] in
-            for delay in [Self.settleDelay] + Self.lateItemDelays {
-                do {
-                    try await Task.sleep(for: delay)
-                } catch {
-                    return
-                }
-                guard let self else { return }
-                guard PunktoAccessibility.isGranted else {
-                    awaitingItems = []
-                    if controllerHides || !standaloneHiding.isEmpty { apply(hiding: hiding) }
-                    return
-                }
-                guard started else { return }
-                reapply()
-                await finishApplying()
-                guard !Task.isCancelled else { return }
-                awaitingItems = Self.awaitingItems(awaitingItems.intersection(hiding), items: context.items)
-                if awaitingItems.isEmpty { return }
+            do {
+                try await Task.sleep(for: Self.settleDelay)
+            } catch {
+                return
             }
-            self?.awaitingItems = []
+            guard let self else { return }
+            guard PunktoAccessibility.isGranted else {
+                if controllerHides || !standaloneHiding.isEmpty { apply(hiding: hiding) }
+                return
+            }
+            guard started else { return }
+            reapply()
+            await awaitItems()
         }
+    }
+
+    /// The same looks after an apply, which reads the bar itself: an app that was slow to answer, or
+    /// that adds its item after Punkto starts at login, is otherwise shown and left out of the Punkto Bar.
+    private func awaitItemsAfterApplying() {
+        settling?.cancel()
+        settling = Task { [weak self] in await self?.awaitItems() }
+    }
+
+    private func awaitItems() async {
+        await finishApplying()
+        guard !Task.isCancelled else { return }
+        await Self.awaitItems(
+            waits: Self.lateItemDelays,
+            awaited: { [weak self] in self?.appsAwaitingItems ?? [] },
+            read: { [weak self] in
+                guard let self, PunktoAccessibility.isGranted, started else { return false }
+                await context.requestCacheWalk()
+                return !Task.isCancelled
+            },
+            assign: { [weak self] in self?.assign() }
+        )
     }
 }
 

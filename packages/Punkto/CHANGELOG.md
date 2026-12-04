@@ -12,6 +12,12 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
+## [punkto-0.1.1] - 2026-12-04
+
+### Fixed
+
+- **A hidden app no longer stays on the menu bar because Punkto read it too early.** An app that was slow to answer, or that added its icon after Punkto started, stayed on the menu bar and was missing from the Punkto Bar until some other app started or quit. Punkto now keeps looking for a hidden app's icon for a minute and a half, and looks again when the display wakes. It also notices when a hidden app without a Dock icon starts. Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
+
 ## [punkto-0.1.0] - 2026-12-03
 
 This is Punkto's first release. Punkto is Thaw at its smallest: one menu bar item that hides the apps you choose. It is feature complete, so updates only fix things. It needs macOS 27.
