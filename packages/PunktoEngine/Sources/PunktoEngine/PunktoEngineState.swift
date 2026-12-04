@@ -27,6 +27,7 @@ final class PunktoEngineState {
     let ownBundleID: String
     let menuBarManager: MenuBarManager
     let itemManager: MenuBarItemManager
+    let barSettlingObservers: BarSettlingObservers
 
     /// The kit's controller, the one Punkto already builds for hiding.
     @ObservationIgnored var sectionController: RuntimeSectionController?
@@ -38,10 +39,7 @@ final class PunktoEngineState {
     /// The Visible icon's and the Hidden divider's windows. Nil for now: Punkto has no Hidden divider yet.
     @ObservationIgnored let controlWindows: () -> ControlWindows
 
-    @ObservationIgnored var onUpdateControlItemStates: () -> Void = {}
-    @ObservationIgnored var onRevealHideTransitionActive: (Bool) -> Void = { _ in }
     @ObservationIgnored var onRequestMenuBarAgentPositionRefresh: () -> Bool = { false }
-    @ObservationIgnored var onRestartSelf: () -> Void = {}
 
     /// Set while the user ⌘-drags a menu bar item, through `userDragBegan` and `userDragEnded`.
     var isDraggingMenuBarItem = false
@@ -74,11 +72,13 @@ final class PunktoEngineState {
         Defaults.store = defaults
         let itemManager = MenuBarItemManager()
         self.itemManager = itemManager
+        barSettlingObservers = BarSettlingObservers(settling: itemManager.barSettling)
         menuBarManager = MenuBarManager(barSettling: itemManager.barSettling)
         menuBarManager.state = self
     }
 
-    func restartSelf() { onRestartSelf() }
+    /// Never reached: the SingleInstanceRule seam answers that this launch was the restart.
+    func restartSelf() {}
 
     nonisolated static let fallbackSuiteName = "org.thaw.punkto.engine"
 
@@ -96,8 +96,8 @@ final class PunktoEngineState {
     }
 }
 
-/// Inside this module `UserDefaults.standard` is the engine's suite, so the vendored files that
-/// save through it stay verbatim. Internal, so Punkto's own code never sees it.
+/// Inside this module `UserDefaults.standard` is the engine's suite, so `MenuBarEngineDefaults`, which
+/// starts on it, never starts on the app's own domain. Internal, so Punkto's own code never sees it.
 extension UserDefaults {
     nonisolated static var standard: UserDefaults { Defaults.store }
 }

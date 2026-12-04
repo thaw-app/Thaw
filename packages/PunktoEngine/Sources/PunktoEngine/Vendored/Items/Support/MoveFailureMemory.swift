@@ -81,12 +81,15 @@ nonisolated struct MoveFailureMemory {
     }
 
     /// Files one failed drag against both memories. A gap longer than the cooldown restarts
-    /// the breaker's streak so stale failures cannot accumulate.
+    /// the breaker's streak so stale failures cannot accumulate. A move that was not `attempted`,
+    /// as when its pass lost the lane first, files nothing.
     mutating func recordFailure(
         of move: Move,
         desiredOrder: [String],
+        attempted: Bool = true,
         now: ContinuousClock.Instant = .now
     ) {
+        guard attempted else { return }
         backOff(from: move, desiredOrder: desiredOrder, now: now)
         var record = itemFailures[move.itemKey] ?? ItemRecord(count: 0, last: now)
         if now - record.last >= Self.itemFailureCooldown {

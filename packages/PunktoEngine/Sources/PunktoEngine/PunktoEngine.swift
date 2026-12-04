@@ -71,29 +71,42 @@ public final class PunktoOrderEngine {
         state.sectionController = sectionController
     }
 
-    /// Calls back so Punkto can redraw its icon and divider after the engine changed the bar.
-    public func onControlItemStatesNeedUpdate(_ handler: @escaping @MainActor () -> Void) {
-        state.onUpdateControlItemStates = handler
-    }
-
-    /// Reveal and hide transitions, so Punkto can hold its own redraws while one runs.
-    public func onRevealHideTransitionActive(_ handler: @escaping @MainActor (Bool) -> Void) {
-        state.onRevealHideTransitionActive = handler
-    }
-
-    /// Asks Punkto to refresh the MenuBarAgent's item positions; answers whether it did.
+    /// Called after every write of the order table, so MenuBarAgent reads it: the handler arms a nudge
+    /// of Punkto's own status item and returns at once, answering whether one was armed. The engine
+    /// doesn't call it while a reveal or hide is still reflowing.
     public func onRequestMenuBarAgentPositionRefresh(_ handler: @escaping @MainActor () -> Bool) {
         state.onRequestMenuBarAgentPositionRefresh = handler
     }
 
-    /// Punkto relaunches itself when apps refuse the accessibility helper.
-    public func onRestartSelf(_ handler: @escaping @MainActor () -> Void) {
-        state.onRestartSelf = handler
+    /// Loads persisted state and starts the engine's observers and cache cycle, in the order Thaw's
+    /// bootstrap does.
+    public func start() async {
+        state.barSettlingObservers.observe(revealedSections: state.menuBarManager.revealedSectionChanges)
+        state.installItemManagerHost()
+        await state.itemManager.performSetup(with: state)
+        state.barSettlingObservers.observe(
+            displayInvalidations: NotificationCenter.default
+                .publisher(for: NSApplication.didChangeScreenParametersNotification)
+                .map { _ in }
+        )
     }
 
-    /// Loads persisted state and starts the engine's observers and cache cycle.
-    public func start() async {
-        await state.itemManager.performSetup(with: state)
+    /// The kit tore its restriction down and rebuilt it, so macOS reflows the whole bar: the engine
+    /// holds its reorders and repairs the bar once it settles. Nothing before `start`.
+    public func noteRestrictionChange() {
+        guard state.itemManager.isStarted else { return }
+        state.itemManager.noteRestrictionChange()
+    }
+
+    /// The kit started or finished laying out a reveal or hide; nudges and structural passes wait for the end.
+    public func noteRevealHideTransition(active: Bool) {
+        state.menuBarManager.setRevealHideTransitionActive(active)
+    }
+
+    /// The kit's request to lay a settled reveal out again. Nothing before `start`.
+    public func refreshLayoutAfterReveal() {
+        guard state.itemManager.isStarted else { return }
+        RevealTurns.refreshLayout(on: state.itemManager)
     }
 
     /// Tells the engine which section is revealed (nil when hidden), for the cause accounting.

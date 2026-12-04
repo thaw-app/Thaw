@@ -226,7 +226,7 @@ extension MenuBarItem {
 // Seam: the Layout-reset, overflow and group parts of MenuBarItemManager+LayoutReset.swift are cut.
 // These keep the call sites compiling and answer "nothing to do".
 extension MenuBarItemManager {
-    static func groupPolicySet(for _: [MenuBarItem], appState _: AppState?) -> MenuBarItemGroupPolicy.GroupSet {
+    static func groupPolicySet(for _: [MenuBarItem], groupSet _: MenuBarItemGroupSet) -> MenuBarItemGroupPolicy.GroupSet {
         .empty
     }
 
@@ -249,6 +249,11 @@ extension MenuBarItemManager {
         currentDisplayID _: CGDirectDisplayID? = nil
     ) async -> Bool {
         false
+    }
+
+    /// Verbatim: Thaw's answers 0 too.
+    func restoreBlockedItemsToVisible() async -> Int {
+        0
     }
 }
 

@@ -9,7 +9,6 @@ import Cocoa
 import CoreGraphics
 import MenuBarModel
 import PlatformRuntimeKit
-import ThawAXProvider
 import ThawLayout
 
 // MARK: - Control Item Order
@@ -33,7 +32,7 @@ extension MenuBarItemManager {
         _ items: [MenuBarItem],
         controlItems: ControlItemPair
     ) async -> Bool {
-        guard appState != nil else { return false }
+        guard isStarted else { return false }
 
         // Before any bookkeeping, which would mark a lock-screen arrival known
         // or refused for good; untouched, it is still new after the unlock.
@@ -140,9 +139,8 @@ extension MenuBarItemManager {
             // them would fight it. Checked by window owner, since the tag can
             // still be "Item-0" right after creation.
             if MenuBarSpacerManager.isSpacerTag(candidate.tag)
-                || appState?.spacerManager.ownsWindowID(candidate.windowID) == true
                 || (candidate.tag.isThawOwnedNamespace && candidate.tag.title.hasPrefix(GroupFolders.autosavePrefix))
-                || appState?.groupFolders.ownsWindowID(candidate.windowID) == true
+                || host.ownsWindow(candidate.windowID)
             {
                 MenuBarItemManager.diagLog.info(
                     "Skipping new-item relocation for Thaw spacer or proxy \(candidate.logString)"
@@ -153,20 +151,7 @@ extension MenuBarItemManager {
             // A later item of an app already on the bar joins its siblings:
             // macOS 27 hides an app as a whole, so placing it apart would hide
             // them all, or none of it.
-            if let appState,
-               let siblingSection = AppSiblingSections.sectionOfAppSiblings(
-                   of: candidate,
-                   among: items,
-                   section: { appState.menuBarManager.sectionController.authoredSection(for: $0.uniqueIdentifier) }
-               ),
-               siblingSection != effectiveNewItemsSection
-            {
-                MenuBarItemManager.diagLog.info(
-                    "New item \(candidate.logString) joins its app's other items in \(siblingSection.logString)"
-                )
-                if let refusal = appState.menuBarManager.setSection(siblingSection, items: [candidate]) {
-                    MenuBarItemManager.diagLog.info("\(candidate.logString) could not join them: \(refusal)")
-                }
+            if joinAppSiblings(candidate, among: items) {
                 return true
             }
 
@@ -180,7 +165,7 @@ extension MenuBarItemManager {
 
             let destination = newItemsMoveDestination(for: controlItems, among: items)
             let target = destination.targetItem
-            if let appState,
+            if let assign = host.setSection,
                NewItemRoute(
                    section: effectiveNewItemsSection,
                    destinationIsDivider: target.isControlItem && target.tag != .visibleControlItem
@@ -189,7 +174,7 @@ extension MenuBarItemManager {
                 MenuBarItemManager.diagLog.info(
                     "Assigning new item \(candidate.logString) to \(effectiveNewItemsSection.logString)"
                 )
-                if let refusal = appState.menuBarManager.setSection(effectiveNewItemsSection, items: [candidate]) {
+                if let refusal = assign(effectiveNewItemsSection, [candidate]) {
                     Self.refusedArrivalRelocations[arrivalIdentity] = Date()
                     MenuBarItemManager.diagLog.info("Assignment of \(candidate.logString) was refused: \(refusal)")
                     return false
@@ -324,9 +309,9 @@ extension MenuBarItemManager {
         diagnosticContext: String = "structural restore",
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        // Same stranded-control exemption from Manual as enforceControlItemOrder.
+        // Same Manual exemption as enforceControlItemOrder.
         // Startup settling still gates it: weight writes need a quiet bar.
-        guard !arrangementIsManual || ControlOrderRules.visibleControlIsStranded(among: items),
+        guard !arrangementIsManual || ControlOrderRules.manualRelaysControls(controlItems, among: items),
               !barSettling.isSettling else { return false }
         guard !ControlOrderRules.framesSpanSeveralBars(items) else {
             MenuBarItemManager.diagLog.debug("Skipping \(diagnosticContext): item frames span more than one bar")
@@ -341,7 +326,7 @@ extension MenuBarItemManager {
         // reveal path physically reconciles via achievable moves instead.
         guard !menuBarAgentIgnoresPreferredPositions,
               let visible = items.first(where: { $0.tag.matchesVisibleControlItem }),
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else {
             return false
         }
@@ -430,9 +415,9 @@ extension MenuBarItemManager {
         reason: StructuralControlOrderReason,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        // Manual owns the app order, but a stranded control item is still
-        // reseated; the re-lay below moves only control items.
-        guard !arrangementIsManual || ControlOrderRules.visibleControlIsStranded(among: items) else { return false }
+        // Manual owns the app order, but stranded or out-of-order controls are
+        // still reseated; the re-lay below moves only control items.
+        guard !arrangementIsManual || ControlOrderRules.manualRelaysControls(controlItems, among: items) else { return false }
         let hidden = controlItems.hidden
         var didRestoreOrder = false
 
@@ -448,8 +433,7 @@ extension MenuBarItemManager {
             didRestoreOrder = true
         }
 
-        let experimentalSystemItemHiding = appState?.settings.layout
-            .enableExperimentalSystemItemHiding ?? false
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         guard hidden.isPhysicallyOrderable(
             experimentalSystemItemHiding: experimentalSystemItemHiding
         ) else {
@@ -458,8 +442,7 @@ extension MenuBarItemManager {
             return didRestoreOrder
         }
 
-        let sectionAssignment = appState?.menuBarManager.sectionController
-            .sectionAssignment ?? [:]
+        let sectionAssignment = sectionController?.sectionAssignment ?? [:]
         guard let destination = MenuBarLayoutPlannerProvider.current.dividerMoveDestination(
             items: items,
             sectionAssignment: sectionAssignment,

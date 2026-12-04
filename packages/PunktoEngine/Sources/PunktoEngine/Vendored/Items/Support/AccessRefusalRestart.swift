@@ -31,7 +31,7 @@ enum AccessRefusalRestart {
                 return await MenuBarItemAXProvider.persistentAccessRefusers(running: Set(running))
             },
             formerHosts: {
-                let hosts = UnseenMenuBarHosts.formerHosts()
+                let hosts = UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store)
                 return NSWorkspace.shared.runningApplications.count { !$0.isTerminated && $0.bundleIdentifier.map(hosts.contains) == true }
             },
             processTrusted: { AXHelpers.isProcessTrusted(prompt: false) },

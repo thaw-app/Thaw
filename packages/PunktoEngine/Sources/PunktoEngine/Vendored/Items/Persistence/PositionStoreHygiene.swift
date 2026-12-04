@@ -22,7 +22,7 @@ enum PositionStoreHygiene {
     static func pruneCurrentStore(
         permit: borrowing StoreWritePermit,
         store: PermittedPositionStore = MenuBarPositionStoreProvider.current,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = MenuBarEngineDefaults.store
     ) {
         prune(positions: store.readPositions(), defaults: defaults) { doomed in
             // Re-read before replacing the dictionary to preserve weights changed by the host in another process.
@@ -45,7 +45,7 @@ enum PositionStoreHygiene {
     @discardableResult
     static func prune(
         positions: [String: Int],
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = MenuBarEngineDefaults.store,
         liveOwners: Set<String>? = nil,
         isInstalled: (String) -> Bool = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil },
         remove: (Set<String>) -> Void

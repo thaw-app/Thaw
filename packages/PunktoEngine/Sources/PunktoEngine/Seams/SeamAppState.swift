@@ -28,6 +28,12 @@ final class MenuBarManager {
         runtimeSectionController ?? InertSectionController()
     }
 
+    /// Verbatim.
+    var revealedSectionChanges: AnyPublisher<MenuBarSectionName?, Never> {
+        runtimeSectionController?.$revealedSection.eraseToAnyPublisher()
+            ?? Empty(completeImmediately: false).eraseToAnyPublisher()
+    }
+
     init(barSettling: BarSettling) {
         self.barSettling = barSettling
     }
@@ -59,9 +65,24 @@ final class MenuBarManager {
             .map(MenuBarGroupMoveRefusal.init)
     }
 
-    func updateControlItemStates(for _: NSScreen? = nil) { state?.onUpdateControlItemStates() }
-    func setRevealHideTransitionActive(_ active: Bool) { state?.onRevealHideTransitionActive(active) }
-    func requestMenuBarAgentPositionRefresh() -> Bool { state?.onRequestMenuBarAgentPositionRefresh() ?? false }
+    /// MenuBarManager.swift's, without the Thaw Bar's leading-edge watcher.
+    func setRevealHideTransitionActive(_ active: Bool) {
+        barSettling.note(.revealTransition(active: active))
+    }
+
+    /// MenuBarManager.swift's hold check, verbatim; Punkto's status item does the nudge.
+    @discardableResult
+    func requestMenuBarAgentPositionRefresh() -> Bool {
+        guard barSettling.hold(for: .agentNudge) == nil else {
+            diagLog.debug(
+                "Skipping MenuBarAgent position refresh: reveal/hide transition or reflow still settling"
+            )
+            return false
+        }
+        return state?.onRequestMenuBarAgentPositionRefresh() ?? false
+    }
+
+    private let diagLog = DiagLog(category: "MenuBarManager")
 }
 
 /// Seam: Thaw's ControlItem is a status item with a window; the engine reads its window number
@@ -152,9 +173,13 @@ private extension MenuBarGroupMoveRefusal {
     }
 }
 
-/// Seam: GlyphCapturePolicy's one constant, which OverflowDeficits reads.
+/// Seam: GlyphCapturePolicy's constant and width check, which OverflowDeficits reads, verbatim.
 enum MenuBarItemImageCache {
     static nonisolated let minimumTrustedGlyphWidth: CGFloat = 15
+
+    static nonisolated func isCollapsedWidth(_ width: CGFloat) -> Bool {
+        width < minimumTrustedGlyphWidth
+    }
 }
 
 /// Seam: Items/Interaction/MenuBarItemEventSupport.swift's Duration helper, verbatim.
@@ -216,9 +241,11 @@ enum OverflowFallbackIcon {
     static func forgetIcon(forPID _: pid_t) {}
 }
 
-/// Seam: Thaw's SingleInstanceRule launch-argument parsing; Punkto passes no relaunch argument.
+/// Seam: Thaw's SingleInstanceRule launch-argument parsing. Punkto doesn't restart itself when apps
+/// refuse its Accessibility reads: it can't mark a launch it started, so a restart could repeat on every
+/// launch. Every launch answers as the restart already taken, so AccessRefusalRestart stands down at once.
 nonisolated enum SingleInstanceRule {
-    static func relaunchedFrom(arguments _: [String]) -> pid_t? { nil }
+    static func relaunchedFrom(arguments _: [String]) -> pid_t? { getpid() }
 }
 
 extension MenuBarItemImageCache {

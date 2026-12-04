@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
-import ThawAXProvider
 
 extension MenuBarItemManager {
     /// The peers a single-item store write may place item among. An app macOS has hidden is not drawn, yet with
@@ -15,7 +14,7 @@ extension MenuBarItemManager {
     func drawnStoreMovePeers(among peers: [MenuBarItem], moving item: MenuBarItem, target: MenuBarItem) async throws -> [MenuBarItem] {
         let drawnOwners = await MenuBarItemAXProvider.drawnBarConcurrent().map { Set($0.map(\.ownerPID)) }
         try Task.checkCancellation()
-        let sectionController = appState?.menuBarManager.sectionController
+        let sectionController = self.sectionController
         return StoreMovePeers.drawn(
             among: peers,
             moving: item,

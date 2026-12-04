@@ -11,7 +11,6 @@ import Combine
 import CoreGraphics
 import MenuBarModel
 import Observation
-import ThawAXProvider
 import ThawLayout
 
 /// Owns Thaw's picture of the menu bar and everything that changes it.
@@ -408,10 +407,6 @@ final class MenuBarItemManager {
         coalescedCacheRerunTask?.cancel()
     }
 
-    /// Resumed when a background cache pass finishes, for callers that need to
-    /// wait one out rather than race it.
-    var backgroundCacheContinuation: CheckedContinuation<Void, Never>?
-
     // MARK: - Layout coordination state
 
     // The flags below gate the cache cycle, the startup settling window, and
@@ -474,21 +469,6 @@ final class MenuBarItemManager {
     /// so every request is merged into the pass and cleared only once a
     /// rebalance runs with it. See OverflowRebalanceRequest.
     var overflowRebalance = ScheduledPass<OverflowRebalanceRequest>(.overflowRebalance)
-
-    /// Whether the user has taken menu bar arrangement into their own hands (MenuBarArrangementMode.manual).
-    /// Every automatic path reads this; the explicit Layout edit path reads arrangementForbidsMoves instead.
-    var arrangementIsManual: Bool {
-        appState?.settings.layout.menuBarArrangementMode == .manual
-    }
-
-    /// Whether Manual refuses a move asked for by the current task: all but an explicit Layout edit.
-    /// Only the guards a Layout drop, keyboard move, or sort passes through read this.
-    var arrangementForbidsMoves: Bool {
-        ExplicitLayoutEdit.manualArrangementForbidsMoves(
-            arrangementIsManual: arrangementIsManual,
-            isExplicitLayoutEdit: ExplicitLayoutEdit.isActive
-        )
-    }
 
     /// Cached domain-access probe. The probe is a cheap open(), but it sits
     /// on the hottest move paths, so it is sampled at most once per TTL. The
@@ -579,7 +559,7 @@ final class MenuBarItemManager {
     /// that no longer mean anything. Reading and clearing the keys once removes
     /// them from the user's defaults.
     private func purgeLegacyPendingRelocations() {
-        let defaults = UserDefaults.standard
+        let defaults = MenuBarEngineDefaults.store
         let relocationKey = "MenuBarItemManager.pendingRelocations"
         let destinationKey = "MenuBarItemManager.pendingReturnDestinations"
         let relocationCount = (defaults.dictionary(forKey: relocationKey) as? [String: String])?.count ?? 0
@@ -653,7 +633,7 @@ final class MenuBarItemManager {
         }
         if section == .visible,
            !identifiers.isEmpty,
-           let controller = appState?.menuBarManager.sectionController
+           let controller = sectionController
         {
             authoredVisibleOrderApplyTask?.cancel()
             repairs.withdraw(.arrivalOrderRestore)
@@ -724,7 +704,7 @@ final class MenuBarItemManager {
     /// Position writes only and a single attempt; if the bar does not follow, the next mirror records the bar.
     func scheduleArrivalOrderRestore() {
         guard !arrangementIsManual,
-              let controller = appState?.menuBarManager.sectionController
+              let controller = sectionController
         else { return }
         guard (savedSectionOrder[sectionKey(for: .visible)]?.count ?? 0) > 1 else { return }
         repairs.request(.arrivalOrderRestore, cause: .arrivalDisturbedOrder)
@@ -767,7 +747,7 @@ final class MenuBarItemManager {
         let source: AuthoredLayoutSource
         if let override = authoredLayoutSourceOverride {
             source = override
-        } else if let controller = appState?.menuBarManager.sectionController {
+        } else if let controller = sectionController {
             source = AuthoredLayoutSource(
                 sectionAssignment: controller.sectionAssignment,
                 sectionItemOrder: controller.sectionItemOrder
@@ -898,7 +878,7 @@ final class MenuBarItemManager {
         cache: ItemCache
     ) -> [String: [String]] {
         let items = MenuBarSection.Name.allCases.flatMap { cache[$0] }
-        let groups = Self.groupPolicySet(for: items, appState: appState)
+        let groups = Self.groupPolicySet(for: items, groupSet: host.groupSet())
         guard !groups.isEmpty else { return order }
 
         var result = order
@@ -1229,6 +1209,9 @@ final class MenuBarItemManager {
 
     private(set) weak var appState: AppState?
 
+    /// Empty until setup.
+    @ObservationIgnored var host = Host()
+
     /// Authored layout state for the persistence projection. The app leaves
     /// this nil and derives it from the live section controller; tests set it
     /// to run the exact production derivation without a runtime.
@@ -1347,75 +1330,7 @@ final class MenuBarItemManager {
         AnyCancellable { groupOrderTask.cancel() }
             .store(in: &registered)
 
-        // When any app launches, refresh the cache to detect new menu bar items
-        // (e.g., apps with "unremembered" icons that need restoration) and restore
-        // any items that moved to incorrect sections after their app restarted.
-        let (launchEvents, launchContinuation) = AsyncStream<Void>.makeStream()
-        let launchTask = Task { @MainActor [weak self] in
-            let observer = NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.didLaunchApplicationNotification,
-                object: nil,
-                queue: .main
-            ) { [weak self] notification in
-                let bundleID = (notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
-                // Noted as it arrives: the refresh below is debounced, and keeping only the last launch of a
-                // burst lost a tracked relaunch that an unrelated app followed within the second.
-                MainActor.assumeIsolated { self?.noteAppLaunched(bundleID: bundleID) }
-                launchContinuation.yield()
-            }
-            defer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
-            for await _ in launchEvents.debounce(for: .seconds(1)) {
-                guard self != nil else { return }
-                MenuBarItemManager.diagLog.debug("Refreshing cache for potential new items after app launches")
-                Task { [weak self] in
-                    await self?.cacheItemsRegardless()
-                    // Many apps register their NSStatusItem more than 1s after
-                    // didLaunch fires, so the initial cache pass above sees no
-                    // new window IDs and relocateNewLeftmostItems no-ops. Re-check
-                    // at +2.5s and +5s to catch late arrivals; cacheItemsIfNeeded
-                    // bails when window IDs are unchanged, so this is cheap when
-                    // the item already showed up on the first pass.
-                    try? await Task.sleep(for: .seconds(2.5))
-                    await self?.cacheItemsIfNeeded()
-                    try? await Task.sleep(for: .seconds(2.5))
-                    await self?.cacheItemsIfNeeded()
-                }
-            }
-        }
-        registered.insert(AnyCancellable { launchTask.cancel() })
-
-        // When any app terminates, refresh the cache (items may have disappeared).
-        // Undebounced first: drop the terminated process's memoized icon before
-        // anything can answer from it, so relaunching an app re-reads the icon
-        // rather than serving the dead process's copy.
-        NSWorkspace.shared.notificationCenter.publisher(
-            for: NSWorkspace.didTerminateApplicationNotification
-        )
-        .compactMap { $0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication }
-        .sink { [weak self] app in
-            OverflowFallbackIcon.forgetIcon(forPID: app.processIdentifier)
-            // Immediate purge: the terminated app's items
-            // leave the cache the moment the workspace reports the exit, so
-            // the layout editor's rows vanish with it instead of waiting
-            // for the debounced rebuild. NSWorkspace posts on the main
-            // thread, so the manager state is safe to touch here.
-            MainActor.assumeIsolated {
-                self?.purgeItemsOwnedBy(app)
-            }
-        }
-        .store(in: &registered)
-
-        let terminateTask = NSWorkspace.shared.notificationCenter.eventsTask(named: NSWorkspace.didTerminateApplicationNotification, debounce: .seconds(1)) { [weak self] in
-            guard let self else { return }
-            MenuBarItemManager.diagLog.debug("App terminated, refreshing cache")
-            // Unconditional, like the launch path. cacheItemsIfNeeded is
-            // gated on the WindowServer menu bar window list, and an item
-            // published only as an AXExtrasMenuBar child owns no window, so
-            // its app can quit without moving that list and its row would
-            // outlive the owner.
-            await self.cacheItemsRegardless()
-        }
-        registered.insert(AnyCancellable { terminateTask.cancel() })
+        registered.insert(watchAppLaunchesAndExits())
 
         let activateTask = NSWorkspace.shared.notificationCenter.eventsTask(named: NSWorkspace.didActivateApplicationNotification, debounce: .seconds(0.5)) { [weak self] in
             guard let self else { return }
@@ -1439,8 +1354,7 @@ final class MenuBarItemManager {
                 guard identifier == .menuBarLayout, isPresented else {
                     continue
                 }
-                guard let imageCache = self.appState?.imageCache else { continue }
-                await imageCache.recaptureIfWarranted(sections: MenuBarSection.Name.allCases)
+                await self.host.recaptureImagesIfWarranted()
             }
         }
 
@@ -1460,8 +1374,8 @@ final class MenuBarItemManager {
             // Liveness first: an exit whose terminate notification never
             // arrived (macOS 27 does not reliably post it) must still
             // leave the cache, and the window-list gate below never
-            // sees an AX-only status item withdraw.
-            await purgeDepartedOwnersWhenDue()
+            // sees an AX-only status item withdraw, or an unannounced relaunch.
+            await noteAppsRunningAgain(purgeDepartedOwnersWhenDue())
             await cacheItemsIfNeeded()
         }
 

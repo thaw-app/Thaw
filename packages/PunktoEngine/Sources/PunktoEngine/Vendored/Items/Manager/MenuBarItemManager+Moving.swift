@@ -9,7 +9,6 @@ import Cocoa
 import CoreGraphics
 import MenuBarModel
 import PlatformRuntimeKit
-import ThawAXProvider
 
 // MARK: - Moving Items
 
@@ -53,13 +52,11 @@ extension MenuBarItemManager {
 
         if isUnplaced {
             MenuBarItemManager.diagLog.warning("Item \(item.logString) stuck at x=-1 after move - attempting recovery")
-            guard let appState else { return }
-
             // An unseated control item cannot be moved; only re-registering it
             // seats a fresh window.
             if await republishUnseatedControlItem(item) {
                 if await waitForControlReSeat(item) {
-                    markControlItemSeated(item, in: appState)
+                    markControlItemSeated(item)
                 } else {
                     MenuBarItemManager.diagLog.error(
                         "Re-published \(item.logString) but the window never seated; skipping the move retry"
@@ -72,8 +69,8 @@ extension MenuBarItemManager {
             let anchor = MoveTargeting.recoveryAnchor(
                 stuck: item,
                 items: items,
-                hiddenControlItemWindowNumber: appState.menuBarManager.controlItem(withName: .hidden)?.window?.windowNumber,
-                section: { appState.menuBarManager.sectionController.section(for: $0) }
+                hiddenControlItemWindowNumber: host.controlItemWindowNumber(.hidden),
+                section: { sectionController?.section(for: $0) }
             )
             guard let anchor else {
                 MenuBarItemManager.diagLog.error(
@@ -107,24 +104,16 @@ extension MenuBarItemManager {
 
     /// Restores the re-publish budget of the control item behind item after
     /// a re-registered window provably seated.
-    private func markControlItemSeated(_ item: MenuBarItem, in appState: AppState) {
+    private func markControlItemSeated(_ item: MenuBarItem) {
         guard let name = MoveTargeting.controlItemSectionName(for: item.tag) else { return }
-        appState.menuBarManager.controlItem(withName: name)?.markSeated()
+        host.markControlItemSeated(name)
     }
 
     /// Re-registers the status item behind item when the item names one of
     /// Thaw's control items, returning whether a re-publish happened.
     private func republishUnseatedControlItem(_ item: MenuBarItem) async -> Bool {
-        guard let appState,
-              let name = MoveTargeting.controlItemSectionName(for: item.tag),
-              let controlItem = appState.menuBarManager.controlItem(withName: name)
-        else {
-            return false
-        }
-        guard case .republish = controlItem.republishIfUnseated() else {
-            return false
-        }
-        return true
+        guard let name = MoveTargeting.controlItemSectionName(for: item.tag) else { return false }
+        return host.republishControlItemIfUnseated(name)
     }
 
     /// Waits for a re-published control item to hold a real seat, up to about
@@ -247,7 +236,7 @@ extension MenuBarItemManager {
                 scheduleStructuralNormalization(cause: .moveFulfilled)
             }
         }
-        guard let appState else {
+        guard isStarted else {
             throw EventError.cannotComplete
         }
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
@@ -310,9 +299,9 @@ extension MenuBarItemManager {
             Bridging.activeMenuBarDisplayID
         }
 
-        appState.hidEventManager.stopAll()
+        host.pauseInput()
         defer {
-            appState.hidEventManager.startAll()
+            host.resumeInput()
         }
 
         try await waitForMoveOperationBuffer()
@@ -411,9 +400,9 @@ extension MenuBarItemManager {
             isSystemClone: item.isSystemClone,
             involvesNativeOverflowControl: item.isNativeOverflowControl || target.isNativeOverflowControl,
             isPositionStoreRecovery: PositionStoreItemSource.recoveredTags.contains(item.tag),
-            hasAppState: appState != nil,
+            hasAppState: isStarted,
             isPhysicallyOrderable: item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding),
-            isUserDraggingItem: appState?.isDraggingMenuBarItem ?? false,
+            isUserDraggingItem: host.isUserDraggingItem(),
             isOwnerUnresponsive: { [self] in isMoveOwnerUnresponsive(of: item) },
             allowsSectionBoundaryTarget: options.allowSectionBoundaryTarget,
             targetsLegacyDivider: target.isControlItem && target.tag != .visibleControlItem
@@ -529,11 +518,11 @@ extension MenuBarItemManager {
             try? await Task.sleep(for: ControlResortHold.debounce(after, for: "structural normalization", self.map(ControlResortHold.Signal.init(of:))))
             guard !Task.isCancelled, let self else { return }
             structuralNormalizationTask = nil
-            guard let appState else { return }
+            guard isStarted else { return }
             let situation = structuralNormalizationSituation()
             guard WriteHold.first([.userDragging, .startupSettling, .profileApplying], in: situation) == nil else { return }
-            // Manual arrangement turns this off, except to re-lay a stranded
-            // visible control item, which the user cannot drag back.
+            // Manual arrangement turns this off, except to re-lay stranded or
+            // out-of-order control items, which the user cannot drag back.
             guard manualArrangementAllowsControlRelay else {
                 MenuBarItemManager.diagLog.debug("structural normalization: skipping, manual arrangement is on")
                 return
@@ -575,10 +564,10 @@ extension MenuBarItemManager {
                     repairs.leave(hold)
                 }
             }
-            // A ⌘-drag can start or end while this waited, and its reading
-            // schedules the pass again once it is done.
+            // A ⌘-drag, a settling period or an open breaker can begin while this waited.
+            // The drag's reading and the end of settling schedule the pass again.
             let admitted = structuralNormalizationSituation()
-            guard WriteHold.first([.userDragging, .membershipReadPending], in: admitted) == nil else { return }
+            guard WriteHold.first(StructuralNormalizationHolds.endingAfterAdmission, in: admitted) == nil else { return }
             guard WriteHold.first(StructuralNormalizationHolds.checks, in: admitted) == nil,
                   ControlResortHold.allowsResort(for: "structural normalization", .init(of: self))
             else {
@@ -607,8 +596,7 @@ extension MenuBarItemManager {
 
             // Respace concealed bands while invisible, so the host's remembered
             // slots make the next reveal expand in authored order.
-            if !arrangementIsManual, !menuBarAgentIgnoresPreferredPositions {
-                let sectionController = appState.menuBarManager.sectionController
+            if !arrangementIsManual, !menuBarAgentIgnoresPreferredPositions, let sectionController {
                 let settledByID = Dictionary(settledItems.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
                 for section in MenuBarSection.Name.allCases where section != .visible {
                     let desiredOrder = sectionController.sectionItemOrder[section] ?? []
@@ -662,11 +650,11 @@ extension MenuBarItemManager {
             // behind its own switch; off restores every recorded key.
             if !Defaults.bool(forKey: .useNativeAlwaysHide) {
                 NativeAlwaysHide.restoreRecordedStates()
-            } else if !appState.menuBarManager.nativeAppHidingExperiment.isActive {
+            } else if !host.isNativeHidingActive() {
                 NativeAlwaysHide.reconcile(
                     items: settledItems,
                     assignedAlwaysHiddenIdentifiers: Set(
-                        appState.menuBarManager.sectionController.sectionItemOrder[.alwaysHidden] ?? []
+                        sectionController?.sectionItemOrder[.alwaysHidden] ?? []
                     )
                 )
             }
@@ -696,7 +684,7 @@ extension MenuBarItemManager {
     /// Applies the saved order before the restriction is released, so the bar
     /// reveals straight into it without moving Thaw's click target.
     func applySavedOrderBeforeReveal(cause: RepairOrchestrator.Cause) {
-        guard appState != nil
+        guard isStarted
         else {
             return
         }
@@ -731,17 +719,11 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async {
-        // Manual arrangement owns the order: a reveal shows the items where
-        // the user last dragged them, and no structural write may re-seat
-        // anything.
-        guard !arrangementIsManual else {
-            MenuBarItemManager.diagLog.debug("synchronizeRevealedOrder: skipping, manual arrangement is on")
-            return
-        }
-        // A re-seat during or right after a ⌘-drag undoes the drop before its
-        // sections are read.
-        guard !isUserArrangingMenuBar else {
-            MenuBarItemManager.diagLog.debug("synchronizeRevealedOrder: skipping, the user is arranging the menu bar")
+        if let skip = RevealRepairScope.firstSkip(
+            arrangementIsManual: arrangementIsManual,
+            isUserArranging: isUserArrangingMenuBar
+        ) {
+            MenuBarItemManager.diagLog.debug("synchronizeRevealedOrder: skipping, \(skip.logReason)")
             return
         }
         // With the store inert the batch write does nothing; repair with drags.
@@ -750,15 +732,15 @@ extension MenuBarItemManager {
             return
         }
 
-        guard let appState,
-              appState.menuBarManager.sectionController.revealedSection == revealedSection
+        guard let controller = sectionController,
+              controller.revealedSection == revealedSection
         else {
             return
         }
 
         let liveItems = if let readBeforeTurn { readBeforeTurn } else { await MenuBarItem.getMenuBarItems(option: .activeSpace) }
         guard !Task.isCancelled,
-              appState.menuBarManager.sectionController.revealedSection == revealedSection
+              controller.revealedSection == revealedSection
         else {
             return
         }
@@ -809,9 +791,7 @@ extension MenuBarItemManager {
 
         // The agent ignores the new weight when re-allowing an item, so verify
         // against the bar once the reflow settles.
-        let controller = appState.menuBarManager.sectionController
-        let experimentalSystemItemHiding = appState.settings.layout
-            .enableExperimentalSystemItemHiding
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         // Read once: this runs on every poll of the settle wait, and nothing of Thaw's writes meanwhile.
         let weightTable = StoredWeights.Table.read()
         let stranded: ([MenuBarItem]) -> [MenuBarItem] = { items in
@@ -872,16 +852,18 @@ extension MenuBarItemManager {
         liveItems: [MenuBarItem],
         permit: borrowing StoreWritePermit
     ) async {
-        let sections: [MenuBarSection.Name] = switch revealedSection {
-        case .alwaysHidden: [.hidden, .alwaysHidden]
-        case .hidden, .visible: [.hidden]
-        }
+        let sections = RevealRepairScope.sectionsToOrder(revealing: revealedSection)
         var liveItems = liveItems
         for attempt in 1 ... Self.authoredVisibleOrderApplyAttempts {
             let disagreeing = sections.filter { section in
                 let authored = controller.sectionItemOrder[section] ?? []
-                return authored.count > 1 && !revealLeavesOrderToMacOS(section, items: liveItems) &&
-                    !liveOrderMatches(authored, section: section, controller: controller, items: liveItems)
+                return RevealRepairScope.authoredOrderNeedsApply(
+                    authoredCount: authored.count,
+                    leavesOrderToMacOS: { revealLeavesOrderToMacOS(section, items: liveItems) },
+                    liveOrderMatches: {
+                        liveOrderMatches(authored, section: section, controller: controller, items: liveItems)
+                    }
+                )
             }
             guard !disagreeing.isEmpty else { return }
             guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
@@ -928,18 +910,14 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async {
-        // Manual arrangement owns the order: boundary repairs are automatic
-        // reordering, which the user explicitly declined.
-        guard !arrangementIsManual else {
-            MenuBarItemManager.diagLog.debug("reconcileSectionBoundaries: skipping, manual arrangement is on")
+        if let skip = RevealRepairScope.firstSkip(
+            arrangementIsManual: arrangementIsManual,
+            isUserArranging: isUserArrangingMenuBar
+        ) {
+            MenuBarItemManager.diagLog.debug("reconcileSectionBoundaries: skipping, \(skip.logReason)")
             return
         }
-        guard !isUserArrangingMenuBar else {
-            MenuBarItemManager.diagLog.debug("reconcileSectionBoundaries: skipping, the user is arranging the menu bar")
-            return
-        }
-        guard let appState else { return }
-        let controller = appState.menuBarManager.sectionController
+        guard let controller = sectionController else { return }
         guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
 
         // The divider was just republished for this reveal; fix the boundary
@@ -970,23 +948,15 @@ extension MenuBarItemManager {
             }
         }
 
-        // Include .visible: an item re-allowed at a hidden-side slot with no
-        // weight of its own is moved back nowhere else.
-        let sectionsToReconcile: Set<MenuBarSection.Name> = switch revealedSection {
-        case .visible, .hidden:
-            [.hidden, .visible]
-        case .alwaysHidden:
-            [.hidden, .alwaysHidden, .visible]
-        }
+        let sectionsToReconcile = RevealRepairScope.sectionsToReconcile(revealing: revealedSection)
         let assignments = controller.sectionAssignment
             .filter { sectionsToReconcile.contains($0.value) }
             .sorted { lhs, rhs in lhs.key < rhs.key }
-        let experimentalSystemItemHiding = appState.settings.layout
-            .enableExperimentalSystemItemHiding
+        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
 
         for (identifier, section) in assignments {
             guard !Task.isCancelled,
-                  controller.revealedSection == revealedSection
+                  controller.revealedSection == revealedSection, permit.isCurrent
             else {
                 return
             }
@@ -1044,8 +1014,8 @@ extension MenuBarItemManager {
                     options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
                 liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
-                // A re-hide mid-move leaves nothing to judge; no strike.
-                guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
+                // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
+                guard !Task.isCancelled, controller.revealedSection == revealedSection, permit.isCurrent else { return }
                 // A move can report success while the agent re-seats the item,
                 // so the bar decides the strike, as in the strand pass.
                 var refreshedForControlDiscovery = liveItems
@@ -1079,11 +1049,11 @@ extension MenuBarItemManager {
                     )
                 }
             } catch {
-                // hideRevealedSections() cancels this task on re-hide, so a
-                // cancellation ends the pass rather than failing the repair.
-                if error is CancellationError || Task.isCancelled {
+                // hideRevealedSections() cancels this task on re-hide, and a takeover refuses its
+                // moves, so either ends the pass rather than failing the repair.
+                if error is CancellationError || Task.isCancelled || !permit.isCurrent {
                     MenuBarItemManager.diagLog.debug(
-                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide"
+                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide or a lane takeover"
                     )
                     return
                 }
@@ -1110,15 +1080,10 @@ extension MenuBarItemManager {
         }
         liveItems = strand.items
 
-        var sectionsToOrder: [MenuBarSection.Name] = switch revealedSection {
-        case .visible, .hidden: [.hidden]
-        case .alwaysHidden: [.hidden, .alwaysHidden]
-        }
-        if authoredVisibleOrderPendingPhysicalApply {
-            // A pending pane edit: without this, an item moved into visible
-            // stays at its old hidden-side slot for the whole reveal.
-            sectionsToOrder.append(.visible)
-        }
+        let sectionsToOrder = RevealRepairScope.sectionsToOrder(
+            revealing: revealedSection,
+            includeVisible: authoredVisibleOrderPendingPhysicalApply
+        )
         await applySectionItemOrder(
             sections: sectionsToOrder.filter { !revealLeavesOrderToMacOS($0, items: liveItems) },
             controller: controller,
@@ -1175,7 +1140,7 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.info(
                 "Section transition to \(section.logString) refused: manual arrangement is on"
             )
-            appState?.layoutFeedback.post(LayoutBarFeedbackCenter.manualSectionChange())
+            host.noteManualSectionChange()
             await cacheItemsRegardless(skipRecentMoveCheck: true)
             return
         }
@@ -1291,7 +1256,7 @@ extension MenuBarItemManager {
         after predecessor: MenuBarItem? = nil,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        guard let appState else { return false }
+        guard isStarted else { return false }
         let destination = sectionTransitionDestination(for: section, after: predecessor)
         let controlItems = cacheDividers()
         var liveItems = managedItems
@@ -1311,7 +1276,7 @@ extension MenuBarItemManager {
             )
             return false
         }
-        commitPreferredPositionWrite(controller: appState.menuBarManager.sectionController)
+        commitPreferredPositionWrite(controller: sectionController)
         MenuBarItemManager.diagLog.info(
             "Pre-seated \(item.logString) into the \(section.logString) band before the section change"
         )
@@ -1353,7 +1318,7 @@ extension MenuBarItemManager {
     /// sections are applied on their next reveal.
     @MainActor
     func applyGroupOrderToLiveSections() async {
-        guard let controller = appState?.menuBarManager.sectionController
+        guard let controller = sectionController
         else {
             return
         }
@@ -1420,9 +1385,8 @@ extension MenuBarItemManager {
     /// Reads live weights, not the desired order, which can be gathered while
     /// the weights the agent sorts by are still interleaved.
     private func isAnyGroupInterleaved(in desiredOrder: [String]) -> Bool {
-        guard let appState else { return false }
-        let items = MenuBarSection.Name.allCases.flatMap { appState.itemManager.managedItems(for: $0) }
-        let groups = Self.groupPolicySet(for: items, appState: appState)
+        let items = MenuBarSection.Name.allCases.flatMap { managedItems(for: $0) }
+        let groups = Self.groupPolicySet(for: items, groupSet: host.groupSet())
         guard !groups.isEmpty else { return false }
 
         let positions = MenuBarPositionStoreProvider.current.currentPositions()
@@ -1442,27 +1406,11 @@ extension MenuBarItemManager {
             weightByIdentifier[item.uniqueIdentifier] = weight
         }
 
-        // Only groups that actually live in the order being applied. A group
-        // sitting entirely in Hidden is not this pass's problem, and re-spacing
-        // the visible segment would not help it anyway.
-        let inScope = Set(desiredOrder)
-        for group in groups.groups where group.contains(where: inScope.contains) {
-            let memberWeights = group.compactMap { weightByIdentifier[$0] }
-            guard memberWeights.count >= 2,
-                  let low = memberWeights.min(),
-                  let high = memberWeights.max()
-            else {
-                continue
-            }
-            let memberSet = Set(group)
-            let interloper = weightByIdentifier.contains { identifier, weight in
-                !memberSet.contains(identifier) && weight > low && weight < high
-            }
-            if interloper {
-                return true
-            }
-        }
-        return false
+        return GroupInterleaving.isInterleaved(
+            groups: groups.groups,
+            inScope: Set(desiredOrder),
+            weightByIdentifier: weightByIdentifier
+        )
     }
 
     /// - Parameter visibleOrderOverride: Replaces the authored Visible order
@@ -1484,7 +1432,6 @@ extension MenuBarItemManager {
         if skipSectionOrderApply(
             controller: controller,
             revealedSection: revealedSection,
-            repairAfterRestriction: false,
             reason: reason
         ) {
             return
@@ -1508,17 +1455,22 @@ extension MenuBarItemManager {
         var didReorder = false
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
 
+        func isStillWanted() -> Bool {
+            SectionOrderPassScope.isStillWanted(
+                isCancelled: Task.isCancelled,
+                startedWhileRevealing: revealedSection,
+                revealedNow: controller.revealedSection
+            )
+        }
+
         for section in sections {
-            guard !Task.isCancelled,
-                  revealedSection == nil || controller.revealedSection == revealedSection
-            else { return }
-            let recordedOrder = if section == .visible, let visibleOrderOverride {
-                visibleOrderOverride
-            } else {
-                controller.sectionItemOrder[section] ?? []
-            }
-            var desiredOrder = recordedOrder
-                .filter { controller.section(for: $0) == section }
+            guard isStillWanted() else { return }
+            var desiredOrder = SectionOrderPassScope.desiredOrder(
+                for: section,
+                recorded: controller.sectionItemOrder[section],
+                visibleOverride: visibleOrderOverride,
+                sectionOf: controller.section(for:)
+            )
             guard desiredOrder.count > 1 else {
                 continue
             }
@@ -1543,9 +1495,7 @@ extension MenuBarItemManager {
             // AX enumeration can finish after a hide cancelled this reveal.
             // Revalidate before the first write, not only in the per-pair loop:
             // a cancelled batch otherwise changes the next reveal's order.
-            guard !Task.isCancelled,
-                  revealedSection == nil || controller.revealedSection == revealedSection
-            else { return }
+            guard isStillWanted() else { return }
 
             // One cursor-free write for the whole section first; the per-pair
             // loop fixes any residue after the agent re-sorts.
@@ -1588,18 +1538,13 @@ extension MenuBarItemManager {
             }
 
             // Confirm each move before it can anchor another; one replan is
-            // allowed after an invalidation. Pairwise mode stops at a blocked
-            // pair because it would pick it again.
-            let usesPlan = Self.usesLCSSectionOrderPlanner
+            // allowed after an invalidation.
             var plannedQueue: LayoutMoveSequenceExecution?
             var replanCount = 0
             let maximumReplans = 1
             let maximumMoves = max(1, desiredOrder.count * 2)
             for _ in 0 ..< maximumMoves {
-                guard !Task.isCancelled else { return }
-                if let revealedSection, controller.revealedSection != revealedSection {
-                    return
-                }
+                guard isStillWanted(), permit.isCurrent else { return }
 
                 // Yield to a waiting user reorder rather than issue more
                 // background pairs. A user pass never yields to itself.
@@ -1611,70 +1556,57 @@ extension MenuBarItemManager {
                 }
 
                 let plannedMove: (item: MenuBarItem, destination: MoveDestination, isBoundary: Bool)
-                if usesPlan {
-                    // Filtered only to build the queue: its moves resolve against liveItems.
-                    if plannedQueue == nil {
-                        let queue = SectionMovePlanning.planSectionMoves(
-                            items: plannableItems(in: liveItems),
-                            desiredOrder: desiredOrder,
-                            section: section,
-                            experimentalSystemItemHiding: experimentalSystemItemHiding,
-                            preferredMoveUIDs: preferredMoveUIDs
-                        )
-                        MenuBarItemManager.diagLog.info(
-                            "macOS 27 section order: planned \(queue.count) move(s) for \(section.logString)"
-                        )
-                        plannedQueue = LayoutMoveSequenceExecution(moves: queue)
-                    }
-                    guard var queue = plannedQueue else { break }
-                    let resolved = SectionMovePlanning.nextResolvedPlannedMove(
-                        from: &queue,
-                        in: liveItems,
-                        controlItems: controlItemPair(in: liveItems)
-                    )
-                    plannedQueue = queue
-                    guard let next = resolved else {
-                        if queue.needsReplan {
-                            guard replanCount < maximumReplans else {
-                                MenuBarItemManager.diagLog.info(
-                                    "macOS 27 section order: invalidated plan stopped in \(section.logString); replan budget exhausted"
-                                )
-                                break
-                            }
-                            replanCount += 1
-                            // A failed drag may have partially displaced the
-                            // bar. Settle and re-read before making a new plan.
-                            do {
-                                try await Task.sleep(for: .milliseconds(120))
-                            } catch {
-                                return
-                            }
-                            liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
-                            plannedQueue = nil
-                            MenuBarItemManager.diagLog.info(
-                                "macOS 27 section order: replanning invalidated sequence in \(section.logString) (\(replanCount)/\(maximumReplans))"
-                            )
-                            continue
-                        }
-                        break
-                    }
-                    plannedMove = next
-                } else {
-                    guard let next = MenuBarLayoutPlannerProvider.current.nextAchievableOrderMove(
+                // Filtered only to build the queue: its moves resolve against liveItems.
+                if plannedQueue == nil {
+                    let queue = SectionMovePlanning.planSectionMoves(
                         items: plannableItems(in: liveItems),
                         desiredOrder: desiredOrder,
-                        experimentalSystemItemHiding: experimentalSystemItemHiding
-                    ) else {
-                        break
-                    }
-                    plannedMove = (next.item, next.destination, false)
+                        section: section,
+                        experimentalSystemItemHiding: experimentalSystemItemHiding,
+                        preferredMoveUIDs: preferredMoveUIDs
+                    )
+                    MenuBarItemManager.diagLog.info(
+                        "macOS 27 section order: planned \(queue.count) move(s) for \(section.logString)"
+                    )
+                    plannedQueue = LayoutMoveSequenceExecution(moves: queue)
                 }
+                guard var queue = plannedQueue else { break }
+                let resolved = SectionMovePlanning.nextResolvedPlannedMove(
+                    from: &queue,
+                    in: liveItems,
+                    controlItems: controlItemPair(in: liveItems)
+                )
+                plannedQueue = queue
+                guard let next = resolved else {
+                    if queue.needsReplan {
+                        guard replanCount < maximumReplans else {
+                            MenuBarItemManager.diagLog.info(
+                                "macOS 27 section order: invalidated plan stopped in \(section.logString); replan budget exhausted"
+                            )
+                            break
+                        }
+                        replanCount += 1
+                        // A failed drag may have partially displaced the
+                        // bar. Settle and re-read before making a new plan.
+                        do {
+                            try await Task.sleep(for: .milliseconds(120))
+                        } catch {
+                            return
+                        }
+                        liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                        plannedQueue = nil
+                        MenuBarItemManager.diagLog.info(
+                            "macOS 27 section order: replanning invalidated sequence in \(section.logString) (\(replanCount)/\(maximumReplans))"
+                        )
+                        continue
+                    }
+                    break
+                }
+                plannedMove = next
 
                 if let skip = sectionDragSkipReason(
                     plannedMove: plannedMove,
                     isUserInitiated: isUserInitiated,
-                    usesPlan: usesPlan,
-                    repairAfterRestriction: false,
                     liveItems: liveItems,
                     desiredOrder: desiredOrder
                 ) {
@@ -1696,16 +1628,13 @@ extension MenuBarItemManager {
                         options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
                     )
                     guard fulfilled else {
-                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                         MenuBarItemManager.diagLog.debug(
                             "Could not fulfill macOS 27 section order move via preferred positions: " +
                                 "\(plannedMove.item.logString) → \(plannedMove.destination.logString)"
                         )
-                        if usesPlan {
-                            plannedQueue?.invalidate()
-                            continue
-                        }
-                        break
+                        plannedQueue?.invalidate()
+                        continue
                     }
                     plannedQueue?.confirmLastMove()
                     moveFailures.recordSuccess(of: rememberedMove, desiredOrder: desiredOrder)
@@ -1714,15 +1643,12 @@ extension MenuBarItemManager {
                         "Applied macOS 27 achievable order in \(section.logString) for \(plannedMove.item.logString)"
                     )
                 } catch {
-                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                     MenuBarItemManager.diagLog.error(
                         "Failed to apply macOS 27 section order for \(plannedMove.item.logString): \(error)"
                     )
-                    if usesPlan {
-                        plannedQueue?.invalidate()
-                        continue
-                    }
-                    break
+                    plannedQueue?.invalidate()
+                    continue
                 }
 
                 // Resolve the next move against settled geometry. Failed drags
@@ -1733,7 +1659,7 @@ extension MenuBarItemManager {
 
             // Check residue without dragging it. An incomplete plan never
             // reaches this success-path check.
-            if usesPlan, let plannedQueue, plannedQueue.isComplete,
+            if let plannedQueue, plannedQueue.isComplete,
                let residue = MenuBarLayoutPlannerProvider.current.nextAchievableOrderMove(
                    items: plannableItems(in: liveItems),
                    desiredOrder: desiredOrder,
@@ -1750,7 +1676,7 @@ extension MenuBarItemManager {
         // The capture key ignores position and the live loop skips ticks near a
         // move, so poke it or the layout UI keeps the pre-reorder screenshot.
         if didReorder {
-            await appState?.imageCache.refreshAfterReorder()
+            await host.refreshImagesAfterReorder()
         }
     }
 
@@ -1759,7 +1685,6 @@ extension MenuBarItemManager {
     private func skipSectionOrderApply(
         controller: any MenuBarSectionControlling,
         revealedSection: MenuBarSection.Name?,
-        repairAfterRestriction: Bool,
         reason: LayoutChangeReason
     ) -> Bool {
         // Also checked here: the opening whole-section write bypasses move(item:to:),
@@ -1777,7 +1702,6 @@ extension MenuBarItemManager {
             isExplicitLayoutEdit: ExplicitLayoutEdit.isActive,
             nativeMenuBarDeferred: barSettling.hold(for: .barMutation) != nil,
             isWithinSettleWindow: barSettling.hold(for: .layoutReorder) != nil,
-            repairAfterRestriction: repairAfterRestriction,
             applicationMenuWrapsPastNotch: {
                 guard let screen = NSScreen.activeMenuBarScreenOrMain,
                       MenuBarCapacitySnapshot.applicationMenuWrapsPastNotch(on: screen)
@@ -1943,8 +1867,6 @@ extension MenuBarItemManager {
     private func sectionDragSkipReason(
         plannedMove: (item: MenuBarItem, destination: MoveDestination, isBoundary: Bool),
         isUserInitiated: Bool,
-        usesPlan: Bool,
-        repairAfterRestriction: Bool,
         liveItems: [MenuBarItem],
         desiredOrder: [String]
     ) -> SectionDragSkip? {
@@ -1955,14 +1877,14 @@ extension MenuBarItemManager {
             destination: plannedMove.destination
         )
         let skip = SectionDragSkip.firstReason(for: SectionDragSkip.Inputs(
-            isParked: !repairAfterRestriction && plannedMove.item.isParkedOffMenuBarBand(among: liveItems),
+            isParked: plannedMove.item.isParkedOffMenuBarBand(among: liveItems),
             isUserInitiated: isUserInitiated,
             breakerTripped: moveFailures.isBreakerTripped(for: rememberedMove),
             hidingUnsupported: plannedMove.item.tag.isHidingUnsupported ||
                 plannedMove.destination.targetItem.tag.isHidingUnsupported,
             agentOwned: plannedMove.item.tag.namespace == .menuBarAgent,
             backingOff: moveFailures.isBackingOff(from: rememberedMove, desiredOrder: desiredOrder),
-            usesPlan: usesPlan
+            usesPlan: true
         ))
         switch skip?.reason {
         case .parked:
@@ -2115,7 +2037,7 @@ extension MenuBarItemManager {
         )
         var storeMoved = false
         if let crossingSection = destination.sectionAcrossBoundary(from: item),
-           let sectionController = appState?.menuBarManager.sectionController,
+           let sectionController,
            sectionController.section(for: item.uniqueIdentifier) == crossingSection || transitionSection == crossingSection
         {
             // An explicit transition has not committed its assignment yet.
@@ -2156,7 +2078,7 @@ extension MenuBarItemManager {
         guard storeMoved else {
             return false
         }
-        appState?.menuBarManager.sectionController.notePreferredPositionsSelfWrite()
+        sectionController?.notePreferredPositionsSelfWrite()
         let nudgeRan = requestMenuBarAgentPositionRefresh()
         // A concealed item seats by this weight on its next reveal; an un-nudged
         // write is still observed. See preferredWriteAppliesOnReveal.
@@ -2252,7 +2174,7 @@ extension MenuBarItemManager {
                permit: permit
            )
         {
-            commitPreferredPositionWrite(controller: appState?.menuBarManager.sectionController)
+            commitPreferredPositionWrite(controller: sectionController)
             // Same issue-time stamp as the first write above.
             moveActivity.noteMoveOperation()
             MenuBarItemManager.diagLog.debug(
@@ -2315,6 +2237,6 @@ extension MenuBarItemManager {
         // here, which makes it the one place to drop the memoized store read
         // so the enumeration that follows sees Thaw's own write.
         PositionStoreItemSource.invalidateStoreSnapshot()
-        return appState?.menuBarManager.requestMenuBarAgentPositionRefresh() ?? false
+        return host.requestAgentPositionRefresh()
     }
 }
