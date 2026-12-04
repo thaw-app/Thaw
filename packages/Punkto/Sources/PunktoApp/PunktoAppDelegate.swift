@@ -271,7 +271,8 @@ extension PunktoAppDelegate {
                     order: PunktoSettings.hiddenOrder(in: .standard),
                     items: read.isEmpty ? nil : read,
                     isRunning: { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty },
-                    name: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName }
+                    name: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName },
+                    bundleID: PunktoInventory.choiceIDs(for: read)
                 )
             },
             opener: PunktoItemOpener(environment: .live(full: hider, native: nativeHider)),

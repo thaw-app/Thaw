@@ -289,7 +289,7 @@ struct PanelAppRow: View {
         }
         .contextMenu {
             Button(actions.moveTitle, action: actions.move)
-                .disabled(app.isSystem)
+                .disabled(!actions.canMove)
             Divider()
             Button("Move Up") { actions.nudge(-1) }
             Button("Move Down") { actions.nudge(1) }
@@ -336,7 +336,7 @@ struct AppIconView: View {
         "vpn": "network.badge.shield.half.filled", "input": "keyboard", "time machine": "clock.arrow.circlepath",
     ]
 
-    private static func symbol(for name: String) -> String {
+    static func symbol(for name: String) -> String {
         let lowercased = name.lowercased()
         return symbols.first { lowercased.contains($0.key) }?.value ?? "square.dashed"
     }

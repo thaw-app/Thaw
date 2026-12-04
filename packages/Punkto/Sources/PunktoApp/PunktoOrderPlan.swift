@@ -25,15 +25,15 @@ nonisolated enum PunktoOrderPlan {
         return PunktoHider.bundleID(of: item)
     }
 
-    /// The hider's assignment without any item the kit won't assign to the hidden section, so Apple's
-    /// own items are never in it, whatever the apps chosen.
+    /// The hider's assignment without any item the kit won't assign to the hidden section, so the
+    /// ones of Apple's own items that macOS keeps on the bar are never in it, whatever is chosen.
     static func assignment(
         hiding bundleIDs: Set<String>,
         items: [MenuBarItem],
+        choiceID: (MenuBarItem) -> String? = PunktoHider.bundleID(of:),
         canAssign: (MenuBarItem, MenuBarSectionName) -> Bool
     ) -> [String: MenuBarSectionName] {
-        let hideable = items.filter { !$0.tag.isSystemItem && canAssign($0, .hidden) }
-        return PunktoHider.assignment(hiding: bundleIDs, items: hideable)
+        PunktoHider.assignment(hiding: bundleIDs, items: items.filter { canAssign($0, .hidden) }, bundleID: choiceID)
     }
 
     /// The hidden apps left to right as the panel last saved them; chosen apps it hasn't placed follow, sorted.
