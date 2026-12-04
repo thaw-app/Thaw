@@ -956,7 +956,7 @@ extension MenuBarItemManager {
 
         for (identifier, section) in assignments {
             guard !Task.isCancelled,
-                  controller.revealedSection == revealedSection
+                  controller.revealedSection == revealedSection, permit.isCurrent
             else {
                 return
             }
@@ -1014,8 +1014,8 @@ extension MenuBarItemManager {
                     options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
                 liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
-                // A re-hide mid-move leaves nothing to judge; no strike.
-                guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
+                // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
+                guard !Task.isCancelled, controller.revealedSection == revealedSection, permit.isCurrent else { return }
                 // A move can report success while the agent re-seats the item,
                 // so the bar decides the strike, as in the strand pass.
                 var refreshedForControlDiscovery = liveItems
@@ -1049,11 +1049,11 @@ extension MenuBarItemManager {
                     )
                 }
             } catch {
-                // hideRevealedSections() cancels this task on re-hide, so a
-                // cancellation ends the pass rather than failing the repair.
-                if error is CancellationError || Task.isCancelled {
+                // hideRevealedSections() cancels this task on re-hide, and a takeover refuses its
+                // moves, so either ends the pass rather than failing the repair.
+                if error is CancellationError || Task.isCancelled || !permit.isCurrent {
                     MenuBarItemManager.diagLog.debug(
-                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide"
+                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide or a lane takeover"
                     )
                     return
                 }
@@ -1544,7 +1544,7 @@ extension MenuBarItemManager {
             let maximumReplans = 1
             let maximumMoves = max(1, desiredOrder.count * 2)
             for _ in 0 ..< maximumMoves {
-                guard isStillWanted() else { return }
+                guard isStillWanted(), permit.isCurrent else { return }
 
                 // Yield to a waiting user reorder rather than issue more
                 // background pairs. A user pass never yields to itself.
@@ -1628,7 +1628,7 @@ extension MenuBarItemManager {
                         options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
                     )
                     guard fulfilled else {
-                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                         MenuBarItemManager.diagLog.debug(
                             "Could not fulfill macOS 27 section order move via preferred positions: " +
                                 "\(plannedMove.item.logString) → \(plannedMove.destination.logString)"
@@ -1643,7 +1643,7 @@ extension MenuBarItemManager {
                         "Applied macOS 27 achievable order in \(section.logString) for \(plannedMove.item.logString)"
                     )
                 } catch {
-                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                     MenuBarItemManager.diagLog.error(
                         "Failed to apply macOS 27 section order for \(plannedMove.item.logString): \(error)"
                     )
