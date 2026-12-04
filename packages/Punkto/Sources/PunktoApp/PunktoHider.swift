@@ -23,6 +23,20 @@ extension PunktoHider {
         item.tag.namespace == .menuBarAgent && SystemMenuBarModuleCatalog.moduleName(matching: item.tag.title) == nil
     }
 
+    /// What an item is chosen by in the panel: its app's bundle ID, or for one of Apple's own items
+    /// the id of its own row.
+    nonisolated static func choiceID(
+        of item: MenuBarItem,
+        isOwn: (String) -> Bool,
+        systemKey: (MenuBarItem) -> String? = { _ in nil },
+        bundleID: (MenuBarItem) -> String? = bundleID(of:)
+    ) -> String? {
+        if PunktoInventory.isSystemRow(item, isOwn: isOwn) {
+            return PunktoInventory.systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)
+        }
+        return bundleID(item)
+    }
+
     /// Whether hiding the item's app hides the item. The model keeps an item MenuBarAgent draws for
     /// another app visible, as it does MenuBarAgent's own, but macOS hides it with the app behind it.
     nonisolated static func hidesWithApp(
@@ -87,7 +101,8 @@ extension PunktoHider {
     }
 
     /// Every item of a chosen app goes to the hidden section, and every other item stays visible.
-    /// macOS hides by app, so the items of one app always travel together.
+    /// macOS hides by app, so the items of one app always travel together. With `choiceID(of:)` as
+    /// `bundleID`, Apple's own items that are chosen go too.
     nonisolated static func assignment(
         hiding bundleIDs: Set<String>,
         items: [MenuBarItem],

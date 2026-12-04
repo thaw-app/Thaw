@@ -61,7 +61,8 @@ final class PunktoHider {
         // A Choose Apps grant reads only some apps' items, so it hides by bundle ID like no grant does.
         guard PunktoAccessibility.isGranted else {
             releaseController()
-            return applyStandalone(hiding: bundleIDs)
+            // Apple's own items are chosen by item, which only a read of the bar can hide.
+            return applyStandalone(hiding: bundleIDs.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) })
         }
         // Apps no longer chosen are shown now; the read narrows the rest to those the controller can't hide.
         let kept = standaloneHiding.intersection(bundleIDs)
@@ -119,7 +120,8 @@ final class PunktoHider {
 
     /// Assigns the items of the last read.
     private func assign() {
-        let assignment = makeAssignment?(hiding, context.items) ?? Self.assignment(hiding: hiding, items: context.items)
+        let assignment = makeAssignment?(hiding, context.items)
+            ?? Self.assignment(hiding: hiding, items: context.items, bundleID: PunktoInventory.choiceIDs(for: context.items))
         controller.resetAssignment(to: assignment)
         controllerHides = assignment.values.contains(.hidden)
         didAssign?(context.items)

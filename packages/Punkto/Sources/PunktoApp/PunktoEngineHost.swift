@@ -98,7 +98,7 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
         (controller.context as? PunktoSectionContext)?.order = self
         (controller.context as? PunktoSectionContext)?.barNotes = self
         hider.makeAssignment = { hiding, items in
-            PunktoOrderPlan.assignment(hiding: hiding, items: items) { item, section in
+            PunktoOrderPlan.assignment(hiding: hiding, items: items, choiceID: PunktoInventory.choiceIDs(for: items)) { item, section in
                 RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: false)
             }
         }

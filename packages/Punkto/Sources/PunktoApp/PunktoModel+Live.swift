@@ -48,7 +48,8 @@ extension PunktoModel.Environment {
                     // Without full Accessibility the runtime can refuse the change; with it, the kit keeps reapplying.
                     return full.apply(hiding: apps)
                 case .native:
-                    return native.apply(hiding: apps)
+                    // Native switches apps off, and Apple's own items are no app's.
+                    return native.apply(hiding: apps.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) })
                 }
             }
             var reached = true

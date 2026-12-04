@@ -114,7 +114,7 @@ struct PunktoBarSourceTests {
             isRunning: { _ in true },
             name: { names[$0] }
         )
-        return PunktoBarSource(entries: entries, opener: opener.makeOpener()) { icons[$0] }
+        return PunktoBarSource(entries: entries, opener: opener.makeOpener()) { icons[$0.bundleID] }
     }
 
     private func icon(of picture: MenuBarItemDisplayImage?) -> NSImage? {

@@ -12,6 +12,12 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
+## [Unreleased]
+
+### New
+
+- **Full hiding can hide macOS's own items, such as Wi-Fi and Bluetooth.** Requested by @wlo2 in [#1772](https://github.com/thaw-app/Thaw/issues/1772).
+
 ## [punkto-0.1.1] - 2026-12-04
 
 ### Fixed

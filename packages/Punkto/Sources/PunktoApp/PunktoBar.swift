@@ -135,7 +135,7 @@ final class PunktoBarHost: ThawBarHost {
     // MARK: Lifecycle
 
     func makeSource(for _: MenuBarSectionName, folderMembers _: [String]?) -> (any ThawBarSource)? {
-        PunktoBarSource(entries: entries(), opener: opener, icon: PunktoHiddenItems.icon(forBundleID:))
+        PunktoBarSource(entries: entries(), opener: opener, icon: PunktoHiddenItems.icon(for:))
     }
 
     func barWillOpen(section _: MenuBarSectionName) {}

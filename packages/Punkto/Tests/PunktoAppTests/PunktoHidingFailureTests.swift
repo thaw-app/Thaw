@@ -78,12 +78,18 @@ struct PunktoHidingFailureTests {
     }
 
     @Test
-    func `the panel's choice is read from the saved settings, without Apple's items`() {
+    func `the panel's choice is read from the saved settings, under Native without Apple's items`() {
+        let wifi = "\(PunktoInventory.systemPrefix)com.apple.menuextra.wifi"
         let fake = PunktoFake()
         let model = fake.makeModel()
 
-        fake.saved = ["com.example.a", "\(PunktoInventory.systemPrefix)com.apple.menuextra.wifi"]
+        fake.saved = ["com.example.a", wifi]
         model.choicesChanged()
+        #expect(fake.hides.last == ["com.example.a", wifi])
+
+        fake.appListAccess = true
+        model.setHidingMethod(.native)
+        #expect(fake.saved == ["com.example.a"])
         #expect(fake.hides.last == ["com.example.a"])
     }
 
