@@ -53,4 +53,52 @@ nonisolated enum PunktoOrderPlan {
         var seen = Set<String>()
         return rows.filter { seen.insert($0).inserted }.flatMap { byRow[$0] ?? [] }
     }
+
+    /// `order` with the ids of `live` it leaves out put back where they stood on the bar, left to
+    /// right, among the ones that didn't move. One at either end of the bar stays at that end.
+    static func keepingPlaces(in order: [String], live: [String]) -> [String] {
+        let named = Set(order)
+        let before = live.filter(named.contains)
+        let stayed = unmoved(before, order.filter(Set(before).contains))
+        var result = order
+        for (index, id) in live.enumerated() where !named.contains(id) {
+            let left = live[..<index], right = live[(index + 1)...]
+            let at: Int? = if !right.contains(where: named.contains) {
+                result.endIndex
+            } else if !left.contains(where: named.contains) {
+                left.last.flatMap(result.firstIndex).map { $0 + 1 }
+            } else if let neighbour = left.last(where: { !named.contains($0) || stayed.contains($0) }) {
+                result.firstIndex(of: neighbour).map { $0 + 1 }
+            } else {
+                right.first(where: stayed.contains).flatMap(result.firstIndex)
+            }
+            result.insert(id, at: at ?? 0)
+        }
+        return result
+    }
+
+    /// The ids that keep their order from `before` to `after`: a longest common subsequence.
+    private static func unmoved(_ before: [String], _ after: [String]) -> Set<String> {
+        var lengths = Array(repeating: Array(repeating: 0, count: after.count + 1), count: before.count + 1)
+        for row in before.indices.reversed() {
+            for column in after.indices.reversed() {
+                lengths[row][column] = before[row] == after[column]
+                    ? lengths[row + 1][column + 1] + 1
+                    : max(lengths[row + 1][column], lengths[row][column + 1])
+            }
+        }
+        var unmoved = Set<String>(), row = 0, column = 0
+        while row < before.count, column < after.count {
+            if before[row] == after[column] {
+                unmoved.insert(before[row])
+                row += 1
+                column += 1
+            } else if lengths[row + 1][column] >= lengths[row][column + 1] {
+                row += 1
+            } else {
+                column += 1
+            }
+        }
+        return unmoved
+    }
 }

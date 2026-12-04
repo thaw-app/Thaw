@@ -162,10 +162,15 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
         let rowID = rowIDs(for: items)
         let hiddenItems = PunktoOrderPlan.sectionOrder(rows: hidden, items: items, rowID: rowID)
             .filter { controller.section(for: $0) == .hidden }
-        let visibleItems = PunktoOrderPlan.sectionOrder(rows: visible, items: items, rowID: rowID)
+        let visibleRows = PunktoOrderPlan.sectionOrder(rows: visible, items: items, rowID: rowID)
             .filter { controller.section(for: $0) == .visible }
+        // Punkto's own item has no row. Left out, it would follow its left neighbour when that one moves.
+        let live = engine.visibleOrderItems(in: items.sorted { $0.bounds.minX < $1.bounds.minX })
+        let byID = Dictionary((live + visibleRows).map { ($0.uniqueIdentifier, $0) }) { _, row in row }
+        let visibleItems = PunktoOrderPlan.keepingPlaces(in: visibleRows.map(\.uniqueIdentifier), live: live.map(\.uniqueIdentifier))
+            .compactMap { byID[$0] }
         if hiddenItems.count > 1 { engine.setSectionOrder(hiddenItems, for: .hidden) }
-        if visibleItems.count > 1 { engine.setSectionOrder(visibleItems, for: .visible) }
+        if visibleRows.count > 1 { engine.setSectionOrder(visibleItems, for: .visible) }
     }
 
     /// After every assignment: the Hidden section's order is the one the panel keeps, so it survives
