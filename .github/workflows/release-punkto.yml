@@ -110,7 +110,8 @@ jobs:
           fi
 
   # Built and attested in org-ci's reusable workflow, as Thaw is (SLSA v1.0
-  # Build L3). Needs approval on the `release` environment.
+  # Build L3). Signs with the `punkto` environment, which only punkto-* tags can use and
+  # which needs approval: Punkto's own Developer ID secrets and Sparkle key, never Thaw's.
   build:
     needs: meta
     if: github.repository == 'thaw-app/Thaw'
@@ -128,13 +129,13 @@ jobs:
       app-name: Punkto.app
       dmg-name: Punkto.dmg
       asset-prefix: Punkto
-      environment: release
+      environment: punkto
       runner: xcode-27
       attest: ${{ !inputs.dry_run }}
     secrets: inherit
 
-  # The thaw-release App writes to punkto-updates: RELEASE_APP_CLIENT_ID is a variable here,
-  # RELEASE_APP_PRIVATE_KEY a secret here or in `release`.
+  # The thaw-release App writes to punkto-updates: RELEASE_APP_CLIENT_ID is a repository
+  # variable, RELEASE_APP_PRIVATE_KEY a secret in `punkto`, which also holds the Sparkle key.
   release:
     needs: [meta, build]
     if: github.repository == 'thaw-app/Thaw'
@@ -174,7 +175,7 @@ jobs:
       appcast-branch: gh-pages
       appcast-url: https://updates.thaw.run/punkto/appcast.xml
       release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
-      environment: release
+      environment: punkto
       runner: xcode-27
       publish-release: ${{ inputs.publish_release }}
       publish-appcast: ${{ inputs.publish_appcast }}
