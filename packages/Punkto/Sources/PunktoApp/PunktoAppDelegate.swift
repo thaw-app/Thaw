@@ -31,7 +31,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_: Notification) {
-        guard !Self.isHostingTool else { return }
+        guard !Self.isHostingTool, PunktoSingleInstance.enforce() else { return }
         PunktoAccessibility.prepare()
         if !PunktoAccessibility.isGranted, !PunktoAccessibility.wasAsked() {
             PunktoAccessibility.request { [weak self] in self?.accessibilityGranted() }

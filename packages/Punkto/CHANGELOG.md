@@ -26,3 +26,4 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 - **Granting access walks you through System Settings.** A small guide under the Settings window lists the steps for your version of macOS, and says so once Punkto has access. On macOS 27.3 that's System & App Protection Override, where you add Punkto yourself.
 - **About Punkto has what a bug report needs.** Copy Details copies the version, macOS and your setup, and Save Logs saves the last hour of Punkto's log to a file you can attach. A note says where bugs go: Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both.
 - **Punkto updates itself,** checking automatically if you agree, or when you choose Check for Updates.
+- **Only one copy of Punkto runs at a time.** Open a second one, such as a test build, and it asks which copy to keep.
