@@ -85,13 +85,17 @@ extension MenuBarItemManager {
             }
 
             do {
-                try await move(
+                let recovered = try await move(
                     item: item,
                     to: .rightOfItem(anchor),
                     on: displayID,
                     options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true, recoveringUnplacedItem: true)
                 )
-                MenuBarItemManager.diagLog.info("Successfully recovered \(item.logString) from blocked state to visible section")
+                if recovered {
+                    MenuBarItemManager.diagLog.info("Successfully recovered \(item.logString) from blocked state to visible section")
+                } else {
+                    MenuBarItemManager.diagLog.warning("Recovery move of \(item.logString) did not reach the visible section")
+                }
             } catch {
                 MenuBarItemManager.diagLog.error("Failed to recover \(item.logString) from blocked state: \(error)")
             }
@@ -149,7 +153,7 @@ extension MenuBarItemManager {
         if !options.skipInputPause {
             guard await waitForUserToPauseInput(timeout: nil) else { throw CancellationError() }
         }
-        let fulfilled = try await withMenuBarMutation(isUserInitiated: options.isUserInitiated) { permit in
+        let fulfilled = try await withMenuBarMutation(options: options) { permit in
             try await moveWhileHoldingMutation(
                 item: item,
                 to: destination,
@@ -170,11 +174,11 @@ extension MenuBarItemManager {
     }
 
     private func withMenuBarMutation<Result: Sendable>(
-        isUserInitiated: Bool,
+        options: ItemMoveOptions,
         _ operation: (borrowing StoreWritePermit) async throws -> Result
     ) async throws -> Result {
-        var awaitingUserMove = isUserInitiated
-        if isUserInitiated {
+        var awaitingUserMove = options.isUserInitiated
+        if options.isUserInitiated {
             cancelPendingSectionOrderApply()
             PendingPassTeardown.callOff([.structuralNormalization], of: self, on: repairs)
             pendingUserReorderCount += 1
@@ -184,7 +188,7 @@ extension MenuBarItemManager {
                 pendingUserReorderCount -= 1
             }
         }
-        let result = try await moveSerialSemaphore.withStoreWritePermit { permit in
+        let result = try await moveSerialSemaphore.withStoreWritePermit(for: options.laneHold) { permit in
             if awaitingUserMove {
                 pendingUserReorderCount -= 1
                 awaitingUserMove = false
@@ -198,7 +202,7 @@ extension MenuBarItemManager {
         }
         // A successful user mutation is the user's retry, so clear the breaker.
         // Boxed through Any because section transitions return Void.
-        if isUserInitiated, (result as Any) as? Bool == true {
+        if options.isUserInitiated, (result as Any) as? Bool == true {
             moveCircuitBreaker.noteUserOverride()
         }
         return result
@@ -214,12 +218,7 @@ extension MenuBarItemManager {
         options: ItemMoveOptions,
         permit: borrowing StoreWritePermit
     ) async throws -> Bool {
-        if let refusal = moveRefusal(
-            item: item,
-            destination: destination,
-            isUserInitiated: options.isUserInitiated,
-            allowSectionBoundaryTarget: options.allowSectionBoundaryTarget
-        ) {
+        if let refusal = moveRefusal(item: item, destination: destination, options: options) {
             switch refusal {
             case .unfulfilled:
                 return false
@@ -338,7 +337,7 @@ extension MenuBarItemManager {
             transitionSection: transitionSection,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding,
-            isUserInitiated: options.isUserInitiated,
+            isUserInitiated: options.isUserInitiated || options.bypassesMoveBreaker,
             permit: permit
         ) {
             moveMonitor.recordStoreMove(
@@ -379,9 +378,9 @@ extension MenuBarItemManager {
     private func moveRefusal(
         item: MenuBarItem,
         destination: MoveDestination,
-        isUserInitiated: Bool,
-        allowSectionBoundaryTarget: Bool
+        options: ItemMoveOptions
     ) -> MoveRefusal? {
+        let isUserInitiated = options.isUserInitiated
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
         let target = destination.targetItem
         let rejection = MoveRefusalGate.firstRejection(.init(
@@ -389,7 +388,7 @@ extension MenuBarItemManager {
             isScreenLocked: { [self] in refuseMenuBarMutationWhileScreenLocked("move of \(item.logString)") },
             isCircuitBreakerOpen: { [self] in
                 let isOpen = moveCircuitBreaker.isOpen
-                if isOpen, isUserInitiated {
+                if isOpen, isUserInitiated || options.bypassesMoveBreaker {
                     MenuBarItemManager.diagLog.info(
                         "Move circuit breaker open; allowing the user's move of \(item.logString)"
                     )
@@ -397,6 +396,7 @@ extension MenuBarItemManager {
                 return isOpen
             },
             isUserInitiated: isUserInitiated,
+            bypassesCircuitBreaker: options.bypassesMoveBreaker,
             isSystemClone: item.isSystemClone,
             involvesNativeOverflowControl: item.isNativeOverflowControl || target.isNativeOverflowControl,
             isPositionStoreRecovery: PositionStoreItemSource.recoveredTags.contains(item.tag),
@@ -404,7 +404,7 @@ extension MenuBarItemManager {
             isPhysicallyOrderable: item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding),
             isUserDraggingItem: host.isUserDraggingItem(),
             isOwnerUnresponsive: { [self] in isMoveOwnerUnresponsive(of: item) },
-            allowsSectionBoundaryTarget: allowSectionBoundaryTarget,
+            allowsSectionBoundaryTarget: options.allowSectionBoundaryTarget,
             targetsLegacyDivider: target.isControlItem && target.tag != .visibleControlItem
         ))
         guard let rejection else { return nil }
@@ -956,7 +956,7 @@ extension MenuBarItemManager {
 
         for (identifier, section) in assignments {
             guard !Task.isCancelled,
-                  controller.revealedSection == revealedSection
+                  controller.revealedSection == revealedSection, permit.isCurrent
             else {
                 return
             }
@@ -1011,11 +1011,11 @@ extension MenuBarItemManager {
                 let moved = try await move(
                     item: liveItem,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true)
+                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
                 liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
-                // A re-hide mid-move leaves nothing to judge; no strike.
-                guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
+                // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
+                guard !Task.isCancelled, controller.revealedSection == revealedSection, permit.isCurrent else { return }
                 // A move can report success while the agent re-seats the item,
                 // so the bar decides the strike, as in the strand pass.
                 var refreshedForControlDiscovery = liveItems
@@ -1049,11 +1049,11 @@ extension MenuBarItemManager {
                     )
                 }
             } catch {
-                // hideRevealedSections() cancels this task on re-hide, so a
-                // cancellation ends the pass rather than failing the repair.
-                if error is CancellationError || Task.isCancelled {
+                // hideRevealedSections() cancels this task on re-hide, and a takeover refuses its
+                // moves, so either ends the pass rather than failing the repair.
+                if error is CancellationError || Task.isCancelled || !permit.isCurrent {
                     MenuBarItemManager.diagLog.debug(
-                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide"
+                        "macOS 27 section boundary repair for \(liveItem.logString) cancelled by re-hide or a lane takeover"
                     )
                     return
                 }
@@ -1145,7 +1145,7 @@ extension MenuBarItemManager {
             return
         }
         do {
-            try await withMenuBarMutation(isUserInitiated: true) { permit in
+            try await withMenuBarMutation(options: ItemMoveOptions(isUserInitiated: true)) { permit in
                 if items.allSatisfy({
                     MenuBarBackendProvider.current.canAssign(
                         $0,
@@ -1544,7 +1544,7 @@ extension MenuBarItemManager {
             let maximumReplans = 1
             let maximumMoves = max(1, desiredOrder.count * 2)
             for _ in 0 ..< maximumMoves {
-                guard isStillWanted() else { return }
+                guard isStillWanted(), permit.isCurrent else { return }
 
                 // Yield to a waiting user reorder rather than issue more
                 // background pairs. A user pass never yields to itself.
@@ -1621,13 +1621,14 @@ extension MenuBarItemManager {
                 )
 
                 do {
+                    // A user pass got past an open breaker, so its moves pass it too.
                     let fulfilled = try await move(
                         item: plannedMove.item,
                         to: plannedMove.destination,
-                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary)
+                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
                     )
                     guard fulfilled else {
-                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                        moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                         MenuBarItemManager.diagLog.debug(
                             "Could not fulfill macOS 27 section order move via preferred positions: " +
                                 "\(plannedMove.item.logString) → \(plannedMove.destination.logString)"
@@ -1642,7 +1643,7 @@ extension MenuBarItemManager {
                         "Applied macOS 27 achievable order in \(section.logString) for \(plannedMove.item.logString)"
                     )
                 } catch {
-                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder)
+                    moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                     MenuBarItemManager.diagLog.error(
                         "Failed to apply macOS 27 section order for \(plannedMove.item.logString): \(error)"
                     )
@@ -2059,28 +2060,13 @@ extension MenuBarItemManager {
             }
         }
         // Move the item, not the section: a full-band rewrite would replay
-        // stale order and relocate unrelated items. Skip if a crossing wrote.
-        // An app macOS has hidden is not drawn, yet with Native hiding it reports a position among
-        // the shown items. It must not be picked as this item's neighbour. MenuBarAgent's window
-        // says what is drawn; the read is one process and a few milliseconds.
-        let sectionController = self.sectionController
-        let drawnOwners = await MenuBarItemAXProvider.drawnBarConcurrent().map { Set($0.map(\.ownerPID)) }
-        try Task.checkCancellation()
-        let drawnPeers: ([MenuBarItem]) -> [MenuBarItem] = { peers in
-            StoreMovePeers.drawn(
-                among: peers,
-                moving: item,
-                target: destination.targetItem,
-                drawnOwners: drawnOwners,
-                revealed: sectionController?.revealedSection,
-                section: { sectionController?.section(for: $0) ?? .visible }
-            )
-        }
+        // stale order and relocate unrelated items. Skip if a crossing wrote,
+        // so a cancelled drawn-bar read can't leave that write un-nudged.
         if !storeMoved {
-            storeMoved = MenuBarPositionStoreProvider.forLayoutEdit.move(
+            storeMoved = try await MenuBarPositionStoreProvider.forLayoutEdit.move(
                 item: item,
                 to: destination,
-                liveItems: drawnPeers(liveItems),
+                liveItems: drawnStoreMovePeers(among: liveItems, moving: item, target: destination.targetItem),
                 experimentalSystemItemHiding: experimentalSystemItemHiding,
                 // A single-item request does not authorize moving neighbours
                 // around an item whose position the store cannot resolve.
@@ -2180,10 +2166,10 @@ extension MenuBarItemManager {
         if let refreshedItem = updated.first(where: {
                $0.tag.matchesIgnoringWindowID(item.tag)
            }),
-           MenuBarPositionStoreProvider.forLayoutEdit.move(
+           try await MenuBarPositionStoreProvider.forLayoutEdit.move(
                item: refreshedItem,
                to: destination,
-               liveItems: drawnPeers(updated),
+               liveItems: drawnStoreMovePeers(among: updated, moving: item, target: destination.targetItem),
                experimentalSystemItemHiding: experimentalSystemItemHiding,
                permit: permit
            )

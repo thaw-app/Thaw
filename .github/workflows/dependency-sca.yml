@@ -55,4 +55,5 @@ jobs:
         with:
           lockfiles: |
             Thaw.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+            packages/Punkto/App/Punkto.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
           config: osv-scanner.toml

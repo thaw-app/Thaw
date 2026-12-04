@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Cocoa
+import MenuBarModel
 import PlatformRuntimeKit
 
 /// The grant that lets Thaw write the menu bar layout table

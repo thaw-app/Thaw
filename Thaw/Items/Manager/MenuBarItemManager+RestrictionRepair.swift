@@ -136,12 +136,8 @@ extension MenuBarItemManager {
         // Suppressed strands are excluded: a pulse cannot fix them and only
         // re-runs the expensive blank-detection captures.
         let pulseCandidates = liveItems.filter {
-            !$0.isControlItem &&
-                !$0.tag.isHidingUnsupported &&
-                !boundaryRepair.unrepairableItemIDs.contains(PostRestrictionRepairItemID($0)) &&
-                !boundaryRepair.breaker.isSuppressed(PostRestrictionRepairItemID($0)) &&
-                !failureLedger.cannotCompleteMarked($0) &&
-                controller.section(for: $0) == .visible
+            isRestrictionRepairCandidate($0, controller: controller) &&
+                !boundaryRepair.breaker.isSuppressed(PostRestrictionRepairItemID($0))
         }
         var liveParkedIDs = ParkedItems.parkedSetAndBarMidY(in: liveItems, screens: BarAxis.liveDisplayBounds()).parkedIDs
         let (prePulseOnBand, prePulseParked) = pulseCandidates.partitioned { liveParkedIDs.contains($0.windowID) }
@@ -179,14 +175,7 @@ extension MenuBarItemManager {
         // and retry signals. Their glyphs may transiently blank on assertion
         // reflows, but repeatedly pulsing can make that worse.
         var failedUnparkIDs = Set<CGWindowID>()
-        let parkedVisible = liveItems.filter {
-            !$0.isControlItem &&
-                !$0.tag.isHidingUnsupported &&
-                !boundaryRepair.unrepairableItemIDs.contains(PostRestrictionRepairItemID($0)) &&
-                !failureLedger.cannotCompleteMarked($0) &&
-                controller.section(for: $0) == .visible &&
-                liveParkedIDs.contains($0.windowID)
-        }
+        let parkedVisible = liveItems.filter { isRestrictionRepairCandidate($0, controller: controller) && liveParkedIDs.contains($0.windowID) }
         // x == -1 means macOS had no room to draw the item, which a move
         // cannot fix. The overflow budget conceals from the left until they fit.
         let droppedOffBar = parkedVisible.filter { $0.bounds.minX == MenuBarItemGeometry.transientSentinelX }
@@ -298,15 +287,14 @@ extension MenuBarItemManager {
         }
 
         let afterItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
-        guard !Task.isCancelled else { return false }
+        // The blank check reads this display's picture, so a bar that has moved since retries instead.
+        guard !Task.isCancelled, Bridging.activeMenuBarDisplayID == displayID else { return !Task.isCancelled }
         let (_, afterParkedIDs) = ParkedItems.parkedSetAndBarMidY(in: afterItems, screens: BarAxis.liveDisplayBounds())
-        // Hiding-unsupported items are excluded: their transient blanks would
-        // drive repeated pulses.
+        // Hiding-unsupported items and the ones given up on are excluded, as
+        // before the pulse: their blanks would drive repeated pulses.
         let onBandVisibleItems = afterItems.filter {
-            !$0.isControlItem &&
-                !$0.tag.isHidingUnsupported &&
+            isRestrictionRepairCandidate($0, controller: controller) &&
                 !boundaryRepair.breaker.isSuppressed(PostRestrictionRepairItemID($0)) &&
-                controller.section(for: $0) == .visible &&
                 !afterParkedIDs.contains($0.windowID)
         }
 
@@ -319,17 +307,23 @@ extension MenuBarItemManager {
         }
 
         let stillParked = afterItems.contains {
-            !$0.isControlItem &&
-                !$0.tag.isHidingUnsupported &&
-                !boundaryRepair.unrepairableItemIDs.contains(PostRestrictionRepairItemID($0)) &&
+            isRestrictionRepairCandidate($0, controller: controller) &&
                 !boundaryRepair.breaker.isSuppressed(PostRestrictionRepairItemID($0)) &&
-                !failureLedger.cannotCompleteMarked($0) &&
                 !failedUnparkIDs.contains($0.windowID) &&
-                controller.section(for: $0) == .visible &&
                 afterParkedIDs.contains($0.windowID)
         }
 
         return stillParked || !blankTags.isEmpty || strandNeedsRetry
+    }
+
+    /// A Visible item the repair may pulse or unpark: no control item, no hiding-unsupported app,
+    /// and nothing this session or the failure ledger has given up on.
+    private func isRestrictionRepairCandidate(_ item: MenuBarItem, controller: any MenuBarSectionControlling) -> Bool {
+        !item.isControlItem &&
+            !item.tag.isHidingUnsupported &&
+            !boundaryRepair.unrepairableItemIDs.contains(PostRestrictionRepairItemID(item)) &&
+            !failureLedger.cannotCompleteMarked(item) &&
+            controller.section(for: item) == .visible
     }
 
     private func logUnparkFailure(_ failure: PostRestrictionUnpark.Failure, of item: MenuBarItem, error: any Error) {

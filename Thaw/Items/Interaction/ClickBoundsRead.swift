@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 /// Where a click reads an item's frame right before it clicks.
 ///

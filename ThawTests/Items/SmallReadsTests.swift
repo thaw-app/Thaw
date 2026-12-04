@@ -10,6 +10,7 @@ import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
+@testable import ThawAXProvider
 
 /// Short reads that each answer one question about the bar or the running apps.
 @MainActor

@@ -1,0 +1,76 @@
+//
+//  ThawBarSource.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import MenuBarModel
+
+public nonisolated struct ThawBarEntry: Identifiable, Equatable, Sendable {
+    public let item: MenuBarItem
+
+    public var id: String {
+        item.uniqueIdentifier
+    }
+
+    public init(item: MenuBarItem) {
+        self.item = item
+    }
+}
+
+/// A link under one of the bar's messages. The bar closes the section first, then performs it.
+public struct ThawBarAction {
+    public let title: LocalizedStringResource
+    public let perform: @MainActor () -> Void
+
+    public init(title: LocalizedStringResource, perform: @escaping @MainActor () -> Void) {
+        self.title = title
+        self.perform = perform
+    }
+}
+
+/// What a bar with no entries says instead of waiting for items.
+public struct ThawBarEmptyState {
+    public let message: LocalizedStringResource
+    public let action: ThawBarAction?
+
+    public init(message: LocalizedStringResource, action: ThawBarAction?) {
+        self.message = message
+        self.action = action
+    }
+}
+
+/// What the Thaw Bar shows and what its items do, supplied by the app that hosts the bar.
+@MainActor
+public protocol ThawBarSource: AnyObject {
+    /// Read while the bar draws, so observable state read here redraws the bar when it changes.
+    func entries(on display: CGDirectDisplayID) -> [ThawBarEntry]
+
+    /// A bar with no entries and an emptyState shows that instead, so only another empty bar reads this:
+    /// until true, it shows a loading row, then a failure row once loading times out.
+    var hasFoundItems: Bool { get }
+
+    /// Read while the bar draws, like entries(on:). Nil draws an empty tile.
+    func picture(for entry: ThawBarEntry) -> MenuBarItemDisplayImage?
+
+    /// While false, a bar with entries shows a loading row, then a failure row once loading times out.
+    var canShowPictures: Bool { get }
+
+    /// Called once the bar has closed; returns whether the entry opened.
+    func open(_ entry: ThawBarEntry, with button: CGMouseButton, on display: CGDirectDisplayID) async -> Bool
+
+    /// Nil leaves Option-right-click to the item's app.
+    func menu(for entry: ThawBarEntry) -> NSMenu?
+
+    /// The item's name for its tooltip and accessibility label. Read while the bar draws, so keep it cheap.
+    func name(for entry: ThawBarEntry) -> String
+
+    /// Read while the bar draws. When there are no entries and this is non-nil, the bar shows a loading row
+    /// for its grace period, then this message. Nil keeps the loading row, then the failure row.
+    var emptyState: ThawBarEmptyState? { get }
+
+    /// The link on the failure row, for what most often makes loading fail. Nil shows the message alone.
+    var failureAction: ThawBarAction? { get }
+}

@@ -9,6 +9,7 @@ import Cocoa
 import MenuBarModel
 import PlatformRuntimeKit
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 @MainActor

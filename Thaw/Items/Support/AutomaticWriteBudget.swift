@@ -12,8 +12,13 @@ nonisolated struct AutomaticWriteBudget {
     static let window = Duration.seconds(30)
     static let pause = Duration.seconds(60)
 
-    private var writingPasses = TimestampWindow(length: Self.window, expiry: .atLength)
+    private var writingPasses: TimestampWindow
     private var pausedUntil: ContinuousClock.Instant?
+
+    /// Tests pass a window no stalled runner outlasts, so passes they make in a row stay in it.
+    init(window: Duration = Self.window) {
+        writingPasses = TimestampWindow(length: window, expiry: .atLength)
+    }
 
     func allowsAutomaticWrites(at now: ContinuousClock.Instant = .now) -> Bool {
         pausedUntil.map { now >= $0 } ?? true

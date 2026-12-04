@@ -84,7 +84,7 @@ struct OverflowFallbackIconTests {
             Issue.record("expected the capture, got \(String(describing: image))")
             return
         }
-        #expect(shown == capture)
+        #expect(shown as? MenuBarItemGlyphCapture == capture)
     }
 
     @Test("A missing capture falls back to the owning app's icon")

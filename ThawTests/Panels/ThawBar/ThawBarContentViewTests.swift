@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// The Thaw Bar's content in each layout and empty state, hosted off screen.
 @MainActor
@@ -22,9 +23,12 @@ struct ThawBarContentViewTests {
         let world = World()
         let focus = ThawBarKeyboardFocus()
         let screen: NSScreen
+        /// Kept here, because the bar's views hold their host weakly where it matters.
+        let host: ThawBarAppHost
 
         init() throws {
             screen = try #require(NSScreen.main)
+            host = ThawBarAppHost(appState: world.appState)
         }
 
         func use(_ layout: ThawBarLayout, columns: Int = 2) throws {
@@ -37,11 +41,10 @@ struct ThawBarContentViewTests {
         func render(_ section: MenuBarSection.Name, folderMembers: [String]? = nil) -> OffscreenRender<some View> {
             let appState = world.appState
             let view = ThawBarContentView(
-                appState: appState,
-                colorManager: ThawBarColorManager(),
-                keyboardFocus: focus,
+                host: host,
                 source: ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers),
-                menuBarManager: appState.menuBarManager,
+                keyboardFocus: focus,
+                panel: nil,
                 screen: screen,
                 section: section
             )

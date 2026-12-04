@@ -8,6 +8,7 @@
 
 import Cocoa
 import MenuBarModel
+import ThawAXProvider
 
 /// Opens a menu-bar item's menu without posting into the global HID event
 /// stream.

@@ -5,7 +5,8 @@
 #   sh scripts/test-packages.sh ThawLayout ThawCapture
 #
 # The app's xcodebuild test run does not run a package's own tests, so CI runs
-# this next to it. A package without a Tests folder (Fuzzing) is skipped. Every
+# this next to it. Packages that link PlatformRuntimeKit run through xcodebuild.
+# A package without a Tests folder (Fuzzing) is skipped. Every
 # package runs even when an earlier one fails, so one run lists all the
 # failures; the exit status is non-zero if any package failed.
 set -u
@@ -28,9 +29,18 @@ for name in $packages; do
         failed="$failed $name"
         continue
     fi
+    runner="swift test"
+    grep -q 'thaw-app/prk-bin' "packages/$name/Package.swift" && runner="xcodebuild test"
     # In GitHub Actions each package's log folds into its own group.
-    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::group::swift test packages/$name"
-    swift test --package-path "packages/$name"
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::group::$runner packages/$name"
+    if [ "$runner" = "xcodebuild test" ]; then
+        # PlatformRuntimeKit loads MenuBarModel as a framework, which only Xcode builds; under
+        # swift test the bundle can't load.
+        (cd "packages/$name" && xcodebuild test -quiet -scheme "$name" -destination 'platform=macOS' \
+            -derivedDataPath "${TMPDIR:-/tmp}/thaw-package-tests/$name" CODE_SIGNING_ALLOWED=NO)
+    else
+        swift test --package-path "packages/$name"
+    fi
     status=$?
     [ -n "${GITHUB_ACTIONS:-}" ] && echo "::endgroup::"
     if [ "$status" -ne 0 ]; then

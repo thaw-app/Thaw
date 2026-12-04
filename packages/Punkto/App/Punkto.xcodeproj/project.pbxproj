@@ -1,0 +1,368 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5B7E00002F9000000000000C /* PunktoApp in Frameworks */ = {isa = PBXBuildFile; productRef = 5B7E00002F90000000000010 /* PunktoApp */; };
+		5B7E00002F9000000000000D /* MenuBarModel in Frameworks */ = {isa = PBXBuildFile; productRef = 5B7E00002F90000000000011 /* MenuBarModel */; };
+		5B7E00002F9000000000000E /* PlatformRuntimeKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5B7E00002F90000000000012 /* PlatformRuntimeKit */; };
+		5B7E00002F9000000000000F /* MenuBarModel in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 5B7E00002F90000000000011 /* MenuBarModel */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		5B7E00002F90000000000032 /* ThawAXHelper in Embed AX Helper */ = {isa = PBXBuildFile; productRef = 5B7E00002F90000000000031 /* ThawAXHelper */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5B7E00002F9000000000000B /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = Frameworks;
+			files = (
+				5B7E00002F9000000000000F /* MenuBarModel in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+		};
+		5B7E00002F90000000000033 /* Embed AX Helper */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Helpers";
+			dstSubfolder = Product;
+			files = (
+				5B7E00002F90000000000032 /* ThawAXHelper in Embed AX Helper */,
+			);
+			name = "Embed AX Helper";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		5B7E00002F90000000000007 /* Punkto.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Punkto.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		5B7E00002F90000000000005 /* Exceptions for "Punkto" folder in "Punkto" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				Punkto.entitlements,
+			);
+			target = 5B7E00002F90000000000006 /* Punkto */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		5B7E00002F90000000000004 /* Punkto */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5B7E00002F90000000000005 /* Exceptions for "Punkto" folder in "Punkto" target */,
+			);
+			path = Punkto;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5B7E00002F90000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				5B7E00002F9000000000000C /* PunktoApp in Frameworks */,
+				5B7E00002F9000000000000D /* MenuBarModel in Frameworks */,
+				5B7E00002F9000000000000E /* PlatformRuntimeKit in Frameworks */,
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5B7E00002F90000000000002 = {
+			isa = PBXGroup;
+			children = (
+				5B7E00002F90000000000004 /* Punkto */,
+				5B7E00002F90000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5B7E00002F90000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5B7E00002F90000000000007 /* Punkto.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5B7E00002F90000000000006 /* Punkto */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5B7E00002F90000000000017 /* Build configuration list for PBXNativeTarget "Punkto" */;
+			buildPhases = (
+				5B7E00002F90000000000008 /* Sources */,
+				5B7E00002F90000000000009 /* Frameworks */,
+				5B7E00002F9000000000000B /* Embed Frameworks */,
+				5B7E00002F90000000000033 /* Embed AX Helper */,
+				5B7E00002F9000000000000A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5B7E00002F90000000000004 /* Punkto */,
+			);
+			name = Punkto;
+			packageProductDependencies = (
+				5B7E00002F90000000000010 /* PunktoApp */,
+				5B7E00002F90000000000011 /* MenuBarModel */,
+				5B7E00002F90000000000012 /* PlatformRuntimeKit */,
+				5B7E00002F90000000000031 /* ThawAXHelper */,
+			);
+			productName = Punkto;
+			productReference = 5B7E00002F90000000000007 /* Punkto.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5B7E00002F90000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2630;
+			};
+			buildConfigurationList = 5B7E00002F90000000000016 /* Build configuration list for PBXProject "Punkto" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5B7E00002F90000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5B7E00002F90000000000013 /* XCLocalSwiftPackageReference ".." */,
+				5B7E00002F90000000000014 /* XCLocalSwiftPackageReference "../../MenuBarModel" */,
+				5B7E00002F90000000000015 /* XCRemoteSwiftPackageReference "prk-bin" */,
+				5B7E00002F90000000000030 /* XCLocalSwiftPackageReference "../../ThawAX" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 5B7E00002F90000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5B7E00002F90000000000006 /* Punkto */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5B7E00002F9000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5B7E00002F90000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5B7E00002F90000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = macosx;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		5B7E00002F90000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				SDKROOT = macosx;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		5B7E00002F9000000000001A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Punkto/Punkto.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = A7CKWF99ML;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Punkto/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Toni Förster et al.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.thaw.punkto$(THAW_BUNDLE_ID_SUFFIX)";
+				PRODUCT_MODULE_NAME = Punkto;
+				PRODUCT_NAME = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				THAW_BUNDLE_ID_SUFFIX = "";
+				THAW_PRODUCT_NAME_SUFFIX = "";
+			};
+			name = Debug;
+		};
+		5B7E00002F9000000000001B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Punkto/Punkto.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = A7CKWF99ML;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Punkto/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Toni Förster et al.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "org.thaw.punkto$(THAW_BUNDLE_ID_SUFFIX)";
+				PRODUCT_MODULE_NAME = Punkto;
+				PRODUCT_NAME = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+				THAW_BUNDLE_ID_SUFFIX = "";
+				THAW_PRODUCT_NAME_SUFFIX = "";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5B7E00002F90000000000016 /* Build configuration list for PBXProject "Punkto" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B7E00002F90000000000018 /* Debug */,
+				5B7E00002F90000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5B7E00002F90000000000017 /* Build configuration list for PBXNativeTarget "Punkto" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5B7E00002F9000000000001A /* Debug */,
+				5B7E00002F9000000000001B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5B7E00002F90000000000013 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+		5B7E00002F90000000000014 /* XCLocalSwiftPackageReference "../../MenuBarModel" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../MenuBarModel;
+		};
+		5B7E00002F90000000000030 /* XCLocalSwiftPackageReference "../../ThawAX" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../ThawAX;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5B7E00002F90000000000015 /* XCRemoteSwiftPackageReference "prk-bin" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/thaw-app/prk-bin";
+			requirement = {
+				kind = exactVersion;
+				version = 1.2.23;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5B7E00002F90000000000010 /* PunktoApp */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5B7E00002F90000000000013 /* XCLocalSwiftPackageReference ".." */;
+			productName = PunktoApp;
+		};
+		5B7E00002F90000000000011 /* MenuBarModel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5B7E00002F90000000000014 /* XCLocalSwiftPackageReference "../../MenuBarModel" */;
+			productName = MenuBarModel;
+		};
+		5B7E00002F90000000000012 /* PlatformRuntimeKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5B7E00002F90000000000015 /* XCRemoteSwiftPackageReference "prk-bin" */;
+			productName = PlatformRuntimeKit;
+		};
+		5B7E00002F90000000000031 /* ThawAXHelper */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5B7E00002F90000000000030 /* XCLocalSwiftPackageReference "../../ThawAX" */;
+			productName = ThawAXHelper;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5B7E00002F90000000000001 /* Project object */;
+}

@@ -33,6 +33,19 @@ extension MenuBarItemManager {
         }
     }
 
+    /// Gives up an authored Visible order the bar never took. The cache already shows the bar, so a complete
+    /// scan finds it unchanged and has to be told it still owes the saved-order mirror.
+    func releaseUnrealizedAuthoredVisibleOrder() async {
+        authoredVisibleOrderPendingPhysicalApply = false
+        publishedCacheAwaitsFullScan = true
+        MenuBarItemManager.diagLog.error(
+            "macOS 27: authored visible order still not on the bar after "
+                + "\(Self.authoredVisibleOrderApplyAttempts) attempt(s); "
+                + "releasing it so the pane reflects the bar"
+        )
+        await cacheItemsRegardless(skipRecentMoveCheck: true)
+    }
+
     /// Whether a complete scan that finds the published cache unchanged still owes the work a partial scan left it.
     static nonisolated func unchangedCacheOwesDeferredWork(observationOnly: Bool, awaitsFullScan: Bool) -> Bool {
         !observationOnly && awaitsFullScan

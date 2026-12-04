@@ -9,6 +9,7 @@ import Cocoa
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// Debug instrument: can a wide spacer force the macOS 27 overflow chevron to
 /// appear inside the region Thaw manages instead of where the notch dictates?

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>punkto</string>
+			</array>
+		</dict>
+	</array>
+	<!-- updates.thaw.run redirects to the appcast on punkto-updates' GitHub Pages. Updates are signed with Thaw's EdDSA key:
+	     Punkto is released from Thaw's repository. -->
+	<key>SUFeedURL</key>
+	<string>https://updates.thaw.run/punkto/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>hCMh3D75mB3i96TM/uoouPsJ2M3fYmxAhI4Hr36AzEY=</string>
+</dict>
+</plist>

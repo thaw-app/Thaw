@@ -93,15 +93,23 @@ final class RepairOrchestrator {
     private static let diagLog = DiagLog(category: "RepairOrchestrator")
 
     private(set) var ledger = RepairLedger()
-    private let lane = RepairLane()
-    private var budget = AutomaticWriteBudget()
+    private let lane: RepairLane
+    private var budget: AutomaticWriteBudget
     private var interruption = AutomaticPassInterruption()
     /// Writes counted when each automatic pass took the lane, so leaving can say how many it made.
-    private var writesAtEntry = [Work: Int]()
+    private var writesAtEntry = [RepairLane.Hold: Int]()
+    /// Keyed by hold, so a stale holder's late leave can't end the run of the pass that took over.
+    private var runs = [RepairLane.Hold: RepairLedger.Ticket]()
+    private var unlanedRuns = [Work: [RepairLedger.Ticket]]()
 
     /// How many writers have finished. A plan made at one count is stale at another: something
     /// wrote the bar's order after the plan read it. Every door counts, the unsequenced one too.
     private(set) var writeGeneration: UInt64 = 0
+
+    init(staleAfter: Duration = RepairLane.staleAfter, budgetWindow: Duration = AutomaticWriteBudget.window) {
+        lane = RepairLane(staleAfter: staleAfter)
+        budget = AutomaticWriteBudget(window: budgetWindow)
+    }
 
     // MARK: Asking
 
@@ -177,12 +185,20 @@ final class RepairOrchestrator {
         if lane.takeovers != takeoversBefore {
             Self.diagLog.error(
                 "\(work.rawValue): took the lane from \(ahead?.rawValue ?? "unknown work"),"
-                    + " which held it for over \(RepairLane.staleAfter)"
+                    + " which held it for over \(lane.staleAfter)"
             )
         }
+        // The pass ahead may have started a pause as it left, after this one queued.
+        guard priority == .user || budget.allowsAutomaticWrites() else {
+            lane.leave(hold)
+            withdraw(work)
+            Self.diagLog.debug("\(work.rawValue): automatic writes paused while queued; not running")
+            return nil
+        }
         let run = ledger.begin(work)
+        runs[hold] = run.ticket
         if priority == .automatic {
-            writesAtEntry[work] = StoreWriteAudit.totalWrites
+            writesAtEntry[hold] = StoreWriteAudit.passWrites(of: work)
             interruption.noteStarted(work)
         }
         let queued = ahead.map { ", queued \(queuedAt.duration(to: .now)) behind \($0.rawValue)" } ?? ""
@@ -206,13 +222,19 @@ final class RepairOrchestrator {
     }
 
     func leave(_ hold: RepairLane.Hold) {
-        let ran = ledger.end(hold.work)
+        let ran = runs.removeValue(forKey: hold).map { ledger.end($0) } ?? .zero
         writeGeneration &+= 1
+        let entry = writesAtEntry.removeValue(forKey: hold)
+        // Taken over as stale: the interruption stamp and the budget now belong to the pass in the lane.
+        guard lane.isHolder(hold) else {
+            Self.diagLog.warning("\(hold.work.rawValue): finished after \(ran), having lost the lane as stale")
+            return
+        }
         interruption.noteFinished(hold.work)
         lane.leave(hold)
         Self.diagLog.debug("\(hold.work.rawValue): finished after \(ran)")
-        guard let entry = writesAtEntry.removeValue(forKey: hold.work) else { return }
-        let writes = StoreWriteAudit.totalWrites - entry
+        guard let entry else { return }
+        let writes = StoreWriteAudit.passWrites(of: hold.work) - entry
         Self.diagLog.info("\(hold.work.rawValue): pass made \(writes) write(s) in \(ran)")
         if writes > 0, budget.noteWritingPass() {
             Self.diagLog.warning(
@@ -240,9 +262,9 @@ final class RepairOrchestrator {
             defer { writeGeneration &+= 1 }
             return write(.unsequenced("\(work.rawValue) while \(holder) was writing"))
         }
-        _ = ledger.begin(work)
+        let run = ledger.begin(work)
         defer {
-            ledger.end(work)
+            ledger.end(run.ticket)
             writeGeneration &+= 1
             lane.leave(hold)
         }
@@ -251,20 +273,30 @@ final class RepairOrchestrator {
 
     // MARK: Single moves
 
+    /// A single move's run, with the lane when it was free.
+    struct MoveTurn {
+        /// Nil when the lane was busy and the move ran anyway.
+        let hold: RepairLane.Hold?
+        fileprivate let ticket: RepairLedger.Ticket
+    }
+
     /// Takes the lane for a single move when nobody holds it, so no pass starts while the move is writing.
     /// Call inside the move permit and pair with ``endMove(_:)``.
     ///
-    /// Nil means the lane was busy and the move runs anyway. The holder may be the very pass that asked for
-    /// this move, and the lane cannot tell that pass from another, so a move never waits for it.
-    func beginMove() -> RepairLane.Hold? {
+    /// A busy lane leaves the hold nil and the move runs anyway. The holder may be the very pass that asked
+    /// for this move, and the lane cannot tell that pass from another, so a move never waits for it.
+    func beginMove() -> MoveTurn {
         let hold = lane.enterIfFree(.itemMove)
-        _ = ledger.begin(.itemMove)
-        return hold
+        let ticket = ledger.begin(.itemMove).ticket
+        if let hold {
+            runs[hold] = ticket
+        }
+        return MoveTurn(hold: hold, ticket: ticket)
     }
 
-    func endMove(_ hold: RepairLane.Hold?) {
-        guard let hold else {
-            ledger.end(.itemMove)
+    func endMove(_ move: MoveTurn) {
+        guard let hold = move.hold else {
+            ledger.end(move.ticket)
             writeGeneration &+= 1
             return
         }
@@ -277,6 +309,7 @@ final class RepairOrchestrator {
     /// Pair with ``end(_:)``.
     func begin(_ work: Work) {
         let run = ledger.begin(work)
+        unlanedRuns[work, default: []].append(run.ticket)
         let others = run.overlapping.map(\.rawValue).joined(separator: ", ")
         Self.diagLog.debug(
             "\(work.rawValue): running for \(describe(run))" + (others.isEmpty ? "" : ", alongside \(others)")
@@ -285,7 +318,7 @@ final class RepairOrchestrator {
 
     func end(_ work: Work) {
         // Ended outside the message: a log line that is switched off never evaluates its text.
-        let ran = ledger.end(work)
+        let ran = unlanedRuns[work]?.popLast().map { ledger.end($0) } ?? .zero
         Self.diagLog.debug("\(work.rawValue): finished after \(ran)")
     }
 

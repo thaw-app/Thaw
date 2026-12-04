@@ -292,18 +292,30 @@ struct MenuBarAgentLayoutWaitTests {
 
     // MARK: Resort verdict
 
-    @Test("A satisfied order wins over every other reading")
+    @Test("A satisfied order wins over every other reading of a readable bar")
     func satisfiedResortWins() {
         for moved in [false, true] {
             for cancelled in [false, true] {
                 for nudged in [false, true] {
                     let verdict = MenuBarAgentLayoutWait.resortVerdict(
-                        of: Self.result(barMoved: moved, cancelled: cancelled, observationUnavailable: true),
+                        of: Self.result(barMoved: moved, cancelled: cancelled),
                         satisfied: true,
                         nudgeRan: nudged
                     )
                     #expect(verdict == .satisfied)
                 }
+            }
+        }
+    }
+
+    @Test("An unreadable bar proves nothing, whatever its empty item list satisfies")
+    func unreadableResortIsInconclusive() {
+        for satisfied in [false, true] {
+            for nudged in [false, true] {
+                let verdict = MenuBarAgentLayoutWait.resortVerdict(
+                    of: Self.result(observationUnavailable: true), satisfied: satisfied, nudgeRan: nudged
+                )
+                #expect(verdict == .inconclusive)
             }
         }
     }

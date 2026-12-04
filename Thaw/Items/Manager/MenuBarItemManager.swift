@@ -695,12 +695,7 @@ final class MenuBarItemManager {
                 // keep the pane showing an arrangement that does not exist and
                 // lock the cache mirror out of the real one indefinitely; a
                 // pane that snaps back is at least honest about what happened.
-                authoredVisibleOrderPendingPhysicalApply = false
-                MenuBarItemManager.diagLog.error(
-                    "macOS 27: authored visible order still not on the bar after "
-                        + "\(Self.authoredVisibleOrderApplyAttempts) attempt(s); "
-                        + "releasing it so the pane reflects the bar"
-                )
+                await releaseUnrealizedAuthoredVisibleOrder()
             }
         }
     }

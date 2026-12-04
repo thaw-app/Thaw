@@ -1,0 +1,284 @@
+//
+//  PunktoPanelSettings.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import SwiftUI
+import ThawUI
+
+/// The pages under the lists. One replaces the lists at a time, so the panel stays short.
+nonisolated enum PunktoPanelPage: CaseIterable, Equatable {
+    case settings
+    case privacy
+    case automation
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .settings: "Settings"
+        case .privacy: "Privacy"
+        case .automation: "Links and Shortcuts"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .settings: "gearshape"
+        case .privacy: "hand.raised"
+        case .automation: "link"
+        }
+    }
+}
+
+/// Which page the panel shows. The key handler reads it too, so Escape goes back before it closes.
+@Observable
+final class PunktoPanelNavigation {
+    var page: PunktoPanelPage?
+}
+
+extension PunktoPanel {
+    @ViewBuilder
+    func view(for page: PunktoPanelPage) -> some View {
+        switch page {
+        case .settings: settings
+        case .privacy: privacy
+        case .automation: automation
+        }
+    }
+
+    /// What's set once and left.
+    private var settings: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            methodRow
+            rehideRow
+            PanelSwitchRow(
+                title: Text("Punkto Bar"),
+                subtitle: Text("Shows your hidden apps in a bar below the menu bar."),
+                isOn: Binding(
+                    get: { model.showsBar },
+                    set: { model.setShowsBar($0) }
+                )
+            ) {
+                PanelIcon(systemName: "menubar.rectangle", isActive: model.showsBar)
+            }
+            iconRow
+            if model.iconStyle == .custom {
+                PanelActionRow("Choose Another Image…", action: model.chooseIcon)
+            }
+            PanelSwitchRow(title: Text("Launch at Login"), isOn: Binding(
+                get: { model.launchesAtLogin },
+                set: { model.setLaunchesAtLogin($0) }
+            )) {
+                PanelIcon(systemName: "power", isActive: model.launchesAtLogin)
+            }
+            if PunktoUpdates.isAvailable {
+                updatesRow
+                PanelActionRow("Check for Updates…", action: checkForUpdates)
+            }
+        }
+    }
+
+    /// The links other apps can open, and the actions Shortcuts has.
+    private var automation: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            linksRow
+            PanelActionRow("Open Shortcuts", action: openShortcuts)
+        }
+    }
+
+    /// What Punkto may read, and what leaves the Mac. Each line holds for the code as it is: the
+    /// update feed is the only network use, and nothing is captured from the screen.
+    private var privacy: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PanelAccessRow(
+                title: "Accessibility",
+                systemImage: "accessibility",
+                state: model.hasAccessibility ? .granted : model.accessibilityIsLimited ? .limited : .missing,
+                grant: model.grantAccessibility
+            )
+            PanelAccessRow(
+                title: "Menu Bar Layout Table",
+                systemImage: "list.number",
+                // Control Center's list also narrows the panel's list, but reordering still needs this file.
+                state: model.hasLayoutTable ? .granted : .missing,
+                grant: { Task { await model.narrowList() } }
+            )
+            if model.hidingMethod == .native {
+                PanelAccessRow(
+                    title: "Control Center's App List",
+                    systemImage: "switch.2",
+                    state: model.status == .needsAppListAccess ? .missing : .granted,
+                    grant: model.grantAppListAccess
+                )
+            }
+            VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+                Text("Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac.")
+                Text(PunktoUpdates.isAvailable
+                    ? "It goes online only to check for updates, when Automatic Updates is on or when you choose Check for Updates."
+                    : "This build doesn't go online.")
+                Text("Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings.")
+            }
+            .font(.caption)
+            .foregroundStyle(ThawInk.supporting)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, PanelMetrics.textInset)
+            .padding(.horizontal, ThawSpacing.inset)
+            .padding(.vertical, ThawSpacing.tight)
+        }
+    }
+
+    /// The punkto:// links, for other apps and scripts. A click copies one.
+    private var linksRow: some View {
+        VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+            HStack(spacing: ThawSpacing.base) {
+                PanelIcon(systemName: "link", isActive: false)
+                Text("Links")
+            }
+            Text("Other apps and scripts can open these. Click one to copy it.")
+                .font(.caption)
+                .foregroundStyle(ThawInk.supporting)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, PanelMetrics.textInset)
+            HStack(spacing: ThawSpacing.tight) {
+                ForEach(PunktoRequest.allCases, id: \.self) { request in
+                    PanelLinkChip(request: request)
+                }
+            }
+            .padding(.leading, PanelMetrics.textInset)
+        }
+        .padding(.horizontal, ThawSpacing.inset)
+        .padding(.vertical, ThawSpacing.tight)
+    }
+}
+
+/// One punkto:// link. A click copies it, and the chip shows a check for a moment.
+struct PanelLinkChip: View {
+    let request: PunktoRequest
+    @State private var copied = false
+
+    private var link: String {
+        "punkto://\(request.rawValue)"
+    }
+
+    var body: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(link, forType: .string)
+            copied = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                copied = false
+            }
+        } label: {
+            HStack(spacing: 2) {
+                if copied {
+                    Image(systemName: "checkmark")
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: request.rawValue)
+            }
+            .font(.caption.monospaced())
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .background(.quaternary, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(link)
+        .accessibilityLabel(Text("Copy \(link)"))
+    }
+}
+
+/// Something Punkto needs from macOS: granted, limited, or a button to grant it.
+struct PanelAccessRow: View {
+    enum State {
+        case granted
+        case limited
+        case missing
+    }
+
+    let title: LocalizedStringKey
+    let systemImage: String
+    let state: State
+    let grant: () -> Void
+
+    var body: some View {
+        HStack(spacing: ThawSpacing.base) {
+            PanelIcon(systemName: systemImage, isActive: false)
+            Text(title)
+            Spacer(minLength: ThawSpacing.base)
+            switch state {
+            case .granted:
+                Label("Granted", systemImage: "checkmark.circle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(.caption)
+                    .foregroundStyle(ThawInk.supporting)
+            case .limited:
+                Button("Allow All Apps…", action: grant)
+                    .controlSize(.small)
+                    .help("Punkto was added with Choose Apps. It needs Control Your Entire Mac and All Apps.")
+            case .missing:
+                Button("Grant…", action: grant)
+                    .controlSize(.small)
+            }
+        }
+        .padding(.horizontal, ThawSpacing.inset)
+        .padding(.vertical, ThawSpacing.tight)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A row that opens a page in place of the lists.
+struct PanelPageRow: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: ThawSpacing.base) {
+                PanelIcon(systemName: systemImage, isActive: false)
+                Text(title)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(ThawInk.supporting)
+                    .accessibilityHidden(true)
+            }
+            .panelRowPadding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
+        .onHover { isHovered = $0 }
+    }
+}
+
+/// A page's title, which goes back to the lists.
+struct PanelBackRow: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: ThawSpacing.base) {
+                Image(systemName: "chevron.left")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(ThawInk.supporting)
+                    .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
+                Text(title)
+                    .font(.headline)
+                Spacer(minLength: 0)
+            }
+            .panelRowPadding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
+        .onHover { isHovered = $0 }
+        .help("Back")
+        .accessibilityLabel(Text("Back to Apps"))
+        .accessibilityHint(Text(title))
+    }
+}

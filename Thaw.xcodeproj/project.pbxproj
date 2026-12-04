@@ -35,8 +35,13 @@
 		D6D6D6D6D6D6D6D6D6D6D603 /* ThawWidgets in Embed Modules */ = {isa = PBXBuildFile; productRef = D6D6D6D6D6D6D6D6D6D6D602 /* ThawWidgets */; };
 		A1A1A1A1A1A1A1A1A1A1A10A /* ThawAXCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A109 /* ThawAXCore */; };
 		C0C0C0C0C0C0C0C0C0C0C003 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C002 /* ThawConcurrency */; };
+		C0C0C0C0C0C0C0C0C0C0C004 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */; };
+		B2B2B2B2B2B2B2B2B2B2B204 /* ThawBar in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2B2B2B2B2B2B2B2B2B202 /* ThawBar */; };
+		B2B2B2B2B2B2B2B2B2B2B205 /* ThawBar in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2B2B2B2B2B2B2B2B2B203 /* ThawBar */; };
 		B1B1B1B1B1B1B1B1B1B1B104 /* ThawLayout in Frameworks */ = {isa = PBXBuildFile; productRef = B1B1B1B1B1B1B1B1B1B1B102 /* ThawLayout */; };
+		E7E7E7E7E7E7E7E7E7E7E704 /* ThawAXProvider in Frameworks */ = {isa = PBXBuildFile; productRef = E7E7E7E7E7E7E7E7E7E7E702 /* ThawAXProvider */; };
 		B1B1B1B1B1B1B1B1B1B1B105 /* ThawLayout in Frameworks */ = {isa = PBXBuildFile; productRef = B1B1B1B1B1B1B1B1B1B1B103 /* ThawLayout */; };
+		E7E7E7E7E7E7E7E7E7E7E705 /* ThawAXProvider in Frameworks */ = {isa = PBXBuildFile; productRef = E7E7E7E7E7E7E7E7E7E7E703 /* ThawAXProvider */; };
 		C3C3C3C3C3C3C3C3C3C3C304 /* ThawModuleKit in Frameworks */ = {isa = PBXBuildFile; productRef = C3C3C3C3C3C3C3C3C3C3C302 /* ThawModuleKit */; };
 		A9E1F0042F70000000000004 /* ThawUI in Frameworks */ = {isa = PBXBuildFile; productRef = A9E1F0052F70000000000005 /* ThawUI */; };
 		C3C3C3C3C3C3C3C3C3C3C305 /* ThawModuleKit in Frameworks */ = {isa = PBXBuildFile; productRef = C3C3C3C3C3C3C3C3C3C3C303 /* ThawModuleKit */; };
@@ -216,8 +221,10 @@
 				A1A1A1A1A1A1A1A1A1A1A105 /* ThawAXCore in Frameworks */,
 				A1A1A1A1A1A1A1A1A1A1A106 /* ThawAXClient in Frameworks */,
 				B1B1B1B1B1B1B1B1B1B1B104 /* ThawLayout in Frameworks */,
+				E7E7E7E7E7E7E7E7E7E7E704 /* ThawAXProvider in Frameworks */,
 				C3C3C3C3C3C3C3C3C3C3C304 /* ThawModuleKit in Frameworks */,
 				C0C0C0C0C0C0C0C0C0C0C003 /* ThawConcurrency in Frameworks */,
+				B2B2B2B2B2B2B2B2B2B2B204 /* ThawBar in Frameworks */,
 			);
 		};
 		7188A6802E27F9ED008F131D /* Frameworks */ = {
@@ -234,9 +241,12 @@
 				A7C4F0022F60000000000002 /* ThawCapture in Frameworks */,
 				A1A1A1A1A1A1A1A1A1A1A10A /* ThawAXCore in Frameworks */,
 				B1B1B1B1B1B1B1B1B1B1B105 /* ThawLayout in Frameworks */,
+				E7E7E7E7E7E7E7E7E7E7E705 /* ThawAXProvider in Frameworks */,
 				C3C3C3C3C3C3C3C3C3C3C305 /* ThawModuleKit in Frameworks */,
 				D27A00022F40000000000002 /* PlatformRuntimeKit in Frameworks */,
 				A9E1F0042F70000000000004 /* ThawUI in Frameworks */,
+				C0C0C0C0C0C0C0C0C0C0C004 /* ThawConcurrency in Frameworks */,
+				B2B2B2B2B2B2B2B2B2B2B205 /* ThawBar in Frameworks */,
 			);
 		};
 		CC01A0002F80000000000005 /* Frameworks */ = {
@@ -315,12 +325,14 @@
 				A1A1A1A1A1A1A1A1A1A1A103 /* ThawAXClient */,
 				A1A1A1A1A1A1A1A1A1A1A104 /* ThawAXHelper */,
 				B1B1B1B1B1B1B1B1B1B1B102 /* ThawLayout */,
+				E7E7E7E7E7E7E7E7E7E7E702 /* ThawAXProvider */,
 				C3C3C3C3C3C3C3C3C3C3C302 /* ThawModuleKit */,
 				C0C0C0C0C0C0C0C0C0C0C002 /* ThawConcurrency */,
 				E1E1E1E1E1E1E1E1E1E1E102 /* ThawExtraHelper */,
 				D4D4D4D4D4D4D4D4D4D4D402 /* ThawAutomation */,
 				D5D5D5D5D5D5D5D5D5D5D502 /* ThawTriggers */,
 				D6D6D6D6D6D6D6D6D6D6D602 /* ThawWidgets */,
+				B2B2B2B2B2B2B2B2B2B2B202 /* ThawBar */,
 			);
 			productName = Thaw;
 			productReference = 7166832A2A767E6A006ABF84 /* Thaw.app */;
@@ -374,9 +386,12 @@
 				A7C4F0042F60000000000004 /* ThawCapture */,
 				A1A1A1A1A1A1A1A1A1A1A109 /* ThawAXCore */,
 				B1B1B1B1B1B1B1B1B1B1B103 /* ThawLayout */,
+				E7E7E7E7E7E7E7E7E7E7E703 /* ThawAXProvider */,
 				C3C3C3C3C3C3C3C3C3C3C303 /* ThawModuleKit */,
 				D27A00042F40000000000004 /* PlatformRuntimeKit */,
 				A9E1F0052F70000000000005 /* ThawUI */,
+				C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */,
+				B2B2B2B2B2B2B2B2B2B2B203 /* ThawBar */,
 			);
 			productName = ThawTests;
 			productReference = E2TESTS0012F2C000000001 /* ThawTests.xctest */;
@@ -467,12 +482,14 @@
 				A7C4F0052F60000000000005 /* XCLocalSwiftPackageReference "ThawCapture" */,
 				A1A1A1A1A1A1A1A1A1A1A101 /* XCLocalSwiftPackageReference "ThawAX" */,
 				B1B1B1B1B1B1B1B1B1B1B101 /* XCLocalSwiftPackageReference "ThawLayout" */,
+				E7E7E7E7E7E7E7E7E7E7E701 /* XCLocalSwiftPackageReference "ThawAXProvider" */,
 				C3C3C3C3C3C3C3C3C3C3C301 /* XCLocalSwiftPackageReference "ThawModuleKit" */,
 				C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */,
 				E1E1E1E1E1E1E1E1E1E1E101 /* XCLocalSwiftPackageReference "ThawExtras" */,
 				D4D4D4D4D4D4D4D4D4D4D401 /* XCLocalSwiftPackageReference "ThawAutomation" */,
 				D5D5D5D5D5D5D5D5D5D5D501 /* XCLocalSwiftPackageReference "ThawTriggers" */,
 				D6D6D6D6D6D6D6D6D6D6D601 /* XCLocalSwiftPackageReference "ThawWidgets" */,
+				B2B2B2B2B2B2B2B2B2B2B201 /* XCLocalSwiftPackageReference "ThawBar" */,
 			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = 7166832B2A767E6A006ABF84 /* Products */;
@@ -1115,6 +1132,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = packages/ThawLayout;
 		};
+		E7E7E7E7E7E7E7E7E7E7E701 /* XCLocalSwiftPackageReference "ThawAXProvider" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = packages/ThawAXProvider;
+		};
 		C3C3C3C3C3C3C3C3C3C3C301 /* XCLocalSwiftPackageReference "ThawModuleKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = packages/ThawModuleKit;
@@ -1134,6 +1155,10 @@
 		C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = packages/ThawConcurrency;
+		};
+		B2B2B2B2B2B2B2B2B2B2B201 /* XCLocalSwiftPackageReference "ThawBar" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = packages/ThawBar;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -1310,15 +1335,40 @@
 			package = C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */;
 			productName = ThawConcurrency;
 		};
+		C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C0C0C0C0C0C0C0C0C0C0C001 /* XCLocalSwiftPackageReference "ThawConcurrency" */;
+			productName = ThawConcurrency;
+		};
+		B2B2B2B2B2B2B2B2B2B2B202 /* ThawBar */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2B2B2B2B2B2B2B2B2B2B201 /* XCLocalSwiftPackageReference "ThawBar" */;
+			productName = ThawBar;
+		};
+		B2B2B2B2B2B2B2B2B2B2B203 /* ThawBar */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B2B2B2B2B2B2B2B2B2B2B201 /* XCLocalSwiftPackageReference "ThawBar" */;
+			productName = ThawBar;
+		};
 		B1B1B1B1B1B1B1B1B1B1B102 /* ThawLayout */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B1B1B1B1B1B1B1B1B1B1B101 /* XCLocalSwiftPackageReference "ThawLayout" */;
 			productName = ThawLayout;
 		};
+		E7E7E7E7E7E7E7E7E7E7E702 /* ThawAXProvider */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E7E7E7E7E7E7E7E7E7E7E701 /* XCLocalSwiftPackageReference "ThawAXProvider" */;
+			productName = ThawAXProvider;
+		};
 		B1B1B1B1B1B1B1B1B1B1B103 /* ThawLayout */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B1B1B1B1B1B1B1B1B1B1B101 /* XCLocalSwiftPackageReference "ThawLayout" */;
 			productName = ThawLayout;
+		};
+		E7E7E7E7E7E7E7E7E7E7E703 /* ThawAXProvider */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E7E7E7E7E7E7E7E7E7E7E701 /* XCLocalSwiftPackageReference "ThawAXProvider" */;
+			productName = ThawAXProvider;
 		};
 		DBEECB5D91402D78F32DF659 /* Algorithms */ = {
 			isa = XCSwiftPackageProductDependency;

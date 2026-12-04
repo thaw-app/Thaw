@@ -39,10 +39,11 @@ struct RepairLedgerTests {
         ledger.request(.postRestrictionRepair, cause: .settled)
         ledger.request(.structuralNormalization, cause: .settled)
 
-        #expect(ledger.begin(.structuralNormalization).overlapping.isEmpty)
+        let structural = ledger.begin(.structuralNormalization)
+        #expect(structural.overlapping.isEmpty)
         #expect(ledger.begin(.postRestrictionRepair).overlapping == [.structuralNormalization])
 
-        ledger.end(.structuralNormalization)
+        ledger.end(structural.ticket)
         ledger.request(.overflowRebalance, cause: .cachePublished)
         #expect(ledger.begin(.overflowRebalance).overlapping == [.postRestrictionRepair])
     }
@@ -52,11 +53,25 @@ struct RepairLedgerTests {
         var ledger = RepairLedger()
         let start = ContinuousClock.now
 
-        _ = ledger.begin(.arrivalOrderRestore, at: start)
+        let run = ledger.begin(.arrivalOrderRestore, at: start)
         #expect(ledger.isRunning(.arrivalOrderRestore))
-        #expect(ledger.end(.arrivalOrderRestore, at: start + .seconds(2)) == .seconds(2))
+        #expect(ledger.end(run.ticket, at: start + .seconds(2)) == .seconds(2))
         #expect(!ledger.isRunning(.arrivalOrderRestore))
-        #expect(ledger.end(.arrivalOrderRestore) == .zero)
+        #expect(ledger.end(run.ticket) == .zero)
+    }
+
+    @Test("Two runs of the same work each end on their own")
+    func overlappingRunsOfOneWork() {
+        var ledger = RepairLedger()
+        let start = ContinuousClock.now
+
+        let first = ledger.begin(.itemMove, at: start)
+        let second = ledger.begin(.itemMove, at: start + .seconds(1))
+
+        #expect(ledger.end(second.ticket, at: start + .seconds(3)) == .seconds(2))
+        #expect(ledger.isRunning(.itemMove))
+        #expect(ledger.end(first.ticket, at: start + .seconds(4)) == .seconds(4))
+        #expect(!ledger.isRunning(.itemMove))
     }
 
     @Test("Withdrawn requests are not credited to a later run")

@@ -11,6 +11,7 @@ import os
 import Testing
 @testable import Thaw
 import ThawAXCore
+@testable import ThawAXProvider
 import ThawCapture
 
 @MainActor

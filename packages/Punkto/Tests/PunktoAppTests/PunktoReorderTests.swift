@@ -1,0 +1,126 @@
+//
+//  PunktoReorderTests.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+@testable import PunktoApp
+import Testing
+
+@MainActor
+struct PunktoReorderTests {
+    private func fakeWithApps(_ names: [String]) -> PunktoFake {
+        let fake = PunktoFake()
+        fake.apps = names.map { HideableApp(bundleID: "com.example.\($0)", name: $0.uppercased()) }
+        return fake
+    }
+
+    @Test
+    func `dropping an app on another reorders the visible list and sends the new order`() async {
+        let fake = fakeWithApps(["a", "b", "c"])
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.drop(["com.example.c"], onto: model.visibleApps[0], hiding: false)
+        #expect(model.visibleApps.map(\.bundleID) == ["com.example.c", "com.example.a", "com.example.b"])
+        #expect(fake.orders.last?.visible == ["com.example.c", "com.example.a", "com.example.b"])
+    }
+
+    @Test
+    func `hidden apps the panel never placed are listed in menu bar order, not by name`() async {
+        let fake = fakeWithApps(["c", "a", "b"])
+        fake.saved = ["com.example.c", "com.example.a", "com.example.b"]
+        fake.hiddenOrder = ["com.example.b"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b", "com.example.c", "com.example.a"])
+    }
+
+    @Test
+    func `dropping a visible app on a hidden one hides it there, and the hidden order is kept`() async {
+        let fake = fakeWithApps(["a", "b", "c"])
+        fake.saved = ["com.example.a", "com.example.b"]
+        fake.hiddenOrder = ["com.example.a", "com.example.b"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.a", "com.example.b"])
+
+        model.drop(["com.example.c"], onto: model.hiddenApps[1], hiding: true)
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.a", "com.example.c", "com.example.b"])
+        #expect(fake.hiddenOrder == ["com.example.a", "com.example.c", "com.example.b"])
+        #expect(fake.saved.contains("com.example.c"))
+    }
+
+    @Test
+    func `a chosen app that isn't running keeps its place in the hidden order through any reorder`() async {
+        let fake = fakeWithApps(["a", "c", "d", "e", "f"])
+        fake.saved = ["com.example.a", "com.example.b", "com.example.c", "com.example.d"]
+        fake.hiddenOrder = ["com.example.a", "com.example.b", "com.example.c", "com.example.d"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        let kept = ["com.example.d", "com.example.a", "com.example.b", "com.example.c"]
+
+        model.drop(["com.example.d"], onto: model.hiddenApps[0], hiding: true)
+        #expect(fake.orders.last?.hidden == kept)
+        #expect(model.hiddenOrder == kept)
+
+        model.nudge(model.visibleApps[0], by: 1)
+        #expect(fake.orders.last?.hidden == kept)
+    }
+
+    @Test
+    func `a drop of anything but the panel's own rows changes nothing`() async {
+        let fake = fakeWithApps(["a", "b"])
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.dropAtEnd(["some dragged text"], hiding: true)
+        model.drop(["com.example.gone", "com.example.b"], onto: model.visibleApps[0], hiding: true)
+        #expect(fake.saved == ["com.example.b"])
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b"])
+    }
+
+    @Test
+    func `Move Up and Move Down step an app past its neighbour, and stop at the ends`() async {
+        let fake = fakeWithApps(["a", "b", "c"])
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        let first = model.visibleApps[0]
+
+        model.nudge(first, by: -1)
+        #expect(fake.orders.isEmpty)
+        model.nudge(first, by: 1)
+        #expect(model.visibleApps.map(\.bundleID) == ["com.example.b", "com.example.a", "com.example.c"])
+    }
+
+    @Test
+    func `Apple's items can be ordered but never hidden`() async {
+        let fake = fakeWithApps(["a", "b"])
+        fake.apps.append(HideableApp(bundleID: "system:status:wifi::WiFi", name: "Wi-Fi"))
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.setHidden(true, for: ["system:status:wifi::WiFi", "com.example.a"])
+        #expect(fake.saved == ["com.example.a"])
+
+        model.drop(["system:status:wifi::WiFi"], onto: model.visibleApps[0], hiding: false)
+        #expect(model.visibleApps.first?.bundleID == "system:status:wifi::WiFi")
+        #expect(model.hidden == ["com.example.a"])
+    }
+
+    @Test
+    func `dropping on a list away from its rows puts the apps at its end, whichever list they came from`() async {
+        let fake = fakeWithApps(["a", "b", "c"])
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.dropAtEnd(["com.example.a"], hiding: false)
+        #expect(model.visibleApps.map(\.bundleID) == ["com.example.b", "com.example.c", "com.example.a"])
+
+        model.dropAtEnd(["com.example.b"], hiding: true)
+        #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b"])
+        #expect(model.visibleApps.map(\.bundleID) == ["com.example.c", "com.example.a"])
+    }
+}

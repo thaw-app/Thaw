@@ -22,6 +22,8 @@ nonisolated enum MoveRefusalGate {
         let isCircuitBreakerOpen: () -> Bool
         /// A user's own move goes through even while the breaker is open.
         let isUserInitiated: Bool
+        /// A move of a user pass already under way goes through too, without counting as the user's own move.
+        var bypassesCircuitBreaker = false
         let isSystemClone: Bool
         /// The item or the target is the native overflow chevron.
         let involvesNativeOverflowControl: Bool
@@ -78,7 +80,7 @@ nonisolated enum MoveRefusalGate {
         if request.isScreenLocked() {
             return .screenLocked
         }
-        if request.isCircuitBreakerOpen(), !request.isUserInitiated {
+        if request.isCircuitBreakerOpen(), !request.isUserInitiated, !request.bypassesCircuitBreaker {
             return .circuitBreakerOpen
         }
         if request.isSystemClone {

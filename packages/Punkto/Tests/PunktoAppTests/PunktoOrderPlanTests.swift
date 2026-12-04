@@ -1,0 +1,119 @@
+//
+//  PunktoOrderPlanTests.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import CoreGraphics
+import MenuBarModel
+import PlatformRuntimeKit
+@testable import PunktoApp
+import Testing
+
+@MainActor
+struct PunktoOrderPlanTests {
+    private func item(_ bundleID: String, x: CGFloat, index: Int = 0) -> MenuBarItem {
+        MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string(bundleID), title: "Item", windowID: nil, instanceIndex: index),
+            windowID: 1,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
+            title: "Item",
+            isOnScreen: true
+        )
+    }
+
+    private func wifi(x: CGFloat) -> MenuBarItem {
+        MenuBarItem(
+            tag: MenuBarItemTag(namespace: .controlCenter, title: "WiFi", windowID: nil, instanceIndex: 0),
+            windowID: 2,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
+            title: "WiFi",
+            isOnScreen: true
+        )
+    }
+
+    private let kitRules: (MenuBarItem, MenuBarSectionName) -> Bool = { item, section in
+        RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: false)
+    }
+
+    @Test
+    func `Apple's own items are never in the assignment, hidden or visible`() {
+        let items = [item("com.example.a", x: 10), wifi(x: 40), item("com.example.b", x: 70)]
+        let assignment = PunktoOrderPlan.assignment(hiding: ["com.example.a"], items: items, canAssign: kitRules)
+        #expect(assignment == [items[0].uniqueIdentifier: .hidden, items[2].uniqueIdentifier: .visible])
+    }
+
+    @Test
+    func `an item the kit refuses to hide is left out even when its app is chosen`() {
+        let items = [item("com.example.a", x: 10), item("com.example.b", x: 40)]
+        let assignment = PunktoOrderPlan.assignment(
+            hiding: ["com.example.a", "com.example.b"],
+            items: items,
+            canAssign: { item, _ in item.tag.namespace != .string("com.example.b") }
+        )
+        #expect(assignment == [items[0].uniqueIdentifier: .hidden])
+    }
+
+    @Test
+    func `the hidden rows follow the panel's order, then the apps it hasn't placed`() {
+        let rows = PunktoOrderPlan.hiddenRows(order: ["c", "gone", "a"], hidden: ["a", "c", "z", "b"])
+        #expect(rows == ["c", "a", "b", "z"])
+    }
+
+    @Test
+    func `a section order follows the rows, keeping each app's items together in their own order`() {
+        let items = [
+            item("com.example.a", x: 10),
+            item("com.example.b", x: 40),
+            item("com.example.a", x: 70, index: 1),
+            item("org.thaw.punkto", x: 100),
+        ]
+        let order = PunktoOrderPlan.sectionOrder(
+            rows: ["com.example.b", "com.example.a", "com.example.b"],
+            items: items,
+            rowID: { PunktoOrderPlan.rowID(of: $0, isOwn: { $0 == "org.thaw.punkto" }, systemKey: { _ in nil }) }
+        )
+        #expect(order.map(\.uniqueIdentifier) == [items[1], items[0], items[2]].map(\.uniqueIdentifier))
+    }
+
+    @Test
+    func `a system row keeps its key, and Apple's items are never mistaken for an app`() {
+        let system = wifi(x: 10)
+        let own: (String) -> Bool = { $0 == "org.thaw.punkto" }
+        #expect(PunktoOrderPlan.rowID(of: system, isOwn: own, systemKey: { _ in "WiFi-key" }) == "system:WiFi-key")
+        #expect(PunktoOrderPlan.rowID(of: system, isOwn: own, systemKey: { _ in nil }) == "system:" + system.canonicalIdentifier)
+        #expect(PunktoOrderPlan.rowID(of: item("com.example.a", x: 10), isOwn: own, systemKey: { _ in nil }) == "com.example.a")
+    }
+
+    @Test
+    func `the order hooks reach the engine only when one is set`() async {
+        let context = PunktoSectionContext()
+        #expect(context.loadSavedSectionOrder().isEmpty)
+        let engine = DrivingSpy()
+        context.order = engine
+        context.prepareRevealedOrder()
+        await context.synchronizeVisibleItemGeometry(revealing: .hidden)
+        await context.reconcileSectionOrderAfterRecovery(revealing: .hidden)
+        context.mirrorSectionOrder(["x"], for: .visible)
+        #expect(context.loadSavedSectionOrder() == [.hidden: ["saved"]])
+        #expect(engine.calls == ["prepare", "restore hidden", "reconcile hidden", "mirror visible x"])
+    }
+
+    @MainActor
+    private final class DrivingSpy: PunktoOrderDriving {
+        var calls: [String] = []
+        func prepareReveal() { calls.append("prepare") }
+        func restoreRevealedOrder(revealing section: MenuBarSectionName) async { calls.append("restore \(section.rawValue)") }
+        func reconcileBoundaries(revealing section: MenuBarSectionName) async { calls.append("reconcile \(section.rawValue)") }
+        func mirrorSectionOrder(_ identifiers: [String], for section: MenuBarSectionName) {
+            calls.append("mirror \(section.rawValue) \(identifiers.joined(separator: ","))")
+        }
+
+        func loadSavedSectionOrder() -> [MenuBarSectionName: [String]] { [.hidden: ["saved"]] }
+    }
+}

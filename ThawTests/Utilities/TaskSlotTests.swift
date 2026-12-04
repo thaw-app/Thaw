@@ -7,6 +7,7 @@
 
 import Testing
 @testable import Thaw
+import ThawConcurrency
 
 @MainActor
 @Suite("Task slot")

@@ -83,6 +83,30 @@ struct BarSettlingTests {
         #expect(harness.settling.expectedBundleIDs == ["com.example.app"], "the launch's ID joins the boot wait")
     }
 
+    @Test("The boot settling waits past a steady count for an app launch that joined it")
+    func coldSettlingAwaitsYieldedLaunch() async {
+        let harness = Harness(samples: [.ready(count: 3)])
+
+        harness.settling.note(.thawLaunched)
+        harness.settling.note(.appLaunched(bundleID: "com.example.app"))
+        await harness.settling.settled()
+
+        #expect(harness.endings.map(\.hitDeadline) == [true], "com.example.app never came back")
+    }
+
+    @Test("The boot settling ends on a steady count once the joined launch's app is back")
+    func coldSettlingEndsAfterYieldedLaunch() async {
+        let back = BarSettling.Sample.ready(count: 4, bundleIDs: ["com.example.app"])
+        let harness = Harness(samples: Array(repeating: .ready(count: 3), count: 6) + [back])
+
+        harness.settling.note(.thawLaunched)
+        harness.settling.note(.appLaunched(bundleID: "com.example.app"))
+        await harness.settling.settled()
+
+        #expect(harness.endings.map(\.hitDeadline) == [false])
+        #expect(harness.endings.map(\.adoptsObservedMembership) == [true])
+    }
+
     @Test("A spacing preflight at login doesn't take an app launch's ID as its own")
     func preflightKeepsColdSettlingAfterLaunch() {
         let harness = Harness()

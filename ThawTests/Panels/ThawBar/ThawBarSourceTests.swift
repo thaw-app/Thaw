@@ -10,6 +10,7 @@ import MenuBarModel
 import os
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// A Thaw Bar item asks its source to open it and for its menu, so the bar never reaches into the app.
 @MainActor
@@ -54,16 +55,34 @@ struct ThawBarItemThroughSourceTests {
             menuRequests.append(entry)
             return menu
         }
+
+        func name(for entry: ThawBarEntry) -> String {
+            entry.item.title ?? entry.id
+        }
+
+        var emptyState: ThawBarEmptyState? {
+            nil
+        }
+
+        var failureAction: ThawBarAction? {
+            nil
+        }
     }
 
     private let world = World()
+    /// Kept here, because a click holds its host weakly and does nothing once it's gone.
+    private let host: ThawBarAppHost
     private let source = RecordingSource()
     private let entry = ThawBarEntry(item: World.item("Alpha"))
+
+    init() {
+        host = ThawBarAppHost(appState: world.appState)
+    }
 
     private var view: ThawBarItemView {
         ThawBarItemView(
             source: source,
-            menuBarManager: world.appState.menuBarManager,
+            host: host,
             entry: entry,
             section: .hidden,
             displayID: 7,
@@ -144,7 +163,7 @@ struct ThawBarItemSourceTests {
             Issue.record("a usable capture should replace the icon")
             return
         }
-        #expect(capture == glyph)
+        #expect(capture as? MenuBarItemGlyphCapture == glyph)
     }
 
     @Test("An item opened before the section controller is set up reports that it didn't open")

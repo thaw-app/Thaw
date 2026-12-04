@@ -8,6 +8,7 @@
 import Cocoa
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// Diagnose stable item keys by recording raw AXExtrasMenuBar identity attributes in local JSON; no network upload.
 /// thaw://dump-items?callback=<url> writes to ~/Library/Logs/Thaw/ and returns only a path and per-app summary

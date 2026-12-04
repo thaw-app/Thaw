@@ -8,6 +8,7 @@
 import Cocoa
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 // MARK: - Concealed Item Click
 

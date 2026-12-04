@@ -84,9 +84,9 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
         with { $0.thawBarLayout = value }
     }
 
-    /// Values are clamped to the range 2 through 10.
+    /// Values are clamped to ThawBarArrangement.gridColumnRange, 2 through 10.
     func withGridColumns(_ value: Int) -> DisplayThawBarConfiguration {
-        with { $0.gridColumns = Swift.max(2, Swift.min(value, 10)) }
+        with { $0.gridColumns = ThawBarArrangement.clampedGridColumns(value) }
     }
 
     /// Values are clamped to the range -16 through 16.
@@ -162,7 +162,7 @@ nonisolated extension DisplayThawBarConfiguration {
         self.alwaysShowHiddenItems = try container.decode(Bool.self, forKey: .alwaysShowHiddenItems)
         self.thawBarLayout = try container.decodeIfPresent(ThawBarLayout.self, forKey: .thawBarLayout) ?? .horizontal
         let decodedGridColumns = try container.decodeIfPresent(Int.self, forKey: .gridColumns) ?? 4
-        self.gridColumns = Swift.max(2, Swift.min(decodedGridColumns, 10))
+        self.gridColumns = ThawBarArrangement.clampedGridColumns(decodedGridColumns)
         let decodedSpacing = try container.decodeIfPresent(Double.self, forKey: .itemSpacingOffset) ?? 0
         self.itemSpacingOffset = Swift.max(-16, Swift.min(decodedSpacing, 16))
         let decodedItemScale = try container.decodeIfPresent(Double.self, forKey: .thawBarItemScale) ?? ThawBarItemSize.defaultScale

@@ -37,11 +37,12 @@ nonisolated enum PostRestrictionUnpark {
         screens: [CGRect],
         experimentalSystemItemHiding: Bool
     ) -> [MoveDestination] {
+        // The anchor is usually the visible control item, so it stays in as the pivot; no control item is a neighbour.
         let ordered = MenuBarItem.sortByLeadingEdge(
             liveItems.filter {
                 !$0.isSystemClone &&
                     !$0.isNativeOverflowControl &&
-                    !$0.isControlItem &&
+                    (!$0.isControlItem || $0.uniqueIdentifier == anchor.uniqueIdentifier) &&
                     $0.bounds.width > 0 &&
                     !$0.isParkedOffMenuBarBand(among: liveItems, screens: screens)
             }

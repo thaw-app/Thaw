@@ -183,4 +183,16 @@ final class FakeThawBarSource: ThawBarSource {
     func menu(for _: ThawBarEntry) -> NSMenu? {
         nil
     }
+
+    func name(for entry: ThawBarEntry) -> String {
+        entry.item.title ?? entry.id
+    }
+
+    var emptyState: ThawBarEmptyState? {
+        nil
+    }
+
+    var failureAction: ThawBarAction? {
+        nil
+    }
 }

@@ -185,13 +185,29 @@ struct StrandRepairPassTests {
         #expect(!outcome.strandsRemaining)
     }
 
-    @Test("An item owed a physical seat skips the store rungs and the seat is used up")
+    @Test("An item owed a physical seat skips the store rungs and keeps the seat until a drag verifies")
     func mustDragSkipsTheStoreRungs() async {
-        let fake = strandedBar()
         memory.pendingPhysicalSeatIDs.insert(stranded.uniqueIdentifier)
-        _ = await run(fake)
-        #expect(fake.calls == ["cluster", "commit", "read", "wait", "move", "read"])
+        let unrepaired = strandedBar()
+        _ = await run(unrepaired)
+        #expect(unrepaired.calls == ["cluster", "commit", "read", "wait", "move", "read"])
+        #expect(memory.pendingPhysicalSeatIDs == [stranded.uniqueIdentifier])
+
+        let repaired = strandedBar()
+        repaired.repairingCall = "move"
+        _ = await run(repaired)
+        #expect(repaired.calls.last == "read")
         #expect(memory.pendingPhysicalSeatIDs.isEmpty)
+    }
+
+    @Test("A concealed strand owed a physical seat still owes it after the pass defers the drag")
+    func deferredDragKeepsTheSeat() async {
+        memory.pendingPhysicalSeatIDs.insert(stranded.uniqueIdentifier)
+        let fake = strandedBar()
+        controller.itemSections[stranded.uniqueIdentifier] = .hidden
+        _ = await run(fake)
+        #expect(!fake.calls.contains("move"))
+        #expect(memory.pendingPhysicalSeatIDs == [stranded.uniqueIdentifier])
     }
 
     @Test("Without preferred positions only the structural write and the drag run")
@@ -317,6 +333,25 @@ struct StrandRepairPassTests {
         let outcome = await run(fake)
         #expect(fake.calls.isEmpty)
         #expect(!outcome.strandsRemaining)
+    }
+
+    @Test("Strands macOS hides do not spend the budget a later strand needs")
+    func hiddenByMacOSKeepsTheBudget() async {
+        let hidden = (0 ..< BoundaryRepairPass.strandBudget).map {
+            StrandSelectionTests.app("Hidden\($0)", x: CGFloat(20 + 28 * $0), windowID: CGWindowID(100 + $0))
+        }
+        for item in hidden + [stranded] {
+            controller.authoredSections[item.uniqueIdentifier] = .visible
+            controller.itemSections[item.uniqueIdentifier] = .visible
+        }
+        let fake = FakeStrandBar(bar: hidden + [stranded, Self.divider, StrandSelectionTests.visibleControl])
+        fake.hiddenBySystem = Set(hidden.map(\.uniqueIdentifier))
+        fake.barAfterDrag = hidden + [StrandSelectionTests.app("Stranded", x: 250, windowID: 1), Self.divider, StrandSelectionTests.visibleControl]
+        fake.agentIgnoresPreferredPositions = true
+        fake.writesSucceed = false
+        let outcome = await run(fake)
+        #expect(fake.calls.count(where: { $0 == "move" }) == 1)
+        #expect(outcome.strandsRemaining)
     }
 
     @Test("A busy bar, a missing divider or a wrapped application menu ends the pass before any write")

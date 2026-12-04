@@ -1,0 +1,131 @@
+//
+//  PunktoSettings.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+
+/// Where Punkto keeps the apps it hides, and the one-time import of Thaw's Reduced mode choice.
+nonisolated enum PunktoSettings {
+    /// Stored format: an array of bundle identifiers. Don't rename.
+    static let hiddenKey = "HiddenBundleIDs"
+    /// The key Thaw's Reduced mode saved its choice under, as Thaw wrote it.
+    static let thawHiddenKey = "reducedModeHiddenBundleIDs"
+    /// Seconds after showing the hidden apps before Punkto hides them again; 0 for never.
+    static let rehideKey = "RehideSeconds"
+    /// The choices the panel offers for rehideKey.
+    static let rehideChoices = [0, 5, 10]
+    static let hidingMethodKey = "HidingMethod"
+    static let iconStyleKey = "IconStyle"
+    /// How the panel lists the apps. One per row unless set.
+    static let appListLayoutKey = "AppListLayout"
+    /// A click on Punkto's item opens the Punkto Bar instead of showing the hidden apps. Off unless set.
+    static let showsBarKey = "ShowsBar"
+    /// Runs the order engine, with the Hidden divider it needs. Off unless set.
+    static let useOrderEngineKey = "UseOrderEngine"
+    /// The hidden apps left to right, which the panel keeps because macOS forgets it while they're hidden.
+    static let hiddenOrderKey = "HiddenOrder"
+    /// The shown apps left to right as the panel last ordered them, for the menu bar process to place.
+    static let visibleOrderKey = "VisibleOrder"
+    /// Set by the menu bar process while its last hide didn't reach the bar, for the panel to say so.
+    static let hidingFailedKey = "HidingFailed"
+    /// Set once the system prompt for Accessibility has been shown. macOS shows it only once, so
+    /// after that the request opens System Settings, as Thaw's does.
+    static let accessibilityAskedKey = "AccessibilityAsked"
+    /// Thaw and Thaw Debug, which hide items themselves.
+    static let thawBundleIDs = ["com.stonerl.Thaw", "com.stonerl.Thaw.debug"]
+
+    static func hidden(in defaults: UserDefaults) -> Set<String> {
+        Set(defaults.stringArray(forKey: hiddenKey) ?? [])
+    }
+
+    static func hidingMethod(in defaults: UserDefaults) -> PunktoHidingMethod {
+        defaults.string(forKey: hidingMethodKey).flatMap(PunktoHidingMethod.init(rawValue:)) ?? .full
+    }
+
+    static func hiddenOrder(in defaults: UserDefaults) -> [String] {
+        defaults.stringArray(forKey: hiddenOrderKey) ?? []
+    }
+
+    static func visibleOrder(in defaults: UserDefaults) -> [String] {
+        defaults.stringArray(forKey: visibleOrderKey) ?? []
+    }
+
+    static func hidingFailed(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: hidingFailedKey)
+    }
+
+    static func showsBar(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: showsBarKey)
+    }
+
+    static func usesOrderEngine(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: useOrderEngineKey)
+    }
+
+    static func appListLayout(in defaults: UserDefaults) -> PunktoAppListLayout {
+        defaults.string(forKey: appListLayoutKey).flatMap(PunktoAppListLayout.init(rawValue:)) ?? .list
+    }
+
+    static func iconStyle(in defaults: UserDefaults) -> PunktoIconStyle {
+        defaults.string(forKey: iconStyleKey).flatMap(PunktoIconStyle.init(rawValue:)) ?? .dot
+    }
+
+    /// A delay saved before the choices were cut to three reads as the longest one left.
+    static func rehideSeconds(in defaults: UserDefaults) -> Int {
+        let saved = defaults.integer(forKey: rehideKey)
+        guard !rehideChoices.contains(saved) else { return saved }
+        return saved > 0 ? rehideChoices.max() ?? 0 : 0
+    }
+
+    static func save(_ hidden: Set<String>, in defaults: UserDefaults) {
+        defaults.set(hidden.sorted(), forKey: hiddenKey)
+    }
+
+    /// On first launch, takes the apps Thaw's Reduced mode hid. After that Punkto has its own choice,
+    /// even an empty one, and never opens Thaw's settings, which would keep the parsed file in memory.
+    static func importThawChoice(into defaults: UserDefaults, from thaw: @autoclosure () -> UserDefaults?) {
+        guard defaults.object(forKey: hiddenKey) == nil else { return }
+        let choice = thaw()?.stringArray(forKey: thawHiddenKey) ?? []
+        defaults.set(Set(choice).sorted(), forKey: hiddenKey)
+    }
+
+    /// The Thaw build whose settings Punkto reads: Punkto Debug pairs with Thaw Debug.
+    static func thawSuiteName(forOwnBundleID own: String?) -> String {
+        own?.hasSuffix(".debug") == true ? "com.stonerl.Thaw.debug" : "com.stonerl.Thaw"
+    }
+}
+
+/// How Punkto's own item looks on the bar.
+nonisolated enum PunktoAppListLayout: String, CaseIterable, Equatable {
+    /// One app per row, with its name.
+    case list
+    /// Icons left to right in menu bar order, wrapping, with the name on hover.
+    case icons
+}
+
+nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {
+    /// Thaw's dot: filled while apps are hidden.
+    case dot
+    /// Thaw's ellipsis, filled while apps are hidden.
+    case ellipsis
+    /// The cylinder from Punkto's app icon, solid while apps are hidden.
+    case puck
+    /// An eye, crossed out while apps are hidden.
+    case eye
+    /// A picture the user chose.
+    case custom
+    /// No item at all. Opening Punkto again from Finder or Spotlight brings the panel up.
+    case none
+}
+
+/// How Punkto takes apps off the bar. Thaw offers the same two.
+nonisolated enum PunktoHidingMethod: String, CaseIterable, Equatable {
+    /// The restriction macOS applies to the whole bar. Live Activities and the camera indicator
+    /// leave the bar while it hides anything.
+    case full
+    /// macOS's own per-app switch, the one in System Settings > Menu Bar.
+    case native
+}

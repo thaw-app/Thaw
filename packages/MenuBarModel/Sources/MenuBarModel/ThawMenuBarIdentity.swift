@@ -20,4 +20,10 @@ public enum ThawMenuBarIdentity {
         guard let bundleIdentifier else { return false }
         return ownedBundleIdentifiers.contains(bundleIdentifier)
     }
+
+    /// Whether bundleID is the app `thaw` or one of its helpers and modules, which take its ID
+    /// plus a suffix such as ".extra.space" or ".module.widgets". Thaw and Punkto both ask.
+    public static func isFamily(_ bundleID: String, of thaw: String) -> Bool {
+        bundleID == thaw || bundleID.hasPrefix(thaw + ".")
+    }
 }

@@ -101,7 +101,7 @@ struct RepairCauseTraitsTests {
     @Test("A cause that refills the budget lifts the loop pause", arguments: Cause.allCases)
     func budgetIsRefilled(cause: Cause) async throws {
         let row = try pinned(cause)
-        let repairs = RepairOrchestrator()
+        let repairs = RepairOrchestrator(budgetWindow: RepairLane.neverInTests)
         for _ in 0 ... AutomaticWriteBudget.limit {
             guard let hold = await repairs.enter(.postRestrictionRepair) else { break }
             StoreWriteAudit.note(StoreWritePermit(hold), write: "test")

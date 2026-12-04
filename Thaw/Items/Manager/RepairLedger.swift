@@ -23,9 +23,19 @@ struct RepairLedger {
         let count: Int
     }
 
+    /// One run of a piece of work; hand it back to ``end(_:at:)``. Two runs of the same work each keep their own.
+    struct Ticket: Hashable, Sendable {
+        let work: Work
+        fileprivate let id: UInt64
+    }
+
     /// What a piece of work had absorbed by the time it ran.
     struct Run: Equatable, Sendable {
-        let work: Work
+        let ticket: Ticket
+        var work: Work {
+            ticket.work
+        }
+
         /// In the order each cause first asked.
         let causes: [CauseCount]
         /// Every request merged into this run.
@@ -66,7 +76,8 @@ struct RepairLedger {
     }
 
     private var pending: [Work: Pending] = [:]
-    private var running: [Work: ContinuousClock.Instant] = [:]
+    private var running: [Ticket: ContinuousClock.Instant] = [:]
+    private var nextTicket: UInt64 = 0
     private var runCounts: [Work: Int] = [:]
     private var overlapCount = 0
 
@@ -84,14 +95,16 @@ struct RepairLedger {
     /// Marks work as running and hands back what it absorbed.
     mutating func begin(_ work: Work, at now: ContinuousClock.Instant = .now) -> Run {
         let absorbed = pending.removeValue(forKey: work)
-        let overlapping = Work.allCases.filter { $0 != work && running[$0] != nil }
-        running[work] = now
+        let overlapping = Work.allCases.filter { $0 != work && isRunning($0) }
+        nextTicket += 1
+        let ticket = Ticket(work: work, id: nextTicket)
+        running[ticket] = now
         runCounts[work, default: 0] += 1
         if !overlapping.isEmpty {
             overlapCount += 1
         }
         return Run(
-            work: work,
+            ticket: ticket,
             causes: absorbed?.causes ?? [],
             requests: absorbed?.requests ?? 0,
             waited: absorbed.map { $0.firstRequestedAt.duration(to: now) } ?? .zero,
@@ -99,10 +112,10 @@ struct RepairLedger {
         )
     }
 
-    /// Marks work as finished and returns how long it ran.
+    /// Marks a run as finished and returns how long it ran.
     @discardableResult
-    mutating func end(_ work: Work, at now: ContinuousClock.Instant = .now) -> Duration {
-        guard let began = running.removeValue(forKey: work) else { return .zero }
+    mutating func end(_ ticket: Ticket, at now: ContinuousClock.Instant = .now) -> Duration {
+        guard let began = running.removeValue(forKey: ticket) else { return .zero }
         return began.duration(to: now)
     }
 
@@ -112,7 +125,7 @@ struct RepairLedger {
     }
 
     func isRunning(_ work: Work) -> Bool {
-        running[work] != nil
+        running.keys.contains { $0.work == work }
     }
 
     /// Diagnostics for the log.
@@ -123,7 +136,7 @@ struct RepairLedger {
         let runs = Work.allCases
             .compactMap { work in runCounts[work].map { "\(work.rawValue)=\($0)" } }
             .joined(separator: " ")
-        let awake = names(Work.allCases.filter { running[$0] != nil })
+        let awake = names(Work.allCases.filter(isRunning))
         let waiting = names(Work.allCases.filter { pending[$0] != nil })
         return "runs[\(runs)] overlaps=\(overlapCount) awake[\(awake)] waiting[\(waiting)]"
     }

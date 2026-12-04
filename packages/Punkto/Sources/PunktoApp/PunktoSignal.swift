@@ -1,0 +1,36 @@
+//
+//  PunktoSignal.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+
+/// What the panel process tells the menu bar process. Names carry the bundle ID so Punkto Debug never
+/// hears Punkto; any process can post one, so none carries data and the receiver reads saved settings.
+nonisolated enum PunktoSignal: String {
+    /// A setting or a grant changed, and the menu bar process reads everything again.
+    case choicesChanged
+    /// The user changed which apps to hide. The panel saved them first.
+    case hiddenChanged
+    /// The panel opened a file picker. The menu bar process keeps the panel's process alive until
+    /// pickedFile, even when the picker ends its session.
+    case pickingFile
+    /// The panel's file picker closed, whether a file was picked or not.
+    case pickedFile
+    /// The panel asks the menu bar process, which stays running, to ask for Accessibility.
+    case requestAccessibility
+    /// The user reordered the apps in the panel, which saved both lists first: the bar should follow.
+    case orderChanged
+    /// The panel's Check for Updates. Only the menu bar process runs the updater.
+    case checkForUpdates
+
+    var name: Notification.Name {
+        Notification.Name("\(Bundle.main.bundleIdentifier ?? "org.thaw.punkto").\(rawValue)")
+    }
+
+    func post() {
+        DistributedNotificationCenter.default().postNotificationName(name, object: nil, userInfo: nil, deliverImmediately: true)
+    }
+}

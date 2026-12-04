@@ -1,0 +1,101 @@
+//
+//  PunktoAboutDetailsTests.swift
+//  Project: Punkto
+//
+//  Copyright (Punkto) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Foundation
+@testable import PunktoApp
+import Testing
+
+struct PunktoAboutDetailsTests {
+    private func defaults() throws -> UserDefaults {
+        let suite = "PunktoAboutDetailsTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    @Test
+    func `the details read Punkto's settings into one line per fact`() throws {
+        let settings = try defaults()
+        settings.set(["com.example.a", "com.example.b"], forKey: PunktoSettings.hiddenKey)
+        settings.set(PunktoHidingMethod.native.rawValue, forKey: PunktoSettings.hidingMethodKey)
+        settings.set(true, forKey: PunktoSettings.hidingFailedKey)
+        settings.set(true, forKey: PunktoSettings.showsBarKey)
+        let info: [String: Any] = ["CFBundleDisplayName": "Punkto", "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1"]
+
+        let details = PunktoAboutDetails.read(info: info, defaults: settings, accessibilityGranted: false, macOS: "Version 27.3")
+
+        #expect(details.text == """
+        Punkto 0.1.0 (1)
+        macOS: Version 27.3
+        Hiding method: Native, last hide failed
+        Hidden apps: 2
+        Punkto Bar: on
+        Order engine: off
+        Accessibility: not granted
+        """)
+    }
+
+    @Test
+    func `a fresh install reads as Full with nothing hidden`() throws {
+        let details = PunktoAboutDetails.read(info: [:], defaults: try defaults(), accessibilityGranted: true, macOS: "x")
+
+        #expect(details.hidingMethod == .full)
+        #expect(details.hiddenCount == 0)
+        #expect(details.text.hasPrefix("Punkto ? (?)"))
+    }
+
+    @Test
+    func `the log is read for Punkto's own subsystem only`() {
+        #expect(PunktoLogs.arguments(subsystem: "org.thaw.punkto").suffix(2) == ["--predicate", "subsystem == \"org.thaw.punkto\""])
+    }
+
+    /// A file the user chose that already holds an earlier save.
+    private func earlierSave() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("punkto-logs-\(UUID().uuidString).txt")
+        try Data("earlier".utf8).write(to: url)
+        return url
+    }
+
+    /// Saves with a shell script standing in for `log`.
+    private func save(to url: URL, logging script: String) async throws {
+        try await PunktoLogs.save(to: url, details: "Punkto 0.1.0 (1)", running: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", script])
+    }
+
+    @Test
+    func `a saved file replaces the chosen one with the details, then the log`() async throws {
+        let url = try earlierSave()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        try await save(to: url, logging: "echo log line")
+
+        #expect(try String(contentsOf: url, encoding: .utf8) == "Punkto 0.1.0 (1)\n\nlog line\n")
+    }
+
+    @Test
+    func `a log that fails throws what it said and leaves the chosen file as it was`() async throws {
+        let url = try earlierSave()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let error = await #expect(throws: PunktoLogs.Failed.self) {
+            try await save(to: url, logging: "echo no access >&2; exit 1")
+        }
+
+        #expect(error?.reason == "no access")
+        #expect(try String(contentsOf: url, encoding: .utf8) == "earlier")
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a log that says more than a pipe holds still ends, and leaves no file behind`() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("punkto-logs-\(UUID().uuidString).txt")
+
+        await #expect(throws: PunktoLogs.Failed.self) {
+            try await save(to: url, logging: "yes no | head -c 200000 >&2; exit 1")
+        }
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+}

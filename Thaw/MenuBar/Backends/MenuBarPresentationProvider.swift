@@ -26,8 +26,8 @@ enum MenuBarPresentationProvider {
 }
 
 extension MenuBarPresentationProvider {
-    /// Spotlight support comes from the platform package's controller conformance; nil means unavailable on older binaries.
-    static var itemSpotlighting: (any MenuBarItemSpotlighting)? {
-        controller as any MenuBarItemSpotlighting
+    /// Spotlight support comes from the platform package's controller conformance; gate on its isSupported.
+    static var itemSpotlighting: any MenuBarItemSpotlighting {
+        controller
     }
 }

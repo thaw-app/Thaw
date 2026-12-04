@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// Starts Thaw again, once, when other apps refuse its Accessibility reads though it has the permission.
 /// That happens when the system's permission service fails during login, and only a new process is asked about again.
@@ -30,10 +31,10 @@ enum AccessRefusalRestart {
                 return await MenuBarItemAXProvider.persistentAccessRefusers(running: Set(running))
             },
             formerHosts: {
-                let hosts = UnseenMenuBarHosts.formerHosts()
+                let hosts = UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store)
                 return NSWorkspace.shared.runningApplications.count { !$0.isTerminated && $0.bundleIdentifier.map(hosts.contains) == true }
             },
-            processTrusted: { AXHelpers.isProcessTrusted() },
+            processTrusted: { AXHelpers.isProcessTrusted(prompt: false) },
             helperTrusted: { MenuBarAXSubprocess.helperIsTrusted },
             startedByRestart: { SingleInstanceRule.relaunchedFrom(arguments: ProcessInfo.processInfo.arguments) != nil }
         )

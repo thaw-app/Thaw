@@ -8,6 +8,7 @@
 import CoreGraphics
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 /// The point size, the blank test, and the pixel comparison the cache uses to skip a republish.
 @MainActor

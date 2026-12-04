@@ -31,7 +31,7 @@ extension MenuBarItemManager {
         situation.userDragging = host.isUserDraggingItem()
         situation.profileApplying = isApplyingProfileLayout
         situation.membershipReadPending = manualMembershipTask != nil
-        situation.layoutPublicationStale = !layoutPublication.canPublish(generation: layoutPublication.generation)
+        situation.layoutPublicationStale = layoutPublication.hasActiveMutation
         situation.sectionRevealed = sectionController?.revealedSection != nil
         situation.revealTransitionActive = barHolds.contains(.revealTransition)
         let barDisplayID = Bridging.activeMenuBarDisplayID
@@ -45,5 +45,13 @@ extension MenuBarItemManager {
     func refreshBarForRetry(_ situation: WriteHold.Situation) {
         guard StructuralNormalizationHolds.needsFreshRead(situation) else { return }
         Task { await cacheItemsRegardless() }
+    }
+}
+
+private extension MenuBarLayoutPublicationState {
+    /// Checks the generation against itself, so it sees only a move or edit in progress,
+    /// not one that finished after the cache last read the bar.
+    var hasActiveMutation: Bool {
+        !canPublish(generation: generation)
     }
 }

@@ -72,13 +72,18 @@ struct PermittedPositionStore {
         experimentalSystemItemHiding: Bool,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        StoreWriteAudit.note(permit, write: "move")
-        return base.move(
+        guard StoreWriteAudit.admits(permit, write: "move") else { return false }
+        let moved = base.move(
             item: item,
             to: destination,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding
         )
+        // A refused move wrote nothing, so it must not count toward the automatic write budget.
+        if moved {
+            StoreWriteAudit.note(permit, write: "move")
+        }
+        return moved
     }
 
     @discardableResult
@@ -90,14 +95,18 @@ struct PermittedPositionStore {
         mayRewriteAroundUnplaceableItems: Bool,
         permit: borrowing StoreWritePermit
     ) -> Bool {
-        StoreWriteAudit.note(permit, write: "move")
-        return base.move(
+        guard StoreWriteAudit.admits(permit, write: "move") else { return false }
+        let moved = base.move(
             item: item,
             to: destination,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding,
             mayRewriteAroundUnplaceableItems: mayRewriteAroundUnplaceableItems
         )
+        if moved {
+            StoreWriteAudit.note(permit, write: "move")
+        }
+        return moved
     }
 
     func applyOrder(
@@ -106,6 +115,7 @@ struct PermittedPositionStore {
         experimentalSystemItemHiding: Bool,
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "applyOrder") else { return [] }
         StoreWriteAudit.note(permit, write: "applyOrder")
         return base.applyOrder(
             desiredOrder: desiredOrder,
@@ -121,6 +131,7 @@ struct PermittedPositionStore {
         mayRewriteAroundUnplaceableItems: Bool,
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "applyOrder") else { return [] }
         StoreWriteAudit.note(permit, write: "applyOrder")
         return base.applyOrder(
             desiredOrder: desiredOrder,
@@ -136,6 +147,7 @@ struct PermittedPositionStore {
         experimentalSystemItemHiding: Bool,
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "respaceOrder") else { return [] }
         StoreWriteAudit.note(permit, write: "respaceOrder")
         return base.respaceOrder(
             desiredOrder: desiredOrder,
@@ -151,6 +163,7 @@ struct PermittedPositionStore {
         mayRewriteAroundUnplaceableItems: Bool,
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "respaceOrder") else { return [] }
         StoreWriteAudit.note(permit, write: "respaceOrder")
         return base.respaceOrder(
             desiredOrder: desiredOrder,
@@ -164,6 +177,7 @@ struct PermittedPositionStore {
         liveItems: [MenuBarItem],
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "breakTiedSiblingWeights") else { return [] }
         StoreWriteAudit.note(permit, write: "breakTiedSiblingWeights")
         return base.breakTiedSiblingWeights(liveItems: liveItems)
     }
@@ -174,6 +188,7 @@ struct PermittedPositionStore {
         liveItems: [MenuBarItem],
         permit: borrowing StoreWritePermit
     ) -> [String] {
+        guard StoreWriteAudit.admits(permit, write: "applyControlItemOrder") else { return [] }
         StoreWriteAudit.note(permit, write: "applyControlItemOrder")
         return base.applyControlItemOrder(
             desiredOrder: desiredOrder,
@@ -183,6 +198,7 @@ struct PermittedPositionStore {
     }
 
     func writePositions(_ positions: [String: Int], permit: borrowing StoreWritePermit) {
+        guard StoreWriteAudit.admits(permit, write: "writePositions") else { return }
         StoreWriteAudit.note(permit, write: "writePositions")
         base.writePositions(positions)
     }
@@ -197,6 +213,7 @@ struct PermittedPositionStore {
         liveItems: [MenuBarItem],
         permit: borrowing StoreWritePermit
     ) -> Bool {
+        guard StoreWriteAudit.admits(permit, write: "writeClusterBoundaryCrossing") else { return false }
         StoreWriteAudit.note(permit, write: "writeClusterBoundaryCrossing")
         return RuntimePositionStore.writeClusterBoundaryCrossing(
             items: items,

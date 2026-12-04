@@ -9,6 +9,7 @@ import Algorithms
 import Cocoa
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 /// Window-server, screen-capture and AX reads used by one thumbnail pass.

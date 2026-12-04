@@ -7,6 +7,7 @@
 
 import MenuBarModel
 import SwiftUI
+import ThawAXProvider
 import ThawUI
 
 // MARK: - Hosting

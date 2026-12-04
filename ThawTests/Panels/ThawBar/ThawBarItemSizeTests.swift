@@ -8,6 +8,7 @@
 import CoreGraphics
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 @Suite("Thaw Bar item size")
 struct ThawBarItemSizeTests {

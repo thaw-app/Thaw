@@ -1,0 +1,98 @@
+//
+//  ThawBarContentView+Arrangement.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import MenuBarModel
+import SwiftUI
+
+/// The items laid out in a row, a column or a grid.
+extension ThawBarContentView {
+    /// Reuse resolved images for grid column widths instead of resolving twice.
+    private func columnWidths(
+        items: [MenuBarItem],
+        using images: [MenuBarItemTag: MenuBarItemDisplayImage]
+    ) -> [CGFloat] {
+        guard let maxHeight = itemMaxHeight, maxHeight > 0 else { return [] }
+        let rows = items.thawBarRows(of: gridColumns)
+        return (0 ..< gridColumns).map { col in
+            rows.compactMap { row in
+                guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
+                return itemSizing.glyphSize(for: image).width
+            }.max() ?? 0
+        }
+    }
+
+    func arrangedItems(_ items: [MenuBarItem]) -> some View {
+        let images = resolvedImages(items: items)
+        return Group {
+            switch layout {
+            case .horizontal:
+                ScrollView(.horizontal) {
+                    HStack(spacing: itemSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                            itemView(for: item, image: images[item.tag], at: index)
+                        }
+                    }
+                    .frame(height: contentHeight)
+                }
+                .environment(\.isScrollEnabled, frame.width == screen.frame.width)
+                .defaultScrollAnchor(.trailing)
+
+            case .vertical:
+                ScrollView(.vertical) {
+                    VStack(spacing: itemSpacing) {
+                        ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                            itemView(for: item, image: images[item.tag], at: index)
+                        }
+                    }
+                }
+
+            case .grid:
+                grid(items, images: images)
+            }
+        }
+        .scrollIndicatorsFlash(trigger: scrollIndicatorsFlashTrigger)
+        .task {
+            scrollIndicatorsFlashTrigger += 1
+        }
+    }
+
+    private func grid(_ items: [MenuBarItem], images: [MenuBarItemTag: MenuBarItemDisplayImage]) -> some View {
+        let columnWidths = self.columnWidths(items: items, using: images)
+        return ScrollView(.vertical) {
+            VStack(spacing: 0) {
+                let rows = items.thawBarRows(of: gridColumns)
+                ForEach(Array(rows.enumerated()), id: \.element.first?.uniqueIdentifier) { rowIndex, rowItems in
+                    HStack(spacing: itemSpacing) {
+                        ForEach(Array(rowItems.enumerated()), id: \.element.uniqueIdentifier) { colIndex, item in
+                            if rows.count > 1 {
+                                itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
+                                    .frame(width: columnWidths[colIndex], alignment: .center)
+                            } else {
+                                itemView(for: item, image: images[item.tag], at: rowIndex * gridColumns + colIndex)
+                            }
+                        }
+                        // Pad partial rows only in multi-row grids to align with the columns above.
+                        if rows.count > 1, rowItems.count < gridColumns {
+                            ForEach(rowItems.count ..< gridColumns, id: \.self) { colIndex in
+                                Color.clear
+                                    .frame(width: columnWidths[colIndex], height: itemRowHeight)
+                            }
+                        }
+                    }
+                    .frame(height: itemRowHeight)
+                }
+            }
+        }
+    }
+}
+
+extension Array {
+    /// Runs of count elements in order, the last one shorter when they don't divide evenly: a grid's rows.
+    func thawBarRows(of count: Int) -> [ArraySlice<Element>] {
+        stride(from: 0, to: self.count, by: count).map { self[$0 ..< Swift.min($0 + count, self.count)] }
+    }
+}

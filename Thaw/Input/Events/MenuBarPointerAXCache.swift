@@ -9,6 +9,7 @@ import CoreGraphics
 import Foundation
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// Accessibility answers the input taps read without waiting for them.
 ///

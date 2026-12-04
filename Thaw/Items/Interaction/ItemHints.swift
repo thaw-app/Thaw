@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import ThawAXProvider
 
 /// Type an item's hint letter after the shortcut to open it as if clicked.
 /// Concealed frames are stale, so reveal the section or use search for those items.

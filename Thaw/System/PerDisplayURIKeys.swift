@@ -89,7 +89,7 @@ extension PerDisplayURIKey {
 /// The per-display keys, in the order thaw:// lists them.
 @MainActor
 enum PerDisplayURIKeys {
-    static let gridColumnRange = 2 ... 10
+    static let gridColumnRange = ThawBarArrangement.gridColumnRange
     static let spacingOffsetRange = -16.0 ... 16.0
 
     static let all: [PerDisplayURIKey] = [

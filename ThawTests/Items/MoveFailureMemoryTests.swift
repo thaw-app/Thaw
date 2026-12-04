@@ -137,6 +137,17 @@ struct MoveFailureMemoryTests {
         #expect(memory.failureCount(for: move) == 0)
     }
 
+    @Test("A move refused before it was tried backs nothing off and counts nothing")
+    func unattemptedMoveIsNotFiled() {
+        var memory = MoveFailureMemory()
+        let move = MoveFailureMemory.Move(item: a, destination: .leftOfItem(b))
+
+        memory.recordFailure(of: move, desiredOrder: order, attempted: false, now: start)
+
+        #expect(!memory.isBackingOff(from: move, desiredOrder: order, now: start))
+        #expect(memory.failureCount(for: move) == 0)
+    }
+
     private static func item(_ title: String, x: CGFloat) -> MenuBarItem {
         ItemsFixture.item(title, x: x, windowID: UInt32(x) + 1)
     }

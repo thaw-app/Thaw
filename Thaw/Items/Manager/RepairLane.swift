@@ -25,9 +25,25 @@ import Foundation
 @MainActor
 final class RepairLane {
     /// Proof of admission; hand it back to ``leave(_:)``.
-    struct Hold: Equatable {
+    struct Hold: Hashable {
         let work: RepairOrchestrator.Work
         fileprivate let token: UInt64
+        /// The lane that admitted it, so a write can check the hold wasn't taken over since.
+        fileprivate weak var lane: RepairLane?
+
+        static func == (lhs: Hold, rhs: Hold) -> Bool {
+            lhs.work == rhs.work && lhs.token == rhs.token
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(work)
+            hasher.combine(token)
+        }
+
+        /// False once the lane has moved on, as after a stale takeover.
+        @MainActor var isCurrent: Bool {
+            lane?.isHolder(self) ?? false
+        }
     }
 
     /// Who is waiting. Decides the place in line, not who may enter.
@@ -43,6 +59,13 @@ final class RepairLane {
     /// stop every later repair for the rest of the session.
     static nonisolated let staleAfter: Duration = .seconds(30)
 
+    /// This lane's limit: `staleAfter`, or longer in tests whose runner can stall past it.
+    let staleAfter: Duration
+
+    init(staleAfter: Duration = RepairLane.staleAfter) {
+        self.staleAfter = staleAfter
+    }
+
     private struct Waiter {
         let hold: Hold
         let priority: Priority
@@ -54,6 +77,8 @@ final class RepairLane {
     private var waiters: Deque<Waiter> = [] // user work first, each kind in the order it asked
     private var nextToken: UInt64 = 0
     private(set) var takeovers = 0
+    /// Hands the lane on when the holder goes stale with passes waiting, so they don't wait for a later enter().
+    private var staleTimer: (holder: Hold, task: Task<Void, Never>)?
 
     /// The pass in the lane right now.
     var current: RepairOrchestrator.Work? {
@@ -63,6 +88,11 @@ final class RepairLane {
     /// Passes queued behind the holder, first in line first.
     var queued: [RepairOrchestrator.Work] {
         waiters.map(\.hold.work)
+    }
+
+    /// Whether this hold is the one in the lane, rather than one taken over as stale.
+    func isHolder(_ hold: Hold) -> Bool {
+        holder == hold
     }
 
     /// Whether something the user asked for is in line. An automatic pass
@@ -80,28 +110,32 @@ final class RepairLane {
     ) async -> Hold? {
         guard !Task.isCancelled else { return nil }
         nextToken += 1
-        let hold = Hold(work: work, token: nextToken)
-        if let heldSince, heldSince.duration(to: now) > Self.staleAfter {
-            // The holder never came back. Its eventual leave() carries an old
-            // token and is ignored.
+        let hold = Hold(work: work, token: nextToken, lane: self)
+        // The holder never came back. Its eventual leave() carries an old token and is ignored.
+        let isTakeover = heldSince.map { $0.duration(to: now) > staleAfter } ?? false
+        if isTakeover {
             takeovers += 1
-            admit(hold, at: now)
-            return hold
         }
-        guard holder != nil else {
+        guard holder != nil, !(isTakeover && waiters.isEmpty) else {
             admit(hold, at: now)
             return hold
         }
         let admitted = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 enqueue(Waiter(hold: hold, priority: priority, continuation: continuation))
+                // The stale lane goes to the head of the line, so a takeover can't jump user work already waiting.
+                if isTakeover {
+                    admitNext(at: now)
+                }
+                armStaleTimer()
             }
         } onCancel: {
             Task { @MainActor [weak self] in
                 self?.cancelWaiter(hold)
             }
         }
-        guard admitted else { return nil }
+        // A stale takeover can pass the lane on between this waiter's admission and its resumption.
+        guard admitted, holder == hold else { return nil }
         // Cancelled in the same turn it was admitted: give the lane straight back.
         guard !Task.isCancelled else {
             leave(hold)
@@ -118,7 +152,7 @@ final class RepairLane {
     ) -> Hold? {
         guard holder == nil else { return nil }
         nextToken += 1
-        let hold = Hold(work: work, token: nextToken)
+        let hold = Hold(work: work, token: nextToken, lane: self)
         admit(hold, at: now)
         return hold
     }
@@ -129,11 +163,10 @@ final class RepairLane {
         guard !waiters.isEmpty else {
             holder = nil
             heldSince = nil
+            disarmStaleTimer()
             return
         }
-        let next = waiters.removeFirst()
-        admit(next.hold, at: .now)
-        next.continuation.resume(returning: true)
+        admitNext(at: .now)
     }
 
     /// Turns away the automatic passes in line that match, as if each had been cancelled.
@@ -164,6 +197,42 @@ final class RepairLane {
     private func admit(_ hold: Hold, at now: ContinuousClock.Instant) {
         holder = hold
         heldSince = now
+    }
+
+    private func admitNext(at now: ContinuousClock.Instant) {
+        let next = waiters.removeFirst()
+        admit(next.hold, at: now)
+        next.continuation.resume(returning: true)
+        if waiters.isEmpty {
+            disarmStaleTimer()
+        } else {
+            armStaleTimer()
+        }
+    }
+
+    /// One timer per holder, set for when that holder goes stale.
+    private func armStaleTimer() {
+        guard let holder, let heldSince, staleTimer?.holder != holder else { return }
+        staleTimer?.task.cancel()
+        let deadline = heldSince.advanced(by: staleAfter)
+        let task = Task { @MainActor [weak self] in
+            guard (try? await Task.sleep(until: deadline, clock: .continuous)) != nil else { return }
+            self?.takeOverIfStale(holder)
+        }
+        staleTimer = (holder, task)
+    }
+
+    private func disarmStaleTimer() {
+        staleTimer?.task.cancel()
+        staleTimer = nil
+    }
+
+    private func takeOverIfStale(_ stale: Hold) {
+        guard staleTimer?.holder == stale else { return }
+        staleTimer = nil
+        guard holder == stale, !waiters.isEmpty else { return }
+        takeovers += 1
+        admitNext(at: .now)
     }
 
     private func cancelWaiter(_ hold: Hold) {

@@ -110,16 +110,17 @@ extension MenuBarItemManager {
 
     /// Callers must settle dividers; this path does not recheck order or recurse into repair.
     /// Retry garbled mid-reflow scans against the trailing-anchor invariant twice, then publish to avoid stalling the cache.
+    /// - Returns: False when the pass was dropped without publishing, so its read must not be noted.
     private func uncheckedCacheItems(
         items: [MenuBarItem],
         controlItems: ControlItemPair,
         displayID: CGDirectDisplayID?,
         publicationGeneration: UInt64,
         observationOnly: Bool = false
-    ) async {
+    ) async -> Bool {
         guard layoutPublication.canPublish(generation: publicationGeneration) else {
             scheduleCoalescedCacheRerun(discardingPass: true)
-            return
+            return false
         }
         MenuBarItemManager.diagLog.debug("uncheckedCacheItems: processing \(items.count) items for caching")
         var items = items
@@ -129,7 +130,7 @@ extension MenuBarItemManager {
         var running = await RunningApplicationSnapshot.current()
         guard layoutPublication.canPublish(generation: publicationGeneration) else {
             scheduleCoalescedCacheRerun(discardingPass: true)
-            return
+            return false
         }
         var context = bucketedCacheContext(
             items: items,
@@ -162,7 +163,7 @@ extension MenuBarItemManager {
                 } else {
                     MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
                 }
-                return
+                return true
             }
 
             // Validate only changed caches to catch garbled reflow scans without retrying stable violations forever.
@@ -178,7 +179,7 @@ extension MenuBarItemManager {
                           layoutPublication.canPublish(generation: publicationGeneration)
                     else {
                         scheduleCoalescedCacheRerun(discardingPass: true)
-                        return
+                        return false
                     }
                     let rescan = snapshot.freshItems
                     if rescan.isEmpty {
@@ -191,12 +192,7 @@ extension MenuBarItemManager {
                             "Scan sanity check failed (attempt \(sanityAttempts)/\(maximumSanityAttempts)): \(violation); re-scanning before publishing"
                         )
                         items = rescan
-                        context = bucketedCacheContext(
-                            items: items,
-                            controlItems: controlItems,
-                            displayID: displayID,
-                            running: running
-                        )
+                        context = bucketedCacheContext(items: items, controlItems: controlItems, displayID: displayID, running: running)
                         continue
                     }
                 } else {
@@ -210,7 +206,7 @@ extension MenuBarItemManager {
             // again at publication so the old in-flight pass cannot undo purge.
             guard layoutPublication.canPublish(generation: publicationGeneration) else {
                 scheduleCoalescedCacheRerun(discardingPass: true)
-                return
+                return false
             }
             context.cache = context.cache.retainingRunningOwners(
                 processIDs: running.processIDs,
@@ -225,9 +221,10 @@ extension MenuBarItemManager {
 
         guard !observationOnly else {
             publishedCacheAwaitsFullScan = true
-            return
+            return true
         }
         finishPublishedCache(context, running: running)
+        return true
     }
 
     /// Suspend trailing-anchor checks during moves and command-drags, when reflow violations are expected.
@@ -770,7 +767,7 @@ extension MenuBarItemManager {
         // authorize boundary repairs or replace saved order with retained geometry.
         lastKnownControlItems = CacheDividers.live(controlItems)
         if isPartialMerge || !inventory.knownInventory.isFresh {
-            await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, observationOnly: true)
+            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, observationOnly: true) ? thisRead : nil
             return
         }
 
@@ -803,7 +800,7 @@ extension MenuBarItemManager {
 
         // Defer restore until the final settling-end cache pass to avoid cascading moves during login or rapid app restarts.
         guard !barSettling.isSettling else {
-            await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration)
+            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: startup settling active, skipping restore")
             return
         }
@@ -828,7 +825,7 @@ extension MenuBarItemManager {
             }
         }
 
-        await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration)
+        thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
 
         // Keep resolved PIDs as the next cycle's error baseline; resolveSourcePID=false fast restores must not overwrite it.
         if resolveSourcePID {

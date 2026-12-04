@@ -61,7 +61,7 @@ final class PartnerItemsNotifier {
             snapshot.ids.append(entries.map(\.id))
             snapshot.hasPicture.append(pictures.map { $0 != nil })
             snapshot.captures.append(pictures.map { picture in
-                if case let .capture(capture) = picture { capture } else { nil }
+                if case let .capture(capture) = picture { capture as? MenuBarItemGlyphCapture } else { nil }
             })
         }
     }

@@ -405,6 +405,65 @@ Run the tests locally (no signing credentials or network access needed):
 python3 -B -m unittest discover -s .github/actions/prepare-appcasts/tests -v
 ```
 
+## Punkto
+
+Punkto, the app in `packages/Punkto`, is released from this repository with
+its own workflow, `release-punkto.yml`, which uses the same org-ci build and
+release as Thaw. Its tags start with `punkto-`, such as `punkto-0.1.0`, so
+they never mix with Thaw's.
+
+| What | Where |
+|------|-------|
+| DMG | The tag's release on `thaw-app/Thaw`, not marked Latest when the workflow publishes it, so Thaw's download links still find Thaw |
+| Sparkle ZIP and deltas | A release of the same tag on `thaw-app/punkto-updates`, as Thaw's are on `thaw-app/updates` |
+| Appcast | `thaw-app/punkto-updates` `gh-pages`; Punkto reads it at `https://updates.thaw.run/punkto/appcast.xml`, which redirects there, as Floe's does |
+| Signing | The `punkto` environment: its own Developer ID secrets and Sparkle key, never Thaw's. Only `punkto-*` tags can use it, and every job that does waits for approval |
+| Writes to `punkto-updates` | The `thaw-release` GitHub App, installed there: the repository variable `RELEASE_APP_CLIENT_ID` and the `punkto` secret `RELEASE_APP_PRIVATE_KEY` |
+
+To release:
+
+1. Set `MARKETING_VERSION` in `packages/Punkto/App/Punkto.xcodeproj` to the
+   new version, and raise `CURRENT_PROJECT_VERSION`, which Sparkle compares,
+   above every build in Punkto's appcast, prereleases included. Keep it a
+   whole number, the same in every configuration.
+2. Add a `## [punkto-X.Y.Z]` section to `packages/Punkto/CHANGELOG.md`.
+3. Tag the commit `punkto-X.Y.Z`, push the tag, and run
+   `scripts/release-punkto.sh`.
+
+Before it builds, the workflow refuses a tag whose version the project
+doesn't carry, and one whose build number is not higher than every
+`sparkle:version` in `appcast.xml` on `thaw-app/punkto-updates` `gh-pages`
+(no appcast yet counts as nothing published; an appcast it can't read stops
+the run). Raise the build and tag the new commit. It also refuses a tag
+without notes unless `release_notes` is given: the changelog needs a
+`## [punkto-X.Y.Z]` heading line, outside a code block, with text under it
+before the next `##` heading, which is what org-ci's release notes step reads.
+
+Publish a Punkto draft by running the workflow again with "Publish the
+GitHub Release" on. Its publish step passes `--latest=false`. Publishing the
+draft from the release's web page, or with `gh release edit punkto-X.Y.Z
+--draft=false` without `--latest=false`, can make it the repository's Latest,
+which Thaw's download links follow. Publishing by hand also leaves the
+`punkto-updates` release and the appcast unpublished.
+
+Punkto follows only stable items: a tag with a `-beta.N`, `-rc.N`,
+`-alpha.N` or `-nightly.N` suffix becomes a prerelease with a DMG for
+testers, and its appcast item reaches no installed copy. Any other suffix is
+refused, because org-ci's Sparkle step would publish it as stable.
+
+The `punkto` environment holds `APPLE_APPLICATION_CERT` (the base64 `.p12`),
+`APPLE_APPLICATION_CERT_PASSWORD`, `APPLE_ID`, `APPLE_ID_PASSWORD` (an
+app-specific password), `APPLE_TEAM_ID`, `SPARKLE_ED25519_PRIVATE_KEY` and
+`RELEASE_APP_PRIVATE_KEY`. Environment secrets win over the repository's, so a
+missing one silently falls back to Thaw's: set all seven. Punkto's Sparkle key
+is its own (`SUPublicEDKey` `hCMh3D75mB3i96TM/uoouPsJ2M3fYmxAhI4Hr36AzEY=` in
+`packages/Punkto/App/Punkto/Info.plist`), kept in the releaser's keychain under
+the `generate_keys` account `punkto`.
+
+`updates-repository` must stay `thaw-app/punkto-updates`: without it, org-ci
+starts Punkto's appcast from this repository's `gh-pages`, which is Thaw's
+feed, and Punkto would be offered Thaw's builds.
+
 ## Related
 
 - [Verifying releases](VERIFYING_RELEASES.md): signatures, public key, how to check a build

@@ -10,6 +10,7 @@ import Combine
 import Foundation
 import Testing
 @testable import Thaw
+@testable import ThawBar
 
 @MainActor
 @Suite("Thaw Bar pointer placement", .serialized, .scratchDefaults)
@@ -192,7 +193,7 @@ private struct PlacementFixture {
         let pointer = pointer
         panel = ThawBarPanel(
             pointerLocation: { pointer.location },
-            pointerInEmptyMenuBarSpace: { _, _ in pointer.inEmptyMenuBarSpace }
+            pointerInEmptyMenuBarSpace: { _ in pointer.inEmptyMenuBarSpace }
         )
         panel.performSetup(
             with: appState,
