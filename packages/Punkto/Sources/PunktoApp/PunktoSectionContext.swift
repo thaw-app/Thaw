@@ -36,7 +36,7 @@ final class PunktoSectionContext: RuntimeSectionContext {
         measuredBarHeight: { WindowInfo.menuBarWindow(for: $0)?.bounds.height }
     )
 
-    var experimentalSystemItemHiding: Bool { false }
+    var experimentalSystemItemHiding: Bool { PunktoSettings.hidingMethod(in: .standard).hidesAppleItems }
     var enableExperimentalOverflowPrevention: Bool { false }
     var isAlwaysHiddenSectionEnabled: Bool { false }
     var revealFollowingEnabled: Bool { false }

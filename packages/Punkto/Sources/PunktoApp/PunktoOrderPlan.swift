@@ -21,7 +21,7 @@ nonisolated enum PunktoOrderPlan {
         if PunktoInventory.isSystemRow(item, isOwn: isOwn) {
             return PunktoInventory.systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)
         }
-        guard item.canBeHidden else { return nil }
+        guard PunktoHider.canHide(item) else { return nil }
         return PunktoHider.bundleID(of: item)
     }
 
