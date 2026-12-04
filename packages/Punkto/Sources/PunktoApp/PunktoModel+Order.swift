@@ -43,16 +43,13 @@ extension PunktoModel {
             reorderNeedsAccess = true
             return
         }
-        if hiding {
-            hiddenOrder = order
-        } else {
+        if !hiding {
             let byID = Dictionary(apps.map { ($0.bundleID, $0) }, uniquingKeysWith: { first, _ in first })
             apps = order.compactMap { byID[$0] } + apps.filter { !order.contains($0.bundleID) }
         }
-        saveOrder()
-    }
-
-    private func saveOrder() {
-        environment.saveOrder(visibleApps.map(\.bundleID), hiddenApps.map(\.bundleID))
+        // Chosen apps that aren't running aren't listed, but keep their place for when they open.
+        let hiddenRows = hiding ? order : hiddenApps.map(\.bundleID)
+        hiddenOrder = PunktoOrder.spliced(hiddenRows, into: hiddenOrder, keeping: hidden.contains)
+        environment.saveOrder(visibleApps.map(\.bundleID), hiddenOrder)
     }
 }

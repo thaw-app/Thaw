@@ -87,6 +87,15 @@ struct PunktoOrderTests {
         #expect(PunktoOrder.moved(["a", "c"], beside: "a", after: true, in: list) == ["a", "c", "b", "d"])
     }
 
+    @Test
+    func `entries missing from a list go back before their next neighbour, or after the last one`() {
+        let saved = ["a", "b", "c", "d", "e"]
+        let isKept: (String) -> Bool = { $0 != "e" }
+        #expect(PunktoOrder.spliced(["d", "a", "c"], into: saved, keeping: isKept) == ["d", "a", "b", "c"])
+        #expect(PunktoOrder.spliced(["b", "a"], into: saved, keeping: isKept) == ["b", "c", "d", "a"])
+        #expect(PunktoOrder.spliced([], into: saved, keeping: isKept) == ["a", "b", "c", "d"])
+    }
+
     private func hiddenFirst(_ hidden: [String], _ table: [String: Int]) -> [String: Int]? {
         PunktoOrder.hiddenFirst(
             hidden,

@@ -129,9 +129,10 @@ final class StatusItemController: NSObject {
         }
     }
 
-    /// Punkto was opened again: with no item to click, this is how the panel comes up.
+    /// Punkto was opened again from Finder or Spotlight: the panel comes up, whatever the icon style.
+    /// The item can be off the bar, behind the notch or turned off in System Settings, and with no
+    /// Dock icon this is the way in.
     func reopened() {
-        guard panel == nil, !showsIcon else { return }
         openPanel()
     }
 
@@ -140,14 +141,24 @@ final class StatusItemController: NSObject {
         openPanel()
     }
 
-    /// `punkto://bar`: the Punkto Bar as a click on the item would open or close it. With the bar off,
-    /// or nothing to show in it, the request shows or hides the apps instead.
+    /// What `punkto://bar` does.
+    nonisolated enum BarRequest: Equatable {
+        case toggleBar
+        case toggleApps
+    }
+
+    /// The bar opens or closes as a click on the item would. With the bar off, nothing to show in
+    /// it, or the hidden apps shown, the request shows or hides the apps instead.
+    nonisolated static func barRequest(showsBar: Bool, canToggle: Bool, isShowingHidden: Bool) -> BarRequest {
+        showsBar && canToggle && !isShowingHidden ? .toggleBar : .toggleApps
+    }
+
+    /// `punkto://bar`.
     func toggleBar() {
-        guard let bar, model.canToggle, !model.isShowingHidden else {
-            model.toggleIfPossible()
-            return
+        switch Self.barRequest(showsBar: model.showsBar, canToggle: model.canToggle, isShowingHidden: model.isShowingHidden) {
+        case .toggleBar: bar?.toggle()
+        case .toggleApps: model.toggleIfPossible()
         }
-        bar.toggle()
     }
 
     /// Whether the item draws an icon. With the order engine on it stays on the bar at no width.
@@ -159,7 +170,12 @@ final class StatusItemController: NSObject {
         // One panel process at a time.
         guard panel == nil else { return }
         bar?.close()
-        guard let itemFrame = showsIcon ? statusItem.button?.window?.frame : Self.cornerFrame, let executable = Bundle.main.executableURL else {
+        let itemFrame = Self.anchorFrame(
+            itemFrame: showsIcon ? statusItem.button?.window?.frame : nil,
+            screens: NSScreen.screens.map(\.frame),
+            corner: Self.cornerFrame
+        )
+        guard let itemFrame, let executable = Bundle.main.executableURL else {
             statusItem.expandedInterfaceSession?.cancel()
             return
         }
@@ -227,7 +243,13 @@ final class StatusItemController: NSObject {
         statusItem.length = baseline
     }
 
-    /// Where the panel opens while there is no item: the top right of the main screen.
+    /// The item's frame while it is on a screen, or else `corner`.
+    nonisolated static func anchorFrame(itemFrame: NSRect?, screens: [NSRect], corner: NSRect?) -> NSRect? {
+        guard let itemFrame, !itemFrame.isEmpty, screens.contains(where: { $0.intersects(itemFrame) }) else { return corner }
+        return itemFrame
+    }
+
+    /// Where the panel opens without an item to open under: the top right of the main screen.
     private static var cornerFrame: NSRect? {
         guard let screen = NSScreen.main else { return nil }
         return NSRect(x: screen.visibleFrame.maxX - PanelMetrics.width - 12, y: screen.visibleFrame.maxY, width: 0, height: 0)

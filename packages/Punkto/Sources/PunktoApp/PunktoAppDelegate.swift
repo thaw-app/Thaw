@@ -50,6 +50,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
             let host = PunktoEngineHost(hider: hider, defaults: .standard, ownBundleID: own)
             host.controlItemWindows = { [weak statusItem] in statusItem?.controlItemWindows ?? (nil, nil) }
             host.mayStart = { [weak model] in model?.status != .thawIsRunning }
+            host.nudgeMenuBar = { [weak statusItem] in await statusItem?.nudgeMenuBar() }
             host.install(on: hider)
             statusItem.onControlItemWindowsChange = { [weak host] in host?.startIfReady() }
             host.startIfReady()

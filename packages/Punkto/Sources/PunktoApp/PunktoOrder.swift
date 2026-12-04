@@ -82,6 +82,30 @@ nonisolated enum PunktoOrder {
         return rest
     }
 
+    /// `list` with the entries of `saved` it lacks put back beside their old neighbours: before the
+    /// next one `list` has, or after the last one placed. Only entries `keeping` picks come back. Thaw
+    /// splices closed apps back into a saved section order by the same rule.
+    static func spliced(_ list: [String], into saved: [String], keeping: (String) -> Bool) -> [String] {
+        var result = list
+        var lastPlaced: String?
+        for (index, id) in saved.enumerated() {
+            if result.contains(id) {
+                lastPlaced = id
+                continue
+            }
+            guard keeping(id) else { continue }
+            if let next = saved[(index + 1)...].first(where: list.contains), let place = result.firstIndex(of: next) {
+                result.insert(id, at: place)
+            } else if let lastPlaced, let place = result.firstIndex(of: lastPlaced) {
+                result.insert(id, at: place + 1)
+            } else {
+                result.append(id)
+            }
+            lastPlaced = id
+        }
+        return result
+    }
+
     /// The gap between the weights the hidden block is given.
     private static let blockStep = 10
 

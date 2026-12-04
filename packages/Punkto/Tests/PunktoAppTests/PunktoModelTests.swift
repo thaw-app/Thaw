@@ -261,6 +261,20 @@ struct PunktoModelTests {
     }
 
     @Test
+    func `a timer running when the delay is set to never hides nothing`() {
+        let fake = PunktoFake()
+        fake.saved = ["com.example.a"]
+        fake.rehideSeconds = 10
+        let model = fake.makeModel()
+        model.toggleHiding()
+
+        // The panel saves the setting from its own process.
+        fake.rehideSeconds = 0
+        fake.timers[0].work()
+        #expect(model.isShowingHidden)
+    }
+
+    @Test
     func `nothing hides again when the delay is never`() {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]

@@ -56,6 +56,8 @@ enum PunktoPanelProcess {
     static func run(anchor: NSPoint) {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+        // The panel reads the bar too, so it needs the reader pointed at Punkto's saved state.
+        PunktoAccessibility.prepare()
         let controller = PanelProcessController(anchor: anchor)
         withExtendedLifetime(controller) {
             app.run()

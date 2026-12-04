@@ -213,16 +213,23 @@ struct PunktoInventoryTests {
         #expect(apps.map(\.bundleID).filter { !$0.hasPrefix(PunktoInventory.systemPrefix) } == ["com.example.left", "com.example.right"])
     }
 
-    private func agentItem(_ title: String, sourcePID: pid_t?) -> MenuBarItem {
+    private func agentItem(_ title: String, sourcePID: pid_t? = nil, x: CGFloat = 100) -> MenuBarItem {
         MenuBarItem(
             tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, windowID: nil, instanceIndex: 0),
             windowID: 3,
             ownerPID: 1,
             sourcePID: sourcePID,
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 24),
+            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
             title: title,
             isOnScreen: true
         )
+    }
+
+    /// The apps behind MenuBarAgent's items, by title, so the tests don't depend on which apps run.
+    private let behind = ["Philips Hue": "com.example.hue", "Extra": "com.example.a", "Helper": "com.apple.helper", "live-activity-pill-1": "com.example.timer"]
+
+    private func resolve(_ item: MenuBarItem) -> String? {
+        item.tag.namespace == .menuBarAgent ? behind[item.tag.title] : PunktoHider.bundleID(of: item)
     }
 
     @Test
@@ -236,8 +243,41 @@ struct PunktoInventoryTests {
     }
 
     @Test
-    func `an item MenuBarAgent hosts for an app resolves to that app, so it can be listed and hidden`() throws {
+    func `an item MenuBarAgent hosts for an app resolves to that app`() throws {
         let app = try #require(NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier != nil })
         #expect(PunktoHider.bundleID(of: agentItem("Philips Hue", sourcePID: app.processIdentifier)) == app.bundleIdentifier)
+    }
+
+    @Test
+    func `the app behind an item MenuBarAgent hosts gets a row in bar order`() throws {
+        let app = try #require(NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier != nil })
+        let items = [item("com.example.b", x: 300), agentItem("Philips Hue", sourcePID: app.processIdentifier, x: 20)]
+        let apps = PunktoInventory.apps(from: items, name: { _ in nil }, isOwn: { _ in false }, bundleID: resolve)
+        #expect(apps.map(\.bundleID) == ["com.example.hue", "com.example.b"])
+    }
+
+    @Test
+    func `hiding an app hides MenuBarAgent's item for it, but not Apple's items or a Live Activity`() {
+        #expect(PunktoHider.hidesWithApp(agentItem("Philips Hue"), bundleID: resolve))
+        #expect(!PunktoHider.hidesWithApp(agentItem("Helper"), bundleID: resolve))
+        #expect(!PunktoHider.hidesWithApp(agentItem("live-activity-pill-1"), bundleID: resolve))
+        #expect(!PunktoHider.hidesWithApp(agentItem("Clock"), bundleID: { _ in "com.example.hue" }))
+    }
+
+    @Test
+    func `an app with only items MenuBarAgent hosts is hidden by bundle ID, as the kit won't assign them`() {
+        let items = [agentItem("Philips Hue"), agentItem("Extra"), item("com.example.a", x: 10), item("com.example.b", x: 40)]
+        let chosen: Set = ["com.example.hue", "com.example.a"]
+        #expect(PunktoHider.appsHiddenByBundle(hiding: chosen, items: items, bundleID: resolve) == ["com.example.hue"])
+        #expect(PunktoHider.assignment(hiding: chosen, items: items, bundleID: resolve) == [
+            items[2].uniqueIdentifier: .hidden,
+            items[3].uniqueIdentifier: .visible,
+        ])
+    }
+
+    @Test
+    func `a launched app is awaited until the bar has an item of it, one MenuBarAgent hosts too`() {
+        let awaited = PunktoHider.awaitingItems(["com.example.hue", "com.example.late"], items: [agentItem("Philips Hue")], bundleID: resolve)
+        #expect(awaited == ["com.example.late"])
     }
 }

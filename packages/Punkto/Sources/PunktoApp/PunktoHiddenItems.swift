@@ -33,12 +33,13 @@ enum PunktoHiddenItems {
         order: [String],
         items: [MenuBarItem]?,
         isRunning: (String) -> Bool,
-        name: (String) -> String?
+        name: (String) -> String?,
+        bundleID resolve: (MenuBarItem) -> String? = PunktoHider.bundleID(of:)
     ) -> [PunktoHiddenItem] {
         let entries: [PunktoHiddenItem] = switch (method, items) {
         case let (.full, items?):
             items.compactMap { item in
-                guard item.canBeHidden, let bundleID = PunktoHider.bundleID(of: item), hidden.contains(bundleID) else { return nil }
+                guard PunktoHider.hidesWithApp(item, bundleID: resolve), let bundleID = resolve(item), hidden.contains(bundleID) else { return nil }
                 return PunktoHiddenItem(id: item.uniqueIdentifier, bundleID: bundleID, name: name(bundleID) ?? bundleID, method: .full, item: item)
             }
         case (.full, nil):

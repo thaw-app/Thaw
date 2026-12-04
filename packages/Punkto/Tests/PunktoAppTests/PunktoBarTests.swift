@@ -136,6 +136,30 @@ struct PunktoBarSourceTests {
     }
 
     @Test
+    func `full lists an item MenuBarAgent hosts under the app behind it`() {
+        let hosted = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "Philips Hue", windowID: nil, instanceIndex: 0),
+            windowID: 2,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: 20, y: 0, width: 24, height: 24),
+            title: "Philips Hue",
+            isOnScreen: true
+        )
+        let entries = PunktoHiddenItems.entries(
+            method: .full,
+            hidden: ["com.example.a"],
+            order: [],
+            items: [hosted, item("com.example.b", x: 50)],
+            isRunning: { _ in true },
+            name: { names[$0] },
+            bundleID: { $0.tag.namespace == .menuBarAgent ? "com.example.a" : PunktoHider.bundleID(of: $0) }
+        )
+        #expect(entries.map(\.item) == [hosted])
+        #expect(entries.map(\.name) == ["Alpha"])
+    }
+
+    @Test
     func `native lists each hidden app once, with distinct entries though it has no item`() {
         let source = source(method: .native, hidden: ["com.example.a", "com.example.b"], items: nil)
 

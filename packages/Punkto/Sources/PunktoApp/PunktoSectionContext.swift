@@ -18,11 +18,18 @@ final class PunktoSectionContext: RuntimeSectionContext {
 
     /// The order engine, while it is on. The order hooks below go to it; without it they do nothing.
     weak var order: (any PunktoOrderDriving)?
+    /// Where restriction changes go while the engine is on.
+    weak var barNotes: (any PunktoBarNotes)?
 
     private(set) var items: [MenuBarItem] = []
     private var lastCompleteMenuBarItems: [MenuBarItem]?
     private var walks = 0
     private var completedWalks: Int?
+    private let walk: @Sendable () async -> [MenuBarItem]
+
+    init(walk: @escaping @Sendable () async -> [MenuBarItem] = { await MenuBarItemAXProvider.menuBarItemsConcurrent(option: []) }) {
+        self.walk = walk
+    }
 
     private lazy var menuOpenMonitor = MenuOpenMonitor(
         onScreenItems: { [weak self] in self?.items.filter(\.isOnScreen) ?? [] },
@@ -49,19 +56,21 @@ final class PunktoSectionContext: RuntimeSectionContext {
         items.filter(\.isOnScreen)
     }
 
-    /// Reads the bar again, off the main thread, and keeps what it found.
+    /// Reads the bar again, off the main thread, and keeps what it found. A cancelled or failed read
+    /// keeps the last one.
     func requestCacheWalk() async {
         walks += 1
         let generation = walks
-        let walked = await MenuBarItemAXProvider.menuBarItemsConcurrent(option: [])
-        // Walks overlap, so one that started earlier may end later; it must not replace a newer read.
-        guard generation > (completedWalks ?? 0) else { return }
+        let walked = await walk()
+        // A cancelled or unavailable walk returns no items, and the bar is never empty. Walks overlap,
+        // so one that started earlier may end later; it must not replace a newer read.
+        guard !Task.isCancelled, !walked.isEmpty, generation > (completedWalks ?? 0) else { return }
         items = PositionStoreItemSource.recovering(walked)
         lastCompleteMenuBarItems = items
         completedWalks = generation
     }
 
-    func noteRestrictionChange() {}
+    func noteRestrictionChange() { barNotes?.noteRestrictionChange() }
 
     func isAnyMenuBarItemMenuOpen() async -> Bool {
         await menuOpenMonitor.isAnyMenuOpen()
@@ -109,7 +118,7 @@ final class PunktoSectionContext: RuntimeSectionContext {
     }
 
     func restoreVisibleControlItemAfterRestrictionChange() {}
-    func setRevealHideTransitionActive(_: Bool) {}
+    func setRevealHideTransitionActive(_ active: Bool) { barNotes?.noteRevealHideTransition(active: active) }
     func runPostRestrictionSceneProbes() {}
     func synchronizeVisibleItemGeometry(revealing section: MenuBarSectionName) async {
         await order?.restoreRevealedOrder(revealing: section)

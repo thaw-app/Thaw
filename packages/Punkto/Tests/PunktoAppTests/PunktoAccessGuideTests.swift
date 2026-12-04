@@ -59,6 +59,27 @@ struct PunktoAccessGuideTests {
         #expect(PunktoAccessGuide.doneText(name: "Punkto") == "Punkto can now see your menu bar.")
     }
 
+    /// Whether the guide waits through every one of `ticks` ticks.
+    private func waits(_ ticks: Int, _ sighting: PunktoAccessGuidePatience.Sighting, _ patience: inout PunktoAccessGuidePatience) -> Bool {
+        (0 ..< ticks).allSatisfy { _ in patience.count(sighting) == nil }
+    }
+
+    @Test
+    func `with no Settings window the guide gives up after ten seconds`() {
+        var patience = PunktoAccessGuidePatience()
+        #expect(waits(40, .missing, &patience))
+        #expect(patience.count(.missing) == .noWindow)
+    }
+
+    @Test
+    func `with Settings left behind other apps the guide gives up after five minutes, counted again from each return`() {
+        var patience = PunktoAccessGuidePatience()
+        #expect(waits(1200, .behind, &patience))
+        patience.count(.inFront)
+        #expect(waits(1200, .behind, &patience))
+        #expect(patience.count(.behind) == .notInFront)
+    }
+
     @Test @MainActor
     func `a grant seen by both the guide and the poll is reported once`() {
         var reports = 0

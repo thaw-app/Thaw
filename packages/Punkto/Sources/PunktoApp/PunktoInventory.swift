@@ -29,7 +29,8 @@ enum PunktoInventory {
         from items: [MenuBarItem],
         name: (String) -> String?,
         isOwn: (String) -> Bool,
-        systemKey: (MenuBarItem) -> String? = { _ in nil }
+        systemKey: (MenuBarItem) -> String? = { _ in nil },
+        bundleID resolve: (MenuBarItem) -> String? = PunktoHider.bundleID(of:)
     ) -> [HideableApp] {
         var leftmost = [String: CGFloat]()
         var systemRows = [String: (name: String, x: CGFloat)]()
@@ -38,8 +39,8 @@ enum PunktoInventory {
                 systemRows[systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)] = (item.autoDetectedName, item.bounds.minX)
                 continue
             }
-            guard item.canBeHidden else { continue }
-            guard let bundleID = PunktoHider.bundleID(of: item),
+            guard PunktoHider.hidesWithApp(item, bundleID: resolve) else { continue }
+            guard let bundleID = resolve(item),
                   !isOwn(bundleID), !SharedConstants.isAppleBundleIdentifier(bundleID),
                   !PunktoSettings.thawBundleIDs.contains(where: { ThawMenuBarIdentity.isFamily(bundleID, of: $0) })
             else { continue }
@@ -60,9 +61,7 @@ enum PunktoInventory {
         else { return false }
         // MenuBarAgent also draws apps' items it can't attribute by name, so a title that isn't an Apple
         // module, on an item an app is behind, is that app's item.
-        if item.tag.namespace == .menuBarAgent, item.sourceApplication != nil,
-           SystemMenuBarModuleCatalog.moduleName(matching: item.tag.title) == nil
-        {
+        if PunktoHider.isAgentDrawnForApp(item), item.sourceApplication != nil {
             return false
         }
         return !(item.tag.namespace.bundleIdentifier.map(isOwn) ?? false)

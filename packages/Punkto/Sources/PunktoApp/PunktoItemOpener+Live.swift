@@ -21,11 +21,15 @@ extension PunktoItemOpener.Environment {
         let context = full.sectionContext
         return Self(
             reveal: { identifier in
+                full.showForOpening(identifier)
                 controller.revealItemTemporarily(identifier)
                 // The kit drops a reveal that undoes a recent conceal as a flap; this one answers a click.
                 controller.refresh(forceReapply: true)
             },
-            conceal: { controller.concealTemporarilyRevealedItem($0) },
+            conceal: { identifier in
+                controller.concealTemporarilyRevealedItem(identifier)
+                full.endOpening(identifier)
+            },
             switchOn: { try native.showForOpening($0) },
             switchOff: { native.endOpening($0) },
             pid: pid(of:item:),
@@ -35,7 +39,7 @@ extension PunktoItemOpener.Environment {
                 // Read the bar again: the app's items weren't on it while it was switched off.
                 await context.requestCacheWalk()
                 return context.items
-                    .filter { $0.canBeHidden && PunktoHider.bundleID(of: $0) == bundleID }
+                    .filter { PunktoHider.hidesWithApp($0) && PunktoHider.bundleID(of: $0) == bundleID }
                     .min { $0.bounds.minX < $1.bounds.minX }
             },
             press: press(_:pid:secondary:),

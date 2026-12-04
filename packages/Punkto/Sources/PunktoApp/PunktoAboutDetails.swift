@@ -70,23 +70,48 @@ nonisolated enum PunktoLogs {
         "Punkto Logs \(date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())).txt"
     }
 
-    static func save(
-        to url: URL,
-        details: String,
-        subsystem: String,
-        executable: URL = URL(fileURLWithPath: "/usr/bin/log")
-    ) async throws {
-        try Data((details + "\n\n").utf8).write(to: url)
-        let output = try FileHandle(forWritingTo: url)
-        defer { try? output.close() }
-        try output.seekToEnd()
-        let errors = Pipe()
+    static func save(to url: URL, details: String, subsystem: String) async throws {
+        try await save(to: url, details: details, running: URL(fileURLWithPath: "/usr/bin/log"), arguments: arguments(subsystem: subsystem))
+    }
+
+    /// Writes the details and what the command prints to a file beside `url`, and moves it into place
+    /// only once the command succeeds, so a failure leaves a file the user chose to replace as it was.
+    @concurrent
+    static func save(to url: URL, details: String, running executable: URL, arguments: [String]) async throws {
+        let files = FileManager.default
+        let scratch = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: url, create: true)
+        defer { try? files.removeItem(at: scratch) }
+        let draft = scratch.appendingPathComponent(url.lastPathComponent)
+        // A file, not a pipe: a pipe that fills up before anyone reads it stops the command.
+        let errorsURL = scratch.appendingPathComponent("errors.txt")
+        try Data((details + "\n\n").utf8).write(to: draft)
+        try Data().write(to: errorsURL)
+        let status = try await run(executable, arguments: arguments, output: draft, errors: errorsURL)
+        guard status == 0 else {
+            let said = (try? String(contentsOf: errorsURL, encoding: .utf8)) ?? ""
+            let message = said.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw Failed(reason: message.isEmpty ? "\(executable.lastPathComponent) exited with status \(status)." : message)
+        }
+        if files.fileExists(atPath: url.path) {
+            _ = try files.replaceItemAt(url, withItemAt: draft)
+        } else {
+            try files.moveItem(at: draft, to: url)
+        }
+    }
+
+    /// Runs the command with its output added to the end of `output` and its errors in `errors`.
+    private static func run(_ executable: URL, arguments: [String], output: URL, errors: URL) async throws -> Int32 {
+        let outputHandle = try FileHandle(forWritingTo: output)
+        defer { try? outputHandle.close() }
+        try outputHandle.seekToEnd()
+        let errorsHandle = try FileHandle(forWritingTo: errors)
+        defer { try? errorsHandle.close() }
         let process = Process()
         process.executableURL = executable
-        process.arguments = arguments(subsystem: subsystem)
-        process.standardOutput = output
-        process.standardError = errors
-        let status: Int32 = try await withCheckedThrowingContinuation { continuation in
+        process.arguments = arguments
+        process.standardOutput = outputHandle
+        process.standardError = errorsHandle
+        return try await withCheckedThrowingContinuation { continuation in
             process.terminationHandler = { continuation.resume(returning: $0.terminationStatus) }
             do {
                 try process.run()
@@ -94,11 +119,6 @@ nonisolated enum PunktoLogs {
                 process.terminationHandler = nil
                 continuation.resume(throwing: error)
             }
-        }
-        guard status == 0 else {
-            let said = String(bytes: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            let message = said.trimmingCharacters(in: .whitespacesAndNewlines)
-            throw Failed(reason: message.isEmpty ? "log exited with status \(status)." : message)
         }
     }
 }

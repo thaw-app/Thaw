@@ -18,6 +18,54 @@ extension PunktoHider {
             ?? item.owningApplication?.bundleIdentifier
     }
 
+    /// Whether MenuBarAgent draws the item for another app: its title names none of Apple's modules.
+    nonisolated static func isAgentDrawnForApp(_ item: MenuBarItem) -> Bool {
+        item.tag.namespace == .menuBarAgent && SystemMenuBarModuleCatalog.moduleName(matching: item.tag.title) == nil
+    }
+
+    /// Whether hiding the item's app hides the item. The model keeps an item MenuBarAgent draws for
+    /// another app visible, as it does MenuBarAgent's own, but macOS hides it with the app behind it.
+    nonisolated static func hidesWithApp(
+        _ item: MenuBarItem,
+        bundleID: (MenuBarItem) -> String? = bundleID(of:)
+    ) -> Bool {
+        if item.canBeHidden { return true }
+        guard item.sectionManagementPolicy.isForcedVisible, !item.tag.isLiveActivityPill, isAgentDrawnForApp(item),
+              let bundleID = bundleID(item)
+        else { return false }
+        return !SharedConstants.isAppleBundleIdentifier(bundleID)
+    }
+
+    /// The chosen apps whose every read item is one MenuBarAgent draws for them. The kit won't put
+    /// such an item in a section, so the read bar's controller can't hide these apps; the standalone
+    /// session hides them by bundle ID instead.
+    nonisolated static func appsHiddenByBundle(
+        hiding bundleIDs: Set<String>,
+        items: [MenuBarItem],
+        bundleID: (MenuBarItem) -> String? = bundleID(of:)
+    ) -> Set<String> {
+        var drawn = Set<String>()
+        var assignable = Set<String>()
+        for item in items where hidesWithApp(item, bundleID: bundleID) {
+            guard let app = bundleID(item), bundleIDs.contains(app) else { continue }
+            if item.canBeHidden {
+                assignable.insert(app)
+            } else {
+                drawn.insert(app)
+            }
+        }
+        return drawn.subtracting(assignable)
+    }
+
+    /// The chosen apps a launch brought up whose items the last read didn't have yet.
+    nonisolated static func awaitingItems(
+        _ launched: Set<String>,
+        items: [MenuBarItem],
+        bundleID: (MenuBarItem) -> String? = bundleID(of:)
+    ) -> Set<String> {
+        launched.subtracting(items.filter { hidesWithApp($0, bundleID: bundleID) }.compactMap(bundleID))
+    }
+
     /// Every item of a chosen app goes to the hidden section, and every other item stays visible.
     /// macOS hides by app, so the items of one app always travel together.
     nonisolated static func assignment(

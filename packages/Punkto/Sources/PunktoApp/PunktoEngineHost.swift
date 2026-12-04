@@ -12,9 +12,17 @@ import PlatformRuntimeKit
 import PunktoEngine
 import ThawAXProvider
 
+/// What the section context reports about the bar while the engine runs, as Thaw's context adapter
+/// reports it to Thaw's engine.
+protocol PunktoBarNotes: AnyObject {
+    func noteRestrictionChange()
+    func noteRevealHideTransition(active: Bool)
+    func refreshLayoutAfterReveal()
+}
+
 /// Runs the order engine while the `UseOrderEngine` flag is on. It hides nothing (Punkto's hider still
 /// assigns apps to sections); it places items around a reveal, as Thaw does, and applies the panel's order.
-final class PunktoEngineHost: PunktoOrderDriving {
+final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
     /// How long quitting waits for the engine's last pass.
     static let stopTimeout = Duration.seconds(3)
 
@@ -26,6 +34,10 @@ final class PunktoEngineHost: PunktoOrderDriving {
     var controlItemWindows: () -> (visible: NSWindow?, hidden: NSWindow?) = { (nil, nil) }
     /// False while Thaw runs: Thaw writes the same order table.
     var mayStart: () -> Bool = { true }
+    /// Makes MenuBarAgent read the engine's last write to the order table, through Punkto's own item.
+    var nudgeMenuBar: () async -> Void = {}
+    private var nudge: Task<Void, Never>?
+    private var nudgeAgain = false
     private(set) var started = false
     private var stopped = false
     private var revealObservation: AnyCancellable?
@@ -49,6 +61,25 @@ final class PunktoEngineHost: PunktoOrderDriving {
         ))
         windowsBox = box
         box.read = { [weak self] in self?.controlItemWindows() ?? (nil, nil) }
+        engine.onRequestMenuBarAgentPositionRefresh { [weak self] in self?.requestMenuBarAgentPositionRefresh() ?? false }
+    }
+
+    /// Arms a nudge and returns, as Thaw's status item does. One runs at a time, since two would put
+    /// back each other's widened length; a request during one runs another after it, so every write
+    /// is followed by a nudge.
+    private func requestMenuBarAgentPositionRefresh() -> Bool {
+        guard nudge == nil else {
+            nudgeAgain = true
+            return true
+        }
+        nudge = Task { [weak self] in
+            repeat {
+                self?.nudgeAgain = false
+                await self?.nudgeMenuBar()
+            } while self?.nudgeAgain == true
+            self?.nudge = nil
+        }
+        return true
     }
 
     private final class WindowsBox {
@@ -65,6 +96,7 @@ final class PunktoEngineHost: PunktoOrderDriving {
     /// Hooks the engine into the hider and its context. Only called with the flag on.
     func install(on hider: PunktoHider) {
         (controller.context as? PunktoSectionContext)?.order = self
+        (controller.context as? PunktoSectionContext)?.barNotes = self
         hider.makeAssignment = { hiding, items in
             PunktoOrderPlan.assignment(hiding: hiding, items: items) { item, section in
                 RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: false)
@@ -174,4 +206,10 @@ final class PunktoEngineHost: PunktoOrderDriving {
     }
 
     func loadSavedSectionOrder() -> [MenuBarSectionName: [String]] { engine.loadSavedSectionOrder() }
+
+    // MARK: PunktoBarNotes
+
+    func noteRestrictionChange() { engine.noteRestrictionChange() }
+    func noteRevealHideTransition(active: Bool) { engine.noteRevealHideTransition(active: active) }
+    func refreshLayoutAfterReveal() { engine.refreshLayoutAfterReveal() }
 }

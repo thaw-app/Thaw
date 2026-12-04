@@ -332,7 +332,8 @@ final class PunktoModel {
         guard seconds > 0 else { return }
         let show = shows
         environment.after(.seconds(seconds)) { [weak self] in
-            guard let self, show == shows, isShowingHidden else { return }
+            // The panel saves the setting in its own process, so a change to Never since the show is read here.
+            guard let self, show == shows, isShowingHidden, environment.loadRehideSeconds() > 0 else { return }
             toggleHiding()
         }
     }

@@ -67,12 +67,9 @@ extension PunktoModel.Environment {
         environment.finishHiding = { await full.finishApplying() }
         guard !usesOrderEngine else { return environment }
         environment.rememberOrder = {
-            orderKeeper.hiding = PunktoSettings.hidden(in: defaults)
-            orderKeeper.restoring.formUnion(orderKeeper.hiding)
-            orderKeeper.hiddenOrder = PunktoSettings.hiddenOrder(in: defaults)
-            orderKeeper.remember()
+            orderKeeper.remember(chosen: PunktoSettings.hidden(in: defaults), order: PunktoSettings.hiddenOrder(in: defaults))
         }
-        environment.restoreOrder = { orderKeeper.restoreSoon(showing: $0) }
+        environment.restoreOrder = { orderKeeper.restoreSoon(showing: $0, chosen: PunktoSettings.hidden(in: defaults)) }
         orderKeeper.standsAside = environment.thawIsRunning
         return environment
     }

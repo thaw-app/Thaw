@@ -38,8 +38,6 @@ final class PunktoAccessGuide {
     nonisolated static let settingsBundleID = "com.apple.systempreferences"
     private static let cornerRadius: CGFloat = 16
     private static let tick = Duration.milliseconds(250)
-    /// Ticks without a Settings window before the guide gives up, ten seconds: Settings closed, or never opened.
-    private static let patience = 40
     /// How long the confirmation stays before the guide closes.
     private static let confirmation = Duration.seconds(1.5)
     private static let fadeOut = 0.15
@@ -49,7 +47,7 @@ final class PunktoAccessGuide {
     /// The content, which knows its size; the glass around it doesn't.
     private var content: NSView?
     private var follow: Task<Void, Never>?
-    private var ticksWithoutSettings = 0
+    private var patience = PunktoAccessGuidePatience()
     /// Whether the window is on screen now, so it animates in each time it comes back.
     private var isShown = false
     /// VoiceOver hears the steps once per request, not each time Settings comes back to the front.
@@ -69,7 +67,7 @@ final class PunktoAccessGuide {
             window = makeWindow()
             isShown = false
         }
-        ticksWithoutSettings = 0
+        patience = PunktoAccessGuidePatience()
         follow?.cancel()
         follow = Task { [weak self] in
             while !Task.isCancelled {
@@ -106,23 +104,26 @@ final class PunktoAccessGuide {
             finish()
             return
         }
-        update()
         guard let window else { return }
-        guard let frame = Self.settingsWindowFrame() else {
+        let frame = Self.settingsWindowFrame()
+        // Only over Settings: another app in front would have the guide floating over it.
+        let isInFront = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.settingsBundleID
+        guard let frame, isInFront else {
             hide(window)
-            ticksWithoutSettings += 1
-            if ticksWithoutSettings > Self.patience {
+            switch patience.count(frame == nil ? .missing : .behind) {
+            case .noWindow:
                 PunktoModel.log.info("access guide: closed, no Settings window")
                 close()
+            case .notInFront:
+                PunktoModel.log.info("access guide: closed, Settings not in front")
+                close()
+            case nil:
+                break
             }
             return
         }
-        ticksWithoutSettings = 0
-        // Only over Settings: another app in front would have the guide floating over it.
-        guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == Self.settingsBundleID else {
-            hide(window)
-            return
-        }
+        patience.count(.inFront)
+        update()
         place(window, below: frame)
         guard !isShown else { return }
         isShown = true
@@ -285,6 +286,38 @@ extension PunktoAccessGuide {
             else { continue }
             return appKitFrame(fromWindowList: bounds, mainDisplayHeight: mainDisplay.height)
         }
+        return nil
+    }
+}
+
+/// When the guide stops waiting for System Settings, counted in ticks of a quarter second.
+nonisolated struct PunktoAccessGuidePatience {
+    enum Sighting {
+        case inFront
+        case behind
+        case missing
+    }
+
+    enum GiveUp: Equatable {
+        case noWindow
+        case notInFront
+    }
+
+    /// Ten seconds without a Settings window: Settings closed, or never opened.
+    static let withoutWindow = 40
+    /// Five minutes with Settings behind other apps: long enough to read something elsewhere.
+    static let outOfFront = 1200
+
+    private var ticksWithoutWindow = 0
+    private var ticksOutOfFront = 0
+
+    /// Counts one tick, and says why the guide gives up, or nil while it waits.
+    @discardableResult
+    mutating func count(_ sighting: Sighting) -> GiveUp? {
+        ticksWithoutWindow = sighting == .missing ? ticksWithoutWindow + 1 : 0
+        ticksOutOfFront = sighting == .inFront ? 0 : ticksOutOfFront + 1
+        if ticksWithoutWindow > Self.withoutWindow { return .noWindow }
+        if ticksOutOfFront > Self.outOfFront { return .notInFront }
         return nil
     }
 }

@@ -53,24 +53,49 @@ struct PunktoAboutDetailsTests {
         #expect(PunktoLogs.arguments(subsystem: "org.thaw.punkto").suffix(2) == ["--predicate", "subsystem == \"org.thaw.punkto\""])
     }
 
-    @Test
-    func `a saved file starts with the details and continues with the log`() async throws {
+    /// A file the user chose that already holds an earlier save.
+    private func earlierSave() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("punkto-logs-\(UUID().uuidString).txt")
-        defer { try? FileManager.default.removeItem(at: url) }
+        try Data("earlier".utf8).write(to: url)
+        return url
+    }
 
-        try await PunktoLogs.save(to: url, details: "Punkto 0.1.0 (1)", subsystem: "org.thaw.punkto", executable: URL(fileURLWithPath: "/bin/echo"))
-
-        let text = try String(contentsOf: url, encoding: .utf8)
-        #expect(text.hasPrefix("Punkto 0.1.0 (1)\n\nshow --last 1h"))
+    /// Saves with a shell script standing in for `log`.
+    private func save(to url: URL, logging script: String) async throws {
+        try await PunktoLogs.save(to: url, details: "Punkto 0.1.0 (1)", running: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", script])
     }
 
     @Test
-    func `a log that fails throws what it said`() async {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("punkto-logs-\(UUID().uuidString).txt")
+    func `a saved file replaces the chosen one with the details, then the log`() async throws {
+        let url = try earlierSave()
         defer { try? FileManager.default.removeItem(at: url) }
 
-        await #expect(throws: PunktoLogs.Failed.self) {
-            try await PunktoLogs.save(to: url, details: "x", subsystem: "s", executable: URL(fileURLWithPath: "/usr/bin/false"))
+        try await save(to: url, logging: "echo log line")
+
+        #expect(try String(contentsOf: url, encoding: .utf8) == "Punkto 0.1.0 (1)\n\nlog line\n")
+    }
+
+    @Test
+    func `a log that fails throws what it said and leaves the chosen file as it was`() async throws {
+        let url = try earlierSave()
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let error = await #expect(throws: PunktoLogs.Failed.self) {
+            try await save(to: url, logging: "echo no access >&2; exit 1")
         }
+
+        #expect(error?.reason == "no access")
+        #expect(try String(contentsOf: url, encoding: .utf8) == "earlier")
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a log that says more than a pipe holds still ends, and leaves no file behind`() async {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("punkto-logs-\(UUID().uuidString).txt")
+
+        await #expect(throws: PunktoLogs.Failed.self) {
+            try await save(to: url, logging: "yes no | head -c 200000 >&2; exit 1")
+        }
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 }
