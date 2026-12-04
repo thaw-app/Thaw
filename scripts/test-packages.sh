@@ -29,9 +29,11 @@ for name in $packages; do
         failed="$failed $name"
         continue
     fi
+    runner="swift test"
+    grep -q 'thaw-app/prk-bin' "packages/$name/Package.swift" && runner="xcodebuild test"
     # In GitHub Actions each package's log folds into its own group.
-    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::group::swift test packages/$name"
-    if grep -q 'thaw-app/prk-bin' "packages/$name/Package.swift"; then
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::group::$runner packages/$name"
+    if [ "$runner" = "xcodebuild test" ]; then
         # PlatformRuntimeKit loads MenuBarModel as a framework, which only Xcode builds; under
         # swift test the bundle can't load.
         (cd "packages/$name" && xcodebuild test -quiet -scheme "$name" -destination 'platform=macOS' \

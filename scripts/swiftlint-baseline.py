@@ -2,8 +2,8 @@
 """Keep .swiftlint.baseline from growing.
 
 Usage:
-    scripts/swiftlint-baseline.py check OLD NEW
-    scripts/swiftlint-baseline.py update CURRENT FRESH
+    scripts/swiftlint-baseline.py check OLD NEW [RENAMES]
+    scripts/swiftlint-baseline.py update CURRENT FRESH [RENAMES]
 
 SwiftLint matches a baseline entry by its message, which holds the measured
 size ("currently spans 77 lines"), so shrinking a grandfathered file or
@@ -12,8 +12,14 @@ function fails lint just like growing it. `update` replaces CURRENT with FRESH
 lowers their sizes, and keeps the old entry wherever nothing but its line
 number changed. `check` fails when NEW adds an entry or raises a size
 compared with OLD, which catches a baseline raised by hand.
+
+RENAMES, from `git diff --name-status -M --diff-filter=R`, lists files that
+moved. An OLD entry for a moved file counts under the file's new path, so it
+can follow the file but still can't grow. In a moved file, a source line is
+compared without its access modifiers, which a move into a package can add.
 """
 
+import copy
 import json
 import re
 import sys
@@ -33,17 +39,48 @@ def load(path):
         return json.load(handle)
 
 
+def load_renames(path):
+    renames = {}
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 3 or not re.fullmatch(r"R\d*", fields[0]):
+                raise SystemExit(f"error: not a rename from git diff --name-status: {line.rstrip()}")
+            renames[fields[1]] = fields[2]
+    return renames
+
+
+def moved(entries, renames):
+    result = []
+    for entry in entries:
+        file = entry["violation"]["location"]["file"]
+        if file in renames:
+            entry = copy.deepcopy(entry)
+            entry["violation"]["location"]["file"] = renames[file]
+        result.append(entry)
+    return result
+
+
 def size(entry):
     numbers = re.findall(r"\d+", entry["violation"]["reason"])
     return int(numbers[-1]) if numbers else 0
 
 
-def grouped(entries):
+def without_access(text):
+    return re.sub(r"\b(?:open|public|package|internal)\s+", "", text)
+
+
+def grouped(entries, moved_files=frozenset()):
     # Line numbers move with every edit, so an entry is its file, rule and source line.
     groups = defaultdict(list)
     for entry in entries:
         violation = entry["violation"]
-        key = (violation["location"]["file"], violation["ruleIdentifier"], entry.get("text", ""))
+        file, text = violation["location"]["file"], entry.get("text", "")
+        if file in moved_files:
+            text = without_access(text)
+        key = (file, violation["ruleIdentifier"], text)
         groups[key].append(size(entry))
     return {key: sorted(sizes, reverse=True) for key, sizes in groups.items()}
 
@@ -76,14 +113,14 @@ def line_key(entry):
     return (*entry_key(entry), entry["violation"]["location"].get("line"))
 
 
-def growth(old, new):
+def growth(old, new, moved_files=frozenset()):
     problems = []
     for entry in new:
         rule = entry["violation"]["ruleIdentifier"]
         if rule not in RULES:
             problems.append(f"{entry['violation']['location']['file']}: {rule} can't be baselined")
-    old_groups = grouped(old)
-    for key, sizes in grouped(new).items():
+    old_groups = grouped(old, moved_files)
+    for key, sizes in grouped(new, moved_files).items():
         file, rule, text = key
         before = old_groups.get(key, [])
         label = f"{file}: {rule} at `{text.strip()}`"
@@ -97,12 +134,14 @@ def growth(old, new):
 
 
 def main(argv):
-    if len(argv) != 4 or argv[1] not in {"check", "update"}:
+    if len(argv) not in {4, 5} or argv[1] not in {"check", "update"}:
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    command, old_path, new_path = argv[1:]
+    command, old_path, new_path = argv[1:4]
     old, new = load(old_path), load(new_path)
-    problems = growth(old, new)
+    renames = load_renames(argv[4]) if len(argv) == 5 else {}
+    old = moved(old, renames)
+    problems = growth(old, new, frozenset(renames.values()))
     if problems:
         print("error: the SwiftLint baseline can only shrink:", file=sys.stderr)
         for problem in problems:

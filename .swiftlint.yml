@@ -9,6 +9,7 @@ included:
   - packages/ThawWidgets
   - packages/ThawBar
   - packages/Punkto
+  - packages/ThawAXProvider
 
 excluded:
   - packages/MenuBarModel/.build
@@ -20,12 +21,14 @@ excluded:
   - packages/ThawWidgets/.build
   - packages/ThawBar/.build
   - packages/Punkto/.build
+  - packages/ThawAXProvider/.build
   - packages/Punkto/App/Icon
   - ThawTests
   - packages/ThawAutomation/Tests
   - packages/ThawModuleKit/Tests
   - packages/ThawTriggers/Tests
   - packages/ThawWidgets/Tests
+  - packages/ThawAXProvider/Tests
   - packages/MenuBarModel/Package.swift
   - packages/ThawCapture/Package.swift
   - packages/ThawCtl/Package.swift
@@ -35,6 +38,7 @@ excluded:
   - packages/ThawWidgets/Package.swift
   - packages/ThawBar/Package.swift
   - packages/Punkto/Package.swift
+  - packages/ThawAXProvider/Package.swift
 
 disabled_rules:
   - function_parameter_count

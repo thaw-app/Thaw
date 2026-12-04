@@ -90,12 +90,17 @@ jobs:
           persist-credentials: false
           sparse-checkout: packages/Punkto
 
-      # Before building: without its own notes the release would list Thaw's commits since the last tag.
-      - name: Check the version and the notes
+      # Before building: without its own notes the release would list Thaw's commits since the last
+      # tag, and a build number installed copies already have would publish an update none is offered.
+      - name: Check the version, the build number and the notes
         env:
           TAG_NAME: ${{ steps.meta.outputs.tag }}
           VERSION: ${{ steps.meta.outputs.version }}
           NOTES: ${{ inputs.release_notes }}
+          GH_TOKEN: ${{ github.token }}
+          # The release job's appcast-repository and appcast-branch.
+          APPCAST_REPOSITORY: thaw-app/punkto-updates
+          APPCAST_BRANCH: gh-pages
         run: |
           set -euo pipefail
           project=packages/Punkto/App/Punkto.xcodeproj/project.pbxproj
@@ -104,8 +109,108 @@ jobs:
             echo "::error::${TAG_NAME} needs MARKETING_VERSION ${VERSION} in ${project}, found: ${versions//$'\n'/ }"
             exit 1
           fi
-          if [[ -z "$NOTES" ]] && ! grep -qF "## [${TAG_NAME}]" packages/Punkto/CHANGELOG.md; then
-            echo "::error::packages/Punkto/CHANGELOG.md has no \"## [${TAG_NAME}]\" section; add one or pass release_notes"
+
+          # Sparkle offers an update only when its build number is higher than the installed one,
+          # and a tag can't be released twice, so a build number that wasn't raised has to stop here.
+          builds="$(sed -nE 's/^[[:space:]]*CURRENT_PROJECT_VERSION = "?([^";]+)"?;/\1/p' "$project" | sort -u)"
+          if [[ ! "$builds" =~ ^[0-9]+$ ]]; then
+            echo "::error::${project} needs one whole-number CURRENT_PROJECT_VERSION in every configuration, found: ${builds//$'\n'/ }"
+            exit 1
+          fi
+          # The feed installed copies read. Only a missing file means nothing was published yet.
+          if ! gh api "repos/${APPCAST_REPOSITORY}" --silent; then
+            echo "::error::Could not read ${APPCAST_REPOSITORY}, where Punkto's appcast is published"
+            exit 1
+          fi
+          appcast="$RUNNER_TEMP/appcast.xml"
+          published=""
+          if gh api -H "Accept: application/vnd.github.raw" \
+            "repos/${APPCAST_REPOSITORY}/contents/appcast.xml?ref=${APPCAST_BRANCH}" \
+            > "$appcast" 2> "$RUNNER_TEMP/appcast.err"; then
+            # Every item counts, prereleases too: they share the feed.
+            if ! published="$(python3 -I - "$appcast" <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+          builds = []
+          for item in ET.parse(sys.argv[1]).getroot().iter("item"):
+              found = [e.text.strip() for e in item.iter(SPARKLE + "version") if (e.text or "").strip()]
+              found += [e.get(SPARKLE + "version") for e in item.iter("enclosure") if e.get(SPARKLE + "version")]
+              if not found:
+                  sys.exit("an appcast item has no sparkle:version")
+              builds += found
+          odd = [b for b in builds if not re.fullmatch(r"[0-9]+", b)]
+          if odd:
+              sys.exit("appcast build numbers that aren't whole numbers: " + " ".join(odd))
+          print(max(map(int, builds)) if builds else "")
+          PY
+            )"; then
+              echo "::error::Could not read the build numbers in ${APPCAST_REPOSITORY}'s appcast.xml on ${APPCAST_BRANCH}"
+              exit 1
+            fi
+          elif ! grep -q 'HTTP 404' "$RUNNER_TEMP/appcast.err"; then
+            cat "$RUNNER_TEMP/appcast.err"
+            echo "::error::Could not read ${APPCAST_REPOSITORY}'s appcast.xml on ${APPCAST_BRANCH}"
+            exit 1
+          fi
+          if [[ -n "$published" ]] && (( 10#$builds <= 10#$published )); then
+            echo "::error::${TAG_NAME} has build ${builds}, but the appcast already has build ${published}. Raise CURRENT_PROJECT_VERSION above ${published} in ${project}, commit, and tag that commit."
+            exit 1
+          fi
+          echo "Build ${builds}; highest published: ${published:-none}"
+
+          # The same rule as org-ci's release notes: a "## [tag]" heading outside code, with text under it.
+          if [[ -z "${NOTES//[[:space:]]/}" ]] && ! python3 -I - packages/Punkto/CHANGELOG.md "$TAG_NAME" <<'PY'
+          import re
+          import sys
+
+          path, tag = sys.argv[1], sys.argv[2]
+          with open(path, encoding="utf-8-sig") as handle:
+              lines = re.split(r"\r?\n", handle.read())
+
+
+          def fence_after(fence, line):
+              marker = re.match(r" {0,3}(`{3,}|~{3,})", line)
+              if marker is None:
+                  return fence
+              opening = marker.group(1)
+              if fence is None:
+                  return opening
+              closes = opening[0] == fence[0] and len(opening) >= len(fence) and re.fullmatch(r" {0,3}(`+|~+)\s*", line)
+              return None if closes else fence
+
+
+          def is_release_heading(line):
+              prefix = re.match(r" {0,3}##[\t ]+", line)
+              if prefix is None:
+                  return False
+              heading = line[prefix.end():]
+              for candidate in (tag, f"[{tag}]", f"\\[{tag}]", f"[{tag}\\]", f"\\[{tag}\\]"):
+                  if heading.startswith(candidate) and re.match(r"[\t ]|$", heading[len(candidate):]):
+                      return True
+              return False
+
+
+          body, collecting, fence = [], False, None
+          for line in lines:
+              was_fenced = fence is not None
+              fence = fence_after(fence, line)
+              is_code = was_fenced or fence is not None
+              if not collecting:
+                  collecting = not is_code and is_release_heading(line)
+                  continue
+              if not is_code and re.match(r" {0,3}##(?:[\t ]|$)", line):
+                  break
+              body.append(line)
+          if not collecting:
+              sys.exit("no heading")
+          if not "\n".join(body).strip():
+              sys.exit("empty")
+          PY
+          then
+            echo "::error::packages/Punkto/CHANGELOG.md needs a \"## [${TAG_NAME}]\" heading, outside code blocks, with the release's notes under it; add one or pass release_notes"
             exit 1
           fi
 

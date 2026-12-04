@@ -194,10 +194,13 @@ jobs:
         if: needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
+        # An entry may follow its file only where git sees a rename. Without the merge
+        # base (a shallow checkout) git diff fails, and so does this step.
         run: |
           bash scripts/tests/test-swiftlint-baseline.sh
           git show "origin/$BASE_REF:.swiftlint.baseline" > "$RUNNER_TEMP/base.swiftlint.baseline"
-          python3 scripts/swiftlint-baseline.py check "$RUNNER_TEMP/base.swiftlint.baseline" .swiftlint.baseline
+          git -c core.quotePath=false diff --name-status -M --diff-filter=R "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/renames.txt"
+          python3 scripts/swiftlint-baseline.py check "$RUNNER_TEMP/base.swiftlint.baseline" .swiftlint.baseline "$RUNNER_TEMP/renames.txt"
 
       - name: Check formatting
         if: needs.changes.outputs.code == 'true'
@@ -399,6 +402,24 @@ jobs:
       - name: Test packages
         if: needs.changes.outputs.packages == 'true'
         run: sh scripts/test-packages.sh
+
+      # Otherwise only a release builds Punkto's app project: its entry point, embed
+      # phases, Info.plist, entitlements and package references. Runs after failed
+      # tests too, so one run lists both.
+      - name: Build the Punkto app
+        if: ${{ !cancelled() && needs.changes.outputs.packages == 'true' }}
+        run: |
+          xcodebuild build -quiet \
+            -project packages/Punkto/App/Punkto.xcodeproj \
+            -scheme Punkto \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/punkto-app" \
+            -onlyUsePackageVersionsFromResolvedFile \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
 
   # Always runs so Scorecard sees a Sonar check on nearly every PR; forks and
   # Dependabot no-op without secrets under the same job name.
