@@ -105,9 +105,8 @@ extension PunktoHider {
         }
     }
 
-    /// Every item of a chosen app goes to the hidden section, and every other item stays visible.
-    /// macOS hides by app, so the items of one app always travel together. With `choiceID(of:)` as
-    /// `bundleID`, Apple's own items that are chosen go too.
+    /// Every item of a chosen app goes to the hidden section, since macOS hides by app, and the rest
+    /// stay visible. With `choiceID(of:)` as `bundleID`, Apple's own items that are chosen go too.
     nonisolated static func assignment(
         hiding bundleIDs: Set<String>,
         items: [MenuBarItem],
