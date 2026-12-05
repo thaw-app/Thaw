@@ -383,6 +383,90 @@ extension NotificationCenterActivationTests {
         #expect(reported.isEmpty)
     }
 
+    @Test("A clock click restores once it is taken, without waiting for the panel")
+    func quickRestore() async {
+        var calls: [String] = []
+        var delays: [Duration] = []
+        var reported: [NotificationCenterActivation.Outcome] = []
+        var polls = 0
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: {
+            polls += 1
+            return polls > 2
+        }, report: { reported.append($0) })
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { calls.append("restore") },
+            send: { calls.append("send") },
+            restoreOnceTaken: true,
+            pause: { delays.append($0) }
+        )
+        #expect(calls == ["send", "restore"])
+        #expect(delays == [.milliseconds(60), NotificationCenterActivation.pressSettle, NotificationCenterActivation.pollInterval])
+        #expect(reported == [.panelOpened])
+        #expect(!bridge.isBusy)
+        #expect(!bridge.holdsUntilPanel)
+    }
+
+    @Test("A quick restore that brings no panel sends the click again, held, and holds from then on")
+    func quickRestoreFallsBack() async {
+        var calls: [String] = []
+        var delays: [Duration] = []
+        var reported: [NotificationCenterActivation.Outcome] = []
+        var sends = 0
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { sends > 1 }, report: { reported.append($0) })
+        await bridge.replay(
+            begin: { calls.append("begin"); return .acquired },
+            restore: { calls.append("restore") },
+            send: { calls.append("send"); sends += 1 },
+            restoreOnceTaken: true,
+            pause: { delays.append($0) }
+        )
+        await bridge.waitUntilIdle()
+        #expect(calls == ["begin", "send", "restore", "begin", "send", "restore"])
+        #expect(reported == [.panelNeverOpened, .panelOpened])
+        #expect(delays.last == NotificationCenterActivation.escapeGrace)
+        #expect(bridge.holdsUntilPanel)
+    }
+
+    @Test("A panel that opens late, during the resend's settle, is not closed by the resend")
+    func latePanelSkipsResend() async {
+        var sends = 0
+        var panelUp = false
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { panelUp })
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { /* Nothing to put back in this test. */ },
+            send: { sends += 1 },
+            restoreOnceTaken: true,
+            pause: { if sends == 1, $0 == .milliseconds(60) { panelUp = true } }
+        )
+        await bridge.waitUntilIdle()
+        #expect(sends == 1)
+        #expect(!bridge.isBusy)
+    }
+
+    @Test("A panel seen as the quick restore gives up counts as opened, with no resend")
+    func panelAtFallbackSkipsResend() async {
+        var sends = 0
+        var reported: [NotificationCenterActivation.Outcome] = []
+        let bridge = NotificationCenterActivation(
+            activate: { _ in },
+            panelPresenting: { reported.contains(.panelNeverOpened) },
+            report: { reported.append($0) }
+        )
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { /* Nothing to put back in this test. */ },
+            send: { sends += 1 },
+            restoreOnceTaken: true,
+            pause: { _ in /* No real waiting in this test. */ }
+        )
+        await bridge.waitUntilIdle()
+        #expect(sends == 1)
+        #expect(reported == [.panelNeverOpened, .panelOpened])
+        #expect(!bridge.isBusy)
+    }
+
     @Test("The bridge is on unless the hidden default turns it off")
     func bridgeSwitch() throws {
         let defaults = try #require(suites.make())

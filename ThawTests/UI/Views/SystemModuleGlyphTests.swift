@@ -34,6 +34,8 @@ struct SystemModuleGlyphTests {
             ("Bluetooth", "bluetooth"),
             ("com.apple.menuextra.wifi", "wifi"),
             ("com.apple.menuextra.airdrop", "airdrop"),
+            ("com.apple.menuextra.clock", "clock"),
+            ("com.apple.menuextra.controlcenter", "switch.2"),
         ]
     )
     func symbolForModuleTitle(title: String, symbol: String) {

@@ -24,6 +24,26 @@ struct CacheGateTests {
 
         #expect(await gate.begin())
         #expect(await gate.end() == false)
+
+        #expect(await gate.begin())
+        #expect(await gate.begin(skipRecentMoveCheck: true) == false)
+        #expect(await gate.begin() == false)
+        #expect(await gate.endPass() == (true, true), "a coalesced request's skip outlives later ones")
+        #expect(await gate.begin())
+        #expect(await gate.begin() == false)
+        #expect(await gate.endPass() == (true, false))
+    }
+
+    @Test("A rerun that replaces one asking to skip the recent-move check keeps the skip until taken")
+    @MainActor
+    func replacedRerunKeepsSkip() {
+        var rerun = MenuBarItemManager.CoalescedCacheRerun()
+        let first = Task<Void, Never> { /* Never awaited. */ }
+        rerun.replace(skippingRecentMoveCheck: true, with: first)
+        rerun.replace(skippingRecentMoveCheck: false, with: Task { /* Never awaited. */ })
+        #expect(first.isCancelled)
+        let taken = (rerun.takeSkip(), rerun.takeSkip())
+        #expect(taken == (true, false))
     }
 }
 

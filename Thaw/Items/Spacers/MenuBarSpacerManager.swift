@@ -88,8 +88,10 @@ final class MenuBarSpacerManager {
     private var statusItems: [UUID: NSStatusItem] = [:]
     /// The spacer state and spacing padding each live status item was last configured with.
     private var applied: [UUID: (spacer: MenuBarSpacer, padding: CGFloat)] = [:]
+    @ObservationIgnored private weak var appState: AppState?
 
-    func performSetup(with _: AppState) {
+    func performSetup(with appState: AppState) {
+        self.appState = appState
         loadInitialState()
         reconcileStatusItems()
     }
@@ -115,6 +117,13 @@ final class MenuBarSpacerManager {
     func removeSpacer(id: UUID) {
         spacers.removeAll { $0.id == id }
         reconcileStatusItems()
+        rereadBar()
+    }
+
+    /// Nothing else rereads the bar when one of Thaw's own items comes or goes.
+    private func rereadBar() {
+        guard let itemManager = appState?.itemManager else { return }
+        Task { await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
     }
 
     /// Adds a spacer with an undo that removes it, whose own undo puts it back.
@@ -141,6 +150,7 @@ final class MenuBarSpacerManager {
             }
             manager.spacers.insert(removed, at: min(index, manager.spacers.count))
             manager.reconcileStatusItems()
+            manager.rereadBar()
             undoManager?.registerUndo(withTarget: manager) { $0.removeSpacer(id: removed.id, undoManager: undoManager) }
             undoManager?.setActionName(Self.removeActionName)
         }

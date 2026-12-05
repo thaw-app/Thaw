@@ -162,6 +162,15 @@ struct LayoutBarItemViewTests {
         #expect(!tile.representations.isEmpty)
         let icon = LayoutBarItemView.renderedTile(for: World.item(.visibleControlItem), in: .visible, appState: world.appState)
         #expect(!icon.representations.isEmpty)
+
+        let widths = [12, 60].map { width in
+            let item = MenuBarItem(
+                tag: alpha.tag, windowID: alpha.windowID, ownerPID: alpha.ownerPID, sourcePID: alpha.sourcePID,
+                bounds: CGRect(x: 0, y: 0, width: width, height: 24), title: alpha.title, isOnScreen: true
+            )
+            return LayoutBarItemView.renderedTile(for: item, in: .visible, appState: world.appState).size.width
+        }
+        #expect(widths == [LayoutBarItemView.Metrics.fallbackWidth, LayoutBarItemView.Metrics.fallbackWidth], "an icon tile ignores the item's width")
     }
 
     @Test("The foreground ink is black or white")

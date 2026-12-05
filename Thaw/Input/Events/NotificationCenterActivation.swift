@@ -44,6 +44,8 @@ final class NotificationCenterActivation {
     private var restoreLease: (() -> Void)?
     private var leaseAcquiredAt: ContinuousClock.Instant?
     private var restorationPause: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    /// Set once a quick restore brought no panel; later clicks hold the release until the panel shows.
+    private(set) var holdsUntilPanel = false
 
     /// How long a release must be held before the replayed activation posts,
     /// counted from lease acquisition (the physical press when prepared at mouse-down).
@@ -64,6 +66,13 @@ final class NotificationCenterActivation {
     /// finishes before the bar returns.
     static let dismissGrace = Duration.milliseconds(120)
 
+    /// How long MenuBarAgent gets to take a replayed clock click before concealment returns.
+    /// The panel stays open once the click is taken, so the hidden items show only this long.
+    static let pressSettle = Duration.milliseconds(40)
+
+    /// How long a quick restore waits for the panel before the click is sent again, held.
+    static let quickPanelTimeout = Duration.milliseconds(600)
+
     /// Hidden default that turns the bridge off. Clock clicks and the shortcut then
     /// go to macOS untouched, which cannot open the panel while items are hidden.
     nonisolated static let bridgeDisabledKey = Defaults.Key.disableNotificationCenterBridge.rawValue
@@ -74,6 +83,11 @@ final class NotificationCenterActivation {
 
     var isBusy: Bool {
         worker != nil || restoreLease != nil
+    }
+
+    /// A click on the clock closes an open panel without a release.
+    var isPanelPresenting: Bool {
+        panelPresenting()
     }
 
     init(
@@ -184,6 +198,7 @@ final class NotificationCenterActivation {
         begin: () -> Lease,
         restore: @escaping () -> Void,
         send: () -> Void,
+        restoreOnceTaken: Bool = false,
         pause: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) async {
         guard !Task.isCancelled else { return }
@@ -219,11 +234,42 @@ final class NotificationCenterActivation {
             try Task.checkCancellation()
             send()
             if restoreLease != nil {
-                scheduleRestoration(panelWasPresentingAtStart: panelWasPresentingAtStart)
+                let quick = restoreOnceTaken && !panelWasPresentingAtStart && !holdsUntilPanel
+                try await restoreAfterSend(quick: quick, panelWasPresentingAtStart: panelWasPresentingAtStart, begin: begin, restore: restore, send: send, pause: pause)
             }
         } catch {
             restoreAssertion()
         }
+    }
+
+    /// A quick restore puts concealment back once the click is taken; one that brings no panel is sent again, held.
+    private func restoreAfterSend(
+        quick: Bool,
+        panelWasPresentingAtStart: Bool,
+        begin: () -> Lease,
+        restore: @escaping () -> Void,
+        send: () -> Void,
+        pause: @escaping (Duration) async throws -> Void
+    ) async throws {
+        guard quick else {
+            return scheduleRestoration(panelWasPresentingAtStart: panelWasPresentingAtStart)
+        }
+        try await pause(Self.pressSettle)
+        restoreAssertion()
+        var waited = Duration.zero
+        while !panelPresenting() {
+            guard waited < Self.quickPanelTimeout else {
+                holdsUntilPanel = true
+                report(.panelNeverOpened)
+                // A panel that turns up now or during the resend's settle would be closed by it.
+                guard !panelPresenting() else { return report(.panelOpened) }
+                await replay(begin: begin, restore: restore, send: { if !panelPresenting() { send() } }, pause: pause)
+                return
+            }
+            try await pause(Self.pollInterval)
+            waited += Self.pollInterval
+        }
+        report(.panelOpened)
     }
 
     private func scheduleRestoration(panelWasPresentingAtStart: Bool) {
