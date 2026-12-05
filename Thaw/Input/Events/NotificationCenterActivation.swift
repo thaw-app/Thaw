@@ -261,7 +261,8 @@ final class NotificationCenterActivation {
             guard waited < Self.quickPanelTimeout else {
                 holdsUntilPanel = true
                 report(.panelNeverOpened)
-                await replay(begin: begin, restore: restore, send: send, pause: pause)
+                // A panel that turns up during the resend's settle would be closed by it.
+                await replay(begin: begin, restore: restore, send: { if !panelPresenting() { send() } }, pause: pause)
                 return
             }
             try await pause(Self.pollInterval)

@@ -428,6 +428,23 @@ extension NotificationCenterActivationTests {
         #expect(bridge.holdsUntilPanel)
     }
 
+    @Test("A panel that opens late, during the resend's settle, is not closed by the resend")
+    func latePanelSkipsResend() async {
+        var sends = 0
+        var panelUp = false
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { panelUp })
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { /* Nothing to put back in this test. */ },
+            send: { sends += 1 },
+            restoreOnceTaken: true,
+            pause: { if sends == 1, $0 == .milliseconds(60) { panelUp = true } }
+        )
+        await bridge.waitUntilIdle()
+        #expect(sends == 1)
+        #expect(!bridge.isBusy)
+    }
+
     @Test("The bridge is on unless the hidden default turns it off")
     func bridgeSwitch() throws {
         let defaults = try #require(suites.make())
