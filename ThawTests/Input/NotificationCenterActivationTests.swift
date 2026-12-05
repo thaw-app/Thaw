@@ -445,6 +445,28 @@ extension NotificationCenterActivationTests {
         #expect(!bridge.isBusy)
     }
 
+    @Test("A panel seen as the quick restore gives up counts as opened, with no resend")
+    func panelAtFallbackSkipsResend() async {
+        var sends = 0
+        var reported: [NotificationCenterActivation.Outcome] = []
+        let bridge = NotificationCenterActivation(
+            activate: { _ in },
+            panelPresenting: { reported.contains(.panelNeverOpened) },
+            report: { reported.append($0) }
+        )
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { /* Nothing to put back in this test. */ },
+            send: { sends += 1 },
+            restoreOnceTaken: true,
+            pause: { _ in /* No real waiting in this test. */ }
+        )
+        await bridge.waitUntilIdle()
+        #expect(sends == 1)
+        #expect(reported == [.panelNeverOpened, .panelOpened])
+        #expect(!bridge.isBusy)
+    }
+
     @Test("The bridge is on unless the hidden default turns it off")
     func bridgeSwitch() throws {
         let defaults = try #require(suites.make())
