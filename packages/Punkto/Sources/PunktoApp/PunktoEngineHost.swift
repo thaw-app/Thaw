@@ -98,7 +98,7 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
         (controller.context as? PunktoSectionContext)?.order = self
         (controller.context as? PunktoSectionContext)?.barNotes = self
         hider.makeAssignment = { hiding, items in
-            PunktoOrderPlan.assignment(hiding: hiding, items: items, choiceID: PunktoInventory.choiceIDs(for: items)) { item, section in
+            PunktoOrderPlan.assignment(hiding: hiding, items: items, choiceID: PunktoInventory.choiceID(of:)) { item, section in
                 RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: true)
             }
         }
@@ -152,14 +152,13 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
 
     /// The panel's reorder, as the Layout editor's drop does it: both lists are recorded as section
     /// orders, then placed. The Hidden section waits for its reveal, as in Thaw.
-    func applyPanelOrder(visible: [String], hidden: [String]) {
+    func applyPanelOrder(visible: [String], hidden: [String], moved: Set<String>) {
         // Every move needs the order file. Recording an order the bar can't follow would hide that.
         guard RuntimePositionStoreAdapter().positionsDomainIsAccessible() else {
             PunktoModel.log.notice("panel order not applied: no access to the menu bar's order file")
             return
         }
         let items = controller.context.currentLiveItems()
-        let rowID = rowIDs(for: items)
         let hiddenItems = PunktoOrderPlan.sectionOrder(rows: hidden, items: items, rowID: rowID)
             .filter { controller.section(for: $0) == .hidden }
         let visibleRows = PunktoOrderPlan.sectionOrder(rows: visible, items: items, rowID: rowID)
@@ -167,7 +166,8 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
         // Punkto's own item has no row. Left out, it would follow its left neighbour when that one moves.
         let live = engine.visibleOrderItems(in: items.sorted { $0.bounds.minX < $1.bounds.minX })
         let byID = Dictionary((live + visibleRows).map { ($0.uniqueIdentifier, $0) }) { _, row in row }
-        let visibleItems = PunktoOrderPlan.keepingPlaces(in: visibleRows.map(\.uniqueIdentifier), live: live.map(\.uniqueIdentifier))
+        let movedItems = Set(visibleRows.filter { rowID($0).map(moved.contains) == true }.map(\.uniqueIdentifier))
+        let visibleItems = PunktoOrderPlan.keepingPlaces(in: visibleRows.map(\.uniqueIdentifier), live: live.map(\.uniqueIdentifier), moved: movedItems)
             .compactMap { byID[$0] }
         if hiddenItems.count > 1 { engine.setSectionOrder(hiddenItems, for: .hidden) }
         if visibleRows.count > 1 { engine.setSectionOrder(visibleItems, for: .visible) }
@@ -180,7 +180,7 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
             order: PunktoSettings.hiddenOrder(in: defaults),
             hidden: PunktoSettings.hidden(in: defaults)
         )
-        let ordered = PunktoOrderPlan.sectionOrder(rows: rows, items: items, rowID: rowIDs(for: items))
+        let ordered = PunktoOrderPlan.sectionOrder(rows: rows, items: items, rowID: rowID)
             .filter { controller.section(for: $0) == .hidden }
         let identifiers = ordered.map(\.uniqueIdentifier)
         guard identifiers.count > 1 else { return }
@@ -190,15 +190,8 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
         engine.setSectionOrder(ordered, for: .hidden)
     }
 
-    private func rowIDs(for items: [MenuBarItem]) -> (MenuBarItem) -> String? {
-        let store = RuntimePositionStoreAdapter()
-        let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
-        let own = ownBundleID
-        return { item in
-            PunktoOrderPlan.rowID(of: item, isOwn: { $0 == own }, systemKey: { system in
-                store.resolveKey(for: system, existingKeys: Array(positions.keys), positions: positions, liveItems: items)
-            })
-        }
+    private func rowID(_ item: MenuBarItem) -> String? {
+        PunktoOrderPlan.rowID(of: item, isOwn: { $0 == ownBundleID })
     }
 
     // MARK: PunktoOrderDriving

@@ -20,13 +20,10 @@ extension PunktoInventory {
             let items = await MenuBarItemAXProvider.menuBarItemsConcurrent(option: [])
             if !items.isEmpty {
                 let names = ownerResolver(names: true)
-                let store = RuntimePositionStoreAdapter()
-                let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
                 let onBar = apps(
                     from: items,
                     name: { names[$0] ?? name(of: $0) },
                     isOwn: { $0 == own },
-                    systemKey: { store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items) },
                     canHide: { RuntimeSectionController.canAssign($0, to: .hidden, experimentalSystemItemHiding: true) }
                 )
                 return adding(chosen: chosen, running: running(), to: onBar)
@@ -47,19 +44,29 @@ extension PunktoInventory {
             owner: { store.parseStatusKey($0).map { owners($0.owner) } },
             isParked: store.isParkedWeight
         )
-        return inBarOrder(apps, places: places)
+        // Apple's own items chosen while the bar could be read keep their rows, so they can be shown again.
+        return adding(chosen: chosen, running: running(), to: inBarOrder(apps, places: places))
     }
 
-    /// What each of these items is chosen by, with the keys the panel's rows for Apple's own items have.
-    static func choiceIDs(for items: [MenuBarItem]) -> (MenuBarItem) -> String? {
+    /// What an item is chosen by: its app, or the panel's row for one of Apple's own items.
+    static func choiceID(of item: MenuBarItem) -> String? {
         let own = Bundle.main.bundleIdentifier
+        return PunktoHider.choiceID(of: item, isOwn: { $0 == own })
+    }
+
+    /// The panel row of each of Apple's own items on the bar, by its key in the order table.
+    static func systemRowsByTableKey() -> [String: String] {
         let store = RuntimePositionStoreAdapter()
-        let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
-        return { item in
-            PunktoHider.choiceID(of: item, isOwn: { $0 == own }, systemKey: {
-                store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items)
-            })
+        guard PunktoAccessibility.isGranted, store.positionsDomainIsAccessible() else { return [:] }
+        let own = Bundle.main.bundleIdentifier
+        let items = MenuBarItemAXProvider.menuBarItems(option: [])
+        let positions = store.currentPositions()
+        var rows = [String: String]()
+        for item in items where isSystemRow(item, isOwn: { $0 == own }) {
+            guard let key = store.resolveKey(for: item, existingKeys: Array(positions.keys), positions: positions, liveItems: items) else { continue }
+            rows[key] = systemRow(of: item)
         }
+        return rows
     }
 
     private static func running() -> [Running] {

@@ -39,8 +39,8 @@ extension PunktoModel {
         var setIconStyle: (PunktoIconStyle) -> Void
         /// The hidden apps left to right, as last saved.
         var loadHiddenOrder: () -> [String] = { [] }
-        /// Saves the order the panel shows, and has the bar follow it.
-        var saveOrder: (_ visible: [String], _ hidden: [String]) -> Void = { _, _ in }
+        /// Saves the order the panel shows, and the rows that moved, and has the bar follow it.
+        var saveOrder: (_ visible: [String], _ hidden: [String], _ moved: [String]) -> Void = { _, _, _ in }
         var hasAccessibility: () -> Bool
         /// Added with Choose Apps on macOS 27.3, so only some apps can be read.
         var accessibilityIsLimited: () -> Bool = { false }

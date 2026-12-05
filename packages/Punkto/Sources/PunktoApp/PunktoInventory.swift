@@ -29,7 +29,6 @@ enum PunktoInventory {
         from items: [MenuBarItem],
         name: (String) -> String?,
         isOwn: (String) -> Bool,
-        systemKey: (MenuBarItem) -> String? = { _ in nil },
         canHide: (MenuBarItem) -> Bool = PunktoHider.canHide,
         bundleID resolve: (MenuBarItem) -> String? = PunktoHider.bundleID(of:)
     ) -> [HideableApp] {
@@ -37,7 +36,7 @@ enum PunktoInventory {
         var systemRows = [String: (name: String, x: CGFloat, isLocked: Bool)]()
         for item in items where item.bounds.width > 0 {
             if isSystemRow(item, isOwn: isOwn) {
-                systemRows[systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)] = (item.autoDetectedName, item.bounds.minX, !canHide(item))
+                systemRows[systemRow(of: item)] = (item.autoDetectedName, item.bounds.minX, !canHide(item))
                 continue
             }
             guard PunktoHider.hidesWithApp(item, bundleID: resolve) else { continue }
@@ -56,6 +55,12 @@ enum PunktoInventory {
 
     /// Whether an item is one of Apple's own that the panel lists: Wi-Fi, Bluetooth, the Clock and
     /// the rest. Thaw's and Punkto's own items, and the transient ones macOS shows briefly, are not.
+    /// The row of one of Apple's own items. It keeps the item's own identifier, so a choice made
+    /// before Menu Bar Layout Access is granted still names the item after.
+    nonisolated static func systemRow(of item: MenuBarItem) -> String {
+        systemPrefix + item.canonicalIdentifier
+    }
+
     nonisolated static func isSystemRow(_ item: MenuBarItem, isOwn: (String) -> Bool) -> Bool {
         guard item.tag.isSystemItem, item.sectionManagementPolicy.isVisibleInLayout,
               item.tag.namespace != .thaw, !item.isControlItem, !item.isSystemClone, !item.isNativeOverflowControl

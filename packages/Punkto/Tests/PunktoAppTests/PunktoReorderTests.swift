@@ -25,6 +25,7 @@ struct PunktoReorderTests {
         model.drop(["com.example.c"], onto: model.visibleApps[0], hiding: false)
         #expect(model.visibleApps.map(\.bundleID) == ["com.example.c", "com.example.a", "com.example.b"])
         #expect(fake.orders.last?.visible == ["com.example.c", "com.example.a", "com.example.b"])
+        #expect(fake.moved == ["com.example.c"])
     }
 
     @Test

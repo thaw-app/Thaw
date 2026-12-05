@@ -124,7 +124,7 @@ struct PunktoOrderPlanTests {
         let order = PunktoOrderPlan.sectionOrder(
             rows: ["com.example.b", "com.example.a", "com.example.b"],
             items: items,
-            rowID: { PunktoOrderPlan.rowID(of: $0, isOwn: { $0 == "org.thaw.punkto" }, systemKey: { _ in nil }) }
+            rowID: { PunktoOrderPlan.rowID(of: $0, isOwn: { $0 == "org.thaw.punkto" }) }
         )
         #expect(order.map(\.uniqueIdentifier) == [items[1], items[0], items[2]].map(\.uniqueIdentifier))
     }
@@ -133,9 +133,8 @@ struct PunktoOrderPlanTests {
     func `a system row keeps its key, and Apple's items are never mistaken for an app`() {
         let system = wifi(x: 10)
         let own: (String) -> Bool = { $0 == "org.thaw.punkto" }
-        #expect(PunktoOrderPlan.rowID(of: system, isOwn: own, systemKey: { _ in "WiFi-key" }) == "system:WiFi-key")
-        #expect(PunktoOrderPlan.rowID(of: system, isOwn: own, systemKey: { _ in nil }) == "system:" + system.canonicalIdentifier)
-        #expect(PunktoOrderPlan.rowID(of: item("com.example.a", x: 10), isOwn: own, systemKey: { _ in nil }) == "com.example.a")
+        #expect(PunktoOrderPlan.rowID(of: system, isOwn: own) == "system:" + system.canonicalIdentifier)
+        #expect(PunktoOrderPlan.rowID(of: item("com.example.a", x: 10), isOwn: own) == "com.example.a")
     }
 
     @Test
@@ -174,5 +173,11 @@ struct PunktoOrderPlanTests {
     ])
     func `an item without a row keeps its place when its neighbour moves`(live: [String], order: [String], kept: [String]) {
         #expect(PunktoOrderPlan.keepingPlaces(in: order, live: live) == kept)
+    }
+
+    @Test
+    func `an item without a row stays beside the neighbour that wasn't dragged`() {
+        let live = ["a", "own", "b", "c"]
+        #expect(PunktoOrderPlan.keepingPlaces(in: ["b", "a", "c"], live: live, moved: ["b"]) == ["b", "a", "own", "c"])
     }
 }

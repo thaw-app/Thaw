@@ -39,6 +39,8 @@ final class PunktoFake {
     var hiddenOrder: [String] = []
     /// The visible and hidden orders each save sent out.
     var orders: [(visible: [String], hidden: [String])] = []
+    /// The rows the last saved reorder moved.
+    var moved: [String] = []
     /// Whether Native may hide; Full follows `available`.
     var appListAccess = false
     var rehideSeconds = 0
@@ -128,6 +130,7 @@ final class PunktoFake {
         environment.setChecksForUpdates = { fake.checksForUpdates = $0 }
         environment.saveOrder = {
             fake.orders.append(($0, $1))
+            fake.moved = $2
             fake.hiddenOrder = $1
         }
         environment.hidingFailed = { fake.lastHideFailed }

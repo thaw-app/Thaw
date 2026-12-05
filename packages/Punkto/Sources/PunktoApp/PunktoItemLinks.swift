@@ -41,11 +41,16 @@ nonisolated enum PunktoItemLinks {
         var symbol: String?
     }
 
-    /// A list goes only to an app on this Mac: never to a web address, a file or a script.
-    static let refusedCallbackSchemes: Set<String> = ["http", "https", "file", "javascript", "data", "about", "blob", "punkto"]
+    /// Thaw's schemes for a public read: web and messaging schemes would carry the list off the Mac,
+    /// and the rest run code or read files. Punkto never answers itself.
+    static let refusedCallbackSchemes: Set<String> = [
+        "http", "https", "ftp", "ftps", "sftp", "ws", "wss", "mailto", "sms", "tel",
+        "file", "javascript", "data", "about", "blob", "punkto",
+    ]
 
     /// The callback link carrying the list, or nil for a callback the list may not go to.
-    static func reply(to callback: URL, requestID: String?, items: [Item]) -> URL? {
+    /// `hasFoundItems` is false until the bar has been read, so an empty list means "not yet".
+    static func reply(to callback: URL, requestID: String?, items: [Item], hasFoundItems: Bool) -> URL? {
         guard var components = URLComponents(url: callback, resolvingAgainstBaseURL: false),
               let scheme = components.scheme?.lowercased(),
               !refusedCallbackSchemes.contains(scheme), !scheme.hasPrefix("x-apple-")
@@ -55,7 +60,7 @@ nonisolated enum PunktoItemLinks {
             "status": "success",
             "data": [
                 "version": 1,
-                "hasFoundItems": true,
+                "hasFoundItems": hasFoundItems,
                 "items": items.map { item in
                     var entry = ["id": item.id, "name": item.name, "section": "hidden"]
                     entry["bundleId"] = item.bundleID
@@ -68,8 +73,15 @@ nonisolated enum PunktoItemLinks {
         guard let json = try? JSONSerialization.data(withJSONObject: root, options: .sortedKeys),
               let text = String(data: json, encoding: .utf8)
         else { return nil }
-        components.queryItems = (components.queryItems ?? []) + [URLQueryItem(name: "data", value: text)]
+        // A `data` the callback already carries would be read in place of the answer.
+        components.queryItems = (components.queryItems ?? []).filter { $0.name != "data" } + [URLQueryItem(name: "data", value: text)]
         return components.url
+    }
+
+    /// Whether the link's handler is one of the browsers.
+    static func opensInBrowser(_ url: URL, handler: URL?, browsers: [URL]) -> Bool {
+        guard let handler else { return false }
+        return browsers.contains { $0.standardizedFileURL == handler.standardizedFileURL }
     }
 }
 
@@ -77,8 +89,12 @@ nonisolated enum PunktoItemLinks {
 @MainActor
 final class PunktoItemLinkHandler {
     struct Environment {
-        /// The Punkto Bar's list, or nothing while Punkto isn't hiding.
+        /// The Punkto Bar's list, or nothing while Punkto can't hide. An open looks its item up here.
         var entries: () -> [PunktoHiddenItem]
+        /// Whether Punkto is hiding now; the list is empty while it isn't.
+        var isHiding: () -> Bool = { true }
+        /// Whether the bar has been read, so the list is more than a guess.
+        var hasRead: () -> Bool = { true }
         var open: (_ entry: PunktoHiddenItem, _ secondary: Bool) async -> Bool
         var symbol: @MainActor (String) -> String = AppIconView.symbol(for:)
         var send: @MainActor (URL) -> Void = PunktoItemLinkHandler.send
@@ -98,8 +114,8 @@ final class PunktoItemLinkHandler {
     func handle(_ request: PunktoItemRequest) {
         switch request {
         case let .list(callback, requestID):
-            let entries = environment.entries()
-            guard let reply = PunktoItemLinks.reply(to: callback, requestID: requestID, items: items(of: entries)) else {
+            let entries = listed()
+            guard let reply = PunktoItemLinks.reply(to: callback, requestID: requestID, items: items(of: entries), hasFoundItems: environment.hasRead()) else {
                 PunktoModel.log.warning("get-items: no answer goes to \(callback.scheme ?? "", privacy: .public)")
                 return
             }
@@ -115,11 +131,8 @@ final class PunktoItemLinkHandler {
                 PunktoModel.log.warning("open-item: no such item")
                 return
             }
-            // One open at a time: the one before ends first, so its item is hidden again.
-            let previous = opening
-            previous?.cancel()
+            // The opener takes one open at a time, with the Punkto Bar's clicks.
             opening = Task {
-                await previous?.value
                 if await !environment.open(entry, secondary) {
                     PunktoModel.log.error("open-item couldn't open \(entry.id, privacy: .public)")
                 }
@@ -135,11 +148,15 @@ final class PunktoItemLinkHandler {
     /// Posts the change notice when the list is no longer the one last seen. It carries nothing:
     /// the other app asks again. The first look only remembers the list.
     func noteChange() {
-        let listed = environment.entries().map(\.id)
+        let listed = listed().map(\.id)
         defer { lastListed = listed }
         if let lastListed, lastListed != listed {
             environment.post()
         }
+    }
+
+    private func listed() -> [PunktoHiddenItem] {
+        environment.isHiding() ? environment.entries() : []
     }
 
     private func items(of entries: [PunktoHiddenItem]) -> [PunktoItemLinks.Item] {
@@ -154,8 +171,15 @@ final class PunktoItemLinkHandler {
         }
     }
 
-    /// Hands the answer to the app that takes the link, without bringing it forward.
+    /// Hands the answer to the app that takes the link, without bringing it forward. Never to a
+    /// browser, which could load its own scheme as a web address.
     private static func send(_ url: URL) {
+        let workspace = NSWorkspace.shared
+        let browsers = URL(string: "https://example.com").map(workspace.urlsForApplications(toOpen:)) ?? []
+        guard !PunktoItemLinks.opensInBrowser(url, handler: workspace.urlForApplication(toOpen: url), browsers: browsers) else {
+            PunktoModel.log.warning("get-items: no answer goes to a browser")
+            return
+        }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         NSWorkspace.shared.open(url, configuration: configuration)

@@ -57,6 +57,6 @@ extension PunktoModel {
         // Chosen apps that aren't running aren't listed, but keep their place for when they open.
         let hiddenRows = hiding ? order : hiddenApps.map(\.bundleID)
         hiddenOrder = PunktoOrder.spliced(hiddenRows, into: hiddenOrder, keeping: hidden.contains)
-        environment.saveOrder(visibleApps.map(\.bundleID), hiddenOrder)
+        environment.saveOrder(visibleApps.map(\.bundleID), hiddenOrder, ids)
     }
 }

@@ -28,11 +28,10 @@ extension PunktoHider {
     nonisolated static func choiceID(
         of item: MenuBarItem,
         isOwn: (String) -> Bool,
-        systemKey: (MenuBarItem) -> String? = { _ in nil },
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> String? {
         if PunktoInventory.isSystemRow(item, isOwn: isOwn) {
-            return PunktoInventory.systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)
+            return PunktoInventory.systemRow(of: item)
         }
         return bundleID(item)
     }

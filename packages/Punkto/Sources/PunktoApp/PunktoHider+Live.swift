@@ -120,7 +120,7 @@ final class PunktoHider {
     /// Assigns the items of the last read.
     private func assign() {
         let assignment = makeAssignment?(hiding, context.items)
-            ?? Self.assignment(hiding: hiding, items: context.items, bundleID: PunktoInventory.choiceIDs(for: context.items))
+            ?? Self.assignment(hiding: hiding, items: context.items, bundleID: PunktoInventory.choiceID(of:))
         controller.resetAssignment(to: assignment)
         controllerHides = assignment.values.contains(.hidden)
         didAssign?(context.items)
@@ -172,11 +172,7 @@ final class PunktoHider {
             } catch {
                 return
             }
-            guard let self else { return }
-            guard PunktoAccessibility.isGranted else {
-                if controllerHides || !standaloneHiding.isEmpty { apply(hiding: hiding) }
-                return
-            }
+            guard let self, hidesWithAccess() else { return }
             guard started else { return }
             reapply()
             await awaitItems()
@@ -196,6 +192,15 @@ final class PunktoHider {
         await awaitItems(waits: [Self.barOpenDelay])
     }
 
+    /// False once Accessibility is gone, after moving the hide to bundle IDs as on any other apply.
+    private func hidesWithAccess() -> Bool {
+        guard PunktoAccessibility.isGranted else {
+            if controllerHides || !standaloneHiding.isEmpty { apply(hiding: hiding) }
+            return false
+        }
+        return true
+    }
+
     private func awaitItems(waits: [Duration] = lateItemDelays) async {
         await finishApplying()
         guard !Task.isCancelled else { return }
@@ -203,9 +208,10 @@ final class PunktoHider {
             waits: waits,
             awaited: { [weak self] in self?.appsAwaitingItems ?? [] },
             read: { [weak self] in
-                guard let self, PunktoAccessibility.isGranted, started else { return false }
+                guard let self, hidesWithAccess(), started else { return false }
                 await context.requestCacheWalk()
-                return !Task.isCancelled
+                // Losing Accessibility during the walk releases the controller, which assigning would undo.
+                return !Task.isCancelled && hidesWithAccess()
             },
             assign: { [weak self] in self?.assign() }
         )

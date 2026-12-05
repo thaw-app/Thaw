@@ -13,6 +13,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var orderKeeper: PunktoOrderKeeper?
     private var statusItem: StatusItemController?
     private var itemLinks: PunktoItemLinkHandler?
+    private var earlyItemRequests: [PunktoItemRequest] = []
     /// Set only while the `UseOrderEngine` flag is on. Everything the engine does goes through it.
     private var engineHost: PunktoEngineHost?
     private let updates = PunktoUpdates()
@@ -38,6 +39,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
             PunktoAccessibility.request { [weak self] in self?.accessibilityGranted() }
         }
         let orderKeeper = PunktoOrderKeeper()
+        orderKeeper.systemRows = PunktoInventory.systemRowsByTableKey
         let usesEngine = PunktoSettings.usesOrderEngine(in: .standard)
         let hider = PunktoHider()
         let nativeHider = PunktoNativeHider()
@@ -49,11 +51,18 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         statusItem.bar = Self.makeBar(hider: hider, opener: opener, itemWindow: { [weak statusItem] in statusItem?.itemWindow })
         let itemLinks = PunktoItemLinkHandler(environment: .init(
             entries: { [weak model] in model?.canToggle == true ? Self.barEntries(hider: hider) : [] },
+            isHiding: { [weak model] in model?.isHidingSomething == true },
+            hasRead: { PunktoSettings.hidingMethod(in: .standard) == .native || !hider.sectionContext.items.isEmpty },
             open: { await opener.open($0, secondary: $1) },
             look: { await hider.lookAfterBarOpens() }
         ))
         hider.sectionContext.didRead = { [weak itemLinks] in itemLinks?.noteChange() }
         self.itemLinks = itemLinks
+        // A link that launched Punkto arrives before this point.
+        for request in earlyItemRequests {
+            itemLinks.handle(request)
+        }
+        earlyItemRequests = []
         orderKeeper.nudge = { [weak statusItem] in await statusItem?.nudgeMenuBar() }
         if usesEngine, let own = Bundle.main.bundleIdentifier {
             let host = PunktoEngineHost(hider: hider, defaults: .standard, ownBundleID: own)
@@ -106,7 +115,11 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
             if let request = PunktoRequest(url: url) {
                 PunktoRequests.send(request)
             } else if let request = PunktoItemRequest(url: url) {
-                itemLinks?.handle(request)
+                if let itemLinks {
+                    itemLinks.handle(request)
+                } else {
+                    earlyItemRequests.append(request)
+                }
             } else {
                 PunktoModel.log.warning("no such request: \(url.absoluteString, privacy: .public)")
             }
@@ -208,7 +221,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         let visible = PunktoSettings.visibleOrder(in: .standard)
         let hidden = PunktoSettings.hiddenOrder(in: .standard)
         if let engineHost {
-            engineHost.applyPanelOrder(visible: visible, hidden: hidden)
+            engineHost.applyPanelOrder(visible: visible, hidden: hidden, moved: PunktoSettings.movedRows(in: .standard))
             return
         }
         Task { await orderKeeper.arrange(visible: visible, hidden: hidden) }
@@ -295,7 +308,7 @@ extension PunktoAppDelegate {
             items: read.isEmpty ? nil : read,
             isRunning: { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty },
             name: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName },
-            bundleID: PunktoInventory.choiceIDs(for: read)
+            bundleID: PunktoInventory.choiceID(of:)
         )
     }
 }
