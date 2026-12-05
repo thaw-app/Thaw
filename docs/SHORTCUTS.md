@@ -21,7 +21,6 @@ Thaw ships with no shortcuts set. You choose the keys.
 | Turn "Hide items again" on or off | | Yes |
 | Toggle Zen Mode | | Yes |
 | Open an item by letter | | Yes |
-| Show Thaw Bar Only items | | Yes |
 | Reveal the menu bar | | Yes |
 | Show Layout | | Yes |
 | Show Layout in a window | | Yes |
