@@ -437,7 +437,7 @@ extension MenuBarItemManager {
     /// Recache mid-pass drags or resets only if the live signature differs; unconditional reruns sustain restriction-reflow storms.
     /// RuntimeMenuBarBackend.itemCacheSignature ignores host-child flicker; newer requests cancel pending reruns.
     /// - Parameter discardingPass: true after a pass that published nothing, whose baselines are put back first.
-    private func scheduleCoalescedCacheRerun(discardingPass: Bool = false) {
+    private func scheduleCoalescedCacheRerun(discardingPass: Bool = false, skipRecentMoveCheck: Bool = false) {
         if discardingPass {
             cacheCycleState.baselines.putBack()
         }
@@ -451,7 +451,7 @@ extension MenuBarItemManager {
                 // Bar has settled, stop the chain rather than recache no-op work.
                 return
             }
-            await self.cacheItemsRegardless(items.reversed().map(\.windowID))
+            await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
         }
     }
 
@@ -577,7 +577,7 @@ extension MenuBarItemManager {
         }
 
         // Coalesce concurrent calls to avoid snapshotting another pass's pre-relocation positions.
-        guard await cacheGate.begin() else {
+        guard await cacheGate.begin(skipRecentMoveCheck: skipRecentMoveCheck) else {
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: serial cache operation already in progress, coalescing (will rerun)")
             return
         }
@@ -587,10 +587,10 @@ extension MenuBarItemManager {
         // end() has no cancellation check, so cancelled tasks still release the gate.
         defer {
             cacheCycleState.lastRead.note(thisRead)
-            let needsRerun = await cacheGate.end()
+            let pass = await cacheGate.endPass()
             // Rerun coalesced drags or resets so layout bars reflect the latest assignments.
-            if needsRerun {
-                scheduleCoalescedCacheRerun()
+            if pass.rerun {
+                scheduleCoalescedCacheRerun(skipRecentMoveCheck: pass.skipsRecentMoveCheck)
             }
         }
 

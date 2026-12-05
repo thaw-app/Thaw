@@ -117,7 +117,11 @@ final class MenuBarSpacerManager {
     func removeSpacer(id: UUID) {
         spacers.removeAll { $0.id == id }
         reconcileStatusItems()
-        // Nothing else rereads the bar when one of Thaw's own items goes away.
+        rereadBar()
+    }
+
+    /// Nothing else rereads the bar when one of Thaw's own items comes or goes.
+    private func rereadBar() {
         guard let itemManager = appState?.itemManager else { return }
         Task { await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
     }
@@ -146,6 +150,7 @@ final class MenuBarSpacerManager {
             }
             manager.spacers.insert(removed, at: min(index, manager.spacers.count))
             manager.reconcileStatusItems()
+            manager.rereadBar()
             undoManager?.registerUndo(withTarget: manager) { $0.removeSpacer(id: removed.id, undoManager: undoManager) }
             undoManager?.setActionName(Self.removeActionName)
         }

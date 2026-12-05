@@ -24,6 +24,14 @@ struct CacheGateTests {
 
         #expect(await gate.begin())
         #expect(await gate.end() == false)
+
+        #expect(await gate.begin())
+        #expect(await gate.begin(skipRecentMoveCheck: true) == false)
+        #expect(await gate.begin() == false)
+        #expect(await gate.endPass() == (true, true), "a coalesced request's skip outlives later ones")
+        #expect(await gate.begin())
+        #expect(await gate.begin() == false)
+        #expect(await gate.endPass() == (true, false))
     }
 }
 
