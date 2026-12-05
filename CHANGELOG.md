@@ -42,6 +42,7 @@ This release candidate fixes issues reported on rc.1. Thaw keeps the menu bar in
 - **The Wi-Fi, Bluetooth and Sound panels have clean rounded borders.** Reported by @raymondtian30 in [#1779](https://github.com/thaw-app/Thaw/issues/1779).
 - **A spacer you remove leaves Layout right away.** Reported by @Dahu-l-Arthropode in [#1778](https://github.com/thaw-app/Thaw/issues/1778).
 - **Thaw's icon is dark again in dark mode,** with an orange cube on a near-black background, as in Thaw 2. Reported by @walkintom in [#1744](https://github.com/thaw-app/Thaw/issues/1744).
+- **Clicking the clock shows your hidden items only for a moment as Notification Center opens, and not at all as it closes.** Reported by @tzm41 in [#1781](https://github.com/thaw-app/Thaw/issues/1781).
 
 ## [3.0.0-rc.1] - 2026-12-03
 

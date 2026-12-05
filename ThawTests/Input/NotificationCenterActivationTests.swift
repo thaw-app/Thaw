@@ -383,6 +383,51 @@ extension NotificationCenterActivationTests {
         #expect(reported.isEmpty)
     }
 
+    @Test("A clock click restores once it is taken, without waiting for the panel")
+    func quickRestore() async {
+        var calls: [String] = []
+        var delays: [Duration] = []
+        var reported: [NotificationCenterActivation.Outcome] = []
+        var polls = 0
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: {
+            polls += 1
+            return polls > 2
+        }, report: { reported.append($0) })
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { calls.append("restore") },
+            send: { calls.append("send") },
+            restoreOnceTaken: true,
+            pause: { delays.append($0) }
+        )
+        #expect(calls == ["send", "restore"])
+        #expect(delays == [.milliseconds(60), NotificationCenterActivation.pressSettle, NotificationCenterActivation.pollInterval])
+        #expect(reported == [.panelOpened])
+        #expect(!bridge.isBusy)
+        #expect(!bridge.holdsUntilPanel)
+    }
+
+    @Test("A quick restore that brings no panel sends the click again, held, and holds from then on")
+    func quickRestoreFallsBack() async {
+        var calls: [String] = []
+        var delays: [Duration] = []
+        var reported: [NotificationCenterActivation.Outcome] = []
+        var sends = 0
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { sends > 1 }, report: { reported.append($0) })
+        await bridge.replay(
+            begin: { calls.append("begin"); return .acquired },
+            restore: { calls.append("restore") },
+            send: { calls.append("send"); sends += 1 },
+            restoreOnceTaken: true,
+            pause: { delays.append($0) }
+        )
+        await bridge.waitUntilIdle()
+        #expect(calls == ["begin", "send", "restore", "begin", "send", "restore"])
+        #expect(reported == [.panelNeverOpened, .panelOpened])
+        #expect(delays.last == NotificationCenterActivation.escapeGrace)
+        #expect(bridge.holdsUntilPanel)
+    }
+
     @Test("The bridge is on unless the hidden default turns it off")
     func bridgeSwitch() throws {
         let defaults = try #require(suites.make())

@@ -25,6 +25,7 @@ extension HIDEventManager {
         }
         guard !events.isEmpty else { return }
         guard let lease = notificationCenterLease() else { return }
+        let isClock = if case .clock = request { true } else { false }
         await notificationCenterActivation.replay(
             begin: {
                 guard controller.shouldBridgeClockActivation else { return .notRequired }
@@ -40,7 +41,8 @@ extension HIDEventManager {
                     event.post(tap: .cghidEventTap)
                 }
                 Self.diagLog.debug("Notification Center activation replayed without capture")
-            }
+            },
+            restoreOnceTaken: isClock
         )
     }
 
@@ -110,6 +112,7 @@ extension HIDEventManager {
             in: (onScreenItems?.items ?? []) + appState.itemManager.managedItems,
             menuBarBands: clockMenuBarBands
         ), controller.section(for: clock) == .visible, let lease = notificationCenterLease() else { return event }
+        guard notificationCenterActivation.isBusy || !notificationCenterActivation.isPanelPresenting else { return event }
         notificationCenterInput.beginClockPress(at: event.location, bounds: clock.bounds)
         // Release at mouse-down so the completed click replays with no added settle.
         notificationCenterActivation.prepareLease(begin: lease.begin, restore: lease.restore)
