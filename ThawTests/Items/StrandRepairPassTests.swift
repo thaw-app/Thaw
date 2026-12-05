@@ -190,13 +190,39 @@ struct StrandRepairPassTests {
         memory.pendingPhysicalSeatIDs.insert(stranded.uniqueIdentifier)
         let unrepaired = strandedBar()
         _ = await run(unrepaired)
-        #expect(unrepaired.calls == ["cluster", "commit", "read", "wait", "move", "read"])
+        #expect(unrepaired.calls == ["wait", "move", "read"])
         #expect(memory.pendingPhysicalSeatIDs == [stranded.uniqueIdentifier])
 
         let repaired = strandedBar()
         repaired.repairingCall = "move"
         _ = await run(repaired)
-        #expect(repaired.calls.last == "read")
+        #expect(repaired.calls == ["wait", "move", "read"])
+        #expect(memory.pendingPhysicalSeatIDs.isEmpty)
+    }
+
+    @Test("A verified visible move or transition out of visible clears a pending physical seat")
+    func verifiedVisibleSeatSkipsLaterBoundaryRepair() async {
+        let seated = StrandSelectionTests.app("Seated", x: 350, windowID: 2)
+        controller.authoredSections[seated.uniqueIdentifier] = .visible
+        controller.itemSections[seated.uniqueIdentifier] = .visible
+
+        memory.recordSectionTransition([seated.uniqueIdentifier], to: .visible)
+        #expect(memory.pendingPhysicalSeatIDs == [seated.uniqueIdentifier])
+
+        memory.noteSeated(seated.uniqueIdentifier, in: .hidden)
+        #expect(memory.pendingPhysicalSeatIDs == [seated.uniqueIdentifier])
+
+        memory.noteSeated(seated.uniqueIdentifier, in: .visible)
+        #expect(memory.pendingPhysicalSeatIDs.isEmpty)
+
+        let fake = FakeStrandBar(bar: bar(seated))
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted)
+        #expect(!outcome.strandsRemaining)
+
+        memory.recordSectionTransition([seated.uniqueIdentifier], to: .visible)
+        memory.recordSectionTransition([seated.uniqueIdentifier], to: .hidden)
         #expect(memory.pendingPhysicalSeatIDs.isEmpty)
     }
 

@@ -900,18 +900,18 @@
   }
  },
  {
-  "text": "    private func seatItemsWhileHoldingMutation(",
+  "text": "    func applySectionItemOrder(",
   "violation": {
    "location": {
-    "character": 13,
+    "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 1202
+    "line": 1417
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 53 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 198 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
+   "severity": "error"
   }
  },
  {
@@ -926,21 +926,6 @@
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
-   "severity": "error"
-  }
- },
- {
-  "text": "    func applySectionItemOrder(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 1437
-   },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 199 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
    "severity": "error"
   }
  },
@@ -1010,9 +995,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2242
+    "line": 2237
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2242",
+   "reason": "File should contain 1000 lines or less: currently contains 2237",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

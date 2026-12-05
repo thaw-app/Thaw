@@ -221,7 +221,7 @@ struct StrandRepairPass {
 
         // Rung 2.5 (needs Full Disk Access) writes the same-app cluster past the divider. It bypasses the
         // read-only wrapper, so manual mode is checked here.
-        if !environment.agentIgnoresPreferredPositions, !environment.arrangementIsManual {
+        if !mustDrag, !environment.agentIgnoresPreferredPositions, !environment.arrangementIsManual {
             let cluster = RuntimeLayoutCoordinator.sameAppCluster(of: strand, in: liveItems)
             let crossed = environment.crossClusterBoundary(cluster, at: destination, liveItems: liveItems, permit: permit)
             if crossed, let step = await verifyBoundaryRepairAfterWrite(strand: strand, controlItems: controlItems, via: "cluster crossing write") {

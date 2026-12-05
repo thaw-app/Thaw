@@ -1194,12 +1194,8 @@ extension MenuBarItemManager {
             }
         }
 
-        guard section != .visible else {
-            for item in items {
-                boundaryRepair.pendingPhysicalSeatIDs.insert(item.uniqueIdentifier)
-            }
-            return
-        }
+        boundaryRepair.recordSectionTransition(movedIdentifiers, to: section)
+        guard section != .visible else { return }
 
         var previousMoved: MenuBarItem?
         for item in items where item.isOnScreen && !item.bounds.isEmpty {
@@ -1637,11 +1633,10 @@ extension MenuBarItemManager {
                         continue
                     }
                     plannedQueue?.confirmLastMove()
+                    boundaryRepair.noteSeated(plannedMove.item.uniqueIdentifier, in: section)
                     moveFailures.recordSuccess(of: rememberedMove, desiredOrder: desiredOrder)
                     didReorder = true
-                    MenuBarItemManager.diagLog.info(
-                        "Applied macOS 27 achievable order in \(section.logString) for \(plannedMove.item.logString)"
-                    )
+                    MenuBarItemManager.diagLog.info("Applied macOS 27 achievable order in \(section.logString) for \(plannedMove.item.logString)")
                 } catch {
                     moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)
                     MenuBarItemManager.diagLog.error(
