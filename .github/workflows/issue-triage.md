@@ -1,13 +1,19 @@
 ---
 description: "Triages new issues: sets type and Priority, applies classifier labels, identifies duplicates, and asks clarifying questions ONLY when required fields are missing."
-model: gpt-6-luna
+model: claude-sonnet-5-5
 engine:
-  id: copilot
-  # gpt-6-luna is not in the pinned Copilot CLI's built-in catalog, so the CLI
-  # falls back to the chat-completions wire format and the backend rejects the
-  # request with a 400. Force the Responses API.
-  env:
-    COPILOT_PROVIDER_WIRE_API: responses
+  id: claude
+  # Workload identity federation: each run trades GitHub's OIDC token for a
+  # short-lived Anthropic token, so the repo holds no API key. The Anthropic
+  # rule (thaw-issue-triage) only matches issues events for this workflow on
+  # development, in the CI workspace.
+  auth:
+    type: github-oidc
+    provider: anthropic
+    federation-rule-id: fdrl_01Eq62XQkgRRBFdzbcEWFJnz
+    organization-id: b022a468-faf7-4410-886c-b5e35bf7bfdf
+    service-account-id: svac_015F77BYxX8q8S3jGtEMnJDx
+    workspace-id: wrkspc_01LH1uXUAMbCXGNWZDZdDjNE
 on:
   issues:
     types: [opened]
@@ -19,6 +25,7 @@ on:
 if: github.repository == 'thaw-app/Thaw'
 permissions:
   contents: read
+  id-token: write
   issues: read
   pull-requests: read
 tools:
