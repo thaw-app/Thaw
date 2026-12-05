@@ -48,7 +48,7 @@ PR Type says what changed (CI/CD, Documentation, Other for chores). Tick ops for
 -->
 
 - [ ] menubar
-- [ ] icebar
+- [ ] thawbar
 - [ ] layout
 - [ ] appearance
 - [ ] settings
@@ -57,6 +57,7 @@ PR Type says what changed (CI/CD, Documentation, Other for chores). Tick ops for
 - [ ] profiles
 - [ ] hotkeys
 - [ ] updates
+- [ ] punkto
 - [ ] ops
 
 ## Does this PR introduce a breaking change?
