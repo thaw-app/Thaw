@@ -125,4 +125,20 @@ final class BoundaryRepairMemory {
     func record(_ judgement: MoveJudgement, for id: PostRestrictionRepairItemID) -> BoundaryRepairBreaker<PostRestrictionRepairItemID>.Outcome {
         breaker.record(judgement, for: id, tripLimit: Self.tripLimit, now: now())
     }
+
+    /// Tracks items moved into the visible section as needing a physical seat, and clears items moved out of it.
+    func recordSectionTransition(_ itemIDs: some Sequence<String>, to section: MenuBarSectionName) {
+        if section == .visible {
+            pendingPhysicalSeatIDs.formUnion(itemIDs)
+        } else {
+            pendingPhysicalSeatIDs.subtract(itemIDs)
+        }
+    }
+
+    /// Clears a pending visible-section seat once a verified move has already placed the item on the visible bar.
+    func noteSeated(_ itemID: String, in section: MenuBarSectionName) {
+        if section == .visible {
+            pendingPhysicalSeatIDs.remove(itemID)
+        }
+    }
 }
