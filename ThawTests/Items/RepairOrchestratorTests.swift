@@ -9,7 +9,7 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("The orchestrator gives each writer its turn and its permit")
+@Suite("The orchestrator gives each writer its turn and its permit", .timeLimit(.minutes(1)))
 struct RepairOrchestratorTests {
     @Test("A synchronous write takes the lane when it is free and gives it straight back")
     func writeNowOnAFreeLane() async throws {
@@ -379,7 +379,7 @@ struct RepairOrchestratorTests {
 }
 
 @MainActor
-@Suite("An automatic pass can tell when the user is waiting behind it")
+@Suite("An automatic pass can tell when the user is waiting behind it", .timeLimit(.minutes(1)))
 struct RepairYieldTests {
     @Test("Nobody is waiting on a lane with one holder")
     func nobodyWaiting() async throws {

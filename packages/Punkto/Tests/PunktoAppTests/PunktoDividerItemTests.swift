@@ -14,7 +14,9 @@ import Testing
 struct PunktoDividerItemTests {
     @Test
     func `the order engine, and so the divider, is off until the flag is set`() throws {
-        let defaults = try #require(UserDefaults(suiteName: "org.thaw.punkto.tests.\(UUID().uuidString)"))
+        let suiteName = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         #expect(!PunktoSettings.usesOrderEngine(in: defaults))
         defaults.set(true, forKey: PunktoSettings.useOrderEngineKey)
         #expect(PunktoSettings.usesOrderEngine(in: defaults))
@@ -30,7 +32,9 @@ struct PunktoDividerItemTests {
 
     @Test
     func `both items are published again before registering, whatever was stored`() throws {
-        let defaults = try #require(UserDefaults(suiteName: "org.thaw.punkto.tests.\(UUID().uuidString)"))
+        let suiteName = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
         let keys = [PunktoDividerItem.visibleName, PunktoDividerItem.hiddenName]
             .flatMap(PunktoDividerItem.visibilityKeys(for:))
         for key in keys { defaults.set(false, forKey: key) }
