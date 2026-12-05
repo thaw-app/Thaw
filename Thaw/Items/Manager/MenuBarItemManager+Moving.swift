@@ -1157,6 +1157,7 @@ extension MenuBarItemManager {
                 }
                 try Task.checkCancellation()
                 commitKeepingAppsTogether(items, to: section, commit)
+                boundaryRepair.recordSectionTransition(items.map(\.uniqueIdentifier), to: section)
             }
         } catch is CancellationError {
             MenuBarItemManager.diagLog.debug("Section transition cancelled before assignment commit")
@@ -1194,7 +1195,6 @@ extension MenuBarItemManager {
             }
         }
 
-        boundaryRepair.recordSectionTransition(movedIdentifiers, to: section)
         guard section != .visible else { return }
 
         var previousMoved: MenuBarItem?
