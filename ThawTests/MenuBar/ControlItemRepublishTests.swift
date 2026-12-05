@@ -36,11 +36,17 @@ struct ControlItemRepublishTests {
 
     /// Only a switch read as off is a denial; an unreadable list must keep
     /// the re-register alive, since nothing says it cannot work.
-    @Test("Only a switch read as off counts as a denial")
-    func placementBlockFollowsSwitch() {
-        #expect(ControlItem.placementBlock(systemAllowsThaw: false) == .deniedBySystem)
-        #expect(ControlItem.placementBlock(systemAllowsThaw: true) == .unknown)
-        #expect(ControlItem.placementBlock(systemAllowsThaw: nil) == .unknown)
+    @Test("Only a switch read as off counts as a denial", arguments: [[], [CGRect(x: 0, y: 0, width: 20, height: 24)]])
+    func placementBlockFollowsSwitch(overflowArrowFrames: [CGRect]) {
+        #expect(ControlItem.placementBlock(systemAllowsThaw: false, overflowArrowFrames: overflowArrowFrames) == .deniedBySystem)
+    }
+
+    /// The reporter of #1766 had the switch on and macOS's overflow arrow showing.
+    @Test("An allowed icon with no place on a full bar is blamed on the bar", arguments: [true, nil])
+    func placementBlockNamesFullBar(systemAllowsThaw: Bool?) {
+        let arrow = [CGRect(x: 0, y: 0, width: 20, height: 24)]
+        #expect(ControlItem.placementBlock(systemAllowsThaw: systemAllowsThaw, overflowArrowFrames: arrow) == .menuBarFull)
+        #expect(ControlItem.placementBlock(systemAllowsThaw: systemAllowsThaw, overflowArrowFrames: []) == .unknown)
     }
 
     @Test("Custom ceiling is honored")

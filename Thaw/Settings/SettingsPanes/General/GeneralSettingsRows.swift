@@ -97,21 +97,33 @@ struct ThawPlacementWarning: View {
     let block: ControlItem.PlacementBlock
 
     var body: some View {
-        let title: LocalizedStringResource = switch block {
+        SettingsWarningPill(
+            title: Self.title(for: block),
+            message: Self.message(for: block),
+            tint: .orange,
+            actionTitle: Self.offersSystemSettings(for: block) ? "Open System Settings" : nil,
+            action: Self.offersSystemSettings(for: block) ? { Constants.openMenuBarSystemSettings() } : nil
+        )
+    }
+
+    /// System Settings has a switch for the app, and nothing for a full bar.
+    static func offersSystemSettings(for block: ControlItem.PlacementBlock) -> Bool {
+        block != .menuBarFull
+    }
+
+    static func title(for block: ControlItem.PlacementBlock) -> LocalizedStringResource {
+        switch block {
         case .deniedBySystem: "macOS isn't allowing \(Constants.displayName) in the menu bar"
+        case .menuBarFull: "The menu bar is full"
         case .unknown: "The \(Constants.displayName) icon isn't in the menu bar"
         }
-        let message: LocalizedStringResource = switch block {
+    }
+
+    static func message(for block: ControlItem.PlacementBlock) -> LocalizedStringResource {
+        switch block {
         case .deniedBySystem: "\(Constants.displayName) can't hide or arrange anything until it is switched back on in System Settings \(Constants.menuArrow) Menu Bar."
+        case .menuBarFull: "macOS has no room for the \(Constants.displayName) icon, so \(Constants.displayName) can't hide or arrange anything yet. Quit a few menu bar apps to make room. The icon can take a minute to appear."
         case .unknown: "macOS may be blocking it. Check that \(Constants.displayName) is switched on in System Settings \(Constants.menuArrow) Menu Bar."
-        }
-        return SettingsWarningPill(
-            title: title,
-            message: message,
-            tint: .orange,
-            actionTitle: "Open System Settings"
-        ) {
-            Constants.openMenuBarSystemSettings()
         }
     }
 }
