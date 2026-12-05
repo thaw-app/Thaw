@@ -360,7 +360,7 @@ The `bundleId` parameter is stripped/ignored in release builds. Remove it in pro
 
 ### Launcher Operations
 
-Five operations let a launcher list, drive and arrange menu bar items and profiles. The launcher queries, ranks, and picks an identifier; Thaw resolves it, acts, and reports the outcome. They pass the same feature toggle and whitelist as the settings URLs, and take the same `callback`, `broadcast`, and `requestId` parameters as `thaw://get`.
+Nine operations let a launcher inspect, drive and arrange menu bar items and profiles. The launcher queries, ranks, and picks an identifier; Thaw resolves it, acts, and reports the outcome. They pass the same feature toggle and whitelist as the settings URLs, and take the same `callback`, `broadcast`, and `requestId` parameters as `thaw://get`, except where an operation's response section below restricts them.
 
 Floe (`com.thaw.floe`) and Thaw's own modules (bundle IDs that start with Thaw's bundle ID followed by `.module.`) are trusted without the authorization prompt and work while the Settings URI feature is off, provided they are signed by the same team as Thaw. Any other sender needs the feature enabled and an approved app in Privacy.
 
@@ -371,6 +371,10 @@ Floe (`com.thaw.floe`) and Thaw's own modules (bundle IDs that start with Thaw's
 | `thaw://list-profiles` | `callback` or `broadcast` | Saved profiles and which one is active |
 | `thaw://apply-profile` | `profile-id` | Applies a saved profile and waits for its layout |
 | `thaw://move-item` | `item-id` (repeatable), `section`, optional `after-id` | Moves items into a section as a drop in Layout does |
+| `thaw://get-appearance` | `callback` or `broadcast` | Returns the menu bar appearance resolved for the current color scheme |
+| `thaw://get-items` | `callback` or `broadcast`; optional `section` and `display` | Returns the items the Thaw Bar shows for a section |
+| `thaw://get-item-image` | `id` and `callback`; optional `display` | Returns one item's picture as the Thaw Bar draws it |
+| `thaw://open-item` | `id`; optional `button`, `display` and `callback` | Opens an item and takes a new picture of it |
 
 ```bash
 open "thaw://list-items?callback=myapp://thaw-response&requestId=1"
@@ -564,7 +568,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 
 #### get-items
 
-`thaw://get-items?callback=<url>[&section=hidden|alwaysHidden][&display=<uuid>][&requestId=<id>]` returns the items the Thaw Bar shows for a section, so a partner app can show them too. `section` defaults to `hidden` and is matched without regard to case. `display` defaults to the display the Thaw Bar opens on.
+`thaw://get-items?callback=<url>[&section=hidden|alwaysHidden][&display=<uuid>][&broadcast=true][&requestId=<id>]` returns the items the Thaw Bar shows for a section, so a partner app can show them too. `section` defaults to `hidden` and is matched without regard to case. `display` defaults to the display the Thaw Bar opens on.
 
 ```
 {"requestId":"6","operation":"get-items","status":"success",
