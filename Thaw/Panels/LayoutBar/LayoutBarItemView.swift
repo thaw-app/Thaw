@@ -18,9 +18,9 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     enum Metrics {
         static let minWidth: CGFloat = 14
         static let maxWidth = OverflowFallbackIcon.maximumItemWidth
-        /// A tile drawing an icon instead of the item is icon-sized, however
-        /// wide the item is on the bar.
-        static let fallbackMaxWidth: CGFloat = 32
+        /// A tile drawing an icon instead of the item has one width, however wide the item
+        /// is on the bar, so a narrow item's icon isn't drawn smaller than its neighbours'.
+        static let fallbackWidth: CGFloat = 32
         static let minHeight: CGFloat = 18
         static let placeholderCornerRadius = MenuBarItemPlaceholderStyle.cornerRadius
         static let placeholderHorizontalInset = MenuBarItemPlaceholderStyle.inset
@@ -854,7 +854,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
             return CGSize(width: width + additionalHorizontalPadding, height: height)
         }
 
-        let width = item.bounds.width.clamped(to: Metrics.minWidth ... Metrics.fallbackMaxWidth)
+        let width = Metrics.fallbackWidth
         let height = max(item.bounds.height, Metrics.minHeight)
         return CGSize(width: width, height: height)
     }

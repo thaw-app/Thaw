@@ -16,6 +16,8 @@ enum SystemModuleGlyph {
         "AirDrop": "airdrop",
         "Battery": "battery.100",
         "Bluetooth": "bluetooth",
+        "Clock": "clock",
+        "ControlCenter": "switch.2",
         "Displays": "display",
         "FocusModes": "moon.fill",
         "Keyboard": "keyboard",
