@@ -31,7 +31,7 @@ the items under New and Fixed.
 This release candidate fixes issues reported on rc.1. Thaw keeps the menu bar in order more reliably after you log in and while it moves many items, says when the menu bar is too full for its icon, and has its dark icon back.
 
 > [!TIP]
-> Want a simpler experience? Here's [Punkto](https://www.getthaw.app/punkto), Thaw at its smallest: one menu bar item that hides the apps you choose.
+> More from the Thaw team: want a simpler experience? Here's [Punkto](https://www.getthaw.app/punkto), Thaw at its smallest: one menu bar item that hides the apps you choose. Want a launcher? Here's [Floe](https://www.getthaw.app/floe).
 
 > [!TIP]
 > If you'd like to help, [#1788](https://github.com/thaw-app/Thaw/issues/1788) lists work that's ready to pick up. Some of it needs no Swift at all.
