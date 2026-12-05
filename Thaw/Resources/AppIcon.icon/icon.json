@@ -27,8 +27,8 @@
       "appearance": "dark",
       "value": {
         "linear-gradient": [
-          "display-p3:0.98000,0.60000,0.03500,1.00000",
-          "display-p3:0.60000,0.23000,0.01500,1.00000"
+          "display-p3:0.14902,0.13725,0.13333,1.00000",
+          "display-p3:0.03137,0.05882,0.05882,1.00000"
         ],
         "orientation": {
           "start": {
@@ -64,6 +64,25 @@
               }
             },
             {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:1.00000,0.83922,0.40000,1.00000",
+                  "display-p3:0.96863,0.69412,0.30196,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            },
+            {
               "appearance": "tinted",
               "value": "automatic"
             }
@@ -90,6 +109,25 @@
             {
               "value": {
                 "solid": "display-p3:1.00000,0.92500,0.68000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:1.00000,0.83922,0.40000,1.00000",
+                  "display-p3:0.96863,0.69412,0.30196,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
               }
             },
             {
@@ -163,6 +201,25 @@
                 "linear-gradient": [
                   "display-p3:1.00000,0.98000,0.86000,1.00000",
                   "display-p3:1.00000,0.87000,0.50000,1.00000"
+                ],
+                "orientation": {
+                  "start": {
+                    "x": 0.5,
+                    "y": 0
+                  },
+                  "stop": {
+                    "x": 0.5,
+                    "y": 1
+                  }
+                }
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "display-p3:1.00000,0.83922,0.40000,1.00000",
+                  "display-p3:0.96863,0.69412,0.30196,1.00000"
                 ],
                 "orientation": {
                   "start": {
