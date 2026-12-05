@@ -154,7 +154,7 @@ For bug reports, the required fields are:
 
 Only treat a field as missing if it is truly absent or clearly marked unknown (e.g., "N/A", "unknown", blank).
 
-If all required fields are present, you MUST NOT post a clarifying-questions comment and you MUST NOT add the `needs-info` label.
+If all required fields are present, you MUST NOT post a clarifying-questions comment and you MUST NOT add the `needs-info` label. The one exception is a report on an outdated version: **7a. Check the version** asks for a retest and adds `needs-info` even when the report is complete.
 
 Something that would help but is not required is not missing. Do not ask for it "if available", and never add `needs-info` for it.
 
@@ -291,7 +291,14 @@ Read `FREQUENT_ISSUES.md` at the root of the repository checkout. Link an entry 
 
 ### 7a. Check the version
 
-Run `gh release list --repo thaw-app/Thaw --limit 15` to see the newest releases. Thaw tags look like `3.0.0-rc.1` or `2.2.0`; Punkto tags look like `punkto-0.1.1`.
+Find the newest release of each line separately, because Thaw and Punkto release from the same repository and one can push the other out of a short list:
+
+```
+gh release list --repo thaw-app/Thaw --limit 200 --json tagName,publishedAt,isDraft \
+  | jq -r '[.[] | select(.isDraft | not)] | group_by(.tagName | if startswith("punkto-") then "punkto" else split(".")[0] end) | .[] | max_by(.publishedAt) | .tagName'
+```
+
+This prints the newest tag of each line, such as `3.0.0-rc.1`, `2.2.0-beta.2`, `1.3.0-beta.1` and `punkto-0.1.1`. Ignore tags that don't start with a version number or `punkto-`, such as `macos-27-preview.3`. Compare the reported version only with the newest tag of its own line, and use the publish date to decide which is newer.
 
 If the reported version is older than the newest release on the same line (Thaw 3.x, Thaw 2.x, or Punkto), ask the reporter to check whether the problem still happens on that release, and name it with a link to its release page. Pre-releases count: a 3.0.0-beta.3 report is behind 3.0.0-rc.1. Include this in your single comment and apply `needs-info`. Skip it when the version is missing (ask for the version instead) or when the reporter already says they tested the newest release.
 
@@ -321,7 +328,7 @@ If clarification is needed, post a comment like:
 
 List only what is missing. Do not recap what the report already includes: no "The versions you provided are noted", "The reproduction steps are clear", or "Thanks for the detailed report and logs". Never ask for anything "if available", and never tell the reporter what they don't need to send.
 
-If the issue is already clear and complete, **do not** post an unnecessary comment and **do not** apply `needs-info`.
+If the issue is already clear and complete, **do not** post an unnecessary comment and **do not** apply `needs-info`, unless **7a. Check the version** found a newer release to retest on.
 
 ### 9. Assignment
 
