@@ -17,6 +17,8 @@ struct PanelAppActions {
     /// The apps dragging this one carries: the whole selection when it's in it.
     let moving: [String]
     let moveTitle: String
+    /// False for a row that can't be hidden: one of Apple's own items macOS keeps, or any of them under Native.
+    let canMove: Bool
     let select: (LayoutSelection.Click) -> Void
     let move: () -> Void
     /// Reorders: the apps dropped on this one go in its list, before it.
@@ -113,7 +115,7 @@ struct PanelAppIcon: View {
             }
             .contextMenu {
                 Button(actions.moveTitle, action: actions.move)
-                    .disabled(app.isSystem)
+                    .disabled(!actions.canMove)
                 Divider()
                 Button("Move Left") { actions.nudge(-1) }
                 Button("Move Right") { actions.nudge(1) }

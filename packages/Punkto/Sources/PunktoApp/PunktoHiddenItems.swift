@@ -40,7 +40,9 @@ enum PunktoHiddenItems {
         case let (.full, items?):
             items.compactMap { item in
                 guard PunktoHider.hidesWithApp(item, bundleID: resolve), let bundleID = resolve(item), hidden.contains(bundleID) else { return nil }
-                return PunktoHiddenItem(id: item.uniqueIdentifier, bundleID: bundleID, name: name(bundleID) ?? bundleID, method: .full, item: item)
+                // One of Apple's own items is named by itself: no app is behind its row.
+                let name = bundleID.hasPrefix(PunktoInventory.systemPrefix) ? item.autoDetectedName : name(bundleID) ?? bundleID
+                return PunktoHiddenItem(id: item.uniqueIdentifier, bundleID: bundleID, name: name, method: .full, item: item)
             }
         case (.full, nil):
             hidden.filter(isRunning).map {
@@ -62,9 +64,13 @@ enum PunktoHiddenItems {
         }
     }
 
-    /// The Punkto Bar shows app icons: a picture of the item would need Screen Recording.
-    static func icon(forBundleID bundleID: String) -> NSImage? {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+    /// The Punkto Bar shows app icons: a picture of the item would need Screen Recording. One of
+    /// Apple's own items gets the symbol its panel row has.
+    static func icon(for entry: PunktoHiddenItem) -> NSImage? {
+        if entry.bundleID.hasPrefix(PunktoInventory.systemPrefix) {
+            return NSImage(systemSymbolName: AppIconView.symbol(for: entry.name), accessibilityDescription: entry.name)
+        }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: entry.bundleID) else { return nil }
         return NSWorkspace.shared.icon(forFile: url.path)
     }
 }

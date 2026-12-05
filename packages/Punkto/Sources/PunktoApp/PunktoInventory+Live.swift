@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 import PlatformRuntimeKit
 import ThawAXProvider
 
@@ -25,7 +26,8 @@ extension PunktoInventory {
                     from: items,
                     name: { names[$0] ?? name(of: $0) },
                     isOwn: { $0 == own },
-                    systemKey: { store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items) }
+                    systemKey: { store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items) },
+                    canHide: { RuntimeSectionController.canAssign($0, to: .hidden, experimentalSystemItemHiding: true) }
                 )
                 return adding(chosen: chosen, running: running(), to: onBar)
             }
@@ -46,6 +48,18 @@ extension PunktoInventory {
             isParked: store.isParkedWeight
         )
         return inBarOrder(apps, places: places)
+    }
+
+    /// What each of these items is chosen by, with the keys the panel's rows for Apple's own items have.
+    static func choiceIDs(for items: [MenuBarItem]) -> (MenuBarItem) -> String? {
+        let own = Bundle.main.bundleIdentifier
+        let store = RuntimePositionStoreAdapter()
+        let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
+        return { item in
+            PunktoHider.choiceID(of: item, isOwn: { $0 == own }, systemKey: {
+                store.resolveKey(for: $0, existingKeys: Array(positions.keys), positions: positions, liveItems: items)
+            })
+        }
     }
 
     private static func running() -> [Running] {

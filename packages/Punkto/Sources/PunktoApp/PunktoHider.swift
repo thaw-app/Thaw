@@ -23,13 +23,33 @@ extension PunktoHider {
         item.tag.namespace == .menuBarAgent && SystemMenuBarModuleCatalog.moduleName(matching: item.tag.title) == nil
     }
 
+    /// What an item is chosen by in the panel: its app's bundle ID, or for one of Apple's own items
+    /// the id of its own row.
+    nonisolated static func choiceID(
+        of item: MenuBarItem,
+        isOwn: (String) -> Bool,
+        systemKey: (MenuBarItem) -> String? = { _ in nil },
+        bundleID: (MenuBarItem) -> String? = bundleID(of:)
+    ) -> String? {
+        if PunktoInventory.isSystemRow(item, isOwn: isOwn) {
+            return PunktoInventory.systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)
+        }
+        return bundleID(item)
+    }
+
+    /// Whether Full hiding can put the item in the hidden section. As in Thaw, the method that holds
+    /// the restriction hides Clock, Control Center and Siri too.
+    nonisolated static func canHide(_ item: MenuBarItem) -> Bool {
+        item.canBeHidden(experimentalSystemItemHiding: true)
+    }
+
     /// Whether hiding the item's app hides the item. The model keeps an item MenuBarAgent draws for
     /// another app visible, as it does MenuBarAgent's own, but macOS hides it with the app behind it.
     nonisolated static func hidesWithApp(
         _ item: MenuBarItem,
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> Bool {
-        if item.canBeHidden { return true }
+        if canHide(item) { return true }
         guard item.sectionManagementPolicy.isForcedVisible, !item.tag.isLiveActivityPill, isAgentDrawnForApp(item),
               let bundleID = bundleID(item)
         else { return false }
@@ -48,7 +68,7 @@ extension PunktoHider {
         var assignable = Set<String>()
         for item in items where hidesWithApp(item, bundleID: bundleID) {
             guard let app = bundleID(item), bundleIDs.contains(app) else { continue }
-            if item.canBeHidden {
+            if canHide(item) {
                 assignable.insert(app)
             } else {
                 drawn.insert(app)
@@ -85,15 +105,15 @@ extension PunktoHider {
         }
     }
 
-    /// Every item of a chosen app goes to the hidden section, and every other item stays visible.
-    /// macOS hides by app, so the items of one app always travel together.
+    /// Every item of a chosen app goes to the hidden section, since macOS hides by app, and the rest
+    /// stay visible. With `choiceID(of:)` as `bundleID`, Apple's own items that are chosen go too.
     nonisolated static func assignment(
         hiding bundleIDs: Set<String>,
         items: [MenuBarItem],
         bundleID: (MenuBarItem) -> String? = bundleID(of:)
     ) -> [String: MenuBarSectionName] {
         var assignment = [String: MenuBarSectionName]()
-        for item in items where item.canBeHidden {
+        for item in items where canHide(item) {
             let hidden = bundleID(item).map(bundleIDs.contains) ?? false
             assignment[item.uniqueIdentifier] = hidden ? .hidden : .visible
         }

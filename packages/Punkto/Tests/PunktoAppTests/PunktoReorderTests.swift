@@ -96,18 +96,19 @@ struct PunktoReorderTests {
     }
 
     @Test
-    func `Apple's items can be ordered but never hidden`() async {
+    func `one of Apple's items that macOS keeps on the bar can be ordered but never hidden`() async {
         let fake = fakeWithApps(["a", "b"])
+        fake.apps.append(HideableApp(bundleID: "system:status:clock::Clock", name: "Clock", isLocked: true))
         fake.apps.append(HideableApp(bundleID: "system:status:wifi::WiFi", name: "Wi-Fi"))
         let model = fake.makeModel()
         await model.refreshPanel()
 
-        model.setHidden(true, for: ["system:status:wifi::WiFi", "com.example.a"])
-        #expect(fake.saved == ["com.example.a"])
+        model.setHidden(true, for: ["system:status:clock::Clock", "system:status:wifi::WiFi", "com.example.a"])
+        #expect(fake.saved == ["com.example.a", "system:status:wifi::WiFi"])
 
-        model.drop(["system:status:wifi::WiFi"], onto: model.visibleApps[0], hiding: false)
-        #expect(model.visibleApps.first?.bundleID == "system:status:wifi::WiFi")
-        #expect(model.hidden == ["com.example.a"])
+        model.drop(["system:status:clock::Clock"], onto: model.visibleApps[0], hiding: false)
+        #expect(model.visibleApps.first?.bundleID == "system:status:clock::Clock")
+        #expect(model.hidden == ["com.example.a", "system:status:wifi::WiFi"])
     }
 
     @Test

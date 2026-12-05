@@ -49,6 +49,54 @@ struct PunktoOrderPlanTests {
     }
 
     @Test
+    func `one of Apple's items the kit lets go is hidden when its row is chosen`() {
+        let wifi = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.wifi", windowID: nil, instanceIndex: 0),
+            windowID: 2,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: 40, y: 0, width: 24, height: 24),
+            title: "com.apple.menuextra.wifi",
+            isOnScreen: true
+        )
+        let items = [item("com.example.a", x: 10), wifi]
+        let choiceID: (MenuBarItem) -> String? = { PunktoHider.choiceID(of: $0, isOwn: { _ in false }) }
+        let row = PunktoInventory.systemPrefix + wifi.canonicalIdentifier
+
+        #expect(PunktoInventory.apps(from: items, name: { $0 }, isOwn: { _ in false }, canHide: { kitRules($0, .hidden) }).map(\.isLocked) == [false, false])
+        let chosen = PunktoOrderPlan.assignment(hiding: [row], items: items, choiceID: choiceID, canAssign: kitRules)
+        #expect(chosen == [items[0].uniqueIdentifier: .visible, wifi.uniqueIdentifier: .hidden])
+        let entries = PunktoHiddenItems.entries(method: .full, hidden: [row], order: [], items: items, isRunning: { _ in true }, name: { $0 }, bundleID: choiceID)
+        #expect(entries.map(\.name) == [wifi.autoDetectedName])
+    }
+
+    @Test(arguments: ["com.apple.menuextra.clock", "com.apple.menuextra.controlcenter"])
+    func `Full hiding hides Clock and Control Center when their rows are chosen, as Thaw does`(title: String) {
+        let pinned = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, windowID: nil, instanceIndex: 0),
+            windowID: 2,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: CGRect(x: 40, y: 0, width: 24, height: 24),
+            title: title,
+            isOnScreen: true
+        )
+        let row = PunktoInventory.systemPrefix + pinned.canonicalIdentifier
+        let full: (MenuBarItem, MenuBarSectionName) -> Bool = { item, section in
+            RuntimeSectionController.canAssign(item, to: section, experimentalSystemItemHiding: true)
+        }
+
+        #expect(PunktoInventory.apps(from: [pinned], name: { $0 }, isOwn: { _ in false }).map(\.isLocked) == [false])
+        let chosen = PunktoOrderPlan.assignment(
+            hiding: [row],
+            items: [pinned],
+            choiceID: { PunktoHider.choiceID(of: $0, isOwn: { _ in false }) },
+            canAssign: full
+        )
+        #expect(chosen == [pinned.uniqueIdentifier: .hidden])
+    }
+
+    @Test
     func `an item the kit refuses to hide is left out even when its app is chosen`() {
         let items = [item("com.example.a", x: 10), item("com.example.b", x: 40)]
         let assignment = PunktoOrderPlan.assignment(

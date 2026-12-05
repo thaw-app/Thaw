@@ -10,6 +10,13 @@ import Foundation
 /// Reordering the apps in the panel's lists. The Visible list is the bar's order; the Hidden list
 /// is the order the apps come back in, which macOS forgets while they're hidden, so Punkto keeps it.
 extension PunktoModel {
+    /// Whether a row can be hidden. An app always can. One of Apple's own items can under Full
+    /// hiding, unless macOS keeps it on the bar.
+    func canChoose(_ id: String) -> Bool {
+        guard id.hasPrefix(PunktoInventory.systemPrefix) else { return true }
+        return hidingMethod == .full && !apps.contains { $0.bundleID == id && $0.isLocked }
+    }
+
     /// A drop on a row: the apps go in that row's list, before it.
     func drop(_ ids: [String], onto target: HideableApp, hiding: Bool) {
         move(ids, beside: target.bundleID, after: false, hiding: hiding)
@@ -28,10 +35,10 @@ extension PunktoModel {
     }
 
     private func move(_ allIDs: [String], beside target: String?, after: Bool, hiding: Bool) {
-        // A drop can carry any text, so only the panel's own rows move. Apple's items can be
+        // A drop can carry any text, so only the panel's own rows move. A locked row can be
         // ordered but not hidden.
         let rows = Set(apps.map(\.bundleID))
-        let ids = allIDs.filter { rows.contains($0) && !(hiding && $0.hasPrefix(PunktoInventory.systemPrefix)) }
+        let ids = allIDs.filter { rows.contains($0) && !(hiding && !canChoose($0)) }
         guard !ids.isEmpty else { return }
         if !ids.allSatisfy({ hidden.contains($0) == hiding }) {
             setHidden(hiding, for: ids)

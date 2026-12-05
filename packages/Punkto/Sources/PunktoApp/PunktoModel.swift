@@ -14,10 +14,13 @@ import OSLog
 struct HideableApp: Equatable, Identifiable {
     let bundleID: String
     let name: String
+    /// One of Apple's own items that macOS keeps on the bar, which the panel lists and orders but never hides.
+    var isLocked = false
 
     var id: String { bundleID }
 
-    /// One of Apple's own items, such as Wi-Fi, which the panel lists and orders but never hides.
+    /// One of Apple's own items, such as Wi-Fi. Full hiding hides the ones macOS lets go; Native,
+    /// which switches apps off, hides none.
     var isSystem: Bool { bundleID.hasPrefix(PunktoInventory.systemPrefix) }
 }
 
@@ -146,6 +149,8 @@ final class PunktoModel {
     func setHidingMethod(_ method: PunktoHidingMethod) {
         environment.setHidingMethod(method)
         refresh()
+        // Native hides none of Apple's own items, so the ones chosen under Full are let go.
+        choose(hidden)
     }
 
     /// Choosing the picture style asks for a picture first, when there is none yet.
@@ -286,8 +291,8 @@ final class PunktoModel {
     }
 
     private func choose(_ chosen: Set<String>) {
-        // Apple's items can't be hidden, by any path: a click, a drag or the keyboard.
-        let chosen = chosen.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }
+        // A locked row can't be hidden, by any path: a click, a drag or the keyboard.
+        let chosen = chosen.filter(canChoose)
         guard chosen != hidden else { return }
         selection.clear()
         hidden = chosen
@@ -306,7 +311,7 @@ final class PunktoModel {
     /// The panel process chose other apps: hides them, the same as choosing one here. They are read
     /// from the saved settings, never from the signal, which any process can send.
     func choicesChanged() {
-        hidden = environment.loadHidden().filter { !$0.hasPrefix(PunktoInventory.systemPrefix) }
+        hidden = environment.loadHidden().filter(canChoose)
         isShowingHidden = false
         applyHiding()
     }

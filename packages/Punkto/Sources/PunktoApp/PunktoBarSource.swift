@@ -17,7 +17,7 @@ final class PunktoBarSource: ThawBarSource {
     private let icons: [String: NSImage]
     private let opener: PunktoItemOpener
 
-    init(entries: [PunktoHiddenItem], opener: PunktoItemOpener, icon: (String) -> NSImage?) {
+    init(entries: [PunktoHiddenItem], opener: PunktoItemOpener, icon: (PunktoHiddenItem) -> NSImage?) {
         var listed: [ThawBarEntry] = []
         var hiddenItems: [String: PunktoHiddenItem] = [:]
         var icons: [String: NSImage] = [:]
@@ -26,7 +26,7 @@ final class PunktoBarSource: ThawBarSource {
             listed.append(barEntry)
             hiddenItems[barEntry.id] = entry
             if icons[entry.bundleID] == nil {
-                icons[entry.bundleID] = icon(entry.bundleID)
+                icons[entry.bundleID] = icon(entry)
             }
         }
         self.listed = listed

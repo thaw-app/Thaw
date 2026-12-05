@@ -142,6 +142,7 @@ extension PunktoPanel {
             isFocused: model.focusedApp == app.bundleID,
             moving: moving,
             moveTitle: title,
+            canMove: !hides || model.canChoose(app.bundleID),
             select: { model.select(app, kind: $0) },
             move: { model.setHidden(hides, for: moving) },
             // A Visible app's action hides, so a drop on it keeps the apps in that list, and the reverse.

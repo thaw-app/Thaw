@@ -209,6 +209,8 @@ struct PunktoInventoryTests {
             isOwn: { _ in false }
         )
         #expect(apps.map(\.isSystem) == [false, true, false])
+        // macOS keeps this one on the bar, so its row is locked.
+        #expect(apps.map(\.isLocked) == [false, true, false])
         #expect(apps[1].bundleID.hasPrefix(PunktoInventory.systemPrefix))
         #expect(apps.map(\.bundleID).filter { !$0.hasPrefix(PunktoInventory.systemPrefix) } == ["com.example.left", "com.example.right"])
     }
@@ -230,6 +232,14 @@ struct PunktoInventoryTests {
 
     private func resolve(_ item: MenuBarItem) -> String? {
         item.tag.namespace == .menuBarAgent ? behind[item.tag.title] : PunktoHider.bundleID(of: item)
+    }
+
+    @Test
+    func `one of Apple's items that is chosen keeps its row while macOS has it off the bar`() {
+        let wifi = PunktoInventory.systemPrefix + "com.apple.MenuBarAgent:com.apple.menuextra.wifi"
+        let listed = [HideableApp(bundleID: "com.example.a", name: "A")]
+        let apps = PunktoInventory.adding(chosen: [wifi, "com.example.gone"], running: [], to: listed)
+        #expect(apps == listed + [HideableApp(bundleID: wifi, name: "WiFi")])
     }
 
     @Test
@@ -261,7 +271,7 @@ struct PunktoInventoryTests {
         #expect(PunktoHider.hidesWithApp(agentItem("Philips Hue"), bundleID: resolve))
         #expect(!PunktoHider.hidesWithApp(agentItem("Helper"), bundleID: resolve))
         #expect(!PunktoHider.hidesWithApp(agentItem("live-activity-pill-1"), bundleID: resolve))
-        #expect(!PunktoHider.hidesWithApp(agentItem("Clock"), bundleID: { _ in "com.example.hue" }))
+        #expect(!PunktoHider.hidesWithApp(agentItem("Battery"), bundleID: { _ in "com.example.hue" }))
     }
 
     @Test

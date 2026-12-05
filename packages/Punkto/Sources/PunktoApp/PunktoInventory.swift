@@ -30,13 +30,14 @@ enum PunktoInventory {
         name: (String) -> String?,
         isOwn: (String) -> Bool,
         systemKey: (MenuBarItem) -> String? = { _ in nil },
+        canHide: (MenuBarItem) -> Bool = PunktoHider.canHide,
         bundleID resolve: (MenuBarItem) -> String? = PunktoHider.bundleID(of:)
     ) -> [HideableApp] {
         var leftmost = [String: CGFloat]()
-        var systemRows = [String: (name: String, x: CGFloat)]()
+        var systemRows = [String: (name: String, x: CGFloat, isLocked: Bool)]()
         for item in items where item.bounds.width > 0 {
             if isSystemRow(item, isOwn: isOwn) {
-                systemRows[systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)] = (item.autoDetectedName, item.bounds.minX)
+                systemRows[systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)] = (item.autoDetectedName, item.bounds.minX, !canHide(item))
                 continue
             }
             guard PunktoHider.hidesWithApp(item, bundleID: resolve) else { continue }
@@ -46,11 +47,11 @@ enum PunktoInventory {
             else { continue }
             leftmost[bundleID] = min(leftmost[bundleID] ?? item.bounds.minX, item.bounds.minX)
         }
-        let apps = leftmost.map { (id: $0.key, name: name($0.key) ?? $0.key, x: $0.value) }
-        let system = systemRows.map { (id: $0.key, name: $0.value.name, x: $0.value.x) }
+        let apps = leftmost.map { (id: $0.key, name: name($0.key) ?? $0.key, x: $0.value, isLocked: false) }
+        let system = systemRows.map { (id: $0.key, name: $0.value.name, x: $0.value.x, isLocked: $0.value.isLocked) }
         return (apps + system)
             .sorted { ($0.x, $0.id) < ($1.x, $1.id) }
-            .map { HideableApp(bundleID: $0.id, name: $0.name) }
+            .map { HideableApp(bundleID: $0.id, name: $0.name, isLocked: $0.isLocked) }
     }
 
     /// Whether an item is one of Apple's own that the panel lists: Wi-Fi, Bluetooth, the Clock and
@@ -97,8 +98,8 @@ enum PunktoInventory {
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    /// Adds the chosen apps that are running but missing from a bar read. Native hiding switches
-    /// their items off, and without a row the user couldn't show them again.
+    /// Adds chosen apps that run but are missing from a bar read, so the user can show them again.
+    /// Chosen ones of Apple's own items too: macOS takes some off the bar while they're hidden.
     nonisolated static func adding(chosen: Set<String>, running: [Running], to apps: [HideableApp]) -> [HideableApp] {
         var listed = Set(apps.map(\.bundleID))
         var result = apps
@@ -107,7 +108,17 @@ enum PunktoInventory {
             listed.insert(bundleID)
             result.append(HideableApp(bundleID: bundleID, name: app.name ?? bundleID))
         }
+        for id in chosen.sorted() where id.hasPrefix(systemPrefix) && !listed.contains(id) {
+            result.append(HideableApp(bundleID: id, name: systemName(forRow: id)))
+        }
         return result
+    }
+
+    /// The name of one of Apple's own items, from its row's id alone.
+    nonisolated static func systemName(forRow id: String) -> String {
+        let parts = id.dropFirst(systemPrefix.count).split(separator: ":").map(String.init)
+        let known = parts.lazy.compactMap(SystemMenuBarModuleCatalog.moduleName(matching:)).first
+        return MenuBarItem.titleCased(known ?? parts.last ?? id)
     }
 
     /// Each app's place from the left, from the order file, whose weights measure distance from the

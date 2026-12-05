@@ -423,7 +423,7 @@ extension MenuBarItem: Hashable {
 
 extension MenuBarItem {
     /// Splits a camel-cased name into words, as in "TimeMachine" to "Time Machine". A single lowercase letter before a capital stays joined ("WiFi").
-    static func titleCased(_ s: some StringProtocol) -> String {
+    public static func titleCased(_ s: some StringProtocol) -> String {
         String(s).replacing(TagRegex.camelBoundary) { $0.output.1 + " " + $0.output.2 }
     }
 
