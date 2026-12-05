@@ -30,6 +30,7 @@ the items under New and Fixed.
 - **A reorder you make no longer stops partway after Thaw has moved many items in a row,** and items macOS refused to move, or hides on its own, no longer use up Thaw's tries at putting the menu bar in order.
 - **After you log in, Thaw waits for apps that are still starting before it arranges the menu bar,** and no longer takes a menu bar it couldn't read for one that has settled.
 - **Thaw says when the menu bar is too full for its icon.** If macOS has no room for the Thaw icon, General and Layout say that the menu bar is full and how to make room. They used to point to System Settings. Reported by @schoesa in [#1766](https://github.com/thaw-app/Thaw/issues/1766).
+- **The Wi-Fi, Bluetooth and Sound panels have clean rounded borders.** Reported by @raymondtian30 in [#1779](https://github.com/thaw-app/Thaw/issues/1779).
 
 ## [3.0.0-rc.1] - 2026-12-03
 
