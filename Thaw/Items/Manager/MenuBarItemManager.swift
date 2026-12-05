@@ -348,7 +348,7 @@ final class MenuBarItemManager {
     let cacheGate = CacheGate()
 
     /// Pending self-terminating coalesced cache rerun (see scheduleCoalescedCacheRerun()).
-    var coalescedCacheRerunTask: Task<Void, Never>?
+    var coalescedCacheRerun = CoalescedCacheRerun()
 
     /// Pending membership read after a ⌘-drag; see
     /// scheduleObservedMembershipAdoption(reason:).
@@ -404,7 +404,7 @@ final class MenuBarItemManager {
     isolated deinit {
         cacheTickCancellable?.cancel()
         menuOpenMonitor.cancel()
-        coalescedCacheRerunTask?.cancel()
+        coalescedCacheRerun.task?.cancel()
     }
 
     // MARK: - Layout coordination state

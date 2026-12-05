@@ -441,18 +441,18 @@ extension MenuBarItemManager {
         if discardingPass {
             cacheCycleState.baselines.putBack()
         }
-        coalescedCacheRerunTask?.cancel()
-        coalescedCacheRerunTask = Task { @MainActor [weak self] in
+        coalescedCacheRerun.replace(skippingRecentMoveCheck: skipRecentMoveCheck, with: Task { @MainActor [weak self] in
             guard let self, !Task.isCancelled else { return }
             let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
             guard !Task.isCancelled else { return }
+            let skipRecentMoveCheck = coalescedCacheRerun.takeSkip()
             let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
             guard signature != self.cacheCycleState.cachedItemSignature else {
                 // Bar has settled, stop the chain rather than recache no-op work.
                 return
             }
             await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
-        }
+        })
     }
 
     /// The dividers for a pass that works off the item cache, which drops them: the pair the last

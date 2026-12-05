@@ -40,4 +40,22 @@ extension MenuBarItemManager {
             return (rerunRequested, rerunSkipsRecentMoveCheck)
         }
     }
+
+    /// The pending coalesced rerun. A replacement keeps a skip of the recent-move check
+    /// that the rerun it cancels asked for, until a rerun that isn't cancelled takes it.
+    struct CoalescedCacheRerun {
+        private(set) var task: Task<Void, Never>?
+        private var skipsRecentMoveCheck = false
+
+        mutating func replace(skippingRecentMoveCheck skip: Bool, with task: Task<Void, Never>) {
+            self.task?.cancel()
+            skipsRecentMoveCheck = skipsRecentMoveCheck || skip
+            self.task = task
+        }
+
+        mutating func takeSkip() -> Bool {
+            defer { skipsRecentMoveCheck = false }
+            return skipsRecentMoveCheck
+        }
+    }
 }
