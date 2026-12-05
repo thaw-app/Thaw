@@ -22,20 +22,17 @@ Anything else goes before the first section, or in its own section after
 these four. The website shows each section's name beside its list, and counts
 the items under New and Fixed.
 
-## [Unreleased]
+## [2.2.0-rc] - 2026-12-05
+
+**macOS 15 and 26 · Build 66**
+
+The release candidate for 2.2.0, with ten fixes and nothing new. Your settings carry over.
 
 ### Fixed
 
 - **The Thaw Bar shows your hidden items again on macOS 15 while Always Hidden is off.**
-
-## [2.2.0-rc] - 2026-11-26
-
-**macOS 15 and 26 · Build 66**
-
-The release candidate for 2.2.0, with seven fixes and nothing new. Your settings carry over.
-
-### Fixed
-
+- **Pictures of menu bar items are no longer blank on macOS 15.**
+- **Search results no longer show through the bars at the top and bottom of the search panel on macOS 15.**
 - **The VPN trigger sees VPNs that bring up their own tunnel,** such as OpenVPN Connect, instead of showing them as inactive.
 - **Opening the Thaw Bar shows a loading message for a row whose icons aren't captured yet,** instead of briefly showing app icons.
 - **A Thaw Bar with its own tint no longer hides its items,** because the tint now colors the bar behind them.
