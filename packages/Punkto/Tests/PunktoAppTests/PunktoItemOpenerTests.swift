@@ -22,6 +22,8 @@ final class PunktoOpenerFake {
     var found: MenuBarItem?
     /// Runs inside the drawn wait, to cancel the open at that step.
     var whileWaiting: () -> Void = {}
+    /// Runs while the pressed item's menu is open.
+    var whileMenuOpen: () async -> Void = {}
 
     func makeOpener() -> PunktoItemOpener {
         let fake = self
@@ -48,7 +50,10 @@ final class PunktoOpenerFake {
                 fake.calls.append(secondary ? "show menu \(item?.uniqueIdentifier ?? "-")" : "press \(item?.uniqueIdentifier ?? "-")")
                 return fake.pressLands
             },
-            waitForMenuToClose: { _, _ in fake.calls.append("wait menu closed") },
+            waitForMenuToClose: { _, _ in
+                fake.calls.append("wait menu closed")
+                await fake.whileMenuOpen()
+            },
             sleep: { fake.calls.append("sleep \($0)") }
         ))
     }
@@ -134,6 +139,24 @@ struct PunktoItemOpenerTests {
         #expect(await !task.value)
         #expect(!fake.calls.contains { $0.hasPrefix("press") })
         #expect(fake.calls.last == "conceal \(shown.uniqueIdentifier)")
+    }
+
+    @Test
+    func `a second open waits until the one under way has hidden its item again`() async {
+        let fake = PunktoOpenerFake()
+        let shown = item("com.example.a")
+        let opener = fake.makeOpener()
+        var second: Task<Bool, Never>?
+        fake.whileMenuOpen = {
+            fake.whileMenuOpen = {}
+            second = Task { await opener.open(fullEntry(shown)) }
+            for _ in 0 ..< 10 { await Task.yield() }
+        }
+
+        #expect(await opener.open(fullEntry(shown)))
+        #expect(await second?.value == true)
+        let id = shown.uniqueIdentifier
+        #expect(fake.calls.filter { $0.hasPrefix("reveal") || $0.hasPrefix("conceal") } == ["reveal \(id)", "conceal \(id)", "reveal \(id)", "conceal \(id)"])
     }
 
     @Test

@@ -29,6 +29,8 @@ nonisolated enum PunktoSettings {
     static let hiddenOrderKey = "HiddenOrder"
     /// The shown apps left to right as the panel last ordered them, for the menu bar process to place.
     static let visibleOrderKey = "VisibleOrder"
+    /// The rows the panel's last reorder moved, so the bar can tell them from the neighbours they passed.
+    static let movedRowsKey = "MovedRows"
     /// Set by the menu bar process while its last hide didn't reach the bar, for the panel to say so.
     static let hidingFailedKey = "HidingFailed"
     /// Set once the system prompt for Accessibility has been shown. macOS shows it only once, so
@@ -51,6 +53,10 @@ nonisolated enum PunktoSettings {
 
     static func visibleOrder(in defaults: UserDefaults) -> [String] {
         defaults.stringArray(forKey: visibleOrderKey) ?? []
+    }
+
+    static func movedRows(in defaults: UserDefaults) -> Set<String> {
+        Set(defaults.stringArray(forKey: movedRowsKey) ?? [])
     }
 
     static func hidingFailed(in defaults: UserDefaults) -> Bool {

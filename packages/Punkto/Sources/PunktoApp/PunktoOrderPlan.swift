@@ -13,13 +13,9 @@ import MenuBarModel
 nonisolated enum PunktoOrderPlan {
     /// The panel row an item belongs to: its app's bundle ID, or `system:<key>` for one of Apple's
     /// own items. Nil for items the panel doesn't list, such as Punkto's and Thaw's.
-    static func rowID(
-        of item: MenuBarItem,
-        isOwn: (String) -> Bool,
-        systemKey: (MenuBarItem) -> String?
-    ) -> String? {
+    static func rowID(of item: MenuBarItem, isOwn: (String) -> Bool) -> String? {
         if PunktoInventory.isSystemRow(item, isOwn: isOwn) {
-            return PunktoInventory.systemPrefix + (systemKey(item) ?? item.canonicalIdentifier)
+            return PunktoInventory.systemRow(of: item)
         }
         guard PunktoHider.canHide(item) else { return nil }
         return PunktoHider.bundleID(of: item)
@@ -56,10 +52,11 @@ nonisolated enum PunktoOrderPlan {
 
     /// `order` with the ids of `live` it leaves out put back where they stood on the bar, left to
     /// right, among the ones that didn't move. One at either end of the bar stays at that end.
-    static func keepingPlaces(in order: [String], live: [String]) -> [String] {
+    /// `moved` names the ids that were dragged; the order alone can't tell which of two neighbours moved.
+    static func keepingPlaces(in order: [String], live: [String], moved: Set<String> = []) -> [String] {
         let named = Set(order)
         let before = live.filter(named.contains)
-        let stayed = unmoved(before, order.filter(Set(before).contains))
+        let stayed = moved.isEmpty ? unmoved(before, order.filter(Set(before).contains)) : Set(before).subtracting(moved)
         var result = order
         for (index, id) in live.enumerated() where !named.contains(id) {
             let left = live[..<index], right = live[(index + 1)...]

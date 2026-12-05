@@ -22,6 +22,8 @@ final class PunktoSectionContext: RuntimeSectionContext {
     weak var barNotes: (any PunktoBarNotes)?
 
     private(set) var items: [MenuBarItem] = []
+    /// Runs after a read replaces `items`.
+    var didRead: (() -> Void)?
     private var lastCompleteMenuBarItems: [MenuBarItem]?
     private var walks = 0
     private var completedWalks: Int?
@@ -68,6 +70,7 @@ final class PunktoSectionContext: RuntimeSectionContext {
         items = PositionStoreItemSource.recovering(walked)
         lastCompleteMenuBarItems = items
         completedWalks = generation
+        didRead?()
     }
 
     func noteRestrictionChange() { barNotes?.noteRestrictionChange() }

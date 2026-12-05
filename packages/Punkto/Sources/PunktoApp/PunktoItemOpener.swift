@@ -44,6 +44,7 @@ final class PunktoItemOpener {
     static let postPressSettle = Duration.milliseconds(150)
 
     private let environment: Environment
+    private var opening: Task<Bool, Never>?
 
     init(environment: Environment) {
         self.environment = environment
@@ -51,7 +52,20 @@ final class PunktoItemOpener {
 
     /// Opens the entry's item, with secondary its right-click menu. Returns whether a press landed.
     /// An item that isn't drawn is never pressed: that leaves the bar stuck on screen.
+    /// One open at a time, from the Punkto Bar or a link: the one before ends and hides its item first.
     func open(_ entry: PunktoHiddenItem, secondary: Bool = false) async -> Bool {
+        let previous = opening
+        previous?.cancel()
+        let task = Task {
+            _ = await previous?.value
+            guard !Task.isCancelled else { return false }
+            return await openAlone(entry, secondary: secondary)
+        }
+        opening = task
+        return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+    }
+
+    private func openAlone(_ entry: PunktoHiddenItem, secondary: Bool) async -> Bool {
         switch entry.method {
         case .full:
             // Full's stand-ins have no item on the bar to show.

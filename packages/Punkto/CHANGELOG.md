@@ -12,18 +12,17 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
-## [Unreleased]
+## [punkto-0.1.1] - 2026-12-05
 
 ### New
 
 - **Full hiding can hide macOS's own items, such as Wi-Fi, the clock and Control Center.** Requested by @wlo2 in [#1772](https://github.com/thaw-app/Thaw/issues/1772).
-
-## [punkto-0.1.1] - 2026-12-04
+- **Other apps can show the Punkto Bar's list in its place.** `punkto://get-items` lists the hidden items and `punkto://open-item` opens one.
 
 ### Fixed
 
-- **A hidden app whose icon shows up late no longer stays on the menu bar.** Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
-- **Hide Again After no longer hides apps under an open menu or the pointer.**
+- **A hidden app whose icon shows up a little late no longer stays on the menu bar.** Reported by @ChrisLauinger77 in [#1770](https://github.com/thaw-app/Thaw/issues/1770).
+- **Hide Again After no longer hides apps under the pointer, or with Full hiding under an open menu.**
 - **An app opened from the Punkto Bar no longer stays on the menu bar after its menu closes.**
 - **Moving an app in the panel no longer moves Punkto's own icon along with it.**
 

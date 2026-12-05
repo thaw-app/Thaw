@@ -43,6 +43,8 @@ final class PunktoOrderKeeper {
     private(set) var pendingRestore: Task<Void, Never>?
     /// Makes MenuBarAgent read the table again after a write.
     var nudge: () async -> Void = {}
+    /// The panel row of each of Apple's own items on the bar, by its table key, read when placing.
+    var systemRows: () -> [String: String] = { [:] }
 
     init(
         store: any PunktoOrderTable = RuntimePositionStoreAdapter(),
@@ -127,11 +129,7 @@ final class PunktoOrderKeeper {
         }
         if let visible = visibleOrder {
             // The apps are back on the bar now, so the order they were dropped in can be placed.
-            let systemKeys = Set(visible.filter { $0.hasPrefix(PunktoInventory.systemPrefix) }
-                .map { String($0.dropFirst(PunktoInventory.systemPrefix.count)) })
-            let mapper = ownerMapper()
-            let owner: (String) -> String? = { key in systemKeys.contains(key) ? PunktoInventory.systemPrefix + key : mapper(key) }
-            table = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) ?? table
+            table = PunktoOrder.arranged(visible, in: table, owner: ownerMapper(), isParked: store.isParkedWeight) ?? table
         }
         restoring.subtract(putBack)
         guard table != current else { return }
@@ -149,13 +147,15 @@ final class PunktoOrderKeeper {
     /// which only the restore can place: their rows are parked or about to be rewritten until then.
     private var pendingVisible: [String]?
 
-    /// Maps a table key to the app it belongs to. Apple's items share a few owners, such as Control
-    /// Center, so each is its own entry; `systemKeys` are the ones a sequence names.
+    /// Maps a table key to the row it belongs to. Apple's items share a few owners, such as Control
+    /// Center, so each is its own entry, under the panel's row for it when the bar has one.
     private func ownerMapper() -> (String) -> String? {
         let owners = PunktoInventory.ownerResolver()
         let store = store
+        let rows = systemRows()
         return { key in
-            store.parseStatusKey(key).map { parsed in
+            if let row = rows[key] { return row }
+            return store.parseStatusKey(key).map { parsed in
                 let app = owners(parsed.owner)
                 return SharedConstants.isAppleBundleIdentifier(app) ? PunktoInventory.systemPrefix + key : app
             }
@@ -170,12 +170,9 @@ final class PunktoOrderKeeper {
         pendingVisible = restoresListed ? visible : nil
         guard store.positionsDomainIsAccessible() else { return }
         let table = store.readPositions()
-        let systemKeys = Set(visible.filter { $0.hasPrefix(PunktoInventory.systemPrefix) }
-            .map { String($0.dropFirst(PunktoInventory.systemPrefix.count)) })
         let mapper = ownerMapper()
-        let owner: (String) -> String? = { key in systemKeys.contains(key) ? PunktoInventory.systemPrefix + key : mapper(key) }
         // The host rewrites the table all the time, so the edit is made on a fresh read.
-        var arranged = PunktoOrder.arranged(visible, in: table, owner: owner, isParked: store.isParkedWeight) ?? table
+        var arranged = PunktoOrder.arranged(visible, in: table, owner: mapper, isParked: store.isParkedWeight) ?? table
         if restoring.isEmpty, let own {
             // Hidden apps' rows are parked, so this moves only apps shown for the moment.
             arranged = PunktoOrder.hiddenFirst(

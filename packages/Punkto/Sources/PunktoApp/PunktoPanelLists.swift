@@ -130,7 +130,8 @@ extension PunktoPanel {
     }
 
     private func actions(for app: HideableApp, hides: Bool) -> PanelAppActions {
-        let moving = model.appsMoving(with: app)
+        // Locked macOS items stay where they are, so a hide neither counts nor moves them.
+        let moving = hides ? model.appsMoving(with: app).filter(model.canChoose) : model.appsMoving(with: app)
         let title = switch (hides, moving.count > 1) {
         case (true, true): String(localized: "Hide \(moving.count) Apps")
         case (true, false): String(localized: "Hide")

@@ -253,7 +253,8 @@ struct PunktoModelTests {
         fake.menuBarInUse = true
         await fake.pass(.seconds(3))
         fake.menuBarInUse = false
-        await fake.pass(.seconds(4.75))
+        // The wait counts from the first look that finds the bar left alone, not the busy one before it.
+        await fake.pass(.seconds(5))
         #expect(model.isShowingHidden)
 
         await fake.pass(PunktoModel.rehideCheck)

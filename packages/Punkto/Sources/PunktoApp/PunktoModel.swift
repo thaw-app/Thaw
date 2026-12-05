@@ -334,7 +334,7 @@ final class PunktoModel {
     private func hideAgainLater() {
         shows += 1
         guard environment.loadRehideSeconds() > 0 else { return }
-        countTowardHiding(show: shows, leftAlone: .zero)
+        countTowardHiding(show: shows)
     }
 }
 

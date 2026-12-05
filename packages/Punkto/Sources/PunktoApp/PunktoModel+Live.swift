@@ -67,8 +67,10 @@ extension PunktoModel.Environment {
         }
         environment.finishHiding = { await full.finishApplying() }
         environment.menuBarIsInUse = {
-            if PunktoDragWatch.pointerIsInMenuBar(below: PunktoDragWatch.hoverBand) { return true }
-            return await full.sectionContext.isAnyMenuBarItemMenuOpen()
+            // Every look runs the menu check, so it knows the windows from before a menu opens.
+            // The pointer is read after it, since the check can take a moment.
+            let menuIsOpen = await full.sectionContext.isAnyMenuBarItemMenuOpen()
+            return menuIsOpen || PunktoDragWatch.pointerIsInMenuBar(below: PunktoDragWatch.hoverBand)
         }
         guard !usesOrderEngine else { return environment }
         environment.rememberOrder = {
@@ -109,9 +111,10 @@ extension PunktoModel.Environment {
         }
         // The menu bar process asks, because this one closes when the prompt takes the focus.
         environment.requestAccessibility = { PunktoSignal.requestAccessibility.post() }
-        environment.saveOrder = { visible, hidden in
+        environment.saveOrder = { visible, hidden, moved in
             defaults.set(visible, forKey: PunktoSettings.visibleOrderKey)
             defaults.set(hidden, forKey: PunktoSettings.hiddenOrderKey)
+            defaults.set(moved, forKey: PunktoSettings.movedRowsKey)
             PunktoSignal.orderChanged.post()
         }
         environment.setShowsBar = { isOn in
