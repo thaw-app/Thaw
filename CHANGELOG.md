@@ -24,6 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **Simple Mode now has the same sidebar and pages as the full window, with fewer options.** It leaves out the modules and extras such as item groups, spacers, Zen Mode and swapping. Click All Settings in the toolbar to see everything. For Thaw at its smallest, use [Punkto](https://www.getthaw.app/punkto) instead.
+- **Reduced mode is deprecated in favor of [Punkto](https://www.getthaw.app/punkto).** It keeps working in this release, and Try Punkto… in its menu opens Punkto's page. A later release removes it.
+
 ### Fixed
 
 - **Thaw no longer undoes a newer rearrangement of the menu bar with an older one that stalled,** and a rearrangement waiting behind a stalled one starts as soon as Thaw gives up on it.

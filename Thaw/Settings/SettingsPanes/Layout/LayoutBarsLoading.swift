@@ -13,8 +13,8 @@ import ThawUI
 
 /// What stands in for the layout bars while there is nothing to drag.
 ///
-/// Shared by the full Layout pane and Simple Mode so both wait, fade, and
-/// explain the same way. Three states, one component: the shared
+/// One component for wherever the bars show, so each waits, fades, and
+/// explains the same way. Three states: the shared
 /// ThawEmptyState owns the spinner-or-symbol swap, the type ramp, and
 /// the centering.
 ///

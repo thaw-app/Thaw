@@ -46,7 +46,7 @@ struct GeneralSettingsPane: View {
         LaunchAtLoginRow()
         Toggle("Simple Mode", isOn: $settings.simpleMode)
             .settingsSearchAnchor("general.simpleMode")
-            .annotation("Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it.")
+            .annotation("Shows the core settings and leaves out modules, profiles and extras such as item groups, spacers and Zen Mode. Everything else keeps working as you set it.")
         Toggle("Show Dock icon while Settings is open", isOn: $settings.showDockIconWithSettings)
             .settingsSearchAnchor("general.showDockIconWithSettings")
             .annotation("Off, \(Constants.displayName) stays out of the Dock and its recent apps.")

@@ -73,8 +73,6 @@ final class GeneralSettings: SettingsURIHandling {
     /// disables the features themselves or discards their configuration.
     var simpleMode = Defaults.DefaultValue.simpleMode {
         didSet {
-            // Every load too, since a change from the welcome or the settings process reaches no Settings window.
-            appState?.navigationState.isSimpleModeSettings = simpleMode
             guard oldValue != simpleMode else { return }
             Defaults.set(simpleMode, forKey: .simpleMode)
         }
@@ -94,15 +92,6 @@ final class GeneralSettings: SettingsURIHandling {
         didSet {
             guard oldValue != settingsAppearance else { return }
             Defaults.set(settingsAppearance.rawValue, forKey: .settingsAppearance)
-        }
-    }
-
-    /// A Boolean value that indicates whether Simple Mode's page shows the
-    /// preview of the Visible, Hidden and Always Hidden sections.
-    var simpleModeShowsPreview = Defaults.DefaultValue.simpleModeShowsPreview {
-        didSet {
-            guard oldValue != simpleModeShowsPreview else { return }
-            Defaults.set(simpleModeShowsPreview, forKey: .simpleModeShowsPreview)
         }
     }
 
@@ -162,7 +151,6 @@ final class GeneralSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .simpleMode, assign: &simpleMode)
         Defaults.ifPresent(key: .showSettingDescriptions, assign: &showSettingDescriptions)
         settingsAppearance = SettingsAppearance.stored()
-        Defaults.ifPresent(key: .simpleModeShowsPreview, assign: &simpleModeShowsPreview)
         Defaults.ifPresent(key: .showDockIconWithSettings, assign: &showDockIconWithSettings)
         Defaults.ifPresent(key: .hideApplicationMenus, assign: &hideApplicationMenus)
         Defaults.ifPresent(key: .enableSecondaryContextMenu, assign: &enableSecondaryContextMenu)

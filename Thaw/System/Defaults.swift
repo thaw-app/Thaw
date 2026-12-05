@@ -123,7 +123,6 @@ nonisolated enum Defaults {
             .simpleMode: DefaultValue.simpleMode,
             .showSettingDescriptions: DefaultValue.showSettingDescriptions,
             // .settingsAppearance: unregistered, so its first read can tell it is unset and migrate.
-            .simpleModeShowsPreview: DefaultValue.simpleModeShowsPreview,
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
@@ -233,7 +232,6 @@ extension Defaults {
         case showSettingDescriptions = "ShowSettingDescriptions"
         case blackSettingsBackground = "BlackSettingsBackground"
         case settingsAppearance = "SettingsAppearance"
-        case simpleModeShowsPreview = "SimpleModeShowsPreview"
         case lastSettingsPane = "LastSettingsPane"
         case hiddenSidebarPanes = "HiddenSidebarPanes"
         case settingsInOwnProcess = "SettingsInOwnProcess"

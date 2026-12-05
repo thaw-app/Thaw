@@ -284,21 +284,17 @@ struct CaptureDemandNarrowingTests {
 @MainActor
 @Suite("Shared item capture demand")
 struct MenuBarItemCaptureDemandTests {
-    @Test("Simple Mode and Layout request the same capture work", arguments: SettingsNavigationIdentifier.allCases)
-    func simpleModeMatchesLayout(lastPane: SettingsNavigationIdentifier) {
-        let simple = navigation(simpleMode: true, pane: lastPane)
+    @Test("Layout captures every section")
+    func layoutCapturesEverySection() {
         let layout = navigation(pane: .menuBarLayout)
-        let cache = MenuBarItemImageCache(screenIsLocked: { false })
-
-        #expect(cache.hasVisibleCaptureConsumer(nav: simple))
-        #expect(simple.liveCaptureScope == layout.liveCaptureScope)
-        #expect(simple.liveCaptureScope.sections(thawBarSection: nil) == MenuBarSection.Name.allCases)
+        #expect(MenuBarItemImageCache(screenIsLocked: { false }).hasVisibleCaptureConsumer(nav: layout))
+        #expect(layout.liveCaptureScope.sections(thawBarSection: nil) == MenuBarSection.Name.allCases)
     }
 
-    @Test("Inactive settings do not keep capturing", arguments: [false, true])
-    func inactiveSettings(simpleMode: Bool) {
-        #expect(navigation(simpleMode: simpleMode, frontmost: false).liveCaptureScope == .none)
-        #expect(navigation(simpleMode: simpleMode, settings: false).liveCaptureScope == .none)
+    @Test("Inactive settings do not keep capturing")
+    func inactiveSettings() {
+        #expect(navigation(frontmost: false).liveCaptureScope == .none)
+        #expect(navigation(settings: false).liveCaptureScope == .none)
     }
 
     @Test("Other capture surfaces retain their section selection")
@@ -308,16 +304,16 @@ struct MenuBarItemCaptureDemandTests {
         #expect(navigation(pane: .hotkeys, hotkeysExpanded: true).liveCaptureScope == .allSections)
         #expect(navigation(pane: .menuBarAppearance).liveCaptureScope == .none)
 
-        let search = navigation(simpleMode: true, search: true)
+        let search = navigation(search: true)
         #expect(search.liveCaptureScope.sections(thawBarSection: .hidden) == [.visible])
         let bar = navigation(frontmost: false, thawBar: true)
         #expect(bar.liveCaptureScope.sections(thawBarSection: .hidden) == [.hidden])
         #expect(bar.liveCaptureScope.sections(thawBarSection: nil).isEmpty)
     }
 
-    @Test("Every live-loop start uses the same demand as its capture ticks", arguments: SettingsNavigationIdentifier.allCases, [false, true])
-    func startAndTickAgree(pane: SettingsNavigationIdentifier, simpleMode: Bool) {
-        let nav = navigation(simpleMode: simpleMode, pane: pane)
+    @Test("Every live-loop start uses the same demand as its capture ticks", arguments: SettingsNavigationIdentifier.allCases)
+    func startAndTickAgree(pane: SettingsNavigationIdentifier) {
+        let nav = navigation(pane: pane)
         let cache = MenuBarItemImageCache(screenIsLocked: { false })
         #expect(cache.hasVisibleCaptureConsumer(nav: nav) == !nav.liveCaptureScope.sections(thawBarSection: nil).isEmpty)
     }
@@ -339,7 +335,6 @@ struct MenuBarItemCaptureDemandTests {
     }
 
     private func navigation(
-        simpleMode: Bool = false,
         pane: SettingsNavigationIdentifier? = .menuBarLayout,
         frontmost: Bool = true,
         settings: Bool = true,
@@ -353,8 +348,7 @@ struct MenuBarItemCaptureDemandTests {
             isAppFrontmost: frontmost,
             isSettingsPresented: settings,
             settingsNavigationIdentifier: pane,
-            isItemHotkeyListExpanded: hotkeysExpanded,
-            isSimpleModeSettings: simpleMode
+            isItemHotkeyListExpanded: hotkeysExpanded
         )
     }
 }
