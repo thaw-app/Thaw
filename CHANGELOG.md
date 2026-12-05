@@ -33,6 +33,9 @@ This release candidate fixes issues reported on rc.1. Thaw keeps the menu bar in
 > [!TIP]
 > Want a simpler experience? Here's [Punkto](https://www.getthaw.app/punkto), Thaw at its smallest: one menu bar item that hides the apps you choose.
 
+> [!TIP]
+> If you'd like to help, [#1788](https://github.com/thaw-app/Thaw/issues/1788) lists work that's ready to pick up. Some of it needs no Swift at all.
+
 ### Fixed
 
 - **Thaw no longer undoes a newer rearrangement of the menu bar with an older one that stalled,** and a rearrangement waiting behind a stalled one starts as soon as Thaw gives up on it.
