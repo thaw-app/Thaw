@@ -226,22 +226,42 @@ struct PunktoModelTests {
     }
 
     @Test
-    func `shown apps hide again after the chosen delay`() {
+    func `shown apps hide again after the chosen delay`() async {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]
         let model = fake.makeModel()
         model.setRehideSeconds(10)
 
         model.toggleHiding()
-        #expect(fake.timers.map(\.delay) == [.seconds(10)])
+        await fake.pass(.seconds(9.75))
+        #expect(model.isShowingHidden)
 
-        fake.timers[0].work()
+        await fake.pass(PunktoModel.rehideCheck)
         #expect(!model.isShowingHidden)
         #expect(fake.hides.last == ["com.example.a"])
     }
 
     @Test
-    func `a timer from an earlier show, or one the user beat, hides nothing`() {
+    func `a menu open or the pointer on the bar starts the wait to hide again over`() async {
+        let fake = PunktoFake()
+        fake.saved = ["com.example.a"]
+        fake.rehideSeconds = 5
+        let model = fake.makeModel()
+
+        model.toggleHiding()
+        await fake.pass(.seconds(4))
+        fake.menuBarInUse = true
+        await fake.pass(.seconds(3))
+        fake.menuBarInUse = false
+        await fake.pass(.seconds(4.75))
+        #expect(model.isShowingHidden)
+
+        await fake.pass(PunktoModel.rehideCheck)
+        #expect(!model.isShowingHidden)
+    }
+
+    @Test
+    func `a wait from an earlier show, or one the user beat, hides nothing`() async {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]
         fake.rehideSeconds = 5
@@ -250,18 +270,19 @@ struct PunktoModelTests {
         model.toggleHiding()
         model.toggleHiding()
         model.toggleHiding()
-        fake.timers[0].work()
-        #expect(model.isShowingHidden)
+        await fake.timers.removeFirst().work()
+        #expect(fake.timers.count == 1)
 
         model.toggleHiding()
         let before = fake.hides.count
-        fake.timers[1].work()
+        await fake.pass(.seconds(5))
         #expect(!model.isShowingHidden)
         #expect(fake.hides.count == before)
+        #expect(fake.timers.isEmpty)
     }
 
     @Test
-    func `a timer running when the delay is set to never hides nothing`() {
+    func `a wait running when the delay is set to never hides nothing`() async {
         let fake = PunktoFake()
         fake.saved = ["com.example.a"]
         fake.rehideSeconds = 10
@@ -270,8 +291,9 @@ struct PunktoModelTests {
 
         // The panel saves the setting from its own process.
         fake.rehideSeconds = 0
-        fake.timers[0].work()
+        await fake.pass(.seconds(10))
         #expect(model.isShowingHidden)
+        #expect(fake.timers.isEmpty)
     }
 
     @Test

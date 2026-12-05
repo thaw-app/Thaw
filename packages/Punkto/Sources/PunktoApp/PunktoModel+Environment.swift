@@ -60,7 +60,9 @@ extension PunktoModel {
         /// Seconds before shown apps hide again; 0 for never.
         var loadRehideSeconds: () -> Int
         var saveRehideSeconds: (Int) -> Void
+        /// Whether the pointer is on the menu bar or one of its menus is open.
+        var menuBarIsInUse: () async -> Bool = { false }
         /// Runs the work after the delay.
-        var after: (Duration, @escaping () -> Void) -> Void
+        var after: (Duration, @escaping () async -> Void) -> Void
     }
 }

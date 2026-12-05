@@ -58,11 +58,18 @@ final class PunktoBarHost: ThawBarHost {
     private let entries: () -> [PunktoHiddenItem]
     private let opener: PunktoItemOpener
     private let itemWindow: () -> NSWindow?
+    private let lookAfterOpening: () async -> Void
 
-    init(entries: @escaping () -> [PunktoHiddenItem], opener: PunktoItemOpener, itemWindow: @escaping () -> NSWindow?) {
+    init(
+        entries: @escaping () -> [PunktoHiddenItem],
+        opener: PunktoItemOpener,
+        itemWindow: @escaping () -> NSWindow?,
+        lookAfterOpening: @escaping () async -> Void = {}
+    ) {
         self.entries = entries
         self.opener = opener
         self.itemWindow = itemWindow
+        self.lookAfterOpening = lookAfterOpening
     }
 
     // MARK: Drawing
@@ -137,7 +144,9 @@ final class PunktoBarHost: ThawBarHost {
 
     func barWillAppear(_: ThawBarPanel, on _: NSScreen) {}
 
-    func refreshAfterOpening() async {}
+    func refreshAfterOpening() async {
+        await lookAfterOpening()
+    }
 
     /// Nothing was revealed for the bar, so it only has to close before an item opens.
     func hideSection(_: MenuBarSectionName, closing panel: ThawBarPanel?) {

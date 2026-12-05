@@ -275,7 +275,8 @@ extension PunktoAppDelegate {
                 )
             },
             opener: PunktoItemOpener(environment: .live(full: hider, native: nativeHider)),
-            itemWindow: itemWindow
+            itemWindow: itemWindow,
+            lookAfterOpening: { await hider.lookAfterBarOpens() }
         )
         return PunktoBar(host: host)
     }

@@ -84,7 +84,7 @@ final class PunktoModel {
     /// the bar to Thaw.
     @ObservationIgnored private var applied: Set<String> = []
     /// Counts the shows, so a timer from an earlier one doesn't hide the apps.
-    @ObservationIgnored private var shows = 0
+    @ObservationIgnored private(set) var shows = 0
 
     init(environment: Environment) {
         self.environment = environment
@@ -328,14 +328,8 @@ final class PunktoModel {
 
     private func hideAgainLater() {
         shows += 1
-        let seconds = environment.loadRehideSeconds()
-        guard seconds > 0 else { return }
-        let show = shows
-        environment.after(.seconds(seconds)) { [weak self] in
-            // The panel saves the setting in its own process, so a change to Never since the show is read here.
-            guard let self, show == shows, isShowingHidden, environment.loadRehideSeconds() > 0 else { return }
-            toggleHiding()
-        }
+        guard environment.loadRehideSeconds() > 0 else { return }
+        countTowardHiding(show: shows, leftAlone: .zero)
     }
 }
 

@@ -116,4 +116,15 @@ struct PunktoOrderPlanTests {
 
         func loadSavedSectionOrder() -> [MenuBarSectionName: [String]] { [.hidden: ["saved"]] }
     }
+
+    @Test(arguments: [
+        (live: ["a", "own", "b", "c"], order: ["b", "c", "a"], kept: ["own", "b", "c", "a"]),
+        (live: ["a", "b", "own", "c"], order: ["c", "a", "b"], kept: ["c", "a", "b", "own"]),
+        (live: ["own", "a", "b"], order: ["b", "a"], kept: ["own", "b", "a"]),
+        (live: ["a", "b", "own"], order: ["b", "a"], kept: ["b", "a", "own"]),
+        (live: ["a", "own", "other", "b", "c"], order: ["c", "a", "b"], kept: ["c", "a", "own", "other", "b"]),
+    ])
+    func `an item without a row keeps its place when its neighbour moves`(live: [String], order: [String], kept: [String]) {
+        #expect(PunktoOrderPlan.keepingPlaces(in: order, live: live) == kept)
+    }
 }

@@ -65,6 +65,10 @@ extension PunktoModel.Environment {
             return reached
         }
         environment.finishHiding = { await full.finishApplying() }
+        environment.menuBarIsInUse = {
+            if PunktoDragWatch.pointerIsInMenuBar(below: PunktoDragWatch.hoverBand) { return true }
+            return await full.sectionContext.isAnyMenuBarItemMenuOpen()
+        }
         guard !usesOrderEngine else { return environment }
         environment.rememberOrder = {
             orderKeeper.remember(chosen: PunktoSettings.hidden(in: defaults), order: PunktoSettings.hiddenOrder(in: defaults))
@@ -162,7 +166,7 @@ extension PunktoModel.Environment {
             after: { delay, work in
                 Task {
                     try? await Task.sleep(for: delay)
-                    work()
+                    await work()
                 }
             }
         )
