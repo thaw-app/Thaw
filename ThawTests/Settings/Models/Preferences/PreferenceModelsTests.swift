@@ -32,7 +32,6 @@ struct PreferenceModelsTests {
         settings.simpleMode = !Defaults.DefaultValue.simpleMode
         settings.showSettingDescriptions = !Defaults.DefaultValue.showSettingDescriptions
         settings.settingsAppearance = .black
-        settings.simpleModeShowsPreview = !Defaults.DefaultValue.simpleModeShowsPreview
         settings.hideApplicationMenus = !Defaults.DefaultValue.hideApplicationMenus
         settings.enableSecondaryContextMenu = !Defaults.DefaultValue.enableSecondaryContextMenu
         settings.enableDesktopMenuHiding = !Defaults.DefaultValue.enableDesktopMenuHiding
@@ -46,7 +45,6 @@ struct PreferenceModelsTests {
         #expect(reloaded.simpleMode == settings.simpleMode)
         #expect(reloaded.showSettingDescriptions == settings.showSettingDescriptions)
         #expect(reloaded.settingsAppearance == .black)
-        #expect(reloaded.simpleModeShowsPreview == settings.simpleModeShowsPreview)
         #expect(reloaded.hideApplicationMenus == settings.hideApplicationMenus)
         #expect(reloaded.enableSecondaryContextMenu == settings.enableSecondaryContextMenu)
         #expect(reloaded.enableDesktopMenuHiding == settings.enableDesktopMenuHiding)

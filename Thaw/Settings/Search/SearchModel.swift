@@ -73,6 +73,14 @@ final class SearchModel {
         }
     }
 
+    /// Simple Mode hides rows on the pages it keeps, so search leaves those out too.
+    var isSimpleMode = false {
+        didSet {
+            guard oldValue != isSimpleMode else { return }
+            updateDisplayedItems()
+        }
+    }
+
     @ObservationIgnored
     let fuse = Fuse(threshold: 0.5)
 
@@ -98,6 +106,7 @@ final class SearchModel {
             let item = searchItems[result.index]
             guard showsLogSettings || !item.entry.needsDiagnosticLogging else { return nil }
             guard !turnedOffPanes.contains(item.entry.pane) else { return nil }
+            guard !isSimpleMode || !item.entry.isFullModeOnly else { return nil }
             return (item: item, diffScore: result.diffScore)
         }
 

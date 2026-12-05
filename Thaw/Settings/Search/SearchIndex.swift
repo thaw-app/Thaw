@@ -46,6 +46,12 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     /// entry with the row rather than jumping to nothing.
     var needsDiagnosticLogging = false
 
+    /// The row belongs to a feature Simple Mode leaves out, so its search hides
+    /// the entry with the row.
+    var isFullModeOnly: Bool {
+        SearchIndex.fullModeOnlyIDs.contains(id)
+    }
+
     var disclosure: AppNavigationState.SettingsDisclosure? {
         switch id {
         case "layout.spacers":
@@ -189,6 +195,19 @@ nonisolated enum SearchIndex {
     /// Resolved once, since search reads it per keystroke.
     static let entries: [SearchEntry] = sharedEntries + platformEntries
 
+    /// Rows on pages Simple Mode keeps that it hides: spacers, Zen Mode, swap, hover
+    /// readouts, their shortcuts, and every Displays tab but spacing.
+    static let fullModeOnlyIDs: Set<String> = [
+        "layout.spacers",
+        "advanced.autoZenWhileSharingScreen", "lab.zenModeWhileRecording", "visibility.enableRecordingWatch",
+        "advanced.enableSwapBar", "visibility.swapOnThawIconClick",
+        "general.showMenuBarTooltips", "lab.enableMenuBarItemDescenders", "visibility.tooltipDelay",
+        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.openMenuBarItems",
+        "displays.template", "displays.wideDisplayRule", "pane.spaces",
+        "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",
+        "spaces.showSpaceIndicator", "spaces.fullScreenAppearanceEverywhere",
+    ]
+
     static func entry(withID id: String) -> SearchEntry? {
         entries.first { $0.id == id }
     }
@@ -205,8 +224,6 @@ nonisolated enum SearchIndex {
         .general("thawIconPersistenceError"),
         // The radius slider shows only under Round screen corners.
         .appearance("screenCornerRadius"),
-        // Its switch is on Simple Mode's one page, which has no search.
-        .general("simpleModeShowsPreview"),
         // Shown under Section divider style only while Custom is chosen; search finds that.
         .layout("customSectionDividerImage"),
         .layout("customSectionDividerIsTemplate"),

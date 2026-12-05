@@ -63,9 +63,6 @@ extension MenuBarItemImageCache {
         let isSettingsPresented: Bool
         let settingsNavigationIdentifier: SettingsNavigationIdentifier?
         let isItemHotkeyListExpanded: Bool
-        /// Simple Mode has no sidebar, so the identifier above never names its
-        /// pane and cannot answer for it.
-        let isSimpleModeSettings: Bool
         /// What the page shown in the settings process needs; nothing while no such process runs.
         var settingsProcess = SettingsProcessCaptureDemand.none
 
@@ -74,9 +71,6 @@ extension MenuBarItemImageCache {
                 return .visible
             }
             if isAppFrontmost, isSettingsPresented {
-                if isSimpleModeSettings {
-                    return .allSections
-                }
                 switch settingsNavigationIdentifier {
                 case .menuBarLayout, .thawBar:
                     return .allSections

@@ -45,21 +45,11 @@ final class AppNavigationState {
         didSet { updateCaptureUIState() }
     }
 
-    /// Simple Mode has no sidebar, so its capture state cannot use the full window's last pane.
-    /// Seed from preferences for presentations that begin before view synchronization.
-    var isSimpleModeSettings = Defaults.bool(forKey: .simpleMode) {
-        didSet { updateCaptureUIState() }
-    }
-
     /// Keep capture off for panes such as General and About so they do not light the recording indicator.
     /// This includes Appearance's background sampler; item-glyph demand uses
     /// MenuBarItemImageCache.NavigationStateSnapshot.liveCaptureScope instead.
     private var settingsConsumesCapture: Bool {
-        // Simple Mode opens on the folded bar, which draws real glyphs.
-        if isSimpleModeSettings {
-            return true
-        }
-        return switch settingsNavigationIdentifier {
+        switch settingsNavigationIdentifier {
         case .menuBarLayout, .thawBar, .menuBarAppearance, .hotkeys:
             true
         default:
@@ -153,7 +143,7 @@ final class AppNavigationState {
 
     init() {
         updateCaptureUIState()
-        // Restore the full window's last pane for returning from Simple Mode; init assignment does not persist via didSet.
+        // Restore the last pane; init assignment does not persist via didSet.
         // Ignore panes no longer in the sidebar so selection and detail stay connected.
         if let rawValue = Defaults.string(forKey: .lastSettingsPane), let pane = SettingsNavigationIdentifier(storedValue: rawValue), SettingsSidebarPanes.all.contains(pane) {
             settingsNavigationIdentifier = pane

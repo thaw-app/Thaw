@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **Simple Mode now has the same sidebar and pages as the full window, with fewer options.** It leaves out the modules and extras such as item groups, spacers, Zen Mode and swapping. Click All Settings in the toolbar to see everything.
+
 ### Fixed
 
 - **Thaw no longer undoes a newer rearrangement of the menu bar with an older one that stalled,** and a rearrangement waiting behind a stalled one starts as soon as Thaw gives up on it.

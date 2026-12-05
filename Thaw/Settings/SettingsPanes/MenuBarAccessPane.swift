@@ -34,11 +34,13 @@ struct MenuBarAccessPane: View {
                 ZenModeWhileRow(settings: settings)
                 RecordingAlertRows(settings: settings)
             }
+            .fullModeOnly()
 
             ThawSection("Swap shown and hidden") {
                 swapBarToggle
                 SwapOnIconClickToggle(settings: settings)
             }
+            .fullModeOnly()
 
             ThawSection("Menu bar search") {
                 searchPresentationPicker
@@ -54,6 +56,7 @@ struct MenuBarAccessPane: View {
                 HoverReadoutsRow(settings: settings)
                 TooltipDelayRow(settings: settings)
             }
+            .fullModeOnly()
         }
         .sliderLabelAlignment()
     }

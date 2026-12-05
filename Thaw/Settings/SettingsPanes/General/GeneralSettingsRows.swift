@@ -8,8 +8,7 @@
 import SwiftUI
 import ThawUI
 
-// General settings rows, some also shown on Simple Mode's page, defined once
-// so their explanations cannot drift.
+// Settings rows defined once so their explanations cannot drift.
 
 // MARK: - LaunchAtLoginRow
 

@@ -57,6 +57,15 @@ struct SettingsSidebarTests {
         #expect(pages.contains(.profiles))
     }
 
+    @Test("Simple Mode's sidebar leaves out the modules and their page")
+    func simpleModeSidebar() {
+        let off = SettingsSidebarPanes.panesTurnedOff(isEnabled: { _ in true }, simpleMode: true)
+        #expect(off == SettingsSidebarPanes.fullModeOnly)
+        let pages = SettingsSidebarPanes.rows(turnedOff: off).compactMap(\.page)
+        #expect(pages == [.general, .menuBarLayout, .visibility, .menuBarAppearance, .thawBar, .displays, .hotkeys, .privacy, .tools, .about])
+        #expect(!SettingsSidebarPanes.fullModeOnly.contains(SettingsSidebarPanes.simpleModeLanding))
+    }
+
     @Test("A group whose pages are all off loses its heading, and the arrow keys skip what's off")
     func turnedOffGroupsAndArrows() {
         let rows = SettingsSidebarPanes.rows(turnedOff: [.profiles, .scripts, .triggers, .widgets])

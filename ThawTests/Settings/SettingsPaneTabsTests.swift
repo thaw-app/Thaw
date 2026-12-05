@@ -102,6 +102,16 @@ struct SettingsPaneTabsTests {
         #expect(LayoutDetailTab.allCases == [.options, .groups, .spacers, .appleItems])
     }
 
+    @Test("Groups and Apple's items need the bars, and Simple Mode leaves out groups, spacers and all of Displays but spacing")
+    func simpleModeTabs() {
+        #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: false) == LayoutDetailTab.allCases)
+        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: false) == [.options, .spacers])
+        #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: true) == [.options, .appleItems])
+        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: true) == [.options])
+        #expect(DisplaysTab.offered(simpleMode: false) == DisplaysTab.allCases)
+        #expect(DisplaysTab.offered(simpleMode: true) == [.spacing])
+    }
+
     @Test("Each page's tabs have their own icons")
     func iconsAreDistinct() {
         #expect(Set(ShortcutsTab.allCases.map(\.systemImage)).count == ShortcutsTab.allCases.count)
@@ -118,6 +128,7 @@ struct SettingsPaneTabsTests {
         #expect(ShortcutsTab.offered(hasProfiles: false, profilesOn: true) == withoutProfiles)
         #expect(ShortcutsTab.offered(hasProfiles: true, profilesOn: false) == withoutProfiles, "with Profiles off its shortcuts aren't listened for")
         #expect(ShortcutsTab.offered(hasProfiles: false, profilesOn: false) == withoutProfiles)
+        #expect(ShortcutsTab.offered(hasProfiles: true, profilesOn: true, simpleMode: true) == withoutProfiles, "Simple Mode has no profiles")
     }
 }
 

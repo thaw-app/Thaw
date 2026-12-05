@@ -118,27 +118,24 @@ struct RootSettingsPagesRenderTests {
 
     // MARK: Simple Mode
 
-    @Test("Simple Mode draws its settings, the Accessibility warning, and the section shortcut")
-    func simpleModePane() async {
+    @Test("Simple Mode's Layout opens on how hiding works, keeps its options, and leaves out groups and spacers")
+    func simpleModeLayout() async {
         let appState = AppState()
-        let general = appState.settings.general
-        general.simpleModeShowsPreview = false
-        appState.settings.layout.enableAlwaysHiddenSection = true
-        appState.settings.visibility.showAlwaysHiddenOnIconDoubleClick = true
+        seedItems(appState)
         let page = page(
-            SimpleModeSettingsPane(itemManager: appState.itemManager, updatesManager: appState.updatesManager, settings: general),
+            MenuBarLayoutSettingsPane(itemManager: appState.itemManager)
+                .environment(\.settingsSimpleMode, true),
             appState: appState
         )
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Sections preview") })
-        #expect(texts.contains { $0.contains("double-click") }, "Always Hidden names the double-click while it works")
+        #expect(texts.contains { $0.contains("Hold ⌘ and drag") })
+        #expect(texts.contains { $0 == "Hiding method" })
+        #expect(texts.contains { $0 == "Section divider style" })
+        #expect(!texts.contains { $0 == "Groups" })
+        #expect(!texts.contains { $0 == "Spacers" })
         if !appState.permissions.accessibility.hasPermission {
             #expect(texts.contains { $0.contains("Accessibility is off") })
         }
-
-        appState.settings.visibility.showAlwaysHiddenOnIconDoubleClick = false
-        await page.settle { !page.texts().contains { $0.contains("double-click") } }
-        #expect(page.texts().contains { $0.contains("stay hidden when you show hidden items") })
     }
 
     // MARK: Other apps
@@ -210,21 +207,5 @@ struct RootSettingsPagesRenderTests {
         NotificationCenter.default.post(name: .layoutBarDragTargetChanged, object: nil, userInfo: ["section": MenuBarSection.Name.hidden.rawValue, "active": false])
         let cleared = await page.pixels { $0 == before }
         #expect(cleared != nil, "the wash goes when the drag leaves")
-    }
-
-    @Test("Simple Mode's preview draws the sections it shows")
-    func simpleModePreview() async {
-        let appState = AppState()
-        seedItems(appState)
-        let general = appState.settings.general
-        general.simpleModeShowsPreview = true
-        let page = page(
-            SimpleModeSettingsPane(itemManager: appState.itemManager, updatesManager: appState.updatesManager, settings: general),
-            appState: appState
-        )
-        let texts = await page.texts(once: "Item arrangement")
-        let showsBars = texts.contains { $0 == "Visible" }
-        let showsAutoHideWarning = texts.contains { $0.contains("set to hide itself") }
-        #expect(showsBars || showsAutoHideWarning, "the preview, or why there is none")
     }
 }

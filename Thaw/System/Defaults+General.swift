@@ -13,7 +13,6 @@ nonisolated extension Defaults.DefaultValue {
     static let customThawIconIsTemplate = false
     static let simpleMode = false
     static let showSettingDescriptions = true
-    static let simpleModeShowsPreview = true
     /// On, as Thaw 3 has always behaved: Settings makes Thaw a regular app.
     static let showDockIconWithSettings = true
 }

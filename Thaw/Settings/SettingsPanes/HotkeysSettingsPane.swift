@@ -11,6 +11,7 @@ import ThawUI
 
 struct HotkeysSettingsPane: View {
     @Environment(AppState.self) var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let settings: HotkeysSettings
     @State private var tab = ShortcutsTab.visibility
 
@@ -21,7 +22,8 @@ struct HotkeysSettingsPane: View {
         // One tab per area, so a shortcut sits near its setting.
         let tabs = ShortcutsTab.offered(
             hasProfiles: !appState.profileManager.profiles.isEmpty,
-            profilesOn: appState.profilesFeature.isOn
+            profilesOn: appState.profilesFeature.isOn,
+            simpleMode: isSimpleMode
         )
         ThawForm {
             SettingsPaneTabs(
@@ -41,18 +43,23 @@ struct HotkeysSettingsPane: View {
                     hotkeyRecorder(forSection: .hidden)
                     hotkeyRecorder(forSection: .alwaysHidden)
                     hotkeyRecorder(forAction: .toggleSwap)
+                        .fullModeOnly()
                     hotkeyRecorder(forAction: .toggleAutoRehide)
                     hotkeyRecorder(forAction: .toggleZenMode)
+                        .fullModeOnly()
                     hotkeyRecorder(forAction: .toggleApplicationMenus)
                     hotkeyRecorder(forAction: .revealSystemMenuBar)
                 case .menuBarItems:
                     hotkeyRecorder(forAction: .searchMenuBarItems)
-                    hotkeyRecorder(forAction: .showItemHints)
-                    MenuBarItemHotkeyList(
-                        menuBarManager: appState.menuBarManager,
-                        itemManager: appState.itemManager,
-                        imageCache: appState.imageCache
-                    )
+                    Group {
+                        hotkeyRecorder(forAction: .showItemHints)
+                        MenuBarItemHotkeyList(
+                            menuBarManager: appState.menuBarManager,
+                            itemManager: appState.itemManager,
+                            imageCache: appState.imageCache
+                        )
+                    }
+                    .fullModeOnly()
                 case .layout:
                     hotkeyRecorder(forAction: .toggleLayoutEditor)
                     hotkeyRecorder(forAction: .toggleLayoutWindow)
@@ -316,8 +323,9 @@ enum ShortcutsTab: CaseIterable, @MainActor ThawTab {
 
     /// The tabs the page shows. Profiles has one only while Profiles is on, since
     /// its shortcuts aren't listened for while it is off, and once a profile is saved.
-    static func offered(hasProfiles: Bool, profilesOn: Bool) -> [ShortcutsTab] {
-        allCases.filter { $0 != .profiles || (hasProfiles && profilesOn) }
+    /// Simple Mode has no profiles.
+    static func offered(hasProfiles: Bool, profilesOn: Bool, simpleMode: Bool = false) -> [ShortcutsTab] {
+        allCases.filter { $0 != .profiles || (hasProfiles && profilesOn && !simpleMode) }
     }
 
     /// The tab holding a search result's section.

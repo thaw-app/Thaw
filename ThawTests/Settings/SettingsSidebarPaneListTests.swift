@@ -66,6 +66,22 @@ struct SettingsSidebarPaneListTests {
         #expect(searchModel.displayedGroups.contains { $0.pane == .profiles })
     }
 
+    @Test("In Simple Mode search leaves out the rows it hides on the pages it keeps")
+    func searchSkipsRowsSimpleModeHides() {
+        for id in SearchIndex.fullModeOnlyIDs {
+            #expect(SearchIndex.entry(withID: id) != nil, "\(id) names no search entry")
+        }
+        let searchModel = SearchModel()
+        searchModel.searchText = "zen mode"
+        let found = { searchModel.displayedGroups.flatMap(\.entries).map(\.id) }
+        #expect(found().contains("hotkeys.toggleZenMode"))
+
+        searchModel.isSimpleMode = true
+        #expect(Set(found()).isDisjoint(with: SearchIndex.fullModeOnlyIDs))
+        searchModel.searchText = "spacing"
+        #expect(found().contains("displays.itemSpacing"), "a row Simple Mode keeps still shows")
+    }
+
     @Test("A section a search left unused is dropped when another page opens")
     func leftoverSectionIsDroppedOnAnotherPage() throws {
         let navigation = AppNavigationState()
