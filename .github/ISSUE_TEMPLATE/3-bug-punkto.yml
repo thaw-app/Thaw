@@ -1,0 +1,79 @@
+name: Bug in Punkto (macOS 27)
+description: Report something broken or behaving wrong in Punkto, the small menu bar app.
+title: "[Bug] [Punkto] "
+type: bug
+labels: ["macos-27", "punkto"]
+projects: ["thaw-app/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before you file a bug:**
+
+        1. Search [existing Punkto issues](https://github.com/thaw-app/Thaw/issues?q=is%3Aissue+label%3Apunkto).
+        2. Quit Thaw, other menu bar managers, and utility or automation apps, then check the problem still happens. Punkto stands aside while Thaw is running.
+        3. Make sure you're on the latest Punkto: in Punkto's panel, open Settings and click Check for Updates.
+
+        Thaw and Punkto are made by a small team, so we close reports that another app caused or that get no reply after two follow-ups. You can reopen with the details any time. Write in English; machine translation is fine.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Punkto details
+      description: In Punkto's panel, click About Punkto, then Copy Details, and paste it here.
+      placeholder: |
+        Punkto 0.1.0 (1)
+        macOS: Version 27.2.1 (Build 26B131)
+        Hiding method: Full
+        Hidden apps: 5
+        Punkto Bar: on
+        Order engine: off
+        Accessibility: granted
+      render: text
+    validations:
+      required: true
+
+  - type: upload
+    id: evidence
+    attributes:
+      label: Screenshots or a screen recording
+      description: Show the menu bar and Punkto's panel when the problem happens.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: When did it start? Anything else?
+      description: The first version with the problem, the apps involved, your display setup.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: The problem still happens with Thaw and other menu bar apps quit.
+          required: true
+        - label: I'm on the latest Punkto and searched existing issues.
+          required: true

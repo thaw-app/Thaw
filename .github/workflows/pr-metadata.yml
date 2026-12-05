@@ -35,7 +35,8 @@ jobs:
           require-signoff: "true"
           area-rules: |
             [
-              {"label": "icebar", "prefixes": ["Thaw/MenuBar/IceBar/"]},
+              {"label": "punkto", "prefixes": ["packages/Punkto/", "packages/PunktoEngine/"], "paths": [".github/workflows/release-punkto.yml"]},
+              {"label": "thawbar", "prefixes": ["Thaw/Panels/ThawBar/", "packages/ThawBar/"]},
               {"label": "layout", "prefixes": ["Thaw/MenuBar/LayoutBar/"], "patterns": ["MenuBarLayout", "SavedLayout"]},
               {"label": "appearance", "prefixes": ["Thaw/MenuBar/Appearance/"], "patterns": ["MenuBarAppearance"]},
               {"label": "menubar", "prefixes": ["Thaw/MenuBar/"]},
