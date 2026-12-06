@@ -375,6 +375,31 @@ struct MenuBarAppearanceItemsTests {
         #expect(snapshot.sourceScreenFrame == nil)
     }
 
+    @Test("A collapsed divider does not hold the pill open, but an icon still drawn on that side does")
+    func concealUsesItemsStillDrawnOnItsDisplay() throws {
+        let display = CGRect(x: -1000, y: 100, width: 1000, height: 800)
+        let oldEdge = CGRect(x: -700, y: 103, width: 24, height: 24)
+        let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -700, y: 103, width: 1, height: 24))
+        let retained = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -250, y: 103, width: 24, height: 24))
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -75, y: 103, width: 24, height: 24))
+        let result = try #require(MenuBarAppearanceItems.concealedGeometry(
+            from: [divider, retained, clock], on: display, narrowerThan: [oldEdge, clock.frame], ownPID: 1
+        ))
+        #expect(result.itemBounds.map(\.minX).min() == retained.frame.minX)
+        #expect(MenuBarAppearanceItems.concealedGeometry(
+            from: [.init(ownerPID: 2, frame: oldEdge), clock], on: display, narrowerThan: [oldEdge, clock.frame], ownPID: 1
+        ) == nil, "The expanded pill still has an icon at its edge")
+    }
+
+    @Test("A bar from another display cannot shrink this pill")
+    func concealIgnoresOtherDisplays() {
+        let display = CGRect(x: 0, y: 800, width: 1000, height: 800)
+        let other = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: 900, y: 3, width: 24, height: 24))
+        #expect(MenuBarAppearanceItems.concealedGeometry(
+            from: [other], on: display, narrowerThan: [CGRect(x: 300, y: 803, width: 24, height: 24)], ownPID: 1
+        ) == nil)
+    }
+
     private func item(
         _ sourcePID: pid_t,
         x: CGFloat,

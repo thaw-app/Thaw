@@ -1175,9 +1175,9 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 552
+    "line": 550
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 759 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 758 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1190,9 +1190,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 723
+    "line": 722
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 19",
+   "reason": "Function should have complexity 10 or less; currently complexity is 18",
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
@@ -1205,9 +1205,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 723
+    "line": 722
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 110 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 105 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -1265,9 +1265,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1446
+    "line": 1435
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1446",
+   "reason": "File should contain 1000 lines or less: currently contains 1435",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

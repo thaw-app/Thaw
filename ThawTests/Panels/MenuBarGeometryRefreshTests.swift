@@ -68,6 +68,51 @@ struct MenuBarGeometryRefreshTests {
         #expect(!harness.isPending)
     }
 
+    @Test("Conceal redraws as soon as the drawn bar shrinks, before the full read")
+    func concealFollowsDrawnBarBeforeSettledRefresh() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        var drawn: MenuBarGeometryRefresh.Snapshot?
+        harness.readConcealed = { drawn }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var publications = harness.publications.makeAsyncIterator()
+
+        harness.refresh.schedule(.visibilityChanged(isRevealed: false))
+        try #require(await sleeps.next() == .milliseconds(50))
+        #expect(harness.isPending, "An unsettled bar must leave the expanded pill in place")
+        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
+        drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
+        harness.clock.advance(by: .milliseconds(50))
+
+        #expect(await publications.next()?.itemBounds == smallerBounds)
+        #expect(harness.readCount == 0)
+        #expect(!harness.isPending, "The drawing must not stay frozen until the owner read")
+        try #require(await sleeps.next() == .milliseconds(50))
+        harness.value.itemBounds = smallerBounds
+        harness.clock.advance(by: .milliseconds(300))
+        #expect(await publications.next()?.itemBounds == smallerBounds)
+        #expect(harness.readCount == 1)
+    }
+
+    @Test("A quick reveal discards a conceal sample still in flight")
+    func revealDiscardsInFlightConcealSample() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        let gate = GeometryReadGate()
+        defer { gate.resume(nil) }
+        harness.readConcealed = { await gate.read() }
+        var entered = gate.started.makeAsyncIterator()
+        var publications = harness.publications.makeAsyncIterator()
+        harness.refresh.schedule(.visibilityChanged(isRevealed: false))
+        _ = try #require(await entered.next())
+
+        harness.refresh.schedule(.visibilityChanged(isRevealed: true))
+        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
+        gate.resume(.init(itemBounds: smallerBounds, chevronFrame: .zero))
+        #expect(await publications.next()?.itemBounds == harness.value.itemBounds)
+        #expect(harness.publishedSnapshots.map(\.itemBounds) == [harness.value.itemBounds])
+    }
+
     @Test("Settled frame events do not postpone an in-flight reveal read")
     func settledFramesKeepRevealDeadline() async throws {
         let harness = GeometryRefreshHarness()
@@ -264,6 +309,7 @@ private final class GeometryRefreshHarness {
     var pendingChanges: [Bool] = []
     var publishedSnapshots: [MenuBarGeometryRefresh.Snapshot] = []
     var readOperation: (() async -> MenuBarGeometryRefresh.Snapshot?)?
+    var readConcealed: (@MainActor () async -> MenuBarGeometryRefresh.Snapshot?)?
     let publications: AsyncStream<MenuBarGeometryRefresh.Snapshot>
     private let publishContinuation: AsyncStream<MenuBarGeometryRefresh.Snapshot>.Continuation
     let completions: AsyncStream<Void>
@@ -285,6 +331,7 @@ private final class GeometryRefreshHarness {
             }
             return value
         },
+        readConcealed: readConcealed,
         publish: { [weak self] snapshot in
             self?.publishedSnapshots.append(snapshot)
             self?.publishContinuation.yield(snapshot)
@@ -301,6 +348,7 @@ private final class GeometryRefreshHarness {
     func close() {
         refresh.cancel()
         readOperation = nil
+        readConcealed = nil
         clock.close()
         publishContinuation.finish()
         completionContinuation.finish()

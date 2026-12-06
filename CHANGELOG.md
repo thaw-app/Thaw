@@ -55,7 +55,7 @@ the items under New and Fixed.
 - **VoiceOver reads each Thaw Bar item as the arrow keys move to it.**
 - **VoiceOver names Thaw's icon and its section dividers.**
 - **Solid menu bar tint stays visible when macOS draws a dark background.** Switching apps no longer hides the tint, dark patches near status icons no longer interrupt it, and color changes in Settings show up on the bar.
-- **Split menu bar tint fits more evenly around menus and icons.** The left tint also resizes when you switch apps instead of lingering at the previous app's width.
+- **Split menu bar tint fits more evenly around menus and icons.** The left tint resizes when you switch apps, and the right tint shrinks as the hidden icons disappear.
 
 ## [3.0.0-rc.2] - 2026-12-05
 

@@ -37,6 +37,7 @@ final class MenuBarGeometryRefresh {
     }
 
     private let read: @MainActor (ContinuousClock.Instant?) async -> Snapshot?
+    private let readConcealed: (@MainActor () async -> Snapshot?)?
     private let publish: @MainActor (Snapshot) -> Void
     private let setPending: @MainActor (Bool) -> Void
     private let now: () -> ContinuousClock.Instant
@@ -45,15 +46,18 @@ final class MenuBarGeometryRefresh {
     private var deadline: ContinuousClock.Instant?
     private var revealSettleDeadline: ContinuousClock.Instant?
     private var minimumReadTime: ContinuousClock.Instant?
+    private var isConcealing = false
 
     init(
         read: @escaping @MainActor (ContinuousClock.Instant?) async -> Snapshot?,
+        readConcealed: (@MainActor () async -> Snapshot?)?,
         publish: @escaping @MainActor (Snapshot) -> Void,
         setPending: @escaping @MainActor (Bool) -> Void,
         now: @escaping () -> ContinuousClock.Instant = { .now },
         sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.read = read
+        self.readConcealed = readConcealed
         self.publish = publish
         self.setPending = setPending
         self.now = now
@@ -69,6 +73,7 @@ final class MenuBarGeometryRefresh {
             deadline = deadline ?? requestedAt.advanced(by: event.delay)
         case let .visibilityChanged(isRevealed):
             minimumReadTime = requestedAt
+            isConcealing = !isRevealed
             revealSettleDeadline = isRevealed ? requestedAt.advanced(by: .milliseconds(350)) : nil
             deadline = requestedAt.advanced(by: event.delay)
         case .immediate:
@@ -77,17 +82,22 @@ final class MenuBarGeometryRefresh {
         let minimumReadTime = minimumReadTime
         let revealSettleDeadline = revealSettleDeadline
         let deadline = deadline ?? requestedAt
+        let isConcealing = isConcealing
         setPending(true)
         slot.replace { [weak self, sleep, read, now] ticket in
+            if isConcealing {
+                await self?.sampleConceal(until: deadline, ticket: ticket)
+                guard !Task.isCancelled else { return }
+            }
             var nextRead = deadline
             while true {
                 do {
                     try await sleep(max(.zero, now().duration(to: nextRead)))
+                    try Task.checkCancellation()
                 } catch {
                     self?.finishIfCurrent(ticket)
                     return
                 }
-                guard !Task.isCancelled else { return }
                 let snapshot = await read(minimumReadTime)
                 guard let self, !Task.isCancelled, self.slot.isCurrent(ticket) else { return }
                 if let snapshot, minimumReadTime.map({ snapshot.readAt >= $0 }) ?? true {
@@ -105,11 +115,27 @@ final class MenuBarGeometryRefresh {
         }
     }
 
+    /// Follow the drawn bar during the debounce without asking every item owner for geometry.
+    private func sampleConceal(until deadline: ContinuousClock.Instant, ticket: TaskSlot.Ticket) async {
+        guard let readConcealed else { return }
+        while now() < deadline, !Task.isCancelled {
+            let snapshot = await readConcealed()
+            guard !Task.isCancelled, slot.isCurrent(ticket) else { return }
+            if let snapshot {
+                publish(snapshot)
+                setPending(false)
+            }
+            let delay = min(.milliseconds(50), now().duration(to: deadline))
+            guard delay > .zero, (try? await sleep(delay)) != nil else { return }
+        }
+    }
+
     func cancel() {
         slot.cancel()
         deadline = nil
         revealSettleDeadline = nil
         minimumReadTime = nil
+        isConcealing = false
         setPending(false)
     }
 
@@ -117,6 +143,7 @@ final class MenuBarGeometryRefresh {
         guard slot.isCurrent(ticket) else { return }
         deadline = nil
         revealSettleDeadline = nil
+        isConcealing = false
         setPending(false)
     }
 }

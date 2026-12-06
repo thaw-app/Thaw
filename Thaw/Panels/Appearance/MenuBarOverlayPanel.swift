@@ -668,6 +668,9 @@ private final class MenuBarOverlayPanelContentView: NSView {
         read: { [weak self] minimumReadTime in
             await self?.readAXItemBounds(notBefore: minimumReadTime)
         },
+        readConcealed: { [weak self] in
+            await self?.readConcealedItemBounds()
+        },
         publish: { [weak self] snapshot in
             guard let self else { return }
             cachedAXItemBounds = snapshot.itemBounds
@@ -786,9 +789,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
                     section.controlItem.$onScreenFrame
                         .receive(on: DispatchQueue.main)
                         .sink { [weak self] _ in
-                            // Freeze while the bar re-settles so a transient AX
-                            // read doesn't flash wrong bounds.
-                            self?.splitPillGeometryFrozen = true
                             self?.scheduleAXItemBoundsRefresh()
                         }
                         .store(in: &subscriptions)
@@ -797,11 +797,8 @@ private final class MenuBarOverlayPanelContentView: NSView {
                 // Refresh macOS 27 physical AX geometry after cache changes.
                 let cacheTask = Task { @MainActor [weak self, itemManager = appState.itemManager] in
                     let changes = Observations { itemManager.itemCache }.removeDuplicates()
-                    for await cache in changes {
+                    for await _ in changes {
                         guard let self else { return }
-                        // Freeze so a transient AX read during the
-                        // cache-change reflow doesn't flash wrong bounds.
-                        splitPillGeometryFrozen = true
                         scheduleAXItemBoundsRefresh()
                     }
                 }
@@ -811,11 +808,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
                 appState.menuBarManager.revealedSectionChanges
                     .receive(on: DispatchQueue.main)
                     .sink { [weak self] revealed in
-                        guard let self else { return }
-                        // Hold stable geometry during reflow; intersecting or empty AX reads can flash a full-width fallback.
-                        splitPillGeometryFrozen = true
-                        needsDisplay = true
-                        scheduleAXItemBoundsRefresh(.visibilityChanged(isRevealed: revealed != nil))
+                        self?.scheduleAXItemBoundsRefresh(.visibilityChanged(isRevealed: revealed != nil))
                     }
                     .store(in: &subscriptions)
             }
@@ -882,6 +875,17 @@ private final class MenuBarOverlayPanelContentView: NSView {
         geometryRefresh.schedule(event)
     }
 
+    private func readConcealedItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
+        guard let displayID = overlayPanel?.owningScreen.displayID else { return nil }
+        let screen = CGDisplayBounds(displayID)
+        guard let bar = await MenuBarAppearanceItems.readDrawnBar(on: screen),
+              overlayPanel?.appState?.menuBarManager.sectionController.revealedSection == nil
+        else { return nil }
+        return MenuBarAppearanceItems.concealedGeometry(
+            from: bar, on: screen, narrowerThan: cachedAXItemBounds, ownPID: ProcessInfo.processInfo.processIdentifier
+        )
+    }
+
     private func readAXItemBounds(notBefore minimumReadTime: ContinuousClock.Instant?) async -> MenuBarGeometryRefresh.Snapshot? {
         guard let displayID = overlayPanel?.owningScreen.displayID else { return nil }
         let displayBounds = CGDisplayBounds(displayID)
@@ -910,12 +914,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
             displayBounds: NSScreen.allDisplayBoundsCG,
             context: context
         )
-    }
-
-    /// Use debounced physical AX geometry, not CGS windows or logical sections, to wrap what is actually present.
-    /// Apple Hidden items can remain visible, while conceal snapshots retain stale bounds.
-    private func trailingContentItemBounds() -> [CGRect] {
-        cachedAXItemBounds
     }
 
     /// Avoid double-counting overlay origins; cap at the first status item so macOS 27 menu unions cannot stretch the pill.
@@ -956,24 +954,15 @@ private final class MenuBarOverlayPanelContentView: NSView {
         screen: NSScreen,
         appearanceManager: MenuBarAppearanceManager
     ) -> CGRect {
-        guard !itemBounds.isEmpty else { return .zero }
-
-        // Use AX's CGDisplayBounds space; scaled resolutions can make AppKit frames clip or drop required item bounds.
-        let screenFrame = CGDisplayBounds(screen.displayID)
-        let displayItemBounds = itemBounds.filter { bounds in
-            bounds.midX >= screenFrame.minX && bounds.midX <= screenFrame.maxX
-        }
-        guard !displayItemBounds.isEmpty else { return .zero }
-
         var leadingOutset: CGFloat = shouldInset ? 7 : Constants.MenuBarTuning.trailingPillLeadingInnerMargin
         if shouldInset, trailingEndCap == .square {
             leadingOutset += appearanceManager.menuBarInsetAmount
         }
 
         return MenuBarSplitPillGeometry.trailingBounds(
-            itemBounds: displayItemBounds,
+            itemBounds: itemBounds,
             in: rect,
-            screenFrame: screenFrame,
+            screenFrame: CGDisplayBounds(screen.displayID),
             leadingOutset: leadingOutset,
             trailingMargin: fullConfiguration.rightMargin,
             notch: .init(frame: screen.frameOfNotch, margin: fullConfiguration.notchMargin)
@@ -1006,7 +995,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             else {
                 return .zero
             }
-            let trailingContentMinX = trailingContentItemBounds().map(\.minX).min()
+            let trailingContentMinX = cachedAXItemBounds.map(\.minX).min()
             return computeLeadingPathBounds(
                 applicationMenuFrame: applicationMenuFrame,
                 trailingContentMinX: trailingContentMinX,
@@ -1018,7 +1007,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             )
         }()
         let computedTrailingPathBounds: CGRect = {
-            var itemBounds = trailingContentItemBounds()
+            var itemBounds = cachedAXItemBounds
             // Widen only the trailing pill, not the leading clamp; ignore chevrons temporarily reflowed left of real candidates.
             if !cachedChevronFrame.isEmpty {
                 let existingMinX = itemBounds.map(\.minX).min()
