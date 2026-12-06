@@ -308,7 +308,7 @@ extension HIDEventManager {
     ) {
         guard
             configuration.showOnScroll,
-            isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen) || isMouseInsideThawIcon(appState: appState),
+            isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen) || isMouseOnShownThawIcon(appState: appState),
             !isCursorOverForeignWidgetUIElement(),
             let hiddenSection = appState.menuBarManager.section(
                 withName: .hidden
