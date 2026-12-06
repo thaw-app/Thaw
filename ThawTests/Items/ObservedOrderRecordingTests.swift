@@ -12,10 +12,9 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("Mirrored order recorded into the controller")
+@Suite("Mirrored order recorded into the controller", .scratchDefaults)
 struct ObservedOrderRecordingTests {
     private static let displays = [CGRect(x: 0, y: 0, width: 1920, height: 1080)]
-    private static let defaultsKey = "MenuBarItemManager.savedSectionOrder"
 
     private static func item(x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
         ItemsFixture.item("Item-0", bundle: "com.example.app\(windowID)", x: x, y: 3.5, windowID: windowID, ownerPID: pid_t(windowID), sourcePID: pid_t(windowID))
@@ -40,9 +39,6 @@ struct ObservedOrderRecordingTests {
 
     @Test("A mirror that reordered Visible leaves the controller in the same Visible order")
     func mirrorReachesController() {
-        let previous = UserDefaults.standard.object(forKey: Self.defaultsKey)
-        defer { UserDefaults.standard.set(previous, forKey: Self.defaultsKey) }
-
         let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2), Self.item(x: 220, windowID: 3)]
         let ids = items.map(\.uniqueIdentifier)
         let controller = RecordingSectionController(order: [.visible: [ids[0], ids[1], ids[2]]])
@@ -66,9 +62,6 @@ struct ObservedOrderRecordingTests {
 
     @Test("A mirror that equals both records commits nothing in the controller")
     func equalMirrorCommitsNothing() {
-        let previous = UserDefaults.standard.object(forKey: Self.defaultsKey)
-        defer { UserDefaults.standard.set(previous, forKey: Self.defaultsKey) }
-
         let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2)]
         let ids = items.map(\.uniqueIdentifier)
         let controller = RecordingSectionController(order: [.visible: ids])
@@ -87,9 +80,6 @@ struct ObservedOrderRecordingTests {
 
     @Test("A mirror Thaw already holds still reaches a controller that is behind")
     func equalToThawButBehindController() {
-        let previous = UserDefaults.standard.object(forKey: Self.defaultsKey)
-        defer { UserDefaults.standard.set(previous, forKey: Self.defaultsKey) }
-
         let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2)]
         let ids = items.map(\.uniqueIdentifier)
         let controller = RecordingSectionController(order: [.visible: ids.reversed()])

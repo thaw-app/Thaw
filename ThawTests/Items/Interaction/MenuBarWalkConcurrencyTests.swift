@@ -105,10 +105,11 @@ struct MenuBarWalkConcurrencyTests {
         app.bundleIdentifier ?? app.localizedName ?? "(pid \(app.processIdentifier))"
     }
 
-    /// A background-only app that had no items last session, so nothing but the ledger decides whether it is read.
+    /// A background-only app. The test runs against a scratch store, where no app is a former host,
+    /// so nothing but the ledger decides whether it is read. The real store is not consulted here,
+    /// since the trait that swaps it in takes effect only after `.enabled(if:)` has been decided.
     private static var knownEmptyApp: NSRunningApplication? {
-        let formerHosts = UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store)
-        return otherApps.first { $0.activationPolicy == .prohibited && !formerHosts.contains(walkBundleID(of: $0)) }
+        otherApps.first { $0.activationPolicy == .prohibited }
     }
 
     private static func item(for pid: pid_t) -> Provider.RawItem {
@@ -217,15 +218,15 @@ struct MenuBarWalkConcurrencyTests {
         #expect(log.read.contains(empty))
     }
 
-    @Test("Background-only apps are read after every app that can show items")
+    @Test("Background-only apps are read after every app that can show items, and the order inside each group is kept")
     func backgroundOnlyAppsGoLast() {
-        let apps = Self.runningApps
-        let background = Provider.backgroundOnlyPIDs(among: apps)
-        #expect(background == Set(apps.filter { $0.activationPolicy == .prohibited }.map(\.processIdentifier)))
+        let owners: [pid_t] = [10, 11, 12, 13, 14, 15]
+        let background: Set<pid_t> = [11, 13]
         var state = MenuBarScanState<Provider.RawItem>()
-        let pass = state.begin(owners: apps.map(\.processIdentifier), priorityOwners: [], deferredOwners: background)
-        let firstBackground = pass.owners.firstIndex { background.contains($0) } ?? pass.owners.count
-        #expect(pass.owners[firstBackground...].allSatisfy { background.contains($0) })
+
+        let pass = state.begin(owners: owners, priorityOwners: [], deferredOwners: background)
+
+        #expect(pass.owners == [10, 12, 14, 15, 11, 13])
     }
 
     @Test(
