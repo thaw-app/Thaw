@@ -26,8 +26,8 @@ the items under New and Fixed.
 
 ### Fixed
 
-- **Solid menu bar tint stays visible when macOS draws a dark background.** Switching apps no longer hides the tint, dark patches near status icons no longer interrupt it, and color changes in Settings show up on the bar.
-- **Split menu bar tint fits more evenly around menus and icons.** The left tint resizes when you switch apps, and the right tint shrinks as the hidden icons disappear.
+- **A solid menu bar tint stays visible in dark mode when switching apps.** Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
+- **A split menu bar tint fits its menus and icons more evenly.**
 
 ## [3.0.1] - 2026-12-15
 

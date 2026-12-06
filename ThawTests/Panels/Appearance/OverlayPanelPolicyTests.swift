@@ -158,6 +158,14 @@ struct MenuBarTintRecoveryTests {
         #expect(MenuBarTintRecoveryFill(configuration: blueTint, shape: .notch, isDark: true, usesSystemBackground: true) == nil)
     }
 
+    @Test("The recovery stays just above the overlay, on the desktop and in a fullscreen Space")
+    func levelFollowsOverlay() {
+        for isFullscreenSpace in [false, true] {
+            let overlay = MenuBarOverlayPanel.overlayLevel(hasAppearance: true, isFullscreenSpace: isFullscreenSpace)
+            #expect(MenuBarTintRecovery.level(above: overlay) == (isFullscreenSpace ? .mainMenu : .statusBar))
+        }
+    }
+
     @Test("Gradient and transparent fills do not add a foreground panel")
     func noForegroundFill() {
         var configuration = blueTint

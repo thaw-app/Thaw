@@ -501,9 +501,9 @@ final class MenuBarOverlayPanel: NSPanel {
             hasAppearance: hasAppearance,
             isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: owningScreen)
         )
-        if level != newLevel {
-            level = newLevel
-        }
+        guard level != newLevel else { return }
+        level = newLevel
+        tintRecovery.follow(self)
     }
 
     /// The bar height the panel is sized to. In a fullscreen Space the panel was seen 22 pt taller

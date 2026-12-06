@@ -18,10 +18,21 @@ final class MenuBarTintRecovery {
             return
         }
         if panel == nil, !unavailable {
-            panel = MenuBarTintRecoveryPanel(spaces: owner.collectionBehavior, color: fill.color)
+            panel = MenuBarTintRecoveryPanel(color: fill.color)
             unavailable = panel == nil
         }
+        follow(owner)
         panel?.update(frame: owner.frame, path: path, fill: fill)
+    }
+
+    /// The overlay moves to the main-menu level on a fullscreen Space, so the recovery moves with it.
+    func follow(_ owner: NSWindow) {
+        panel?.follow(level: Self.level(above: owner.level), spaces: owner.collectionBehavior)
+    }
+
+    /// One level above the overlay, which on the desktop is the status items' own level.
+    nonisolated static func level(above ownerLevel: NSWindow.Level) -> NSWindow.Level {
+        NSWindow.Level(rawValue: ownerLevel.rawValue + 1)
     }
 
     func setShown(_ shown: Bool) {
@@ -43,7 +54,7 @@ private final class MenuBarTintRecoveryPanel: NSPanel {
     private let shapeMask = CAShapeLayer()
     private var color: CGColor
 
-    init?(spaces: NSWindow.CollectionBehavior, color: CGColor) {
+    init?(color: CGColor) {
         guard let backdrop = (NSClassFromString("CABackdropLayer") as AnyObject?)?
             .perform(NSSelectorFromString("layer"))?.takeUnretainedValue() as? CALayer,
             ["setWindowServerAware:", "setAllowsSubstituteColor:", "setScale:", "setGroupName:", "setAllowsGroupBlending:", "setAllowsInPlaceFiltering:"]
@@ -57,8 +68,6 @@ private final class MenuBarTintRecoveryPanel: NSPanel {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         guard responds(to: NSSelectorFromString("setCanHostLayersInWindowServer:")) else { return nil }
 
-        level = .statusBar
-        collectionBehavior = spaces
         backgroundColor = NSColor(white: 1, alpha: 0.001)
         isOpaque = false
         hasShadow = false
@@ -95,6 +104,15 @@ private final class MenuBarTintRecoveryPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     override func isAccessibilityElement() -> Bool { false }
+
+    func follow(level: NSWindow.Level, spaces: NSWindow.CollectionBehavior) {
+        if self.level != level {
+            self.level = level
+        }
+        if collectionBehavior != spaces {
+            collectionBehavior = spaces
+        }
+    }
 
     /// Shares the underlay's exact path and frame, including moving split pills.
     func update(frame: CGRect, path: CGPath, fill: MenuBarTintRecoveryFill) {
