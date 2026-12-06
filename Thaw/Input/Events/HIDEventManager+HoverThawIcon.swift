@@ -26,7 +26,7 @@ extension HIDEventManager {
 
     /// Whether the pointer is over Thaw's icon, not the collapsed stand-in left
     /// while the icon is turned off.
-    private func isMouseOnShownThawIcon(appState: AppState) -> Bool {
+    func isMouseOnShownThawIcon(appState: AppState) -> Bool {
         guard let iconWindow = appState.menuBarManager.section(withName: .visible)?.controlItem.window else {
             return false
         }

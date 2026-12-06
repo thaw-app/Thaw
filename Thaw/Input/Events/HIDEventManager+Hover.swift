@@ -299,7 +299,8 @@ extension HIDEventManager {
     // MARK: Handle Show On Scroll
 
     /// Reveals or puts away the hidden section when the user scrolls over
-    /// empty menu bar space, following the direction of the gesture.
+    /// empty menu bar space or Thaw's icon, following the direction of the gesture.
+    /// The icon counts because revealed items can fill the bar, leaving no empty space to scroll back on (#1160).
     func handleShowOnScroll(
         with event: NSEvent,
         appState: AppState,
@@ -307,7 +308,7 @@ extension HIDEventManager {
     ) {
         guard
             configuration.showOnScroll,
-            isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen),
+            isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen) || isMouseOnShownThawIcon(appState: appState),
             !isCursorOverForeignWidgetUIElement(),
             let hiddenSection = appState.menuBarManager.section(
                 withName: .hidden
