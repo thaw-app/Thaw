@@ -13,6 +13,9 @@ import Testing
 @MainActor
 @Suite("Menu bar geometry refresh")
 struct MenuBarGeometryRefreshTests {
+    private let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
+    private let chevron = CGRect(x: 180, y: 0, width: 16, height: 30)
+
     @Test("Reveal reads geometry immediately instead of leaving icons outside the old pill")
     func revealReadsWithoutWaitingForSettle() async throws {
         let harness = GeometryRefreshHarness()
@@ -85,7 +88,6 @@ struct MenuBarGeometryRefreshTests {
         let secondSleep = try #require(await sleeps.next())
         #expect([firstSleep, secondSleep].sorted() == [.milliseconds(50), .milliseconds(350)])
         #expect(harness.isPending, "An unsettled bar must leave the expanded pill in place")
-        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
         drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
         harness.clock.advance(by: .milliseconds(50))
 
@@ -99,7 +101,7 @@ struct MenuBarGeometryRefreshTests {
         #expect(harness.readCount == 1)
     }
 
-    @Test("A bar that settles after the owner read starts shrinks promptly and stays shrunk")
+    @Test("A bar that settles after the owner read starts shrinks promptly, then gets a full owner read")
     func lateConcealUpdatesWhileOwnerReadIsInFlight() async throws {
         let harness = GeometryRefreshHarness()
         defer { harness.close() }
@@ -107,11 +109,10 @@ struct MenuBarGeometryRefreshTests {
         defer { ownerRead.resume(nil) }
         var drawn: MenuBarGeometryRefresh.Snapshot?
         harness.readConcealed = { drawn }
-        harness.readOperation = { await ownerRead.read() }
+        harness.readOperation = { harness.readCount == 1 ? await ownerRead.read() : harness.value }
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var started = ownerRead.started.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
-        var completions = harness.completions.makeAsyncIterator()
 
         harness.refresh.schedule(.visibilityChanged(isRevealed: false))
         _ = try #require(await sleeps.next())
@@ -121,16 +122,74 @@ struct MenuBarGeometryRefreshTests {
         let expanded = harness.value
         try #require(await sleeps.next() == .milliseconds(50))
 
-        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
         drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
         harness.clock.advance(by: .milliseconds(50))
         #expect(await publications.next()?.itemBounds == smallerBounds)
+
+        harness.value = .init(itemBounds: smallerBounds, chevronFrame: chevron)
+        ownerRead.resume(expanded)
+        let ownerSnapshot = try #require(await publications.next())
+        #expect(ownerSnapshot.itemBounds == smallerBounds)
+        #expect(ownerSnapshot.chevronFrame == chevron)
+        #expect(harness.publishedSnapshots.count == 2)
+    }
+
+    @Test("The drawn bar keeps tightening the pill after the owner read, and owners cannot widen it back")
+    func concealFollowsDrawnBarAfterOwnerRead() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        var drawn: MenuBarGeometryRefresh.Snapshot?
+        harness.readConcealed = { drawn }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var publications = harness.publications.makeAsyncIterator()
+
+        harness.refresh.schedule(.visibilityChanged(isRevealed: false))
+        _ = try #require(await sleeps.next())
+        _ = try #require(await sleeps.next())
+        harness.clock.advance(by: .milliseconds(350))
+        _ = try #require(await publications.next())
+        try #require(await sleeps.next() == .milliseconds(50))
+
+        drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
+        harness.value = .init(itemBounds: harness.value.itemBounds + smallerBounds, chevronFrame: chevron)
+        harness.clock.advance(by: .milliseconds(50))
+        #expect(await publications.next()?.itemBounds == smallerBounds)
+        let ownerSnapshot = try #require(await publications.next())
+        #expect(ownerSnapshot.itemBounds == smallerBounds)
+        #expect(ownerSnapshot.chevronFrame == chevron)
+    }
+
+    @Test("Once conceal settles, a read kept from before the bar shrank cannot widen the pill")
+    func concealWatermarkOutlivesItsRefresh() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        var drawn: MenuBarGeometryRefresh.Snapshot?
+        harness.readConcealed = { drawn }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var completions = harness.completions.makeAsyncIterator()
+        let toggledAt = harness.clock.now
+
+        harness.refresh.schedule(.visibilityChanged(isRevealed: false))
+        _ = try #require(await sleeps.next())
+        _ = try #require(await sleeps.next())
+        drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
+        harness.clock.advance(by: .milliseconds(50))
+        let sampledAt = harness.clock.now
+        _ = try #require(await completions.next())
+        harness.value.itemBounds = smallerBounds
+        harness.clock.advance(by: .milliseconds(700))
         _ = try #require(await completions.next())
 
-        ownerRead.resume(expanded)
+        let memoized = MenuBarGeometryRefresh.Snapshot(
+            itemBounds: [CGRect(x: 100, y: 0, width: 124, height: 30)],
+            chevronFrame: .zero,
+            readAt: toggledAt.advanced(by: .milliseconds(10))
+        )
+        harness.readOperation = { memoized }
+        harness.refresh.schedule(.immediate)
         _ = try #require(await completions.next())
-        #expect(!harness.isPending)
-        #expect(harness.publishedSnapshots.map(\.itemBounds) == [smallerBounds])
+        #expect(harness.readRequirements.last == sampledAt)
+        #expect(harness.publishedSnapshots.last?.itemBounds == smallerBounds)
     }
 
     @Test("A quick reveal discards a conceal sample still in flight")
@@ -146,7 +205,6 @@ struct MenuBarGeometryRefreshTests {
         _ = try #require(await entered.next())
 
         harness.refresh.schedule(.visibilityChanged(isRevealed: true))
-        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
         gate.resume(.init(itemBounds: smallerBounds, chevronFrame: .zero))
         #expect(await publications.next()?.itemBounds == harness.value.itemBounds)
         #expect(harness.publishedSnapshots.map(\.itemBounds) == [harness.value.itemBounds])
