@@ -101,13 +101,13 @@ struct PunktoHidingFailureTests {
         let model = fake.makeModel()
         await model.refreshPanel()
 
-        model.drop(["com.example.c"], onto: model.visibleApps[0], hiding: false)
+        #expect(!model.drop(["com.example.c"], onto: model.visibleApps[0], hiding: false))
         #expect(model.visibleApps.map(\.bundleID) == ["com.example.a", "com.example.b", "com.example.c"])
         #expect(fake.orders.isEmpty)
         #expect(model.reorderNeedsAccess)
 
         // Hiding still works, since it needs no order.
-        model.dropAtEnd(["com.example.a"], hiding: true)
+        #expect(model.dropAtEnd(["com.example.a"], hiding: true))
         #expect(fake.saved == ["com.example.a"])
 
         fake.orderFileReadable = true

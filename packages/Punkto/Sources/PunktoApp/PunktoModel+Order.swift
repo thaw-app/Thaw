@@ -51,15 +51,17 @@ extension PunktoModel {
         let rows = Set(apps.map(\.bundleID))
         let ids = allIDs.filter { rows.contains($0) && !(hiding && !canChoose($0)) }
         guard !ids.isEmpty else { return false }
-        if !ids.allSatisfy({ hidden.contains($0) == hiding }) {
+        let changesHiding = !ids.allSatisfy { hidden.contains($0) == hiding }
+        if changesHiding {
             setHidden(hiding, for: ids)
         }
         let list = (hiding ? hiddenApps : visibleApps).map(\.bundleID)
         let order = PunktoOrder.moved(ids, beside: target, after: after, in: list)
+        guard changesHiding || order != list else { return false }
         // Without the order file a reorder can't reach the bar, so the lists keep the bar's order.
         guard order == list || environment.canReorder() else {
             reorderNeedsAccess = true
-            return true
+            return changesHiding
         }
         if !hiding {
             let byID = Dictionary(apps.map { ($0.bundleID, $0) }, uniquingKeysWith: { first, _ in first })

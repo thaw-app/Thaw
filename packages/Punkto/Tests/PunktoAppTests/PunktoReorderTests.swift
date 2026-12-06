@@ -136,6 +136,7 @@ struct PunktoReorderTests {
 
         model.dropAtEnd(["com.example.a"], hiding: false)
         #expect(model.visibleApps.map(\.bundleID) == ["com.example.b", "com.example.c", "com.example.a"])
+        #expect(!model.dropAtEnd(["com.example.a"], hiding: false))
 
         model.dropAtEnd(["com.example.b"], hiding: true)
         #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b"])
