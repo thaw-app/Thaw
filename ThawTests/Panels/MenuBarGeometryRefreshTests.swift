@@ -73,12 +73,17 @@ struct MenuBarGeometryRefreshTests {
         let harness = GeometryRefreshHarness()
         defer { harness.close() }
         var drawn: MenuBarGeometryRefresh.Snapshot?
-        harness.readConcealed = { drawn }
+        harness.readConcealed = {
+            defer { drawn = nil }
+            return drawn
+        }
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
         harness.refresh.schedule(.visibilityChanged(isRevealed: false))
-        try #require(await sleeps.next() == .milliseconds(50))
+        let firstSleep = try #require(await sleeps.next())
+        let secondSleep = try #require(await sleeps.next())
+        #expect([firstSleep, secondSleep].sorted() == [.milliseconds(50), .milliseconds(350)])
         #expect(harness.isPending, "An unsettled bar must leave the expanded pill in place")
         let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
         drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
@@ -92,6 +97,40 @@ struct MenuBarGeometryRefreshTests {
         harness.clock.advance(by: .milliseconds(300))
         #expect(await publications.next()?.itemBounds == smallerBounds)
         #expect(harness.readCount == 1)
+    }
+
+    @Test("A bar that settles after the owner read starts shrinks promptly and stays shrunk")
+    func lateConcealUpdatesWhileOwnerReadIsInFlight() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        let ownerRead = GeometryReadGate()
+        defer { ownerRead.resume(nil) }
+        var drawn: MenuBarGeometryRefresh.Snapshot?
+        harness.readConcealed = { drawn }
+        harness.readOperation = { await ownerRead.read() }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var started = ownerRead.started.makeAsyncIterator()
+        var publications = harness.publications.makeAsyncIterator()
+        var completions = harness.completions.makeAsyncIterator()
+
+        harness.refresh.schedule(.visibilityChanged(isRevealed: false))
+        _ = try #require(await sleeps.next())
+        _ = try #require(await sleeps.next())
+        harness.clock.advance(by: .milliseconds(350))
+        _ = try #require(await started.next())
+        let expanded = harness.value
+        try #require(await sleeps.next() == .milliseconds(50))
+
+        let smallerBounds = [CGRect(x: 200, y: 0, width: 24, height: 30)]
+        drawn = .init(itemBounds: smallerBounds, chevronFrame: .zero)
+        harness.clock.advance(by: .milliseconds(50))
+        #expect(await publications.next()?.itemBounds == smallerBounds)
+        _ = try #require(await completions.next())
+
+        ownerRead.resume(expanded)
+        _ = try #require(await completions.next())
+        #expect(!harness.isPending)
+        #expect(harness.publishedSnapshots.map(\.itemBounds) == [smallerBounds])
     }
 
     @Test("A quick reveal discards a conceal sample still in flight")

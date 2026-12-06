@@ -43,10 +43,11 @@ final class MenuBarGeometryRefresh {
     private let now: () -> ContinuousClock.Instant
     private let sleep: @MainActor (Duration) async throws -> Void
     private let slot = TaskSlot()
+    private let concealSlot = TaskSlot()
     private var deadline: ContinuousClock.Instant?
     private var revealSettleDeadline: ContinuousClock.Instant?
     private var minimumReadTime: ContinuousClock.Instant?
-    private var isConcealing = false
+    private var concealedReadAt: ContinuousClock.Instant?
 
     init(
         read: @escaping @MainActor (ContinuousClock.Instant?) async -> Snapshot?,
@@ -73,22 +74,22 @@ final class MenuBarGeometryRefresh {
             deadline = deadline ?? requestedAt.advanced(by: event.delay)
         case let .visibilityChanged(isRevealed):
             minimumReadTime = requestedAt
-            isConcealing = !isRevealed
+            concealSlot.cancel()
+            concealedReadAt = nil
             revealSettleDeadline = isRevealed ? requestedAt.advanced(by: .milliseconds(350)) : nil
             deadline = requestedAt.advanced(by: event.delay)
+            if !isRevealed { followConceal(from: requestedAt) }
         case .immediate:
             deadline = requestedAt.advanced(by: event.delay)
         }
         let minimumReadTime = minimumReadTime
         let revealSettleDeadline = revealSettleDeadline
         let deadline = deadline ?? requestedAt
-        let isConcealing = isConcealing
-        setPending(true)
+        if concealedReadAt == nil {
+            setPending(true)
+        }
         slot.replace { [weak self, sleep, read, now] ticket in
-            if isConcealing {
-                await self?.sampleConceal(until: deadline, ticket: ticket)
-                guard !Task.isCancelled else { return }
-            }
+            // The owner read still waits for the normal layout debounce.
             var nextRead = deadline
             while true {
                 do {
@@ -100,7 +101,10 @@ final class MenuBarGeometryRefresh {
                 }
                 let snapshot = await read(minimumReadTime)
                 guard let self, !Task.isCancelled, self.slot.isCurrent(ticket) else { return }
-                if let snapshot, minimumReadTime.map({ snapshot.readAt >= $0 }) ?? true {
+                if let snapshot,
+                   minimumReadTime.map({ snapshot.readAt >= $0 }) ?? true,
+                   self.concealedReadAt.map({ snapshot.readAt >= $0 }) ?? true
+                {
                     self.publish(snapshot)
                 }
                 guard let revealSettleDeadline, now() < revealSettleDeadline else {
@@ -115,13 +119,29 @@ final class MenuBarGeometryRefresh {
         }
     }
 
-    /// Follow the drawn bar during the debounce without asking every item owner for geometry.
-    private func sampleConceal(until deadline: ContinuousClock.Instant, ticket: TaskSlot.Ticket) async {
+    private func followConceal(from requestedAt: ContinuousClock.Instant) {
         guard let readConcealed else { return }
+        // Keep following MenuBarAgent while the slower owner read is in flight.
+        // An unrelated frame update must not cancel this sample.
+        let followDeadline = requestedAt.advanced(by: .milliseconds(750))
+        concealSlot.replace { [weak self] ticket in
+            await self?.sampleConceal(readConcealed, until: followDeadline, ticket: ticket)
+        }
+    }
+
+    /// Follow the drawn bar without asking every item owner for geometry.
+    private func sampleConceal(
+        _ readConcealed: @MainActor () async -> Snapshot?,
+        until deadline: ContinuousClock.Instant,
+        ticket: TaskSlot.Ticket
+    ) async {
         while now() < deadline, !Task.isCancelled {
+            let readAt = now()
             let snapshot = await readConcealed()
-            guard !Task.isCancelled, slot.isCurrent(ticket) else { return }
-            if let snapshot {
+            guard !Task.isCancelled, concealSlot.isCurrent(ticket) else { return }
+            if var snapshot {
+                snapshot.readAt = readAt
+                concealedReadAt = readAt
                 publish(snapshot)
                 setPending(false)
             }
@@ -132,18 +152,20 @@ final class MenuBarGeometryRefresh {
 
     func cancel() {
         slot.cancel()
+        concealSlot.cancel()
         deadline = nil
         revealSettleDeadline = nil
         minimumReadTime = nil
-        isConcealing = false
+        concealedReadAt = nil
         setPending(false)
     }
 
     private func finishIfCurrent(_ ticket: TaskSlot.Ticket) {
         guard slot.isCurrent(ticket) else { return }
+        concealSlot.cancel()
         deadline = nil
         revealSettleDeadline = nil
-        isConcealing = false
+        concealedReadAt = nil
         setPending(false)
     }
 }
