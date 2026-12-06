@@ -108,16 +108,18 @@ struct MenuBarOverlayGeometryTests {
         #expect(pill(margin: 40).maxX == 1490, "never ends inside the last item")
     }
 
-    @Test("Frozen geometry keeps the last stable pair")
-    func frozenKeepsStable() {
+    @Test("Switching to a narrower app menu clears the old left edge while trailing items settle")
+    func narrowerMenuWhileItemsSettle() {
         let lastLeading = CGRect(x: 0, y: 0, width: 100, height: 24)
         let lastTrailing = CGRect(x: 500, y: 0, width: 100, height: 24)
+        let narrowerMenu = CGRect(x: 0, y: 0, width: 50, height: 24)
         let result = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: CGRect(x: 0, y: 0, width: 50, height: 24), trailing: .zero, geometryFrozen: true,
+            leading: narrowerMenu, trailing: .zero, geometryFrozen: true,
             lastStableLeading: lastLeading, lastStableTrailing: lastTrailing
         )
-        #expect(result.leading == lastLeading)
+        #expect(result.leading == narrowerMenu)
         #expect(result.trailing == lastTrailing)
+        #expect(result.nextStableLeading == narrowerMenu)
     }
 
     @Test("A fresh pair is used and remembered; a lone leading half replaces the stable pair")

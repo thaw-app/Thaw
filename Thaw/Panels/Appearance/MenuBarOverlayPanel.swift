@@ -152,6 +152,8 @@ final class MenuBarOverlayPanel: NSPanel {
     /// Retry task for show() when it fails due to unsettled Window Server.
     private var showRetryTask: Task<Void, Never>?
 
+    fileprivate let tintRecovery = MenuBarTintRecovery()
+
     private(set) weak var appState: AppState?
 
     /// The screen whose menu bar this panel covers.
@@ -216,7 +218,7 @@ final class MenuBarOverlayPanel: NSPanel {
         updateMissionControlProbePolling()
     }
 
-    /// Asynchronous layout can initially return the outgoing app's frame; poll for three stable reads, capped at ten.
+    /// AX can return the outgoing app's frame. Try at display cadence first, then back off while the bar settles.
     /// Non-main screens need one read because only the main bar reflows on app switches. Only a shape that follows the items reads it.
     func trackApplicationMenuFrame() {
         menuFrameSettleTask?.cancel()
@@ -224,12 +226,12 @@ final class MenuBarOverlayPanel: NSPanel {
         menuFrameSettleTask = Task { @MainActor [weak self] in
             var candidate: CGRect?
             var settledCount = 0
-            for _ in 0 ..< 10 {
+            for attempt in 0 ..< 14 {
                 guard !Task.isCancelled, let self else { return }
                 if let latest = owningScreen.getApplicationMenuFrame(bypassCache: true) {
                     if latest == candidate {
                         settledCount += 1
-                        if settledCount >= 3 {
+                        if settledCount >= 3, attempt >= 8 {
                             return
                         }
                     } else {
@@ -238,10 +240,8 @@ final class MenuBarOverlayPanel: NSPanel {
                         settledCount = 0
                     }
                 }
-                if owningScreen != NSScreen.main {
-                    return
-                }
-                try? await Task.sleep(for: .milliseconds(100))
+                guard owningScreen == NSScreen.main else { return }
+                try? await Task.sleep(for: .milliseconds(attempt < 6 ? 16 : 100))
             }
         }
     }
@@ -272,32 +272,14 @@ final class MenuBarOverlayPanel: NSPanel {
         missionControlProbe.updatePolling(isWanted: shouldPollMissionControlProbe)
     }
 
-    /// Re-reads the application menu frame when the app owning the menu bar,
-    /// or the frontmost app, changes.
+    /// Follow activation directly, and also changes in who owns the bar without an activation.
     private func observeMenuOwningApplication() -> AnyCancellable {
-        Publishers.Merge(
-            NSWorkspace.shared.publisher(
-                for: \.menuBarOwningApplication,
-                options: .old
-            )
-            .combineLatest(
-                NSWorkspace.shared.publisher(
-                    for: \.menuBarOwningApplication,
-                    options: .new
-                )
-            )
-            .compactMap { $0 == $1 ? nil : $0 },
-            NSWorkspace.shared.publisher(
-                for: \.frontmostApplication,
-                options: .old
-            )
-            .combineLatest(
-                NSWorkspace.shared.publisher(
-                    for: \.frontmostApplication,
-                    options: .new
-                )
-            )
-            .compactMap { $0 == $1 ? nil : $0 }
+        let workspace = NSWorkspace.shared
+        return Publishers.Merge(
+            workspace.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+                .compactMap { $0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication },
+            workspace.publisher(for: \.menuBarOwningApplication, options: .new)
+                .compactMap(\.self)
         )
         .removeDuplicates()
         .sink { [weak self] _ in
@@ -416,6 +398,7 @@ final class MenuBarOverlayPanel: NSPanel {
 
     private func applyVisibility() {
         alphaValue = hasMenuBarToCover ? 1 : 0
+        updateTintRecoveryVisibility()
         updateMissionControlProbePolling()
     }
 
@@ -496,6 +479,7 @@ final class MenuBarOverlayPanel: NSPanel {
         menuFrameSettleTask?.cancel()
         menuFrameSettleTask = nil
         cancellables.removeAll()
+        tintRecovery.close()
         cleanupReferences()
         contentView = nil
         missionControlProbe.close()
@@ -537,6 +521,12 @@ final class MenuBarOverlayPanel: NSPanel {
         return min(windowHeight, applicationMenuHeight)
     }
 
+    override func isAccessibilityElement() -> Bool {
+        return false
+    }
+}
+
+extension MenuBarOverlayPanel {
     /// The level that keeps an appearance under the menu bar's items.
     /// A fullscreen Space draws its bar at the main-menu level, where an equal-level panel ordered front covers the items.
     static nonisolated func overlayLevel(hasAppearance: Bool, isFullscreenSpace: Bool) -> NSWindow.Level {
@@ -545,8 +535,8 @@ final class MenuBarOverlayPanel: NSPanel {
         return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(key)) - 1)
     }
 
-    override func isAccessibilityElement() -> Bool {
-        return false
+    fileprivate func updateTintRecoveryVisibility() {
+        tintRecovery.setShown(isVisible && alphaValue > 0 && appState?.isDraggingMenuBarItem != true)
     }
 }
 
@@ -575,6 +565,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
     /// macOS 27 NSView animator alpha finishes in one frame regardless of duration or layer backing; window alpha still works.
     /// Set model alpha directly and use CABasicAnimation opacity for the fade.
     private func fadeAlpha(to target: CGFloat) {
+        overlayPanel?.updateTintRecoveryVisibility()
         wantsLayer = true
         guard let layer else {
             alphaValue = target
@@ -713,6 +704,11 @@ private final class MenuBarOverlayPanelContentView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         configureCancellables()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
     }
 
     private func configureCancellables() {
@@ -932,16 +928,10 @@ private final class MenuBarOverlayPanelContentView: NSView {
         screen: NSScreen,
         appearanceManager: MenuBarAppearanceManager
     ) -> CGRect {
-        let trailingPadding: CGFloat = {
-            if shouldInset {
-                var padding: CGFloat = 10
-                if leadingEndCap == .square {
-                    padding += appearanceManager.menuBarInsetAmount
-                }
-                return padding
-            }
-            return 12
-        }()
+        var trailingPadding: CGFloat = shouldInset ? 16 : 18
+        if shouldInset, leadingEndCap == .square {
+            trailingPadding += appearanceManager.menuBarInsetAmount
+        }
 
         // Use AX's CGDisplayBounds space; scaled resolutions can make AppKit frames clip or drop required item bounds.
         let screenFrame = CGDisplayBounds(screen.displayID)
@@ -975,17 +965,10 @@ private final class MenuBarOverlayPanelContentView: NSView {
         }
         guard !displayItemBounds.isEmpty else { return .zero }
 
-        let leadingOutset: CGFloat = {
-            if shouldInset {
-                var outset: CGFloat = 4
-                if trailingEndCap == .square {
-                    outset += appearanceManager.menuBarInsetAmount
-                }
-                return outset
-            }
-            // AX frames include button padding; use a small inner margin to clear the cap without an empty leading shelf.
-            return Constants.MenuBarTuning.trailingPillLeadingInnerMargin
-        }()
+        var leadingOutset: CGFloat = shouldInset ? 7 : Constants.MenuBarTuning.trailingPillLeadingInnerMargin
+        if shouldInset, trailingEndCap == .square {
+            leadingOutset += appearanceManager.menuBarInsetAmount
+        }
 
         return MenuBarSplitPillGeometry.trailingBounds(
             itemBounds: displayItemBounds,
@@ -1437,69 +1420,26 @@ private final class MenuBarOverlayPanelContentView: NSView {
                 )
             }
 
-        shapeCGPath = shapePath.cgPath
+        let path = shapePath.cgPath
+        shapeCGPath = path
+        let recoveryFill = MenuBarTintRecoveryFill(
+            configuration: configuration,
+            shape: fullConfiguration.shapeKind,
+            isDark: effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua,
+            usesSystemBackground: MenuBarBackgroundSetting.isOn()
+        )
+        overlayPanel.tintRecovery.update(owner: overlayPanel, path: path, fill: recoveryFill)
+        overlayPanel.updateTintRecoveryVisibility()
         updateTintGlass()
-
-        var hasBorder = false
 
         // Draw the full-area background behind shapes.
         drawBackground(in: drawableBounds)
         drawBackgroundShadow(in: drawableBounds)
         drawBackgroundBorder(in: drawableBounds)
 
-        switch fullConfiguration.shapeKind {
-        case .noShape:
-            break
-        case .full, .split, .notch:
-            if configuration.hasShadow {
-                context.saveGraphicsState()
-                defer {
-                    context.restoreGraphicsState()
-                }
-
-                let shadowClipPath = NSBezierPath(rect: bounds)
-                shadowClipPath.append(shapePath.reversed)
-                shadowClipPath.setClip()
-
-                shapePath.drawShadow(
-                    color: .black.withAlphaComponent(0.5),
-                    radius: 5
-                )
-            }
-
-            if configuration.hasBorder, configuration.tintKind != .glass {
-                hasBorder = true
-            }
-
-            do {
-                context.saveGraphicsState()
-                defer {
-                    context.restoreGraphicsState()
-                }
-
-                shapePath.setClip()
-
+        if fullConfiguration.shapeKind != .noShape {
+            MenuBarOverlayShapeDrawing.draw(path: shapePath, in: bounds, context: context, configuration: configuration) {
                 drawTint(in: drawableBounds)
-            }
-
-            if hasBorder,
-               let borderColor = NSColor(cgColor: configuration.borderColor)
-            {
-                context.saveGraphicsState()
-                defer {
-                    context.restoreGraphicsState()
-                }
-
-                let borderPath = shapePath
-
-                borderPath.lineWidth = configuration.borderWidth * 2
-                if let pattern = configuration.borderStyle.dashPattern(width: configuration.borderWidth) {
-                    borderPath.setLineDash(pattern, count: pattern.count, phase: 0)
-                }
-                borderPath.setClip()
-
-                borderColor.setStroke()
-                borderPath.stroke()
             }
         }
     }
