@@ -107,9 +107,25 @@ struct PunktoReorderTests {
         model.setHidden(true, for: ["system:status:clock::Clock", "system:status:wifi::WiFi", "com.example.a"])
         #expect(fake.saved == ["com.example.a", "system:status:wifi::WiFi"])
 
-        model.drop(["system:status:clock::Clock"], onto: model.visibleApps[0], hiding: false)
+        #expect(model.drop(["system:status:clock::Clock"], onto: model.visibleApps[0], hiding: false))
         #expect(model.visibleApps.first?.bundleID == "system:status:clock::Clock")
         #expect(model.hidden == ["com.example.a", "system:status:wifi::WiFi"])
+
+        #expect(!model.dropAtEnd(["system:status:clock::Clock"], hiding: true))
+        #expect(model.lockReason(for: "system:status:clock::Clock") == "macOS keeps this item shown, so it can’t be hidden.")
+        #expect(model.lockReason(for: "com.example.b") == nil)
+    }
+
+    @Test
+    func `under Native every one of Apple's items says why it can't be hidden`() async {
+        let fake = fakeWithApps(["a"])
+        fake.method = .native
+        fake.apps.append(HideableApp(bundleID: "system:status:wifi::WiFi", name: "Wi-Fi"))
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        #expect(model.lockReason(for: "system:status:wifi::WiFi") == "Native hiding can’t hide macOS’s own items.")
+        #expect(model.lockReason(for: "com.example.a") == nil)
     }
 
     @Test
@@ -120,6 +136,7 @@ struct PunktoReorderTests {
 
         model.dropAtEnd(["com.example.a"], hiding: false)
         #expect(model.visibleApps.map(\.bundleID) == ["com.example.b", "com.example.c", "com.example.a"])
+        #expect(!model.dropAtEnd(["com.example.a"], hiding: false))
 
         model.dropAtEnd(["com.example.b"], hiding: true)
         #expect(model.hiddenApps.map(\.bundleID) == ["com.example.b"])

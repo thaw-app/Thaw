@@ -17,13 +17,23 @@ struct PanelAppActions {
     /// The apps dragging this one carries: the whole selection when it's in it.
     let moving: [String]
     let moveTitle: String
-    /// False for a row that can't be hidden: one of Apple's own items macOS keeps, or any of them under Native.
-    let canMove: Bool
+    /// Why the row can't be hidden: one of Apple's own items macOS keeps, or any of them under Native. Nil when it can.
+    let lockReason: String?
     let select: (LayoutSelection.Click) -> Void
     let move: () -> Void
-    /// Reorders: the apps dropped on this one go in its list, before it.
-    let reorder: ([String]) -> Void
+    /// Reorders: the apps dropped on this one go in its list, before it. False when none of them could go,
+    /// so the drag slides back.
+    let reorder: ([String]) -> Bool
     let nudge: (Int) -> Void
+
+    var canMove: Bool {
+        lockReason == nil
+    }
+
+    /// Splits a drag's payloads into the bundle IDs it carries.
+    static func ids(in payloads: [String]) -> [String] {
+        payloads.flatMap { $0.split(separator: PanelDropList<EmptyView>.separator).map(String.init) }
+    }
 }
 
 /// The icon layout's grid: as many icons as fit the panel's width, left to right.
@@ -82,7 +92,7 @@ struct PanelAppIcon: View {
                 horizontalInset: 0
             ))
             .contentShape(Rectangle())
-            .help(app.name)
+            .help(actions.lockReason.map { "\(app.name)\n\($0)" } ?? app.name)
             .onHover { isHovered = $0 }
             .onTapGesture {
                 let flags = NSEvent.modifierFlags
@@ -108,8 +118,7 @@ struct PanelAppIcon: View {
                     .opacity(isTargeted ? 1 : 0)
             }
             .dropDestination(for: String.self) { payloads, _ in
-                actions.reorder(payloads.flatMap { $0.split(separator: PanelDropList<EmptyView>.separator).map(String.init) })
-                return true
+                actions.reorder(PanelAppActions.ids(in: payloads))
             } isTargeted: {
                 isTargeted = $0
             }
@@ -122,6 +131,7 @@ struct PanelAppIcon: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: app.name))
+            .accessibilityHint(Text(verbatim: actions.lockReason ?? ""))
             .accessibilityAddTraits(actions.isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction(named: Text(actions.moveTitle), actions.move)
     }
