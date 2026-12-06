@@ -22,20 +22,17 @@ Anything else goes before the first section, or in its own section after
 these four. The website shows each section's name beside its list, and counts
 the items under New and Fixed.
 
-## [Unreleased]
+## [2.2.0-rc] - 2026-12-05
+
+**macOS 15 and 26 · Build 66**
+
+The release candidate for 2.2.0, with eleven fixes and nothing new. Your settings carry over.
 
 ### Fixed
 
 - **The Thaw Bar shows your hidden items again on macOS 15 while Always Hidden is off.**
-
-## [2.2.0-rc] - 2026-11-26
-
-**macOS 15 and 26 · Build 66**
-
-The release candidate for 2.2.0, with seven fixes and nothing new. Your settings carry over.
-
-### Fixed
-
+- **Pictures of menu bar items are no longer blank on macOS 15.**
+- **Search results no longer show through the bars at the top and bottom of the search panel on macOS 15.**
 - **The VPN trigger sees VPNs that bring up their own tunnel,** such as OpenVPN Connect, instead of showing them as inactive.
 - **Opening the Thaw Bar shows a loading message for a row whose icons aren't captured yet,** instead of briefly showing app icons.
 - **A Thaw Bar with its own tint no longer hides its items,** because the tint now colors the bar behind them.
@@ -43,6 +40,7 @@ The release candidate for 2.2.0, with seven fixes and nothing new. Your settings
 - **Switching apps no longer makes Thaw retry back to back** when it can't read where the new app's menus end.
 - **Renaming an item during a search drops it from the results** when the new name no longer matches.
 - **Closing search right after opening it no longer captures the screen.**
+- **Editing the layout or appearance from the menu bar's context menu no longer opens Settings too.** Reported by @brucemakes012 in [#1780](https://github.com/thaw-app/Thaw/issues/1780).
 
 ## [2.2.0-beta.2] - 2026-11-05
 
