@@ -131,3 +131,40 @@ struct OverlayDragFadeTests {
         #expect(OverlayDragFade.duration(from: 0, to: 1, reduceMotion: true) == 0.1)
     }
 }
+
+@Suite("Solid menu bar tint recovery")
+struct MenuBarTintRecoveryTests {
+    private var blueTint: MenuBarAppearancePartialConfiguration {
+        var configuration = MenuBarAppearancePartialConfiguration.defaultConfiguration
+        configuration.tintKind = .solid
+        configuration.tintColor = NSColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1).cgColor
+        configuration.tintOpacity = 0.85
+        return configuration
+    }
+
+    @Test("A dark shaped bar recovers the configured fill, not a fixed blue")
+    func configuredFill() throws {
+        var configuration = blueTint
+        configuration.tintColor = NSColor(displayP3Red: 0.65, green: 0.4, blue: 0.2, alpha: 1).cgColor
+        let fill = try #require(MenuBarTintRecoveryFill(configuration: configuration, shape: .split, isDark: true, usesSystemBackground: false))
+        #expect(fill.color == configuration.tintColor)
+        #expect(fill.opacity == 0.85)
+    }
+
+    @Test("Light or unshaped bars and the requested system background stay untouched")
+    func untouchedBar() {
+        #expect(MenuBarTintRecoveryFill(configuration: blueTint, shape: .full, isDark: false, usesSystemBackground: false) == nil)
+        #expect(MenuBarTintRecoveryFill(configuration: blueTint, shape: .noShape, isDark: true, usesSystemBackground: false) == nil)
+        #expect(MenuBarTintRecoveryFill(configuration: blueTint, shape: .notch, isDark: true, usesSystemBackground: true) == nil)
+    }
+
+    @Test("Gradient and transparent fills do not add a foreground panel")
+    func noForegroundFill() {
+        var configuration = blueTint
+        configuration.tintKind = .gradient
+        #expect(MenuBarTintRecoveryFill(configuration: configuration, shape: .split, isDark: true, usesSystemBackground: false) == nil)
+        configuration.tintKind = .solid
+        configuration.tintOpacity = 0
+        #expect(MenuBarTintRecoveryFill(configuration: configuration, shape: .split, isDark: true, usesSystemBackground: false) == nil)
+    }
+}

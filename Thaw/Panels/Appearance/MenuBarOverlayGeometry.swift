@@ -194,8 +194,8 @@ nonisolated enum MenuBarSplitPillGeometry {
         var displayBounds: [CGRect] = BarAxis.liveDisplayBounds()
     }
 
-    /// Picks drawable split-pill rectangles, preferring the last stable pair
-    /// only while geometry is frozen or when a fresh AX read is completely empty.
+    /// Keep the last stable trailing pill during item reflow, but don't hold
+    /// back a fresh application menu frame on the leading side.
     static func resolveSplitPathBounds(
         leading: CGRect,
         trailing: CGRect,
@@ -206,12 +206,8 @@ nonisolated enum MenuBarSplitPillGeometry {
         if geometryFrozen,
            lastStableLeading != .zero || lastStableTrailing != .zero
         {
-            return (
-                lastStableLeading,
-                lastStableTrailing,
-                lastStableLeading,
-                lastStableTrailing
-            )
+            let currentLeading = leading == .zero ? lastStableLeading : leading
+            return (currentLeading, lastStableTrailing, currentLeading, lastStableTrailing)
         }
 
         let freshValid = leading != .zero
