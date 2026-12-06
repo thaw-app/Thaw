@@ -54,7 +54,6 @@ extension AppSettings {
         general.lastCustomThawIcon = nil
         general.customThawIconIsTemplate = Defaults.DefaultValue.customThawIconIsTemplate
         general.simpleMode = Defaults.DefaultValue.simpleMode
-        general.simpleModeShowsPreview = Defaults.DefaultValue.simpleModeShowsPreview
         general.showDockIconWithSettings = Defaults.DefaultValue.showDockIconWithSettings
         general.showSettingDescriptions = Defaults.DefaultValue.showSettingDescriptions
         general.settingsAppearance = .system

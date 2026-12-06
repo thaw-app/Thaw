@@ -10,32 +10,10 @@ import ThawUI
 
 // MARK: - SettingsWindowMetrics
 
-/// The window sizes the two settings layouts ask for.
-///
-/// Simple Mode has no sidebar, so the full window's minimum would stop it
-/// shrinking to its single column.
+/// The window sizes the settings window asks for, in Simple Mode and Full alike.
 enum SettingsWindowMetrics {
     static let fullMinimum = CGSize(width: 918, height: 600)
     static let fullDefault = CGSize(width: 1018, height: 720)
-
-    /// The reading column plus the gutters ThawForm insets it by. Wider than
-    /// this and the column stops growing, so the extra is empty margin.
-    static let simpleDefault = CGSize(
-        width: SettingsDetailLayout.columnMaxWidth + (SettingsDetailLayout.titleHorizontalInset * 2),
-        height: 600
-    )
-
-    /// Low enough to let someone shrink past the reading column when they want
-    /// the window out of the way; the grouped rows reflow rather than clip.
-    static let simpleMinimum = CGSize(width: 560, height: 440)
-
-    static func minimum(simpleMode: Bool) -> CGSize {
-        simpleMode ? simpleMinimum : fullMinimum
-    }
-
-    static func preferred(simpleMode: Bool) -> CGSize {
-        simpleMode ? simpleDefault : fullDefault
-    }
 }
 
 // MARK: - SettingsWindow

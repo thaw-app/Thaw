@@ -12,6 +12,7 @@ import ThawUI
 /// Internal @State lets sibling-file extensions share it; callers use its defaults.
 struct DisplaySettingsPane: View {
     @Environment(AppState.self) var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var displaySettings: DisplaySettingsManager
     /// Nil answers show the alerts below; see Confirmations.
     var confirmations = Confirmations()
@@ -50,13 +51,16 @@ struct DisplaySettingsPane: View {
                 }
             }
 
-            SettingsPaneTabs(
-                selection: $tab,
-                tabs: DisplaysTab.allCases,
-                tabForSection: DisplaysTab.init(section:)
-            )
+            let tabs = DisplaysTab.offered(simpleMode: isSimpleMode)
+            if tabs.count > 1 {
+                SettingsPaneTabs(
+                    selection: $tab,
+                    tabs: tabs,
+                    tabForSection: DisplaysTab.init(section:)
+                )
+            }
 
-            switch tab {
+            switch tabs.contains(tab) ? tab : .spacing {
             case .spacing:
                 // The relaunch notice and choice sit with spacing, since they decide when spacing edits apply.
                 ThawSection("Menu bar item spacing") {
@@ -186,6 +190,11 @@ nonisolated enum DisplaysTab: CaseIterable, ThawTab {
     case template
     case spaces
     case wideDisplays
+
+    /// The tabs the page shows. Simple Mode keeps spacing only.
+    static func offered(simpleMode: Bool) -> [DisplaysTab] {
+        simpleMode ? [.spacing] : allCases
+    }
 
     /// The tab holding a search result's section.
     init?(section: String) {

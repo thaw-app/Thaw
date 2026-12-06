@@ -19,7 +19,7 @@ import MenuBarModel
 /// sees a defined size.
 final class LayoutBarContainer: NSView {
     private static let diagLog = DiagLog(category: "LayoutBarContainer")
-    /// Simple Mode's card radius, mirrored here because this AppKit view does
+    /// The settings card radius, mirrored here because this AppKit view does
     /// not import ThawUI (single-source value; see ThawGlass.swift).
     private static let cardRadius: CGFloat = 16
     /// Styling for the background behind a same-bundle cluster, matching

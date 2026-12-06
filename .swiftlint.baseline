@@ -337,7 +337,7 @@
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
     "line": 44
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 385 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 383 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -410,9 +410,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 798
+    "line": 796
    },
-   "reason": "File should contain 400 lines or less: currently contains 798",
+   "reason": "File should contain 400 lines or less: currently contains 796",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -2115,21 +2115,6 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Settings/SettingsPanes/Layout/MenuBarLayoutSettingsPane.swift",
-    "line": 425
-   },
-   "reason": "File should contain 400 lines or less: currently contains 425",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    private func changeSummary(_ diff: ProfileLayoutDiff) -> some View {",
   "violation": {
    "location": {
@@ -2164,25 +2149,10 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Settings/SettingsView.swift",
-    "line": 424
-   },
-   "reason": "File should contain 400 lines or less: currently contains 424",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
     "file": "Thaw/System/Defaults.swift",
-    "line": 511
+    "line": 509
    },
-   "reason": "File should contain 400 lines or less: currently contains 511",
+   "reason": "File should contain 400 lines or less: currently contains 509",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

@@ -47,11 +47,26 @@ enum SettingsSidebarPanes {
         .widgets: .widgets,
     ]
 
-    /// The pages whose module is switched off in Modules, Profiles included.
-    static func panesTurnedOff(isEnabled: (ModuleIdentifier) -> Bool, profilesOn: Bool = true) -> Set<SettingsNavigationIdentifier> {
+    /// Pages Simple Mode leaves out: the modules and their page.
+    static let fullModeOnly: Set<SettingsNavigationIdentifier> = [
+        .profiles, .scripts, .triggers, .widgets, .modules,
+    ]
+
+    /// The page Simple Mode opens when the open page is one it leaves out.
+    static let simpleModeLanding = SettingsNavigationIdentifier.menuBarLayout
+
+    /// The pages whose module is switched off in Modules, Profiles included, and in Simple Mode the Full-only pages.
+    static func panesTurnedOff(
+        isEnabled: (ModuleIdentifier) -> Bool,
+        profilesOn: Bool = true,
+        simpleMode: Bool = false
+    ) -> Set<SettingsNavigationIdentifier> {
         var off = Set(modulePanes.filter { !isEnabled($0.value) }.map(\.key))
         if !profilesOn {
             off.insert(.profiles)
+        }
+        if simpleMode {
+            off.formUnion(fullModeOnly)
         }
         return off
     }

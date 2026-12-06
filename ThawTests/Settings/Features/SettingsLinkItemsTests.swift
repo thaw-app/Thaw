@@ -311,7 +311,6 @@ final class SettingsItemsMirrorTests {
         let appState = AppState()
         let navigation = appState.navigationState
         defer { navigation.isSettingsPresented = false }
-        navigation.isSimpleModeSettings = false
         let mirror = mirror(appState) { $0 != SettingsNavigationIdentifier.menuBarLayout.rawValue }
 
         navigation.settingsNavigationIdentifier = .thawBar
@@ -344,7 +343,6 @@ final class SettingsItemsMirrorTests {
         let appState = AppState()
         let navigation = appState.navigationState
         defer { navigation.isSettingsPresented = false }
-        navigation.isSimpleModeSettings = false
         navigation.settingsNavigationIdentifier = .general
         let feature = SettingsChildFeature.items(mirror: mirror(appState))
         for _ in 0 ..< 3 {
@@ -411,7 +409,7 @@ final class SettingsItemsMirrorTests {
         let cache = MenuBarItemImageCache()
         let closed = MenuBarItemImageCache.NavigationStateSnapshot(
             isThawBarPresented: false, isSearchPresented: false, isAppFrontmost: false, isSettingsPresented: false,
-            settingsNavigationIdentifier: .general, isItemHotkeyListExpanded: false, isSimpleModeSettings: false
+            settingsNavigationIdentifier: .general, isItemHotkeyListExpanded: false
         )
         let inFront = closed.including(Demand(consumesCapture: true, scope: .allSections, isFrontmost: true))
         #expect(inFront.liveCaptureScope == .allSections)

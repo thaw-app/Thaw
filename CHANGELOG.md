@@ -24,6 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **Simple Mode now has the same sidebar and pages as the full window, with fewer options.** It leaves out the modules and extras such as item groups, spacers, Zen Mode and swapping. Click All Settings in the toolbar to see everything. For Thaw at its smallest, use [Punkto](https://www.getthaw.app/punkto) instead.
+- **Reduced mode is deprecated in favor of [Punkto](https://www.getthaw.app/punkto).** It keeps working in this release, and Try Punkto… in its menu opens Punkto's page. A later release removes it.
+
 ### Fixed
 
 - **Items you move from Hidden to Visible stay where you placed them.** Automatic boundary repair no longer overwrites an already-placed visible item's position after a later refresh or wake, which could jump it to the left of Thaw's icon and other visible items.
