@@ -1,0 +1,81 @@
+name: Close Unanswered Issues
+
+# The issue templates promise to close reports that get no reply after two
+# follow-ups. The first follow-up is the request for details, from triage or a
+# maintainer. A week later this posts the second; a week after that, with still
+# no reply from the reporter, it closes the issue.
+on:
+  schedule:
+    - cron: "41 4 * * *" # Daily, off the hour when GitHub queues are busiest
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only log what would happen
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  follow-up:
+    if: github.repository == 'thaw-app/Thaw'
+    runs-on: ubuntu-slim
+    permissions:
+      issues: write
+    steps:
+      - name: Remind or close
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { owner, repo } = context.repo;
+            const dryRun = process.env.DRY_RUN === 'true';
+            const waitDays = 7;
+            const exempt = new Set(['keep open', 'blocked', 'parked', 'help wanted']);
+            const team = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+            const day = 24 * 60 * 60 * 1000;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: 'needs-info', per_page: 100,
+            });
+
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              if (issue.labels.some((label) => exempt.has(label.name))) continue;
+
+              const author = issue.user.login;
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: issue.number, per_page: 100,
+              });
+              const lastReply = comments.findLastIndex((c) => c.user.login === author);
+              const asks = comments
+                .slice(lastReply + 1)
+                .filter((c) => c.user.login === 'github-actions[bot]' || team.has(c.author_association));
+              if (asks.length === 0) continue;
+
+              const waited = (Date.now() - Date.parse(asks.at(-1).created_at)) / day;
+              if (waited < waitDays) continue;
+
+              if (asks.length === 1) {
+                core.info(`#${issue.number}: second follow-up`);
+                if (dryRun) continue;
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: issue.number,
+                  body: `@${author}, could you add the details asked for above? We can't look into this without them. If there's no reply in a week, this issue will be closed.`,
+                });
+              } else {
+                core.info(`#${issue.number}: closing after ${asks.length} follow-ups`);
+                if (dryRun) continue;
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: issue.number,
+                  body: `Closing this because the details asked for above didn't arrive. Reply here with them any time and we'll reopen it.`,
+                });
+                await github.rest.issues.update({
+                  owner, repo, issue_number: issue.number,
+                  state: 'closed', state_reason: 'not_planned',
+                });
+              }
+            }
