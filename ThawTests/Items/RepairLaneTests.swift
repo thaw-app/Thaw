@@ -9,7 +9,7 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("Automatic repair passes follow one another")
+@Suite("Automatic repair passes follow one another", .timeLimit(.minutes(1)))
 struct RepairLaneTests {
     /// One instant for every enter, so the tests that check order read the same time throughout.
     private let now = ContinuousClock.now
