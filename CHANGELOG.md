@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 **macOS 15 and 26 · Build 66**
 
-The release candidate for 2.2.0, with ten fixes and nothing new. Your settings carry over.
+The release candidate for 2.2.0, with eleven fixes and nothing new. Your settings carry over.
 
 ### Fixed
 
@@ -40,6 +40,7 @@ The release candidate for 2.2.0, with ten fixes and nothing new. Your settings c
 - **Switching apps no longer makes Thaw retry back to back** when it can't read where the new app's menus end.
 - **Renaming an item during a search drops it from the results** when the new name no longer matches.
 - **Closing search right after opening it no longer captures the screen.**
+- **Editing the layout or appearance from the menu bar's context menu no longer opens Settings too.** Reported by @brucemakes012 in [#1780](https://github.com/thaw-app/Thaw/issues/1780).
 
 ## [2.2.0-beta.2] - 2026-11-05
 
