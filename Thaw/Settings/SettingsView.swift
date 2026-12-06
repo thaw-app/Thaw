@@ -72,10 +72,7 @@ struct SettingsView: View {
     }
 
     private var simpleModeScreen: some View {
-        // No sidebar and no navigation: one scrolling page is the whole point
-        // of Simple Mode. The title bar names the mode, so the page has no
-        // heading of its own and opens straight on the folded bar; arranging
-        // comes first, app plumbing last.
+        // Start with the folded menu bar, without a separate page heading.
         SimpleModeSettingsPane(
             itemManager: appState.itemManager,
             updatesManager: appState.updatesManager,
@@ -89,8 +86,11 @@ struct SettingsView: View {
         .toolbar {
             // A labelled way out, so leaving Simple Mode doesn't depend on finding the overflow menu.
             ToolbarItem(placement: .primaryAction) {
-                Button("All Settings") {
+                Button {
                     generalSettings.simpleMode = false
+                } label: {
+                    Text("All Settings")
+                        .padding(.horizontal, 6)
                 }
                 .help("Leave Simple Mode and show every settings page")
             }
