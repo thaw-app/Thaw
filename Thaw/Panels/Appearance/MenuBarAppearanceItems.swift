@@ -67,6 +67,34 @@ enum MenuBarAppearanceItems {
         )
     }
 
+    @concurrent
+    nonisolated static func readDrawnBar(on screenFrame: CGRect) async -> [MenuBarAgentWindow.Entry]? {
+        AXPrimitives.menuBarAgentSettledEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+    }
+
+    /// MenuBarAgent knows which items actually left before their owners report new frames.
+    /// Only use its bar to tighten the existing pill during conceal, not to open or move it.
+    static func concealedGeometry(
+        from bar: [MenuBarAgentWindow.Entry],
+        on screenFrame: CGRect,
+        narrowerThan previousBounds: [CGRect],
+        ownPID: pid_t
+    ) -> MenuBarGeometryRefresh.Snapshot? {
+        let displayBounds = [screenFrame]
+        let bounds = bar.compactMap { entry -> CGRect? in
+            let frame = entry.frame
+            // An invisible Thaw control can still reserve one point in the bar.
+            if entry.ownerPID == ownPID, frame.width <= 1 {
+                return nil
+            }
+            return MenuBarItemGeometry.barScreen(holding: frame, among: displayBounds) == nil ? nil : frame
+        }
+        guard let oldEdge = previousBounds.map(\.minX).min(),
+              let drawnEdge = bounds.map(\.minX).min(), drawnEdge > oldEdge
+        else { return nil }
+        return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame)
+    }
+
     /// The last owner read and the bar it described. Shared, since every display's overlay asks about
     /// the same bar.
     @MainActor
