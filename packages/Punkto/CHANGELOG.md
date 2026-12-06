@@ -12,6 +12,12 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
+## [Unreleased]
+
+### Fixed
+
+- **macOS items that can't be hidden, such as Time Machine, are greyed out and say why,** and dragging one into Hidden puts it back instead of doing nothing. Reported by @wlo2 in [#1791](https://github.com/thaw-app/Thaw/issues/1791).
+
 ## [punkto-0.1.1] - 2026-12-05
 
 ### New

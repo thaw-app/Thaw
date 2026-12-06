@@ -17,13 +17,23 @@ extension PunktoModel {
         return hidingMethod == .full && !apps.contains { $0.bundleID == id && $0.isLocked }
     }
 
-    /// A drop on a row: the apps go in that row's list, before it.
-    func drop(_ ids: [String], onto target: HideableApp, hiding: Bool) {
+    /// Why a row in Visible can't be hidden, in Thaw's words, or nil when it can.
+    func lockReason(for id: String) -> String? {
+        guard !canChoose(id) else { return nil }
+        return hidingMethod == .full
+            ? String(localized: "macOS keeps this item shown, so it can’t be hidden.")
+            : String(localized: "Native hiding can’t hide macOS’s own items.")
+    }
+
+    /// A drop on a row: the apps go in that row's list, before it. False when none of them can go there.
+    @discardableResult
+    func drop(_ ids: [String], onto target: HideableApp, hiding: Bool) -> Bool {
         move(ids, beside: target.bundleID, after: false, hiding: hiding)
     }
 
-    /// A drop on a list away from its rows: the apps go to the end of that list.
-    func dropAtEnd(_ ids: [String], hiding: Bool) {
+    /// A drop on a list away from its rows: the apps go to the end of that list. False when none of them can go there.
+    @discardableResult
+    func dropAtEnd(_ ids: [String], hiding: Bool) -> Bool {
         move(ids, beside: nil, after: false, hiding: hiding)
     }
 
@@ -34,12 +44,13 @@ extension PunktoModel {
         move([app.bundleID], beside: list[index + step], after: step > 0, hiding: isHidden(app))
     }
 
-    private func move(_ allIDs: [String], beside target: String?, after: Bool, hiding: Bool) {
+    @discardableResult
+    private func move(_ allIDs: [String], beside target: String?, after: Bool, hiding: Bool) -> Bool {
         // A drop can carry any text, so only the panel's own rows move. A locked row can be
         // ordered but not hidden.
         let rows = Set(apps.map(\.bundleID))
         let ids = allIDs.filter { rows.contains($0) && !(hiding && !canChoose($0)) }
-        guard !ids.isEmpty else { return }
+        guard !ids.isEmpty else { return false }
         if !ids.allSatisfy({ hidden.contains($0) == hiding }) {
             setHidden(hiding, for: ids)
         }
@@ -48,7 +59,7 @@ extension PunktoModel {
         // Without the order file a reorder can't reach the bar, so the lists keep the bar's order.
         guard order == list || environment.canReorder() else {
             reorderNeedsAccess = true
-            return
+            return true
         }
         if !hiding {
             let byID = Dictionary(apps.map { ($0.bundleID, $0) }, uniquingKeysWith: { first, _ in first })
@@ -58,5 +69,6 @@ extension PunktoModel {
         let hiddenRows = hiding ? order : hiddenApps.map(\.bundleID)
         hiddenOrder = PunktoOrder.spliced(hiddenRows, into: hiddenOrder, keeping: hidden.contains)
         environment.saveOrder(visibleApps.map(\.bundleID), hiddenOrder, ids)
+        return true
     }
 }

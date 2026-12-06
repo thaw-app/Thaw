@@ -204,8 +204,8 @@ extension PanelActionRow where Leading == PanelChipSpace {
 struct PanelDropList<Content: View>: View {
     let title: LocalizedStringKey
     @ViewBuilder var content: Content
-    /// Receives the dropped apps' bundle IDs.
-    let drop: ([String]) -> Void
+    /// Receives the dropped apps' bundle IDs. False when none of them could go, so the drag slides back.
+    let drop: ([String]) -> Bool
     @State private var isTargeted = false
 
     /// Joins the bundle IDs of a drag that carries several apps.
@@ -228,8 +228,7 @@ struct PanelDropList<Content: View>: View {
         )
         .contentShape(Rectangle())
         .dropDestination(for: String.self) { payloads, _ in
-            drop(payloads.flatMap { $0.split(separator: Self.separator).map(String.init) })
-            return true
+            drop(PanelAppActions.ids(in: payloads))
         } isTargeted: {
             isTargeted = $0
         }
@@ -282,8 +281,7 @@ struct PanelAppRow: View {
                 .opacity(isTargeted ? 1 : 0)
         }
         .dropDestination(for: String.self) { payloads, _ in
-            actions.reorder(payloads.flatMap { $0.split(separator: PanelDropList<EmptyView>.separator).map(String.init) })
-            return true
+            actions.reorder(PanelAppActions.ids(in: payloads))
         } isTargeted: {
             isTargeted = $0
         }
@@ -294,14 +292,19 @@ struct PanelAppRow: View {
             Button("Move Up") { actions.nudge(-1) }
             Button("Move Down") { actions.nudge(1) }
         }
+        .help(actions.lockReason ?? "")
         .accessibilityElement(children: .combine)
+        .accessibilityHint(Text(verbatim: actions.lockReason ?? ""))
         .accessibilityAddTraits(actions.isSelected ? .isSelected : [])
         .accessibilityAction(named: Text(actions.moveTitle), actions.move)
     }
 
+    /// A row that can't be hidden reads as supporting text, as a disabled control would.
     private var textStyle: AnyShapeStyle {
         if actions.isSelected {
             AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor))
+        } else if !actions.canMove {
+            AnyShapeStyle(ThawInk.supporting)
         } else {
             AnyShapeStyle(.primary)
         }
