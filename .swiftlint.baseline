@@ -165,21 +165,6 @@
   }
  },
  {
-  "text": "    func handleApplicationMenuClickThrough(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Input/Events/HIDEventManager+PointerGeometry.swift",
-    "line": 304
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 55 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    func handleShowOnClick(",
   "violation": {
    "location": {
@@ -232,7 +217,7 @@
     "file": "Thaw/Input/Events/HIDEventManager.swift",
     "line": 26
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 416 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 415 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -245,9 +230,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 764
+    "line": 760
    },
-   "reason": "File should contain 400 lines or less: currently contains 764",
+   "reason": "File should contain 400 lines or less: currently contains 760",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -675,29 +660,14 @@
   }
  },
  {
-  "text": "    func enforceControlItemOrder(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Items/Manager/MenuBarItemManager+ControlItemOrder.swift",
-    "line": 423
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+ControlItemOrder.swift",
-    "line": 496
+    "line": 437
    },
-   "reason": "File should contain 400 lines or less: currently contains 496",
+   "reason": "File should contain 400 lines or less: currently contains 437",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -817,11 +787,11 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
     "line": 499
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 27",
+   "reason": "Function should have complexity 10 or less; currently complexity is 15",
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -832,11 +802,11 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
     "line": 499
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 118 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 64 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -995,9 +965,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2231
+    "line": 2164
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2231",
+   "reason": "File should contain 1000 lines or less: currently contains 2164",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
