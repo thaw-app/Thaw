@@ -136,8 +136,6 @@ extension HIDEventManager {
         }
     }
 
-    /// Includes unmanaged windows too, so clicks on Clock or Control Center do
-    /// not read as empty menu bar space.
     func rebuildWindowBoundsLookup(
         from cache: MenuBarItemManager.ItemCache,
         including recentOnScreenItems: [MenuBarItem] = []
@@ -146,20 +144,6 @@ extension HIDEventManager {
         var knownWindowIDs = Set<CGWindowID>()
         var buffer = [(windowID: CGWindowID, bounds: CGRect)]()
         let shouldInclude = boundsLookupInclusionFilter()
-
-        // Live window bounds first, in case the cache is stale.
-        let allWindowIDs = Bridging.getMenuBarWindowList(option: [
-            .onScreen, .activeSpace, .itemsOnly,
-        ])
-        for windowID in allWindowIDs {
-            if let bounds = Bridging.getWindowBounds(for: windowID) {
-                guard bounds.width <= Self.maxReasonableItemWidth else {
-                    continue
-                }
-                buffer.append((windowID: windowID, bounds: bounds))
-                knownWindowIDs.insert(windowID)
-            }
-        }
 
         let recentEntries = Self.menuBarItemBoundsLookupEntries(
             from: recentOnScreenItems,

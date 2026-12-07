@@ -133,7 +133,7 @@ extension HIDEventManager {
     /// Whether the pointer is over any menu bar item.
     ///
     /// Tried cheapest first: the prebuilt bounds table, then the managed item
-    /// cache, and only as a last resort a live query to the Window Server.
+    /// cache.
     func isMouseInsideMenuBarItem(appState: AppState) -> Bool {
         guard let mouseLocation = MouseHelpers.locationCoreGraphics else {
             return false
@@ -147,19 +147,7 @@ extension HIDEventManager {
             return true
         }
 
-        // Items just shown may not be cached yet.
-        let windowIDs = Bridging.getMenuBarWindowList(option: [
-            .onScreen, .activeSpace, .itemsOnly,
-        ])
-        return windowIDs.contains { windowID in
-            guard let bounds = Bridging.getWindowBounds(for: windowID) else {
-                return false
-            }
-            guard bounds.width <= Self.maxReasonableItemWidth else {
-                return false
-            }
-            return bounds.contains(mouseLocation)
-        }
+        return false
     }
 
     /// Whether the pointer is over screen's notch.
@@ -296,14 +284,10 @@ extension HIDEventManager {
 
     // MARK: Handle Application Menu Click-Through
 
-    /// Forwards app-menu clicks that an expanded divider window would swallow,
-    /// which happens after a profile change with the Thaw Bar active.
-    ///
-    /// - Returns: true if the click was on an application menu area, whether
-    ///   or not it was forwarded. Callers skip show-on-click then.
+    /// - Returns: true if the click was on an application menu area. Callers
+    ///   skip show-on-click then.
     @discardableResult
     func handleApplicationMenuClickThrough(
-        appState: AppState,
         screen: NSScreen
     ) -> Bool {
         guard
@@ -313,63 +297,10 @@ extension HIDEventManager {
             return false
         }
 
-        // Read the frame now; it can vanish once UI closes below.
-        guard let initialFrame = applicationMenuItemFrame(at: mouseLocation) else {
+        guard applicationMenuItemFrame(at: mouseLocation) != nil else {
             return false
         }
 
-        let hasExpandedDivider = appState.menuBarManager.sections.contains { section in
-            section.controlItem.isSectionDivider && section.controlItem.state == .hideSection
-        }
-        guard hasExpandedDivider else {
-            return true
-        }
-
-        let expandedWindowCoversClick = Bridging.getMenuBarWindowList(option: [
-            .onScreen, .activeSpace, .itemsOnly,
-        ]).contains { windowID in
-            guard let bounds = Bridging.getWindowBounds(for: windowID) else {
-                return false
-            }
-            return bounds.width > Self.maxReasonableItemWidth && bounds.contains(mouseLocation)
-        }
-        guard expandedWindowCoversClick else {
-            return true
-        }
-
-        appState.menuBarManager.thawBarPanelIfCreated?.close()
-        for section in appState.menuBarManager.sections {
-            section.hide()
-        }
-
-        guard let frontApp = NSWorkspace.shared.menuBarOwningApplication else {
-            return true
-        }
-
-        let frame = initialFrame
-
-        let now = CFAbsoluteTimeGetCurrent()
-        guard now - lastAppMenuClickTime >= 0.3 else { return true }
-        lastAppMenuClickTime = now
-
-        let clickPoint = frame.center
-        let pid = frontApp.processIdentifier
-
-        guard let source = CGEventSource(stateID: .hidSystemState) else { return true }
-        let mouseDown = CGEvent(
-            mouseEventSource: source,
-            mouseType: .leftMouseDown,
-            mouseCursorPosition: clickPoint,
-            mouseButton: .left
-        )
-        let mouseUp = CGEvent(
-            mouseEventSource: source,
-            mouseType: .leftMouseUp,
-            mouseCursorPosition: clickPoint,
-            mouseButton: .left
-        )
-        mouseDown?.postToPid(pid)
-        mouseUp?.postToPid(pid)
         return true
     }
 }
