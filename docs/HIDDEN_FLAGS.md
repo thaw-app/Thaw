@@ -23,7 +23,6 @@ path runs; a relaunch of Thaw is the simplest way to guarantee that.
 | `inputPauseThresholdMs`           | Int  | `50`    | Milliseconds of input inactivity required before a menu-bar item reorder move proceeds. Widen this if repeated cursor "kidnapping" during reordering is an issue. |
 | `disableNotificationCenterBridge` | Bool | `false` | Turns off the bridge that lets a Clock click or the system shortcut open Notification Center while items are hidden. Those clicks then go to macOS untouched and do not open it until the hidden items are shown. Set this only if Clock clicks misbehave. |
 | `axMessagingTimeout`              | Float | `1.0`  | Seconds an accessibility message may block before it fails, applied to every accessibility element as it is wrapped. `0` restores the system default of six seconds. |
-| `useNativeAlwaysHide`             | Bool | `false` | Hides Always-Hidden items natively, by writing `NSStatusItem VisibleCC <label> = false` into the owning app's preference domain so the host stops publishing the item. It touches other apps' domains, so it stays off until validated. |
 | `Thaw.debugOverflowSpacerWidth`   | Float | unset  | Width in points of a debug spacer item used to experiment with where the macOS 27 overflow chevron lands. `0` or unset removes it. Relaunch Thaw the first time you set it. |
 
 ### Usage Examples
