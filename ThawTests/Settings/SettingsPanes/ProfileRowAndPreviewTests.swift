@@ -143,6 +143,7 @@ struct ProfileRowAndPreviewTests {
         #expect(ProfilePreviewModel.usesThawBar(profile), "on in the template, which every unlisted display uses")
     }
 
+    @Test("Items from Apple's own menu bar processes use Control Center's icon, not an app icon")
     func systemItemsUseControlCenterIcon() {
         for identifier in [
             "com.apple.controlcenter:WiFi",
