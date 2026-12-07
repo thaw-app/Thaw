@@ -731,13 +731,7 @@ extension MenuBarItemManager {
 
     /// Restores saved order without profile-specific state; on assignment backends only the Visible control is restored.
     /// Returns true when dispatched, with its own follow-up cache cycle (end the caller's cycle); false if guarded out.
-    func applySavedLayout(
-        items: [MenuBarItem],
-        previousWindowIDs _: [CGWindowID],
-        controlItems _: ControlItemPair,
-        previousDisplayID _: CGDirectDisplayID? = nil,
-        currentDisplayID _: CGDirectDisplayID? = nil
-    ) async -> Bool {
+    func applySavedLayout(items: [MenuBarItem]) async -> Bool {
         guard !isNotificationCenterLayoutSuspended else {
             MenuBarItemManager.diagLog.debug("applySavedLayout: deferred during Notification Center assertion suspension")
             return false
@@ -843,7 +837,7 @@ extension MenuBarItemManager {
             let fulfilled = try await move(
                 item: plannedMove.item,
                 to: plannedMove.destination,
-                options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true)
+                options: ItemMoveOptions(allowParkedOffMenuBarSource: true)
             )
             guard fulfilled else {
                 // MenuBarAgent can store a position without resorting; the control has no synthetic-drag fallback.
@@ -857,7 +851,7 @@ extension MenuBarItemManager {
                     let retried = try await move(
                         item: plannedMove.item,
                         to: plannedMove.destination,
-                        options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true)
+                        options: ItemMoveOptions(allowParkedOffMenuBarSource: true)
                     )
                     guard retried else {
                         recordVisibleControlHostState(reason: "restore-unfulfilled")
@@ -894,11 +888,5 @@ extension MenuBarItemManager {
             )
             return false
         }
-    }
-
-    /// Stable termination call site; MenuBarAgent compositing leaves no blocked off-screen items to restore.
-    @MainActor
-    func restoreBlockedItemsToVisible() async -> Int {
-        0
     }
 }

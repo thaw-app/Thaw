@@ -80,7 +80,6 @@ struct MenuBarManagerUnsetupTests {
         #expect(manager.isSwapped)
         manager.clearSwapState()
         #expect(!manager.isSwapped)
-        #expect(!manager.isSwapInFlight)
         #expect(!Defaults.bool(forKey: .swapActive))
     }
 
@@ -115,13 +114,11 @@ struct MenuBarManagerUnsetupTests {
     func housekeeping() {
         let appState = AppState()
         let manager = appState.menuBarManager
-        manager.noteUserRevealOwnership()
         manager.dismissLayoutEditorPanel()
         manager.dismissAppearanceEditorPanel()
         manager.synchronizeAlwaysShowHiddenItems()
         manager.rebuildItemHotkeys()
         manager.openItem(withIdentifier: "com.example.missing")
-        #expect(manager.lastUserRevealDate != nil)
         #expect(!manager.shouldAlwaysShowHiddenItems)
         #expect(manager.barSettling.hold(for: .barMutation) == nil)
         #expect(manager.hotkeyItemMap.isEmpty)

@@ -23,50 +23,6 @@ enum LayoutDropCommit {
         var isBatch = false
     }
 
-    /// Posts the reason and returns true when the drop cannot be carried out.
-    static func refuses(_ drop: Drop, appState: AppState) -> Bool {
-        guard let first = drop.items.first else { return true }
-        if drop.target != .visible, drop.items.contains(where: \.tag.matchesVisibleControlItem) {
-            appState.layoutFeedback.post(
-                LayoutBarFeedbackCenter.Refusal(
-                    title: String(
-                        localized: "“\(Constants.displayName)” couldn’t move to \(MenuBarSection.Name.visible.localizedName)",
-                        comment: "Title shown when the Thaw control icon is dropped outside the Visible section"
-                    ),
-                    message: String(
-                        localized: "The \(Constants.displayName) icon has to stay in Visible.",
-                        comment: "Explanation shown when the Thaw control icon is dropped outside the Visible section"
-                    )
-                )
-            )
-            return true
-        }
-        let systemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
-        if drop.source == drop.target {
-            let reorderable = systemItemHiding && LayoutBarPaddingView.allowsAnchoredSystemItemReordering(appState: appState)
-            guard drop.target == .visible,
-                  let fixed = drop.items.first(where: { !$0.isPhysicallyOrderable(experimentalSystemItemHiding: reorderable) })
-            else {
-                return false
-            }
-            appState.layoutFeedback.post(LayoutBarFeedbackCenter.itemNotMovable(itemName: fixed.displayName))
-            return true
-        }
-        // A group is checked as a whole when it is assigned, so only a single item is gated here.
-        guard drop.items.count == 1,
-              !MenuBarBackendProvider.current.canAssign(first, to: drop.target, experimentalSystemItemHiding: systemItemHiding)
-        else {
-            return false
-        }
-        MenuBarSearchItemActions.postAssignmentRefusal(
-            for: first,
-            to: drop.target,
-            experimentalSystemItemHiding: systemItemHiding,
-            appState: appState
-        )
-        return true
-    }
-
     /// Records a drop into a section that is not physically live. Only a lane change reassigns the
     /// item, so an Always Hidden item folded into Hidden keeps its assignment on a same-lane drop.
     static func recordIntent(

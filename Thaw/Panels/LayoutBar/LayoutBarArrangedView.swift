@@ -13,8 +13,6 @@ class LayoutBarArrangedView: NSView {
         case item(MenuBarItem)
         case opaqueSlot(LayoutOpaqueSlotDescriptor)
         case newItemsBadge
-        /// Expand collapsed groups before persistence; index translation and layoutItemsForPersistence assume one view per item.
-        case collapsedGroup(members: [MenuBarItem])
     }
 
     /// Temporary information retained while dragging between layout containers.

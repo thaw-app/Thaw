@@ -49,9 +49,6 @@ final class MenuBarItemVolatilityIndex {
         private(set) var unchangedStreak = 0
         private(set) var lastObserved = Date.distantPast
 
-        /// Last captured width in points; optional for compatibility with records lacking this field.
-        private(set) var lastWidth: Double?
-
         /// Fraction of observations on which the image changed.
         var changeRate: Double {
             observations > 0 ? Double(changes) / Double(observations) : 0
@@ -70,7 +67,7 @@ final class MenuBarItemVolatilityIndex {
             return .occasional
         }
 
-        mutating func record(changed: Bool, width: Double?) {
+        mutating func record(changed: Bool) {
             // Preserve the ratio without overflowing counters in long sessions.
             if observations == Int.max {
                 observations /= 2
@@ -78,9 +75,6 @@ final class MenuBarItemVolatilityIndex {
             }
             observations += 1
             lastObserved = Date()
-            if let width, width > 0 {
-                lastWidth = width
-            }
             if changed {
                 changes += 1
                 unchangedStreak = 0
@@ -114,10 +108,10 @@ final class MenuBarItemVolatilityIndex {
     }
 
     /// Call once per item per refresh, including unchanged images, to measure stability.
-    func record(tag: MenuBarItemTag, changed: Bool, width: CGFloat? = nil) {
+    func record(tag: MenuBarItemTag, changed: Bool) {
         observationsRecorded += 1
         let key = tag.tagIdentifier
-        records[key, default: Record()].record(changed: changed, width: width.map(Double.init))
+        records[key, default: Record()].record(changed: changed)
         if case .string = tag.namespace {
             persistableKeys.insert(key)
         }

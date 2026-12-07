@@ -238,8 +238,6 @@ final class MenuBarSection {
 
     /// eventScreen is the display a pointer reveal happened on; without one, the active menu bar's.
     func show(triggeredByHotkey: Bool = false, forcingInline: Bool = false, on eventScreen: NSScreen? = nil) {
-        // User reveals own the state; a racing capture prewarm must leave the section open.
-        menuBarManager?.noteUserRevealOwnership()
         // Only the hover path marks its reveal after return to select the shorter hover hide.
         appState?.hidEventManager.isHoverReveal = false
         guard let menuBarManager, isEnabled, isHidden else {

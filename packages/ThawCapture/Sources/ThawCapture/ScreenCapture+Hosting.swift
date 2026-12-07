@@ -395,14 +395,11 @@ public extension ScreenCapture {
     /// - Parameter displayID: The display whose menu bar band to capture.
     /// - Returns: The strip capture, or nil on failure.
     static func captureMenuBarDisplayStripAsync(
-        displayID: CGDirectDisplayID,
-        preferInProcess: Bool = false
+        displayID: CGDirectDisplayID
     ) async -> MenuBarHostingCapture? {
         guard let visibilityGeneration = captureUITicket(), !Task.isCancelled else { return nil }
         // No in-process retry: a stream here would outlive the helper's recycling.
-        // preferInProcess is for the reveal mask, which must answer in
-        // milliseconds; the helper's round trip shows as a slow Notification Center.
-        if routesThroughCaptureService, !preferInProcess {
+        if routesThroughCaptureService {
             return await MenuBarCaptureServiceClient.shared.captureMenuBarDisplayStrip(
                 displayID: displayID,
                 visibilityGeneration: visibilityGeneration

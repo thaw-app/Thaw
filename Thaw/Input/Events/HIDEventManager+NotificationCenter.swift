@@ -12,7 +12,6 @@ import MenuBarModel
 
 extension HIDEventManager {
     func enqueueNotificationCenterActivation(_ request: NotificationCenterActivation.Request) {
-        appState?.menuBarManager.noteUserRevealOwnership()
         notificationCenterActivation.enqueue(request)
     }
 

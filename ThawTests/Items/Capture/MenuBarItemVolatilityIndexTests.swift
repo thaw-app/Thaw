@@ -22,7 +22,7 @@ struct MenuBarItemVolatilityIndexTests {
 
     private func observe(_ index: Index, _ tag: MenuBarItemTag, changes: [Bool]) {
         for changed in changes {
-            index.record(tag: tag, changed: changed, width: 22)
+            index.record(tag: tag, changed: changed)
         }
     }
 
@@ -32,32 +32,29 @@ struct MenuBarItemVolatilityIndexTests {
         #expect(record.volatility == .unknown)
         #expect(record.changeRate == 0)
         for _ in 0 ..< Thresholds.minimumObservations - 1 {
-            record.record(changed: false, width: 20)
+            record.record(changed: false)
         }
         #expect(record.volatility == .unknown)
-        #expect(record.lastWidth == 20)
     }
 
     @Test("A long unchanged streak is stable")
     func stableAfterStreak() {
         var record = Index.Record()
         for _ in 0 ..< Thresholds.stableStreak {
-            record.record(changed: false, width: nil)
+            record.record(changed: false)
         }
         #expect(record.volatility == .stable)
         #expect(record.unchangedStreak == Thresholds.stableStreak)
-        #expect(record.lastWidth == nil)
     }
 
     @Test("Enough observations without the stable streak read as occasional")
     func occasionalWithoutStreak() {
         var record = Index.Record()
-        record.record(changed: true, width: 0)
+        record.record(changed: true)
         for _ in 0 ..< Thresholds.minimumObservations {
-            record.record(changed: false, width: -3)
+            record.record(changed: false)
         }
         #expect(record.volatility == .occasional)
-        #expect(record.lastWidth == nil)
         #expect(record.changes == 1)
     }
 
@@ -65,7 +62,7 @@ struct MenuBarItemVolatilityIndexTests {
     func liveWhenChangingOften() {
         var record = Index.Record()
         for index in 0 ..< Thresholds.minimumObservations {
-            record.record(changed: index.isMultiple(of: 2), width: 30)
+            record.record(changed: index.isMultiple(of: 2))
         }
         #expect(record.changeRate == 0.5)
         #expect(record.volatility == .live)
@@ -199,7 +196,7 @@ struct MenuBarItemVolatilityIndexTests {
     func saturatedCounterIsHalved() throws {
         let json = #"{"observations":\#(Int.max),"changes":\#(Int.max - 1),"unchangedStreak":0,"lastObserved":0}"#
         var record = try JSONDecoder().decode(Index.Record.self, from: Data(json.utf8))
-        record.record(changed: true, width: nil)
+        record.record(changed: true)
         #expect(record.observations == Int.max / 2 + 1)
         #expect(record.changes == (Int.max - 1) / 2 + 1)
         #expect(record.volatility == .live)

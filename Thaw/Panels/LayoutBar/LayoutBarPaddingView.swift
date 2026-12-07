@@ -606,7 +606,7 @@ final class LayoutBarPaddingView: NSView {
                     try await appState.itemManager.move(
                         item: item,
                         to: destination,
-                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: destination.targetItem.isControlItem, allowParkedOffMenuBarSource: recoveringStrandedVisibleControl, anchorFallbacks: anchorFallbacks, isUserInitiated: true)
+                        options: ItemMoveOptions(allowSectionBoundaryTarget: destination.targetItem.isControlItem, allowParkedOffMenuBarSource: recoveringStrandedVisibleControl, anchorFallbacks: anchorFallbacks, isUserInitiated: true)
                     )
                 }
 
@@ -743,11 +743,6 @@ final class LayoutBarPaddingView: NSView {
     /// arrangement. The visible Thaw control (Thaw.ControlItem.Visible) is
     /// included so a layout-bar drag can commit the icon's new slot; hidden
     /// section dividers stay structural and are omitted.
-    /// A collapsed group is one arranged view standing in for several items, so
-    /// it must be expanded back into its members here. Matching only .item
-    /// would drop every member of a collapsed group out of the persisted section
-    /// order, the items would silently vanish from the saved layout while still
-    /// being in the menu bar.
     static func layoutItemsForPersistence(from arrangedViews: [LayoutBarArrangedView]) -> [MenuBarItem] {
         persistableItems(from: arrangedViews.map(\.kind))
     }
@@ -763,8 +758,6 @@ final class LayoutBarPaddingView: NSView {
                     return item.tag.matchesVisibleControlItem ? [item] : []
                 }
                 return [item]
-            case let .collapsedGroup(members):
-                return members.filter { !$0.isControlItem }
             case .opaqueSlot, .newItemsBadge:
                 return []
             }
@@ -974,7 +967,7 @@ final class LayoutBarPaddingView: NSView {
                         moved = try await appState.itemManager.move(
                             item: member,
                             to: destination,
-                            options: ItemMoveOptions(skipInputPause: true, isUserInitiated: true)
+                            options: ItemMoveOptions(isUserInitiated: true)
                         )
                     } catch {
                         Self.diagLog.error("Group reorder move failed for \(member.logString): \(error)")
@@ -1168,7 +1161,7 @@ final class LayoutBarPaddingView: NSView {
                 try await appState.itemManager.move(
                     item: item,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: destination.targetItem.isControlItem, allowParkedOffMenuBarSource: recoveringStrandedVisibleControl, anchorFallbacks: anchorFallbacks, isUserInitiated: true)
+                    options: ItemMoveOptions(allowSectionBoundaryTarget: destination.targetItem.isControlItem, allowParkedOffMenuBarSource: recoveringStrandedVisibleControl, anchorFallbacks: anchorFallbacks, isUserInitiated: true)
                 )
                 await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
             } catch {

@@ -9,18 +9,6 @@ import AppKit
 import MenuBarModel
 
 extension LayoutDropCommit {
-    static func commit(_ drop: Drop, appState: AppState, undoManager: UndoManager?, finished: @escaping @MainActor () -> Void) {
-        guard drop.source != drop.target else {
-            reorder(drop, appState: appState, undoManager: undoManager)
-            finished()
-            return
-        }
-        ExplicitLayoutEdit.task {
-            await seatAndRecord(drop, appState: appState, undoManager: undoManager)
-            finished()
-        }
-    }
-
     /// The same drop awaited to its end, for a caller that reports the outcome.
     /// Returns false when the move path declined it.
     static func perform(_ drop: Drop, appState: AppState) async -> Bool {

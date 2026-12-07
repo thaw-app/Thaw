@@ -30,7 +30,6 @@ struct AXWireTests {
             identifier: "Example.StatusItem",
             accessibilityDescription: nil,
             title: "Example",
-            help: nil,
             frame: CGRect(x: 10, y: 0, width: 24, height: 24),
             isOverflowControl: false
         )
@@ -87,7 +86,6 @@ struct AXWireTests {
             identifier: nil,
             accessibilityDescription: nil,
             title: nil,
-            help: nil,
             frame: CGRect(x: 10, y: 0, width: 24, height: 24),
             isOverflowControl: false,
             childIdentifier: "Example.Nested",
@@ -127,7 +125,6 @@ struct AXWireTests {
             identifier: "Example",
             accessibilityDescription: nil,
             title: "Example",
-            help: nil,
             frame: CGRect(x: 10, y: 0, width: 24, height: 24),
             isOverflowControl: false,
             childIdentifier: "Example.Nested",

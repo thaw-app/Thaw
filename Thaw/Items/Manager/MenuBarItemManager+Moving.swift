@@ -89,7 +89,7 @@ extension MenuBarItemManager {
                     item: item,
                     to: .rightOfItem(anchor),
                     on: displayID,
-                    options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true, recoveringUnplacedItem: true)
+                    options: ItemMoveOptions(allowParkedOffMenuBarSource: true, recoveringUnplacedItem: true)
                 )
                 if recovered {
                     MenuBarItemManager.diagLog.info("Successfully recovered \(item.logString) from blocked state to visible section")
@@ -150,9 +150,6 @@ extension MenuBarItemManager {
         on displayID: CGDirectDisplayID? = nil,
         options: ItemMoveOptions = ItemMoveOptions()
     ) async throws -> Bool {
-        if !options.skipInputPause {
-            guard await waitForUserToPauseInput(timeout: nil) else { throw CancellationError() }
-        }
         let fulfilled = try await withMenuBarMutation(options: options) { permit in
             try await moveWhileHoldingMutation(
                 item: item,
@@ -558,11 +555,8 @@ extension MenuBarItemManager {
             let followsUserDrag = repairs.ledger.causesWaiting(for: .structuralNormalization).contains(.userDragEnded)
             // Waiting is over; from here on this writes, so take the lane.
             guard !Task.isCancelled, let hold = await repairs.enter(.structuralNormalization) else { return }
-            var hasLeftLane = false
             defer {
-                if !hasLeftLane {
-                    repairs.leave(hold)
-                }
+                repairs.leave(hold)
             }
             // A ⌘-drag, a settling period or an open breaker can begin while this waited.
             // The drag's reading and the end of settling schedule the pass again.
@@ -1011,7 +1005,7 @@ extension MenuBarItemManager {
                 let moved = try await move(
                     item: liveItem,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
+                    options: ItemMoveOptions(allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
                 liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
                 // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
@@ -1621,7 +1615,7 @@ extension MenuBarItemManager {
                     let fulfilled = try await move(
                         item: plannedMove.item,
                         to: plannedMove.destination,
-                        options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
+                        options: ItemMoveOptions(allowSectionBoundaryTarget: plannedMove.isBoundary, bypassesMoveBreaker: isUserInitiated, laneHold: permit.laneHold)
                     )
                     guard fulfilled else {
                         moveFailures.recordFailure(of: rememberedMove, desiredOrder: desiredOrder, attempted: permit.isCurrent)

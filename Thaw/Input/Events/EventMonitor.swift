@@ -195,25 +195,6 @@ extension EventMonitor {
         EventMonitor(mask: mask, localHandler: handler, globalHandler: nil)
     }
 
-    /// A monitor for events on their way to other apps. These are observed
-    /// only; the event stream is unaffected.
-    static func global(
-        for mask: NSEvent.EventTypeMask,
-        handler: @escaping (NSEvent) -> Void
-    ) -> EventMonitor {
-        EventMonitor(mask: mask, localHandler: nil, globalHandler: handler)
-    }
-
-    /// A monitor covering both this app and every other one, with a separate
-    /// handler for each side.
-    static func universal(
-        for mask: NSEvent.EventTypeMask,
-        localHandler: @escaping (NSEvent) -> NSEvent?,
-        globalHandler: @escaping (NSEvent) -> Void
-    ) -> EventMonitor {
-        EventMonitor(mask: mask, localHandler: localHandler, globalHandler: globalHandler)
-    }
-
     /// A monitor covering both this app and every other one, driven by a
     /// single handler. Its return value is honored locally and discarded
     /// globally, where nothing can be changed anyway.
@@ -278,23 +259,6 @@ extension EventMonitor {
     private static func listening(_ monitor: EventMonitor) -> EventMonitor {
         monitor.start()
         return monitor
-    }
-
-    @discardableResult
-    static func startGlobal(
-        for mask: NSEvent.EventTypeMask,
-        handler: @escaping (NSEvent) -> Void
-    ) -> EventMonitor {
-        listening(global(for: mask, handler: handler))
-    }
-
-    @discardableResult
-    static func startUniversal(
-        for mask: NSEvent.EventTypeMask,
-        localHandler: @escaping (NSEvent) -> NSEvent?,
-        globalHandler: @escaping (NSEvent) -> Void
-    ) -> EventMonitor {
-        listening(universal(for: mask, localHandler: localHandler, globalHandler: globalHandler))
     }
 
     @discardableResult

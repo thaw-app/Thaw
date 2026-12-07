@@ -190,8 +190,8 @@ windows of their own to move. Thaw works with it in four ways.
 - Order: macOS keeps the menu bar's order in one file. With Menu Bar Layout
   Access, the user picks that file and Thaw writes positions into it, so items
   move without the pointer moving. Writes go through a permit
-  (`Thaw/MenuBar/Backends`). Where a write can't place an item, Thaw falls back
-  to a synthetic ⌘-drag.
+  (`Thaw/MenuBar/Backends`). Where a write can't place an item, Thaw leaves
+  the item where it is and tries again later.
 - Reading: `ThawAXHelper` reads the menu bar through Accessibility in its
   own process and answers the app over a pipe. MenuBarAgent's own window lists
   every visible item with the process that owns it (`MenuBarAgentWindow.swift`
