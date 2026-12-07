@@ -738,45 +738,35 @@ final class ProfileManager {
     /// Broadcast spacing to every profile's display entry, creating missing entries from the global template.
     /// DisplaySettingsPane uses this to prevent the next profile reapply from reverting confirmed spacing.
     func updateAllProfilesItemSpacingOffset(displayUUID: String, offset: Double) throws {
-        let now = Date()
-        var pending: [Profile] = []
-        pending.reserveCapacity(profiles.count)
-        for meta in profiles {
-            var profile = try loadProfile(id: meta.id)
+        try updateAllProfiles { profile in
             let base = profile.displayConfigurations[displayUUID] ?? profile.globalDisplayConfiguration
             profile.displayConfigurations[displayUUID] = base.withItemSpacingOffset(offset)
-            profile.modifiedAt = now
-            pending.append(profile)
         }
-        for profile in pending {
-            let data = try encoder.encode(profile)
-            try data.write(to: profileURL(for: profile.id), options: .atomic)
-        }
-        for profile in pending {
-            if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
-                profiles[index].modifiedAt = profile.modifiedAt
-            }
-        }
-        try saveManifest()
     }
 
     /// Broadcast global configuration and optionally every display entry so profile reapply cannot revert it.
-    /// Load all profiles before writing and update the manifest once, as in spacing broadcasts, to limit partial-update failures.
     func updateAllProfilesGlobalConfiguration(
         _ config: DisplayThawBarConfiguration,
         propagateToDisplays: Bool
     ) throws {
-        let now = Date()
-        var pending: [Profile] = []
-        pending.reserveCapacity(profiles.count)
-        for meta in profiles {
-            var profile = try loadProfile(id: meta.id)
+        try updateAllProfiles { profile in
             profile.globalDisplayConfiguration = config
             if propagateToDisplays {
                 for uuid in profile.displayConfigurations.keys {
                     profile.displayConfigurations[uuid] = config
                 }
             }
+        }
+    }
+
+    /// Loads every profile before writing any and updates the manifest once, to limit partial-update failures.
+    private func updateAllProfiles(_ change: (inout Profile) -> Void) throws {
+        let now = Date()
+        var pending: [Profile] = []
+        pending.reserveCapacity(profiles.count)
+        for meta in profiles {
+            var profile = try loadProfile(id: meta.id)
+            change(&profile)
             profile.modifiedAt = now
             pending.append(profile)
         }
