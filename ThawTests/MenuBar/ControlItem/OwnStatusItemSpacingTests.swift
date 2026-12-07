@@ -36,10 +36,7 @@ struct OwnStatusItemSpacingTests {
     @Test("The padding is clear on both sides and the image sits in the middle")
     func marginsAreClear() throws {
         let padded = try #require(OwnStatusItemSpacing.padded(icon(width: 10), by: 10))
-        let bitmap = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 20, pixelsHigh: 17, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let bitmap = try #require(NSBitmapImageRep.rgba(width: 20, height: 17))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         padded.draw(in: NSRect(x: 0, y: 0, width: 20, height: 17))

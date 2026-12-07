@@ -175,11 +175,7 @@ struct ThawExtraGlyphTests {
 
     private func writeSlotImage(_ slot: ItemStandInSlot, size: NSSize, template: Bool, in folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
-            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: Int(size.width), height: Int(size.height)))
         try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appending(path: "slot\(slot.number).png"))
         if template {
             try Data().write(to: folder.appending(path: "slot\(slot.number).template"))

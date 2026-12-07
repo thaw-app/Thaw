@@ -24,18 +24,7 @@ struct MenuBarItemIconChoicesTests {
             rect.insetBy(dx: 3, dy: 3).fill()
             return true
         }
-        let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: 32,
-            pixelsHigh: 32,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        )
+        let rep = NSBitmapImageRep.rgba(width: 32, height: 32)
         if let rep {
             rep.size = image.size
             NSGraphicsContext.saveGraphicsState()
@@ -81,10 +70,7 @@ struct MenuBarItemIconChoicesTests {
 
     @Test("A huge picture is stored at no more than three times the icon's size")
     func hugePictureIsScaledDown() throws {
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 2000, pixelsHigh: 2000, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: 2000, height: 2000))
         rep.size = NSSize(width: 18, height: 18)
         let picture = NSImage(size: rep.size)
         picture.addRepresentation(rep)
@@ -100,10 +86,7 @@ struct MenuBarItemIconChoicesTests {
     @Test("An app's image that reports its pixels as points is drawn at glyph height, sharp at 2x")
     func pixelSizedAssetIsGlyphSized() throws {
         // BetterDisplay's status image: 32 pixels that load as 32 pt.
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 32, pixelsHigh: 32, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: 32, height: 32))
         rep.size = NSSize(width: 32, height: 32)
         let asset = NSImage(size: rep.size)
         asset.addRepresentation(rep)
@@ -119,10 +102,7 @@ struct MenuBarItemIconChoicesTests {
     @Test("A choice saved at its source size and 1x is read back at glyph height")
     func oldChoiceIsGlyphSized() throws {
         let defaults = try #require(suites.make())
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 28, pixelsHigh: 28, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: 28, height: 28))
         rep.size = NSSize(width: 28, height: 28)
         let png = try #require(rep.representation(using: .png, properties: [:]))
         let stored = ["\(item.canonicalIdentifier)": ["png": png.base64EncodedString(), "isTemplate": true] as [String: Any]]
