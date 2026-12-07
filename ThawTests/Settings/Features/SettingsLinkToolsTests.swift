@@ -151,40 +151,14 @@ final class SettingsLinkToolsTests {
         let toChild = Pipe()
         let fromChild = Pipe()
         writeEnds = [toChild.fileHandleForWriting, fromChild.fileHandleForWriting]
-        let host = SettingsProcessHost(
-            app: SettingsProcessHost.AppSide(
-                reloadSettings: {},
-                openInApp: { _ in },
-                pageChanged: { _ in },
-                checkForUpdates: {},
-                quit: {},
-                updatesState: { .updatesState(canCheck: false, lastCheck: nil) },
-                features: [app.link(tools: tools, moveMonitor: moveMonitor).feature]
-            ),
-            isEnabled: { true },
-            launch: { _, _ in
-                SettingsProcessHost.Child(
-                    processIdentifier: -1,
-                    isRunning: { true },
-                    fromChild: fromChild.fileHandleForReading,
-                    toChild: toChild.fileHandleForWriting
-                )
-            }
+        let host = SettingsProcessHost.piped(
+            features: [app.link(tools: tools, moveMonitor: moveMonitor).feature], toChild: toChild, fromChild: fromChild
         )
         app.send = { [weak host] in host?.send(status: $0, payload: $1) }
         #expect(host.show(pane: "Tools", simpleMode: false))
         let navigation = AppNavigationState()
         navigation.settingsNavigationIdentifier = .tools
-        let session = SettingsProcessSession(
-            navigationState: navigation,
-            side: SettingsProcessSession.ProcessSide(
-                reloadSettings: {},
-                showSettings: {},
-                updatesStateChanged: { _, _ in },
-                terminate: {},
-                features: [childFeature()]
-            )
-        )
+        let session = SettingsProcessSession(navigationState: navigation, side: .idle(features: [childFeature()]))
         session.start(input: toChild.fileHandleForReading, output: fromChild.fileHandleForWriting, onClose: {})
         self.host = host
         self.session = session

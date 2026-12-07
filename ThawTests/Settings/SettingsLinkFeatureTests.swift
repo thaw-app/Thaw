@@ -118,28 +118,10 @@ final class SettingsLinkFeatureTests {
     /// A host whose settings process is the pipes' stand-in.
     private func startedHost() -> SettingsProcessHost {
         let pipes = pipes
-        let host = SettingsProcessHost(
-            app: SettingsProcessHost.AppSide(
-                reloadSettings: {},
-                openInApp: { _ in },
-                pageChanged: { _ in },
-                checkForUpdates: {},
-                quit: {},
-                updatesState: { .updatesState(canCheck: false, lastCheck: nil) },
-                features: [appFeature()]
-            ),
-            isEnabled: { true },
-            launch: { [weak self] _, onEnd in
-                self?.endProcess = onEnd
-                pipes.connectPeer()
-                return SettingsProcessHost.Child(
-                    processIdentifier: -1,
-                    isRunning: { true },
-                    fromChild: pipes.fromPeer.fileHandleForReading,
-                    toChild: pipes.toPeer.fileHandleForWriting
-                )
-            }
-        )
+        let host = SettingsProcessHost.piped(features: [appFeature()], toChild: pipes.toPeer, fromChild: pipes.fromPeer) { [weak self] onEnd in
+            self?.endProcess = onEnd
+            pipes.connectPeer()
+        }
         #expect(host.show(pane: "General", simpleMode: false))
         return host
     }
