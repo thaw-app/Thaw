@@ -30,7 +30,7 @@ final class LayoutSelectionModel {
     @ObservationIgnored private let onMultiSelect: @MainActor () -> Void
 
     init(
-        announce: @escaping @MainActor (String) -> Void = LayoutSelectionModel.postAnnouncement,
+        announce: @escaping @MainActor (String) -> Void = AccessibilityAnnouncements.post,
         onMultiSelect: @escaping @MainActor () -> Void = { /* Callers that don't react to multiple selection pass nothing. */ }
     ) {
         self.announce = announce
@@ -306,17 +306,6 @@ final class LayoutSelectionModel {
                     localized: "Nothing was moved. An item may have quit or changed since you selected it. Select the items again and retry.",
                     comment: "Explanation shown when a move of several selected Layout items was refused"
                 )
-        )
-    }
-
-    static func postAnnouncement(_ message: String) {
-        NSAccessibility.post(
-            element: NSApp as Any,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: message,
-                .priority: NSAccessibilityPriorityLevel.medium.rawValue,
-            ]
         )
     }
 }
