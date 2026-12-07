@@ -10,16 +10,11 @@ import Foundation
 import Testing
 
 struct PunktoAboutDetailsTests {
-    private func defaults() throws -> UserDefaults {
-        let suite = "PunktoAboutDetailsTests.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
     @Test
     func `the details read Punkto's settings into one line per fact`() throws {
-        let settings = try defaults()
+        let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let settings = try #require(UserDefaults(suiteName: suite))
+        defer { settings.removePersistentDomain(forName: suite) }
         settings.set(["com.example.a", "com.example.b"], forKey: PunktoSettings.hiddenKey)
         settings.set(PunktoHidingMethod.native.rawValue, forKey: PunktoSettings.hidingMethodKey)
         settings.set(true, forKey: PunktoSettings.hidingFailedKey)
@@ -41,7 +36,10 @@ struct PunktoAboutDetailsTests {
 
     @Test
     func `a fresh install reads as Full with nothing hidden`() throws {
-        let details = PunktoAboutDetails.read(info: [:], defaults: try defaults(), accessibilityGranted: true, macOS: "x")
+        let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let settings = try #require(UserDefaults(suiteName: suite))
+        defer { settings.removePersistentDomain(forName: suite) }
+        let details = PunktoAboutDetails.read(info: [:], defaults: settings, accessibilityGranted: true, macOS: "x")
 
         #expect(details.hidingMethod == .full)
         #expect(details.hiddenCount == 0)
