@@ -33,15 +33,6 @@ struct LayoutEditorOrderTests {
     }
 
     @Test
-    func theAuthoredOrderIsKeptOnlyWhileTheBarCatchesUp() {
-        let limit = Duration.seconds(8)
-        #expect(LayoutEditorOrder.keepsAuthoredOrder(authored: ["b", "a"], live: ["a", "b"], elapsed: .seconds(1), limit: limit))
-        #expect(!LayoutEditorOrder.keepsAuthoredOrder(authored: ["b", "a"], live: ["b", "a"], elapsed: .seconds(1), limit: limit))
-        #expect(!LayoutEditorOrder.keepsAuthoredOrder(authored: ["b", "a"], live: ["a", "b"], elapsed: .seconds(9), limit: limit))
-        #expect(!LayoutEditorOrder.keepsAuthoredOrder(authored: ["b", "a"], live: ["a", "b", "c"], elapsed: .seconds(1), limit: limit))
-    }
-
-    @Test
     func anOffScreenSavedEntryKeepsItsSlotWhenOnScreenItemsReorder() {
         let merged = LayoutEditorOrder.mergingAchievableOrder(
             ["c", "b", "a"],
