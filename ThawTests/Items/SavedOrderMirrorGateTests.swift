@@ -13,7 +13,7 @@ import Testing
 
 /// The live order becomes the saved order only once the bar has been quiet for a while.
 @MainActor
-@Suite("Saved order mirror gate")
+@Suite("Saved order mirror gate", .scratchDefaults)
 struct SavedOrderMirrorGateTests {
     private let start = ContinuousClock.now
     private let items: Set<String> = ["a", "b", "c"]
@@ -185,10 +185,6 @@ struct SavedOrderMirrorGateTests {
 
     @Test("A Hidden divider read right of the Clock holds the mirror, even after a ⌘-drag")
     func dividerRightOfClockHoldsTheMirror() {
-        let key = "MenuBarItemManager.savedSectionOrder"
-        let previous = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
-
         let clock = MenuBarItem(
             tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
             windowID: 20,
@@ -232,10 +228,6 @@ struct SavedOrderMirrorGateTests {
 
     @Test("A ⌘-drag becomes the saved order while the hold is still on")
     func userDragSkipsTheHold() {
-        let key = "MenuBarItemManager.savedSectionOrder"
-        let previous = UserDefaults.standard.object(forKey: key)
-        defer { UserDefaults.standard.set(previous, forKey: key) }
-
         let visible = [Self.item(x: 1600, windowID: 1), Self.item(x: 1700, windowID: 2)]
         var cache = MenuBarItemCache(displayID: nil)
         cache[.visible] = visible
