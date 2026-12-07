@@ -251,10 +251,8 @@ private enum MenuBarCaptureServiceMain {
             }
         }
         // The hosting window is off-screen, so read the full list.
-        for window in WindowInfo.createWindows(option: []) {
-            if window.owningApplication?.bundleIdentifier == SharedConstants.menuBarHostingBundleID {
-                allowed.insert(window.windowID)
-            }
+        for window in WindowInfo.createWindows(option: []) where window.owningApplication?.bundleIdentifier == SharedConstants.menuBarHostingBundleID {
+            allowed.insert(window.windowID)
         }
         // The wallpaper is a desktop element that only an on-screen list holds.
         for window in WindowInfo.createWindows(option: .onScreen) where window.isWallpaperWindow {

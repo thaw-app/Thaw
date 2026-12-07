@@ -25,16 +25,16 @@ struct PollingTests {
     private let clock = FakeClock()
 
     @Test func valueOnTheFirstCheckReturnsWithoutSleeping() async {
-        let value = await poll(every: .seconds(1), deadline: clock.start, now: { clock.now }, sleep: clock.sleep) { 7 }
+        let value = await poll(every: .seconds(1), deadline: clock.start, now: { clock.now }, sleep: clock.sleep, { 7 })
         #expect(value == 7)
         #expect(clock.sleeps == 0)
     }
 
     @Test func checksEachIntervalUntilAValueArrives() async {
         let ready = clock.start + .seconds(2)
-        let value = await poll(every: .seconds(1), deadline: clock.start + .seconds(5), now: { clock.now }, sleep: clock.sleep) {
+        let value = await poll(every: .seconds(1), deadline: clock.start + .seconds(5), now: { clock.now }, sleep: clock.sleep, {
             clock.now >= ready ? "ready" : nil
-        }
+        })
         #expect(value == "ready")
         #expect(clock.sleeps == 2)
     }
@@ -42,10 +42,10 @@ struct PollingTests {
     @Test func checkAtTheDeadlineIsTheLast() async {
         let deadline = clock.start + .seconds(2)
         var checks = 0
-        let held = await pollUntil(every: .seconds(1), deadline: deadline, now: { clock.now }, sleep: clock.sleep) {
+        let held = await pollUntil(every: .seconds(1), deadline: deadline, now: { clock.now }, sleep: clock.sleep, {
             checks += 1
             return false
-        }
+        })
         #expect(!held)
         #expect(checks == 3)
         #expect(clock.now == deadline)
@@ -53,21 +53,19 @@ struct PollingTests {
 
     @Test func conditionThatHoldsAtTheDeadlineStillCounts() async {
         let deadline = clock.start + .seconds(2)
-        let held = await pollUntil(every: .seconds(1), deadline: deadline, now: { clock.now }, sleep: clock.sleep) {
+        let held = await pollUntil(every: .seconds(1), deadline: deadline, now: { clock.now }, sleep: clock.sleep, {
             clock.now >= deadline
-        }
+        })
         #expect(held)
     }
 
     @Test func throwingSleepEndsThePoll() async {
         var checks = 0
         await #expect(throws: CancellationError.self) {
-            try await pollUntil(every: .seconds(1), deadline: clock.start + .seconds(5), now: { clock.now }, sleep: { _ in
-                throw CancellationError()
-            }) {
+            try await pollUntil(every: .seconds(1), deadline: clock.start + .seconds(5), now: { clock.now }, sleep: { _ in throw CancellationError() }, {
                 checks += 1
                 return false
-            }
+            })
         }
         #expect(checks == 1)
     }

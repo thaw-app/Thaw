@@ -133,7 +133,9 @@ enum AXReader {
                     return nil
                 }
                 return observation(
-                    of: child, app: app, frame: frame,
+                    of: child,
+                    app: app,
+                    frame: frame,
                     isOverflowControl: overflow.map { CFEqual($0, child) } ?? false
                         || isMenuBarAgent && AXPrimitives.isMenuBarAgentOverflowRole(
                             AXPrimitives.stringAttribute(child, kAXRoleAttribute)

@@ -15,8 +15,12 @@ struct LeftmostMoveTests {
     private static func item(_ app: String, x: CGFloat, sourcePID: pid_t?) -> MenuBarItem {
         MenuBarItem(
             tag: MenuBarItemTag(namespace: .string(app), title: "Item-0", instanceIndex: 0),
-            windowID: CGWindowID(x), ownerPID: 1, sourcePID: sourcePID,
-            bounds: CGRect(x: x, y: 3, width: 24, height: 24), title: "Item-0", isOnScreen: true
+            windowID: CGWindowID(x),
+            ownerPID: 1,
+            sourcePID: sourcePID,
+            bounds: CGRect(x: x, y: 3, width: 24, height: 24),
+            title: "Item-0",
+            isOnScreen: true
         )
     }
 
