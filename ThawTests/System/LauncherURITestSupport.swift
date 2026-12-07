@@ -9,6 +9,7 @@ import AppKit
 import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawUI
 
 /// Parent of every suite that swaps the response delivery hooks, so none of
 /// them runs while another has its own capture installed.

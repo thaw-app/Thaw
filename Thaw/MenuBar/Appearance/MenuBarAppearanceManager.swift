@@ -10,6 +10,7 @@ import Cocoa
 import Combine
 import MenuBarModel
 import Observation
+import ThawUI
 
 /// Layers per-Space overrides over stored appearance settings and renders them in per-screen overlays.
 @MainActor

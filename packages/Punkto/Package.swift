@@ -16,7 +16,7 @@ let package = Package(
         .package(path: "../ThawBar"),
         .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.23"),
         // The pinned version Thaw and ThawBar use, for the same glass controls.
-        .package(url: "https://github.com/thaw-app/ThawUI", exact: "1.5.3"),
+        .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.0.0"),
         // The range Thaw allows.
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],

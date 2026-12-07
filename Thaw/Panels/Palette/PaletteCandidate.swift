@@ -9,6 +9,17 @@ import Algorithms
 import AppKit
 import Ifrit
 import MenuBarModel
+import ThawUI
+
+nonisolated extension SearchWeights {
+    /// The weighting used by the menu bar item palette
+    /// (PaletteCandidate), which matches three fields per item.
+    /// The slot names are metaphorical here: title carries the item's
+    /// display name, keywords its owning app, and description its
+    /// identity key, ordered so a name match outranks an app match, which
+    /// outranks a match on the raw identifier.
+    static let palette = SearchWeights(title: 0.3, keywords: 0.6, description: 1.0)
+}
 
 /// Match display names, owner names and identity keys so app-name queries and live AX titles still find items.
 struct PaletteCandidate: Searchable {
