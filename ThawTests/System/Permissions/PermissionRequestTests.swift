@@ -322,7 +322,7 @@ struct PermissionRowTests {
         let layout = permissions.fullDiskAccess
         #expect(layout.offersChoosingFileAgain)
         #expect(!layout.waitsAfterDecline)
-        #expect(layout.rowSubtitle(grantedWhileShown: false) == layout.declinedHint)
+        #expect(layout.subtitle(grantedWhileShown: false) == layout.declinedHint)
         #expect(!permissions.accessibility.offersChoosingFileAgain, "no file panel")
         #expect(!permissions.screenRecording.offersChoosingFileAgain, "no file panel")
         #expect(
@@ -337,14 +337,14 @@ struct PermissionRowTests {
         let permissions = OnboardingPreview.permissions()
         defer { permissions.stopAllChecks() }
         for permission in permissions.allPermissions {
-            #expect(permission.rowSubtitle(grantedWhileShown: false) == permission.summary)
+            #expect(permission.subtitle(grantedWhileShown: false) == permission.summary)
             permission.performRequest()
             #expect(permission.hasPermission)
-            #expect(permission.rowSubtitle(grantedWhileShown: false) == permission.summary, "granted before the screen opened")
+            #expect(permission.subtitle(grantedWhileShown: false) == permission.summary, "granted before the screen opened")
         }
-        #expect(permissions.fullDiskAccess.rowSubtitle(grantedWhileShown: true) == note)
-        #expect(permissions.controlCenterAppList.rowSubtitle(grantedWhileShown: true) == note)
-        #expect(permissions.accessibility.rowSubtitle(grantedWhileShown: true) == permissions.accessibility.summary)
-        #expect(permissions.screenRecording.rowSubtitle(grantedWhileShown: true) == permissions.screenRecording.summary)
+        #expect(permissions.fullDiskAccess.subtitle(grantedWhileShown: true) == note)
+        #expect(permissions.controlCenterAppList.subtitle(grantedWhileShown: true) == note)
+        #expect(permissions.accessibility.subtitle(grantedWhileShown: true) == permissions.accessibility.summary)
+        #expect(permissions.screenRecording.subtitle(grantedWhileShown: true) == permissions.screenRecording.summary)
     }
 }

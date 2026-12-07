@@ -9,6 +9,7 @@ import AppKit
 import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawUI
 
 /// How the launcher operations read a real AppState: which items they list and
 /// which stores each answer comes from.

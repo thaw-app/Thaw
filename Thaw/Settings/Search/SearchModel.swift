@@ -7,18 +7,12 @@
 
 import Ifrit
 import SwiftUI
+import ThawUI
 
 // MARK: - SearchGroup
 
 /// A group of search results that belong to the same settings pane.
-struct SearchGroup: Identifiable {
-    let pane: SettingsNavigationIdentifier
-    let entries: [SearchEntry]
-
-    var id: String {
-        pane.rawValue
-    }
-}
+typealias SearchGroup = SettingsSearchGroup<SettingsNavigationIdentifier, SearchEntry>
 
 // MARK: - SearchItem
 
@@ -51,19 +45,20 @@ private struct SearchItem: Searchable {
 
 /// The model behind the settings sidebar search.
 ///
-/// Uses Fuse to fuzzy-match the static SearchIndex, then groups
-/// the ranked results by pane into SearchGroups for
+/// Uses Fuse to fuzzy-match the static SearchIndex; the shared model
+/// ranks the results and groups them by pane into SearchGroups for
 /// SearchResultsList.
 @MainActor
 @Observable
 final class SearchModel {
-    var searchText = "" {
-        didSet {
-            updateDisplayedItems()
-        }
+    var searchText: String {
+        get { model.searchText }
+        set { model.searchText = newValue }
     }
 
-    var displayedGroups = [SearchGroup]()
+    var displayedGroups: [SearchGroup] {
+        model.displayedGroups
+    }
 
     /// Pages whose module is off. The sidebar leaves them out, so search does too.
     var turnedOffPanes: Set<SettingsNavigationIdentifier> = [] {
@@ -80,43 +75,28 @@ final class SearchModel {
     @ObservationIgnored
     private let searchItems = SearchIndex.entries.map(SearchItem.init)
 
+    @ObservationIgnored
+    private lazy var model = SettingsSearchModel<SettingsNavigationIdentifier, SearchEntry>(
+        entries: [],
+        pane: \.pane,
+        score: { [unowned self] query, _ in scored(query) }
+    )
+
     /// Rebuilds displayedGroups from the current searchText.
     func updateDisplayedItems() {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else {
-            // The view renders the normal pane list when the query is empty, so
-            // the model only ever owns filtered results.
-            displayedGroups = []
-            return
-        }
+        model.updateDisplayedItems()
+    }
 
+    private func scored(_ query: String) -> [(item: SearchEntry, diffScore: Double)] {
         let fuseResults = fuse.searchSync(query, in: searchItems, by: \.properties)
 
         // A row that exists only with diagnostic logging on isn't offered while it is off.
         let showsLogSettings = Defaults.bool(forKey: .enableDiagnosticLogging)
-        let scored = fuseResults.compactMap { result -> (item: SearchItem, diffScore: Double)? in
+        return fuseResults.compactMap { result in
             let item = searchItems[result.index]
             guard showsLogSettings || !item.entry.needsDiagnosticLogging else { return nil }
             guard !turnedOffPanes.contains(item.entry.pane) else { return nil }
-            return (item: item, diffScore: result.diffScore)
-        }
-
-        // Rank globally by relevance, then group by pane preserving the rank
-        // order within each pane. Pane order follows the best-scoring entry.
-        let ranked = SearchRanker.sortedByRelevance(scored)
-
-        var grouped: [SettingsNavigationIdentifier: [SearchEntry]] = [:]
-        var paneOrder: [SettingsNavigationIdentifier] = []
-        for item in ranked {
-            let pane = item.entry.pane
-            if grouped[pane] == nil {
-                paneOrder.append(pane)
-            }
-            grouped[pane, default: []].append(item.entry)
-        }
-
-        displayedGroups = paneOrder.map { pane in
-            SearchGroup(pane: pane, entries: grouped[pane] ?? [])
+            return (item: item.entry, diffScore: result.diffScore)
         }
     }
 }

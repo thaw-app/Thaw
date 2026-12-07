@@ -96,8 +96,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "53109139722586f209faa70738d2695e62d6f2f8",
-        "version" : "1.5.3"
+        "revision" : "53c23096028eb1d6133d35bf1a2e152ddf0b4403",
+        "version" : "2.0.0"
       }
     }
   ],

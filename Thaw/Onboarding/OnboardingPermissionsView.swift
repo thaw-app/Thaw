@@ -76,14 +76,14 @@ struct ThawPermissionsView: View {
     private var lists: some View {
         switch mode {
         case .onboarding:
-            PermissionList(permissions: permissions.requiredPermissions)
+            PermissionList(permissions: permissions.requiredPermissions, strings: .thaw)
         case .recovery:
             VStack(alignment: .leading, spacing: ThawSpacing.compact) {
                 groupTitle("Required")
-                PermissionList(permissions: permissions.requiredPermissions)
+                PermissionList(permissions: permissions.requiredPermissions, strings: .thaw)
                 groupTitle("Optional")
                     .padding(.top, ThawSpacing.base)
-                PermissionList(permissions: optionalPermissions)
+                PermissionList(permissions: optionalPermissions, strings: .thaw)
             }
         }
     }
@@ -123,102 +123,6 @@ struct ThawPermissionsView: View {
     }
 }
 
-/// Permissions as rows in one rounded group, as a grouped form draws them.
-private struct PermissionList: View {
-    let permissions: [Permission]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(permissions.enumerated()), id: \.element.id) { index, permission in
-                if index > 0 {
-                    Divider()
-                        .padding(.leading, ThawSpacing.inset + 24 + ThawSpacing.inset)
-                }
-                PermissionRow(permission: permission)
-            }
-        }
-        .onboardingCard()
-    }
-}
-
-/// A permission's name, what it is for, and its Grant Access button or granted mark.
-private struct PermissionRow: View {
-    let permission: Permission
-
-    /// True once the permission is granted while this row is on screen, so the mark bounces only then.
-    @State private var grantedWhileShown = false
-
-    var body: some View {
-        HStack(spacing: ThawSpacing.inset) {
-            Image(systemName: permission.iconName)
-                .font(ThawType.sidebarSymbol)
-                .foregroundStyle(permission.iconColor)
-                .frame(width: 24)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
-                Text(permission.title)
-                    .font(ThawType.label)
-                Text(permission.rowSubtitle(grantedWhileShown: grantedWhileShown))
-                    .font(ThawType.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if permission.waitsAfterDecline {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel(Text("Waiting for access"))
-                    .transition(.opacity)
-            }
-
-            VStack(alignment: .trailing, spacing: ThawSpacing.compact) {
-                if permission.offersChoosingFileAgain {
-                    Button("Choose File…", action: permission.performRequest)
-                        .transition(.opacity)
-                }
-                control
-            }
-            .buttonStyle(.settingsGlass)
-            .fixedSize()
-        }
-        .padding(.horizontal, ThawSpacing.inset)
-        .padding(.vertical, ThawSpacing.row)
-        .accessibilityElement(children: .contain)
-        .thawAnimation(ThawMotion.settle, value: permission.awaitingPromptAnswer)
-        .thawAnimation(ThawMotion.settle, value: permission.offersChoosingFileAgain)
-        .thawAnimation(ThawMotion.settle, value: permission.waitsAfterDecline)
-        .onChange(of: permission.hasPermission) { _, granted in
-            grantedWhileShown = granted
-        }
-    }
-
-    /// Hidden rather than removed while waiting, so the row keeps its width and the granted bounce still fires.
-    private var control: some View {
-        let waiting = permission.awaitingPromptAnswer
-        return PermissionStatusControl(permission: permission)
-            .modifier(GrantedBounce(justGranted: grantedWhileShown))
-            .opacity(waiting ? 0 : 1)
-            .allowsHitTesting(!waiting)
-            .accessibilityHidden(waiting)
-            .overlay(alignment: .trailing) {
-                if waiting {
-                    HStack(spacing: ThawSpacing.compact) {
-                        ProgressView()
-                            .controlSize(.small)
-                        Text("Waiting…")
-                            .font(ThawType.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .fixedSize()
-                    .accessibilityElement(children: .combine)
-                    .transition(.opacity)
-                }
-            }
-    }
-}
-
 // MARK: - Row copy
 
 extension Permission {
@@ -234,7 +138,7 @@ extension Permission {
     }
 
     /// The line under the row's title: what to turn on after a decline, or the relaunch note for a file granted here.
-    func rowSubtitle(grantedWhileShown: Bool) -> String {
+    func subtitle(grantedWhileShown: Bool) -> String {
         if hasPermission {
             guard grantedWhileShown, requestOpensFilePanel else { return summary }
             return String(localized: "You may need to quit and reopen \(Constants.displayName) before it takes effect.")

@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import MenuBarModel
+import ThawUI
 
 /// The Thaw Bar: a panel under the menu bar that shows a section's items, or a folder's.
 /// Its host supplies the items, settings, look and lifecycle hooks.
@@ -227,7 +228,7 @@ public final class ThawBarPanel: NSPanel {
         host.barWillAppear(self, on: screen)
 
         // Keep the frontmost app's focus; keyboard-triggered opens take key focus separately.
-        ThawBarEntrance.present(self)
+        PanelEntrance.present(self)
 
         // Shortcut opens highlight the first item and take key focus without activating Thaw.
         acceptsKeyboard = triggeredByHotkey
@@ -312,7 +313,7 @@ public final class ThawBarPanel: NSPanel {
         let ownedSection = presentation == .section
         presentation = .section
         host?.barPresentedDidChange(false)
-        ThawBarEntrance.dismiss(self)
+        PanelEntrance.dismiss(self)
         super.close()
         host?.barDidClose(owningSection: ownedSection ? closingSection : nil)
     }

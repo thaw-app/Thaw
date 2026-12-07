@@ -19,9 +19,22 @@ extension PermissionStrings {
     )
 }
 
-extension Permission: PermissionPresentable {
+extension PermissionListStrings {
+    static let thaw = PermissionListStrings(
+        status: .thaw,
+        waitingForAccess: "Waiting for access",
+        chooseFile: "Choose File…",
+        waiting: "Waiting…"
+    )
+}
+
+extension Permission: PermissionRowPresentable {
     var titleText: Text {
         Text(title)
+    }
+
+    func rowSubtitle(grantedWhileShown: Bool) -> Text {
+        Text(subtitle(grantedWhileShown: grantedWhileShown))
     }
 }
 
@@ -34,5 +47,13 @@ extension PermissionLabel {
 extension PermissionStatusControl {
     init(permission: any PermissionPresentable, layout: Layout = .inline) {
         self.init(permission: permission, strings: .thaw, layout: layout)
+    }
+}
+
+// MARK: - Onboarding
+
+extension OnboardingQuitButton {
+    init(help: LocalizedStringResource) {
+        self.init(title: "Quit \(Constants.displayName)", help: help)
     }
 }

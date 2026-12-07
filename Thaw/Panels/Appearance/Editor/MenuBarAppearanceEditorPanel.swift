@@ -8,6 +8,7 @@
 import Combine
 import Observation
 import SwiftUI
+import ThawUI
 
 /// Presents the appearance editor as a popover hanging from the top of a
 /// screen, for use outside the settings window.
