@@ -20,6 +20,14 @@ on:
       - "packages/Fuzzing/**"
       - "Thaw/System/SettingsURIParser.swift"
       - ".github/workflows/fuzz.yml"
+  # A new route can break the harness's switches. Building it here catches that before the merge.
+  pull_request:
+    branches:
+      - development
+    paths:
+      - "packages/Fuzzing/**"
+      - "Thaw/System/SettingsURIParser.swift"
+      - ".github/workflows/fuzz.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -68,7 +76,8 @@ jobs:
 
       - name: Fuzz
         env:
-          DURATION: ${{ inputs.duration || '300' }}
+          # A pull request only needs a short run: the build is the check that matters there.
+          DURATION: ${{ inputs.duration || (github.event_name == 'pull_request' && '30' || '300') }}
         run: |
           set -euo pipefail
           mkdir -p packages/Fuzzing/Corpus/SettingsURI artifacts
