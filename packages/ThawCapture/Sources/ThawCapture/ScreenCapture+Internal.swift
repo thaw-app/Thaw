@@ -27,6 +27,12 @@ extension ScreenCapture {
         return snapshot.content
     }
 
+    /// Reuses window identities during a visibility transition. Only discovery is
+    /// cached; each sample still reads new pixels from the hosting window.
+    static func getShareableContentForHostingCapture(forLiveGeometry: Bool) async throws -> SCShareableContent {
+        try await getShareableContent(maxAge: forLiveGeometry ? .seconds(2) : .milliseconds(150))
+    }
+
     private static let shareableContentCache = ShareableContentCache()
 
     /// SCShareableContent.current has neither cancellation nor a deadline, so

@@ -12,6 +12,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 import ThawAXCore
+import ThawCapture
 
 @MainActor
 struct MenuBarAppearanceItemsTests {
@@ -378,26 +379,88 @@ struct MenuBarAppearanceItemsTests {
     @Test("A collapsed divider does not hold the pill open, but an icon still drawn on that side does")
     func concealUsesItemsStillDrawnOnItsDisplay() throws {
         let display = CGRect(x: -1000, y: 100, width: 1000, height: 800)
-        let oldEdge = CGRect(x: -700, y: 103, width: 24, height: 24)
         let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -700, y: 103, width: 1, height: 24))
         let retained = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -250, y: 103, width: 24, height: 24))
         let clock = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -75, y: 103, width: 24, height: 24))
-        let result = try #require(MenuBarAppearanceItems.concealedGeometry(
-            from: [divider, retained, clock], on: display, narrowerThan: [oldEdge, clock.frame], ownPID: 1
+        let result = try #require(MenuBarAppearanceItems.visibleGeometry(
+            from: [divider, retained, clock], on: display, ownPID: 1, agentPID: 4
         ))
         #expect(result.itemBounds.map(\.minX).min() == retained.frame.minX)
-        #expect(MenuBarAppearanceItems.concealedGeometry(
-            from: [.init(ownerPID: 2, frame: oldEdge), clock], on: display, narrowerThan: [oldEdge, clock.frame], ownPID: 1
-        ) == nil, "The expanded pill still has an icon at its edge")
     }
 
-    @Test("A bar from another display cannot shrink this pill")
-    func concealIgnoresOtherDisplays() {
+    @Test("An empty departing child does not delay the shorter pill")
+    func departingChildDoesNotHoldPillOpen() throws {
+        let display = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let placeholder = MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 4, frame: CGRect(x: 900, y: 3, width: 24, height: 24))
+        let result = try #require(MenuBarAppearanceItems.visibleGeometry(
+            from: [placeholder, clock], on: display, ownPID: 1, agentPID: 4
+        ))
+        #expect(result.itemBounds == [clock.frame])
+    }
+
+    @Test("Unreadable items and other displays cannot shrink this pill")
+    func incompleteDrawnBarKeepsPillInPlace() {
         let display = CGRect(x: 0, y: 800, width: 1000, height: 800)
         let other = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: 900, y: 3, width: 24, height: 24))
-        #expect(MenuBarAppearanceItems.concealedGeometry(
-            from: [other], on: display, narrowerThan: [CGRect(x: 300, y: 803, width: 24, height: 24)], ownPID: 1
+        #expect(MenuBarAppearanceItems.visibleGeometry(
+            from: [other], on: display, ownPID: 1, agentPID: 4
         ) == nil)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 4, frame: CGRect(x: 900, y: 803, width: 24, height: 24))
+        for unreadable in [
+            MenuBarAgentWindow.Entry(ownerPID: 2, frame: .zero),
+            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, isOverflowIndicator: true),
+        ] {
+            #expect(MenuBarAppearanceItems.visibleGeometry(
+                from: [unreadable, clock], on: display, ownPID: 1, agentPID: 4
+            ) == nil)
+        }
+    }
+
+    @Test("The pill follows rendered icons while menu slots can report either state", arguments: [false, true])
+    func renderedBarExcludesApplicationMenus(revealed: Bool) throws {
+        let display = CGRect(x: -100, y: 800, width: 100, height: 60)
+        let window = CGRect(x: -100, y: 800, width: 100, height: 10)
+        let context = try #require(CGContext(
+            data: nil, width: 200, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 6, y: 5, width: 54, height: 10))
+        context.fill(CGRect(x: 164, y: 5, width: 24, height: 10))
+        if revealed { context.fill(CGRect(x: 80, y: 5, width: 18, height: 10)) }
+        let capture = ScreenCapture.MenuBarHostingCapture(
+            image: try #require(context.makeImage()), windowFrame: window, scale: 2
+        )
+        let drawn = try #require(MenuBarAppearanceItems.renderedGeometry(from: capture, on: display, afterApplicationMenus: -70))
+        #expect(drawn.itemLeadingX == (revealed ? -60 : -18))
+        #expect(drawn.itemBounds.first?.maxX == -6)
+        let expanded = MenuBarGeometryRefresh.Snapshot(
+            itemBounds: [CGRect(x: -64, y: 800, width: 16, height: 10)], chevronFrame: .zero
+        )
+        let collapsed = MenuBarGeometryRefresh.Snapshot(
+            itemBounds: [CGRect(x: -22, y: 800, width: 20, height: 10)], chevronFrame: .zero
+        )
+        #expect(drawn.agreesWithLeadingItem(of: expanded) == revealed)
+        #expect(drawn.agreesWithLeadingItem(of: collapsed) == !revealed)
+    }
+
+    @Test("An empty or opaque hosting capture cannot move the pill", arguments: [false, true])
+    func unreadableCaptureKeepsPillInPlace(opaque: Bool) throws {
+        let display = CGRect(x: 0, y: 0, width: 100, height: 60)
+        let window = CGRect(x: 0, y: 0, width: 100, height: 10)
+        let context = try #require(CGContext(
+            data: nil, width: 100, height: 10, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        if opaque {
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(window)
+        }
+        let capture = ScreenCapture.MenuBarHostingCapture(
+            image: try #require(context.makeImage()), windowFrame: window, scale: 1
+        )
+        #expect(MenuBarAppearanceItems.renderedGeometry(from: capture, on: display, afterApplicationMenus: 25) == nil)
     }
 
     private func item(

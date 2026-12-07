@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import CoreGraphics
 import MenuBarModel
 
@@ -44,5 +45,44 @@ public extension ScreenCapture {
         }
         let image = await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option, shouldCapture: { isCaptureUITicketCurrent(ticket) })
         return isCaptureUITicketCurrent(ticket) ? image : nil
+    }
+
+    /// Captures the host for visibility transitions, where enumeration can miss several frames.
+    static func captureMenuBarHostingWindowForLiveGeometry(displayID: CGDirectDisplayID) async -> MenuBarHostingCapture? {
+        guard let ticket = captureUITicket(), !Task.isCancelled else { return nil }
+        if routesThroughCaptureService {
+            return await MenuBarCaptureServiceClient.liveGeometry.captureMenuBarHostingWindow(
+                displayID: displayID, forLiveGeometry: true, visibilityGeneration: ticket
+            )
+        }
+        if let capture = captureLiveHostingWindow(on: displayID) {
+            return isCaptureUITicketCurrent(ticket) ? capture : nil
+        }
+        return await captureMenuBarHostingWindowAsync(displayID: displayID, forLiveGeometry: true)
+    }
+
+    /// Follow the live strip without enumerating ScreenCaptureKit content during a reveal.
+    private static func captureLiveHostingWindow(on displayID: CGDirectDisplayID) -> MenuBarHostingCapture? {
+        let display = CGDisplayBounds(displayID)
+        guard display.width > 0,
+              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: SharedConstants.menuBarHostingBundleID)
+                  .first?.processIdentifier
+        else { return nil }
+
+        // Unlike the process menu-bar list, the owner-scoped list excludes proxy
+        // windows and can find the off-screen host even inside the capture helper.
+        var best: (id: CGWindowID, frame: CGRect)?
+        for id in Bridging.getWindowList(forProcess: pid) where id > (best?.id ?? 0) {
+            guard let frame = Bridging.getWindowBounds(for: id),
+                  windowMatchesMenuBarStripGeometry(frame, displayFrame: display)
+            else { continue }
+            best = (id, frame)
+        }
+        guard let best, let image = Bridging.captureWindowsImage(
+            windowIDs: [best.id], options: [.boundsIgnoreFraming, .bestResolution]
+        ) else { return nil }
+        return normalizedHostingCapture(
+            image: image, windowFrame: best.frame, displayFrame: display, reportedScale: displayPixelScale(displayID)
+        )
     }
 }

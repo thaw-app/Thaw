@@ -507,7 +507,7 @@ public extension ScreenCapture {
     /// - Returns: The capture, or nil if the hosting window can't be found
     ///   or captured.
     static func captureMenuBarHostingWindowAsync(
-        displayID: CGDirectDisplayID
+        displayID: CGDirectDisplayID, forLiveGeometry: Bool = false
     ) async -> MenuBarHostingCapture? {
         guard let visibilityGeneration = captureUITicket(), !Task.isCancelled else { return nil }
         // Checked ahead of the helper route too: the helper runs this same
@@ -523,22 +523,22 @@ public extension ScreenCapture {
         if routesThroughCaptureService {
             return await MenuBarCaptureServiceClient.shared.captureMenuBarHostingWindow(
                 displayID: displayID,
+                forLiveGeometry: forLiveGeometry,
                 visibilityGeneration: visibilityGeneration
             )
         }
         let content: SCShareableContent
         do {
-            content = try await getShareableContent()
+            content = try await getShareableContentForHostingCapture(forLiveGeometry: forLiveGeometry)
         } catch {
             diagLog.error("captureMenuBarHostingWindowAsync: SCShareableContent failed: \(error)")
             return nil
         }
 
-        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
+        guard let displayFrame = content.displays.first(where: { $0.displayID == displayID })?.frame else {
             logHostingWindowMiss(on: displayID, "display \(displayID) not found")
             return nil
         }
-        let displayFrame = display.frame
 
         // isOnScreen is not checked: SCK reports these windows off-screen. The
         // bundle ID filter excludes per-app proxy windows; the highest

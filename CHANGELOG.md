@@ -26,8 +26,8 @@ the items under New and Fixed.
 
 ### Fixed
 
-- **A solid menu bar tint stays visible in dark mode when switching apps.** Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
-- **A split menu bar tint fits its menus and icons more evenly.**
+- **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off.** Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
+- **Split menu bar tint fits its menus and icons more evenly.** The right tint follows the icons as they appear and disappear.
 
 ## [3.0.1] - 2026-12-15
 

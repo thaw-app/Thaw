@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawCapture
 
 @MainActor
 enum MenuBarAppearanceItems {
@@ -68,30 +69,82 @@ enum MenuBarAppearanceItems {
     }
 
     @concurrent
-    nonisolated static func readDrawnBar(on screenFrame: CGRect) async -> [MenuBarAgentWindow.Entry]? {
-        AXPrimitives.menuBarAgentSettledEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+    nonisolated static func readVisibleGeometry(
+        on displayID: CGDirectDisplayID,
+        afterApplicationMenus menuEnd: CGFloat?
+    ) async -> MenuBarGeometryRefresh.Snapshot? {
+        let screenFrame = CGDisplayBounds(displayID)
+        if let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission {
+            let capture = await ScreenCapture.withOneshotCaptureTicket {
+                await ScreenCapture.captureMenuBarHostingWindowForLiveGeometry(displayID: displayID)
+            }
+            if let capture, let drawn = renderedGeometry(from: capture, on: screenFrame, afterApplicationMenus: menuEnd) {
+                return drawn
+            }
+        }
+        guard !Task.isCancelled,
+              let agentPID = AXPrimitives.menuBarAgentPID(),
+              let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        else { return nil }
+        return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid(), agentPID: agentPID)
     }
 
-    /// MenuBarAgent knows which items actually left before their owners report new frames.
-    /// Only use its bar to tighten the existing pill during conceal, not to open or move it.
-    static func concealedGeometry(
+    /// AX can keep reporting the old slots after MenuBarAgent stops drawing their icons,
+    /// or report the new slots before it draws them. Follow the drawn pixels during reflow.
+    nonisolated static func renderedGeometry(
+        from capture: ScreenCapture.MenuBarHostingCapture,
+        on screenFrame: CGRect,
+        afterApplicationMenus menuEnd: CGFloat
+    ) -> MenuBarGeometryRefresh.Snapshot? {
+        let window = capture.windowFrame
+        let scale = capture.scale
+        guard scale > 0, abs(window.minX - screenFrame.minX) <= 1, abs(window.maxX - screenFrame.maxX) <= 1 else { return nil }
+        let start = Int(((max(menuEnd, window.minX) - window.minX) * scale).rounded(.up))
+        guard start < capture.image.width,
+              let strip = capture.image.cropping(to: CGRect(
+                  x: start, y: 0, width: capture.image.width - start, height: capture.image.height
+              ))
+        else { return nil }
+
+        let columns = strip.withPremultipliedRGBA8 { bytes, rowStride -> ClosedRange<Int>? in
+            var first = strip.width
+            var last = -1
+            for row in 0 ..< strip.height {
+                for column in 0 ..< strip.width where bytes[row * rowStride + column * 4 + 3] > 90 {
+                    first = min(first, column)
+                    last = max(last, column)
+                }
+            }
+            // An empty or opaque capture is not evidence of where the icons are.
+            guard first <= last, first > 0 || last < strip.width - 1 else { return nil }
+            return first ... last
+        } ?? nil
+        guard let columns else { return nil }
+        let leadingX = window.minX + CGFloat(start + columns.lowerBound) / scale
+        let bounds = CGRect(x: leadingX, y: window.minY, width: CGFloat(columns.count) / scale, height: window.height)
+        return .init(itemBounds: [bounds], chevronFrame: .zero, sourceScreenFrame: screenFrame, inkLeadingX: leadingX)
+    }
+
+    /// Use the placed children while MenuBarAgent still holds empty placeholders for departing items.
+    nonisolated static func visibleGeometry(
         from bar: [MenuBarAgentWindow.Entry],
         on screenFrame: CGRect,
-        narrowerThan previousBounds: [CGRect],
-        ownPID: pid_t
+        ownPID: pid_t,
+        agentPID: pid_t
     ) -> MenuBarGeometryRefresh.Snapshot? {
-        let displayBounds = [screenFrame]
-        let bounds = bar.compactMap { entry -> CGRect? in
+        var bounds: [CGRect] = []
+        for entry in bar {
             let frame = entry.frame
-            // An invisible Thaw control can still reserve one point in the bar.
-            if entry.ownerPID == ownPID, frame.width <= 1 {
-                return nil
+            if frame.isEmpty {
+                // An empty child without an owner is not drawn. An unreadable real item is unknown.
+                guard entry.ownerPID == agentPID, !entry.isOverflowIndicator else { return nil }
+            } else if !(entry.ownerPID == ownPID && frame.width <= 1),
+                      MenuBarItemGeometry.barScreen(holding: frame, among: [screenFrame]) != nil
+            {
+                bounds.append(frame)
             }
-            return MenuBarItemGeometry.barScreen(holding: frame, among: displayBounds) == nil ? nil : frame
         }
-        guard let oldEdge = previousBounds.map(\.minX).min(),
-              let drawnEdge = bounds.map(\.minX).min(), drawnEdge > oldEdge
-        else { return nil }
+        guard !bounds.isEmpty else { return nil }
         return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame)
     }
 
