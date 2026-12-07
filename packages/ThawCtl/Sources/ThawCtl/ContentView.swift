@@ -160,13 +160,15 @@ struct ContentView: View {
     }
 
     /// Keep this list in step with SettingsURIHandler.keyTable in
-    /// Thaw/System/SettingsURIHandler.swift. ThawCtl is a separate package and
+    /// Thaw/System/SettingsURIHandler.swift, and with the flags in
+    /// Thaw/System/PerDisplayURIKeys.swift. ThawCtl is a separate package and
     /// cannot import the app target, so the names are repeated rather than
     /// derived. Only writable keys belong here; getKeys lists the read-only ones.
     private var booleanKeys: [String] {
         [
             "showThawIcon", "customThawIconIsTemplate", "simpleMode",
-            "showSettingDescriptions", "lockThawBarPosition",
+            "showSettingDescriptions", "showDockIconWithSettings", "blackSettingsBackground",
+            "lockThawBarPosition", "useThawBarOnNotchOverflow",
             "useThawBarOnlyOnNotchedDisplay", "thawBarLocationOnHotkey",
             "showOnClick", "showOnHover", "showOnScroll",
             "autoRehide", "enableAlwaysHiddenSection", "showAllSectionsOnUserDrag",
@@ -175,8 +177,12 @@ struct ContentView: View {
             "enableMenuBarItemOverflow",
             "enableExperimentalOverflowPrevention", "alwaysUseAppIconForMenuBarItems",
             "enableMenuBarItemDescenders", "enableSwapBar",
-            "fetchReleaseNotes", "showReleaseNotesAfterUpdate", "enableRecordingWatch", "zenModeWhileRecording",
+            "swapOnThawIconClick", "showAlwaysHiddenOnIconDoubleClick",
+            "fetchReleaseNotes", "showReleaseNotesAfterUpdate", "showSpaceIndicator",
+            "enableRecordingWatch", "zenModeWhileRecording",
             "enableDesktopMenuHiding",
+            // Per display: the Display UUID field names one, and Thaw picks its default displays without it.
+            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "useThawBarForAlwaysHidden",
         ]
     }
 
@@ -185,8 +191,9 @@ struct ContentView: View {
             "enableExperimentalSystemItemHiding",
             "rehideInterval", "tempShowInterval", "showOnHoverDelay", "tooltipDelay",
             "iconRefreshInterval",
-            "menuBarOrderFulfillmentTimeout", "rehideStrategy", "useThawBar",
-            "thawBarLocation", "alwaysShowHiddenItems", "thawBarLayout", "gridColumns",
+            "menuBarOrderFulfillmentTimeout", "rehideStrategy", "settingsAppearance",
+            "thawBarLocation", "thawBarLayout", "gridColumns",
+            "thawBarItemScale", "thawBarItemSpacing", "itemSpacingOffset",
             "version", "displays",
         ]
     }
