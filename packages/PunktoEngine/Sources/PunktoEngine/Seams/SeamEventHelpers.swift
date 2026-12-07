@@ -244,11 +244,6 @@ extension MenuBarItemManager {
     func applySavedLayout(items _: [MenuBarItem]) async -> Bool {
         false
     }
-
-    /// Verbatim: Thaw's answers 0 too.
-    func restoreBlockedItemsToVisible() async -> Int {
-        0
-    }
 }
 
 // Seam: MenuBarItemManager+VisibleControlDiagnostics.swift only logs; it reads Thaw's ControlItem.
