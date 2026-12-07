@@ -54,10 +54,6 @@ final class HIDEventManager {
     /// Counts mouse-moved events for the throttle, without a lock on the hottest input path.
     private nonisolated let mouseMovedThrottleCounter = Atomic<Int>(0)
 
-    /// Timestamp of the last forwarded app menu click, used to debounce
-    /// duplicate events from a single physical interaction.
-    var lastAppMenuClickTime: CFAbsoluteTime = 0
-
     /// Keeps the Combine subscriptions set up in configureCancellables() alive.
     var cancellables = Set<AnyCancellable>()
 
@@ -294,7 +290,7 @@ final class HIDEventManager {
         }
         // A click on the app menu area belongs to the app menu, so it must not
         // trigger show-on-click or smart rehide.
-        guard !handleApplicationMenuClickThrough(appState: appState, screen: screen) else {
+        guard !handleApplicationMenuClickThrough(screen: screen) else {
             return
         }
         handleShowOnClick(
