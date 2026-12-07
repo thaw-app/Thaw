@@ -59,7 +59,7 @@ struct StoreWritePermitTests {
         let stale = try #require(await lane.enter(.structuralNormalization, at: start))
         let taker = try #require(await lane.enter(.postRestrictionRepair, at: start + RepairLane.staleAfter + .seconds(1)))
         defer { lane.leave(taker) }
-        let base = RecordingStore()
+        let base = TablePositionStore(acceptsOrders: true)
         let store = PermittedPositionStore(wrapping: base)
         let semaphore = SimpleSemaphore(value: 1)
 
@@ -79,7 +79,7 @@ struct StoreWritePermitTests {
 
     @Test("A writer through neither door is named, and counted apart")
     func unsequencedIsNamedAndCounted() {
-        let store = PermittedPositionStore(wrapping: RecordingStore())
+        let store = PermittedPositionStore(wrapping: TablePositionStore(acceptsOrders: true))
         let before = StoreWriteAudit.unsequenced["unsequenced(test path)", default: 0]
 
         store.writePositions(["a": 1], permit: .unsequenced("test path"))
@@ -90,7 +90,7 @@ struct StoreWritePermitTests {
 
     @Test("A permitted write reaches the store underneath; reads need no permit")
     func writesPassThrough() async throws {
-        let base = RecordingStore()
+        let base = TablePositionStore(acceptsOrders: true)
         let store = PermittedPositionStore(wrapping: base)
         let lane = RepairLane()
         let hold = try #require(await lane.enter(.overflowRebalance))
@@ -107,7 +107,7 @@ struct StoreWritePermitTests {
 
     @Test("Manual arrangement still refuses ordering underneath the permit")
     func manualRefusalStillApplies() {
-        let store = PermittedPositionStore(wrapping: ReadOnlyPositionStore(wrapping: RecordingStore()))
+        let store = PermittedPositionStore(wrapping: ReadOnlyPositionStore(wrapping: TablePositionStore(acceptsOrders: true)))
         #expect(store.refusesOrdering)
         let changed = store.respaceOrder(
             desiredOrder: ["a", "b"],
@@ -117,88 +117,4 @@ struct StoreWritePermitTests {
         )
         #expect(changed.isEmpty)
     }
-}
-
-/// A dictionary standing in for the live table.
-@MainActor
-private final class RecordingStore: MenuBarPositionStoring {
-    private(set) var positions: [String: Int] = [:]
-
-    func currentPositions() -> [String: Int] {
-        positions
-    }
-
-    func readPositions() -> [String: Int] {
-        positions
-    }
-
-    func writePositions(_ positions: [String: Int]) {
-        self.positions = positions
-    }
-
-    func resolveKey(
-        for _: MenuBarItem,
-        existingKeys _: [String],
-        positions _: [String: Int],
-        liveItems _: [MenuBarItem]
-    ) -> String? {
-        nil
-    }
-
-    func parseStatusKey(_: String) -> PositionStatusKey? {
-        nil
-    }
-
-    func isParkedWeight(_: Int) -> Bool {
-        false
-    }
-
-    @discardableResult
-    func move(
-        item _: MenuBarItem,
-        to _: MoveDestination,
-        liveItems _: [MenuBarItem],
-        experimentalSystemItemHiding _: Bool
-    ) -> Bool {
-        true
-    }
-
-    func applyOrder(
-        desiredOrder: [String],
-        liveItems _: [MenuBarItem],
-        experimentalSystemItemHiding _: Bool
-    ) -> [String] {
-        desiredOrder
-    }
-
-    func respaceOrder(
-        desiredOrder: [String],
-        liveItems _: [MenuBarItem],
-        experimentalSystemItemHiding _: Bool
-    ) -> [String] {
-        desiredOrder
-    }
-
-    func breakTiedSiblingWeights(liveItems _: [MenuBarItem]) -> [String] {
-        []
-    }
-
-    func applyControlItemOrder(
-        desiredOrder _: [MenuBarItem],
-        opaqueVisibleKeys _: [String],
-        liveItems _: [MenuBarItem]
-    ) -> [String] {
-        []
-    }
-
-    func isProvenAbsent(_: String) -> Bool {
-        false
-    }
-
-    @discardableResult
-    func recordAbsenceEvidence(seen _: Set<String>, blank _: Set<String>) -> Set<String> {
-        []
-    }
-
-    func resetAbsenceEvidence() {}
 }
