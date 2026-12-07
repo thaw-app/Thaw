@@ -48,7 +48,7 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
 | `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 11 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
 | `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-142 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
-| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 12 and 73-end, verbatim (minus `ListOption`, already in MenuBarModel) | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
+| `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 13 and 74-end, verbatim | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
 | `SeamMenuBarSection.swift` | `MenuBarSection` (UI class): only the `Name` alias, plus `typealias Constants` | |
 | `SeamEventHelpers.swift` | `MenuBarItemManager+EventHelpers.swift` lines 21-154 (`EventError`), 217-234 (`waitForMoveOperationBuffer`), 249-294 (`getCurrentBounds`, `currentBounds`, `nearestSameOwnerMatch`), verbatim; plus stubs for `waitForUserToPauseInput`, `groupPolicySet`, `rebalanceOverflowIfNeeded`, `applySavedLayout`, `restoreBlockedItemsToVisible` (Thaw's answers 0 too), `recordVisibleControlObservation`, and a `MenuBarItem.displayName` | Synthetic-event posting, taps and `MouseHelpers` are unused by store-write moves. The stubs answer "nothing to do". |
 | `SeamDiagnosticLines.swift` | `Utilities/DiagnosticLines.swift` lines 19-30, 50-64, verbatim | `boundaryRepair` only. |
@@ -129,7 +129,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/AccessRefusalRestart.swift` | 63 | identical |
 | `Thaw/Items/Support/AppSiblingSections.swift` | 158 | identical |
 | `Thaw/Items/Support/AuthoredLayout.swift` | 162 | identical |
-| `Thaw/Items/Support/AuthoredOrder.swift` | 78 | identical |
+| `Thaw/Items/Support/AuthoredOrder.swift` | 58 | identical |
 | `Thaw/Items/Support/AutomaticPassInterruption.swift` | 72 | identical |
 | `Thaw/Items/Support/AutomaticWriteBudget.swift` | 41 | identical |
 | `Thaw/Items/Support/BarReadRecord.swift` | 43 | identical |
@@ -205,7 +205,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/MenuBar/Settling/BarSettling+Values.swift` | 215 | identical |
 | `Thaw/MenuBar/Settling/BarSettling.swift` | 310 | identical |
 | `Thaw/MenuBar/Settling/BarSettlingObservers.swift` | 41 | identical |
-| `Thaw/Panels/LayoutEditor/LayoutEditorOrder.swift` | 143 | identical |
+| `Thaw/Panels/LayoutEditor/LayoutEditorOrder.swift` | 98 | identical |
 | `Thaw/Utilities/MenuBarDisplayCache.swift` | 47 | identical |
 | `Thaw/Utilities/NSScreen+MenuBar.swift` | 312 | identical |
 | `Thaw/Utilities/NotificationCenter+EventsTask.swift` | 43 | identical |

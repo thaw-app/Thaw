@@ -19,19 +19,6 @@ nonisolated enum LayoutEditorOrder {
         }
     }
 
-    /// What a drop changes.
-    struct Change: Equatable {
-        let source: MenuBarSectionName
-        let target: MenuBarSectionName
-        let movedIDs: [String]
-        /// Each section's units once the drop is applied.
-        let units: [MenuBarSectionName: [Unit]]
-
-        func itemIDs(in section: MenuBarSectionName) -> [String] {
-            (units[section] ?? []).flatMap(\.memberIDs)
-        }
-    }
-
     /// Folds a section's items into units. A group sits where its first member is,
     /// since members can be scattered until a move gathers them.
     static func units(itemIDs: [String], groups: [(id: String, memberIndices: [Int])]) -> [Unit] {
@@ -54,38 +41,6 @@ nonisolated enum LayoutEditorOrder {
             units.append(Unit(id: "group:\(group.id)", memberIDs: members))
         }
         return units
-    }
-
-    /// The result of dropping a unit in a section, before another unit or at the end.
-    /// Nil when the unit is unknown or the drop leaves everything where it was.
-    static func change(
-        moving unitID: String,
-        in units: [MenuBarSectionName: [Unit]],
-        to target: MenuBarSectionName,
-        before beforeID: String?
-    ) -> Change? {
-        guard let source = units.first(where: { $0.value.contains { $0.id == unitID } })?.key,
-              let unit = units[source]?.first(where: { $0.id == unitID }),
-              beforeID != unitID
-        else {
-            return nil
-        }
-        var result = units
-        result[source]?.removeAll { $0.id == unitID }
-        var list = result[target] ?? []
-        let index = beforeID.flatMap { id in list.firstIndex { $0.id == id } } ?? list.endIndex
-        list.insert(unit, at: index)
-        result[target] = list
-        guard result != units else { return nil }
-        return Change(source: source, target: target, movedIDs: unit.memberIDs, units: result)
-    }
-
-    /// Whether the editor should keep showing the order it was given by a drop
-    /// instead of the order read back from the menu bar, which lags the move.
-    static func keepsAuthoredOrder(authored: [String], live: [String], elapsed: Duration, limit: Duration) -> Bool {
-        guard elapsed < limit, authored != live else { return false }
-        // A different set means an item came or went; the authored order is stale.
-        return Set(authored) == Set(live)
     }
 
     /// Merges the achievable on-screen order into the saved order. Off-screen entries keep their

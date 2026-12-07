@@ -108,7 +108,7 @@ extension MenuBarItemManager {
                 try await move(
                     item: thawIcon,
                     to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
+                    options: ItemMoveOptions()
                 )
             } catch {
                 MenuBarItemManager.diagLog.error("Failed to relocate Thaw icon \(thawIcon.logString): \(error)")
@@ -122,7 +122,7 @@ extension MenuBarItemManager {
                 try await move(
                     item: systemItem,
                     to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
+                    options: ItemMoveOptions()
                 )
             } catch {
                 MenuBarItemManager.diagLog.error("Failed to relocate system item \(systemItem.logString): \(error)")
@@ -201,7 +201,7 @@ extension MenuBarItemManager {
                 let moved = try await move(
                     item: candidate,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: candidate.isParkedOffMenuBarBand(among: items))
+                    options: ItemMoveOptions(allowParkedOffMenuBarSource: candidate.isParkedOffMenuBarBand(among: items))
                 )
                 guard moved else {
                     Self.refusedArrivalRelocations[arrivalIdentity] = Date()
@@ -418,7 +418,6 @@ extension MenuBarItemManager {
         // Manual owns the app order, but stranded or out-of-order controls are
         // still reseated; the re-lay below moves only control items.
         guard !arrangementIsManual || ControlOrderRules.manualRelaysControls(controlItems, among: items) else { return false }
-        let hidden = controlItems.hidden
         var didRestoreOrder = false
 
         // macOS 27's runtime host owns the actual control-item order. This
@@ -433,64 +432,6 @@ extension MenuBarItemManager {
             didRestoreOrder = true
         }
 
-        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
-        guard hidden.isPhysicallyOrderable(
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) else {
-            // Zero-width section dividers are not ⌘-draggable on macOS 27;
-            // concealment is assignment-driven instead of divider-relative.
-            return didRestoreOrder
-        }
-
-        let sectionAssignment = sectionController?.sectionAssignment ?? [:]
-        guard let destination = MenuBarLayoutPlannerProvider.current.dividerMoveDestination(
-            items: items,
-            sectionAssignment: sectionAssignment,
-            controlItems: controlItems,
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) else {
-            return didRestoreOrder
-        }
-
-        do {
-            MenuBarItemManager.diagLog.info(
-                "macOS 27: moving hidden divider left of the visible section"
-            )
-            try await move(
-                item: hidden,
-                to: destination,
-                options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true)
-            )
-            didRestoreOrder = true
-        } catch {
-            MenuBarItemManager.diagLog.error(
-                "Error enforcing macOS 27 hidden divider boundary: \(error)"
-            )
-        }
-
-        // Enforce always-hidden divider left of hidden divider.
-        // Skip synthetic items (off-screen); only enforce when both
-        // dividers have real geometry so the relative check is meaningful.
-        if let alwaysHidden = controlItems.alwaysHidden,
-           hidden.isOnScreen, alwaysHidden.isOnScreen,
-           hidden.bounds.maxX <= alwaysHidden.bounds.minX
-        {
-            do {
-                MenuBarItemManager.diagLog.info(
-                    "macOS 27: moving always-hidden divider left of hidden divider"
-                )
-                try await move(
-                    item: alwaysHidden,
-                    to: .leftOfItem(hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
-                )
-                didRestoreOrder = true
-            } catch {
-                MenuBarItemManager.diagLog.error(
-                    "Error enforcing macOS 27 always-hidden divider order: \(error)"
-                )
-            }
-        }
         return didRestoreOrder
     }
 }

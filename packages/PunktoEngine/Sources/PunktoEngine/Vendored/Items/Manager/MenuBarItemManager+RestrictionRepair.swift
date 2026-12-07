@@ -53,7 +53,7 @@ extension MenuBarItemManager {
                   self.barSettling.hold(for: .barMutation) == nil
             else { return nil }
             let displayID = Bridging.activeMenuBarDisplayID
-            let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let items = await MenuBarItem.getMenuBarItems()
             let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID)
             return PostRestrictionReading(items: items, displayID: displayID, barCapture: capture)
         }
@@ -86,7 +86,7 @@ extension MenuBarItemManager {
             return false
         }
 
-        var liveItems = if let readBeforeTurn { readBeforeTurn.items } else { await MenuBarItem.getMenuBarItems(option: .activeSpace) }
+        var liveItems = if let readBeforeTurn { readBeforeTurn.items } else { await MenuBarItem.getMenuBarItems() }
         guard !arrangementIsManual, !Task.isCancelled else { return false }
         // Nothing is written yet. Step aside for the user; the next poll retries.
         guard !repairs.userWorkIsWaiting else { return true }
@@ -162,7 +162,7 @@ extension MenuBarItemManager {
             } catch {
                 return false
             }
-            liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            liveItems = await MenuBarItem.getMenuBarItems()
             guard !arrangementIsManual, !Task.isCancelled else { return false }
             liveParkedIDs = ParkedItems.parkedSetAndBarMidY(in: liveItems, screens: BarAxis.liveDisplayBounds()).parkedIDs
         } else if !needsPulse {
@@ -204,7 +204,7 @@ extension MenuBarItemManager {
                     MenuBarItemManager.diagLog.debug("post-restriction repair: stepping aside for user work between unparks")
                     return true
                 }
-                let freshItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                let freshItems = await MenuBarItem.getMenuBarItems()
                 guard !arrangementIsManual, !Task.isCancelled else { return false }
                 guard let currentAnchor = PostRestrictionUnpark.anchor(
                     among: freshItems,
@@ -286,7 +286,7 @@ extension MenuBarItemManager {
             return strandNeedsRetry
         }
 
-        let afterItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        let afterItems = await MenuBarItem.getMenuBarItems()
         // The blank check reads this display's picture, so a bar that has moved since retries instead.
         guard !Task.isCancelled, Bridging.activeMenuBarDisplayID == displayID else { return !Task.isCancelled }
         let (_, afterParkedIDs) = ParkedItems.parkedSetAndBarMidY(in: afterItems, screens: BarAxis.liveDisplayBounds())
@@ -365,7 +365,7 @@ extension MenuBarItemManager {
         try await move(
             item: item,
             to: .leftOfItem(anchor),
-            options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true, anchorFallbacks: anchorFallbacks)
+            options: ItemMoveOptions(allowParkedOffMenuBarSource: true, anchorFallbacks: anchorFallbacks)
         )
     }
 }

@@ -437,22 +437,22 @@ extension MenuBarItemManager {
     /// Recache mid-pass drags or resets only if the live signature differs; unconditional reruns sustain restriction-reflow storms.
     /// RuntimeMenuBarBackend.itemCacheSignature ignores host-child flicker; newer requests cancel pending reruns.
     /// - Parameter discardingPass: true after a pass that published nothing, whose baselines are put back first.
-    private func scheduleCoalescedCacheRerun(discardingPass: Bool = false) {
+    private func scheduleCoalescedCacheRerun(discardingPass: Bool = false, skipRecentMoveCheck: Bool = false) {
         if discardingPass {
             cacheCycleState.baselines.putBack()
         }
-        coalescedCacheRerunTask?.cancel()
-        coalescedCacheRerunTask = Task { @MainActor [weak self] in
+        coalescedCacheRerun.replace(skippingRecentMoveCheck: skipRecentMoveCheck, with: Task { @MainActor [weak self] in
             guard let self, !Task.isCancelled else { return }
-            let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let items = await MenuBarItem.getMenuBarItems()
             guard !Task.isCancelled else { return }
+            let skipRecentMoveCheck = coalescedCacheRerun.takeSkip()
             let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
             guard signature != self.cacheCycleState.cachedItemSignature else {
                 // Bar has settled, stop the chain rather than recache no-op work.
                 return
             }
-            await self.cacheItemsRegardless(items.reversed().map(\.windowID))
-        }
+            await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
+        })
     }
 
     /// The dividers for a pass that works off the item cache, which drops them: the pair the last
@@ -577,7 +577,7 @@ extension MenuBarItemManager {
         }
 
         // Coalesce concurrent calls to avoid snapshotting another pass's pre-relocation positions.
-        guard await cacheGate.begin() else {
+        guard await cacheGate.begin(skipRecentMoveCheck: skipRecentMoveCheck) else {
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: serial cache operation already in progress, coalescing (will rerun)")
             return
         }
@@ -587,10 +587,10 @@ extension MenuBarItemManager {
         // end() has no cancellation check, so cancelled tasks still release the gate.
         defer {
             cacheCycleState.lastRead.note(thisRead)
-            let needsRerun = await cacheGate.end()
+            let pass = await cacheGate.endPass()
             // Rerun coalesced drags or resets so layout bars reflect the latest assignments.
-            if needsRerun {
-                scheduleCoalescedCacheRerun()
+            if pass.rerun {
+                scheduleCoalescedCacheRerun(skipRecentMoveCheck: pass.skipsRecentMoveCheck)
             }
         }
 
@@ -813,13 +813,7 @@ extension MenuBarItemManager {
         // applySavedLayout owns cooldowns; profile apply marks restoring and recaches, while rejection leaves current-cache persistence enabled.
         // Skip post-apply refresh reentry: transient Control Center window-ID churn would otherwise loop on no-op applies.
         if !skipSavedLayoutApply {
-            let didApplySavedLayout = await applySavedLayout(
-                items: items,
-                previousWindowIDs: previousWindowIDs,
-                controlItems: controlItems,
-                previousDisplayID: itemCache.displayID,
-                currentDisplayID: displayID
-            )
+            let didApplySavedLayout = await applySavedLayout(items: items)
             if didApplySavedLayout {
                 return
             }
@@ -898,7 +892,7 @@ extension MenuBarItemManager {
         )
         periodicWindowListSignature = cheap
 
-        let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        let items = await MenuBarItem.getMenuBarItems()
         let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
         // Assertion-backed menu bar items use synthetic window IDs, so
         // compare stable visual-order identity instead of WindowServer IDs.

@@ -20,7 +20,7 @@ enum RevealTurns {
                 arrangementIsManual: itemManager.arrangementIsManual,
                 isUserArranging: itemManager.isUserArrangingMenuBar
             ) == nil else { return nil }
-            return await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            return await MenuBarItem.getMenuBarItems()
         }
         itemManager.repairs.request(.revealReconcile, cause: cause)
         let aftermath = RepairTurn.Aftermath()
