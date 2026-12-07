@@ -13,14 +13,6 @@ import Testing
 @MainActor
 @Suite("Settings page models", .serialized, .scratchDefaults)
 struct SettingsPageModelTests {
-    /// Yields to the main actor until condition holds or a generous bound passes.
-    private func waitUntil(_ condition: () -> Bool) async {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
-
     private func postURIChange(_ key: String, _ value: Any, as field: String = "value") {
         NotificationCenter.default.post(
             name: .settingsDidChangeViaURI,

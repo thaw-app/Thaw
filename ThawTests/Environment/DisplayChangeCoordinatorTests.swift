@@ -330,14 +330,10 @@ private final class RecordingEffects: DisplayChangeEffects {
     }
 
     func waitForHeldSettles(_ count: Int) async {
-        while heldCount < count {
-            await Task.yield()
-        }
+        await yieldUntil { heldCount >= count }
     }
 
     func waitForReturnedSettles(_ count: Int) async {
-        while returnedCount < count {
-            await Task.yield()
-        }
+        await yieldUntil { returnedCount >= count }
     }
 }
