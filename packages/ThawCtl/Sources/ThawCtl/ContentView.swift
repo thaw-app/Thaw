@@ -166,7 +166,7 @@ struct ContentView: View {
     private var booleanKeys: [String] {
         [
             "showThawIcon", "customThawIconIsTemplate", "simpleMode",
-            "showSettingDescriptions", "lockThawBarPosition", "showThawBarOnlyWithInlineReveal", "showThawBarOnlyLauncher",
+            "showSettingDescriptions", "lockThawBarPosition",
             "useThawBarOnlyOnNotchedDisplay", "thawBarLocationOnHotkey",
             "showOnClick", "showOnHover", "showOnScroll",
             "autoRehide", "enableAlwaysHiddenSection", "showAllSectionsOnUserDrag",
@@ -177,7 +177,6 @@ struct ContentView: View {
             "enableMenuBarItemDescenders", "enableSwapBar",
             "fetchReleaseNotes", "showReleaseNotesAfterUpdate", "enableRecordingWatch", "zenModeWhileRecording",
             "enableDesktopMenuHiding",
-            "searchIncludeVisible", "searchIncludeHidden", "searchIncludeAlwaysHidden",
         ]
     }
 
@@ -185,7 +184,7 @@ struct ContentView: View {
         ["all"] + booleanKeys + [
             "enableExperimentalSystemItemHiding",
             "rehideInterval", "tempShowInterval", "showOnHoverDelay", "tooltipDelay",
-            "iconRefreshInterval", "menuBarItemAlertRevealCooldown",
+            "iconRefreshInterval",
             "menuBarOrderFulfillmentTimeout", "rehideStrategy", "useThawBar",
             "thawBarLocation", "alwaysShowHiddenItems", "thawBarLayout", "gridColumns",
             "version", "displays",
