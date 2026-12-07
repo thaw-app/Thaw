@@ -384,8 +384,7 @@ extension MenuBarItemImageCache {
                 guard let existing = capturesByTag[tag] else { continue }
                 volatilityIndex.record(
                     tag: tag,
-                    changed: !MenuBarItemGlyphCapture.isVisuallyEqual(existing, newImage),
-                    width: newImage.pointSize.width
+                    changed: !MenuBarItemGlyphCapture.isVisuallyEqual(existing, newImage)
                 )
             }
         }

@@ -813,13 +813,7 @@ extension MenuBarItemManager {
         // applySavedLayout owns cooldowns; profile apply marks restoring and recaches, while rejection leaves current-cache persistence enabled.
         // Skip post-apply refresh reentry: transient Control Center window-ID churn would otherwise loop on no-op applies.
         if !skipSavedLayoutApply {
-            let didApplySavedLayout = await applySavedLayout(
-                items: items,
-                previousWindowIDs: previousWindowIDs,
-                controlItems: controlItems,
-                previousDisplayID: itemCache.displayID,
-                currentDisplayID: displayID
-            )
+            let didApplySavedLayout = await applySavedLayout(items: items)
             if didApplySavedLayout {
                 return
             }

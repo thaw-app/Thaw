@@ -59,7 +59,7 @@ final class HotkeyRegistry {
         }
     }
 
-    private let signature = OSType(1_231_250_720) // OSType for Ice
+    private let signature = OSType(1_231_250_720) // The four-character code the hotkeys register under.
 
     /// A process-wide counter prevents ID collisions between registries sharing the signature.
     @MainActor private static var lastIdentifier: UInt32 = 0

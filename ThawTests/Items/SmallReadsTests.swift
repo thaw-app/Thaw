@@ -106,10 +106,9 @@ struct RunningApplicationSnapshotTests {
 @Suite("Move options")
 struct ItemMoveOptionsTests {
     /// Callers that pass no options rely on these to stay cautious.
-    @Test("The default options describe an automatic move that waits and refuses unusual sources and targets")
+    @Test("The default options describe an automatic move that refuses unusual sources and targets")
     func defaultsAreAutomatic() {
         let options = ItemMoveOptions()
-        #expect(!options.skipInputPause)
         #expect(!options.allowSectionBoundaryTarget)
         #expect(!options.allowParkedOffMenuBarSource)
         #expect(options.anchorFallbacks.isEmpty)

@@ -164,7 +164,6 @@ enum AXReader {
             identifier: identifier,
             accessibilityDescription: accessibilityDescription,
             title: AXPrimitives.stringAttribute(child, kAXTitleAttribute),
-            help: AXPrimitives.stringAttribute(child, kAXHelpAttribute),
             frame: frame,
             isOverflowControl: isOverflowControl,
             childIdentifier: childElements

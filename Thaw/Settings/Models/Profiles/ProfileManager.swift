@@ -89,8 +89,6 @@ final class ProfileManager {
     var profileHotkeys: [UUID: Hotkey] = [:]
     /// Maps Hotkey identity to profile ID for the perform() lookup.
     var hotkeyProfileMap: [ObjectIdentifier: UUID] = [:]
-    /// Observers for profile hotkey changes.
-    private var profileHotkeyCancellables = Set<AnyCancellable>()
 
     /// - Parameter profilesDirectory: Profile and manifest directory; defaults to directoryOverride, then Application Support. Tests use temporary directories to protect user profiles.
     init(profilesDirectory: URL? = nil, launchRecord: ProfileLaunchApply.Record? = nil) {
@@ -847,7 +845,6 @@ final class ProfileManager {
             hotkey.disable()
         }
         hotkeyProfileMap.removeAll()
-        profileHotkeyCancellables.removeAll()
         // With profiles off the shortcuts stay saved but nothing listens for them.
         guard ProfilesFeature.isOnInDefaults else {
             profileHotkeys = [:]

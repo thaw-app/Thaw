@@ -108,7 +108,7 @@ extension MenuBarItemManager {
                 try await move(
                     item: thawIcon,
                     to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
+                    options: ItemMoveOptions()
                 )
             } catch {
                 MenuBarItemManager.diagLog.error("Failed to relocate Thaw icon \(thawIcon.logString): \(error)")
@@ -122,7 +122,7 @@ extension MenuBarItemManager {
                 try await move(
                     item: systemItem,
                     to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
+                    options: ItemMoveOptions()
                 )
             } catch {
                 MenuBarItemManager.diagLog.error("Failed to relocate system item \(systemItem.logString): \(error)")
@@ -201,7 +201,7 @@ extension MenuBarItemManager {
                 let moved = try await move(
                     item: candidate,
                     to: destination,
-                    options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: candidate.isParkedOffMenuBarBand(among: items))
+                    options: ItemMoveOptions(allowParkedOffMenuBarSource: candidate.isParkedOffMenuBarBand(among: items))
                 )
                 guard moved else {
                     Self.refusedArrivalRelocations[arrivalIdentity] = Date()
@@ -459,7 +459,7 @@ extension MenuBarItemManager {
             try await move(
                 item: hidden,
                 to: destination,
-                options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true)
+                options: ItemMoveOptions(allowSectionBoundaryTarget: true)
             )
             didRestoreOrder = true
         } catch {
@@ -482,7 +482,7 @@ extension MenuBarItemManager {
                 try await move(
                     item: alwaysHidden,
                     to: .leftOfItem(hidden),
-                    options: ItemMoveOptions(skipInputPause: true)
+                    options: ItemMoveOptions()
                 )
                 didRestoreOrder = true
             } catch {

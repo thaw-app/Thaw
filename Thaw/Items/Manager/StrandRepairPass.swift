@@ -280,7 +280,7 @@ extension StrandRepairPass {
             let fulfilled = try await environment.move(
                 item: dragItem,
                 to: destination,
-                options: ItemMoveOptions(skipInputPause: true, allowSectionBoundaryTarget: true)
+                options: ItemMoveOptions(allowSectionBoundaryTarget: true)
             )
             return await judgeDrag(of: dragItem, for: strand, fulfilled: fulfilled, controlItems: controlItems)
         } catch is CancellationError {

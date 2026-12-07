@@ -218,9 +218,6 @@ extension HIDEventManager {
         cancelSmartRehide()
         // A click takes the section over from hover, with the full rehide delay.
         isHoverReveal = false
-        // Stamped first: a capture prewarm woken by this click must not undo
-        // the reveal the user asked for.
-        appState.menuBarManager.noteUserRevealOwnership()
         if section.isHidden {
             section.show()
         } else {

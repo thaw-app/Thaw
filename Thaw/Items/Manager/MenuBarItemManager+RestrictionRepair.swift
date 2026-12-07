@@ -365,7 +365,7 @@ extension MenuBarItemManager {
         try await move(
             item: item,
             to: .leftOfItem(anchor),
-            options: ItemMoveOptions(skipInputPause: true, allowParkedOffMenuBarSource: true, anchorFallbacks: anchorFallbacks)
+            options: ItemMoveOptions(allowParkedOffMenuBarSource: true, anchorFallbacks: anchorFallbacks)
         )
     }
 }

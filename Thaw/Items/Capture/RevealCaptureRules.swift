@@ -160,38 +160,4 @@ extension MenuBarItemImageCache {
 
         return (nextSettled, nextPrevious)
     }
-
-    /// Restoration action after temporarily revealing a section for prewarm capture.
-    nonisolated enum PrewarmRevealRestorationAction: Equatable {
-        case hide
-        case noOp
-        case show(MenuBarSection.Name)
-
-        /// Whether the cleanup may hide the section this prewarm revealed:
-        /// only if the user revealed nothing since the capture path's last hide.
-        static func cleanupMayHide(
-            userRevealDate: Date?,
-            lastCaptureHideDate: Date?
-        ) -> Bool {
-            guard let userRevealDate else { return true }
-            guard let lastCaptureHideDate else { return false }
-            return userRevealDate < lastCaptureHideDate
-        }
-
-        static func resolve(
-            previous: MenuBarSection.Name?,
-            currentAfterShow: MenuBarSection.Name?
-        ) -> PrewarmRevealRestorationAction {
-            if previous == nil {
-                return .hide
-            }
-            if previous == currentAfterShow {
-                return .noOp
-            }
-            if let previous {
-                return .show(previous)
-            }
-            return .noOp
-        }
-    }
 }

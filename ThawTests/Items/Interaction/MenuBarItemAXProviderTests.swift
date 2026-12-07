@@ -30,7 +30,6 @@ struct AXSubprocessMappingTests {
             identifier: identifier,
             accessibilityDescription: description,
             title: title,
-            help: nil,
             frame: CGRect(x: x, y: 0, width: 24, height: 24),
             isOverflowControl: isOverflow
         )

@@ -137,16 +137,6 @@ struct StartupRepairSchedulingTests {
 @MainActor
 @Suite("Saved layout during a restriction reflow", .scratchDefaults)
 struct RestrictionReflowLayoutTests {
-    private static let hidden = MenuBarItem(
-        tag: .hiddenControlItem,
-        windowID: 9,
-        ownerPID: 501,
-        sourcePID: 501,
-        bounds: CGRect(x: 1500, y: 4.5, width: 2, height: 24),
-        title: ControlItemIdentifier.hidden.rawValue,
-        isOnScreen: true
-    )
-
     @Test("The saved layout stands down inside the reflow window and asks to be tried again")
     func savedLayoutWaitsOutTheReflow() async {
         let manager = MenuBarItemManager()
@@ -154,11 +144,7 @@ struct RestrictionReflowLayoutTests {
         manager.savedSectionOrder = [MenuBarSectionName.visible.rawValue: ["com.example.one"]]
 
         manager.noteRestrictionChange()
-        let applied = await manager.applySavedLayout(
-            items: [],
-            previousWindowIDs: [],
-            controlItems: ControlItemPair(hidden: Self.hidden, alwaysHidden: nil)
-        )
+        let applied = await manager.applySavedLayout(items: [])
 
         #expect(!applied)
         #expect(manager.repairs.ledger.causesWaiting(for: .deferredLayoutReconcile) == [.layoutApplyBlocked])

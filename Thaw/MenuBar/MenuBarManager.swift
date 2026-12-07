@@ -89,10 +89,6 @@ final class MenuBarManager {
     /// Read by Hotkey.Listener when an openMenuBarItem hotkey fires.
     var hotkeyItemMap: [ObjectIdentifier: String] = [:]
 
-    /// Keyed by identifier so one binding's persistence observer can be removed independently.
-    @ObservationIgnored
-    private var itemHotkeyCancellables = [String: AnyCancellable]()
-
     @ObservationIgnored var thawBarPanelIfCreated: ThawBarPanel?
     @ObservationIgnored var searchPanelIfCreated: MenuBarSearchPanel?
     /// Standalone appearance editor for changes without opening Settings.
@@ -582,9 +578,6 @@ final class MenuBarManager {
         }
     }
 
-    /// UI settling state only; groups already traded places, so this must not block the next swap.
-    private(set) var isSwapInFlight = false
-
     /// Cancel superseded swaps to avoid racing whole-bar applies.
     private var swapTask: Task<Void, Never>?
 
@@ -596,7 +589,6 @@ final class MenuBarManager {
         swapTask?.cancel()
         swapTask = nil
         swapTargetOrder = nil
-        isSwapInFlight = false
         isSwapped = false
     }
 
@@ -656,11 +648,9 @@ final class MenuBarManager {
             text: isSwapped ? "Swapped" : "Swapped back"
         )
 
-        isSwapInFlight = true
         swapTask = Task { @MainActor [weak self, weak appState] in
             defer {
                 if !Task.isCancelled {
-                    self?.isSwapInFlight = false
                     self?.swapTargetOrder = nil
                 }
             }
@@ -766,14 +756,6 @@ final class MenuBarManager {
         section(withName: name)?.controlItem
     }
 
-    /// Capture cleanup consults this timestamp so it cannot undo a newer user reveal.
-    @ObservationIgnored
-    private(set) var lastUserRevealDate: Date?
-
-    func noteUserRevealOwnership() {
-        lastUserRevealDate = Date()
-    }
-
     /// The kit suppresses nudges during assertion recompositing, which already lays out the bar; extra resizing flickers.
     /// It clears this before position-restoring writes; the reveal reflow window guards new transitions during suspended restores.
     func setRevealHideTransitionActive(_ active: Bool) {
@@ -826,7 +808,6 @@ final class MenuBarManager {
         for (identifier, hotkey) in itemHotkeys where !wantedIdentifiers.contains(identifier) {
             hotkey.disable()
             hotkeyItemMap[ObjectIdentifier(hotkey)] = nil
-            itemHotkeyCancellables[identifier] = nil
             newHotkeys[identifier] = nil
         }
 

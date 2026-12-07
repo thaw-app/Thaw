@@ -9,11 +9,9 @@ import MenuBarModel
 
 /// How MenuBarItemManager.move(item:to:on:options:) may carry out one move.
 ///
-/// The defaults describe an automatic move: it waits for the user to stop
-/// typing or pointing, and refuses unusual sources and targets.
+/// The defaults describe an automatic move: it refuses unusual sources and
+/// targets.
 nonisolated struct ItemMoveOptions {
-    /// Skips waiting for the user to pause input, for callers that already did.
-    var skipInputPause = false
     /// Allows a control item as the destination, for deliberate section transitions.
     var allowSectionBoundaryTarget = false
     /// Allows moving an item parked outside the menu bar band.
