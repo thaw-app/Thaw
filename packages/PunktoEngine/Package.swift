@@ -1,7 +1,7 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-/// Punkto's menu bar order engine: a trimmed verbatim copy of Thaw's, see VENDORED.md.
+/// Punkto's menu bar order engine: Thaw's engine files, linked from Thaw/, see VENDORED.md.
 let package = Package(
     name: "PunktoEngine",
     platforms: [.macOS("27.0")],
