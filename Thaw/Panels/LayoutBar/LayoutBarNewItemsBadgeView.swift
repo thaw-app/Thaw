@@ -111,14 +111,4 @@ final class LayoutBarNewItemsBadgeView: LayoutBarArrangedView {
 
         beginDraggingSession(with: [draggingItem], event: event, source: self)
     }
-
-    private func bitmapImage() -> NSImage? {
-        guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else {
-            return nil
-        }
-        cacheDisplay(in: bounds, to: rep)
-        let image = NSImage(size: bounds.size)
-        image.addRepresentation(rep)
-        return image
-    }
 }

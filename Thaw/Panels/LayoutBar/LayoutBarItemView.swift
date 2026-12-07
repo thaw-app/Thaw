@@ -333,13 +333,13 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         closeInspector()
         endSpotlight()
         if shouldPreferPlaceholderImage {
-            return placeholderBitmapImage()
+            return bitmapImage()
         }
         // Build on drag start because init does not fire didSet, leaving cachedDrawImage nil until the first update.
         let dragImage = cachedImage.map {
             NSImage(cgImage: $0.cgImage, size: $0.pointSize)
         }
-        return dragImage ?? placeholderBitmapImage()
+        return dragImage ?? bitmapImage()
     }
 
     override func updateTrackingAreas() {
@@ -971,16 +971,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
             return livePlaceholderImage ?? placeholderImage
         }
         return placeholderImage
-    }
-
-    private func placeholderBitmapImage() -> NSImage? {
-        guard let rep = bitmapImageRepForCachingDisplay(in: bounds) else {
-            return nil
-        }
-        cacheDisplay(in: bounds, to: rep)
-        let image = NSImage(size: bounds.size)
-        image.addRepresentation(rep)
-        return image
     }
 
     /// The Layout selection highlight sits on the layer behind the glyph and follows each redraw.
