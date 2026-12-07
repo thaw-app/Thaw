@@ -10,7 +10,7 @@ import Testing
 @testable import Thaw
 
 /// ThawCtl can't import the app, so its pickers repeat the thaw:// key names by hand.
-/// This reads them from ThawCtl's source and checks each against what the handler accepts.
+/// This reads them from ThawCtl's source and checks them against what the handler accepts, both ways.
 @MainActor
 @Suite("ThawCtl key list")
 struct ThawCtlKeyListTests {
@@ -32,6 +32,18 @@ struct ThawCtlKeyListTests {
         return keys
     }
 
+    /// The names handleSingleKeyGet's switch spells out.
+    private static func namedGetKeys() throws -> [String] {
+        try source("Thaw/System/SettingsURIHandler.swift", from: "func handleSingleKeyGet(", to: "default:")
+            .matches(of: /case "(\w+)":/).map { String($0.1) }
+    }
+
+    /// Keys the app accepts that ThawCtl leaves out on purpose.
+    private static let leftOut: Set<String> = [
+        // Answers only for a named display; "displays" lists every one.
+        "display",
+    ]
+
     @Test("ThawCtl offers no key the app refuses")
     func offeredKeysAreAccepted() throws {
         // handleToggle's rule: a per-display flag, or a writable Boolean in the key table.
@@ -42,9 +54,23 @@ struct ThawCtlKeyListTests {
         #expect(notToggled.isEmpty, "thaw://toggle refuses \(notToggled)")
 
         // thaw://get answers the names its switch spells out, then any settings key.
-        let named = try Self.source("Thaw/System/SettingsURIHandler.swift", from: "func handleSingleKeyGet(", to: "default:")
-            .matches(of: /case "(\w+)":/).map { String($0.1) }
+        let named = try Self.namedGetKeys()
         let notRead = try Self.thawCtlKeys("getKeys").filter { !named.contains($0) && !SettingsURIHandler.isValidSettingsKey($0) }
         #expect(notRead.isEmpty, "thaw://get has no answer for \(notRead)")
+    }
+
+    @Test("ThawCtl offers every key the app accepts")
+    func acceptedKeysAreOffered() throws {
+        let toggled = try Set(Self.thawCtlKeys("booleanKeys"))
+        let toggleable = SettingsURIHandler.keyTable.filter { $0.value.isBoolean && $0.value.isWritable }.keys
+            + PerDisplayURIKeys.all.filter(\.isFlag).map(\.name)
+        let notToggled = toggleable.filter { !toggled.contains($0) && !Self.leftOut.contains($0) }.sorted()
+        #expect(notToggled.isEmpty, "ThawCtl's toggle list lacks \(notToggled)")
+
+        // getKeys starts from booleanKeys.
+        let read = try toggled.union(Self.thawCtlKeys("getKeys"))
+        let readable = try Self.namedGetKeys() + SettingsURIHandler.keyTable.keys + PerDisplayURIKeys.all.map(\.name)
+        let notRead = readable.filter { !read.contains($0) && !Self.leftOut.contains($0) }.sorted()
+        #expect(notRead.isEmpty, "ThawCtl's get list lacks \(notRead)")
     }
 }
