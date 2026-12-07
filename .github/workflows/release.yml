@@ -378,7 +378,7 @@ jobs:
 
       - name: Create updates GitHub Release (ZIP + deltas)
         if: ${{ !inputs.dry_run }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # v3 ignores env GITHUB_TOKEN; token input is required for cross-repo.
           # UPDATES_GITHUB_TOKEN is a release-environment secret only.
@@ -418,7 +418,7 @@ jobs:
 
       - name: Create Thaw GitHub Release (DMG + SBOM + Sparkle payloads)
         if: ${{ !inputs.dry_run && !inputs.appcast_only }}
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           # softprops v3 uses the token input (env GITHUB_TOKEN is ignored).
           token: ${{ github.token }}
