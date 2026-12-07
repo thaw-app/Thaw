@@ -2002,7 +2002,7 @@
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
     "line": 18
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 763 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 752 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -2030,9 +2030,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 1033
+    "line": 1023
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1033",
+   "reason": "File should contain 1000 lines or less: currently contains 1023",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
