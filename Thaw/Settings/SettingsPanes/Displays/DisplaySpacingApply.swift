@@ -140,22 +140,27 @@ extension DisplaySettingsPane {
         }
     }
 
-    @ViewBuilder
     func spacingConfirmationButtons(for pending: PendingSpacingApply) -> some View {
-        if pending.activeProfileID != nil {
+        profileConfirmationButtons(hasActiveProfile: pending.activeProfileID != nil) { answerSpacingApply(pending, with: $0) }
+    }
+
+    /// The buttons of the spacing and the template alert: a profile choice while one is active, Apply otherwise.
+    @ViewBuilder
+    func profileConfirmationButtons(hasActiveProfile: Bool, answer: @escaping (ConfirmationChoice) -> Void) -> some View {
+        if hasActiveProfile {
             Button(String(localized: "Update Active Profile"), role: .destructive) {
-                answerSpacingApply(pending, with: .updateActiveProfile)
+                answer(.updateActiveProfile)
             }
             Button(String(localized: "Update All Profiles"), role: .destructive) {
-                answerSpacingApply(pending, with: .updateAllProfiles)
+                answer(.updateAllProfiles)
             }
         } else {
             Button(String(localized: "Apply"), role: .destructive) {
-                answerSpacingApply(pending, with: .apply)
+                answer(.apply)
             }
         }
         Button(String(localized: "Cancel"), role: .cancel) {
-            answerSpacingApply(pending, with: .cancel)
+            answer(.cancel)
         }
     }
 

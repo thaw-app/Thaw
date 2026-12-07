@@ -508,20 +508,20 @@ struct DisplaySettingsPaneActionTests {
     }
 
     /// The alerts only show in a visible window, so their buttons are drawn here on their own.
-    /// Nothing is pressed: an answer goes through Confirmations, as the other tests do.
+    /// Pressing one only reports its choice: what an answer does goes through Confirmations, as the other tests do.
     @Test("The confirmation buttons offer a profile choice only while a profile is active")
     func confirmationButtons() async throws {
         try await withWorld { world in
             let pane = DisplaySettingsPane(displaySettings: world.settings)
-            @MainActor func buttons(_ view: some View) async -> [String] {
+            @MainActor func buttons(_ view: some View, pressing: Bool = false) async -> [String] {
                 let page = OffscreenRender(
                     AnyView(VStack { view }.environment(world.appState).frame(width: 400, height: 300)),
                     size: CGSize(width: 400, height: 300)
                 )
                 await page.settle { page.elements().contains { OffscreenAccessibility.role(of: $0) == .button } }
-                return page.elements()
-                    .filter { OffscreenAccessibility.role(of: $0) == .button }
-                    .compactMap { OffscreenAccessibility.label(of: $0) }
+                let buttons = page.elements().filter { OffscreenAccessibility.role(of: $0) == .button }
+                if pressing { buttons.forEach(OffscreenAccessibility.press) }
+                return buttons.compactMap { OffscreenAccessibility.label(of: $0) }
             }
 
             let withProfile = ["Update Active Profile", "Update All Profiles", "Cancel"]
@@ -542,6 +542,12 @@ struct DisplaySettingsPaneActionTests {
             #expect(await buttons(pane.globalConfirmationButtons(for: global)) == withProfile)
             let globalWithout = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: nil, activeProfileName: nil)
             #expect(await buttons(pane.globalConfirmationButtons(for: globalWithout)) == withoutProfile)
+
+            var answers: [DisplaySettingsPane.ConfirmationChoice] = []
+            for hasActiveProfile in [true, false] {
+                _ = await buttons(pane.profileConfirmationButtons(hasActiveProfile: hasActiveProfile) { answers.append($0) }, pressing: true)
+            }
+            #expect(answers == [.updateActiveProfile, .updateAllProfiles, .cancel, .apply, .cancel])
         }
     }
 

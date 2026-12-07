@@ -191,23 +191,8 @@ extension DisplaySettingsPane {
         }
     }
 
-    @ViewBuilder
     func globalConfirmationButtons(for pending: PendingGlobalApply) -> some View {
-        if pending.activeProfileID != nil {
-            Button(String(localized: "Update Active Profile"), role: .destructive) {
-                answerGlobalApply(pending, with: .updateActiveProfile)
-            }
-            Button(String(localized: "Update All Profiles"), role: .destructive) {
-                answerGlobalApply(pending, with: .updateAllProfiles)
-            }
-        } else {
-            Button(String(localized: "Apply"), role: .destructive) {
-                answerGlobalApply(pending, with: .apply)
-            }
-        }
-        Button(String(localized: "Cancel"), role: .cancel) {
-            answerGlobalApply(pending, with: .cancel)
-        }
+        profileConfirmationButtons(hasActiveProfile: pending.activeProfileID != nil) { answerGlobalApply(pending, with: $0) }
     }
 
     func globalConfirmationMessage(for pending: PendingGlobalApply) -> String {
