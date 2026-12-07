@@ -130,7 +130,6 @@ nonisolated enum Defaults {
             .screenCornerRadius: DefaultValue.screenCornerRadius,
             .useThawBar: DefaultValue.useThawBar,
             .useThawBarOnlyOnNotchedDisplay: DefaultValue.useThawBarOnlyOnNotchedDisplay,
-            .useNativeAlwaysHide: DefaultValue.useNativeAlwaysHide,
             .thawBarLocation: DefaultValue.thawBarLocation.rawValue,
             .thawBarLocationOnHotkey: DefaultValue.thawBarLocationOnHotkey,
             .showOnClick: DefaultValue.showOnClick,
@@ -434,12 +433,6 @@ extension Defaults {
         ///
         /// Hidden escape hatch; not exposed in Settings. Default: 50.
         case inputPauseThresholdMs
-
-        /// Whether Always-Hidden members are natively hidden via their
-        /// owners' preference domains (see DefaultValue.useNativeAlwaysHide).
-        ///
-        /// Hidden; not exposed in Settings. Default: false.
-        case useNativeAlwaysHide
 
         /// Hidden diagnostic: turns off the bridge that lets the Clock and the
         /// system shortcut open Notification Center while items are hidden.

@@ -2150,9 +2150,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/Defaults.swift",
-    "line": 511
+    "line": 504
    },
-   "reason": "File should contain 400 lines or less: currently contains 511",
+   "reason": "File should contain 400 lines or less: currently contains 504",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

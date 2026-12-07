@@ -16,10 +16,6 @@ extension Defaults {
         static let roundScreenCorners = false
         static let screenCornerRadius = 10.0
 
-        /// Native Always-Hidden: writes NSStatusItem VisibleCC <label> = false
-        /// into the owning app's domain so the host stops publishing the item.
-        /// Touches other apps' domains, so off until validated. Default: false.
-        static let useNativeAlwaysHide = false
         static let showOnClick = true
         static let showOnHover = false
         static let showOnScroll = true
