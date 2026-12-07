@@ -7,6 +7,7 @@
 //
 
 import CoreGraphics
+import ThawCapture
 import ThawConcurrency
 
 /// Coalesces menu-bar geometry reads and publishes only the current request.
@@ -20,49 +21,65 @@ final class MenuBarGeometryRefresh {
         /// When the bounds were read. A change seen after this is newer than
         /// the snapshot.
         var readAt: ContinuousClock.Instant = .now
+        /// When present, this is the first drawn pixel, not the slot's left edge.
+        var inkLeadingX: CGFloat?
+
+        var itemLeadingX: CGFloat? { itemBounds.lazy.map(\.minX).min() }
+
+        func agreesWithLeadingItem(of owner: Self) -> Bool {
+            guard let frame = owner.itemBounds.min(by: { $0.minX < $1.minX }) else { return false }
+            if let inkLeadingX {
+                return (frame.minX ..< frame.maxX).contains(inkLeadingX)
+            }
+            return itemLeadingX.map { abs($0 - frame.minX) <= 1 } ?? false
+        }
     }
 
     enum Event {
         case geometryChanged
-        case visibilityChanged(isRevealed: Bool)
+        case visibilityChanged
         case immediate
 
         var delay: Duration {
             switch self {
             case .geometryChanged: .milliseconds(200)
-            case .visibilityChanged(isRevealed: false): .milliseconds(350)
-            case .visibilityChanged(isRevealed: true), .immediate: .zero
+            case .visibilityChanged: .milliseconds(750)
+            case .immediate: .zero
             }
         }
     }
 
     private let read: @MainActor (ContinuousClock.Instant?) async -> Snapshot?
-    private let readConcealed: (@MainActor () async -> Snapshot?)?
+    private let readVisible: @MainActor () async -> Snapshot?
+    private let currentItemLeadingX: @MainActor () -> CGFloat?
     private let publish: @MainActor (Snapshot) -> Void
-    private let setPending: @MainActor (Bool) -> Void
+    private let setPending: @MainActor (_ pending: Bool, _ displayImmediately: Bool) -> Void
     private let now: () -> ContinuousClock.Instant
     private let sleep: @MainActor (Duration) async throws -> Void
     private let slot = TaskSlot()
-    private let concealSlot = TaskSlot()
+    private let visibleSlot = TaskSlot()
     private var deadline: ContinuousClock.Instant?
-    private var revealSettleDeadline: ContinuousClock.Instant?
+    private var visibleDeadline: ContinuousClock.Instant?
     private var minimumReadTime: ContinuousClock.Instant?
-    /// When the last conceal sample was read. Kept until the next visibility change, since a memoized
-    /// owner read from before it can still describe the wider bar.
-    private var concealedReadAt: ContinuousClock.Instant?
-    /// The drawn bar's leading edge, while MenuBarAgent may still be ahead of the item owners.
-    private var concealedEdge: (minX: CGFloat, until: ContinuousClock.Instant)?
+    private var drawnReadAt: ContinuousClock.Instant?
+    private var hasDrawnGeometry = false
+
+    private var earliestReadTime: ContinuousClock.Instant? { drawnReadAt ?? minimumReadTime }
+
+    var isFollowingVisibility: Bool { visibleDeadline.map { now() < $0 } ?? false }
 
     init(
         read: @escaping @MainActor (ContinuousClock.Instant?) async -> Snapshot?,
-        readConcealed: (@MainActor () async -> Snapshot?)?,
+        readVisible: @escaping @MainActor () async -> Snapshot?,
+        currentItemLeadingX: @escaping @MainActor () -> CGFloat?,
         publish: @escaping @MainActor (Snapshot) -> Void,
-        setPending: @escaping @MainActor (Bool) -> Void,
+        setPending: @escaping @MainActor (_ pending: Bool, _ displayImmediately: Bool) -> Void,
         now: @escaping () -> ContinuousClock.Instant = { .now },
         sleep: @escaping @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     ) {
         self.read = read
-        self.readConcealed = readConcealed
+        self.readVisible = readVisible
+        self.currentItemLeadingX = currentItemLeadingX
         self.publish = publish
         self.setPending = setPending
         self.now = now
@@ -71,143 +88,128 @@ final class MenuBarGeometryRefresh {
 
     func schedule(_ event: Event) {
         let requestedAt = now()
+        let nextDeadline = requestedAt.advanced(by: event.delay)
         switch event {
         case .geometryChanged:
-            // Frame publishers have already settled. Invalidate stale reads,
-            // but do not make a reveal pay another full debounce interval.
-            deadline = deadline ?? requestedAt.advanced(by: event.delay)
-        case let .visibilityChanged(isRevealed):
-            minimumReadTime = requestedAt
-            concealSlot.cancel()
-            concealedReadAt = nil
-            concealedEdge = nil
-            revealSettleDeadline = isRevealed ? requestedAt.advanced(by: .milliseconds(350)) : nil
-            deadline = requestedAt.advanced(by: event.delay)
-            if !isRevealed { followConceal(from: requestedAt) }
+            deadline = deadline ?? nextDeadline
+        case .visibilityChanged:
+            followVisibility(from: requestedAt, until: nextDeadline)
+            deadline = nextDeadline
         case .immediate:
-            deadline = requestedAt.advanced(by: event.delay)
+            deadline = max(nextDeadline, visibleDeadline ?? nextDeadline)
         }
-        let minimumReadTime = minimumReadTime
-        let revealSettleDeadline = revealSettleDeadline
         let deadline = deadline ?? requestedAt
-        if !isDrawingConceal {
-            setPending(true)
+        if !isFollowingVisibility {
+            setPending(true, false)
         }
-        slot.replace { [weak self, sleep, read, now] ticket in
-            // The owner read still waits for the normal layout debounce.
-            var nextRead = deadline
-            while true {
-                do {
-                    try await sleep(max(.zero, now().duration(to: nextRead)))
-                    try Task.checkCancellation()
-                } catch {
-                    self?.finishIfCurrent(ticket)
-                    return
-                }
-                let watermark = self?.concealedReadAt
-                let snapshot = await read([minimumReadTime, watermark].compactMap(\.self).max())
-                guard let self, !Task.isCancelled, self.slot.isCurrent(ticket) else { return }
-                if self.publishOwnerRead(snapshot, notBefore: minimumReadTime, watermark: watermark) {
-                    nextRead = now()
-                    continue
-                }
-                guard let revealSettleDeadline, now() < revealSettleDeadline else {
-                    self.finishIfCurrent(ticket)
-                    return
-                }
-                // AX can answer before the reflow lands, so keep drawing
-                // answers until the settle deadline.
-                self.setPending(false)
-                nextRead = min(now().advanced(by: .milliseconds(100)), revealSettleDeadline)
+        slot.replace { [weak self, sleep, now] ticket in
+            do {
+                try await sleep(max(.zero, now().duration(to: deadline)))
+                try Task.checkCancellation()
+            } catch {
+                self?.finishIfCurrent(ticket)
+                return
             }
+            guard let self else { return }
+            await self.readSettledGeometry(ticket: ticket, confirmingVisibleEdge: deadline == self.visibleDeadline)
         }
     }
 
-    private func followConceal(from requestedAt: ContinuousClock.Instant) {
-        guard let readConcealed else { return }
-        // Keep following MenuBarAgent while the slower owner read is in flight.
-        // An unrelated frame update must not cancel this sample.
-        let followDeadline = requestedAt.advanced(by: .milliseconds(750))
-        concealSlot.replace { [weak self] ticket in
-            await self?.sampleConceal(readConcealed, until: followDeadline, ticket: ticket)
+    private func followVisibility(from requestedAt: ContinuousClock.Instant, until deadline: ContinuousClock.Instant) {
+        minimumReadTime = requestedAt
+        visibleDeadline = deadline
+        drawnReadAt = nil
+        hasDrawnGeometry = false
+        visibleSlot.replace { [weak self] ticket in
+            await self?.sampleVisibleBar(until: deadline, ticket: ticket)
         }
     }
 
-    /// Follow the drawn bar without asking every item owner for geometry.
-    private func sampleConceal(
-        _ readConcealed: @MainActor () async -> Snapshot?,
-        until deadline: ContinuousClock.Instant,
-        ticket: TaskSlot.Ticket
-    ) async {
-        while now() < deadline, !Task.isCancelled {
+    private func readSettledGeometry(ticket: TaskSlot.Ticket, confirmingVisibleEdge: Bool) async {
+        defer { finishIfCurrent(ticket) }
+        let snapshot = await read(earliestReadTime)
+        guard !Task.isCancelled, slot.isCurrent(ticket), let snapshot,
+              await displayOwnerSnapshot(snapshot, ticket: ticket, confirmingVisibleEdge: confirmingVisibleEdge)
+        else { return }
+
+        // A reflow can land during the full owner read. The provisional bounds have
+        // already been drawn; give the owners one chance to restore the exact bounds.
+        guard (try? await sleep(.milliseconds(50))) != nil,
+              !Task.isCancelled, slot.isCurrent(ticket)
+        else { return }
+        let settled = await read(earliestReadTime)
+        guard !Task.isCancelled, slot.isCurrent(ticket), let settled else { return }
+        _ = await displayOwnerSnapshot(settled, ticket: ticket)
+    }
+
+    /// Returns whether a newer visible position was drawn in place of the owner read.
+    private func displayOwnerSnapshot(
+        _ snapshot: Snapshot,
+        ticket: TaskSlot.Ticket,
+        confirmingVisibleEdge: Bool = false
+    ) async -> Bool {
+        guard earliestReadTime.map({ snapshot.readAt >= $0 }) ?? true else { return false }
+        // An owner may report old or future positions even after the reflow window.
+        // Confirm any changed edge against the drawn bar instead of overriding it.
+        if hasDrawnGeometry, confirmingVisibleEdge || snapshot.itemLeadingX != currentItemLeadingX() {
             let readAt = now()
-            let snapshot = await readConcealed()
-            guard !Task.isCancelled, concealSlot.isCurrent(ticket) else { return }
-            if var snapshot {
-                snapshot.readAt = readAt
-                concealedReadAt = readAt
-                if let minX = snapshot.itemBounds.map(\.minX).min() {
-                    concealedEdge = (minX, deadline)
-                }
+            guard let drawn = await readVisible(), !Task.isCancelled, slot.isCurrent(ticket),
+                  earliestReadTime.map({ snapshot.readAt >= $0 }) ?? true,
+                  let edge = drawn.itemLeadingX
+            else { return false }
+            if drawn.agreesWithLeadingItem(of: snapshot) {
                 publish(snapshot)
-                setPending(false)
-                if !slot.isRunning { schedule(.immediate) }
+            } else if edge != currentItemLeadingX() {
+                drawnReadAt = readAt
+                publish(drawn)
+                setPending(false, true)
+                return true
             }
-            let delay = min(.milliseconds(50), now().duration(to: deadline))
-            guard delay > .zero, (try? await sleep(delay)) != nil else { return }
+        } else {
+            publish(snapshot)
         }
-    }
-
-    private var isDrawingConceal: Bool {
-        concealedEdge.map { now() < $0.until } ?? false
-    }
-
-    /// Publishes an owner read that is still current, and returns whether to read again because a
-    /// conceal sample landed while it was in flight. Only an owner read carries the chevron and
-    /// section policy, so the sample must not be the last word.
-    private func publishOwnerRead(
-        _ snapshot: Snapshot?,
-        notBefore minimumReadTime: ContinuousClock.Instant?,
-        watermark: ContinuousClock.Instant?
-    ) -> Bool {
-        guard let snapshot, minimumReadTime.map({ snapshot.readAt >= $0 }) ?? true else { return false }
-        if let concealedReadAt, snapshot.readAt < concealedReadAt {
-            return concealedReadAt != watermark
-        }
-        publishWithinDrawnBar(snapshot)
         return false
     }
 
-    /// Owners can still report items MenuBarAgent has already taken off the bar, which would widen
-    /// the pill back over empty space.
-    private func publishWithinDrawnBar(_ snapshot: Snapshot) {
-        guard let edge = concealedEdge, now() < edge.until else {
-            publish(snapshot)
-            return
+    /// For both directions, draw the first on-screen change, not the requested section state.
+    private func sampleVisibleBar(until deadline: ContinuousClock.Instant, ticket: TaskSlot.Ticket) async {
+        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
+        while now() < deadline, !Task.isCancelled {
+            let readAt = now()
+            let snapshot = await readVisible()
+            guard now() < deadline, !Task.isCancelled, visibleSlot.isCurrent(ticket) else { break }
+            if let snapshot, let edge = snapshot.itemLeadingX {
+                let moved = edge != currentItemLeadingX()
+                if moved {
+                    drawnReadAt = readAt
+                    publish(snapshot)
+                }
+                if moved || !hasDrawnGeometry {
+                    setPending(false, moved)
+                }
+                hasDrawnGeometry = true
+            }
+            let next = min(readAt.advanced(by: .milliseconds(16)), deadline)
+            if (try? await sleep(max(.zero, now().duration(to: next)))) == nil { break }
         }
-        var drawn = snapshot
-        drawn.itemBounds = snapshot.itemBounds.filter { $0.midX >= edge.minX }
-        guard !drawn.itemBounds.isEmpty else { return }
-        publish(drawn)
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
     }
 
     func cancel() {
         slot.cancel()
-        concealSlot.cancel()
+        visibleSlot.cancel()
         deadline = nil
-        revealSettleDeadline = nil
+        visibleDeadline = nil
         minimumReadTime = nil
-        concealedReadAt = nil
-        concealedEdge = nil
-        setPending(false)
+        drawnReadAt = nil
+        hasDrawnGeometry = false
+        setPending(false, false)
     }
 
-    /// Conceal sampling keeps running to its own deadline: MenuBarAgent can finish shrinking the
-    /// bar after the owner read has landed.
     private func finishIfCurrent(_ ticket: TaskSlot.Ticket) {
         guard slot.isCurrent(ticket) else { return }
         deadline = nil
-        revealSettleDeadline = nil
-        setPending(false)
+        setPending(false, false)
     }
 }

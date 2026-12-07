@@ -27,7 +27,10 @@ extension NSView {
     /// Replaces the layer's picture with a fresh bitmap of the view's own drawing.
     func showBitmapOfOwnDrawing() {
         guard let layer, let image = bitmapOfOwnDrawing() else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         layer.contentsScale = CGFloat(image.width) / bounds.width
         layer.contents = image
+        CATransaction.commit()
     }
 }

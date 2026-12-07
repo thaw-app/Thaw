@@ -47,7 +47,7 @@ public enum CaptureServiceRequest: Codable, Sendable {
     case backdrop(ids: [CGWindowID], screenBounds: CGRect, imageOptionRawValue: UInt32)
 
     /// MenuBarAgent's composited menu bar hosting window on a display.
-    case menuBarHostingWindow(displayID: CGDirectDisplayID)
+    case menuBarHostingWindow(displayID: CGDirectDisplayID, forLiveGeometry: Bool)
 
     /// The on-screen menu bar strip of a display, with foreign overlays
     /// above the bar excluded.

@@ -29,6 +29,9 @@ public actor MenuBarCaptureServiceClient {
     /// bundle.
     public static let shared = MenuBarCaptureServiceClient()
 
+    /// Keeps pill geometry samples off the session that can be waiting for a thumbnail stream.
+    public static let liveGeometry = MenuBarCaptureServiceClient()
+
     /// The XPC service name to connect to.
     private let serviceName: String
 
@@ -96,9 +99,13 @@ public actor MenuBarCaptureServiceClient {
     /// Mirrors ScreenCapture.captureMenuBarHostingWindowAsync(displayID:).
     public func captureMenuBarHostingWindow(
         displayID: CGDirectDisplayID,
+        forLiveGeometry: Bool = false,
         visibilityGeneration: UInt64? = nil
     ) async -> ScreenCapture.MenuBarHostingCapture? {
-        await performCapture(.menuBarHostingWindow(displayID: displayID), visibilityGeneration: visibilityGeneration)?.makeHostingCapture()
+        await performCapture(
+            .menuBarHostingWindow(displayID: displayID, forLiveGeometry: forLiveGeometry),
+            visibilityGeneration: visibilityGeneration
+        )?.makeHostingCapture()
     }
 
     /// Captures the on-screen menu bar strip out of process. Mirrors

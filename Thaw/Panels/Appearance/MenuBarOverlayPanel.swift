@@ -660,17 +660,19 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     /// Follows the live edge only while the shape is drawn around the items, the one use of the reading.
     private lazy var edgeFollow = LeadingEdgeFollow { [weak self] edge in
-        self?.leadingEdgeSeen = (edge, .now)
-        self?.followLeadingEdge(to: edge)
+        guard let self, !geometryRefresh.isFollowingVisibility else { return }
+        leadingEdgeSeen = (edge, .now)
+        followLeadingEdge(to: edge)
     }
 
     private lazy var geometryRefresh = MenuBarGeometryRefresh(
         read: { [weak self] minimumReadTime in
             await self?.readAXItemBounds(notBefore: minimumReadTime)
         },
-        readConcealed: { [weak self] in
-            await self?.readConcealedItemBounds()
+        readVisible: { [weak self] in
+            await self?.readVisibleItemBounds()
         },
+        currentItemLeadingX: { [weak self] in self?.cachedAXItemBounds.lazy.map(\.minX).min() },
         publish: { [weak self] snapshot in
             guard let self else { return }
             cachedAXItemBounds = snapshot.itemBounds
@@ -682,9 +684,11 @@ private final class MenuBarOverlayPanelContentView: NSView {
                 followLeadingEdge(to: edge.sample)
             }
         },
-        setPending: { [weak self] pending in
-            self?.splitPillGeometryFrozen = pending
-            self?.needsDisplay = true
+        setPending: { [weak self] pending, displayImmediately in
+            guard let self else { return }
+            splitPillGeometryFrozen = pending
+            needsDisplay = true
+            if displayImmediately { displayIfNeeded() }
         }
     )
 
@@ -807,8 +811,8 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
                 appState.menuBarManager.revealedSectionChanges
                     .receive(on: DispatchQueue.main)
-                    .sink { [weak self] revealed in
-                        self?.scheduleAXItemBoundsRefresh(.visibilityChanged(isRevealed: revealed != nil))
+                    .sink { [weak self] _ in
+                        self?.scheduleAXItemBoundsRefresh(.visibilityChanged)
                     }
                     .store(in: &subscriptions)
             }
@@ -875,15 +879,9 @@ private final class MenuBarOverlayPanelContentView: NSView {
         geometryRefresh.schedule(event)
     }
 
-    private func readConcealedItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
-        guard let displayID = overlayPanel?.owningScreen.displayID else { return nil }
-        let screen = CGDisplayBounds(displayID)
-        guard let bar = await MenuBarAppearanceItems.readDrawnBar(on: screen),
-              overlayPanel?.appState?.menuBarManager.sectionController.revealedSection == nil
-        else { return nil }
-        return MenuBarAppearanceItems.concealedGeometry(
-            from: bar, on: screen, narrowerThan: cachedAXItemBounds, ownPID: ProcessInfo.processInfo.processIdentifier
-        )
+    private func readVisibleItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
+        guard let panel = overlayPanel else { return nil }
+        return await MenuBarAppearanceItems.readVisibleGeometry(on: panel.owningScreen.displayID, afterApplicationMenus: panel.applicationMenuFrame?.maxX)
     }
 
     private func readAXItemBounds(notBefore minimumReadTime: ContinuousClock.Instant?) async -> MenuBarGeometryRefresh.Snapshot? {

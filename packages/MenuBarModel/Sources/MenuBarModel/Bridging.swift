@@ -344,35 +344,7 @@ public extension Bridging {
     ///
     /// - Parameter pid: The owning process identifier.
     static func getMenuBarWindowIDs(forProcess pid: pid_t, skipWidthFilter: Bool = false) -> [CGWindowID] {
-        var psn = ProcessSerialNumber()
-        guard getProcessForPID(pid, &psn) == noErr else {
-            diagLog.debug("getMenuBarWindowIDs: pid \(pid) → no PSN")
-            return []
-        }
-        let cid = callerConnection
-        var targetCID: CGSConnectionID = 0
-        guard cgsGetConnectionIDForPSN(cid, &psn, &targetCID) == .success, targetCID != 0 else {
-            diagLog.debug("getMenuBarWindowIDs: pid \(pid) → cgsGetConnectionIDForPSN failed, targetCID=\(targetCID)")
-            return []
-        }
-        var count: Int32 = 0
-        guard cgsGetWindowCount(cid, targetCID, &count) == .success, count > 0 else {
-            diagLog.debug("getMenuBarWindowIDs: pid \(pid) → cgsGetWindowCount=\(count)")
-            return []
-        }
-        diagLog.debug("getMenuBarWindowIDs: pid \(pid) total windows=\(count)")
-        var list = [CGWindowID](repeating: 0, count: Int(count))
-        var outCount: Int32 = 0
-        let result = list.withUnsafeMutableBufferPointer { buffer in
-            guard let base = buffer.baseAddress else {
-                return CGError.failure
-            }
-            return cgsGetProcessMenuBarWindowList(cid, targetCID, count, base, &outCount)
-        }
-        guard result == .success else {
-            diagLog.error("cgsGetProcessMenuBarWindowList failed for pid \(pid): \(result.logString)")
-            return []
-        }
+        let allReturned = scopedWindowIDs(forProcess: pid, menuBarOnly: true)
 
         // On macOS 27 the menu bar is rendered into shared hosting windows
         // (one per display), not per-item windows. cgsGetProcessMenuBarWindowList
@@ -381,7 +353,6 @@ public extension Bridging {
         // Hosting windows are full display width; real per-item windows are at
         // most a few hundred points wide. On pre-27 macOS where items have
         // individual windows this filter is a no-op (items are narrow).
-        let allReturned = Array(list.prefix(Int(outCount)))
         let windowIDs: [CGWindowID] = if skipWidthFilter {
             allReturned
         } else {
@@ -395,8 +366,8 @@ public extension Bridging {
             // Read inside the message so the two window-server calls only run when debug logging is on.
             diagLog.debug("getMenuBarWindowIDs: pid \(pid) → window \(wid) bounds=\(getWindowBounds(for: wid)?.debugDescription ?? "nil") level=\(getWindowLevel(for: wid).map(String.init(describing:)) ?? "nil")")
         }
-        if !skipWidthFilter, windowIDs.isEmpty, outCount > 0 {
-            diagLog.debug("getMenuBarWindowIDs: pid \(pid) → all \(outCount) returned windows were hosting windows, filtered out")
+        if !skipWidthFilter, windowIDs.isEmpty, !allReturned.isEmpty {
+            diagLog.debug("getMenuBarWindowIDs: pid \(pid) → all \(allReturned.count) returned windows were hosting windows, filtered out")
         }
         return windowIDs
     }
@@ -537,6 +508,29 @@ public extension Bridging {
         // a server that reports writing more than it was given room for would
         // otherwise send this reading past the end of the buffer.
         return Array(buffer.prefix(Int(min(max(written, 0), capacity))))
+    }
+
+    /// All windows owned by this process's WindowServer connection, including off-screen ones.
+    static func getWindowList(forProcess pid: pid_t) -> [CGWindowID] {
+        scopedWindowIDs(forProcess: pid, menuBarOnly: false)
+    }
+
+    private static func scopedWindowIDs(forProcess pid: pid_t, menuBarOnly: Bool) -> [CGWindowID] {
+        var psn = ProcessSerialNumber()
+        guard getProcessForPID(pid, &psn) == noErr else { return [] }
+        let caller = callerConnection
+        var owner: CGSConnectionID = 0
+        guard cgsGetConnectionIDForPSN(caller, &psn, &owner) == .success, owner != 0,
+              let capacity = windowIDCount("cgsGetWindowCount", { cgsGetWindowCount(caller, owner, $0) })
+        else { return [] }
+        let symbol = menuBarOnly ? "cgsGetProcessMenuBarWindowList" : "cgsGetWindowList"
+        return windowIDs(symbol, capacity: capacity) { capacity, buffer, written in
+            if menuBarOnly {
+                cgsGetProcessMenuBarWindowList(caller, owner, capacity, buffer, written)
+            } else {
+                cgsGetWindowList(caller, owner, capacity, buffer, written)
+            }
+        }
     }
 
     /// Every window the window server knows about, across all clients.

@@ -22,9 +22,8 @@ import XPC
 /// capture outlives its budget so a wedged call cannot pin the listener
 /// queue. XPC relaunches the service on the next call.
 ///
-/// The typed XPCListener handler is synchronous, so the async capture is
-/// bridged with a semaphore. Requests serialize on the listener queue, which
-/// matches the client's drop-not-queue policy.
+/// The typed XPC handler bridges async capture with a semaphore. Each
+/// session handles one request at a time, independently of other sessions.
 enum MenuBarCaptureServiceMain {
     static let diagLog = DiagLog(category: "MenuBarCaptureService")
 
@@ -182,8 +181,11 @@ enum MenuBarCaptureServiceMain {
                 windowFrame: screenBounds,
                 scale: Double(image.width) / screenBounds.width
             )
-        case let .menuBarHostingWindow(displayID):
-            guard let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID) else {
+        case let .menuBarHostingWindow(displayID, forLiveGeometry):
+            let capture = forLiveGeometry
+                ? await ScreenCapture.captureMenuBarHostingWindowForLiveGeometry(displayID: displayID)
+                : await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID)
+            guard let capture else {
                 return captureFailureReply()
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
@@ -260,9 +262,9 @@ enum MenuBarCaptureServiceMain {
         )
     }
 
-    /// Bridges the async capture into the synchronous typed message
-    /// handler. Blocking the listener queue serializes captures, which
-    /// matches the client's drop-not-queue policy.
+    /// Bridges the async capture into a synchronous typed message handler.
+    /// A session handles one capture at a time; independent sessions can run
+    /// in parallel so the pill edge need not wait for a thumbnail stream.
     static func handle(_ request: CaptureServiceRequest) -> CaptureServiceReply {
         let captureID = lifecycle.requestStarted()
         armCaptureWatchdog(for: captureID)
@@ -342,7 +344,9 @@ enum MenuBarCaptureServiceMain {
             exit(1)
         }
         do {
-            listener = try XPCListener(service: serviceName, requirement: requirement) { acceptSession($0) }
+            listener = try XPCListener(service: serviceName, targetQueue: .global(qos: .userInitiated), requirement: requirement) {
+                acceptSession($0)
+            }
         } catch {
             diagLog.error("Failed to create XPCListener for \(serviceName): \(error)")
             exit(1)
