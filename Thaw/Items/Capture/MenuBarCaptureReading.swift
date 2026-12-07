@@ -112,7 +112,7 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
             // Position-store recoveries and retained inventory carry old rectangles,
             // so neither can establish geometry for a new screenshot.
             discover: {
-                await MenuBarItem.getMenuBarItems(on: displayID, option: [.onScreen, .activeSpace], freshOnly: true)
+                await MenuBarItem.getMenuBarItems(on: displayID, freshOnly: true)
             }
         )
     }

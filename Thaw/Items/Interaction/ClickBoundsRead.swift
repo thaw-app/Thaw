@@ -20,7 +20,7 @@ nonisolated enum ClickBoundsRead {
         try await bounds(
             for: item,
             ownApp: { _ in await ownApp(of: item) },
-            everyApp: { await MenuBarItem.getMenuBarItems(option: .onScreen) }
+            everyApp: { await MenuBarItem.getMenuBarItems() }
         )
     }
 

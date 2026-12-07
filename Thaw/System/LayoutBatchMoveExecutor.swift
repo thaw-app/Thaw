@@ -71,7 +71,7 @@ extension LayoutBatchMoveExecutor {
             budget: barApplyBudget,
             sleep: { try? await Task.sleep(for: $0) },
             matches: {
-                let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                let items = await MenuBarItem.getMenuBarItems()
                 return appState.itemManager.liveOrderMatches(
                     plan.targetOrder,
                     section: .visible,

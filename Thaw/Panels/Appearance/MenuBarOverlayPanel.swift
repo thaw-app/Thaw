@@ -902,7 +902,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             readOwners: { await MenuBarItemAXProvider.menuBarItemsForAppearanceConcurrent(knownOwners: $0) },
             discover: {
                 await MenuBarItem.getMenuBarItems(
-                    on: displayID, option: [.onScreen, .activeSpace], resolveSourcePID: false
+                    on: displayID, resolveSourcePID: false
                 )
             }
         ), !Task.isCancelled else { return nil }

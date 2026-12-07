@@ -88,12 +88,9 @@ extension MenuBarItem {
     /// - Parameters:
     ///   - display: An identifier for a display. Pass nil to return the menu bar
     ///     items across all available displays.
-    ///   - option: Options that filter the returned list. Pass an empty option set
-    ///     to return all available menu bar items.
     @MainActor
     static func getMenuBarItems(
         on display: CGDirectDisplayID? = nil,
-        option: ListOption,
         resolveSourcePID: Bool = true,
         freshOnly: Bool = false,
         priorityPIDs: Set<pid_t> = []
@@ -105,7 +102,7 @@ extension MenuBarItem {
         // Read by the AX helper when it is on, otherwise in-process off the main actor, so a hung app can't freeze the UI.
         // The move verify loop reads in-process through getFreshMenuBarItemsForMove instead.
         let axItems = await MenuBarItemAXProvider.menuBarItemsConcurrent(
-            on: display, option: option, freshOnly: freshOnly, priorityPIDs: priorityPIDs
+            on: display, option: [], freshOnly: freshOnly, priorityPIDs: priorityPIDs
         )
         // Items with no extras bar exist only in MenuBarAgent's layout
         // preference (see PositionStoreItemSource). Recovery costs

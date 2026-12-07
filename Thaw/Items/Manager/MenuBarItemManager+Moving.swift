@@ -65,7 +65,7 @@ extension MenuBarItemManager {
                 }
             }
 
-            let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let items = await MenuBarItem.getMenuBarItems()
             let anchor = MoveTargeting.recoveryAnchor(
                 stuck: item,
                 items: items,
@@ -121,7 +121,7 @@ extension MenuBarItemManager {
     private func waitForControlReSeat(_ item: MenuBarItem) async -> Bool {
         for _ in 0 ..< 20 {
             try? await Task.sleep(for: .milliseconds(50))
-            let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let items = await MenuBarItem.getMenuBarItems()
             if let fresh = items.first(where: { $0.tag == item.tag }), await !isItemBlocked(fresh) {
                 MenuBarItemManager.diagLog.info(
                     "Re-published \(item.logString) seated at \(NSStringFromRect(fresh.bounds))"
@@ -665,7 +665,7 @@ extension MenuBarItemManager {
             return
         }
 
-        let liveItems = if let readBeforeTurn { readBeforeTurn } else { await MenuBarItem.getMenuBarItems(option: .activeSpace) }
+        let liveItems = if let readBeforeTurn { readBeforeTurn } else { await MenuBarItem.getMenuBarItems() }
         guard !Task.isCancelled,
               controller.revealedSection == revealedSection
         else {
@@ -806,7 +806,7 @@ extension MenuBarItemManager {
                 permit: permit
             )
             guard !Task.isCancelled else { return }
-            liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            liveItems = await MenuBarItem.getMenuBarItems()
         }
     }
 
@@ -849,7 +849,7 @@ extension MenuBarItemManager {
 
         // The divider was just republished for this reveal; fix the boundary
         // before moving items around it.
-        var liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        var liveItems = await MenuBarItem.getMenuBarItems()
         guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
         let controlItemWindowIDs = liveControlItemWindowIDs()
         var itemsForControlDiscovery = liveItems
@@ -871,7 +871,7 @@ extension MenuBarItemManager {
                 controlItems: controlItems,
                 experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding
             ) != nil {
-                liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                liveItems = await MenuBarItem.getMenuBarItems()
             }
         }
 
@@ -940,7 +940,7 @@ extension MenuBarItemManager {
                     to: destination,
                     options: ItemMoveOptions(allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
-                liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                liveItems = await MenuBarItem.getMenuBarItems()
                 // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
                 guard !Task.isCancelled, controller.revealedSection == revealedSection, permit.isCurrent else { return }
                 // A move can report success while the agent re-seats the item,
@@ -1024,7 +1024,7 @@ extension MenuBarItemManager {
         if sectionsToOrder.contains(.visible) {
             // Retire the edit only once the bar shows it, or the next cache
             // pass would mirror the old order over it.
-            let liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let liveItems = await MenuBarItem.getMenuBarItems()
             let desiredOrder = (controller.sectionItemOrder[.visible] ?? [])
                 .filter { controller.section(for: $0) == .visible }
             if desiredOrder.isEmpty || liveOrderConfirmed(
@@ -1265,7 +1265,7 @@ extension MenuBarItemManager {
            !menuBarAgentIgnoresPreferredPositions,
            isAnyGroupInterleaved(in: desiredOrder)
         {
-            let liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let liveItems = await MenuBarItem.getMenuBarItems()
             let respaced = MenuBarPositionStoreProvider.current.respaceOrder(
                 desiredOrder: desiredOrder,
                 liveItems: liveItems,
@@ -1399,7 +1399,7 @@ extension MenuBarItemManager {
             }
 
             // Visible takes its items from the wait below, so a full read here is thrown away.
-            var liveItems = section == .visible ? [] : await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            var liveItems = section == .visible ? [] : await MenuBarItem.getMenuBarItems()
 
             // A newcomer from a hidden section can take seconds to republish,
             // and one missing from the snapshot keeps its far-side weight.
@@ -1516,7 +1516,7 @@ extension MenuBarItemManager {
                         } catch {
                             return
                         }
-                        liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                        liveItems = await MenuBarItem.getMenuBarItems()
                         plannedQueue = nil
                         MenuBarItemManager.diagLog.info(
                             "macOS 27 section order: replanning invalidated sequence in \(section.logString) (\(replanCount)/\(maximumReplans))"
@@ -1576,7 +1576,7 @@ extension MenuBarItemManager {
                 // Resolve the next move against settled geometry. Failed drags
                 // instead invalidate the queue and refresh in the replan path.
                 try? await Task.sleep(for: .milliseconds(120))
-                liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                liveItems = await MenuBarItem.getMenuBarItems()
             }
 
             // Check residue without dragging it. An incomplete plan never
@@ -1852,7 +1852,7 @@ extension MenuBarItemManager {
         earlyBailProbe: Duration? = nil,
         // Known owners first: a general read took 0.7 to 1.5 s per poll with 124 apps running.
         enumerate: () async -> [MenuBarItem]? = {
-            await DragGeometrySource.items { await MenuBarItem.getMenuBarItems(option: .activeSpace, freshOnly: true) }
+            await DragGeometrySource.items { await MenuBarItem.getMenuBarItems(freshOnly: true) }
         },
         isSatisfied: ([MenuBarItem]) -> Bool
     ) async -> MenuBarAgentLayoutWait.Result {

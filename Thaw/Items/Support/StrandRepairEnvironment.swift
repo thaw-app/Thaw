@@ -83,7 +83,7 @@ struct ItemManagerStrandRepairEnvironment: StrandRepairEnvironment {
     }
 
     func readBar() async -> [MenuBarItem] {
-        await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        await MenuBarItem.getMenuBarItems()
     }
 
     func isHiddenBySystemPreferences(_ item: MenuBarItem) -> Bool {

@@ -673,7 +673,7 @@ final class MenuBarItemManager {
                     repairs.leave(hold)
                     await cacheItemsRegardless(skipRecentMoveCheck: true)
                     guard !Task.isCancelled else { return }
-                    let liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                    let liveItems = await MenuBarItem.getMenuBarItems()
                     guard !Task.isCancelled else { return }
                     if liveOrderConfirmed(
                         identifiers,

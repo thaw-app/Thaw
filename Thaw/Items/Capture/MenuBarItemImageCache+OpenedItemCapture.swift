@@ -69,7 +69,7 @@ extension MenuBarItemImageCache {
                 // LaunchServices work on the main thread, and the wait reads the bar up to 20 times.
                 let owner: Set<pid_t> = [item.sourcePID ?? item.ownerPID]
                 return await RevealCaptureSession.waitForRevealedItems(matching: [item]) {
-                    await MenuBarItem.getMenuBarItems(on: displayID, option: [.onScreen, .activeSpace], freshOnly: true, priorityPIDs: owner)
+                    await MenuBarItem.getMenuBarItems(on: displayID, freshOnly: true, priorityPIDs: owner)
                 }.first
             },
             settlePixels: { await RevealCaptureSession.settleRevealedPixels([$0], displayID: $1, reader: LiveMenuBarCaptureReader()) },

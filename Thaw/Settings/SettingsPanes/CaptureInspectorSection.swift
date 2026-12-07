@@ -268,8 +268,7 @@ struct CaptureInspectorSection: View {
         defer { isCapturing = false }
 
         let liveItems = await MenuBarItem.getMenuBarItems(
-            on: displayID,
-            option: [.onScreen, .activeSpace]
+            on: displayID
         ).filter { !$0.bounds.isNull && !$0.bounds.isEmpty }
 
         // Settings is not one of the surfaces that keeps capture open, so
