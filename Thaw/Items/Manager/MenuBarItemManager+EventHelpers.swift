@@ -254,7 +254,7 @@ extension MenuBarItemManager {
     /// geometry lookup always fails; the AX walk is the only source of truth
     /// for item frames on this OS.
     nonisolated func getCurrentBounds(for item: MenuBarItem) async throws -> CGRect {
-        let refreshed = await MenuBarItem.getMenuBarItems(option: .onScreen)
+        let refreshed = await MenuBarItem.getMenuBarItems()
         return try Self.currentBounds(for: item, among: refreshed)
     }
 

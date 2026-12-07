@@ -123,7 +123,7 @@ extension MenuBarItemManager {
         } else if !itemCache.managedItems.isEmpty {
             itemCache.managedItems.filter { !$0.isSystemClone && !$0.isNativeOverflowControl }
         } else {
-            await (MenuBarItem.getMenuBarItems(option: .activeSpace))
+            await (MenuBarItem.getMenuBarItems())
                 .filter { !$0.isSystemClone && !$0.isNativeOverflowControl }
         }
         guard let screen = NSScreen.activeMenuBarScreenOrMain else {
@@ -409,7 +409,7 @@ extension MenuBarItemManager {
             )
         }
 
-        let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        let items = await MenuBarItem.getMenuBarItems()
         // Assignment backends bypass legacy overflow; rebalance here to populate Hidden and Thaw Bar.
         _ = await rebalanceOverflowIfNeeded(items: items, reason: .profileApply, permit: permit)
 

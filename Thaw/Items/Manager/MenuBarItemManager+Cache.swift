@@ -443,7 +443,7 @@ extension MenuBarItemManager {
         }
         coalescedCacheRerun.replace(skippingRecentMoveCheck: skipRecentMoveCheck, with: Task { @MainActor [weak self] in
             guard let self, !Task.isCancelled else { return }
-            let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let items = await MenuBarItem.getMenuBarItems()
             guard !Task.isCancelled else { return }
             let skipRecentMoveCheck = coalescedCacheRerun.takeSkip()
             let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
@@ -892,7 +892,7 @@ extension MenuBarItemManager {
         )
         periodicWindowListSignature = cheap
 
-        let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        let items = await MenuBarItem.getMenuBarItems()
         let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
         // Assertion-backed menu bar items use synthetic window IDs, so
         // compare stable visual-order identity instead of WindowServer IDs.

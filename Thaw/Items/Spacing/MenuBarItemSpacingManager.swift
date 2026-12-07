@@ -309,7 +309,7 @@ final class MenuBarItemSpacingManager {
 
         await sleepIgnoringCancellation(for: .milliseconds(100))
 
-        let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+        let items = await MenuBarItem.getMenuBarItems()
         let pids = SystemExtraStandIn.removingStandIns(from: Set(items.map { $0.sourcePID ?? $0.ownerPID }))
         MenuBarItemSpacingManager.diagLog.debug(
             "applyOffset relaunching \(pids.count) unique PIDs from \(items.count) menu bar items"

@@ -58,7 +58,7 @@ enum LateLoginArrivals {
                 waits: waits,
                 read: {
                     guard manager != nil else { return nil }
-                    let items = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+                    let items = await MenuBarItem.getMenuBarItems()
                     // The helper has just answered, which is what shows a main process that apps refuse.
                     if await AccessRefusalRestart.restartIfRefused(restart: { manager?.host.restartApp() }) {
                         return nil

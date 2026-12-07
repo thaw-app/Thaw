@@ -668,7 +668,7 @@ final class MenuBarManager {
                 return
             }
             // Converge only if the profile pass stalled; an already-matching bar needs no second animated reflow.
-            let liveItems = await MenuBarItem.getMenuBarItems(option: .activeSpace)
+            let liveItems = await MenuBarItem.getMenuBarItems()
             let visibleOrder = order[MenuBarSectionName.visible.rawValue] ?? []
             if appState.itemManager.liveOrderMatches(
                 visibleOrder,
