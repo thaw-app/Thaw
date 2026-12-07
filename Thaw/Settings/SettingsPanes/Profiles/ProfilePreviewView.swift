@@ -55,6 +55,12 @@ nonisolated enum ProfilePreviewModel {
             return Section(key: key, items: items)
         }
     }
+
+    /// Whether the profile turns the Thaw Bar on for a display: one it has an entry for, or any
+    /// other, which takes the profile's template as DisplaySettingsManager.resolvedConfiguration does.
+    static func usesThawBar(_ profile: Profile) -> Bool {
+        profile.globalDisplayConfiguration.useThawBar || profile.displayConfigurations.values.contains(where: \.useThawBar)
+    }
 }
 
 // MARK: - ProfilePreviewView
@@ -245,7 +251,7 @@ struct ProfilePreviewView: View {
             ).summaryLine
         )
         parts.append(
-            profile.generalSettings.useThawBar
+            ProfilePreviewModel.usesThawBar(profile)
                 ? String(localized: "\(Constants.displayName) Bar on")
                 : String(localized: "\(Constants.displayName) Bar off")
         )

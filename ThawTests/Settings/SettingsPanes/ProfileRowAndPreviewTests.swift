@@ -125,7 +125,24 @@ struct ProfileRowAndPreviewTests {
         #expect(images[item.canonicalIdentifier] != nil)
     }
 
-    @Test("Items from Apple's own menu bar processes use Control Center's icon, not an app icon")
+    @Test("The Thaw Bar reads on when any display or the template has it on, whatever the old global switch says")
+    func thawBarStateComesFromTheDisplays() throws {
+        let off = DisplayThawBarConfiguration.defaultConfiguration
+        let on = off.withUseThawBar(true)
+        var profile = try JSONDecoder().decode(Profile.self, from: Data(#"{"name": "Preview"}"#.utf8))
+        profile.generalSettings.useThawBar = true
+        profile.displayConfigurations = ["A": off, "B": off]
+        #expect(!ProfilePreviewModel.usesThawBar(profile), "off on every display and in the template")
+
+        profile.generalSettings.useThawBar = false
+        profile.displayConfigurations["B"] = on
+        #expect(ProfilePreviewModel.usesThawBar(profile), "on for one display")
+
+        profile.displayConfigurations = [:]
+        profile.globalDisplayConfiguration = on
+        #expect(ProfilePreviewModel.usesThawBar(profile), "on in the template, which every unlisted display uses")
+    }
+
     func systemItemsUseControlCenterIcon() {
         for identifier in [
             "com.apple.controlcenter:WiFi",
