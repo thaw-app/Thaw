@@ -33,6 +33,7 @@ the items under New and Fixed.
 - **Items you move from Hidden to Visible stay where you placed them.** Automatic boundary repair no longer overwrites an already-placed visible item's position after a later refresh or wake, which could jump it to the left of Thaw's icon and other visible items.
 - **Scrolling on Thaw's icon shows and hides the hidden items,** so you can scroll them away again when they fill the menu bar. Requested by @padixa in [#1160](https://github.com/thaw-app/Thaw/issues/1160).
 - **ThawCtl no longer lists six settings that Thaw doesn't have.**
+- **A profile's preview says Thaw Bar on when the profile turns it on for any display.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 
