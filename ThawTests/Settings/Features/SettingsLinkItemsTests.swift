@@ -368,20 +368,7 @@ final class SettingsItemsMirrorTests {
         fake.cache[.visible] = [Fixture.item("Clock")]
         let relay = SettingsItemsRelay(app: fake.app, pace: SettingsItemsRelay.Pace(items: .milliseconds(1)))
         let (toChild, fromChild) = (Pipe(), Pipe())
-        let host = SettingsProcessHost(
-            app: SettingsProcessHost.AppSide(
-                reloadSettings: {}, openInApp: { _ in }, pageChanged: { _ in }, checkForUpdates: {}, quit: {},
-                updatesState: { .updatesState(canCheck: false, lastCheck: nil) },
-                features: [.items(relay: relay) { SettingsBarColors() }]
-            ),
-            isEnabled: { true },
-            launch: { _, _ in
-                SettingsProcessHost.Child(
-                    processIdentifier: -1, isRunning: { true },
-                    fromChild: fromChild.fileHandleForReading, toChild: toChild.fileHandleForWriting
-                )
-            }
-        )
+        let host = SettingsProcessHost.piped(features: [.items(relay: relay) { SettingsBarColors() }], toChild: toChild, fromChild: fromChild)
         #expect(host.show(pane: "General", simpleMode: false))
 
         let appState = AppState()
@@ -391,10 +378,7 @@ final class SettingsItemsMirrorTests {
         }
         session = SettingsProcessSession(
             navigationState: appState.navigationState,
-            side: SettingsProcessSession.ProcessSide(
-                reloadSettings: {}, showSettings: {}, updatesStateChanged: { _, _ in }, terminate: {},
-                features: [.items(mirror: mirror)]
-            )
+            side: .idle(features: [.items(mirror: mirror)])
         )
         #expect(fake.demands.isEmpty)
         session?.start(input: toChild.fileHandleForReading, output: fromChild.fileHandleForWriting, onClose: {})
