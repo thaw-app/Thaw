@@ -98,15 +98,10 @@ struct LayoutBannerTests {
     }
 
     private func item(_ title: String, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: Int(windowID)),
-            windowID: windowID,
-            // No process has these, so the name comes from the namespace.
-            ownerPID: 999_999,
-            sourcePID: 999_999,
-            bounds: CGRect(x: CGFloat(windowID) * 30, y: 3, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
+        // No process has these PIDs, so the name comes from the namespace.
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: Int(windowID)),
+            x: CGFloat(windowID) * 30, y: 3, windowID: windowID, ownerPID: 999_999, sourcePID: 999_999
         )
     }
 

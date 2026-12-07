@@ -13,15 +13,7 @@ import Testing
 @Suite("Capture skips items that draw nothing")
 struct CaptureFilterTests {
     private func item(_ tag: MenuBarItemTag, width: CGFloat = 20) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag,
-            windowID: 1,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: 100, y: 3, width: width, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(tag.title, tag: tag, y: 3, width: width, ownerPID: 1, sourcePID: 1)
     }
 
     @Test("A hidden Thaw icon collapsed to a sliver is not captured", arguments: [0, 2] as [CGFloat])

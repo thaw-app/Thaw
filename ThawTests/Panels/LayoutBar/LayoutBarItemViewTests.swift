@@ -77,10 +77,9 @@ struct LayoutBarItemViewTests {
     func placeholderUsesTheAppIcon() throws {
         let appState = World().appState
         func item(sourcePID: pid_t?) -> MenuBarItem {
-            MenuBarItem(
-                tag: MenuBarItemTag(namespace: .string("com.example.placeholder"), title: "Item-0", windowID: 7),
-                windowID: 7, ownerPID: getpid(), sourcePID: sourcePID,
-                bounds: CGRect(x: 0, y: 0, width: 24, height: 24), title: "Item-0", isOnScreen: false
+            ItemsFixture.item(
+                "Item-0", tag: MenuBarItemTag(namespace: .string("com.example.placeholder"), title: "Item-0", windowID: 7),
+                x: 0, windowID: 7, ownerPID: getpid(), sourcePID: sourcePID, isOnScreen: false
             )
         }
         // A running app hidden by Native hiding is never drawn, so it never has a picture.
@@ -94,10 +93,9 @@ struct LayoutBarItemViewTests {
     @Test("A switched-off system module draws its symbol without the box; other tiles keep it")
     func moduleGlyphDrawsBare() throws {
         func item(_ namespace: MenuBarItemTag.Namespace, _ title: String) -> MenuBarItem {
-            MenuBarItem(
-                tag: MenuBarItemTag(namespace: namespace, title: title, windowID: 9),
-                windowID: 9, ownerPID: 0, sourcePID: nil,
-                bounds: CGRect(x: 0, y: 0, width: 24, height: 24), title: nil, isOnScreen: false
+            ItemsFixture.item(
+                title, tag: MenuBarItemTag(namespace: namespace, title: title, windowID: 9),
+                x: 0, windowID: 9, ownerPID: 0, sourcePID: nil, isOnScreen: false, titled: false
             )
         }
         #expect(LayoutBarItemView.drawsBareModuleGlyph(for: item(.menuBarAgent, "com.apple.menuextra.bluetooth")))

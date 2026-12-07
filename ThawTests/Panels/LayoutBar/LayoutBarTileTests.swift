@@ -116,11 +116,7 @@ struct LayoutBarCaptureInkTests {
 @Suite("Stand-in preview size")
 struct StandInPreviewSizeTests {
     private func item(_ bundleID: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundleID), title: "Item-0", instanceIndex: 0),
-            windowID: 1, ownerPID: 1, sourcePID: 1,
-            bounds: CGRect(x: 0, y: 3, width: 32, height: 24), title: "Item-0", isOnScreen: true
-        )
+        ItemsFixture.item("Item-0", bundle: bundleID, x: 0, y: 3, width: 32, ownerPID: 1, sourcePID: 1)
     }
 
     private let standIn = "\(ThawMenuBarIdentity.bundleIdentifier).extra.focus"

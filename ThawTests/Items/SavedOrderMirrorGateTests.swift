@@ -113,14 +113,9 @@ struct SavedOrderMirrorGateTests {
     ]
 
     private static func item(x: CGFloat, y: CGFloat = 3.5, width: CGFloat = 24, onScreen: Bool = true, windowID: CGWindowID = 1) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.app\(windowID)"), title: "Item-0", instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: pid_t(windowID),
-            sourcePID: pid_t(windowID),
-            bounds: CGRect(x: x, y: y, width: width, height: 24),
-            title: "Item-0",
-            isOnScreen: onScreen
+        ItemsFixture.item(
+            "Item-0", bundle: "com.example.app\(windowID)",
+            x: x, y: y, width: width, windowID: windowID, ownerPID: pid_t(windowID), sourcePID: pid_t(windowID), isOnScreen: onScreen
         )
     }
 

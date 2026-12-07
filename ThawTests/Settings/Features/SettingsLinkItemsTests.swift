@@ -21,10 +21,7 @@ private enum Fixture {
     }
 
     static func item(_ title: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag(title, windowID: 5), windowID: 5, ownerPID: 1, sourcePID: 2,
-            bounds: CGRect(x: 10, y: 0, width: 24, height: 22), title: title, isOnScreen: true
-        )
+        ItemsFixture.item(title, tag: tag(title, windowID: 5), x: 10, height: 22, windowID: 5, ownerPID: 1, sourcePID: 2)
     }
 
     static func payload(_ value: some Encodable) throws -> Data {

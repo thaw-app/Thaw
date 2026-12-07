@@ -20,15 +20,7 @@ struct SplitAppSectionTests {
     }
 
     private func item(_ tag: MenuBarItemTag, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag,
-            windowID: CGWindowID(x),
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: 3, width: 24, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(tag.title, tag: tag, x: x, y: 3, windowID: CGWindowID(x))
     }
 
     @Test("a Visible item whose sibling is Hidden is pulled into Hidden")

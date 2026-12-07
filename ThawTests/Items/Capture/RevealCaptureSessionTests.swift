@@ -222,14 +222,6 @@ struct RevealCaptureSessionTests {
     }
 
     private static func makeItem(_ title: String, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.reveal"), title: title, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: 999_995,
-            sourcePID: 999_995,
-            bounds: CGRect(x: x, y: 4.5, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, bundle: "com.example.reveal", x: x, y: 4.5, windowID: windowID, ownerPID: 999_995, sourcePID: 999_995)
     }
 }

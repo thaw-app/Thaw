@@ -14,15 +14,7 @@ import Testing
 struct StoreMovePeersTests {
     /// Each app has its own process: the window ID doubles as the PID.
     private static func app(_ bundle: String, id: CGWindowID, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: "Item-0", instanceIndex: 0),
-            windowID: id,
-            ownerPID: pid_t(id),
-            sourcePID: pid_t(id),
-            bounds: CGRect(x: x, y: 4, width: 24, height: 22),
-            title: "Item-0",
-            isOnScreen: true
-        )
+        ItemsFixture.item("Item-0", bundle: bundle, x: x, y: 4, height: 22, windowID: id, ownerPID: pid_t(id), sourcePID: pid_t(id))
     }
 
     private static let hiddenFar = app("com.example.HiddenFar", id: 1, x: 1400)

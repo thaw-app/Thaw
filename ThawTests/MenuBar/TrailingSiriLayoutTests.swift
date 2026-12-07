@@ -13,9 +13,7 @@ import Testing
 @MainActor
 struct TrailingSiriLayoutTests {
     private func item(_ tag: MenuBarItemTag, x: CGFloat, onScreen: Bool = true) -> MenuBarItem {
-        MenuBarItem(tag: tag, windowID: 1, ownerPID: 1, sourcePID: 1,
-                    bounds: CGRect(x: x, y: 3, width: 20, height: 24),
-                    title: tag.title, isOnScreen: onScreen)
+        ItemsFixture.item(tag.title, tag: tag, x: x, y: 3, width: 20, ownerPID: 1, sourcePID: 1, isOnScreen: onScreen)
     }
 
     @Test

@@ -18,14 +18,9 @@ import Testing
 @Suite("Defaults store routing", .scratchDefaults)
 struct DefaultsStoreRoutingTests {
     private func item(_ title: String, bundle: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: title, instanceIndex: 0),
-            windowID: CGWindowID(abs(title.hashValue % 10000) + 1),
-            ownerPID: 999_997,
-            sourcePID: 999_997,
-            bounds: CGRect(x: 600, y: 0, width: 22, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, bundle: bundle,
+            x: 600, width: 22, windowID: CGWindowID(abs(title.hashValue % 10000) + 1), ownerPID: 999_997, sourcePID: 999_997
         )
     }
 

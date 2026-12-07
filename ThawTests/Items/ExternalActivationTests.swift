@@ -18,15 +18,7 @@ struct ExternalActivationTests {
     private typealias Outcome = MenuBarItemActivationOutcome
 
     private func item(_ tag: MenuBarItemTag) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag,
-            windowID: 1,
-            ownerPID: pid_t.max,
-            sourcePID: nil,
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(tag.title, tag: tag, ownerPID: pid_t.max, sourcePID: nil)
     }
 
     private func appItem(_ title: String = "Item") -> MenuBarItem {

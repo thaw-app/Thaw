@@ -16,11 +16,7 @@ struct ReadOnlyPositionStoreForwardingTests {
     private typealias Spy = PositionStoreSpy
 
     private func item(_ name: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(name)"), title: name, instanceIndex: 0),
-            windowID: 1, ownerPID: 100, sourcePID: 200,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24), title: name, isOnScreen: true
-        )
+        ItemsFixture.item(name, y: 3)
     }
 
     @Test("Reads, the raw write and the absence ledger reach the live store with its answers")

@@ -248,14 +248,9 @@ struct GlyphStaleWidthTests {
     }
 
     private static func item(_ app: String, windowID: CGWindowID, width: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(app), title: "Item-0", windowID: windowID, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: 900, y: 4, width: width, height: 24),
-            title: "Item-0",
-            isOnScreen: true
+        ItemsFixture.item(
+            "Item-0", tag: MenuBarItemTag(namespace: .string(app), title: "Item-0", windowID: windowID, instanceIndex: 0),
+            x: 900, y: 4, width: width, windowID: windowID, ownerPID: 1, sourcePID: 1
         )
     }
 

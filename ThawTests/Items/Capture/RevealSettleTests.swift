@@ -192,14 +192,9 @@ struct RevealSettleWaitTests {
     private typealias Session = RevealCaptureSession
 
     private static func item(_ title: String, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.settle"), title: title, windowID: 7, instanceIndex: 0),
-            windowID: 7,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 22),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string("com.example.settle"), title: title, windowID: 7, instanceIndex: 0),
+            x: x, height: 22, windowID: 7, ownerPID: 501, sourcePID: 501
         )
     }
 
@@ -320,10 +315,9 @@ struct RevealedSectionSettleTests {
     private typealias Cache = MenuBarItemImageCache
 
     private static func item(windowID: CGWindowID, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.settle"), title: "Item", windowID: windowID, instanceIndex: 0),
-            windowID: windowID, ownerPID: 501, sourcePID: 501,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 22), title: "Item", isOnScreen: true
+        ItemsFixture.item(
+            "Item", tag: MenuBarItemTag(namespace: .string("com.example.settle"), title: "Item", windowID: windowID, instanceIndex: 0),
+            x: x, height: 22, windowID: windowID, ownerPID: 501, sourcePID: 501
         )
     }
 

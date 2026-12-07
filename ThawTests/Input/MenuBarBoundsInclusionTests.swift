@@ -45,15 +45,7 @@ struct MenuBarBoundsInclusionTests {
         y: CGFloat = 0,
         width: CGFloat = 24
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: title, instanceIndex: 0),
-            windowID: 1,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: y, width: width, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, bundle: bundle, x: x, y: y, width: width)
     }
 
     private func canonicalIdentifier(_ item: MenuBarItem) -> String {

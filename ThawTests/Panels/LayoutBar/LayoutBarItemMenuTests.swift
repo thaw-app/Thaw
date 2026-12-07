@@ -17,12 +17,6 @@ import ThawUI
 struct LayoutBarItemMenuTests {
     private typealias World = LayoutEditorWorld
 
-    private static func pair() -> [MenuBarItem] {
-        ["One", "Two"].map {
-            World.item(MenuBarItemTag(namespace: .string("com.example.Pair"), title: $0, instanceIndex: 0))
-        }
-    }
-
     private func titles(_ menu: NSMenu?) -> [String] {
         menu?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? []
     }
@@ -97,7 +91,7 @@ struct LayoutBarItemMenuTests {
     @Test("A grouped item offers its group's entries and leaving the group")
     func groupedItem() throws {
         let world = World()
-        let pair = Self.pair()
+        let pair = World.pair()
         let groups = world.appState.itemGroupManager.resolvedGroups(for: pair)
         try #require(groups.count == 1, "items of one app form an automatic group")
         let name = world.appState.itemGroupManager.displayName(for: groups[0], in: pair)
@@ -112,7 +106,7 @@ struct LayoutBarItemMenuTests {
     @Test("A group's own menu offers collapse, folder and ungroup")
     func groupSubject() throws {
         let world = World()
-        let pair = Self.pair()
+        let pair = World.pair()
         let group = try #require(world.appState.itemGroupManager.resolvedGroups(for: pair).first)
         let menu = try #require(LayoutBarItemMenu.menu(subject: .group(group), section: .visible, orderedItems: pair, appState: world.appState))
         #expect(menu.items.count == 3)
@@ -122,7 +116,7 @@ struct LayoutBarItemMenuTests {
     @Test("A loose item beside a group can be added to it")
     func addToGroup() throws {
         let world = World()
-        let pair = Self.pair()
+        let pair = World.pair()
         let alpha = World.item("Alpha")
         let ordered = pair + [alpha]
         let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), section: .visible, orderedItems: ordered, appState: world.appState))
@@ -152,12 +146,6 @@ struct LayoutBarItemMenuTests {
 @Suite("Layout bar item menu actions", .serialized, .scratchDefaults)
 struct LayoutBarItemMenuActionTests {
     private typealias World = LayoutEditorWorld
-
-    private static func pair() -> [MenuBarItem] {
-        ["One", "Two"].map {
-            World.item(MenuBarItemTag(namespace: .string("com.example.Pair"), title: $0, instanceIndex: 0))
-        }
-    }
 
     private func menu(_ subject: LayoutBarItemMenu.Subject, _ ordered: [MenuBarItem], _ world: World) throws -> NSMenu {
         try #require(LayoutBarItemMenu.menu(subject: subject, section: .visible, orderedItems: ordered, appState: world.appState))
@@ -195,7 +183,7 @@ struct LayoutBarItemMenuActionTests {
     func addToAutomaticGroup() throws {
         let world = World()
         let alpha = World.item("Alpha")
-        let ordered = Self.pair() + [alpha]
+        let ordered = World.pair() + [alpha]
         let built = try menu(.item(alpha), ordered, world)
 
         try choose(entry(built, titled: String(localized: "Add to Group"))?.submenu?.items.first)
@@ -275,7 +263,7 @@ struct LayoutBarItemMenuActionTests {
     @Test("Ungrouping an app's automatic group keeps it from forming again")
     func ungroupAutomaticGroup() throws {
         let world = World()
-        let pair = Self.pair()
+        let pair = World.pair()
         let group = try #require(world.appState.itemGroupManager.resolvedGroups(for: pair).first)
         let name = world.appState.itemGroupManager.displayName(for: group, in: pair)
 

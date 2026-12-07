@@ -54,15 +54,7 @@ struct PartialScanFollowUpTests {
 @Suite("Order confirmation coverage")
 struct OrderConfirmationCoverageTests {
     private static func item(_ bundleID: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundleID), title: "Item-0", windowID: 1),
-            windowID: 1,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: "Item-0",
-            isOnScreen: true
-        )
+        ItemsFixture.item("Item-0", tag: MenuBarItemTag(namespace: .string(bundleID), title: "Item-0", windowID: 1), x: 0, ownerPID: 1, sourcePID: 1)
     }
 
     private static let a = item("com.example.a")

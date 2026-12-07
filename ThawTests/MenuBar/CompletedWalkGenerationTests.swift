@@ -14,15 +14,7 @@ import Testing
 @MainActor
 struct CompletedWalkGenerationTests {
     private func item(_ pid: pid_t) -> MenuBarItem {
-        MenuBarItem(
-            tag: .init(namespace: .string("com.example.owner\(pid)"), title: "Status", instanceIndex: 0),
-            windowID: UInt32(pid),
-            ownerPID: 99,
-            sourcePID: pid,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24),
-            title: "Status",
-            isOnScreen: true
-        )
+        ItemsFixture.item("Status", bundle: "com.example.owner\(pid)", y: 3, windowID: UInt32(pid), ownerPID: 99, sourcePID: pid)
     }
 
     @Test("Nothing is vouched for before the first complete walk")

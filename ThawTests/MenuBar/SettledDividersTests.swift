@@ -14,14 +14,9 @@ import Testing
 @Suite("Dividers for a settled normalization")
 struct SettledDividersTests {
     private static func item(_ title: String, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.app\(windowID)"), title: title, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: pid_t(windowID),
-            sourcePID: pid_t(windowID),
-            bounds: CGRect(x: x, y: 3, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, bundle: "com.example.app\(windowID)",
+            x: x, y: 3, windowID: windowID, ownerPID: pid_t(windowID), sourcePID: pid_t(windowID)
         )
     }
 

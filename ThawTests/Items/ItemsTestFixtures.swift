@@ -12,8 +12,8 @@ import Testing
 
 /// Builders the item tests share.
 enum ItemsFixture {
-    /// An on-screen item 24 points tall, tagged `tag`, or `title` in the namespace `bundle`,
-    /// or `com.example.<title>` without one.
+    /// An on-screen item, tagged `tag`, or `title` in the namespace `bundle`, or `com.example.<title>`
+    /// without one. `titled: false` leaves the item's own title unread.
     static func item(
         _ title: String,
         bundle: String? = nil,
@@ -21,18 +21,20 @@ enum ItemsFixture {
         x: CGFloat = 100,
         y: CGFloat = 0,
         width: CGFloat = 24,
+        height: CGFloat = 24,
         windowID: CGWindowID = 1,
         ownerPID: pid_t = 100,
         sourcePID: pid_t? = 200,
-        isOnScreen: Bool = true
+        isOnScreen: Bool = true,
+        titled: Bool = true
     ) -> MenuBarItem {
         MenuBarItem(
             tag: tag ?? MenuBarItemTag(namespace: .string(bundle ?? "com.example.\(title)"), title: title, instanceIndex: 0),
             windowID: windowID,
             ownerPID: ownerPID,
             sourcePID: sourcePID,
-            bounds: CGRect(x: x, y: y, width: width, height: 24),
-            title: title,
+            bounds: CGRect(x: x, y: y, width: width, height: height),
+            title: titled ? title : nil,
             isOnScreen: isOnScreen
         )
     }

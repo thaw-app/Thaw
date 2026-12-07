@@ -18,19 +18,16 @@ struct LayoutEditorWorld {
 
     static func item(_ tag: MenuBarItemTag, ownerPID: pid_t = ProcessInfo.processInfo.processIdentifier) -> MenuBarItem {
         nextWindowID += 1
-        return MenuBarItem(
-            tag: tag,
-            windowID: nextWindowID,
-            ownerPID: ownerPID,
-            sourcePID: ownerPID,
-            bounds: CGRect(x: CGFloat(nextWindowID), y: 0, width: 24, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        return ItemsFixture.item(tag.title, tag: tag, x: CGFloat(nextWindowID), windowID: nextWindowID, ownerPID: ownerPID, sourcePID: ownerPID)
     }
 
     static func item(_ title: String) -> MenuBarItem {
         item(MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0))
+    }
+
+    /// Two items of one app.
+    static func pair() -> [MenuBarItem] {
+        ["One", "Two"].map { item(MenuBarItemTag(namespace: .string("com.example.Pair"), title: $0, instanceIndex: 0)) }
     }
 
     func seat(_ items: [MenuBarItem], in section: MenuBarSection.Name = .visible) {

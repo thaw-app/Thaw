@@ -89,14 +89,6 @@ struct ControlTrioOrderTests {
     }
 
     private func control(midX: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 1,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: midX, y: 0, width: 0, height: 0),
-            title: "control",
-            isOnScreen: false
-        )
+        ItemsFixture.item("control", tag: .hiddenControlItem, x: midX, width: 0, height: 0, ownerPID: 1, sourcePID: 1, isOnScreen: false)
     }
 }

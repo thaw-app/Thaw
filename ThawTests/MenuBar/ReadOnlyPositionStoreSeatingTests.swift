@@ -217,15 +217,7 @@ struct ReadOnlyPositionStoreSeatingTests {
         windowID: CGWindowID,
         x: CGFloat
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundleID), title: title, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, bundle: bundleID, x: x, windowID: windowID)
     }
 
     private static func control(
@@ -233,15 +225,7 @@ struct ReadOnlyPositionStoreSeatingTests {
         windowID: CGWindowID,
         x: CGFloat
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag,
-            windowID: windowID,
-            ownerPID: 100,
-            sourcePID: 100,
-            bounds: CGRect(x: x, y: 0, width: 2, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(tag.title, tag: tag, x: x, width: 2, windowID: windowID, sourcePID: 100)
     }
 }
 

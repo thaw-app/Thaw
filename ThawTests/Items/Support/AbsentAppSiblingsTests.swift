@@ -15,14 +15,9 @@ import Testing
 @Suite("Absent app siblings")
 struct AbsentAppSiblingsTests {
     private func item(_ bundle: String, _ title: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: title, windowID: 1, instanceIndex: 0),
-            windowID: 1,
-            ownerPID: 42,
-            sourcePID: 42,
-            bounds: CGRect(x: 900, y: 0, width: 24, height: 24),
-            title: nil,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string(bundle), title: title, windowID: 1, instanceIndex: 0),
+            x: 900, ownerPID: 42, sourcePID: 42, titled: false
         )
     }
 

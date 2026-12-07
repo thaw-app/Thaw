@@ -16,14 +16,9 @@ struct ClickBoundsTests {
     private static let warp: pid_t = 995
 
     private static func item(owner: pid_t, x: CGFloat, title: String = "Item-0") -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.cloudflare.1dot1dot1dot1.macos"), title: title, windowID: 41, instanceIndex: 0),
-            windowID: 41,
-            ownerPID: owner,
-            sourcePID: owner,
-            bounds: CGRect(x: x, y: 2.5, width: 30, height: 28),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string("com.cloudflare.1dot1dot1dot1.macos"), title: title, windowID: 41, instanceIndex: 0),
+            x: x, y: 2.5, width: 30, height: 28, windowID: 41, ownerPID: owner, sourcePID: owner
         )
     }
 

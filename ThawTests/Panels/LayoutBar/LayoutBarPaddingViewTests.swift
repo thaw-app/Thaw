@@ -62,12 +62,6 @@ struct LayoutBarPaddingViewTests {
         }
     }
 
-    private static func pair() -> [MenuBarItem] {
-        ["One", "Two"].map {
-            World.item(MenuBarItemTag(namespace: .string("com.example.Pair"), title: $0, instanceIndex: 0))
-        }
-    }
-
     @Test("Only the visible Thaw icon among control items can be dragged in the layout bar")
     func dragSources() {
         #expect(LayoutBarPaddingView.acceptsLayoutDrag(of: World.item("Alpha")))
@@ -133,7 +127,7 @@ struct LayoutBarPaddingViewTests {
     @Test("A group shows a handle that offers a drop within its own bar")
     func groupHandleDropPreview() throws {
         let alpha = World.item("Alpha")
-        let bars = try Bars(Self.pair() + [alpha])
+        let bars = try Bars(World.pair() + [alpha])
         let handle = try #require(bars.handles().first)
         #expect(handle.sourceSection == .visible)
         #expect(handle.memberIdentifiers.count == 2)
@@ -187,7 +181,7 @@ struct LayoutBarPaddingViewTests {
 
     @Test("A group is drawn as one cluster, snapshotted together and dragged as one block")
     func groupCluster() throws {
-        let pair = Self.pair()
+        let pair = World.pair()
         let alpha = World.item("Alpha")
         let bars = try Bars(pair + [alpha])
         let container = try bars.container()

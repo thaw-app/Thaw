@@ -14,10 +14,9 @@ import Testing
 @MainActor
 struct AlphabeticalItemOrderTests {
     private func item(_ title: String, index: Int = 0) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("test.sort.\(title)"), title: title, instanceIndex: index),
-            windowID: UInt32(index + 1), ownerPID: -1, sourcePID: nil, bounds: .zero,
-            title: title, isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string("test.sort.\(title)"), title: title, instanceIndex: index),
+            x: 0, width: 0, height: 0, windowID: UInt32(index + 1), ownerPID: -1, sourcePID: nil
         )
     }
 

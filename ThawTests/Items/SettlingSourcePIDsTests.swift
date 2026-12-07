@@ -14,11 +14,7 @@ import Testing
 @Suite("Settling source PIDs")
 struct SettlingSourcePIDsTests {
     private static func item(_ bundle: String, ownerPID: pid_t, sourcePID: pid_t?) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: "Item-0", instanceIndex: 0),
-            windowID: 1, ownerPID: ownerPID, sourcePID: sourcePID,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24), title: nil, isOnScreen: true
-        )
+        ItemsFixture.item("Item-0", bundle: bundle, y: 3, ownerPID: ownerPID, sourcePID: sourcePID, titled: false)
     }
 
     /// A concealed item brought back from its saved snapshot, as the kit builds it: no process this boot.

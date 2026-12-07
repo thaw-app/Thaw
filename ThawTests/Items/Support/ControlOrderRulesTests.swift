@@ -14,15 +14,7 @@ import Testing
 @Suite("Control order rules write the dividers between their sections")
 struct ControlOrderRulesStructureTests {
     private static func item(_ tag: MenuBarItemTag, x: CGFloat, width: CGFloat = 22, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag,
-            windowID: windowID,
-            ownerPID: 999_973,
-            sourcePID: 999_973,
-            bounds: CGRect(x: x, y: 0, width: width, height: 24),
-            title: tag.title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(tag.title, tag: tag, x: x, width: width, windowID: windowID, ownerPID: 999_973, sourcePID: 999_973)
     }
 
     private static func app(_ title: String, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
@@ -212,8 +204,6 @@ struct RecordedVisibleOrderTests {
     }
 
     private func item(_ tag: MenuBarItemTag, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(tag: tag, windowID: 1, ownerPID: 1, sourcePID: 1,
-                    bounds: CGRect(x: x, y: 3, width: 20, height: 24),
-                    title: tag.title, isOnScreen: true)
+        ItemsFixture.item(tag.title, tag: tag, x: x, y: 3, width: 20, ownerPID: 1, sourcePID: 1)
     }
 }

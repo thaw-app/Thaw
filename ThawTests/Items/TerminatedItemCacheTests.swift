@@ -20,14 +20,9 @@ struct TerminatedItemCacheTests {
         title: String = "Alcove",
         instance: Int = 0
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: title, instanceIndex: instance),
-            windowID: 1,
-            ownerPID: pid,
-            sourcePID: explicitSourcePID ?? (pid > 0 ? pid : nil),
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: false
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string(bundle), title: title, instanceIndex: instance),
+            ownerPID: pid, sourcePID: explicitSourcePID ?? (pid > 0 ? pid : nil), isOnScreen: false
         )
     }
 
