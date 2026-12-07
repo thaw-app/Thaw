@@ -21,15 +21,7 @@ struct OverflowOrderPersistenceTests {
     }
 
     private static func transientItem(_ title: String, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, instanceIndex: 0),
-            windowID: UInt32(x) + 1,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, instanceIndex: 0), x: x, windowID: UInt32(x) + 1)
     }
 
     /// The same authored state the live section controller would supply.

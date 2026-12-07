@@ -17,14 +17,9 @@ struct RevealCaptureTallyTests {
     private typealias Cache = MenuBarItemImageCache
 
     private func makeItem(_ title: String, instance: Int = 0) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.tally"), title: title, instanceIndex: instance),
-            windowID: 501,
-            ownerPID: 999_996,
-            sourcePID: 999_996,
-            bounds: CGRect(x: 1000, y: 4.5, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string("com.example.tally"), title: title, instanceIndex: instance),
+            x: 1000, y: 4.5, windowID: 501, ownerPID: 999_996, sourcePID: 999_996
         )
     }
 

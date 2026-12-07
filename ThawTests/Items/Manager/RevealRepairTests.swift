@@ -15,15 +15,7 @@ import Testing
 @Suite("Reveal repair")
 struct RevealRepairTests {
     private func makeItem(title: String = "Status", x: CGFloat = 1000) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.reveal"), title: title, instanceIndex: 0),
-            windowID: 401,
-            ownerPID: 999_995,
-            sourcePID: 999_995,
-            bounds: CGRect(x: x, y: 4.5, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, bundle: "com.example.reveal", x: x, y: 4.5, windowID: 401, ownerPID: 999_995, sourcePID: 999_995)
     }
 
     @Test("An item already in its section is not moved")

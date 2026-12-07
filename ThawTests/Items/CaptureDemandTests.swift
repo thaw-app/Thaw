@@ -191,15 +191,7 @@ struct CaptureDemandNarrowingTests {
         _ namespace: MenuBarItemTag.Namespace,
         _ title: String
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
-            windowID: 1,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0), x: 0)
     }
 
     private static let thirdParty = item(.string("com.example.app"), "Example")

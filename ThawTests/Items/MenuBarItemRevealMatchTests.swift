@@ -25,19 +25,9 @@ struct MenuBarItemRevealMatchTests {
         instanceIndex: Int = 0,
         pid: pid_t = 501
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .string(bundleID),
-                title: title,
-                windowID: windowID,
-                instanceIndex: instanceIndex
-            ),
-            windowID: windowID,
-            ownerPID: pid,
-            sourcePID: pid,
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 22),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string(bundleID), title: title, windowID: windowID, instanceIndex: instanceIndex),
+            height: 22, windowID: windowID, ownerPID: pid, sourcePID: pid
         )
     }
 

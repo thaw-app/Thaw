@@ -15,14 +15,9 @@ import Testing
 @Suite("Item owner lookup")
 struct ItemOwnerLookupTests {
     private func item(_ namespace: MenuBarItemTag.Namespace, owner: pid_t, source: pid_t? = nil) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 7, instanceIndex: 0),
-            windowID: 7,
-            ownerPID: owner,
-            sourcePID: source,
-            bounds: CGRect(x: 900, y: 4, width: 24, height: 24),
-            title: nil,
-            isOnScreen: true
+        ItemsFixture.item(
+            "Item-0", tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 7, instanceIndex: 0),
+            x: 900, y: 4, windowID: 7, ownerPID: owner, sourcePID: source, titled: false
         )
     }
 

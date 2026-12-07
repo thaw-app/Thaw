@@ -14,15 +14,7 @@ import Testing
 @MainActor
 struct DragGeometrySourceTests {
     private static func item(_ title: String, owner: pid_t, source: pid_t) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0),
-            windowID: UInt32(owner),
-            ownerPID: owner,
-            sourcePID: source,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, x: 0, windowID: UInt32(owner), ownerPID: owner, sourcePID: source)
     }
 
     @Test

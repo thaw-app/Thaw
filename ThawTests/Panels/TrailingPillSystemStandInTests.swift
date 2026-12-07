@@ -25,34 +25,13 @@ struct TrailingPillSystemStandInTests {
     )
 
     private func thirdPartyItem(_ title: String, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .string("com.example.\(title)"),
-                title: title,
-                instanceIndex: 0
-            ),
-            windowID: UInt32(x) + 1,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: 4.5, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, x: x, y: 4.5, windowID: UInt32(x) + 1)
     }
 
     private func systemItem(title: String, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .menuBarAgent,
-                title: title,
-                instanceIndex: 0
-            ),
-            windowID: UInt32(x) + 100,
-            ownerPID: 655,
-            sourcePID: 655,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, instanceIndex: 0),
+            x: x, windowID: UInt32(x) + 100, ownerPID: 655, sourcePID: 655
         )
     }
 

@@ -133,11 +133,7 @@ struct LayoutBarDropMarkerTests {
 @Suite("Reorder drop outcome", .serialized, .scratchDefaults)
 struct ReorderDropOutcomeTests {
     private func item(_ title: String, x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0),
-            windowID: CGWindowID(x), ownerPID: 42, sourcePID: 42,
-            bounds: CGRect(x: x, y: 0, width: 20, height: 22), title: title, isOnScreen: true
-        )
+        ItemsFixture.item(title, x: x, width: 20, height: 22, windowID: CGWindowID(x), ownerPID: 42, sourcePID: 42)
     }
 
     @Test("An item beside its target on the drop's side landed; anywhere else it didn't")

@@ -18,14 +18,9 @@ struct MenuBarItemDisplayNameTests {
         namespace: MenuBarItemTag.Namespace = .string("com.example.names"),
         pid: pid_t = 999_994
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
-            windowID: 31,
-            ownerPID: pid,
-            sourcePID: pid,
-            bounds: CGRect(x: 700, y: 0, width: 22, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
+            x: 700, width: 22, windowID: 31, ownerPID: pid, sourcePID: pid
         )
     }
 

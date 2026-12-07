@@ -18,14 +18,9 @@ struct StrandSelectionTests {
     }
 
     static func hiddenDivider(x: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 9,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 3, width: 2, height: 24),
-            title: ControlItemIdentifier.hidden.rawValue,
-            isOnScreen: true
+        ItemsFixture.item(
+            ControlItemIdentifier.hidden.rawValue, tag: .hiddenControlItem,
+            x: x, y: 3, width: 2, windowID: 9, ownerPID: 501, sourcePID: 501
         )
     }
 

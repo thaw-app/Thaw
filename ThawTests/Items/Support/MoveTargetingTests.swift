@@ -20,14 +20,9 @@ struct MoveTargetingTests {
         pid: pid_t = 999_970,
         namespace: MenuBarItemTag.Namespace = .string("com.example.targeting")
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: pid,
-            sourcePID: pid,
-            bounds: CGRect(x: x, y: 0, width: 22, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
+            x: x, width: 22, windowID: windowID, ownerPID: pid, sourcePID: pid
         )
     }
 

@@ -79,11 +79,7 @@ struct PermittedPositionStoreTests {
     }
 
     private func item(_ name: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(name)"), title: name, instanceIndex: 0),
-            windowID: 1, ownerPID: 100, sourcePID: 200,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24), title: name, isOnScreen: true
-        )
+        ItemsFixture.item(name, y: 3)
     }
 
     private func permit() -> StoreWritePermit { .unsequenced("permitted store test") }

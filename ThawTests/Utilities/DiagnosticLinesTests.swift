@@ -59,11 +59,7 @@ struct DiagnosticLinesTests {
 @MainActor
 struct DiagnosticLinesLiveValuesTests {
     private static func item(_ title: String, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0),
-            windowID: windowID, ownerPID: 100, sourcePID: 200,
-            bounds: CGRect(x: x, y: 3, width: 20, height: 24), title: title, isOnScreen: true
-        )
+        ItemsFixture.item(title, x: x, y: 3, width: 20, windowID: windowID)
     }
 
     @Test("A display change lists each connected screen and marks the one with the menu bar as main")

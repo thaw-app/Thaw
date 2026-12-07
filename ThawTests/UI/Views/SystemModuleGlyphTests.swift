@@ -16,14 +16,9 @@ import Testing
 @Suite("System module glyphs")
 struct SystemModuleGlyphTests {
     private func agentItem(_ title: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, windowID: 3, instanceIndex: 0),
-            windowID: 3,
-            ownerPID: 0,
-            sourcePID: nil,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: nil,
-            isOnScreen: false
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, windowID: 3, instanceIndex: 0),
+            x: 0, windowID: 3, ownerPID: 0, sourcePID: nil, isOnScreen: false, titled: false
         )
     }
 

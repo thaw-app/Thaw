@@ -25,19 +25,9 @@ struct RevealSettleAdvanceTests {
         x: CGFloat,
         windowID: CGWindowID = 11
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .string(bundleID),
-                title: title,
-                windowID: windowID,
-                instanceIndex: 0
-            ),
-            windowID: windowID,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 22),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .string(bundleID), title: title, windowID: windowID, instanceIndex: 0),
+            x: x, height: 22, windowID: windowID, ownerPID: 501, sourcePID: 501
         )
     }
 

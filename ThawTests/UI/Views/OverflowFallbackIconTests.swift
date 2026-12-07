@@ -23,14 +23,9 @@ struct OverflowFallbackIconTests {
         sourcePID: pid_t? = ownPID,
         width: CGFloat = 24
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
-            windowID: 0xFFFF_FE00,
-            ownerPID: sourcePID ?? 0,
-            sourcePID: sourcePID,
-            bounds: CGRect(x: 100, y: 0, width: width, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
+            width: width, windowID: 0xFFFF_FE00, ownerPID: sourcePID ?? 0, sourcePID: sourcePID
         )
     }
 

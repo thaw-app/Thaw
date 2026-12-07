@@ -63,14 +63,9 @@ struct RevealCapturePrewarmTests {
     }
 
     private static func item(_ title: String, namespace: MenuBarItemTag.Namespace = .string("com.example.prewarm"), width: CGFloat = 24) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, windowID: 9, instanceIndex: 0),
-            windowID: 9,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: 900, y: 4, width: width, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, windowID: 9, instanceIndex: 0),
+            x: 900, y: 4, width: width, windowID: 9, ownerPID: 1, sourcePID: 1
         )
     }
 

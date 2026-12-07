@@ -191,15 +191,7 @@ struct MenuBarOverlayGeometryTests {
 @MainActor
 struct TrailingPillMembershipTests {
     private static func item(_ title: String, x: CGFloat, isOnScreen: Bool = true) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example"), title: title, instanceIndex: 0),
-            windowID: CGWindowID(x),
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: CGRect(x: x, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: isOnScreen
-        )
+        ItemsFixture.item(title, bundle: "com.example", x: x, windowID: CGWindowID(x), ownerPID: 1, sourcePID: 1, isOnScreen: isOnScreen)
     }
 
     private let display = CGRect(x: 0, y: 0, width: 1512, height: 982)

@@ -22,15 +22,7 @@ struct CaptureGeometryRulesTests {
         width: CGFloat = 24,
         windowID: CGWindowID
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 4, width: width, height: 22),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, x: x, y: 4, width: width, height: 22, windowID: windowID, ownerPID: 501, sourcePID: 501)
     }
 
     // MARK: captureDisplayID

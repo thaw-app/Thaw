@@ -15,10 +15,7 @@ import Testing
 @Suite("Dividers for the boundary check")
 struct BoundaryControlsTests {
     private static func control(_ tag: MenuBarItemTag, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: tag, windowID: windowID, ownerPID: 1, sourcePID: 1,
-            bounds: CGRect(x: x, y: 3, width: 2, height: 24), title: "control", isOnScreen: true
-        )
+        ItemsFixture.item("control", tag: tag, x: x, y: 3, width: 2, windowID: windowID, ownerPID: 1, sourcePID: 1)
     }
 
     // The bar from the log: the collapsed Always Hidden divider sat beside the Hidden divider.

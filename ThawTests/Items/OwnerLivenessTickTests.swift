@@ -17,15 +17,7 @@ struct OwnerLivenessTickTests {
     private let reads = OSAllocatedUnfairLock(initialState: 0)
 
     private func item(pid: pid_t, sourcePID: pid_t? = nil, bundle: String = "com.example.app") -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(bundle), title: "Item", instanceIndex: 0),
-            windowID: 1,
-            ownerPID: pid,
-            sourcePID: sourcePID,
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 24),
-            title: "Item",
-            isOnScreen: false
-        )
+        ItemsFixture.item("Item", bundle: bundle, ownerPID: pid, sourcePID: sourcePID, isOnScreen: false)
     }
 
     /// A probe whose list of running apps is the given object and nothing else.

@@ -56,14 +56,9 @@ struct PartialAXCacheMergeTests {
         windowID: CGWindowID,
         ownerPID: pid_t
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, windowID: windowID),
-            windowID: windowID,
-            ownerPID: ownerPID,
-            sourcePID: ownerPID,
-            bounds: CGRect(x: 100, y: 0, width: 24, height: 24),
-            title: title,
-            isOnScreen: false
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, windowID: windowID),
+            windowID: windowID, ownerPID: ownerPID, sourcePID: ownerPID, isOnScreen: false
         )
     }
 

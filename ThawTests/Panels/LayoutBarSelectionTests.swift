@@ -89,12 +89,6 @@ struct LayoutBarSelectionTests {
         }
     }
 
-    private static func pair() -> [MenuBarItem] {
-        ["One", "Two"].map {
-            World.item(MenuBarItemTag(namespace: .string("com.example.Pair"), title: $0, instanceIndex: 0))
-        }
-    }
-
     @Test("Section names use existing catalog translations in menus and VoiceOver", arguments: [
         (MenuBarSectionName.visible, "Visible"),
         (.hidden, "Hidden"),
@@ -112,7 +106,7 @@ struct LayoutBarSelectionTests {
     @Test("The bar lists its items as units, a bundle's items as one, and its control item as unselectable")
     func unitsFollowTheBar() throws {
         let alpha = World.item("Alpha")
-        let pair = Self.pair()
+        let pair = World.pair()
         let bar = try Bar([alpha] + pair + [World.item(.visibleControlItem)], section: .visible)
 
         let units = bar.container.selectionUnits()

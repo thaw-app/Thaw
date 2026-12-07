@@ -19,18 +19,9 @@ struct MenuBarItemFailureLedgerTests {
     }
 
     private func makeItem(_ title: String, namespace: MenuBarItemTag.Namespace? = nil) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: namespace ?? .string("com.example.ledger"),
-                title: title,
-                instanceIndex: 0
-            ),
-            windowID: 4242,
-            ownerPID: 999_992,
-            sourcePID: 999_992,
-            bounds: CGRect(x: 900, y: 0, width: 22, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace ?? .string("com.example.ledger"), title: title, instanceIndex: 0),
+            x: 900, width: 22, windowID: 4242, ownerPID: 999_992, sourcePID: 999_992
         )
     }
 

@@ -383,10 +383,9 @@ struct MenuBarAppearanceItemsTests {
         namespace: MenuBarItemTag.Namespace? = nil,
         title: String = "Status"
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: .init(namespace: namespace ?? .string("com.example.owner\(sourcePID)"), title: title, instanceIndex: 0),
-            windowID: UInt32(sourcePID), ownerPID: 99, sourcePID: sourcePID,
-            bounds: CGRect(x: x, y: y, width: 24, height: 24), title: title, isOnScreen: onScreen
+        ItemsFixture.item(
+            title, tag: .init(namespace: namespace ?? .string("com.example.owner\(sourcePID)"), title: title, instanceIndex: 0),
+            x: x, y: y, windowID: UInt32(sourcePID), ownerPID: 99, sourcePID: sourcePID, isOnScreen: onScreen
         )
     }
 }

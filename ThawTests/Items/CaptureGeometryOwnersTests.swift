@@ -107,18 +107,9 @@ struct CaptureGeometryOwnersTests {
     }
 
     private func item(_ sourcePID: pid_t?, ownerPID: pid_t = 99) -> MenuBarItem {
-        MenuBarItem(
-            tag: .init(
-                namespace: .string("com.example.owner\(sourcePID ?? ownerPID)"),
-                title: "Status",
-                instanceIndex: 0
-            ),
-            windowID: UInt32(sourcePID ?? ownerPID),
-            ownerPID: ownerPID,
-            sourcePID: sourcePID,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24),
-            title: "Status",
-            isOnScreen: true
+        ItemsFixture.item(
+            "Status", bundle: "com.example.owner\(sourcePID ?? ownerPID)",
+            y: 3, windowID: UInt32(sourcePID ?? ownerPID), ownerPID: ownerPID, sourcePID: sourcePID
         )
     }
 }

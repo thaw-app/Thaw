@@ -21,14 +21,9 @@ struct MultiBarFramesTests {
     ]
 
     private static func item(x: CGFloat, y: CGFloat = 3.5, windowID: CGWindowID) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.app\(windowID)"), title: "Item-0", instanceIndex: 0),
-            windowID: windowID,
-            ownerPID: pid_t(windowID),
-            sourcePID: pid_t(windowID),
-            bounds: CGRect(x: x, y: y, width: 24, height: 24),
-            title: "Item-0",
-            isOnScreen: true
+        ItemsFixture.item(
+            "Item-0", bundle: "com.example.app\(windowID)",
+            x: x, y: y, windowID: windowID, ownerPID: pid_t(windowID), sourcePID: pid_t(windowID)
         )
     }
 
@@ -125,14 +120,9 @@ struct MultiBarFramesTests {
     @Test("A Hidden divider parked off the bar blocks order writes")
     func parkedDividerIsOffTheBar() {
         func divider(y: CGFloat) -> MenuBarItem {
-            MenuBarItem(
-                tag: .hiddenControlItem,
-                windowID: 9,
-                ownerPID: 501,
-                sourcePID: 501,
-                bounds: CGRect(x: -570.5, y: y, width: 2, height: 24),
-                title: ControlItemIdentifier.hidden.rawValue,
-                isOnScreen: true
+            ItemsFixture.item(
+                ControlItemIdentifier.hidden.rawValue, tag: .hiddenControlItem,
+                x: -570.5, y: y, width: 2, windowID: 9, ownerPID: 501, sourcePID: 501
             )
         }
         // Frames from a reconnect: the dividers parked at y 113.5 while Stats
@@ -188,14 +178,9 @@ struct MultiBarFramesTests {
     }
 
     private static func anchored(_ title: String, x: CGFloat, width: CGFloat) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: title),
-            windowID: 20,
-            ownerPID: 400,
-            sourcePID: 400,
-            bounds: CGRect(x: x, y: 3.5, width: width, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: .menuBarAgent, title: title),
+            x: x, y: 3.5, width: width, windowID: 20, ownerPID: 400, sourcePID: 400
         )
     }
 

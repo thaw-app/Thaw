@@ -44,11 +44,7 @@ struct SettingsLinkTriggersTests {
     private let start = ContinuousClock.now
 
     private func item(_ title: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(title)"), title: title, instanceIndex: 0),
-            windowID: 7, ownerPID: 100, sourcePID: 200,
-            bounds: CGRect(x: 10, y: 0, width: 24, height: 24), title: title, isOnScreen: true
-        )
+        ItemsFixture.item(title, x: 10, windowID: 7)
     }
 
     private func glyph(red: CGFloat) throws -> MenuBarItemGlyphCapture {

@@ -16,11 +16,7 @@ import Testing
 @MainActor
 struct SmallReadsTests {
     private func item(_ name: String) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.\(name)"), title: "Item-0", instanceIndex: 0),
-            windowID: 1, ownerPID: 100, sourcePID: 200,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24), title: name, isOnScreen: true
-        )
+        ItemsFixture.item(name, tag: MenuBarItemTag(namespace: .string("com.example.\(name)"), title: "Item-0", instanceIndex: 0), y: 3)
     }
 
     @Test

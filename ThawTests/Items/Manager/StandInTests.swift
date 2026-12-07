@@ -141,14 +141,9 @@ struct ItemStandInSlotTests {
 @Suite("Thaw's own stand-ins get a picture of their own")
 struct ThawExtraGlyphTests {
     private func item(namespace: MenuBarItemTag.Namespace, title: String = "Item") -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
-            windowID: 90,
-            ownerPID: 999_971,
-            sourcePID: 999_971,
-            bounds: CGRect(x: 0, y: 0, width: 22, height: 24),
-            title: title,
-            isOnScreen: true
+        ItemsFixture.item(
+            title, tag: MenuBarItemTag(namespace: namespace, title: title, instanceIndex: 0),
+            x: 0, width: 22, windowID: 90, ownerPID: 999_971, sourcePID: 999_971
         )
     }
 

@@ -204,19 +204,7 @@ struct UnusableCaptureGeometryTests {
         y: CGFloat = 4,
         width: CGFloat = 24
     ) -> MenuBarItem {
-        MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .string("com.example.\(title)"),
-                title: title,
-                instanceIndex: 0
-            ),
-            windowID: windowID,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: x, y: y, width: width, height: 24),
-            title: title,
-            isOnScreen: true
-        )
+        ItemsFixture.item(title, x: x, y: y, width: width, windowID: windowID)
     }
 
     /// The observed macOS 27 stack: a row of concealed items parked at one
