@@ -43,14 +43,6 @@ nonisolated enum LayoutEditorOrder {
         return units
     }
 
-    /// Whether the editor should keep showing the order it was given by a drop
-    /// instead of the order read back from the menu bar, which lags the move.
-    static func keepsAuthoredOrder(authored: [String], live: [String], elapsed: Duration, limit: Duration) -> Bool {
-        guard elapsed < limit, authored != live else { return false }
-        // A different set means an item came or went; the authored order is stale.
-        return Set(authored) == Set(live)
-    }
-
     /// Merges the achievable on-screen order into the saved order. Off-screen entries keep their
     /// slots, and an entry the saved order lacks goes after its predecessor, or first.
     static func mergingAchievableOrder(_ achievable: [String], into saved: [String]) -> [String] {
