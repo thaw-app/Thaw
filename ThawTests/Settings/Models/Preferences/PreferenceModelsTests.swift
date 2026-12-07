@@ -376,14 +376,6 @@ struct PreferenceModelsTests {
         #expect(layout.iconRefreshInterval == before)
     }
 
-    /// Yields to the main actor until condition holds or a generous bound passes.
-    private func waitUntil(_ condition: () -> Bool) async {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
-
     // MARK: Reset
 
     @Test("Resetting the page and Display settings puts back every default")

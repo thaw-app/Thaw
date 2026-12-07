@@ -7,6 +7,7 @@
 
 import Combine
 import Observation
+import Testing
 
 /// Returns once condition holds, checking it again each time publisher sends rather than polling
 /// against a deadline. The publisher must not send its current value on subscription, so pass a
@@ -33,5 +34,27 @@ func waitUntil(_ condition: () -> Bool, tracking observed: () -> Void) async {
                 changed.resume()
             }
         }
+    }
+}
+
+/// Returns once condition holds or limit has passed, checking it again every interval.
+@MainActor
+func waitUntil(within limit: Duration = .seconds(10), every interval: Duration = .milliseconds(5), _ condition: () -> Bool) async {
+    let deadline = ContinuousClock.now.advanced(by: limit)
+    while !condition(), ContinuousClock.now < deadline {
+        try? await Task.sleep(for: interval)
+    }
+}
+
+/// Yields until condition holds, and fails the test if it still does not after ten seconds.
+@MainActor
+func yieldUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+    let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+    while !condition() {
+        guard ContinuousClock.now < deadline else {
+            Issue.record("Still waiting after ten seconds", sourceLocation: sourceLocation)
+            return
+        }
+        await Task.yield()
     }
 }
