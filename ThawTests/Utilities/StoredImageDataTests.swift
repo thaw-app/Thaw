@@ -13,18 +13,7 @@ import Testing
 struct StoredImageDataTests {
     /// A PNG of the given size whose pixels vary, so it compresses poorly and stays large.
     private func noisePNG(width: Int, height: Int) throws -> Data {
-        let bitmap = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ))
+        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
         let pixels = try #require(bitmap.bitmapData)
         var seed: UInt32 = 12345
         for index in 0 ..< bitmap.bytesPerRow * height {

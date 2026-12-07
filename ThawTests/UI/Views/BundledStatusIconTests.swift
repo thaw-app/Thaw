@@ -15,18 +15,7 @@ import Testing
 struct BundledStatusIconCandidatesTests {
     /// Writes a PNG of the given pixel size, filled with one colour, into folder.
     private static func writePNG(_ name: String, in folder: URL, width: Int, height: Int, color: NSColor) throws {
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: width, height: height))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         color.setFill()
@@ -147,18 +136,7 @@ struct BundledStatusIconCandidatesTests {
 @Suite("Bundled status icon pixel budget")
 struct BundledStatusIconTests {
     private static func bitmapImage(pixels: Int, points: CGFloat) throws -> NSImage {
-        let rep = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: pixels,
-            pixelsHigh: pixels,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ))
+        let rep = try #require(NSBitmapImageRep.rgba(width: pixels, height: pixels))
         rep.size = NSSize(width: points, height: points)
         let image = NSImage(size: rep.size)
         image.addRepresentation(rep)

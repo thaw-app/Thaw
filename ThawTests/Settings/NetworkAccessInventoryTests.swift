@@ -54,17 +54,9 @@ struct NetworkAccessInventoryTests {
         "packages/ThawWidgets/Sources/WidgetsCore/StatusIconLiveSampler.swift",
     ]
 
-    private static var repositoryRoot: URL {
-        // ThawTests/Settings/<this file> -> repository root
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-    }
-
     @Test("Only the updater touches the network", arguments: shippingSourceRoots)
     func onlyUpdaterTouchesTheNetwork(sourceRoot: String) throws {
-        let repositoryRoot = Self.repositoryRoot
+        let repositoryRoot = RepositorySource.root
         let root = repositoryRoot.appendingPathComponent(sourceRoot)
 
         // A missing root would otherwise pass with an empty scan.

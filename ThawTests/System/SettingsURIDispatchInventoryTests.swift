@@ -13,48 +13,8 @@ import Testing
 /// Missing declarations must fail so renames cannot silently disable enforcement; gate behaviour lives in SettingsURIWhitelistTests.
 @Suite("Settings URI dispatch inventory")
 struct SettingsURIDispatchInventoryTests {
-    private static var repositoryRoot: URL {
-        // ThawTests/System/<this file> -> repository root
-        URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-    }
-
-    private static func sourceLines(_ relativePath: String) throws -> [String] {
-        let url = repositoryRoot.appendingPathComponent(relativePath)
-        try #require(
-            FileManager.default.fileExists(atPath: url.path),
-            "\(relativePath) has moved; update this test to follow it"
-        )
-        let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
-        try #require(!lines.isEmpty, "\(relativePath) is empty")
-        return lines
-    }
-
-    /// The body of functionName, by brace count from its declaration.
     private static func body(of functionName: String, in lines: [String]) throws -> ArraySlice<String> {
-        let start = try #require(
-            lines.firstIndex { $0.contains("func \(functionName)(") },
-            "\(functionName) no longer exists; the boundary it guarded needs a new test"
-        )
-        var depth = 0
-        var sawOpeningBrace = false
-        for index in start ..< lines.count {
-            for character in lines[index] {
-                if character == "{" {
-                    depth += 1
-                    sawOpeningBrace = true
-                } else if character == "}" {
-                    depth -= 1
-                }
-            }
-            if sawOpeningBrace, depth == 0 {
-                return lines[start ... index]
-            }
-        }
-        Issue.record("Could not find the end of \(functionName)")
-        return []
+        try RepositorySource.body(of: functionName, in: lines, guarded: "the boundary it guarded")
     }
 
     /// Indices of every line that sits inside a #if DEBUG region.
@@ -90,7 +50,7 @@ struct SettingsURIDispatchInventoryTests {
     @Test("The manual sender override stays out of release builds")
     func manualBundleOverrideIsDebugOnly() throws {
         // Terminal testing can override sender identity through extractManualBundleId; this bypass must stay debug-only.
-        let lines = try Self.sourceLines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
         let gated = Self.debugGatedLineNumbers(in: lines)
 
         let mentions = lines.indices.filter { lines[$0].contains("extractManualBundleId") }
@@ -109,7 +69,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("Every settings action is dispatched with the authorized sender")
     func everySettingsActionCarriesTheApprovedSender() throws {
-        let lines = try Self.sourceLines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
         let gate = try Self.body(of: "handleSettingsURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
@@ -148,7 +108,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("The only request served without approval is the version read")
     func theOnlyUnauthenticatedRouteIsVersion() throws {
-        let lines = try Self.sourceLines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
         let gate = try Self.body(of: "handleSettingsURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
@@ -169,7 +129,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("Every launcher operation is routed through the whitelist gate")
     func launcherOperationsAreGated() throws {
-        let lines = try Self.sourceLines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
         let router = try Self.body(of: "handleURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
         let handler = try Self.body(of: "handleLauncherRequest", in: lines)
@@ -196,7 +156,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("Every gated route is dispatched after the whitelist check and never in the ungated switch")
     func everyGatedRouteIsDispatchedBehindTheGate() throws {
-        let lines = try Self.sourceLines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
         let router = try Self.body(of: "handleURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
@@ -216,7 +176,7 @@ struct SettingsURIDispatchInventoryTests {
     @Test("Callback URLs still refuse the schemes that can run code or read files")
     func callbackSchemeBlocklistIsIntact() throws {
         // Callback responses open URLs as Thaw; scheme restrictions prevent arbitrary file or code handlers.
-        let lines = try Self.sourceLines("Thaw/System/SettingsURIHandler.swift")
+        let lines = try RepositorySource.lines("Thaw/System/SettingsURIHandler.swift")
         let declaration = try #require(
             lines.first { $0.contains("blockedCallbackSchemes") && $0.contains("=") },
             "blockedCallbackSchemes is gone; callback URLs are no longer filtered"

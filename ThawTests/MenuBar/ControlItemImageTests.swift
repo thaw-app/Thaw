@@ -15,18 +15,7 @@ import Testing
 struct ControlItemImageTests {
     /// A PNG of the given size, filled opaque red.
     private func png(width: Int, height: Int) throws -> Data {
-        let bitmap = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ))
+        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         NSColor.red.setFill()
@@ -39,18 +28,7 @@ struct ControlItemImageTests {
     private func inkCoverage(of image: NSImage) throws -> Double {
         let width = max(1, Int(image.size.width * 2))
         let height = max(1, Int(image.size.height * 2))
-        let bitmap = try #require(NSBitmapImageRep(
-            bitmapDataPlanes: nil,
-            pixelsWide: width,
-            pixelsHigh: height,
-            bitsPerSample: 8,
-            samplesPerPixel: 4,
-            hasAlpha: true,
-            isPlanar: false,
-            colorSpaceName: .deviceRGB,
-            bytesPerRow: 0,
-            bitsPerPixel: 0
-        ))
+        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
