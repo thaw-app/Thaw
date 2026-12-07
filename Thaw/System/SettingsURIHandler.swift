@@ -632,34 +632,24 @@ enum SettingsURIHandler {
 
     /// Posts a notification that a setting was changed externally via Settings URI.
     static func postSettingsDidChangeNotification(key: String, value: Bool) {
-        settingsChangeNotificationCenter.post(
-            name: .settingsDidChangeViaURI,
-            object: nil,
-            userInfo: [
-                "key": key,
-                "value": value,
-            ]
-        )
+        postSettingsDidChangeNotification(key: key, field: "value", value)
     }
 
     private static func postSettingsDidChangeNotification(key: String, doubleValue: Double) {
-        settingsChangeNotificationCenter.post(
-            name: .settingsDidChangeViaURI,
-            object: nil,
-            userInfo: [
-                "key": key,
-                "doubleValue": doubleValue,
-            ]
-        )
+        postSettingsDidChangeNotification(key: key, field: "doubleValue", doubleValue)
     }
 
     static func postSettingsDidChangeNotification(key: String, rawEnumValue: Int) {
+        postSettingsDidChangeNotification(key: key, field: "rawEnumValue", rawEnumValue)
+    }
+
+    private static func postSettingsDidChangeNotification(key: String, field: String, _ value: Any) {
         settingsChangeNotificationCenter.post(
             name: .settingsDidChangeViaURI,
             object: nil,
             userInfo: [
                 "key": key,
-                "rawEnumValue": rawEnumValue,
+                field: value,
             ]
         )
     }
