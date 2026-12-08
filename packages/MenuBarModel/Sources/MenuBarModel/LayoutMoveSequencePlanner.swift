@@ -76,37 +76,15 @@ public enum LayoutMoveSequencePlanner {
             }
             let targetKey = sectionMap[uid] ?? "visible"
 
-            var destination: LCSPlannedDestination?
-
-            // Never anchor on a divider: a failed move anchored on one shoves
-            // it left, eventually leaving a zero-width hidden section.
-            for scanIdx in (desiredIdx + 1) ..< lcsDesired.count {
-                let candidateUID = lcsDesired[scanIdx]
-                let candidateKey = sectionMap[candidateUID] ?? "visible"
-                guard candidateKey == targetKey else { break }
-                if unanchorableUIDs.contains(candidateUID) {
-                    continue
-                }
-                if lcsItems.contains(candidateUID) || movedItems.contains(candidateUID) {
-                    destination = .leftOfUID(candidateUID)
-                    break
-                }
-            }
-
-            if destination == nil, desiredIdx > 0 {
-                for scanIdx in stride(from: desiredIdx - 1, through: 0, by: -1) {
-                    let candidateUID = lcsDesired[scanIdx]
-                    let candidateKey = sectionMap[candidateUID] ?? "visible"
-                    guard candidateKey == targetKey else { break }
-                    if unanchorableUIDs.contains(candidateUID) {
-                        continue
-                    }
-                    if lcsItems.contains(candidateUID) || movedItems.contains(candidateUID) {
-                        destination = .rightOfUID(candidateUID)
-                        break
-                    }
-                }
-            }
+            var destination = anchorDestination(
+                desiredIdx: desiredIdx,
+                lcsDesired: lcsDesired,
+                targetKey: targetKey,
+                sectionMap: sectionMap,
+                unanchorableUIDs: unanchorableUIDs,
+                lcsItems: lcsItems,
+                movedItems: movedItems
+            )
 
             if destination == nil {
                 let targetSection: MenuBarSectionName = switch targetKey {
@@ -123,6 +101,49 @@ public enum LayoutMoveSequencePlanner {
             }
         }
         return result
+    }
+
+    private static nonisolated func anchorDestination(
+        desiredIdx: Int,
+        lcsDesired: [String],
+        targetKey: String,
+        sectionMap: [String: String],
+        unanchorableUIDs: Set<String>,
+        lcsItems: Set<String>,
+        movedItems: Set<String>
+    ) -> LCSPlannedDestination? {
+        var destination: LCSPlannedDestination?
+
+        // Never anchor on a divider: a failed move anchored on one shoves
+        // it left, eventually leaving a zero-width hidden section.
+        for scanIdx in (desiredIdx + 1) ..< lcsDesired.count {
+            let candidateUID = lcsDesired[scanIdx]
+            let candidateKey = sectionMap[candidateUID] ?? "visible"
+            guard candidateKey == targetKey else { break }
+            if unanchorableUIDs.contains(candidateUID) {
+                continue
+            }
+            if lcsItems.contains(candidateUID) || movedItems.contains(candidateUID) {
+                destination = .leftOfUID(candidateUID)
+                break
+            }
+        }
+
+        if destination == nil, desiredIdx > 0 {
+            for scanIdx in stride(from: desiredIdx - 1, through: 0, by: -1) {
+                let candidateUID = lcsDesired[scanIdx]
+                let candidateKey = sectionMap[candidateUID] ?? "visible"
+                guard candidateKey == targetKey else { break }
+                if unanchorableUIDs.contains(candidateUID) {
+                    continue
+                }
+                if lcsItems.contains(candidateUID) || movedItems.contains(candidateUID) {
+                    destination = .rightOfUID(candidateUID)
+                    break
+                }
+            }
+        }
+        return destination
     }
 
     /// The items that keep their relative order in both arrays and need no move.
