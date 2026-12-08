@@ -47,18 +47,21 @@ public extension ScreenCapture {
         return isCaptureUITicketCurrent(ticket) ? image : nil
     }
 
-    /// Captures the host for visibility transitions, where enumeration can miss several frames.
-    static func captureMenuBarHostingWindowForLiveGeometry(displayID: CGDirectDisplayID) async -> MenuBarHostingCapture? {
+    /// Captures only the status runs needed to follow icons during reflow.
+    static func visibleMenuBarItemBounds(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> [CGRect]? {
         guard let ticket = captureUITicket(), !Task.isCancelled else { return nil }
         if routesThroughCaptureService {
-            return await MenuBarCaptureServiceClient.liveGeometry.captureMenuBarHostingWindow(
-                displayID: displayID, forLiveGeometry: true, visibilityGeneration: ticket
+            return await MenuBarCaptureServiceClient.liveGeometry.captureVisibleItemBounds(
+                displayID: displayID, menuEnd: menuEnd, notch: notch, visibilityGeneration: ticket
             )
         }
-        if let capture = captureLiveHostingWindow(on: displayID) {
-            return isCaptureUITicketCurrent(ticket) ? capture : nil
+        let capture: MenuBarHostingCapture? = if let live = captureLiveHostingWindow(on: displayID) {
+            live
+        } else {
+            await captureMenuBarHostingWindowAsync(displayID: displayID, forLiveGeometry: true)
         }
-        return await captureMenuBarHostingWindowAsync(displayID: displayID, forLiveGeometry: true)
+        guard let capture, isCaptureUITicketCurrent(ticket) else { return nil }
+        return capture.visibleItemBounds(on: CGDisplayBounds(displayID), menuEnd: menuEnd, notch: notch)
     }
 
     /// Follow the live strip without enumerating ScreenCaptureKit content during a reveal.
@@ -84,5 +87,70 @@ public extension ScreenCapture {
         return normalizedHostingCapture(
             image: image, windowFrame: best.frame, displayFrame: display, reportedScale: displayPixelScale(displayID)
         )
+    }
+}
+
+public extension ScreenCapture.MenuBarHostingCapture {
+    /// MenuBarAgent can keep old accessibility slots after their icons disappear.
+    /// Locate the opaque glyphs without counting the app menus or the notch itself.
+    func visibleItemBounds(on screen: CGRect, menuEnd: CGFloat, notch: CGRect?) -> [CGRect]? {
+        let window = windowFrame
+        guard scale > 0, menuEnd.isFinite, abs(window.minX - screen.minX) <= 1, abs(window.maxX - screen.maxX) <= 1 else {
+            return nil
+        }
+        func column(at x: CGFloat, rounding: FloatingPointRoundingRule) -> Int {
+            let pixels = ((x - window.minX) * scale).rounded(rounding)
+            return Int(min(max(pixels, 0), CGFloat(image.width)))
+        }
+        let start = column(at: menuEnd, rounding: .up)
+        guard start < image.width,
+              let strip = image.cropping(to: CGRect(x: start, y: 0, width: image.width - start, height: image.height)),
+              let mask = CGContext(
+                  data: nil,
+                  width: strip.width,
+                  height: strip.height,
+                  bitsPerComponent: 8,
+                  bytesPerRow: 0,
+                  space: CGColorSpaceCreateDeviceGray(),
+                  bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+              ), let data = mask.data
+        else { return nil }
+        mask.draw(strip, in: CGRect(x: 0, y: 0, width: strip.width, height: strip.height))
+
+        let regions: [Range<Int>] = if let notch, notch.minX.isFinite, notch.maxX.isFinite {
+            [
+                0 ..< max(0, column(at: notch.minX, rounding: .down) - start),
+                max(0, column(at: notch.maxX, rounding: .up) - start) ..< strip.width,
+            ]
+        } else {
+            [0 ..< strip.width]
+        }
+        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        let rowStride = mask.bytesPerRow
+        var bounds: [CGRect] = []
+        for region in regions where !region.isEmpty {
+            var first = region.upperBound
+            var last = region.lowerBound - 1
+            for y in 0 ..< strip.height {
+                let row = bytes + y * rowStride
+                // Ignore translucent reflow remnants and skip pixels inside the known span.
+                var left = region.lowerBound
+                while left < first, row[left] <= 128 { left += 1 }
+                first = left
+                var right = region.upperBound - 1
+                while right > last, row[right] <= 128 { right -= 1 }
+                last = right
+            }
+            guard first <= last else { continue }
+            // An opaque region is not evidence of where its icons are.
+            guard first > region.lowerBound || last < region.upperBound - 1 else { return nil }
+            bounds.append(CGRect(
+                x: window.minX + CGFloat(start + first) / scale,
+                y: window.minY,
+                width: CGFloat(last - first + 1) / scale,
+                height: window.height
+            ))
+        }
+        return bounds.isEmpty ? nil : bounds
     }
 }

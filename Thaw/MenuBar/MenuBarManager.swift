@@ -185,9 +185,8 @@ final class MenuBarManager {
 
     /// A notched display can use native overflow in place; the section checks whether it has room.
     func shouldUseThawBar(for displayID: CGDirectDisplayID, section: MenuBarSection.Name = .hidden) -> Bool {
-        let usesNativeOverflow = sectionController.isNativeOverflowActive(on: displayID)
         return appState?.settings.displaySettings.useThawBar(for: displayID, section: section) == true
-            || (usesNativeOverflow && NSScreen.screens.first { $0.displayID == displayID }?.hasNotch != true)
+            || (sectionController.isNativeOverflowActive(on: displayID) && NSScreen.screens.first { $0.displayID == displayID }?.hasNotch != true)
             || MenuBarSection.forcesThawBarForNotchOverflow(
                 overflowEnabled: configuration.enableMenuBarItemOverflow,
                 useThawBarOnOverflow: appState?.settings.thawBar.useThawBarOnNotchOverflow ?? true,

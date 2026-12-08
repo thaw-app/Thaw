@@ -110,7 +110,9 @@ struct MenuBarShapePathBuilderTests {
         let leading = CGRect(x: 0, y: 0, width: 200, height: 24)
         let trailing = CGRect(x: 600, y: 0, width: 200, height: 24)
         func split(_ leading: CGRect, _ trailing: CGRect) -> NSBezierPath {
-            MenuBarShapePathBuilder.splitShapePath(leadingPathBounds: leading, trailingPathBounds: trailing, info: info, in: rect, leftMargin: 0, rightMargin: 0, screen: screen)
+            MenuBarShapePathBuilder.splitShapePath(
+                .init(leading: leading, status: .init(trailing: trailing)), info: info, in: rect, leftMargin: 0, rightMargin: 0, screen: screen
+            )
         }
         #expect(split(.zero, .zero).isEmpty)
         #expect(split(leading, .zero).bounds.maxX == 200)
@@ -136,29 +138,23 @@ struct SplitPillOverlapTests {
     func overlapKeepsBothHalves() {
         let longMenu = CGRect(x: 8, y: 0, width: 950, height: 24)
         let resolved = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: longMenu,
-            trailing: trailing,
-            geometryFrozen: false,
-            lastStableLeading: leading,
-            lastStableTrailing: trailing
+            .init(leading: longMenu, status: .init(trailing: trailing)),
+            stable: .init(leading: leading, status: .init(trailing: trailing)),
+            geometryFrozen: false
         )
-        #expect(resolved.leading == longMenu)
-        #expect(resolved.trailing == trailing)
-        #expect(resolved.leading.intersects(resolved.trailing))
+        #expect(resolved.draw.leading == longMenu)
+        #expect(resolved.draw.status.trailing == trailing)
+        #expect(resolved.draw.leading.intersects(resolved.draw.status.trailing))
     }
 
     @Test("Halves with a gap between them stay two shapes")
     func separateHalvesStaySeparate() {
         let resolved = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: leading,
-            trailing: trailing,
-            geometryFrozen: false,
-            lastStableLeading: .zero,
-            lastStableTrailing: .zero
+            .init(leading: leading, status: .init(trailing: trailing)), stable: .init(), geometryFrozen: false
         )
-        #expect(resolved.leading == leading)
-        #expect(resolved.trailing == trailing)
-        #expect(!resolved.leading.intersects(resolved.trailing))
+        #expect(resolved.draw.leading == leading)
+        #expect(resolved.draw.status.trailing == trailing)
+        #expect(!resolved.draw.leading.intersects(resolved.draw.status.trailing))
     }
 }
 

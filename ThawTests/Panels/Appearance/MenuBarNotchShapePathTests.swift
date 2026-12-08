@@ -30,6 +30,10 @@ private final class NotchedScreen: NSScreen {
     override var __auxiliaryTopRightArea: NSRect {
         NSRect(x: originX + 856, y: 950, width: 656, height: 32)
     }
+
+    override var safeAreaInsets: NSEdgeInsets {
+        NSEdgeInsets(top: 32, left: 0, bottom: 0, right: 0)
+    }
 }
 
 /// The overlay's shape paths on a notched display.
@@ -108,6 +112,54 @@ struct MenuBarNotchShapePathTests {
         #expect(path.contains(CGPoint(x: 600, y: 12)))
         #expect(!path.contains(CGPoint(x: 756, y: 12)))
         #expect(path.contains(CGPoint(x: 900, y: 12)))
+    }
+
+    @Test("Split tint wraps overflow without filling the gap or the notch", arguments: [false, true])
+    func splitTintWrapsOverflow(overlapsMenus: Bool) throws {
+        let screen = NotchedScreen(originX: -1512)
+        let frame = screen.frame
+        let notch = screen.frameOfNotch
+        func pill(withOverflow: Bool) -> NSBezierPath {
+            var items = [CGRect(x: frame.minX + 882, y: 0, width: 24, height: 24)]
+            if withOverflow {
+                items.append(CGRect(x: frame.minX + 588, y: 0, width: 24, height: 24))
+                items.append(CGRect(x: frame.minX + 626, y: 0, width: 24, height: 24))
+            }
+            let status = MenuBarSplitPillGeometry.statusBounds(
+                itemBounds: items, in: bar, screenFrame: frame, leadingOutset: 7, trailingMargin: 6,
+                notch: .init(frame: notch, margin: 4)
+            )
+            return MenuBarShapePathBuilder.splitShapePath(
+                .init(leading: CGRect(x: 4, y: 0, width: overlapsMenus ? 580 : 170, height: 24), status: status),
+                info: .init(leading: round, trailing: round), in: bar, leftMargin: 4, rightMargin: 6, screen: screen
+            )
+        }
+        let context = try #require(CGContext(
+            data: nil, width: Int(bar.width), height: Int(bar.height), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        func alpha(at x: Int) -> UInt8 {
+            pixels[12 * context.bytesPerRow + 4 * x + 3]
+        }
+
+        context.setFillColor(red: 0, green: 0, blue: 1, alpha: 1)
+        context.addPath(pill(withOverflow: true).cgPath)
+        context.fillPath()
+        #expect(alpha(at: 100) == 255)
+        #expect(alpha(at: 400) == (overlapsMenus ? 255 : 0))
+        #expect(alpha(at: 583) == 255, "the first overflow item's padding is tinted")
+        #expect(alpha(at: 649) == 255, "the last overflow item is tinted")
+        #expect(alpha(at: 654) == 0, "the overflow pill respects the notch margin")
+        #expect(alpha(at: 756) == 0, "the notch stays clear")
+        #expect(alpha(at: 870) == 0, "overflow does not enlarge the right pill")
+        #expect(alpha(at: 900) == 255)
+
+        context.clear(bar)
+        context.addPath(pill(withOverflow: false).cgPath)
+        context.fillPath()
+        #expect(alpha(at: 649) == 0, "the tint disappears when the overflow items hide")
+        #expect(alpha(at: 900) == 255, "the right group is still tinted")
     }
 
     @Test("An inset notch shape keeps both pills inside the inset bar")

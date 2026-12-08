@@ -8,6 +8,23 @@
 import Cocoa
 import MenuBarModel
 
+extension MenuBarOverlayPanel {
+    /// The bar height the panel is sized to. In a fullscreen Space the panel was seen 22 pt taller
+    /// than the bar (#1229), so the app menu's own height, which is the bar as drawn, caps it there.
+    static nonisolated func overlayBarHeight(
+        windowHeight: CGFloat,
+        applicationMenuHeight: CGFloat?,
+        isFullscreenSpace: Bool,
+        readsOwnMenuFrame: Bool
+    ) -> CGFloat {
+        // Another screen borrows the main screen's menu frame, whose height may not be its own.
+        guard isFullscreenSpace, readsOwnMenuFrame, let applicationMenuHeight, applicationMenuHeight > 0 else {
+            return windowHeight
+        }
+        return min(windowHeight, applicationMenuHeight)
+    }
+}
+
 nonisolated enum MenuBarLiquidGlassGeometry {
     /// The corner radius for the glass under one component of a path.
     ///
@@ -74,6 +91,44 @@ nonisolated enum MenuBarSplitPillGeometry {
         var margin: CGFloat
     }
 
+    /// On a notched display, the same status run can have a group on each side.
+    struct ItemSpans: Equatable {
+        private(set) var overflow: ClosedRange<CGFloat>?
+        private(set) var trailing: ClosedRange<CGFloat>?
+
+        init(_ frames: [CGRect], notch: CGRect?, on screen: CGRect? = nil) {
+            for frame in frames {
+                if let screen, frame.midX < screen.minX || frame.midX > screen.maxX { continue }
+                if let notch, frame.minX >= notch.minX, frame.maxX <= notch.maxX { continue }
+                if Self.isOverflow(frame, notch: notch) {
+                    overflow = Self.extending(overflow, to: frame)
+                } else {
+                    trailing = Self.extending(trailing, to: frame)
+                }
+            }
+        }
+
+        static func isOverflow(_ frame: CGRect, notch: CGRect?) -> Bool {
+            notch.map { frame.midX < $0.midX } ?? false
+        }
+
+        private static func extending(_ span: ClosedRange<CGFloat>?, to frame: CGRect) -> ClosedRange<CGFloat> {
+            min(span?.lowerBound ?? frame.minX, frame.minX) ... max(span?.upperBound ?? frame.maxX, frame.maxX)
+        }
+    }
+
+    struct StatusBounds {
+        var trailing: CGRect = .zero
+        var overflow: CGRect = .zero
+
+        var isEmpty: Bool { trailing == .zero && overflow == .zero }
+    }
+
+    struct PillBounds {
+        var leading: CGRect = .zero
+        var status = StatusBounds()
+    }
+
     static func followingVisibleEdge(
         _ sample: MenuBarLeadingEdgeSample,
         itemBounds: [CGRect],
@@ -81,19 +136,24 @@ nonisolated enum MenuBarSplitPillGeometry {
         screenFrame: CGRect,
         revealedSection: MenuBarSection.Name?,
         isTransitioning: Bool = false,
-        sourceScreenFrame: CGRect? = nil
-    ) -> (itemBounds: [CGRect], stableTrailingBounds: CGRect) {
+        sourceScreenFrame: CGRect? = nil,
+        notch: CGRect? = nil
+    ) -> (itemBounds: [CGRect], stableTrailingBounds: CGRect, needsSeparateRead: Bool) {
         // Only the display that supplied these bounds may correct a mirrored pill's edge.
         guard sample.screenFrame == screenFrame || sample.screenFrame == sourceScreenFrame,
               revealedSection == nil, !isTransitioning
         else {
-            return (itemBounds, stableTrailingBounds)
+            return (itemBounds, stableTrailingBounds, false)
         }
         let edge = screenFrame.maxX - (sample.screenFrame.maxX - sample.x)
-        guard let currentMinX = itemBounds.map(\.minX).min(),
+        guard let currentMinX = itemBounds.lazy.map(\.minX).min(),
               abs(currentMinX - edge) >= 1,
               let reference = itemBounds.first
-        else { return (itemBounds, stableTrailingBounds) }
+        else { return (itemBounds, stableTrailingBounds, false) }
+        // A single edge on the far side of the notch cannot describe both groups.
+        if let notch, min(currentMinX, edge) < notch.maxX {
+            return (itemBounds, stableTrailingBounds, true)
+        }
         var updated = itemBounds
         if edge > currentMinX {
             updated = itemBounds.compactMap { bounds in
@@ -111,7 +171,7 @@ nonisolated enum MenuBarSplitPillGeometry {
                 stable = CGRect(x: minX, y: stable.minY, width: stable.maxX - minX, height: stable.height)
             }
         }
-        return (updated, stable)
+        return (updated, stable, false)
     }
 
     static func leadingBounds(
@@ -147,40 +207,42 @@ nonisolated enum MenuBarSplitPillGeometry {
         )
     }
 
-    /// The outer end sits trailingMargin in from the bar's end, as leadingBounds does with its
-    /// margin, but never inside the last item.
-    static func trailingBounds(
+    /// The display's trailing end stays anchored. Overflow wraps only the items left of the notch.
+    static func statusBounds(
         itemBounds: [CGRect],
         in rect: CGRect,
         screenFrame: CGRect,
         leadingOutset: CGFloat,
         trailingMargin: CGFloat,
         notch: Notch
-    ) -> CGRect {
-        let displayItemBounds = itemBounds.filter { bounds in
-            bounds.midX >= screenFrame.minX && bounds.midX <= screenFrame.maxX
+    ) -> StatusBounds {
+        let spans = ItemSpans(itemBounds, notch: notch.frame, on: screenFrame)
+        func bounds(from start: CGFloat, to end: CGFloat) -> CGRect {
+            let left = max(rect.minX, start - screenFrame.minX)
+            let right = min(rect.maxX, end - screenFrame.minX)
+            guard right > left else { return .zero }
+            return CGRect(x: left, y: rect.minY, width: right - left, height: rect.height)
         }
-        guard
-            let contentMinX = displayItemBounds.map(\.minX).min(),
-            let contentMaxX = displayItemBounds.map(\.maxX).max()
-        else { return .zero }
-
-        let screenOriginX = screenFrame.minX
-        var leftX = contentMinX - leadingOutset - screenOriginX
-        var rightX = max(rect.maxX - trailingMargin, contentMaxX - screenOriginX)
-
-        if let notchFrame = notch.frame {
-            leftX = max(leftX, notchFrame.maxX - screenOriginX + notch.margin)
+        // The gap may take some padding, but must not cut into the end items.
+        let minimumOutset = leadingOutset / 2
+        var result = StatusBounds()
+        if let trailing = spans.trailing {
+            let leftLimit = notch.frame.map { frame in
+                max(frame.maxX, min(frame.maxX + notch.margin, trailing.lowerBound - minimumOutset))
+            } ?? screenFrame.minX
+            result.trailing = bounds(
+                from: max(trailing.lowerBound - leadingOutset, leftLimit),
+                to: max(screenFrame.minX + rect.maxX - trailingMargin, trailing.upperBound)
+            )
         }
-
-        leftX = min(max(leftX, rect.minX), rect.maxX)
-        rightX = min(max(rightX, rect.minX), rect.maxX)
-        return CGRect(
-            x: leftX,
-            y: rect.minY,
-            width: max(0, rightX - leftX),
-            height: rect.height
-        )
+        if let overflow = spans.overflow, let frame = notch.frame {
+            let rightLimit = max(frame.minX - notch.margin, overflow.upperBound + minimumOutset)
+            result.overflow = bounds(
+                from: overflow.lowerBound - leadingOutset,
+                to: min(overflow.upperBound + leadingOutset, frame.minX, rightLimit)
+            )
+        }
+        return result
     }
 
     /// Section/reveal state used when deciding which AX frames belong in the
@@ -197,57 +259,24 @@ nonisolated enum MenuBarSplitPillGeometry {
     /// Keep the last stable trailing pill during item reflow, but don't hold
     /// back a fresh application menu frame on the leading side.
     static func resolveSplitPathBounds(
-        leading: CGRect,
-        trailing: CGRect,
-        geometryFrozen: Bool,
-        lastStableLeading: CGRect,
-        lastStableTrailing: CGRect
-    ) -> (leading: CGRect, trailing: CGRect, nextStableLeading: CGRect, nextStableTrailing: CGRect) {
-        if geometryFrozen,
-           lastStableLeading != .zero || lastStableTrailing != .zero
+        _ current: PillBounds,
+        stable: PillBounds,
+        geometryFrozen: Bool
+    ) -> (draw: PillBounds, nextStable: PillBounds) {
+        if geometryFrozen, stable.leading != .zero || !stable.status.isEmpty {
+            var frozen = stable
+            if current.leading != .zero { frozen.leading = current.leading }
+            return (frozen, frozen)
+        }
+        if current.leading != .zero {
+            return (current, current)
+        }
+        if current.status.isEmpty, stable.leading != .zero,
+           stable.status.trailing.isEmpty || !stable.leading.intersects(stable.status.trailing)
         {
-            let currentLeading = leading == .zero ? lastStableLeading : leading
-            return (currentLeading, lastStableTrailing, currentLeading, lastStableTrailing)
+            return (stable, stable)
         }
-
-        let freshValid = leading != .zero
-            && trailing != .zero
-            && !leading.intersects(trailing)
-        if freshValid {
-            return (leading, trailing, leading, trailing)
-        }
-
-        if leading != .zero, trailing == .zero {
-            return (leading, .zero, leading, .zero)
-        }
-
-        if leading != .zero, trailing != .zero, leading.intersects(trailing) {
-            // A long application menu reaches the items: hand both on so the
-            // path builder merges them, instead of leaving the items bare.
-            return (leading, trailing, leading, trailing)
-        }
-
-        if leading == .zero, trailing == .zero,
-           lastStableLeading != .zero,
-           lastStableTrailing != .zero,
-           !lastStableLeading.intersects(lastStableTrailing)
-        {
-            return (
-                lastStableLeading,
-                lastStableTrailing,
-                lastStableLeading,
-                lastStableTrailing
-            )
-        }
-
-        if leading == .zero, trailing == .zero,
-           lastStableLeading != .zero,
-           lastStableTrailing == .zero
-        {
-            return (lastStableLeading, .zero, lastStableLeading, .zero)
-        }
-
-        return (leading, trailing, lastStableLeading, lastStableTrailing)
+        return (current, stable)
     }
 
     /// Bounds that the split trailing pill should wrap on macOS 27.
@@ -274,7 +303,7 @@ nonisolated enum MenuBarSplitPillGeometry {
     }
 
     /// macOS 27 can omit system-module frames at scaled notched resolutions; a one-point trailing stand-in keeps them filled.
-    /// trailingBounds clamps the stand-in to the drawable rectangle.
+    /// `statusBounds` clamps the stand-in to the drawable rectangle.
     static func trailingPillBounds(
         from items: [MenuBarItem],
         screenFrame: CGRect,
