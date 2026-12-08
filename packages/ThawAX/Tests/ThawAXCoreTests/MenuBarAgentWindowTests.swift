@@ -84,15 +84,15 @@ struct MenuBarAgentWindowTests {
     /// A stand-in for an accessibility element: who owns it and what is under it.
     private final class Node {
         let pid: pid_t?
-        let kids: [Node]
+        let kids: [Node]?
         var wasAskedForChildren = false
-        init(_ pid: pid_t?, _ kids: [Node] = []) {
+        init(_ pid: pid_t?, _ kids: [Node]? = []) {
             self.pid = pid
             self.kids = kids
         }
     }
 
-    private func owner(of child: Node, agent: pid_t = 1) -> pid_t {
+    private func owner(of child: Node, agent: pid_t = 1) -> pid_t? {
         MenuBarAgentWindow.ownerPID(of: child, agentPID: agent, pid: { $0.pid }, children: {
             $0.wasAskedForChildren = true
             return $0.kids
@@ -130,7 +130,22 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
-    func `an element whose owner cannot be read counts as the agent's`() {
-        #expect(owner(of: Node(1, [Node(nil, [Node(42)])])) == 1)
+    func `a failed ownership read does not establish that the agent owns the item`() {
+        #expect(owner(of: Node(1, [Node(nil, [Node(42)])])) == nil)
+        #expect(owner(of: Node(1, [Node(1, nil)])) == nil)
+    }
+
+    @Test
+    func `only a confirmed ownerless child with zero size can be skipped during reflow`() {
+        let placed = CGRect(x: 100, y: 0, width: 24, height: 30)
+        func placeholder(owner: pid_t?, frame: CGRect?, overflow: Bool = false) -> Bool {
+            MenuBarAgentWindow.Entry(resolvedOwnerPID: owner, agentPID: 1, frame: frame, isOverflowIndicator: overflow).isDepartingPlaceholder
+        }
+        #expect(placeholder(owner: 1, frame: .zero))
+        #expect(!placeholder(owner: 1, frame: nil))
+        #expect(!placeholder(owner: nil, frame: .zero))
+        #expect(!placeholder(owner: 42, frame: .zero))
+        #expect(!placeholder(owner: 1, frame: placed))
+        #expect(!placeholder(owner: 1, frame: .zero, overflow: true))
     }
 }
