@@ -207,7 +207,7 @@ struct ContentView: View {
                 Text("Display UUID (optional):")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("Paste a display UUID", text: $displayUUID)
+                TextField("Blank: Set and Toggle use the setting's default displays, Get reads the active one", text: $displayUUID)
                     .textFieldStyle(.roundedBorder)
                     .font(.caption)
                     .controlSize(.small)
