@@ -145,15 +145,15 @@ enum MenuBarCaptureServiceMain {
         CaptureServiceReply(frame: nil, generation: lifecycle.captureCount, failure: failure)
     }
 
-    /// A capture that produced no image: permission denial when TCC says
-    /// so (the runtime answer to the helper-attribution question), plain
-    /// failure otherwise.
+    /// Missing Screen Recording permission can be attributed to the helper rather than the app.
+    private static func capturePermissionDeniedReply() -> CaptureServiceReply? {
+        guard !CGPreflightScreenCaptureAccess() else { return nil }
+        diagLog.error("Capture failed and CGPreflightScreenCaptureAccess() is false — TCC attributes the helper separately")
+        return failureReply(.permissionDenied)
+    }
+
     static func captureFailureReply() -> CaptureServiceReply {
-        guard CGPreflightScreenCaptureAccess() else {
-            diagLog.error("Capture failed and CGPreflightScreenCaptureAccess() is false — TCC attributes the helper separately")
-            return failureReply(.permissionDenied)
-        }
-        return failureReply(.captureFailed)
+        capturePermissionDeniedReply() ?? failureReply(.captureFailed)
     }
 
     static func successReply(image: CGImage, windowFrame: CGRect, scale: Double) -> CaptureServiceReply {
@@ -204,11 +204,11 @@ enum MenuBarCaptureServiceMain {
     }
 
     private static func visibleItemBoundsReply(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> CaptureServiceReply {
-        let bounds = await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
-        if bounds == nil, !CGPreflightScreenCaptureAccess() {
-            return captureFailureReply()
+        guard let sample = await ScreenCapture.sampleVisibleMenuBarItemsForService(displayID: displayID, menuEnd: menuEnd, notch: notch) else {
+            // A missed host or skipped lookup is expected; the app falls back to Accessibility.
+            return capturePermissionDeniedReply() ?? CaptureServiceReply(frame: nil, generation: lifecycle.captureCount, failure: nil)
         }
-        return CaptureServiceReply(frame: nil, visibleItemBounds: bounds, generation: lifecycle.recordSuccess(), failure: nil)
+        return CaptureServiceReply(frame: nil, visibleItemBounds: sample.bounds, generation: lifecycle.recordSuccess(), failure: nil)
     }
 
     private static func windowsReply(

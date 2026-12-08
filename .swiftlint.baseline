@@ -1995,44 +1995,14 @@
   }
  },
  {
-  "text": "    static func captureMenuBarHostingWindowAsync(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 512
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    static func captureMenuBarHostingWindowAsync(",
-  "violation": {
-   "location": {
-    "character": 12,
-    "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 509
-   },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 113 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 659
+    "line": 658
    },
-   "reason": "File should contain 400 lines or less: currently contains 659",
+   "reason": "File should contain 400 lines or less: currently contains 658",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
