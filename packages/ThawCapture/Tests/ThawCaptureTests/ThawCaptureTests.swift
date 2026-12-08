@@ -260,7 +260,9 @@ struct ThawCaptureTests {
         let strip = ScreenCapture.menuBarDisplayStripFrame(displayFrame: displayFrame, height: 40)
         #expect(strip.height == 24)
     }
+}
 
+extension ThawCaptureTests {
     @Test
     func stripOverlayExcludesWindowsAboveMenuBarLevel() {
         let displayFrame = CGRect(x: 0, y: 0, width: 2048, height: 1152)

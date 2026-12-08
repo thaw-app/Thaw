@@ -322,7 +322,9 @@ final class MenuBarSection {
             await appState.imageCache.recaptureNow(sections: sections)
         }
     }
+}
 
+extension MenuBarSection {
     func hide(using manager: MenuBarManager? = nil) {
         guard let menuBarManager = manager ?? menuBarManager else {
             return

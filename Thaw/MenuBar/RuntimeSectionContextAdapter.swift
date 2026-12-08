@@ -311,7 +311,9 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
                 item.uniqueIdentifier == identifier.rawValue
         }
     }
+}
 
+extension RuntimeSectionContextAdapter {
     private func probeHiddenTriggerPressIfEnabled(reason: String) {
         guard Defaults.bool(forKey: .diagnosticRestrictionProbeHiddenTriggerPress) else { return }
         guard let element = controlAXElement(matching: .hidden) else {
@@ -352,9 +354,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
             .first
             ?? attributes.title?.nonEmpty
     }
-}
 
-extension RuntimeSectionContextAdapter {
     func synchronizeVisibleItemGeometry(revealing section: MenuBarSectionName) async {
         guard let itemManager = appState?.itemManager else { return }
         await RevealTurns.restoreOrder(revealing: section, cause: revealAttribution.reconcileCause, on: itemManager)
