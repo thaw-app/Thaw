@@ -37,6 +37,7 @@ the items under New and Fixed.
 - **A profile's preview says Thaw Bar on when the profile turns it on for any display.**
 - **A profile's preview no longer calls Thaw's icon and Thaw Bar settings by old names, such as "Show ice icon".**
 - **Relaunch Now after a language change, and Relaunch Thaw on Layout's out-of-reach warning, relaunch Thaw.**
+- **Settings search finds settings by their names in the language Thaw uses, not only in English.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 

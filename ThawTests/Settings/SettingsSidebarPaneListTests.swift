@@ -66,6 +66,27 @@ struct SettingsSidebarPaneListTests {
         #expect(searchModel.displayedGroups.contains { $0.pane == .profiles })
     }
 
+    @Test("Search matches titles in the app's language, and keeps matching the English ones")
+    func searchMatchesLocalizedTitles() {
+        let found = { (locale: String, query: String) in
+            let searchModel = SearchModel(locale: Locale(identifier: locale))
+            searchModel.searchText = query
+            return Set(searchModel.displayedGroups.flatMap(\.entries).map(\.id))
+        }
+        #expect(found("de", "Einfacher Modus").contains("general.simpleMode"))
+        #expect(found("de", "Zeige \(Constants.displayName)-Symbol").contains("general.showThawIcon"))
+        #expect(!found("en", "Einfacher Modus").contains("general.simpleMode"))
+        #expect(found("de", "\(Constants.displayName) Bar location").contains("displays.thawBarLocation"))
+    }
+
+    @Test("A result's title comes in the app's language, with the app's name filled in")
+    func localizedTitles() throws {
+        let simpleMode = try #require(SearchIndex.entry(withID: "general.simpleMode"))
+        #expect(simpleMode.localizedTitle(in: Locale(identifier: "de")) == "Einfacher Modus")
+        let alwaysHidden = try #require(SearchIndex.entry(withID: "displays.useThawBarForAlwaysHidden"))
+        #expect(alwaysHidden.localizedTitle(in: Locale(identifier: "en")) == "Open Always Hidden in the \(Constants.displayName) Bar")
+    }
+
     @Test("A section a search left unused is dropped when another page opens")
     func leftoverSectionIsDroppedOnAnotherPage() throws {
         let navigation = AppNavigationState()
