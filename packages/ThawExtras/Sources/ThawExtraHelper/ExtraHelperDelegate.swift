@@ -70,6 +70,10 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             item.menu = menu
         }
 
+        startExtra(role, item: item, bundleID: bundleID)
+    }
+
+    private func startExtra(_ role: ExtraRole, item: NSStatusItem, bundleID: String) {
         if role == .focus {
             let focus = FocusExtra { [weak self] symbol, label in self?.setImage(symbol, label: label) }
             focus.start()
