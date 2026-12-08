@@ -40,7 +40,8 @@ jobs:
       # compiles them before the merge. To build for them again, change this to '(^$)'.
       CATALOG_PATTERNS: '(\.xcstrings$)'
       # The package tests build only packages/, so the app's own code can't change them.
-      PACKAGE_PATTERNS: '(^packages/|^scripts/test-packages\.sh$|^\.github/workflows/ci\.yml$)'
+      # A ci.yml change alone tests no package; the weekly run tests them all.
+      PACKAGE_PATTERNS: '(^packages/|^scripts/(test|affected)-packages\.sh$)'
     outputs:
       # The skip step below can only turn a "true" into "false"; skipped, or unable
       # to confirm, it leaves the filter's answer.
@@ -188,6 +189,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         run: |
           bash scripts/tests/test-lint.sh
+          bash scripts/tests/test-affected-packages.sh
           sh scripts/lint.sh --strict
 
       - name: Check the SwiftLint baseline only shrinks
@@ -384,8 +386,8 @@ jobs:
   # The app's xcodebuild test run does not run a package's own test targets, so
   # this runs them. One job loops over the packages: each takes under half a
   # minute to test, so a job per package would spend more on runner start-up.
-  # It runs when something under packages/ changes and in the weekly run, since
-  # nearly all of its time goes to building the packages from scratch.
+  # It tests the packages a change can break, those changed and those that depend
+  # on them, and all of them in the weekly run.
   packages:
     if: github.repository == 'thaw-app/Thaw'
     runs-on: ${{ needs.changes.outputs.packages == 'true' && 'xcode-27' || 'ubuntu-slim' }}
@@ -400,17 +402,48 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.packages == 'true'
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Test packages
+      # Without a range to compare (the weekly run, a manual run, a new branch), every package.
+      - name: Choose packages
+        id: affected
         if: needs.changes.outputs.packages == 'true'
-        run: sh scripts/test-packages.sh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          range=""
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            range="origin/${BASE_REF}...HEAD"
+          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
+            range="${BEFORE}..${SHA}"
+          fi
+          if [[ -n "$range" ]] && changed=$(git -c core.quotePath=false diff --name-only --no-renames "$range"); then
+            packages=$(sh scripts/affected-packages.sh <<<"$changed" | tr '\n' ' ')
+          else
+            packages=$(for dir in packages/*/; do basename "$dir"; done | tr '\n' ' ')
+          fi
+          echo "Packages: ${packages:-none}"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "tested=$(for name in $packages; do [ -d "packages/$name/Tests" ] && printf '%s ' "$name"; done)" >> "$GITHUB_OUTPUT"
+
+      - name: Test packages
+        if: needs.changes.outputs.packages == 'true' && steps.affected.outputs.tested != ''
+        env:
+          PACKAGES: ${{ steps.affected.outputs.tested }}
+        run: |
+          read -ra names <<<"$PACKAGES"
+          sh scripts/test-packages.sh "${names[@]}"
 
       # Otherwise only a release builds Punkto's app project: its entry point, embed
       # phases, Info.plist, entitlements and package references. Runs after failed
       # tests too, so one run lists both.
       - name: Build the Punkto app
-        if: ${{ !cancelled() && needs.changes.outputs.packages == 'true' }}
+        if: ${{ !cancelled() && needs.changes.outputs.packages == 'true' && contains(format(' {0}', steps.affected.outputs.packages), ' Punkto ') }}
         run: |
           xcodebuild build -quiet \
             -project packages/Punkto/App/Punkto.xcodeproj \
