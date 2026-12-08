@@ -36,6 +36,7 @@ the items under New and Fixed.
 - **ThawCtl lists every setting Thaw lets it read or toggle.**
 - **A profile's preview says Thaw Bar on when the profile turns it on for any display.**
 - **A profile's preview no longer calls Thaw's icon and Thaw Bar settings by old names, such as "Show ice icon".**
+- **Relaunch Now after a language change, and Relaunch Thaw on Layout's out-of-reach warning, relaunch Thaw.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 
