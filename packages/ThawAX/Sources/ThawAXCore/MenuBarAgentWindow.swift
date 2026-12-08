@@ -21,10 +21,22 @@ public enum MenuBarAgentWindow {
         /// Whether the child is the agent's overflow control: the arrows standing for the items that did not fit.
         public let isOverflowIndicator: Bool
 
-        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false) {
+        public let isDepartingPlaceholder: Bool
+
+        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isDepartingPlaceholder: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
             self.isOverflowIndicator = isOverflowIndicator
+            self.isDepartingPlaceholder = isDepartingPlaceholder
+        }
+
+        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, isOverflowIndicator: Bool) {
+            self.init(
+                ownerPID: resolvedOwnerPID ?? agentPID,
+                frame: frame ?? .zero,
+                isOverflowIndicator: isOverflowIndicator,
+                isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero && !isOverflowIndicator
+            )
         }
     }
 
@@ -93,13 +105,14 @@ public enum MenuBarAgentWindow {
         of child: Element,
         agentPID: pid_t,
         pid: (Element) -> pid_t?,
-        children: (Element) -> [Element]
-    ) -> pid_t {
+        children: (Element) -> [Element]?
+    ) -> pid_t? {
         var element = child
         while true {
-            guard let owner = pid(element) else { return agentPID }
+            guard let owner = pid(element) else { return nil }
             guard owner == agentPID else { return owner }
-            guard let next = children(element).first else { return agentPID }
+            guard let children = children(element) else { return nil }
+            guard let next = children.first else { return agentPID }
             element = next
         }
     }
@@ -143,14 +156,25 @@ public extension AXPrimitives {
 
     private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
         children(of: window).map { child in
-            let owner = MenuBarAgentWindow.ownerPID(of: child, agentPID: agentPID, pid: pid(of:), children: children(of:))
+            let owner = MenuBarAgentWindow.ownerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
+            // Only the agent's own children are asked, so no other app is messaged for it.
+            let isOverflowIndicator = (owner == nil || owner == agentPID)
+                && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
             return MenuBarAgentWindow.Entry(
-                ownerPID: owner,
-                frame: frame(of: child) ?? .zero,
-                // Only the agent's own children are asked, so no other app is messaged for it.
-                isOverflowIndicator: owner == agentPID
-                    && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
+                resolvedOwnerPID: owner,
+                agentPID: agentPID,
+                frame: frame(of: child),
+                isOverflowIndicator: isOverflowIndicator
             )
+        }
+    }
+
+    private static func menuBarAgentChildElements(_ element: AXUIElement) -> [AXUIElement]? {
+        var value: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) {
+        case .success: return value as? [AXUIElement]
+        case .noValue, .attributeUnsupported: return []
+        default: return nil
         }
     }
 
