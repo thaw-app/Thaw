@@ -47,21 +47,52 @@ public extension ScreenCapture {
         return isCaptureUITicketCurrent(ticket) ? image : nil
     }
 
-    /// Captures only the status runs needed to follow icons during reflow.
-    static func visibleMenuBarItemBounds(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> [CGRect]? {
+    /// Captures MenuBarAgent's full-width window as glyphs on transparency.
+    /// A missing or unreadable hosting window returns nil.
+    static func captureMenuBarHostingWindowAsync(displayID: CGDirectDisplayID) async -> MenuBarHostingCapture? {
         guard let ticket = captureUITicket(), !Task.isCancelled else { return nil }
         if routesThroughCaptureService {
-            return await MenuBarCaptureServiceClient.liveGeometry.captureVisibleItemBounds(
-                displayID: displayID, menuEnd: menuEnd, notch: notch, visibilityGeneration: ticket
+            guard !isHostingWindowMissFresh(on: displayID) else { return nil }
+            // Do not retry in-process: SkyLight's per-call leak stays in the helper.
+            return await MenuBarCaptureServiceClient.shared.captureMenuBarHostingWindow(
+                displayID: displayID,
+                visibilityGeneration: ticket
             )
         }
+        return await captureMenuBarHostingWindowLocally(displayID: displayID, visibilityGeneration: ticket)
+    }
+
+    /// Samples drawn status items through the helper. Nil lets the app fall back to Accessibility.
+    static func visibleMenuBarItemBounds(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> [CGRect]? {
+        guard routesThroughCaptureService, let ticket = captureUITicket(), !Task.isCancelled else { return nil }
+        return await MenuBarCaptureServiceClient.liveGeometry.captureVisibleItemBounds(
+            displayID: displayID,
+            menuEnd: menuEnd,
+            notch: notch,
+            visibilityGeneration: ticket
+        )
+    }
+
+    /// The helper obtained a usable image, even if it could not derive item bounds.
+    struct VisibleMenuBarItemSample: Sendable {
+        public let bounds: [CGRect]?
+    }
+
+    /// Takes a local sample in the capture service, without routing through XPC.
+    /// Nil means neither capture path provided a usable hosting image.
+    static func sampleVisibleMenuBarItemsForService(
+        displayID: CGDirectDisplayID,
+        menuEnd: CGFloat,
+        notch: CGRect?
+    ) async -> VisibleMenuBarItemSample? {
+        guard let ticket = captureUITicket(), !Task.isCancelled else { return nil }
         let capture: MenuBarHostingCapture? = if let live = captureLiveHostingWindow(on: displayID) {
             live
         } else {
-            await captureMenuBarHostingWindowAsync(displayID: displayID, forLiveGeometry: true)
+            await captureMenuBarHostingWindowLocally(displayID: displayID, visibilityGeneration: ticket, forLiveGeometry: true)
         }
         guard let capture, isCaptureUITicketCurrent(ticket) else { return nil }
-        return capture.visibleItemBounds(on: CGDisplayBounds(displayID), menuEnd: menuEnd, notch: notch)
+        return VisibleMenuBarItemSample(bounds: capture.visibleItemBounds(on: CGDisplayBounds(displayID), menuEnd: menuEnd, notch: notch))
     }
 
     /// Follow the live strip without enumerating ScreenCaptureKit content during a reveal.
@@ -91,6 +122,8 @@ public extension ScreenCapture {
 }
 
 public extension ScreenCapture.MenuBarHostingCapture {
+    private static let inkAlphaThreshold: UInt8 = 128
+
     /// MenuBarAgent can keep old accessibility slots after their icons disappear.
     /// Locate the opaque glyphs without counting the app menus or the notch itself.
     func visibleItemBounds(on screen: CGRect, menuEnd: CGFloat, notch: CGRect?) -> [CGRect]? {
@@ -130,8 +163,12 @@ public extension ScreenCapture.MenuBarHostingCapture {
         for region in regions where !region.isEmpty {
             guard let ink = Self.opaqueColumns(in: region, bytes: bytes, height: strip.height, rowStride: mask.bytesPerRow)
             else { continue }
-            // An opaque region is not evidence of where its icons are.
-            guard ink.lowerBound > region.lowerBound || ink.upperBound < region.upperBound - 1 else { return nil }
+            // Edge glyphs can span the crop without filling it. Reject a solid background, not those glyphs.
+            if ink.lowerBound == region.lowerBound, ink.upperBound == region.upperBound - 1,
+               Self.isOpaque(region, bytes: bytes, height: strip.height, rowStride: mask.bytesPerRow)
+            {
+                return nil
+            }
             bounds.append(CGRect(
                 x: window.minX + CGFloat(start + ink.lowerBound) / scale,
                 y: window.minY,
@@ -142,6 +179,14 @@ public extension ScreenCapture.MenuBarHostingCapture {
         return bounds.isEmpty ? nil : bounds
     }
 
+    private static func isOpaque(_ region: Range<Int>, bytes: UnsafePointer<UInt8>, height: Int, rowStride: Int) -> Bool {
+        for y in 0 ..< height {
+            let row = bytes + y * rowStride
+            if region.contains(where: { row[$0] <= inkAlphaThreshold }) { return false }
+        }
+        return true
+    }
+
     private static func opaqueColumns(in region: Range<Int>, bytes: UnsafePointer<UInt8>, height: Int, rowStride: Int) -> ClosedRange<Int>? {
         var first = region.upperBound
         var last = region.lowerBound - 1
@@ -149,10 +194,10 @@ public extension ScreenCapture.MenuBarHostingCapture {
             let row = bytes + y * rowStride
             // Ignore translucent reflow remnants and skip pixels inside the known span.
             var left = region.lowerBound
-            while left < first, row[left] <= 128 { left += 1 }
+            while left < first, row[left] <= inkAlphaThreshold { left += 1 }
             first = left
             var right = region.upperBound - 1
-            while right > last, row[right] <= 128 { right -= 1 }
+            while right > last, row[right] <= inkAlphaThreshold { right -= 1 }
             last = right
         }
         return first <= last ? first ... last : nil

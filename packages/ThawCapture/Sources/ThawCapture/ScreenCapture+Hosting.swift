@@ -498,60 +498,14 @@ public extension ScreenCapture {
         }
     }
 
-    /// Captures MenuBarAgent's menu bar hosting window for a display.
-    ///
-    /// On macOS 27 every status item is composited in one full-width window,
-    /// which captures as glyphs on transparency.
-    ///
-    /// - Parameter displayID: The display whose menu bar to capture.
-    /// - Returns: The capture, or nil if the hosting window can't be found
-    ///   or captured.
-    static func captureMenuBarHostingWindowAsync(
-        displayID: CGDirectDisplayID, forLiveGeometry: Bool = false
+    internal static func captureMenuBarHostingWindowLocally(
+        displayID: CGDirectDisplayID,
+        visibilityGeneration: UInt64,
+        forLiveGeometry: Bool = false
     ) async -> MenuBarHostingCapture? {
-        guard let visibilityGeneration = captureUITicket(), !Task.isCancelled else { return nil }
-        // Checked ahead of the helper route too: the helper runs this same
-        // lookup, so a fresh miss here spares the XPC hop as well.
-        if isHostingWindowMissFresh(on: displayID) {
-            diagLog.debug(
-                "captureMenuBarHostingWindowAsync: no MenuBarAgent hosting window on display \(displayID); " +
-                    "recent miss, lookup skipped"
-            )
-            return nil
-        }
-        // No in-process retry: SkyLight's per-call leak must stay in the helper.
-        if routesThroughCaptureService {
-            return await MenuBarCaptureServiceClient.shared.captureMenuBarHostingWindow(
-                displayID: displayID,
-                visibilityGeneration: visibilityGeneration
-            )
-        }
-        let content: SCShareableContent
-        do {
-            content = try await getShareableContentForHostingCapture(forLiveGeometry: forLiveGeometry)
-        } catch {
-            diagLog.error("captureMenuBarHostingWindowAsync: SCShareableContent failed: \(error)")
-            return nil
-        }
-
-        guard let displayFrame = content.displays.first(where: { $0.displayID == displayID })?.frame else {
-            logHostingWindowMiss(on: displayID, "display \(displayID) not found")
-            return nil
-        }
-
-        // isOnScreen is not checked: SCK reports these windows off-screen. The
-        // bundle ID filter excludes per-app proxy windows; the highest
-        // windowID is the most recently realized.
-        let window = menuBarHostingWindowCandidates(in: content, displayFrame: displayFrame)
-            .max { $0.windowID < $1.windowID }
-
-        guard let window else {
-            // No strip fallback: it includes app menus that would poison
-            // thumbnails. A clean miss lets callers use app icons.
-            logHostingWindowMiss(on: displayID, "no MenuBarAgent hosting window on display \(displayID)")
-            return nil
-        }
-        clearHostingWindowMiss(on: displayID)
+        guard let (window, displayFrame) = await findHostingWindow(displayID: displayID, forLiveGeometry: forLiveGeometry),
+              isCaptureUITicketCurrent(visibilityGeneration), !Task.isCancelled
+        else { return nil }
 
         // The scale comes from the display, not a ScreenCaptureKit filter:
         // building that filter trips a SkyLight assertion and aborts the helper.
@@ -585,32 +539,77 @@ public extension ScreenCapture {
             )
             return nil
         }
-        let filter = SCContentFilter(desktopIndependentWindow: window)
+        return await captureDesktopIndependentHostingWindow(
+            window,
+            displayID: displayID,
+            displayFrame: displayFrame,
+            reportedScale: reportedScale,
+            visibilityGeneration: visibilityGeneration
+        )
+    }
+
+    private static func findHostingWindow(
+        displayID: CGDirectDisplayID,
+        forLiveGeometry: Bool
+    ) async -> (SCWindow, CGRect)? {
+        if isHostingWindowMissFresh(on: displayID) {
+            diagLog.debug(
+                "captureMenuBarHostingWindowAsync: no MenuBarAgent hosting window on display \(displayID); " +
+                    "recent miss, lookup skipped"
+            )
+            return nil
+        }
+        let content: SCShareableContent
+        do {
+            content = try await getShareableContentForHostingCapture(forLiveGeometry: forLiveGeometry)
+        } catch is CancellationError {
+            return nil
+        } catch {
+            diagLog.error("captureMenuBarHostingWindowAsync: SCShareableContent failed: \(error)")
+            return nil
+        }
+
+        guard let displayFrame = content.displays.first(where: { $0.displayID == displayID })?.frame else {
+            logHostingWindowMiss(on: displayID, "display \(displayID) not found")
+            return nil
+        }
+
+        // isOnScreen is not checked: SCK reports these windows off-screen. The
+        // bundle ID filter excludes per-app proxy windows; the highest
+        // windowID is the most recently realized.
+        let window = menuBarHostingWindowCandidates(in: content, displayFrame: displayFrame)
+            .max { $0.windowID < $1.windowID }
+
+        guard let window else {
+            // No strip fallback: it includes app menus that would poison
+            // thumbnails. A clean miss lets callers use app icons.
+            logHostingWindowMiss(on: displayID, "no MenuBarAgent hosting window on display \(displayID)")
+            return nil
+        }
+        clearHostingWindowMiss(on: displayID)
+        return (window, displayFrame)
+    }
+
+    private static func captureDesktopIndependentHostingWindow(
+        _ window: SCWindow,
+        displayID: CGDirectDisplayID,
+        displayFrame: CGRect,
+        reportedScale: CGFloat,
+        visibilityGeneration: UInt64
+    ) async -> MenuBarHostingCapture? {
         let pixelSize = hostingCapturePixelSize(
             windowFrame: window.frame,
             displayFrame: displayFrame,
             reportedScale: reportedScale
         )
 
-        let configuration = SCStreamConfiguration()
-        configuration.showsCursor = false
-        configuration.ignoreShadowsSingleWindow = true
-        configuration.pixelFormat = kCVPixelFormatType_32BGRA
-        configuration.captureDynamicRange = .SDR
-        configuration.width = pixelSize.width
-        configuration.height = pixelSize.height
-
         do {
-            // Not Sendable, but built locally and used by exactly one call.
-            nonisolated(unsafe) let filter = filter
-            nonisolated(unsafe) let configuration = configuration
-            let image = try await withAbandoningTimeout(Self.screenshotTimeout) {
-                guard isCaptureUITicketCurrent(visibilityGeneration) else { throw CancellationError() }
-                return try await SCScreenshotManager.captureImage(
-                    contentFilter: filter,
-                    configuration: configuration
-                )
-            }
+            let image = try await captureDesktopIndependentWindowImage(
+                window,
+                width: pixelSize.width,
+                height: pixelSize.height,
+                visibilityGeneration: visibilityGeneration
+            )
             guard isCaptureUITicketCurrent(visibilityGeneration) else { return nil }
             guard let normalized = normalizedHostingCapture(
                 image: image,

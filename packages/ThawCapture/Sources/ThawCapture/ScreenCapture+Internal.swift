@@ -33,6 +33,30 @@ extension ScreenCapture {
         try await getShareableContent(maxAge: forLiveGeometry ? .seconds(2) : .milliseconds(150))
     }
 
+    static func captureDesktopIndependentWindowImage(
+        _ window: SCWindow,
+        width: Int,
+        height: Int,
+        visibilityGeneration: UInt64
+    ) async throws -> CGImage {
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        let configuration = SCStreamConfiguration()
+        configuration.showsCursor = false
+        configuration.ignoreShadowsSingleWindow = true
+        configuration.pixelFormat = kCVPixelFormatType_32BGRA
+        configuration.captureDynamicRange = .SDR
+        configuration.width = width
+        configuration.height = height
+
+        // Not Sendable, but built locally and used by exactly one call.
+        nonisolated(unsafe) let captureFilter = filter
+        nonisolated(unsafe) let captureConfiguration = configuration
+        return try await withAbandoningTimeout(screenshotTimeout) {
+            guard isCaptureUITicketCurrent(visibilityGeneration) else { throw CancellationError() }
+            return try await SCScreenshotManager.captureImage(contentFilter: captureFilter, configuration: captureConfiguration)
+        }
+    }
+
     private static let shareableContentCache = ShareableContentCache()
 
     /// SCShareableContent.current has neither cancellation nor a deadline, so
