@@ -13,6 +13,7 @@ included:
   - packages/ThawConcurrency
   - targets/ThawControls
   - packages/ThawExtras
+  - targets/MenuBarCaptureService
 
 excluded:
   - packages/MenuBarModel/.build

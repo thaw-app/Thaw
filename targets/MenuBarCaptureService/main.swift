@@ -25,7 +25,7 @@ import XPC
 /// The typed XPCListener handler is synchronous, so the async capture is
 /// bridged with a semaphore. Requests serialize on the listener queue, which
 /// matches the client's drop-not-queue policy.
-private enum MenuBarCaptureServiceMain {
+enum MenuBarCaptureServiceMain {
     static let diagLog = DiagLog(category: "MenuBarCaptureService")
 
     /// Successful captures before the helper retires itself. At 30 fps
@@ -60,127 +60,6 @@ private enum MenuBarCaptureServiceMain {
     static nonisolated(unsafe) var listener: XPCListener?
 
     // MARK: Lifecycle
-
-    /// Counters that decide when the helper retires. Lock-based because
-    /// XPC handlers arrive on dispatch queues, not actors.
-    final class LifecycleState: Sendable {
-        private struct State {
-            var successfulCaptures = 0
-            var activeSessions = 0
-            var inFlightRequests = 0
-            var exitWhenIdle = false
-            var exitScheduled = false
-            /// IDs of the running captures. Each session has its own queue, so
-            /// a session the client dropped can still be capturing when the
-            /// next one starts; a watchdog checks for its own ID rather than
-            /// for "the" capture.
-            var inFlightCaptureIDs: Set<Int> = []
-            var captureCounter = 0
-            /// Bumped whenever a session opens, so a delayed idle exit can
-            /// tell that it has been superseded.
-            var idleGeneration = 0
-        }
-
-        private let state = OSAllocatedUnfairLock(initialState: State())
-
-        var captureCount: Int {
-            state.withLock(\.successfulCaptures)
-        }
-
-        func sessionOpened() {
-            let count = state.withLock { state in
-                state.activeSessions += 1
-                state.idleGeneration += 1
-                state.exitWhenIdle = false
-                return state.activeSessions
-            }
-            diagLog.debug("Session opened (\(count) active)")
-        }
-
-        /// The current idle generation; an exit armed under an older one is stale.
-        var idleGeneration: Int {
-            state.withLock(\.idleGeneration)
-        }
-
-        /// Whether the idle exit armed under generation may still fire.
-        func isIdle(since generation: Int) -> Bool {
-            state.withLock {
-                $0.idleGeneration == generation && $0.activeSessions == 0 && $0.inFlightRequests == 0
-            }
-        }
-
-        /// Returns whether the helper should exit now that this session
-        /// is gone. When a request is still in flight the exit is
-        /// deferred to requestFinished() instead.
-        func sessionClosed() -> Bool {
-            state.withLock { state in
-                state.activeSessions = max(0, state.activeSessions - 1)
-                guard state.activeSessions == 0 else {
-                    return false
-                }
-                guard state.inFlightRequests == 0 else {
-                    state.exitWhenIdle = true
-                    return false
-                }
-                return true
-            }
-        }
-
-        /// Marks a capture in flight and returns its watchdog ID.
-        func requestStarted() -> Int {
-            state.withLock { state in
-                state.inFlightRequests += 1
-                state.captureCounter += 1
-                state.inFlightCaptureIDs.insert(state.captureCounter)
-                return state.captureCounter
-            }
-        }
-
-        /// Returns whether a deferred last-session exit should run now.
-        func requestFinished(_ captureID: Int) -> Bool {
-            state.withLock { state in
-                state.inFlightCaptureIDs.remove(captureID)
-                state.inFlightRequests = max(0, state.inFlightRequests - 1)
-                return state.exitWhenIdle && state.inFlightRequests == 0
-            }
-        }
-
-        /// Whether the capture armed under id is still running.
-        func isCaptureInFlight(_ id: Int) -> Bool {
-            state.withLock { $0.inFlightCaptureIDs.contains(id) }
-        }
-
-        /// Counts one successful capture, returning the new generation.
-        func recordSuccess() -> Int {
-            state.withLock { state in
-                state.successfulCaptures += 1
-                return state.successfulCaptures
-            }
-        }
-
-        /// One-shot gate so the exit path runs exactly once.
-        func claimExit() -> Bool {
-            state.withLock { state in
-                guard !state.exitScheduled else {
-                    return false
-                }
-                state.exitScheduled = true
-                return true
-            }
-        }
-
-        /// Gives up an idle exit's claim when a session opened since generation, so a later exit can claim it.
-        /// Returns whether the exit may go ahead.
-        func confirmIdleExit(since generation: Int) -> Bool {
-            state.withLock { state in
-                let idle = state.idleGeneration == generation && state.activeSessions == 0 && state.inFlightRequests == 0
-                if !idle {
-                    state.exitScheduled = false
-                }
-                return idle
-            }
-        }
-    }
 
     /// Retires the process once it has been idle for idleExitGrace; a
     /// session that opens in the meantime cancels it.
@@ -289,57 +168,7 @@ private enum MenuBarCaptureServiceMain {
     static func makeReply(for request: CaptureServiceRequest) async -> CaptureServiceReply {
         switch request {
         case let .windows(ids, screenBounds, imageOptionRawValue, _):
-            // The scale field is advisory in v1; the SCK path derives the
-            // capture scale from the filter (or 1x for .nominalResolution).
-            //
-            // One foreign ID must not void the capture for the rest: drop
-            // what is not allowed and refuse only an empty result.
-            let allowed = allowedWindowIDs()
-            // Drop zeros and duplicates and cap the request, as the macOS 26
-            // service does, then filter by the allowlist.
-            var seenIDs = Set<CGWindowID>()
-            seenIDs.reserveCapacity(ids.count)
-            let accepted = ids.filter { id in
-                guard id != 0, !seenIDs.contains(id), allowed.contains(id),
-                      seenIDs.count < Self.maxWindowCount
-                else { return false }
-                seenIDs.insert(id)
-                return true
-            }
-            guard !accepted.isEmpty else {
-                diagLog.warning("Rejecting windows request; no requested ID is in the menu-bar/wallpaper set: \(ids)")
-                return failureReply(.rejectedWindowID)
-            }
-            if accepted.count < ids.count {
-                let dropped = ids.filter { !allowed.contains($0) }
-                diagLog.info("Dropping \(dropped.count) window ID(s) outside the menu-bar/wallpaper set and capturing the rest: \(dropped)")
-            }
-            // Union of the requested windows' frames, for the reply's crop
-            // geometry, read from the window server before the capture since
-            // descriptions are unavailable here.
-            let unionBounds = accepted
-                .compactMap { Bridging.getWindowBounds(for: $0) }
-                .reduce(CGRect.null) { $0.union($1) }
-            guard let image = await ScreenCapture.captureWindows(
-                with: accepted,
-                screenBounds: screenBounds,
-                option: CGWindowImageOption(rawValue: imageOptionRawValue)
-            ) else {
-                return captureFailureReply()
-            }
-            let effectiveBounds: CGRect = if let screenBounds, !screenBounds.isNull {
-                screenBounds
-            } else {
-                unionBounds
-            }
-            guard effectiveBounds.width > 0 else {
-                return failureReply(.captureFailed)
-            }
-            return successReply(
-                image: image,
-                windowFrame: effectiveBounds,
-                scale: Double(image.width) / effectiveBounds.width
-            )
+            return await windowsReply(ids: ids, screenBounds: screenBounds, imageOptionRawValue: imageOptionRawValue)
         case let .backdrop(ids, screenBounds, imageOptionRawValue):
             guard let image = ScreenCapture.captureBackdropForService(
                 windowIDs: ids,
@@ -371,6 +200,64 @@ private enum MenuBarCaptureServiceMain {
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
         }
+    }
+
+    private static func windowsReply(
+        ids: [CGWindowID],
+        screenBounds: CGRect?,
+        imageOptionRawValue: UInt32
+    ) async -> CaptureServiceReply {
+        // The scale field is advisory in v1; the SCK path derives the
+        // capture scale from the filter (or 1x for .nominalResolution).
+        //
+        // One foreign ID must not void the capture for the rest: drop
+        // what is not allowed and refuse only an empty result.
+        let allowed = allowedWindowIDs()
+        // Drop zeros and duplicates and cap the request, as the macOS 26
+        // service does, then filter by the allowlist.
+        var seenIDs = Set<CGWindowID>()
+        seenIDs.reserveCapacity(ids.count)
+        let accepted = ids.filter { id in
+            guard id != 0, !seenIDs.contains(id), allowed.contains(id),
+                  seenIDs.count < Self.maxWindowCount
+            else { return false }
+            seenIDs.insert(id)
+            return true
+        }
+        guard !accepted.isEmpty else {
+            diagLog.warning("Rejecting windows request; no requested ID is in the menu-bar/wallpaper set: \(ids)")
+            return failureReply(.rejectedWindowID)
+        }
+        if accepted.count < ids.count {
+            let dropped = ids.filter { !allowed.contains($0) }
+            diagLog.info("Dropping \(dropped.count) window ID(s) outside the menu-bar/wallpaper set and capturing the rest: \(dropped)")
+        }
+        // Union of the requested windows' frames, for the reply's crop
+        // geometry, read from the window server before the capture since
+        // descriptions are unavailable here.
+        let unionBounds = accepted
+            .compactMap { Bridging.getWindowBounds(for: $0) }
+            .reduce(CGRect.null) { $0.union($1) }
+        guard let image = await ScreenCapture.captureWindows(
+            with: accepted,
+            screenBounds: screenBounds,
+            option: CGWindowImageOption(rawValue: imageOptionRawValue)
+        ) else {
+            return captureFailureReply()
+        }
+        let effectiveBounds: CGRect = if let screenBounds, !screenBounds.isNull {
+            screenBounds
+        } else {
+            unionBounds
+        }
+        guard effectiveBounds.width > 0 else {
+            return failureReply(.captureFailed)
+        }
+        return successReply(
+            image: image,
+            windowFrame: effectiveBounds,
+            scale: Double(image.width) / effectiveBounds.width
+        )
     }
 
     /// Bridges the async capture into the synchronous typed message
