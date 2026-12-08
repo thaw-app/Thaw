@@ -48,7 +48,7 @@ final class MenuBarSection {
         capacity: MenuBarCapacitySnapshot,
         allowHidingApplicationMenus: Bool
     ) -> PresentationMode {
-        if let inlineWidth = capacity.availableWidth(applicationMenus: .visible), totalItemsWidth <= inlineWidth {
+        if let inlineWidth = capacity.inlineRevealWidth(applicationMenus: .visible), totalItemsWidth <= inlineWidth {
             return .inline
         }
 
@@ -56,7 +56,7 @@ final class MenuBarSection {
             return .thawBar
         }
 
-        if let inlineWidthWithoutAppMenus = capacity.availableWidth(applicationMenus: .hidden), totalItemsWidth <= inlineWidthWithoutAppMenus {
+        if let inlineWidthWithoutAppMenus = capacity.inlineRevealWidth(applicationMenus: .hidden), totalItemsWidth <= inlineWidthWithoutAppMenus {
             return .inlineHidingApplicationMenus
         }
 
@@ -70,13 +70,13 @@ final class MenuBarSection {
         allowHidingApplicationMenus: Bool
     ) -> Bool {
         let menus: MenuBarCapacitySnapshot.ApplicationMenus = allowHidingApplicationMenus ? .hidden : .visible
-        guard let width = capacity.availableWidth(applicationMenus: menus) else {
+        guard let width = capacity.inlineRevealWidth(applicationMenus: menus) else {
             return false
         }
         return totalItemsWidth > width
     }
 
-    /// Inline items behind the native overflow chevron would be unreachable.
+    /// Use the Thaw Bar only when even a native overflow reveal cannot fit.
     func overflowsInline(on screen: NSScreen) -> Bool {
         guard let appState else { return false }
         let capacity = MenuBarCapacitySnapshot.capture(
@@ -250,7 +250,7 @@ final class MenuBarSection {
         menuBarManager.rehideController?.revealed()
 
         // ThawBarPanel captures glyphs during a brief reveal and forwards clicks through revealClickAndConceal.
-        // Use it when requested or when inline items would be unreachable behind native overflow.
+        // Use it when requested or when the menu bar cannot fit the reveal.
         let revealScreen = eventScreen ?? screenForThawBar
         let useThawBar = usesThawBar(on: revealScreen)
         let overflowsInline = !useThawBar && (revealScreen.map { overflowsInline(on: $0) } ?? false)

@@ -109,9 +109,9 @@ final class HIDEventManager {
     /// The deadline for the temporary show-on-click protection region.
     var showOnClickGuardDeadline: ContinuousClock.Instant?
 
-    /// The temporary protected region around the first click that revealed
-    /// hidden items. Clicks inside this region are intercepted until the
-    /// click pairing window expires.
+    /// The temporary protected region around the first reveal click, in
+    /// Core Graphics coordinates. Newly revealed items inside it are protected
+    /// until the click pairing window expires.
     var showOnClickGuardRegion: CGRect?
 
     /// The display hosting the current protected region.
@@ -450,7 +450,7 @@ final class HIDEventManager {
             // other menu bar items (e.g. the Clock) and stop their menus from
             // opening.
             let ownsMouseUp = priorState == .swallowingThenDisarm
-                || isPointInsideShowOnClickGuardRegion(NSEvent.mouseLocation)
+                || shouldSwallowGuardedMouseEvent(event)
             guard ownsMouseUp else {
                 guardMouseUpState = .idle
                 return event
@@ -462,7 +462,7 @@ final class HIDEventManager {
             return nil
         }
 
-        guard isEnabled, let appState, isShowOnClickGuardActive, event.type == .leftMouseDown, isPointInsideShowOnClickGuardRegion(NSEvent.mouseLocation) else {
+        guard isEnabled, let appState, event.type == .leftMouseDown, shouldSwallowGuardedMouseEvent(event) else {
             return event
         }
 

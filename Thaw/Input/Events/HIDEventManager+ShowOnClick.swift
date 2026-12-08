@@ -9,6 +9,7 @@
 import AppKit
 import Foundation
 import MenuBarModel
+import ThawAXProvider
 import ThawCapture
 
 extension HIDEventManager {
@@ -187,14 +188,13 @@ extension HIDEventManager {
         }
 
         let protectionWidth = max(44, menuBarHeight * 2)
-        let protectionHeight = menuBarHeight + 6
-        let minY = screen.frame.maxY - menuBarHeight - 3
+        let displayBounds = CGDisplayBounds(screen.displayID)
         showOnClickGuardRegion = CGRect(
             x: clickLocation.x - protectionWidth / 2,
-            y: minY,
+            y: displayBounds.minY,
             width: protectionWidth,
-            height: protectionHeight
-        )
+            height: menuBarHeight + 3
+        ).intersection(displayBounds)
         showOnClickGuardDisplayID = screen.displayID
         showOnClickGuardDeadline = .now + Self.menuBarClickPairingWindow()
         guardMouseUpState = .idle
@@ -286,8 +286,7 @@ extension HIDEventManager {
     }
 
     /// Tears down the guard if its deadline has passed. Call this before
-    /// reading isShowOnClickGuardActive in contexts that need to react
-    /// to expiry (e.g. the tap callback, hit-test helpers).
+    /// reading the guard from the event tap.
     func expireShowOnClickGuardIfNeeded() {
         guard let deadline = showOnClickGuardDeadline, deadline <= .now else {
             return
@@ -295,49 +294,36 @@ extension HIDEventManager {
         expireShowOnClickGuard()
     }
 
-    /// Whether the guard is armed and within its deadline. Does not apply
-    /// expiry; call expireShowOnClickGuardIfNeeded() first for that.
-    var isShowOnClickGuardActive: Bool {
-        guard let deadline = showOnClickGuardDeadline else {
-            return false
-        }
-        return deadline > .now && showOnClickGuardRegion != nil
-    }
-
-    /// Whether the guard tap should swallow a click at clickLocation. Pure, so
-    /// it is testable without a live CGEventTap.
-    ///
-    /// isDoubleClick does not gate this: the first mouse-down is not yet known
-    /// to be part of a double click.
+    /// The native overflow chevrons belong to macOS, even when they appear
+    /// under the cursor during Thaw's double-click window.
     static nonisolated func shouldSwallowClick(
         clickLocation: CGPoint,
         guardRegion: CGRect,
-        isDoubleClick _: Bool,
-        withinDoubleClickWindow: Bool
+        withinDoubleClickWindow: Bool,
+        nativeOverflowBounds: [CGRect]
     ) -> Bool {
-        guard withinDoubleClickWindow else {
-            return false
-        }
-        return guardRegion.contains(clickLocation)
+        withinDoubleClickWindow && guardRegion.contains(clickLocation)
+            && !nativeOverflowBounds.contains { $0.contains(clickLocation) }
     }
 
-    func isPointInsideShowOnClickGuardRegion(_ point: CGPoint) -> Bool {
-        expireShowOnClickGuardIfNeeded()
+    func shouldSwallowGuardedMouseEvent(_ event: CGEvent) -> Bool {
         guard let region = showOnClickGuardRegion,
-              let displayID = showOnClickGuardDisplayID
+              let displayID = showOnClickGuardDisplayID,
+              let deadline = showOnClickGuardDeadline
         else {
             return false
         }
 
-        guard NSScreen.screenWithMouse?.displayID == displayID else {
-            return false
-        }
-
+        // Exempt a new press, not the release of a press we already swallowed.
+        // Use cached AX bounds; a live read could block this event tap.
+        let nativeOverflowBounds = event.type == .leftMouseDown
+            ? MenuBarItemAXProvider.nativeOverflowControlBounds(on: displayID)
+            : []
         return Self.shouldSwallowClick(
-            clickLocation: point,
+            clickLocation: event.location,
             guardRegion: region,
-            isDoubleClick: false,
-            withinDoubleClickWindow: isShowOnClickGuardActive
+            withinDoubleClickWindow: deadline > .now,
+            nativeOverflowBounds: nativeOverflowBounds
         )
     }
 

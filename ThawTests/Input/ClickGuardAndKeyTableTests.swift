@@ -38,9 +38,28 @@ struct ShowOnClickGuardTests {
         let region = CGRect(x: 100, y: 0, width: 50, height: 24)
         let inside = CGPoint(x: 120, y: 10)
         let outside = CGPoint(x: 10, y: 10)
-        #expect(HIDEventManager.shouldSwallowClick(clickLocation: inside, guardRegion: region, isDoubleClick: false, withinDoubleClickWindow: true))
-        #expect(!HIDEventManager.shouldSwallowClick(clickLocation: outside, guardRegion: region, isDoubleClick: true, withinDoubleClickWindow: true))
-        #expect(!HIDEventManager.shouldSwallowClick(clickLocation: inside, guardRegion: region, isDoubleClick: true, withinDoubleClickWindow: false))
+        #expect(HIDEventManager.shouldSwallowClick(clickLocation: inside, guardRegion: region, withinDoubleClickWindow: true, nativeOverflowBounds: []))
+        #expect(!HIDEventManager.shouldSwallowClick(clickLocation: outside, guardRegion: region, withinDoubleClickWindow: true, nativeOverflowBounds: []))
+        #expect(!HIDEventManager.shouldSwallowClick(clickLocation: inside, guardRegion: region, withinDoubleClickWindow: false, nativeOverflowBounds: []))
+    }
+
+    @Test("Native overflow presses pass through even inside Thaw's protected region")
+    func nativeOverflowPressPassesThrough() {
+        let region = CGRect(x: 1650, y: 0, width: 112, height: 59)
+        let chevron = CGRect(x: 1711, y: 1, width: 18, height: 53)
+
+        #expect(!HIDEventManager.shouldSwallowClick(
+            clickLocation: CGPoint(x: 1720, y: 28),
+            guardRegion: region,
+            withinDoubleClickWindow: true,
+            nativeOverflowBounds: [chevron]
+        ))
+        #expect(HIDEventManager.shouldSwallowClick(
+            clickLocation: CGPoint(x: 1700, y: 28),
+            guardRegion: region,
+            withinDoubleClickWindow: true,
+            nativeOverflowBounds: [chevron]
+        ))
     }
 
     @MainActor
