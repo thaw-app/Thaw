@@ -9,29 +9,9 @@ import MenuBarModel
 
 /// The order a section was authored in, read against a bar that only partly shows it.
 ///
-/// A move is recorded by editing the authored order, a seat is found from the item authored
-/// before it, and a walk the assertion left incomplete is filled in from the cache. All
-/// three work from the items alone.
+/// A seat is found from the item authored before it, and a walk the assertion left
+/// incomplete is filled in from the cache. Both work from the items alone.
 nonisolated enum AuthoredOrder {
-    /// authored with item moved beside the target, so a respace realizes the
-    /// move. Unchanged when the target is not in the record; a new arrival is
-    /// inserted. Control items are never applied: laddering one can invert
-    /// the dividers, and their seats are the structural pass's call.
-    static func authoredOrder(
-        _ authored: [String],
-        applying destination: MoveDestination,
-        to item: MenuBarItem
-    ) -> [String] {
-        guard !item.isControlItem, !destination.targetItem.isControlItem else { return authored }
-        let itemID = item.uniqueIdentifier
-        let targetID = destination.targetItem.uniqueIdentifier
-        guard targetID != itemID, authored.contains(targetID) else { return authored }
-        var order = authored.filter { $0 != itemID }
-        guard let targetIndex = order.firstIndex(of: targetID) else { return authored }
-        order.insert(itemID, at: destination.isRightward ? targetIndex + 1 : targetIndex)
-        return order
-    }
-
     /// The item immediately before item in an authored order, skipping the
     /// ones moving with it that are not yet seated, or nil when it is first.
     static func authoredPredecessor(

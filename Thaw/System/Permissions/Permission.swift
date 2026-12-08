@@ -61,14 +61,6 @@ class Permission: Identifiable {
         if case .awaitingAnswer = requestState { true } else { false }
     }
 
-    /// Until the grant lands or the poll gives up; the permissions window shows a spinner meanwhile.
-    var isWaitingForGrant: Bool {
-        switch requestState {
-        case .awaitingAnswer, .waiting, .declined(waiting: true): true
-        case .idle, .declined(waiting: false): false
-        }
-    }
-
     /// The line the permissions window shows after a decline, or nil to keep the summary.
     let declinedHint: String?
 

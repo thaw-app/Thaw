@@ -56,12 +56,12 @@ struct PermissionRequestTests {
         let permission = makePermission(stub: stub)
         defer { permission.stopCheck() }
         permission.performRequest()
-        #expect(permission.isWaitingForGrant)
+        #expect(permission.requestState == .awaitingAnswer(afterDecline: false))
         for _ in 0 ..< 10 {
             permission.handlePollTick()
         }
         #expect(!permission.isPolling)
-        #expect(!permission.isWaitingForGrant)
+        #expect(permission.requestState == .declined(waiting: false))
     }
 
     @Test("A granted request publishes the grant and stops polling")
@@ -296,7 +296,7 @@ struct PermissionRowTests {
         grant.isGranted = true
         accessibility.handlePollTick()
         #expect(accessibility.hasPermission)
-        #expect(!accessibility.isWaitingForGrant)
+        #expect(accessibility.requestState == .idle)
         #expect(!accessibility.waitsAfterDecline)
     }
 
@@ -306,7 +306,7 @@ struct PermissionRowTests {
         defer { permissions.stopAllChecks() }
         permissions.fullDiskAccess.performRequest()
         #expect(permissions.fullDiskAccess.hasPermission)
-        #expect(!permissions.fullDiskAccess.isWaitingForGrant)
+        #expect(permissions.fullDiskAccess.requestState == .idle)
     }
 
     @Test("Only a dismissed Menu Bar Layout Access file panel offers the file again, instead of waiting")

@@ -164,19 +164,6 @@ final class MenuBarLeadingEdgeWatcher {
         }
     }
 
-    /// Reads the edge now, on the calling thread. For callers that cannot
-    /// wait for the next poll, such as an event tap about to change the bar.
-    /// While nothing follows the edge, a missing anchor or a failed read looks
-    /// for the anchor again in the background, as a poll would, so the next
-    /// call has one.
-    func readNow() -> CGFloat? {
-        let edge = anchor.flatMap { Self.position(of: $0.element, within: $0.screen, timeout: 0.05) }
-        if edge == nil, !followers.isFollowed {
-            refindAnchor()
-        }
-        return edge
-    }
-
     private func poll() async {
         guard let anchor else {
             refindAnchor()
