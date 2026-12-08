@@ -203,14 +203,20 @@ struct ContentView: View {
     private var responsePanel: some View {
         VStack(spacing: 0) {
             // Display UUID field
-            HStack {
-                Text("Display UUID (optional):")
-                    .font(.caption)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Display UUID (optional):")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    TextField("Blank", text: $displayUUID)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.caption)
+                        .controlSize(.small)
+                }
+                Text("When blank, Set and Toggle use the setting's default displays and Get reads the active one.")
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
-                TextField("Blank: Set and Toggle use the setting's default displays, Get reads the active one", text: $displayUUID)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.caption)
-                    .controlSize(.small)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(6)
 
