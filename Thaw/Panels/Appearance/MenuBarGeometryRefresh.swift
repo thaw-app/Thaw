@@ -206,6 +206,7 @@ final class MenuBarGeometryRefresh {
         guard earliestReadTime.map({ snapshot.readAt >= $0 }) ?? true else { return false }
         let notch = notchFrame()
         var fitted = snapshot
+        var ink: Snapshot?
         if hasDrawnGeometry || hasVerifiedOverflow,
            confirmingVisibleEdge || ItemSpans(snapshot.itemBounds, notch: notch) != ItemSpans(currentSnapshot().itemBounds, notch: notch)
         {
@@ -221,11 +222,12 @@ final class MenuBarGeometryRefresh {
                 return true
             }
             if drawn.hasInkBounds {
+                ink = drawn
                 fitted.itemBounds = drawn.paddedToSlots(snapshot.itemBounds, preserving: currentSnapshot().itemBounds, notch: notch).itemBounds
             }
         }
         ownerSlots = snapshot.itemBounds
-        publish(fitted.fittingPlacedTrailingFrame(placedEdge.settledFrame, notch: notch))
+        publish(fitted.fittingPlacedTrailingFrame(placedEdge.frame(matching: ink, notch: notch), notch: notch))
         finishIfCurrent(ticket, displaying: true)
         followDrawnOverflowIfNeeded(on: notch)
         return false
@@ -316,9 +318,8 @@ private extension MenuBarGeometryRefresh {
         guard var snapshot = value else { return }
         if case let .placedStatus(frame) = mode {
             guard placedEdge.lastReadFrame == frame, !isFollowingVisibility, snapshot.hasInkBounds,
-                  let leadingX = ItemSpans(snapshot.itemBounds, notch: notch).trailing?.lowerBound
+                  ItemSpans(snapshot.itemBounds, notch: notch).trailing != nil
             else { return }
-            placedEdge.reconcileInk(at: leadingX, with: frame)
             snapshot.chevronFrame = currentSnapshot().chevronFrame
             displayVisibleSnapshot(snapshot, readAt: readAt)
             return
@@ -383,7 +384,7 @@ private extension MenuBarGeometryRefresh {
             updated = overflowUpdate
         } else {
             updated = drawn.paddedToSlots(ownerSlots, preserving: current.itemBounds, notch: notch)
-                .fittingPlacedTrailingFrame(placedEdge.settledFrame, notch: notch)
+                .fittingPlacedTrailingFrame(placedEdge.frame(matching: drawn, notch: notch), notch: notch)
         }
         let moved = overflowOnly || ItemSpans(updated.itemBounds, notch: notch) != ItemSpans(current.itemBounds, notch: notch)
         if moved {

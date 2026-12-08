@@ -42,14 +42,18 @@ final class MenuBarPlacedStatusEdge {
         return true
     }
 
-    func reconcileInk(at leadingX: CGFloat, with frame: CGRect) {
+    func frame(matching drawn: MenuBarGeometryRefresh.Snapshot?, notch: CGRect?) -> CGRect? {
+        guard let drawn, drawn.hasInkBounds, let frame = lastReadFrame,
+              let leadingX = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
+        else { return settledFrame }
         if (frame.minX ..< frame.maxX).contains(leadingX) {
             hasSeenInk = true
             settledFrame = frame
-        } else if hasSeenInk, leadingX >= frame.maxX {
-            // AX may still report this slot after the icon is gone.
+        } else if leadingX < frame.minX || (hasSeenInk && leadingX >= frame.maxX) {
+            // AX can keep an old slot while the glyphs move or after their icon is gone.
             settledFrame = nil
         }
+        return settledFrame
     }
 
     /// Slots from before a reflow must not overwrite the freshly drawn bar.
