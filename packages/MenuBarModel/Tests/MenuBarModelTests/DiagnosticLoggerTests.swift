@@ -149,7 +149,8 @@ struct DiagnosticLoggerRotationTests {
         logger.log(level: .info, category: "Test", message: "first")
         logger.writeQueue.sync {}
         logger.setRotationPolicy(DiagnosticLogger.RotationPolicy(maxFileSizeBytes: 1))
-        logger.log(level: .info, category: "Test", message: "second")
+        let second = "second \(UUID())"
+        logger.log(level: .info, category: "Test", message: second)
         logger.writeQueue.sync {}
 
         let rotated = try #require(logger.currentLogFile)
@@ -164,7 +165,7 @@ struct DiagnosticLoggerRotationTests {
         }
         // Other suites log through the same logger, and one of their lines can rotate first.
         let logs = try [attached] + FileManager.default.contentsOfDirectory(at: logger.logDirectory, includingPropertiesForKeys: nil)
-        #expect(logs.contains { (try? String(contentsOf: $0, encoding: .utf8))?.contains("[INFO] [Test] second") == true })
+        #expect(logs.contains { (try? String(contentsOf: $0, encoding: .utf8))?.contains("[INFO] [Test] \(second)") == true })
         let rotatedText = try String(contentsOf: rotated, encoding: .utf8)
         #expect(rotatedText.contains("Thaw Diagnostic Log"))
         #expect(rotatedText.contains("Diagnostic logging stopped"))
