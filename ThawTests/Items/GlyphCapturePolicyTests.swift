@@ -235,7 +235,7 @@ struct GlyphMarginChangeTests {
 /// Pins how a picture that no longer fits its item gives way to a much narrower one, as when an
 /// icon stops showing text, while a crop of the overflow arrows still loses.
 @MainActor
-@Suite("Glyph stale width")
+@Suite("Glyph stale width", .scratchDefaults)
 struct GlyphStaleWidthTests {
     /// A crop of the given point width, 16 points tall, with opaque ink inkWidth wide centred in it.
     private static func capture(width: CGFloat, inkWidth: CGFloat) throws -> MenuBarItemGlyphCapture {

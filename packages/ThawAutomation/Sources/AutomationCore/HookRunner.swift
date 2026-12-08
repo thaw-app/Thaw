@@ -155,7 +155,30 @@ public enum HookRunner {
         ])
 
         let clamped = hook.clampedTimeout
+        let result = try await runSubprocess(
+            hook,
+            executablePath: executablePath,
+            arguments: arguments,
+            environment: environment,
+            clamped: clamped
+        )
 
+        let stdout = (result.standardOutput ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let stderr = (result.standardError ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let exitStatus = result.terminationStatus.code
+        guard result.terminationStatus.isSuccess else {
+            throw HookError.nonZeroExit(exitStatus)
+        }
+        return RunOutcome(exitStatus: exitStatus, stdout: stdout, stderr: stderr)
+    }
+
+    private static func runSubprocess(
+        _ hook: HookScript,
+        executablePath: FilePath,
+        arguments: [String],
+        environment: Environment,
+        clamped: Double
+    ) async throws -> Completion {
         // On timeout or outer-task cancellation, Subprocess runs this
         // teardown sequence against the child before this call returns,
         // so there is no need to poll isRunning or manually escalate
@@ -195,13 +218,6 @@ public enum HookRunner {
         } catch {
             throw HookError.runFailed(path: hook.path, error: error)
         }
-
-        let stdout = (result.standardOutput ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let stderr = (result.standardError ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let exitStatus = result.terminationStatus.code
-        guard result.terminationStatus.isSuccess else {
-            throw HookError.nonZeroExit(exitStatus)
-        }
-        return RunOutcome(exitStatus: exitStatus, stdout: stdout, stderr: stderr)
+        return result
     }
 }

@@ -39,7 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" || environment["XCODE_RUNNING_FOR_PLAYGROUNDS"] == "1"
         }
     #endif
+}
 
+extension AppDelegate {
     // MARK: NSApplicationDelegate Methods
 
     func applicationWillFinishLaunching(_: Notification) {
@@ -122,19 +124,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Upgrade notes appear once per version, only outside the onboarding/permissions path.
             appState.presentWhatsNewForUpgradeIfNeeded()
         }
-    }
-
-    /// Diagnostic-only focus traces attribute self-deactivation to preceding work.
-    func applicationDidBecomeActive(_: Notification) {
-        appState.diagLog.debug(
-            "focus-trace didBecomeActive uptime=\(ProcessInfo.processInfo.systemUptime) policy=\(NSApp.activationPolicy().rawValue)"
-        )
-    }
-
-    func applicationDidResignActive(_: Notification) {
-        appState.diagLog.debug(
-            "focus-trace didResignActive uptime=\(ProcessInfo.processInfo.systemUptime) policy=\(NSApp.activationPolicy().rawValue) frontmost=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "nil") stack=\(Thread.callStackSymbols.prefix(8).joined(separator: " | "))"
-        )
     }
 
     func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows: Bool) -> Bool {

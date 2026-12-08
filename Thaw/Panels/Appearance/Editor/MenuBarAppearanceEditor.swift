@@ -50,7 +50,9 @@ struct MenuBarAppearanceEditor: View {
             }
         }
     }
+}
 
+extension MenuBarAppearanceEditor {
     @ViewBuilder
     private var editor: some View {
         if isMenuBarHiddenBySystem {
@@ -392,15 +394,6 @@ private struct FillSurfaceFields {
     let borderWidth: WritableKeyPath<Configuration, Double>
     /// Only the shape's border has a style; the background's is a single rule.
     var borderStyle: WritableKeyPath<Configuration, MenuBarBorderStyle>?
-}
-
-/// Shared style cases keep editor visibility logic independent of the surface kind.
-private enum FillStyle {
-    case none
-    case solid
-    case gradient
-    case glass
-    case adaptive
 }
 
 /// Background and shape fill share controls backed by parallel configuration fields.

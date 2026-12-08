@@ -28,4 +28,9 @@ extension ProfileManager {
             diagLog.error("Auto-switch for \(trigger) failed: \(error)")
         }
     }
+
+    /// Returns the profile associated with the given Space key, if any.
+    func profile(forSpaceKey key: String) -> ProfileMetadata? {
+        profiles.first { $0.associatedSpaceKey == key }
+    }
 }

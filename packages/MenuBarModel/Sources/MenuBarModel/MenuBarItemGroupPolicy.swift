@@ -105,11 +105,7 @@ public enum MenuBarItemGroupPolicy {
             return (order, .noChange)
         }
 
-        var memberPositions = [Int: [Int]](minimumCapacity: groups.groups.count)
-        for (position, identifier) in order.enumerated() {
-            guard let group = groups.groupIndex(of: identifier) else { continue }
-            memberPositions[group, default: []].append(position)
-        }
+        let memberPositions = positionsByGroup(groups: groups, in: order)
 
         var gathered = [Int]()
         var anchors = [Int: Int]()
@@ -144,17 +140,31 @@ public enum MenuBarItemGroupPolicy {
             result.append(identifier)
         }
 
+        let moved = movedIdentifiers(from: order, to: result)
+
+        return (
+            result,
+            CanonicalizationReport(movedIdentifiers: moved, gatheredGroups: gathered.sorted())
+        )
+    }
+
+    private static func positionsByGroup(groups: GroupSet, in order: [String]) -> [Int: [Int]] {
+        var memberPositions = [Int: [Int]](minimumCapacity: groups.groups.count)
+        for (position, identifier) in order.enumerated() {
+            guard let group = groups.groupIndex(of: identifier) else { continue }
+            memberPositions[group, default: []].append(position)
+        }
+        return memberPositions
+    }
+
+    private static func movedIdentifiers(from order: [String], to result: [String]) -> [String] {
         var moved = [String]()
         for (position, identifier) in result.enumerated() where order.indices.contains(position) {
             if order[position] != identifier {
                 moved.append(identifier)
             }
         }
-
-        return (
-            result,
-            CanonicalizationReport(movedIdentifiers: moved, gatheredGroups: gathered.sorted())
-        )
+        return moved
     }
 
     /// Returns scattered group indices; empty means canonical.

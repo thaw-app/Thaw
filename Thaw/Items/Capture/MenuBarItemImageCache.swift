@@ -235,7 +235,9 @@ final class MenuBarItemImageCache: @unchecked Sendable {
         idleTrimTask?.cancel()
         diskLoadTask?.cancel()
     }
+}
 
+extension MenuBarItemImageCache {
     // MARK: Activation
 
     /// Binds the cache to the app, installs its observers, and restores the
@@ -304,16 +306,7 @@ final class MenuBarItemImageCache: @unchecked Sendable {
         }
 
         if let appState {
-            memoryPressureSource?.cancel()
-            let source = DispatchSource.makeMemoryPressureSource(
-                eventMask: [.warning, .critical],
-                queue: .main
-            )
-            source.setEventHandler { [weak self] in
-                self?.handleMemoryPressure()
-            }
-            source.resume()
-            memoryPressureSource = source
+            installMemoryPressureSource()
 
             // Bridges the observed item cache into the Combine merge below.
             let itemCacheChangeSubject = PassthroughSubject<Void, Never>()
@@ -352,50 +345,69 @@ final class MenuBarItemImageCache: @unchecked Sendable {
                 }
                 .store(in: &installed)
 
-            // No debounce needed: startLiveRefreshIfNeeded() is idempotent.
-            navigationStateObservationTask?.cancel()
-            navigationStateObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations { [weak self] in
-                    self?.makeNavigationStateSnapshot().liveCaptureScope
-                }
-                for await _ in changes {
-                    guard let self else { return }
-                    self.startLiveRefreshIfNeeded()
-                }
-            }
-
-            // Hotkey list expansion is handled by isItemHotkeyListExpanded's didSet.
-
-            // Restart the live loop on interval changes. The initial emission
-            // is a no-op through the liveRefreshTask guard.
-            iconRefreshIntervalObservationTask?.cancel()
-            iconRefreshIntervalObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
-                let changes = Observations { layoutSettings.iconRefreshInterval }
-                for await _ in changes {
-                    guard let self else { return }
-                    guard self.liveRefreshTask != nil else { continue }
-                    self.liveRefreshTask?.cancel()
-                    self.liveRefreshTask = nil
-                    self.startLiveRefreshIfNeeded()
-                }
-            }
-
-            // Entries rot unread while app icons are on, so rebuild the cache
-            // when the preference turns off. The initial value is skipped.
-            alwaysUseAppIconObservationTask?.cancel()
-            alwaysUseAppIconObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
-                var previous: Bool?
-                let changes = Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }
-                for await alwaysUseAppIcon in changes {
-                    guard let self else { return }
-                    defer { previous = alwaysUseAppIcon }
-                    guard let previous, previous != alwaysUseAppIcon, !alwaysUseAppIcon else { continue }
-                    self.handleLivePreviewsReenabled()
-                }
-            }
+            observeNavigationAndLayoutSettings(appState: appState)
         }
 
         cancellables = installed
+    }
+
+    @MainActor
+    private func installMemoryPressureSource() {
+        memoryPressureSource?.cancel()
+        let source = DispatchSource.makeMemoryPressureSource(
+            eventMask: [.warning, .critical],
+            queue: .main
+        )
+        source.setEventHandler { [weak self] in
+            self?.handleMemoryPressure()
+        }
+        source.resume()
+        memoryPressureSource = source
+    }
+
+    @MainActor
+    private func observeNavigationAndLayoutSettings(appState: AppState) {
+        // No debounce needed: startLiveRefreshIfNeeded() is idempotent.
+        navigationStateObservationTask?.cancel()
+        navigationStateObservationTask = Task { @MainActor [weak self] in
+            let changes = Observations { [weak self] in
+                self?.makeNavigationStateSnapshot().liveCaptureScope
+            }
+            for await _ in changes {
+                guard let self else { return }
+                self.startLiveRefreshIfNeeded()
+            }
+        }
+
+        // Hotkey list expansion is handled by isItemHotkeyListExpanded's didSet.
+
+        // Restart the live loop on interval changes. The initial emission
+        // is a no-op through the liveRefreshTask guard.
+        iconRefreshIntervalObservationTask?.cancel()
+        iconRefreshIntervalObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
+            let changes = Observations { layoutSettings.iconRefreshInterval }
+            for await _ in changes {
+                guard let self else { return }
+                guard self.liveRefreshTask != nil else { continue }
+                self.liveRefreshTask?.cancel()
+                self.liveRefreshTask = nil
+                self.startLiveRefreshIfNeeded()
+            }
+        }
+
+        // Entries rot unread while app icons are on, so rebuild the cache
+        // when the preference turns off. The initial value is skipped.
+        alwaysUseAppIconObservationTask?.cancel()
+        alwaysUseAppIconObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
+            var previous: Bool?
+            let changes = Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }
+            for await alwaysUseAppIcon in changes {
+                guard let self else { return }
+                defer { previous = alwaysUseAppIcon }
+                guard let previous, previous != alwaysUseAppIcon, !alwaysUseAppIcon else { continue }
+                self.handleLivePreviewsReenabled()
+            }
+        }
     }
 
     // MARK: Live Refresh
@@ -714,16 +726,6 @@ extension MenuBarItemImageCache {
         }
     }
 
-    /// Returns the current cache size for monitoring purposes.
-    var cacheSize: Int {
-        capturesByTag.count
-    }
-
-    /// Returns the number of tracked LRU entries for debugging.
-    var lruEntryCount: Int {
-        accessTimestamps.count
-    }
-
     /// Validates cache entries and removes items with invalid window IDs.
     /// Tags in preserving are kept even if they are no longer in the item cache.
     /// Returns the number of items removed during cleanup.
@@ -767,32 +769,6 @@ extension MenuBarItemImageCache {
         }
         MenuBarItemImageCache.diagLog.info(
             "Manual cache cleanup completed: removed \(removedCount) invalid entries, cleared \(failedCleared) failed captures"
-        )
-    }
-
-    /// Logs detailed cache information. Never called automatically.
-    func logCacheStatus(_ context: String = "Manual check") {
-        let imageSize = capturesByTag.count
-        let lruSize = accessTimestamps.count
-        let maxSize = Self.maxCacheSize
-        let usagePercent = (imageSize * 100) / maxSize
-        let (failedCount, blacklistedCount) = failedCapturesLock.withLock { dict in
-            (dict.count, dict.values.count(where: { $0.failureCount >= Self.maxFailuresBeforeBlacklist }))
-        }
-
-        let lruSorted = accessTimestamps.sorted { $0.value < $1.value }
-        let lruDescription = lruSorted.map { "\($0.key)" }.joined(separator: ", ")
-
-        MenuBarItemImageCache.diagLog.info(
-            """
-            === Image Cache Status: \(context) ===
-            Cache size: \(imageSize)/\(maxSize) (\(usagePercent)% full)
-            LRU order count: \(lruSize)
-            Failed captures: \(failedCount) (blacklisted: \(blacklistedCount))
-            Memory impact: ~\(imageSize * 100)KB (estimated)
-            LRU order: \(lruDescription)
-            ======================================
-            """
         )
     }
 }

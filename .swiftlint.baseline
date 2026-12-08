@@ -1,28 +1,13 @@
 [
  {
-  "text": "final class AppDelegate: NSObject, NSApplicationDelegate {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/App/AppDelegate.swift",
-    "line": 15
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 361 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "Thaw/App/AppDelegate.swift",
-    "line": 492
+    "line": 481
    },
-   "reason": "File should contain 400 lines or less: currently contains 492",
+   "reason": "File should contain 400 lines or less: currently contains 481",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -270,51 +255,6 @@
   }
  },
  {
-  "text": "final class MenuBarItemImageCache: @unchecked Sendable {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 44
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 385 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "    private func installObservers() {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 296
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    private func installObservers() {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 296
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 83 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    private func runLiveRefreshLoop() async {",
   "violation": {
    "location": {
@@ -350,9 +290,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 798
+    "line": 774
    },
-   "reason": "File should contain 400 lines or less: currently contains 798",
+   "reason": "File should contain 400 lines or less: currently contains 774",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -990,21 +930,6 @@
   }
  },
  {
-  "text": "final class MenuBarItemSpacingManager {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Items/Spacing/MenuBarItemSpacingManager.swift",
-    "line": 14
-   },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 332 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    private func applyOffsetLocked(offset: Int, forceRelaunch: Bool, relaunchApps: Bool) async throws -> ApplyOutcome {",
   "violation": {
    "location": {
@@ -1040,9 +965,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Spacing/MenuBarItemSpacingManager.swift",
-    "line": 528
+    "line": 522
    },
-   "reason": "File should contain 400 lines or less: currently contains 528",
+   "reason": "File should contain 400 lines or less: currently contains 522",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1215,29 +1140,14 @@
   }
  },
  {
-  "text": "struct MenuBarAppearanceEditor: View {",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/Appearance/Editor/MenuBarAppearanceEditor.swift",
-    "line": 12
-   },
-   "reason": "Struct body should span 250 lines or less excluding comments and whitespace: currently spans 287 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/Editor/MenuBarAppearanceEditor.swift",
-    "line": 735
+    "line": 728
    },
-   "reason": "File should contain 400 lines or less: currently contains 735",
+   "reason": "File should contain 400 lines or less: currently contains 728",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1545,21 +1455,6 @@
   }
  },
  {
-  "text": "enum LayoutBarKeyboard {",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
-    "line": 14
-   },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 419 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "    static func handleKeyDown(_ event: NSEvent, in view: LayoutBarItemView) -> Bool {",
   "violation": {
    "location": {
@@ -1595,9 +1490,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
-    "line": 541
+    "line": 536
    },
-   "reason": "File should contain 400 lines or less: currently contains 541",
+   "reason": "File should contain 400 lines or less: currently contains 536",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1740,44 +1635,14 @@
   }
  },
  {
-  "text": "    static func resolve(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Panels/ThawBar/ThawBarAppearanceForeground.swift",
-    "line": 13
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 13",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "final class DisplaySettingsManager {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Settings/Models/Displays/DisplaySettingsManager.swift",
-    "line": 19
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 409 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Displays/DisplaySettingsManager.swift",
-    "line": 648
+    "line": 643
    },
-   "reason": "File should contain 400 lines or less: currently contains 648",
+   "reason": "File should contain 400 lines or less: currently contains 643",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1797,21 +1662,6 @@
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
    "severity": "warning"
-  }
- },
- {
-  "text": "final class ProfileManager {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 18
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 752 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
   }
  },
  {
@@ -1835,9 +1685,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 1023
+    "line": 1020
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1023",
+   "reason": "File should contain 1000 lines or less: currently contains 1020",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1920,36 +1770,6 @@
   }
  },
  {
-  "text": "    static func run() -> URL? {",
-  "violation": {
-   "location": {
-    "character": 12,
-    "file": "Thaw/System/ItemEnumerationDump.swift",
-    "line": 71
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 87 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "enum SettingsURIHandler {",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 15
-   },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 813 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "        enum Kind {",
   "violation": {
    "location": {
@@ -1970,9 +1790,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 1083
+    "line": 1077
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1083",
+   "reason": "File should contain 1000 lines or less: currently contains 1077",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -2085,36 +1905,6 @@
   }
  },
  {
-  "text": "    public static nonisolated func planLCSMoveSequence(",
-  "violation": {
-   "location": {
-    "character": 12,
-    "file": "packages/MenuBarModel/Sources/MenuBarModel/LayoutMoveSequencePlanner.swift",
-    "line": 47
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 17",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    public static nonisolated func planLCSMoveSequence(",
-  "violation": {
-   "location": {
-    "character": 31,
-    "file": "packages/MenuBarModel/Sources/MenuBarModel/LayoutMoveSequencePlanner.swift",
-    "line": 47
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 61 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    public func perform(",
   "violation": {
    "location": {
@@ -2126,51 +1916,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {",
-  "violation": {
-   "location": {
-    "character": 8,
-    "file": "packages/MenuBarModel/Sources/MenuBarModel/MenuBarItem.swift",
-    "line": 12
-   },
-   "reason": "Struct body should span 250 lines or less excluding comments and whitespace: currently spans 260 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "packages/MenuBarModel/Sources/MenuBarModel/MenuBarItem.swift",
-    "line": 438
-   },
-   "reason": "File should contain 400 lines or less: currently contains 438",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    public static func gather(",
-  "violation": {
-   "location": {
-    "character": 12,
-    "file": "packages/MenuBarModel/Sources/MenuBarModel/MenuBarItemGroupPolicy.swift",
-    "line": 100
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 13",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
    "severity": "warning"
   }
  },
@@ -2277,21 +2022,6 @@
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
    "severity": "error"
-  }
- },
- {
-  "text": "    public static func run(",
-  "violation": {
-   "location": {
-    "character": 19,
-    "file": "packages/ThawAutomation/Sources/AutomationCore/HookRunner.swift",
-    "line": 119
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 65 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
   }
  },
  {

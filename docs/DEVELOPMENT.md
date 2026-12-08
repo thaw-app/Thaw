@@ -5,7 +5,7 @@ Contribution requirements, review expectations, and security reporting are in th
 ## Requirements
 
 - macOS 27.
-- Xcode 27 or later. CI tests with Xcode 27.0.
+- Xcode 27 or later. CI tests with Xcode 27.1.
 
 This branch is Thaw 3, for macOS 27. Thaw 2, for macOS 15 and 26, is on `legacy/thaw-2`.
 

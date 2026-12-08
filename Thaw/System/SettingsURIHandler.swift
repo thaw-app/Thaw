@@ -109,7 +109,9 @@ enum SettingsURIHandler {
             return nil
         }.sorted()
     }
+}
 
+extension SettingsURIHandler {
     // MARK: - Security
 
     /// Apps from the same developer that may control settings without the authorization prompt.
@@ -715,14 +717,6 @@ enum SettingsURIHandler {
             }
             return nil
         }
-    }
-
-    static func getWhitelist() -> [String] {
-        return Defaults.stringArray(forKey: .settingsURIWhitelist) ?? []
-    }
-
-    static func isEnabled() -> Bool {
-        return Defaults.bool(forKey: .settingsURIEnabled)
     }
 
     // MARK: - Getters (Read Operations)

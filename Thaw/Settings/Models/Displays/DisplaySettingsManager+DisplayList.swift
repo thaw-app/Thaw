@@ -45,3 +45,10 @@ extension DisplaySettingsManager {
         knownDisplays = remainingKnown
     }
 }
+
+/// Cached metadata for a previously-connected display so its settings
+/// remain visible and editable in the Displays pane after disconnect.
+struct KnownDisplay: Codable, Equatable {
+    let name: String
+    let hasNotch: Bool
+}
