@@ -31,9 +31,12 @@ public final class DiagnosticLogger: Sendable {
         }
     }
 
+    /// A folder fixed at creation, for a logger that is not the shared one. Nil means the app's own folder.
+    private let fixedLogDirectory: URL?
+
     /// The directory where log files are stored.
     public var logDirectory: URL {
-        Self.logDirectory(environment: ProcessInfo.processInfo.environment)
+        fixedLogDirectory ?? Self.logDirectory(environment: ProcessInfo.processInfo.environment)
     }
 
     /// Test runs log to a temporary folder, so they never rotate a person's own logs out of ~/Library/Logs/Thaw.
@@ -117,8 +120,14 @@ public final class DiagnosticLogger: Sendable {
         qos: .utility
     )
 
-    private init() {
-        // Intentionally empty: DiagnosticLogger is a singleton, and log file setup is deferred until logging is enabled.
+    private convenience init() {
+        self.init(logDirectory: nil)
+    }
+
+    /// Log file setup is deferred until logging is enabled. Only tests pass a folder: the shared logger
+    /// is the one the app uses, and a test that rotates or prunes there would act on the real logs.
+    init(logDirectory: URL?) {
+        fixedLogDirectory = logDirectory
     }
 
     // MARK: - File Management
