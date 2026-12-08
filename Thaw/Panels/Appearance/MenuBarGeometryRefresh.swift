@@ -50,7 +50,7 @@ final class MenuBarGeometryRefresh {
     private var minimumReadTime: ContinuousClock.Instant?
     private var drawnReadAt: ContinuousClock.Instant?
     private var hasDrawnGeometry = false
-    private var hasVerifiedOverflow = false
+    private var overflowInk = OverflowInk()
     private var ownerSlots: [CGRect] = []
 
     private var earliestReadTime: ContinuousClock.Instant? { drawnReadAt ?? minimumReadTime }
@@ -64,14 +64,14 @@ final class MenuBarGeometryRefresh {
     var hasPlacedTrailingFrame: Bool { placedEdge.hasSample }
 
     func acceptPlacedTrailingFrame(_ frame: CGRect?) {
-        let previous = placedEdge.lastReadFrame
-        guard let frame, !isFollowingVisibility, placedEdge.accept(frame) else { return }
+        let previous = placedEdge.hasSample ? placedEdge.lastReadFrame : nil
+        guard !isFollowingVisibility, placedEdge.accept(frame), let frame else { return }
         let current = currentSnapshot()
         let notch = notchFrame()
         let updated = current.fittingPlacedTrailingFrame(frame, notch: notch)
         let previousLeadingX = previous?.minX ?? ItemSpans(current.itemBounds, notch: notch).trailing?.lowerBound
         // A new outer slot can outlive its icon in AX, even on the first read after reflow.
-        // Follow the drawn bar until the slot disappears or the owner geometry accounts for it.
+        // Give an arriving icon time to draw before trusting ink that excludes the slot.
         if let previousLeadingX, frame.minX < previousLeadingX {
             let requestedAt = now()
             startVisibleSampling(from: requestedAt, fastUntil: requestedAt + .milliseconds(750), overflowFollow: .placedStatus(frame))
@@ -107,7 +107,14 @@ final class MenuBarGeometryRefresh {
         self.sleep = sleep ?? { try await Task.sleep(for: $0) }
     }
 
-    func schedule(_ event: Event) {
+    func resume() {
+        let requestedAt = now()
+        startVisibleSampling(from: requestedAt, fastUntil: requestedAt, overflowFollow: .resume)
+        schedule(.immediate)
+    }
+
+    @discardableResult
+    func schedule(_ event: Event) -> Task<Void, Never> {
         followPlacedTrailingFrame()
         let requestedAt = now()
         let nextDeadline = requestedAt.advanced(by: event.delay)
@@ -124,7 +131,7 @@ final class MenuBarGeometryRefresh {
         if !isFollowingVisibility {
             setPending(true, false)
         }
-        slot.replace { [weak self, sleep, now] ticket in
+        return slot.replace { [weak self, sleep, now] ticket in
             do {
                 try await sleep(max(.zero, now().duration(to: deadline)))
                 try Task.checkCancellation()
@@ -203,20 +210,19 @@ final class MenuBarGeometryRefresh {
         ticket: TaskSlot.Ticket,
         confirmingVisibleEdge: Bool
     ) async -> Bool {
-        guard earliestReadTime.map({ snapshot.readAt >= $0 }) ?? true else { return false }
+        guard minimumReadTime.map({ snapshot.readAt >= $0 }) ?? true else { return false }
+        guard drawnReadAt.map({ snapshot.readAt >= $0 }) ?? true else { return true }
         let notch = notchFrame()
         var fitted = snapshot
         var ink: Snapshot?
-        if hasDrawnGeometry || hasVerifiedOverflow,
+        if hasDrawnGeometry || overflowInk.hasSample,
            confirmingVisibleEdge || ItemSpans(snapshot.itemBounds, notch: notch) != ItemSpans(currentSnapshot().itemBounds, notch: notch)
         {
             let readAt = now()
-            let drawn = await readCurrentVisibleGeometry()
-            guard !Task.isCancelled, slot.isCurrent(ticket),
-                  earliestReadTime.map({ snapshot.readAt >= $0 }) ?? true
-            else { return false }
-            guard let drawn else { return true }
-            if notch != nil, drawn.hasInkBounds { hasVerifiedOverflow = true }
+            let raw = await readCurrentVisibleGeometry()
+            guard !Task.isCancelled, slot.isCurrent(ticket) else { return false }
+            guard drawnReadAt.map({ snapshot.readAt >= $0 }) ?? true, let raw else { return true }
+            let drawn = overflowInk.reconcile(raw, with: currentSnapshot(), readAt: readAt, notch: notch)
             guard drawn.agreesWithOwner(snapshot, notch: notch) else {
                 displayVisibleSnapshot(drawn, readAt: readAt)
                 return true
@@ -235,15 +241,7 @@ final class MenuBarGeometryRefresh {
 
     private func readCurrentVisibleGeometry() async -> Snapshot? {
         let generation = menuGeneration()
-        guard var drawn = await readVisible(), generation == menuGeneration() else { return nil }
-        // AX is a useful fallback until we have seen the actual overflow.
-        // After that, a missed capture must neither erase it nor restore old slots.
-        if let notch = notchFrame(), hasVerifiedOverflow, !drawn.hasInkBounds {
-            let current = currentSnapshot()
-            if ItemSpans(drawn.itemBounds, notch: notch).overflow != ItemSpans(current.itemBounds, notch: notch).overflow {
-                drawn.replaceOverflow(with: current.itemBounds, notch: notch)
-            }
-        }
+        guard let drawn = await readVisible(), generation == menuGeneration() else { return nil }
         return drawn
     }
 
@@ -257,7 +255,7 @@ final class MenuBarGeometryRefresh {
         minimumReadTime = nil
         drawnReadAt = nil
         hasDrawnGeometry = false
-        hasVerifiedOverflow = false
+        overflowInk = OverflowInk()
         ownerSlots = []
         setPending(false, false)
     }
@@ -284,30 +282,6 @@ private extension MenuBarGeometryRefresh {
         }
     }
 
-    enum OverflowFollow: Equatable {
-        case none, nativeClick, reveal, conceal, placedStatus(CGRect)
-
-        func deadline(from requestedAt: ContinuousClock.Instant, fastUntil: ContinuousClock.Instant) -> ContinuousClock.Instant {
-            switch self {
-            case .none, .nativeClick, .placedStatus: fastUntil
-            case .reveal: requestedAt + .seconds(10)
-            case .conceal: fastUntil + .seconds(2)
-            }
-        }
-
-        func interval(isFast: Bool, inProbe: Bool, hasOverflow: Bool) -> Duration? {
-            if case .placedStatus = self { return isFast ? .milliseconds(32) : .milliseconds(125) }
-            if isFast || (self == .conceal && inProbe && hasOverflow) { return .milliseconds(16) }
-            if hasOverflow { return .milliseconds(125) }
-            return self == .reveal && inProbe ? .milliseconds(250) : nil
-        }
-    }
-
-    func awaitingPlacedInk(_ frame: CGRect, until deadline: ContinuousClock.Instant) -> Bool {
-        placedEdge.lastReadFrame == frame && (placedEdge.hasSeenInk || now() < deadline)
-            && (placedEdge.hasSeenInk || !ownerSlots.contains { $0.minX == frame.minX })
-    }
-
     func currentFastDeadline(_ fallback: ContinuousClock.Instant, mode: OverflowFollow) -> ContinuousClock.Instant {
         mode == .nativeClick ? nativeFastUntil ?? fallback : fallback
     }
@@ -315,16 +289,18 @@ private extension MenuBarGeometryRefresh {
     func displayFollowedSnapshot(
         _ value: Snapshot?, mode: OverflowFollow, readAt: ContinuousClock.Instant, followsTrailing: Bool, notch: CGRect?
     ) {
-        guard var snapshot = value else { return }
+        guard var snapshot = value, drawnReadAt.map({ readAt >= $0 }) ?? true else { return }
         if case let .placedStatus(frame) = mode {
-            guard placedEdge.lastReadFrame == frame, !isFollowingVisibility, snapshot.hasInkBounds,
-                  ItemSpans(snapshot.itemBounds, notch: notch).trailing != nil
+            guard placedEdge.lastReadFrame == frame, !isFollowingVisibility,
+                  !snapshot.hasInkBounds || ItemSpans(snapshot.itemBounds, notch: notch).trailing != nil
             else { return }
+            snapshot = overflowInk.reconcile(snapshot, with: currentSnapshot(), readAt: readAt, notch: notch)
             snapshot.chevronFrame = currentSnapshot().chevronFrame
-            displayVisibleSnapshot(snapshot, readAt: readAt)
+            displayVisibleSnapshot(snapshot, readAt: readAt, overflowOnly: !snapshot.hasInkBounds)
             return
         }
-        if mode == .nativeClick || (mode == .conceal && !isFollowingSectionVisibility) {
+        snapshot = overflowInk.reconcile(snapshot, with: currentSnapshot(), readAt: readAt, notch: notch)
+        if mode == .resume || mode == .nativeClick || (mode == .conceal && !isFollowingSectionVisibility) {
             // These samples track visible status items without resolving the divider.
             snapshot.chevronFrame = currentSnapshot().chevronFrame
         }
@@ -339,15 +315,26 @@ private extension MenuBarGeometryRefresh {
         overflowFollow: OverflowFollow,
         ticket: TaskSlot.Ticket
     ) async {
+        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
+        await sampleVisibleChanges(from: requestedAt, fastUntil: fastUntil, overflowFollow: overflowFollow, ticket: ticket)
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
+    }
+
+    func sampleVisibleChanges(
+        from requestedAt: ContinuousClock.Instant,
+        fastUntil: ContinuousClock.Instant,
+        overflowFollow: OverflowFollow,
+        ticket: TaskSlot.Ticket
+    ) async {
         let watchedSlot: CGRect? = if case let .placedStatus(frame) = overflowFollow { frame } else { nil }
         let notch = notchFrame()
         let probeUntil = notch == nil ? fastUntil : overflowFollow.deadline(from: requestedAt, fastUntil: fastUntil)
-        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
-        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
+        var sampleOnResume = overflowFollow == .resume
         while !Task.isCancelled {
             let readAt = now()
             let fastDeadline = currentFastDeadline(fastUntil, mode: overflowFollow)
-            if let watchedSlot, !awaitingPlacedInk(watchedSlot, until: fastDeadline) { break }
+            if let watchedSlot, placedEdge.lastReadFrame != watchedSlot { break }
             let hasOverflow = notch.map { self.hasOverflow(on: $0) } ?? false
             let inProbe = readAt < max(probeUntil, fastDeadline)
             let isFast = readAt < fastDeadline
@@ -357,24 +344,32 @@ private extension MenuBarGeometryRefresh {
             let followsTrailing = readAt < trailingDeadline
             let interval = overflowFollow.interval(isFast: isFast, inProbe: inProbe, hasOverflow: hasOverflow)
                 ?? (followsTrailing ? .milliseconds(32) : nil)
-            guard let interval else { break }
+            guard sampleOnResume || interval != nil else { break }
             let snapshot = await readCurrentVisibleGeometry()
-            guard !Task.isCancelled, visibleSlot.isCurrent(ticket) else { break }
-            displayFollowedSnapshot(snapshot, mode: overflowFollow, readAt: readAt, followsTrailing: followsTrailing, notch: notch)
+            guard !Task.isCancelled, visibleSlot.isCurrent(ticket) else { return }
+            if let watchedSlot, !isFast { placedEdge.expireProbe(for: watchedSlot) }
+            displayFollowedSnapshot(
+                snapshot, mode: overflowFollow, readAt: readAt, followsTrailing: followsTrailing || sampleOnResume, notch: notch
+            )
+            // An unconfirmed slot gets one final attempt at the deadline, not a slow poll.
+            if watchedSlot != nil, !isFast, !placedEdge.hasSeenInk { break }
+            let nextInterval = sampleOnResume
+                ? overflowFollow.interval(isFast: false, inProbe: false, hasOverflow: notch.map { self.hasOverflow(on: $0) } ?? false)
+                : interval
+            sampleOnResume = false
+            guard let nextInterval else { break }
             let wakeBy = isFast ? fastDeadline : max(probeUntil, trailingDeadline)
-            let next = readAt < wakeBy ? min(readAt + interval, wakeBy) : readAt + interval
+            let next = readAt < wakeBy ? min(readAt + nextInterval, wakeBy) : readAt + nextInterval
             if (try? await sleep(max(.zero, now().duration(to: next)))) == nil { break }
         }
         if !Task.isCancelled, visibleSlot.isCurrent(ticket), watchedSlot != nil, let notch, hasOverflow(on: notch) {
             let readAt = now()
             startVisibleSampling(from: readAt, fastUntil: readAt, overflowFollow: .none)
         }
-        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
     }
 
     func displayVisibleSnapshot(_ drawn: Snapshot, readAt: ContinuousClock.Instant, overflowOnly: Bool = false) {
         let notch = notchFrame()
-        if notch != nil, drawn.hasInkBounds { hasVerifiedOverflow = true }
         let current = currentSnapshot()
         let updated: Snapshot
         if overflowOnly {

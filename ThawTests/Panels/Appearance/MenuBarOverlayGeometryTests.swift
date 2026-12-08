@@ -203,6 +203,25 @@ struct MenuBarOverlayGeometryTests {
         )
         #expect(unchanged.itemBounds == items, "a sub-point drift changes nothing")
     }
+
+    @Test("An unreadable new menu owner does not crop status icons using the old owner's width")
+    @MainActor
+    func missingMenuOwnerFrameInvalidatesCaptureCrop() {
+        let menus = MenuBarApplicationMenuFrame()
+        let previous = CGRect(x: 0, y: 0, width: 800, height: 37)
+        menus.update(previous)
+        let inFlight = menus.generation
+
+        menus.invalidateCapture()
+        menus.update(nil)
+        #expect(menus.generation != inFlight)
+        #expect(menus.frame == previous)
+        #expect(menus.captureEnd == nil)
+
+        menus.update(CGRect(x: 0, y: 0, width: 500, height: 37))
+        #expect(menus.frame?.maxX == 500)
+        #expect(menus.captureEnd == 500)
+    }
 }
 
 @Suite("Trailing pill membership")
