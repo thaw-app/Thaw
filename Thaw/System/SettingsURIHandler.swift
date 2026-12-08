@@ -710,13 +710,6 @@ extension SettingsURIHandler {
             case let .specificDisplay(uuid): return "display \(uuid)"
             }
         }
-
-        var specificUUID: String? {
-            if case let .specificDisplay(uuid) = self {
-                return uuid
-            }
-            return nil
-        }
     }
 
     // MARK: - Getters (Read Operations)

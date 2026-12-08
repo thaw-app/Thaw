@@ -43,22 +43,22 @@ struct MissionControlProbeTests {
 }
 
 /// Characterization for
-/// MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor:),
+/// MissionControlShieldProbe.tickInterval(atRestFor:),
 /// which drops the probe from 10 Hz to 2 Hz only after rest sustained for the
 /// full settle window; nil, zero or shorter rest keeps the active rate.
 @Suite("Mission Control probe rest back-off")
 struct MissionControlProbeBackoffTests {
     @Test("displaced, calibrating, or freshly settled keeps the active rate")
     func unsettledHoldsActiveRate() {
-        #expect(MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor: nil) == 0.1)
-        #expect(MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor: .zero) == 0.1)
-        #expect(MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor: .milliseconds(1900)) == 0.1)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: nil) == 0.1)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .zero) == 0.1)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .milliseconds(1900)) == 0.1)
     }
 
     @Test("rest beyond the settle window drops to the rest rate")
     func settledRestSlowsDown() {
-        #expect(MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor: .seconds(2)) == 0.5)
-        #expect(MenuBarOverlayPanel.missionControlProbeTickInterval(atRestFor: .seconds(600)) == 0.5)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(2)) == 0.5)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(600)) == 0.5)
     }
 }
 
