@@ -152,21 +152,27 @@ nonisolated struct ProfileLayoutDiff: Equatable, Codable {
 // MARK: - Setting comparison
 
 extension ProfileLayoutDiff {
+    /// Keyed by the encoded names the comparison sees: General's pinned CodingKeys, some of them Ice-era
+    /// strings, and Advanced's property names.
     /// Unlisted keys fall back to word-split names so new settings remain visible without extending this table.
     private static let settingLabels: [String: String] = [
         "enableAlwaysHiddenSection": "Always Hidden section",
         "hideApplicationMenus": "Hide application menus",
-        "showOnHover": "Show on hover",
-        "showOnClick": "Show on click",
-        "showOnScroll": "Show on scroll",
-        "autoRehide": "Hide items again",
-        "rehideStrategyRawValue": "When to hide items again",
-        "rehideInterval": "Delay before hiding items again",
-        "tempShowInterval": "Keep opened items in the menu bar for",
-        "useThawBar": "Thaw Bar",
-        "thawBarLocation": "Thaw Bar location",
-        "showThawIcon": "Show the Thaw icon",
-        "thawIcon": "Thaw icon",
+        GeneralSettingsSnapshot.CodingKeys.showOnHover.stringValue: "Show on hover",
+        GeneralSettingsSnapshot.CodingKeys.showOnClick.stringValue: "Show on click",
+        GeneralSettingsSnapshot.CodingKeys.showOnScroll.stringValue: "Show on scroll",
+        GeneralSettingsSnapshot.CodingKeys.autoRehide.stringValue: "Hide items again",
+        GeneralSettingsSnapshot.CodingKeys.rehideStrategyRawValue.stringValue: "When to hide items again",
+        GeneralSettingsSnapshot.CodingKeys.rehideInterval.stringValue: "Delay before hiding items again",
+        GeneralSettingsSnapshot.CodingKeys.tempShowInterval.stringValue: "Keep opened items in the menu bar for",
+        GeneralSettingsSnapshot.CodingKeys.useThawBar.stringValue: "Thaw Bar",
+        GeneralSettingsSnapshot.CodingKeys.useThawBarOnlyOnNotchedDisplay.stringValue: "Thaw Bar only on displays with a notch",
+        GeneralSettingsSnapshot.CodingKeys.thawBarLocation.stringValue: "Thaw Bar location",
+        GeneralSettingsSnapshot.CodingKeys.thawBarLocationOnHotkey.stringValue: "Thaw Bar when opened by a shortcut",
+        GeneralSettingsSnapshot.CodingKeys.showThawIcon.stringValue: "Show the Thaw icon",
+        GeneralSettingsSnapshot.CodingKeys.thawIcon.stringValue: "Thaw icon",
+        GeneralSettingsSnapshot.CodingKeys.lastCustomThawIcon.stringValue: "Custom Thaw icon",
+        GeneralSettingsSnapshot.CodingKeys.customThawIconIsTemplate.stringValue: "Custom icon uses dynamic appearance",
         "iconRefreshInterval": "Icon refresh interval",
         "enableMenuBarItemOverflow": "Menu bar item overflow",
         "sectionDividerStyle": "Section divider style",

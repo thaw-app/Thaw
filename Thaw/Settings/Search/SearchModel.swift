@@ -24,13 +24,17 @@ private struct SearchItem: Searchable {
     let entry: SearchEntry
     let properties: [FuseProp]
 
-    init(entry: SearchEntry) {
+    init(entry: SearchEntry, locale: Locale) {
         self.entry = entry
         // Weight the title highest, then keywords, then the description.
         // Lower weight values contribute less to the diff score, so a
         // match in the title ranks above a match in the description.
         let weights = SearchWeights.settings
-        var props = [FuseProp(entry.titleText, weight: weights.title)]
+        let title = entry.localizedTitle(in: locale)
+        var props = [FuseProp(title, weight: weights.title)]
+        if entry.titleText != title {
+            props.append(FuseProp(entry.titleText, weight: weights.title))
+        }
         if !entry.keywords.isEmpty {
             props.append(FuseProp(entry.keywords.joined(separator: " "), weight: weights.keywords))
         }
@@ -73,7 +77,7 @@ final class SearchModel {
 
     /// The static search corpus, tokenized once and reused across queries.
     @ObservationIgnored
-    private let searchItems = SearchIndex.entries.map(SearchItem.init)
+    private let searchItems: [SearchItem]
 
     @ObservationIgnored
     private lazy var model = SettingsSearchModel<SettingsNavigationIdentifier, SearchEntry>(
@@ -81,6 +85,10 @@ final class SearchModel {
         pane: \.pane,
         score: { [unowned self] query, _ in scored(query) }
     )
+
+    init(locale: Locale = .current) {
+        searchItems = SearchIndex.entries.map { SearchItem(entry: $0, locale: locale) }
+    }
 
     /// Rebuilds displayedGroups from the current searchText.
     func updateDisplayedItems() {

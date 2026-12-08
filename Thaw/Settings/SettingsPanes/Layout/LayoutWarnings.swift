@@ -17,9 +17,6 @@ struct LayoutWarningState: Equatable {
     var isDeniedBySystem = false
     /// Set while macOS is not drawing some Visible items on the display the bars show.
     var shortfall = BarShortfall()
-    /// Why the out-of-reach warning's Relaunch did not happen, shown instead
-    /// of a button that silently does nothing.
-    var relaunchErrorMessage: String?
 
     /// The one warning to show, or nil when nothing is wrong.
     @MainActor
@@ -47,6 +44,8 @@ struct LayoutWarningView: View {
     let banner: LayoutBanner?
     @Binding var state: LayoutWarningState
     let itemManager: MenuBarItemManager
+    /// How the warning reaches the running app from its settings process. Nil in the app.
+    var remote = SettingsRemote.current
 
     var body: some View {
         switch banner {
@@ -58,13 +57,7 @@ struct LayoutWarningView: View {
                 message: Self.outOfReachMessage(for: itemManager.unseenHostBundleIDs),
                 systemImage: "eye.trianglebadge.exclamationmark",
                 actionTitle: "Relaunch \(Constants.displayName)",
-                action: {
-                    do {
-                        try AppRelauncher.relaunch()
-                    } catch {
-                        state.relaunchErrorMessage = error.localizedDescription
-                    }
-                }
+                action: { ToolsTasks.relaunch(appState, remote: remote) }
             )
         case .outOfRoom:
             OutOfRoomWarning(hiddenItemNames: state.shortfall.namesNotDrawn)
@@ -109,7 +102,6 @@ struct LayoutWarningSync: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .errorAlert("Couldn’t relaunch \(Constants.displayName)", message: $state.relaunchErrorMessage)
             .modifier(
                 OutOfRoomSync(
                     itemManager: itemManager,

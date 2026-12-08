@@ -99,7 +99,7 @@ struct SettingsSearchScroller: ViewModifier {
             }
             navigationState.highlightedSettingsRow = row
             if NSWorkspace.shared.isVoiceOverEnabled, let entry = SearchIndex.entry(withID: row) {
-                AccessibilityAnnouncements.post(entry.titleText)
+                AccessibilityAnnouncements.post(entry.localizedTitle())
             }
             // A row that never rendered can't disarm the highlight itself, and would flash whenever it later appears.
             disarm.schedule(row, on: navigationState)

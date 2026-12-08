@@ -12,7 +12,7 @@ import Testing
 
 /// The Profiles list row and the profile preview, drawn in the states the Profiles page tests don't reach.
 @MainActor
-@Suite("Profile row and preview states", .serialized)
+@Suite("Profile row and preview states", .serialized, .scratchDefaults)
 struct ProfileRowAndPreviewTests {
     private static let rowSize = CGSize(width: 560, height: 60)
     private static let previewSize = CGSize(width: 420, height: 600)

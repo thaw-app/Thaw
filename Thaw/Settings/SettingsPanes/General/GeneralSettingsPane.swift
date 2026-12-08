@@ -12,7 +12,6 @@ import ThawUI
 struct GeneralSettingsPane: View {
     @Bindable var settings: GeneralSettings
     @State private var languageOverrideChanged = false
-    @State private var relaunchErrorMessage: String?
 
     var body: some View {
         ThawForm {
@@ -36,7 +35,6 @@ struct GeneralSettingsPane: View {
                     )
             }
         }
-        .errorAlert("Couldn’t relaunch \(Constants.displayName)", message: $relaunchErrorMessage)
     }
 
     // MARK: App Options
@@ -122,16 +120,7 @@ struct GeneralSettingsPane: View {
         .annotation("Use \(Constants.displayName) in a different language than the system.")
 
         if languageOverrideChanged {
-            HStack {
-                Text("The language change applies after \(Constants.displayName) relaunches.")
-                    .font(ThawType.detail)
-                    .foregroundStyle(ThawInk.supporting)
-                Spacer()
-                Button("Relaunch Now") {
-                    relaunchApp()
-                }
-                .buttonStyle(.settingsGlass)
-            }
+            LanguageRelaunchRow()
         }
     }
 
@@ -141,18 +130,30 @@ struct GeneralSettingsPane: View {
         return locale.localizedString(forIdentifier: code)?.localizedCapitalized ?? code
     }
 
-    private func relaunchApp() {
-        do {
-            try AppRelauncher.relaunch()
-        } catch {
-            relaunchErrorMessage = error.localizedDescription
-        }
-    }
-
     // MARK: Thaw Icon Options
 
     private var thawIconOptions: some View {
         ShowThawIconRow(settings: settings)
+    }
+}
+
+/// Offers to relaunch the app, which is the process that reads the language at launch.
+struct LanguageRelaunchRow: View {
+    @Environment(AppState.self) private var appState
+    /// How the row reaches the running app from its settings process. Nil in the app.
+    var remote = SettingsRemote.current
+
+    var body: some View {
+        HStack {
+            Text("The language change applies after \(Constants.displayName) relaunches.")
+                .font(ThawType.detail)
+                .foregroundStyle(ThawInk.supporting)
+            Spacer()
+            Button("Relaunch Now") {
+                ToolsTasks.relaunch(appState, remote: remote)
+            }
+            .buttonStyle(.settingsGlass)
+        }
     }
 }
 

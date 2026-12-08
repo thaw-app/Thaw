@@ -67,6 +67,25 @@ struct LayoutWarningsTests {
         #expect(try render(banner).pixels() != empty)
     }
 
+    @Test("In the settings process the out-of-reach warning's Relaunch asks the app to relaunch")
+    func outOfReachRelaunchAsksTheApp() async throws {
+        let appState = AppState()
+        let box = Box()
+        var sent = [SettingsLinkMessage]()
+        let remote = SettingsRemote { sent.append($0) }
+        let render = OffscreenRender(
+            LayoutWarningView(banner: .outOfReach, state: Bindable(box).state, itemManager: appState.itemManager, remote: remote)
+                .frame(width: Self.size.width)
+                .environment(appState),
+            size: CGSize(width: Self.size.width, height: 400)
+        )
+        // The pill reads as one button, labelled by its text and its action.
+        let pill = { render.elements().first { OffscreenAccessibility.label(of: $0)?.hasSuffix("Relaunch \(Constants.displayName)") == true } }
+        await render.settle { pill() != nil }
+        OffscreenAccessibility.press(try #require(pill()))
+        #expect(sent == [.command(name: ToolsLink.relaunch, payload: Data())])
+    }
+
     @Test("The out-of-reach message speaks of one app or of several")
     func outOfReachMessage() {
         let one = String(localized: LayoutWarningView.outOfReachMessage(for: ["com.example.alpha"]))

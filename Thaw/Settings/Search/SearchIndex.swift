@@ -28,13 +28,14 @@ nonisolated enum SettingsProperty: Hashable {
 /// One searchable row in the settings search index.
 ///
 /// The keys reuse the panes' literals, so no new translation keys appear.
-/// Fuzzy matching uses the English source text, not the localized string.
+/// Fuzzy matching uses the localized title, and titleText as well where it differs.
 ///
 /// Unchecked Sendable because LocalizedStringKey is not Sendable; every
 /// field is an immutable let, except the flag a row is filtered by.
 nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     let id: String
-    let titleKey: LocalizedStringKey
+    let titleKey: LocalizedStringResource
+    /// The English text the title is matched by; for some rows fuller than the title the page shows.
     let titleText: String
     let descriptionText: String?
     let pane: SettingsNavigationIdentifier
@@ -45,6 +46,13 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     /// The row only exists while diagnostic logging is on, so search hides the
     /// entry with the row rather than jumping to nothing.
     var needsDiagnosticLogging = false
+
+    /// The title as the page shows it, in locale's language.
+    func localizedTitle(in locale: Locale = .current) -> String {
+        var title = titleKey
+        title.locale = locale
+        return String(localized: title)
+    }
 
     var disclosure: AppNavigationState.SettingsDisclosure? {
         switch id {
@@ -86,7 +94,7 @@ nonisolated extension SearchEntry {
         let titleResource = LocalizedStringResource(title)
         self.init(
             id: id,
-            titleKey: LocalizedStringKey(titleResource.key),
+            titleKey: titleResource,
             titleText: titleResource.key,
             descriptionText: descriptionText,
             pane: pane,
