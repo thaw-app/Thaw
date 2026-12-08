@@ -304,16 +304,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       # The limit is on the step, not only the job, so the upload below still runs after a hang.
-      # Started all at once, tests queue for the main actor and a timed one can run out on a slow
-      # runner, so at most one test per core runs at a time. The variable is experimental.
       - name: Test
         if: needs.changes.outputs.build == 'true'
         timeout-minutes: 12
         run: |
-          width=$(sysctl -n hw.ncpu)
-          if (( width < 2 )); then width=2; fi
-          echo "Swift Testing runs at most $width tests at once."
-          export TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH="$width"
           xcodebuild test-without-building \
             -project Thaw.xcodeproj \
             -scheme Thaw \

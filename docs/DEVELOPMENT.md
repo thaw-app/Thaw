@@ -106,8 +106,6 @@ xcodebuild test -project Thaw.xcodeproj -scheme Thaw -destination 'platform=macO
   CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 ```
 
-CI runs no more tests at once than the runner has cores, so a test's time limit isn't spent waiting for the main actor; put `TEST_RUNNER_SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=$(sysctl -n hw.ncpu)` before the command to do the same.
-
 The app tests don't run a package's own test targets. To test a package you changed, name its folder:
 
 ```sh
