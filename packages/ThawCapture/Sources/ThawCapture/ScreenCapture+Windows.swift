@@ -126,31 +126,35 @@ public extension ScreenCapture.MenuBarHostingCapture {
             [0 ..< strip.width]
         }
         let bytes = data.assumingMemoryBound(to: UInt8.self)
-        let rowStride = mask.bytesPerRow
         var bounds: [CGRect] = []
         for region in regions where !region.isEmpty {
-            var first = region.upperBound
-            var last = region.lowerBound - 1
-            for y in 0 ..< strip.height {
-                let row = bytes + y * rowStride
-                // Ignore translucent reflow remnants and skip pixels inside the known span.
-                var left = region.lowerBound
-                while left < first, row[left] <= 128 { left += 1 }
-                first = left
-                var right = region.upperBound - 1
-                while right > last, row[right] <= 128 { right -= 1 }
-                last = right
-            }
-            guard first <= last else { continue }
+            guard let ink = Self.opaqueColumns(in: region, bytes: bytes, height: strip.height, rowStride: mask.bytesPerRow)
+            else { continue }
             // An opaque region is not evidence of where its icons are.
-            guard first > region.lowerBound || last < region.upperBound - 1 else { return nil }
+            guard ink.lowerBound > region.lowerBound || ink.upperBound < region.upperBound - 1 else { return nil }
             bounds.append(CGRect(
-                x: window.minX + CGFloat(start + first) / scale,
+                x: window.minX + CGFloat(start + ink.lowerBound) / scale,
                 y: window.minY,
-                width: CGFloat(last - first + 1) / scale,
+                width: CGFloat(ink.count) / scale,
                 height: window.height
             ))
         }
         return bounds.isEmpty ? nil : bounds
+    }
+
+    private static func opaqueColumns(in region: Range<Int>, bytes: UnsafePointer<UInt8>, height: Int, rowStride: Int) -> ClosedRange<Int>? {
+        var first = region.upperBound
+        var last = region.lowerBound - 1
+        for y in 0 ..< height {
+            let row = bytes + y * rowStride
+            // Ignore translucent reflow remnants and skip pixels inside the known span.
+            var left = region.lowerBound
+            while left < first, row[left] <= 128 { left += 1 }
+            first = left
+            var right = region.upperBound - 1
+            while right > last, row[right] <= 128 { right -= 1 }
+            last = right
+        }
+        return first <= last ? first ... last : nil
     }
 }

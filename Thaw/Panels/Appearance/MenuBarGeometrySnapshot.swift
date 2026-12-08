@@ -45,14 +45,13 @@ extension MenuBarGeometryRefresh {
                         right = slot.maxX
                     }
                 }
-                let leading: CGFloat
-                if isOverflow {
-                    leading = slotLeft ?? ink.minX - inkInset
+                let leading: CGFloat = if isOverflow {
+                    slotLeft ?? ink.minX - inkInset
                 } else if let slotLeft, slotLeft == currentTrailing?.lowerBound, currentTrailing == ownerTrailing {
                     // A slot already drawn at this edge needs no speculative padding.
-                    leading = slotLeft
+                    slotLeft
                 } else {
-                    leading = min(slotLeft ?? ink.minX, ink.minX - 12)
+                    min(slotLeft ?? ink.minX, ink.minX - 12)
                 }
                 let left = max(leftLimit, leading)
                 return CGRect(x: left, y: ink.minY, width: min(right, rightLimit) - left, height: ink.height)

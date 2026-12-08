@@ -187,11 +187,7 @@ enum MenuBarCaptureServiceMain {
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
         case let .menuBarVisibleItemBounds(displayID, menuEnd, notch):
-            let bounds = await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
-            if bounds == nil, !CGPreflightScreenCaptureAccess() {
-                return captureFailureReply()
-            }
-            return CaptureServiceReply(frame: nil, visibleItemBounds: bounds, generation: lifecycle.recordSuccess(), failure: nil)
+            return await visibleItemBoundsReply(displayID: displayID, menuEnd: menuEnd, notch: notch)
         case let .menuBarDisplayStrip(displayID):
             guard let capture = await ScreenCapture.captureMenuBarDisplayStripAsync(displayID: displayID) else {
                 return captureFailureReply()
@@ -205,6 +201,14 @@ enum MenuBarCaptureServiceMain {
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
         }
+    }
+
+    private static func visibleItemBoundsReply(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> CaptureServiceReply {
+        let bounds = await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
+        if bounds == nil, !CGPreflightScreenCaptureAccess() {
+            return captureFailureReply()
+        }
+        return CaptureServiceReply(frame: nil, visibleItemBounds: bounds, generation: lifecycle.recordSuccess(), failure: nil)
     }
 
     private static func windowsReply(

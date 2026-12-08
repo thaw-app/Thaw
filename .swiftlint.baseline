@@ -1130,9 +1130,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 873
+    "line": 872
    },
-   "reason": "File should contain 400 lines or less: currently contains 873",
+   "reason": "File should contain 400 lines or less: currently contains 872",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1175,7 +1175,7 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 505
+    "line": 500
    },
    "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 679 lines",
    "ruleDescription": "Type bodies should not span too many lines",
@@ -1190,7 +1190,7 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 722
+    "line": 717
    },
    "reason": "Function should have complexity 10 or less; currently complexity is 18",
    "ruleDescription": "Complexity of function bodies should be limited.",
@@ -1205,7 +1205,7 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 722
+    "line": 717
    },
    "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 105 lines",
    "ruleDescription": "Function bodies should not span too many lines",
@@ -1220,7 +1220,7 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 862
+    "line": 857
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 51 lines",
    "ruleDescription": "Function bodies should not span too many lines",
@@ -1235,7 +1235,7 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1263
+    "line": 1258
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
    "ruleDescription": "Function bodies should not span too many lines",
@@ -1250,9 +1250,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1313
+    "line": 1308
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1313",
+   "reason": "File should contain 1000 lines or less: currently contains 1308",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1260,18 +1260,18 @@
   }
  },
  {
-  "text": "}",
+  "text": "    override func draw(_: NSRect) {",
   "violation": {
    "location": {
-    "character": 1,
+    "character": 14,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1433
+    "line": 1236
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1433",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 57 lines",
+   "ruleDescription": "Function bodies should not span too many lines",
+   "ruleIdentifier": "function_body_length",
+   "ruleName": "Function Body Length",
+   "severity": "warning"
   }
  },
  {
