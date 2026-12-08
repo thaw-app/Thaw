@@ -721,6 +721,37 @@ extension MenuBarGeometryRefreshTests {
         #expect(await publications.next()?.itemBounds == [wider])
     }
 
+    @Test("A placed status slot cannot clip a newly drawn edge during reflow", arguments: [false, true])
+    func drawnLeadingEdgeOverridesStaleSlot(ownerRefresh: Bool) async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        harness.notchFrame = CGRect(x: 90, y: 0, width: 40, height: 30)
+        let status = CGRect(x: 180, y: 0, width: 28, height: 30)
+        let indicator = CGRect(x: 148, y: 0, width: 24, height: 30)
+        let reflowed = indicator.union(status).insetBy(dx: -5, dy: 0)
+        harness.initialSnapshot = .init(itemBounds: [status], chevronFrame: .zero)
+        var ink = indicator.union(status)
+        harness.readVisible = { .init(itemBounds: [ink], chevronFrame: .zero, hasInkBounds: true) }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var completions = harness.completions.makeAsyncIterator()
+
+        harness.refresh.acceptPlacedTrailingFrame(indicator)
+        _ = try #require(await completions.next())
+        try #require(await sleeps.next() == .milliseconds(32))
+        _ = try #require(await completions.next())
+        ink = reflowed
+        if ownerRefresh {
+            harness.value = .init(itemBounds: [reflowed], chevronFrame: .zero)
+            harness.refresh.schedule(.immediate)
+            try #require(await sleeps.next() == .zero)
+            _ = try #require(await completions.next())
+        } else {
+            harness.clock.advance(by: .milliseconds(32))
+            _ = try #require(await sleeps.next())
+        }
+        #expect(harness.drawnSnapshot?.itemBounds == [reflowed])
+    }
+
     @Test("The first settled read restores an unchanged system slot after reflow")
     func samePlacedSlotReconcilesAfterReflow() async throws {
         let harness = GeometryRefreshHarness()
