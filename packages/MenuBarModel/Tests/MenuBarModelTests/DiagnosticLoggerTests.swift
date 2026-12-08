@@ -135,12 +135,13 @@ struct DiagnosticLoggerRotationTests {
 
     @Test("An attached file gets a header and the records, rotates at its size limit, and gets a footer when logging stops")
     func fileLifecycle() throws {
-        let logger = DiagnosticLogger.shared
+        // Its own logger and folder: the shared one is used by other tests and writes where the app's logs go,
+        // and rotating or pruning there acts on the real files.
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let logger = DiagnosticLogger(logDirectory: dir)
         let attached = dir.appendingPathComponent("attached.log")
         defer {
             logger.isEnabled = false
-            logger.policyLock.withLock { $0 = nil }
             try? FileManager.default.removeItem(at: dir)
         }
 
@@ -153,8 +154,8 @@ struct DiagnosticLoggerRotationTests {
         logger.writeQueue.sync {}
 
         let rotated = try #require(logger.currentLogFile)
-        defer { try? FileManager.default.removeItem(at: rotated) }
         #expect(rotated != attached)
+        #expect(rotated.deletingLastPathComponent().standardizedFileURL == dir.standardizedFileURL, "the new file stays in the logger's own folder")
         logger.isEnabled = false
         #expect(logger.currentLogFile == nil)
 
