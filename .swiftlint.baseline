@@ -1160,9 +1160,9 @@
    "location": {
     "character": 7,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 129
+    "line": 20
    },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 280 lines",
+   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 275 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1175,9 +1175,9 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 500
+    "line": 385
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 679 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 670 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1230,29 +1230,14 @@
   }
  },
  {
-  "text": "    private func updateTintGlass() {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1258
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "}",
   "violation": {
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1308
+    "line": 1224
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1308",
+   "reason": "File should contain 1000 lines or less: currently contains 1224",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1268,6 +1253,21 @@
     "line": 1236
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 57 lines",
+   "ruleDescription": "Function bodies should not span too many lines",
+   "ruleIdentifier": "function_body_length",
+   "ruleName": "Function Body Length",
+   "severity": "warning"
+  }
+ },
+ {
+  "text": "    private func updateTintGlass() {",
+  "violation": {
+   "location": {
+    "character": 13,
+    "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
+    "line": 1258
+   },
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",

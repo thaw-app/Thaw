@@ -17,11 +17,14 @@ import ThawAXCore
 final class MenuBarPlacedStatusEdge {
     private var poll: AnyCancellable?
     private var isReading = false
-    private(set) var settledFrame: CGRect?
+    private var settledFrame: CGRect?
+    private var missedReads = 0
+    private var probeExpired = false
     private(set) var lastReadFrame: CGRect?
     private(set) var hasSeenInk = false
 
-    private(set) var hasSample = false
+    /// One incomplete AX read is not evidence that the placed edge has gone away.
+    var hasSample: Bool { settledFrame != nil && missedReads < 2 }
 
     func follow(_ sample: @escaping @MainActor () async -> Void) {
         guard poll == nil else { return }
@@ -34,38 +37,50 @@ final class MenuBarPlacedStatusEdge {
     }
 
     func accept(_ frame: CGRect?) -> Bool {
-        guard let frame, frame != lastReadFrame else { return false }
+        guard let frame else {
+            if hasSample { missedReads += 1 }
+            return false
+        }
+        let wasUnavailable = !hasSample
+        missedReads = 0
+        guard frame != lastReadFrame else { return wasUnavailable && settledFrame != nil }
         lastReadFrame = frame
         hasSeenInk = false
-        hasSample = true
+        probeExpired = false
         settledFrame = frame
         return true
     }
 
+    func expireProbe(for frame: CGRect) {
+        if lastReadFrame == frame { probeExpired = true }
+    }
+
     func frame(matching drawn: MenuBarGeometryRefresh.Snapshot?, notch: CGRect?) -> CGRect? {
-        guard let drawn, drawn.hasInkBounds, let frame = lastReadFrame,
-              let leadingX = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
-        else { return settledFrame }
-        if (frame.minX ..< frame.maxX).contains(leadingX) {
-            hasSeenInk = true
-            settledFrame = frame
-        } else if leadingX < frame.minX || (hasSeenInk && leadingX >= frame.maxX) {
-            // AX can keep an old slot while the glyphs move or after their icon is gone.
-            settledFrame = nil
+        if let drawn, drawn.hasInkBounds, let frame = lastReadFrame,
+           let leadingX = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
+        {
+            if (frame.minX ..< frame.maxX).contains(leadingX) {
+                hasSeenInk = true
+                settledFrame = frame
+            } else if leadingX < frame.minX || hasSeenInk || probeExpired {
+                // Remember the AX answer so repeated stale reads cannot restore the slot.
+                settledFrame = nil
+            }
         }
-        return settledFrame
+        return hasSample ? settledFrame : nil
     }
 
     /// Slots from before a reflow must not overwrite the freshly drawn bar.
     func beginReflow() {
+        missedReads = 0
         lastReadFrame = nil
         hasSeenInk = false
+        probeExpired = false
         settledFrame = nil
     }
 
     func cancel() {
         poll = nil
-        hasSample = false
         beginReflow()
     }
 

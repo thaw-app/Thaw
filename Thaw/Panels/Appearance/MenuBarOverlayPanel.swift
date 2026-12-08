@@ -12,115 +12,6 @@ import Combine
 import MenuBarModel
 import ThawUI
 
-private final class MenuBarLiquidGlassFadeView: NSView {
-    var isEnabled = false {
-        didSet {
-            needsDisplay = oldValue != isEnabled
-        }
-    }
-
-    override var isFlipped: Bool {
-        true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        guard isEnabled,
-              let context = NSGraphicsContext.current?.cgContext,
-              let gradient = CGGradient(
-                  colorsSpace: CGColorSpace(name: CGColorSpace.displayP3),
-                  // Keep the upper third dense for legible titles on bright wallpaper; reveal glass through the lower half.
-                  colors: [
-                      NSColor.black.withAlphaComponent(0.96).cgColor,
-                      NSColor.black.withAlphaComponent(0.88).cgColor,
-                      NSColor.black.withAlphaComponent(0.42).cgColor,
-                      NSColor.clear.cgColor,
-                  ] as CFArray,
-                  locations: [0, 0.3, 0.62, 1]
-              )
-        else { return }
-
-        context.drawLinearGradient(
-            gradient,
-            start: CGPoint(x: bounds.midX, y: bounds.minY),
-            end: CGPoint(x: bounds.midX, y: bounds.maxY),
-            options: []
-        )
-    }
-}
-
-final class MenuBarLiquidGlassContainerView: NSView {
-    private var glassViews = [NSGlassEffectView]()
-    private let fadeView = MenuBarLiquidGlassFadeView()
-    private let maskLayer = CAShapeLayer()
-    private let borderLayer = CAShapeLayer()
-
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        layer?.mask = maskLayer
-        fadeView.autoresizingMask = [.width, .height]
-        addSubview(fadeView)
-        borderLayer.fillColor = nil
-        borderLayer.zPosition = 1
-        layer?.addSublayer(borderLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder _: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    func update(
-        path: CGPath,
-        tint: Tint,
-        effectOpacity: Double,
-        usesDarkFade: Bool,
-        border: Border,
-        cornerRadius: CGFloat? = nil
-    ) {
-        let componentBounds = MenuBarLiquidGlassGeometry.componentBounds(of: path)
-        while glassViews.count < componentBounds.count {
-            let glassView = NSGlassEffectView()
-            glassView.style = .clear
-            addSubview(glassView, positioned: .below, relativeTo: fadeView)
-            glassViews.append(glassView)
-        }
-
-        for (index, glassView) in glassViews.enumerated() {
-            guard index < componentBounds.count else {
-                glassView.isHidden = true
-                continue
-            }
-            let componentBounds = componentBounds[index]
-            glassView.frame = componentBounds
-            glassView.cornerRadius = MenuBarLiquidGlassGeometry.glassCornerRadius(
-                for: componentBounds, pathCornerRadius: cornerRadius
-            )
-            glassView.alphaValue = effectOpacity
-            glassView.tintColor = tint.isColored
-                ? NSColor(cgColor: tint.color)?.withAlphaComponent(tint.opacity)
-                : nil
-            glassView.isHidden = false
-        }
-
-        fadeView.frame = bounds
-        fadeView.isEnabled = usesDarkFade
-        maskLayer.frame = bounds
-        maskLayer.path = path
-        borderLayer.frame = bounds
-        borderLayer.path = path
-        borderLayer.strokeColor = border.color
-        borderLayer.lineWidth = border.width * 2
-        borderLayer.lineDashPattern = border.style.dashPattern(width: border.width)?.map { NSNumber(value: Double($0)) }
-        borderLayer.isHidden = border.color == nil
-    }
-
-    override func hitTest(_: NSPoint) -> NSView? {
-        nil
-    }
-}
-
 // MARK: - Overlay Panel
 
 /// One transparent appearance overlay per screen, taking neither focus nor mouse events.
@@ -217,7 +108,7 @@ final class MenuBarOverlayPanel: NSPanel {
     }
 
     fileprivate func readVisibleItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
-        await MenuBarAppearanceItems.readVisibleGeometry(on: owningScreen.displayID, afterApplicationMenus: applicationMenu.frame?.maxX, notch: owningScreen.frameOfNotch)
+        await MenuBarAppearanceItems.readVisibleGeometry(on: owningScreen.displayID, afterApplicationMenus: applicationMenu.captureEnd, notch: owningScreen.frameOfNotch)
     }
 
     /// Space changes reshow the panel and clear Mission Control state the probe may not detect.
@@ -271,7 +162,7 @@ final class MenuBarOverlayPanel: NSPanel {
             EventMonitor.publish(events: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp], scope: .universal)
                 .compactMap { [weak self] event -> Void? in
                     guard let self, isOnActiveSpace else { return nil }
-                    (contentView as? MenuBarOverlayPanelContentView)?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation)
+                    drawingView?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation)
                     return event.type == .leftMouseUp ? () : nil
                 }
         )
@@ -362,7 +253,7 @@ final class MenuBarOverlayPanel: NSPanel {
         else {
             return
         }
-        applicationMenu.frame = owningScreen.getApplicationMenuFrame()
+        applicationMenu.refresh(on: owningScreen)
     }
 
     /// Whether there is currently a menu bar for the panel to sit on.
@@ -371,12 +262,6 @@ final class MenuBarOverlayPanel: NSPanel {
         return !menuBarManager.isMenuBarHiddenBySystem
             && !missionControlProbe.isActive
             && !showsFullscreenSpace
-    }
-
-    private func applyVisibility() {
-        alphaValue = hasMenuBarToCover ? 1 : 0
-        updateTintRecoveryVisibility()
-        updateMissionControlProbePolling()
     }
 
     private func refreshSystemMenuBarPresence() {
@@ -516,6 +401,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
     private var iconShadeSchedule = IconShadeReadSchedule()
 
     private var cancellables = Set<AnyCancellable>()
+    private var isSamplingVisibleMenuBar = false
 
     /// macOS 27 NSView animator alpha finishes in one frame regardless of duration or layer backing; window alpha still works.
     /// Set model alpha directly and use CABasicAnimation opacity for the fade.
@@ -612,7 +498,9 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     /// Follows the live edge only while the shape is drawn around the items, the one use of the reading.
     private lazy var edgeFollow = LeadingEdgeFollow { [weak self] edge in
-        guard let self, !geometryRefresh.isFollowingVisibility, !geometryRefresh.hasPlacedTrailingFrame else { return }
+        guard let self, overlayPanel?.showsMenuBarGeometry == true,
+              !geometryRefresh.isFollowingVisibility, !geometryRefresh.hasPlacedTrailingFrame
+        else { return }
         leadingEdgeSeen = (edge, .now)
         followLeadingEdge(to: edge)
     }
@@ -830,21 +718,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
         cachedAXItemBounds = updated.itemBounds
         stableSplitBounds.status.trailing = updated.stableTrailingBounds
         needsDisplay = true
-    }
-
-    private func scheduleAXItemBoundsRefresh(
-        _ event: MenuBarGeometryRefresh.Event = .geometryChanged
-    ) {
-        // Only a shape drawn around the items needs to know where they are. A tint, border or
-        // shadow across the bar asks no app anything.
-        guard overlayPanel != nil, fullConfiguration.shapeKind.followsItems else {
-            geometryRefresh.cancel()
-            cachedAXItemBounds = []
-            cachedAXSourceScreenFrame = nil
-            cachedChevronFrame = .zero
-            return
-        }
-        geometryRefresh.schedule(event)
     }
 
     private func pathForSplitShape(
@@ -1300,9 +1173,52 @@ private final class MenuBarOverlayPanelContentView: NSView {
     }
 }
 
+private extension MenuBarOverlayPanel {
+    var drawingView: MenuBarOverlayPanelContentView? {
+        (contentView as? MenuBarOverlayPanelContentView)
+            ?? contentView?.subviews.firstNonNil { $0 as? MenuBarOverlayPanelContentView }
+    }
+
+    var showsMenuBarGeometry: Bool {
+        isVisible && alphaValue > 0
+    }
+
+    func applyVisibility() {
+        alphaValue = hasMenuBarToCover ? 1 : 0
+        drawingView?.menuBarVisibilityChanged(showsMenuBarGeometry)
+        updateTintRecoveryVisibility()
+        updateMissionControlProbePolling()
+    }
+}
+
 private extension MenuBarOverlayPanelContentView {
     func followNativeOverflowClick(at location: CGPoint?) {
-        guard let panel = overlayPanel, panel.isVisible, fullConfiguration.shapeKind.followsItems else { return }
+        guard let panel = overlayPanel, panel.showsMenuBarGeometry,
+              fullConfiguration.shapeKind.followsItems
+        else { return }
         geometryRefresh.followNativeOverflowClick(inMenuBar: (location ?? MouseHelpers.locationAppKit).map(panel.frame.contains) ?? false)
+    }
+
+    func menuBarVisibilityChanged(_ isShown: Bool) {
+        guard isSamplingVisibleMenuBar != isShown else { return }
+        isSamplingVisibleMenuBar = isShown
+        if !isShown {
+            leadingEdgeSeen = nil
+            geometryRefresh.cancel()
+        } else if fullConfiguration.shapeKind.followsItems {
+            geometryRefresh.resume()
+        }
+    }
+
+    func scheduleAXItemBoundsRefresh(_ event: MenuBarGeometryRefresh.Event = .geometryChanged) {
+        guard let panel = overlayPanel, fullConfiguration.shapeKind.followsItems else {
+            geometryRefresh.cancel()
+            cachedAXItemBounds = []
+            cachedAXSourceScreenFrame = nil
+            cachedChevronFrame = .zero
+            return
+        }
+        guard panel.showsMenuBarGeometry else { return }
+        geometryRefresh.schedule(event)
     }
 }

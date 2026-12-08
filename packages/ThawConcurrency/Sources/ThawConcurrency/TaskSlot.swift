@@ -27,18 +27,22 @@ public final class TaskSlot {
         task != nil
     }
 
-    /// Replace with a fresh ticket; use isCurrent after awaits to reject superseded work.
-    public func replace(_ operation: @escaping @MainActor (Ticket) async -> Void) {
+    /// Replace with a fresh ticket and return that operation's task, not any later replacement.
+    /// Use isCurrent after awaits to reject superseded work.
+    @discardableResult
+    public func replace(_ operation: @escaping @MainActor (Ticket) async -> Void) -> Task<Void, Never> {
         task?.cancel()
         let ticket = Ticket()
         self.ticket = ticket
-        task = Task { [weak self] in
+        let replacement = Task { [weak self] in
             await operation(ticket)
             // A superseded operation must not clear its replacement's slot.
             guard let self, self.ticket == ticket else { return }
             self.ticket = nil
             self.task = nil
         }
+        task = replacement
+        return replacement
     }
 
     /// Whether ticket still identifies the operation in the slot. Call it
