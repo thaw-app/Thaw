@@ -10,6 +10,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 
+@Suite(.scratchDefaults)
 struct ClockActivationHitTests {
     @MainActor
     @Test("The taps follow Native hiding only once the manager has its app state, and leave them down without an engine")

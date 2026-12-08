@@ -12,7 +12,7 @@ import Testing
 
 /// Native hiding keeps an app on the bar while any of its items is placed in Visible, drawn or not,
 /// so a drop takes along the app's items Layout can't show.
-@Suite("Absent app siblings")
+@Suite("Absent app siblings", .scratchDefaults)
 struct AbsentAppSiblingsTests {
     private func item(_ bundle: String, _ title: String) -> MenuBarItem {
         ItemsFixture.item(
