@@ -77,6 +77,51 @@ struct HookRunnerTests {
         #expect(isGone, "The child must be stopped, not waited for")
     }
 
+    /// A script is rarely the only process: its shell waits on the command it runs. A timeout stops the
+    /// script by cancelling it, so this cancels it once the command has reported its pid, which no load can
+    /// make it skip. The command sleeps far past the test's time limit, so one left running is still there.
+    @Test(.timeLimit(.minutes(1)))
+    func `the command a script is running stops with the script`() async throws {
+        let fifo = scratchPath("command-pid")
+        try #require(mkfifo(fifo, 0o600) == 0)
+        let url = try script("/bin/sh -c 'echo $$ > \"\(fifo)\"; exec sleep 900'\necho after")
+        defer {
+            try? FileManager.default.removeItem(at: url)
+            try? FileManager.default.removeItem(atPath: fifo)
+        }
+        let path = url.path
+        let context = Self.context
+
+        let task = Task {
+            try await HookRunner.run(HookScript(path: path, timeoutSeconds: Self.roomyTimeout), context: context)
+        }
+        // Reading the pipe blocks until the command writes its pid, so the script is stopped while the command runs.
+        let written = await withCheckedContinuation { (running: CheckedContinuation<Data, Never>) in
+            DispatchQueue.global().async {
+                running.resume(returning: FileHandle(forReadingAtPath: fifo)?.readDataToEndOfFile() ?? Data())
+            }
+        }
+        let pid = try #require(pid_t(String(decoding: written, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)))
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) {
+            _ = try await task.value
+        }
+        func isGone() -> Bool {
+            kill(pid, 0) == -1 && errno == ESRCH
+        }
+        // The shell can go a moment before its stopped command is cleaned up.
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !isGone(), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        let stopped = isGone()
+        if !stopped {
+            kill(pid, SIGKILL)
+        }
+        #expect(stopped, "The command must be stopped with its script, not left running")
+    }
+
     @Test("A script that exits with an error reports its status")
     func reportsExitStatus() async throws {
         let url = try script("exit 3")
