@@ -9,7 +9,7 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("Bug report details")
+@Suite("Bug report details", .scratchDefaults)
 struct BugReportDetailsTests {
     @Test("The hiding method names the one running, and says so when it is not the one chosen", arguments: [
         (true, true, "Native"),
