@@ -12,13 +12,6 @@ import ThawUI
 /// Keyboard moves share the drop/sort order-commit path and mirror VoiceOver custom actions.
 @MainActor
 enum LayoutBarKeyboard {
-    enum MoveDirection: Equatable {
-        case left
-        case right
-        case up
-        case down
-    }
-
     // MARK: Key handling
 
     /// Returns whether the key was consumed; callers pass unhandled keys to super to preserve AppKit behavior.
@@ -205,7 +198,9 @@ enum LayoutBarKeyboard {
         _ = window.makeFirstResponder(view)
         view.scrollToVisible(view.bounds)
     }
+}
 
+extension LayoutBarKeyboard {
     // MARK: Reordering
 
     /// Commit the whole section order like drop and sort; move groups as blocks so nudges cannot split them.
