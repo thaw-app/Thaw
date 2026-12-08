@@ -120,14 +120,14 @@ struct TrailingPillSystemStandInTests {
             screenFrame: screenFrame,
             context: context
         )
-        let pill = MenuBarSplitPillGeometry.trailingBounds(
+        let pill = MenuBarSplitPillGeometry.statusBounds(
             itemBounds: bounds,
             in: CGRect(x: 0, y: 0, width: 2177, height: 38),
             screenFrame: screenFrame,
             leadingOutset: 6,
             trailingMargin: 6,
             notch: .none
-        )
+        ).trailing
 
         #expect(pill != .zero)
         #expect(pill.maxX >= screenFrame.maxX - 6)

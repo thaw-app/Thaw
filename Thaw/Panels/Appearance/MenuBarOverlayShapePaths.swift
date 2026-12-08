@@ -243,32 +243,21 @@ enum MenuBarShapePathBuilder {
         )
     }
 
-    /// Builds the split shape from resolved leading/trailing rectangles.
+    /// Builds the split shape from the application menu and the status groups.
     static func splitShapePath(
-        leadingPathBounds: CGRect,
-        trailingPathBounds: CGRect,
+        _ bounds: MenuBarSplitPillGeometry.PillBounds,
         info: MenuBarSplitShapeInfo,
         in rect: CGRect,
         leftMargin: Double,
         rightMargin: Double,
         screen: NSScreen
     ) -> NSBezierPath {
-        switch (leadingPathBounds == .zero, trailingPathBounds == .zero) {
-        case (true, true):
-            // Geometry not yet loaded; draw nothing.
-            return NSBezierPath()
-        case (false, true):
-            return shapePath(in: leadingPathBounds, caps: info.leading, screen: screen)
-        case (true, false):
-            // Trailing items known but app-menu frame not yet loaded: draw
-            // only the trailing pill rather than a full-width fallback that
-            // would cover the empty center of the bar.
-            return shapePath(in: trailingPathBounds, caps: info.trailing, screen: screen)
-        case (false, false):
-            break
-        }
-
-        if leadingPathBounds.intersects(trailingPathBounds) {
+        let leading = bounds.leading
+        let trailing = bounds.status.trailing
+        let overflow = bounds.status.overflow
+        // Keep the existing full-width merge for menus that reach the trailing items.
+        // On a notched display only the overflow group can meet the application menus.
+        if !leading.isEmpty, !trailing.isEmpty, leading.intersects(trailing) {
             // The application menu reaches the items: one shape for both.
             var fallbackRect = rect
             fallbackRect.origin.x += leftMargin
@@ -276,12 +265,14 @@ enum MenuBarShapePathBuilder {
             return shapePath(in: fallbackRect, caps: info.outerEndCaps, screen: screen)
         }
 
-        return pillPairPath(
-            leading: leadingPathBounds,
-            trailing: trailingPathBounds,
-            leadingCaps: info.leading,
-            trailingCaps: info.trailing,
-            screen: screen
-        )
+        let path = NSBezierPath()
+        if !leading.isEmpty, !overflow.isEmpty, leading.intersects(overflow) {
+            path.append(shapePath(in: leading.union(overflow), caps: info.outerEndCaps, screen: screen))
+        } else {
+            if !leading.isEmpty { path.append(shapePath(in: leading, caps: info.leading, screen: screen)) }
+            if !overflow.isEmpty { path.append(shapePath(in: overflow, caps: info.trailing, screen: screen)) }
+        }
+        if !trailing.isEmpty { path.append(shapePath(in: trailing, caps: info.trailing, screen: screen)) }
+        return path
     }
 }

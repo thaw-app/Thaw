@@ -523,7 +523,6 @@ public extension ScreenCapture {
         if routesThroughCaptureService {
             return await MenuBarCaptureServiceClient.shared.captureMenuBarHostingWindow(
                 displayID: displayID,
-                forLiveGeometry: forLiveGeometry,
                 visibilityGeneration: visibilityGeneration
             )
         }

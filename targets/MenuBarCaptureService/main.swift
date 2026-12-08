@@ -181,14 +181,17 @@ enum MenuBarCaptureServiceMain {
                 windowFrame: screenBounds,
                 scale: Double(image.width) / screenBounds.width
             )
-        case let .menuBarHostingWindow(displayID, forLiveGeometry):
-            let capture = forLiveGeometry
-                ? await ScreenCapture.captureMenuBarHostingWindowForLiveGeometry(displayID: displayID)
-                : await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID)
-            guard let capture else {
+        case let .menuBarHostingWindow(displayID):
+            guard let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID) else {
                 return captureFailureReply()
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+        case let .menuBarVisibleItemBounds(displayID, menuEnd, notch):
+            let bounds = await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
+            if bounds == nil, !CGPreflightScreenCaptureAccess() {
+                return captureFailureReply()
+            }
+            return CaptureServiceReply(frame: nil, visibleItemBounds: bounds, generation: lifecycle.recordSuccess(), failure: nil)
         case let .menuBarDisplayStrip(displayID):
             guard let capture = await ScreenCapture.captureMenuBarDisplayStripAsync(displayID: displayID) else {
                 return captureFailureReply()

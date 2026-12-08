@@ -47,7 +47,10 @@ public enum CaptureServiceRequest: Codable, Sendable {
     case backdrop(ids: [CGWindowID], screenBounds: CGRect, imageOptionRawValue: UInt32)
 
     /// MenuBarAgent's composited menu bar hosting window on a display.
-    case menuBarHostingWindow(displayID: CGDirectDisplayID, forLiveGeometry: Bool)
+    case menuBarHostingWindow(displayID: CGDirectDisplayID)
+
+    /// Drawn status-item runs, without transferring the hosting window's pixels.
+    case menuBarVisibleItemBounds(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?)
 
     /// The on-screen menu bar strip of a display, with foreign overlays
     /// above the bar excluded.
@@ -116,17 +119,20 @@ public struct CaptureServiceReply: Codable, Sendable {
         case captureFailed
     }
 
-    /// The captured frame, or nil when failure is set.
+    /// The captured frame for image requests.
     public let frame: CaptureServiceFrame?
+    /// The opaque status-item runs for a live geometry request.
+    public let visibleItemBounds: [CGRect]?
 
     /// Successful-capture count; the helper exits at its 1,800-frame budget, so a drop toward zero indicates restart.
     public let generation: Int
 
-    /// Set when frame is nil.
+    /// Set when the capture failed.
     public let failure: Failure?
 
-    public init(frame: CaptureServiceFrame?, generation: Int, failure: Failure?) {
+    public init(frame: CaptureServiceFrame?, visibleItemBounds: [CGRect]? = nil, generation: Int, failure: Failure?) {
         self.frame = frame
+        self.visibleItemBounds = visibleItemBounds
         self.generation = generation
         self.failure = failure
     }

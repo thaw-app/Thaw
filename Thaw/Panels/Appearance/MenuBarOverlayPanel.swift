@@ -139,15 +139,9 @@ final class MenuBarOverlayPanel: NSPanel {
     /// that decides when the overlay should fade.
     private let missionControlProbe: MissionControlShieldProbe
 
-    /// Where the frontmost app's menus sit in the menu bar, in screen
-    /// coordinates, or nil while that is not known.
-    @Published private(set) var applicationMenuFrame: CGRect?
+    fileprivate let applicationMenu = MenuBarApplicationMenuFrame()
 
     private var cancellables = Set<AnyCancellable>()
-
-    /// The in-flight settle-polling of the application menu frame, at most
-    /// one at a time; a fresh app switch displaces the previous poll.
-    private var menuFrameSettleTask: Task<Void, Never>?
 
     /// Retry task for show() when it fails due to unsettled Window Server.
     private var showRetryTask: Task<Void, Never>?
@@ -218,32 +212,12 @@ final class MenuBarOverlayPanel: NSPanel {
         updateMissionControlProbePolling()
     }
 
-    /// AX can return the outgoing app's frame. Try at display cadence first, then back off while the bar settles.
-    /// Non-main screens need one read because only the main bar reflows on app switches. Only a shape that follows the items reads it.
-    func trackApplicationMenuFrame() {
-        menuFrameSettleTask?.cancel()
-        guard appState?.appearanceManager.effectiveConfiguration.shapeKind.followsItems == true else { return }
-        menuFrameSettleTask = Task { @MainActor [weak self] in
-            var candidate: CGRect?
-            var settledCount = 0
-            for attempt in 0 ..< 14 {
-                guard !Task.isCancelled, let self else { return }
-                if let latest = owningScreen.getApplicationMenuFrame(bypassCache: true) {
-                    if latest == candidate {
-                        settledCount += 1
-                        if settledCount >= 3, attempt >= 8 {
-                            return
-                        }
-                    } else {
-                        applicationMenuFrame = latest
-                        candidate = latest
-                        settledCount = 0
-                    }
-                }
-                guard owningScreen == NSScreen.main else { return }
-                try? await Task.sleep(for: .milliseconds(attempt < 6 ? 16 : 100))
-            }
-        }
+    fileprivate func trackApplicationMenuFrame() {
+        applicationMenu.track(on: owningScreen, wanted: appState?.appearanceManager.effectiveConfiguration.shapeKind.followsItems == true)
+    }
+
+    fileprivate func readVisibleItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
+        await MenuBarAppearanceItems.readVisibleGeometry(on: owningScreen.displayID, afterApplicationMenus: applicationMenu.frame?.maxX, notch: owningScreen.frameOfNotch)
     }
 
     /// Space changes reshow the panel and clear Mission Control state the probe may not detect.
@@ -294,9 +268,12 @@ final class MenuBarOverlayPanel: NSPanel {
             publisher(for: \.isOnActiveSpace)
                 .receive(on: DispatchQueue.main)
                 .replace(with: ()),
-            EventMonitor.publish(events: .leftMouseUp, scope: .universal)
-                .filter { [weak self] _ in self?.isOnActiveSpace ?? false }
-                .replace(with: ())
+            EventMonitor.publish(events: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp], scope: .universal)
+                .compactMap { [weak self] event -> Void? in
+                    guard let self, isOnActiveSpace else { return nil }
+                    (contentView as? MenuBarOverlayPanelContentView)?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation)
+                    return event.type == .leftMouseUp ? () : nil
+                }
         )
         .debounce(for: 0.05, scheduler: DispatchQueue.main)
         .sink { [weak self] in
@@ -385,7 +362,7 @@ final class MenuBarOverlayPanel: NSPanel {
         else {
             return
         }
-        applicationMenuFrame = owningScreen.getApplicationMenuFrame()
+        applicationMenu.frame = owningScreen.getApplicationMenuFrame()
     }
 
     /// Whether there is currently a menu bar for the panel to sit on.
@@ -467,20 +444,13 @@ final class MenuBarOverlayPanel: NSPanel {
         }
     }
 
-    /// Clear retained state during teardown; owningScreen remains immutable.
-    private func cleanupReferences() {
-        applicationMenuFrame = nil
-        missionControlProbe.reset()
-    }
-
     override func close() {
         showRetryTask?.cancel()
         showRetryTask = nil
-        menuFrameSettleTask?.cancel()
-        menuFrameSettleTask = nil
         cancellables.removeAll()
         tintRecovery.close()
-        cleanupReferences()
+        applicationMenu.reset()
+        missionControlProbe.reset()
         contentView = nil
         missionControlProbe.close()
         super.close()
@@ -504,21 +474,6 @@ final class MenuBarOverlayPanel: NSPanel {
         guard level != newLevel else { return }
         level = newLevel
         tintRecovery.follow(self)
-    }
-
-    /// The bar height the panel is sized to. In a fullscreen Space the panel was seen 22 pt taller
-    /// than the bar (#1229), so the app menu's own height, which is the bar as drawn, caps it there.
-    static nonisolated func overlayBarHeight(
-        windowHeight: CGFloat,
-        applicationMenuHeight: CGFloat?,
-        isFullscreenSpace: Bool,
-        readsOwnMenuFrame: Bool
-    ) -> CGFloat {
-        // Another screen borrows the main screen's menu frame, whose height may not be its own.
-        guard isFullscreenSpace, readsOwnMenuFrame, let applicationMenuHeight, applicationMenuHeight > 0 else {
-            return windowHeight
-        }
-        return min(windowHeight, applicationMenuHeight)
     }
 
     override func isAccessibilityElement() -> Bool {
@@ -646,13 +601,10 @@ private final class MenuBarOverlayPanelContentView: NSView {
     /// Zero during Hidden reveal, when cachedAXItemBounds already includes the chevron.
     private var cachedChevronFrame: CGRect = .zero
 
-    /// Last successfully drawn split-pill rectangles. Used while geometry is
-    /// frozen or when a transitional AX read would intersect / fall back to full.
-    private var lastStableLeadingPathBounds: CGRect = .zero
-    private var lastStableTrailingPathBounds: CGRect = .zero
+    /// Last successfully drawn split shape, held while the status items are in reflow.
+    private var stableSplitBounds = MenuBarSplitPillGeometry.PillBounds()
 
-    /// When true, pathForSplitShape keeps drawing lastStableLeadingPathBounds
-    /// and lastStableTrailingPathBounds until the pending AX refresh finishes.
+    /// When true, hold the last stable status bounds until the pending refresh finishes.
     private var splitPillGeometryFrozen = false
 
     /// The last live edge reported by the edge watcher, and when.
@@ -660,19 +612,26 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     /// Follows the live edge only while the shape is drawn around the items, the one use of the reading.
     private lazy var edgeFollow = LeadingEdgeFollow { [weak self] edge in
-        guard let self, !geometryRefresh.isFollowingVisibility else { return }
+        guard let self, !geometryRefresh.isFollowingVisibility, !geometryRefresh.hasPlacedTrailingFrame else { return }
         leadingEdgeSeen = (edge, .now)
         followLeadingEdge(to: edge)
     }
 
-    private lazy var geometryRefresh = MenuBarGeometryRefresh(
-        read: { [weak self] minimumReadTime in
-            await self?.readAXItemBounds(notBefore: minimumReadTime)
+    private lazy var geometryRefresh: MenuBarGeometryRefresh = .init(
+        read: { [weak self] minimumReadTime, refreshOwners in
+            guard let panel = self?.overlayPanel else { return nil }
+            return await MenuBarAppearanceItems.readOwnerGeometry(
+                on: panel.owningScreen.displayID, appState: panel.appState, notBefore: minimumReadTime, refreshOwners: refreshOwners
+            )
         },
-        readVisible: { [weak self] in
-            await self?.readVisibleItemBounds()
+        readVisible: { [weak self] in await self?.overlayPanel?.readVisibleItemBounds() },
+        readPlacedFrame: { [weak self] in await MenuBarPlacedStatusEdge.read(on: self?.overlayPanel) },
+        menuGeneration: { [weak self] in self?.overlayPanel?.applicationMenu.generation },
+        notchFrame: { [weak self] in self?.overlayPanel?.owningScreen.frameOfNotch },
+        isRevealed: { [weak self] in self?.overlayPanel?.appState?.menuBarManager.sectionController.revealedSection != nil },
+        currentSnapshot: { [weak self] in
+            .init(itemBounds: self?.cachedAXItemBounds ?? [], chevronFrame: self?.cachedChevronFrame ?? .zero, sourceScreenFrame: self?.cachedAXSourceScreenFrame)
         },
-        currentItemLeadingX: { [weak self] in self?.cachedAXItemBounds.lazy.map(\.minX).min() },
         publish: { [weak self] snapshot in
             guard let self else { return }
             cachedAXItemBounds = snapshot.itemBounds
@@ -680,15 +639,18 @@ private final class MenuBarOverlayPanelContentView: NSView {
             cachedChevronFrame = snapshot.chevronFrame
             // A read that began before the edge last moved describes the bar
             // as it was; the live edge is newer.
-            if let edge = leadingEdgeSeen, edge.at > snapshot.readAt {
+            if !geometryRefresh.hasPlacedTrailingFrame, let edge = leadingEdgeSeen, edge.at > snapshot.readAt {
                 followLeadingEdge(to: edge.sample)
             }
         },
         setPending: { [weak self] pending, displayImmediately in
             guard let self else { return }
             splitPillGeometryFrozen = pending
-            needsDisplay = true
-            if displayImmediately { displayIfNeeded() }
+            needsDisplay = !displayImmediately
+            if displayImmediately {
+                showBitmapOfOwnDrawing()
+                CATransaction.flush()
+            }
         }
     )
 
@@ -818,7 +780,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             }
 
             // Menu movement can accompany external item additions or removals; refresh item geometry too.
-            overlayPanel.$applicationMenuFrame.removeDuplicates()
+            overlayPanel.applicationMenu.$frame.removeDuplicates()
                 .sink { [weak self] _ in
                     guard let self else { return }
                     self.needsDisplay = true
@@ -853,14 +815,20 @@ private final class MenuBarOverlayPanelContentView: NSView {
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
             sample,
             itemBounds: cachedAXItemBounds,
-            stableTrailingBounds: lastStableTrailingPathBounds,
+            stableTrailingBounds: stableSplitBounds.status.trailing,
             screenFrame: panel.owningScreen.cgFrame,
             revealedSection: appState.menuBarManager.sectionController.revealedSection,
             isTransitioning: appState.barSettling.isRevealTransitionActive,
-            sourceScreenFrame: cachedAXSourceScreenFrame
+            sourceScreenFrame: cachedAXSourceScreenFrame,
+            notch: panel.owningScreen.frameOfNotch
         )
+        if updated.needsSeparateRead {
+            leadingEdgeSeen = nil
+            geometryRefresh.schedule(.visibilityChanged)
+            return
+        }
         cachedAXItemBounds = updated.itemBounds
-        lastStableTrailingPathBounds = updated.stableTrailingBounds
+        stableSplitBounds.status.trailing = updated.stableTrailingBounds
         needsDisplay = true
     }
 
@@ -879,163 +847,63 @@ private final class MenuBarOverlayPanelContentView: NSView {
         geometryRefresh.schedule(event)
     }
 
-    private func readVisibleItemBounds() async -> MenuBarGeometryRefresh.Snapshot? {
-        guard let panel = overlayPanel else { return nil }
-        return await MenuBarAppearanceItems.readVisibleGeometry(on: panel.owningScreen.displayID, afterApplicationMenus: panel.applicationMenuFrame?.maxX)
-    }
-
-    private func readAXItemBounds(notBefore minimumReadTime: ContinuousClock.Instant?) async -> MenuBarGeometryRefresh.Snapshot? {
-        guard let displayID = overlayPanel?.owningScreen.displayID else { return nil }
-        let displayBounds = CGDisplayBounds(displayID)
-        let itemManager = overlayPanel?.appState?.itemManager
-        guard let snapshot = await MenuBarAppearanceItems.read(
-            prior: .init(knownItems: itemManager?.managedItems ?? [], onScreenSnapshot: itemManager?.onScreenItemSnapshot, minimumReadTime: minimumReadTime),
-            drawnBar: { await MenuBarItemAXProvider.drawnBarConcurrent() },
-            memo: .shared,
-            readOwners: { await MenuBarItemAXProvider.menuBarItemsForAppearanceConcurrent(knownOwners: $0) },
-            discover: {
-                await MenuBarItem.getMenuBarItems(
-                    on: displayID, resolveSourcePID: false
-                )
-            }
-        ), !Task.isCancelled else { return nil }
-        let controller = overlayPanel?.appState?.menuBarManager.sectionController
-        let context = MenuBarSplitPillGeometry.TrailingPillContext(
-            revealedSection: controller?.revealedSection,
-            section: { item in
-                controller?.section(for: item) ?? .visible
-            }
-        )
-        return MenuBarAppearanceItems.geometry(
-            from: snapshot,
-            on: displayBounds,
-            displayBounds: NSScreen.allDisplayBoundsCG,
-            context: context
-        )
-    }
-
-    /// Avoid double-counting overlay origins; cap at the first status item so macOS 27 menu unions cannot stretch the pill.
-    private func computeLeadingPathBounds(
-        applicationMenuFrame: CGRect,
-        trailingContentMinX: CGFloat?,
-        in rect: CGRect,
-        shouldInset: Bool,
-        leadingEndCap: MenuBarEndCap,
-        screen: NSScreen,
-        appearanceManager: MenuBarAppearanceManager
-    ) -> CGRect {
-        var trailingPadding: CGFloat = shouldInset ? 16 : 18
-        if shouldInset, leadingEndCap == .square {
-            trailingPadding += appearanceManager.menuBarInsetAmount
-        }
-
-        // Use AX's CGDisplayBounds space; scaled resolutions can make AppKit frames clip or drop required item bounds.
-        let screenFrame = CGDisplayBounds(screen.displayID)
-
-        return MenuBarSplitPillGeometry.leadingBounds(
-            applicationMenuFrame: applicationMenuFrame,
-            trailingContentMinX: trailingContentMinX,
-            in: rect,
-            screenFrame: screenFrame,
-            trailingPadding: trailingPadding,
-            leadingMargin: fullConfiguration.leftMargin,
-            notch: .init(frame: screen.frameOfNotch, margin: fullConfiguration.notchMargin)
-        )
-    }
-
-    /// Use the union, not summed widths, so inter-icon gaps do not leave leftmost items outside the pill.
-    private func computeTrailingPathBounds(
-        itemBounds: [CGRect],
-        in rect: CGRect,
-        shouldInset: Bool,
-        trailingEndCap: MenuBarEndCap,
-        screen: NSScreen,
-        appearanceManager: MenuBarAppearanceManager
-    ) -> CGRect {
-        var leadingOutset: CGFloat = shouldInset ? 7 : Constants.MenuBarTuning.trailingPillLeadingInnerMargin
-        if shouldInset, trailingEndCap == .square {
-            leadingOutset += appearanceManager.menuBarInsetAmount
-        }
-
-        return MenuBarSplitPillGeometry.trailingBounds(
-            itemBounds: itemBounds,
-            in: rect,
-            screenFrame: CGDisplayBounds(screen.displayID),
-            leadingOutset: leadingOutset,
-            trailingMargin: fullConfiguration.rightMargin,
-            notch: .init(frame: screen.frameOfNotch, margin: fullConfiguration.notchMargin)
-        )
-    }
-
     private func pathForSplitShape(
         in rect: CGRect,
         info: MenuBarSplitShapeInfo,
         isInset: Bool,
         screen: NSScreen
     ) -> NSBezierPath {
-        guard let appearanceManager = overlayPanel?.appState?.appearanceManager
-        else {
-            return NSBezierPath()
-        }
-        let shouldInset = isInset && screen.hasNotch
+        guard let insetAmount = overlayPanel?.appState?.appearanceManager.menuBarInsetAmount else { return NSBezierPath() }
+        let inset = isInset && screen.hasNotch
         let rect = MenuBarShapePathBuilder.insetForNotch(
             rect,
             outerCaps: info.outerEndCaps,
             isInset: isInset,
             screen: screen,
-            amount: appearanceManager.menuBarInsetAmount
+            amount: insetAmount
         )
 
-        let computedLeadingPathBounds: CGRect = {
-            guard
-                let applicationMenuFrame = overlayPanel?.applicationMenuFrame,
-                applicationMenuFrame.width > 0
-            else {
-                return .zero
-            }
-            let trailingContentMinX = cachedAXItemBounds.map(\.minX).min()
-            return computeLeadingPathBounds(
-                applicationMenuFrame: applicationMenuFrame,
-                trailingContentMinX: trailingContentMinX,
+        // Item frames are in Core Graphics display coordinates, not AppKit's view coordinates.
+        let screenFrame = CGDisplayBounds(screen.displayID)
+        let notch = MenuBarSplitPillGeometry.Notch(frame: screen.frameOfNotch, margin: fullConfiguration.notchMargin)
+        let firstItemX = cachedAXItemBounds.lazy.map(\.minX).min()
+        let leading = overlayPanel?.applicationMenu.frame.map { menu in
+            guard menu.width > 0 else { return CGRect.zero }
+            return MenuBarSplitPillGeometry.leadingBounds(
+                applicationMenuFrame: menu,
+                trailingContentMinX: firstItemX,
                 in: rect,
-                shouldInset: shouldInset,
-                leadingEndCap: info.leading.leadingEndCap,
-                screen: screen,
-                appearanceManager: appearanceManager
+                screenFrame: screenFrame,
+                trailingPadding: (inset ? 16 : 18) + (inset && info.leading.leadingEndCap == .square ? insetAmount : 0),
+                leadingMargin: fullConfiguration.leftMargin,
+                notch: notch
             )
-        }()
-        let computedTrailingPathBounds: CGRect = {
-            var itemBounds = cachedAXItemBounds
-            // Widen only the trailing pill, not the leading clamp; ignore chevrons temporarily reflowed left of real candidates.
-            if !cachedChevronFrame.isEmpty {
-                let existingMinX = itemBounds.map(\.minX).min()
-                if existingMinX.map({ cachedChevronFrame.minX >= $0 }) ?? true {
-                    itemBounds.append(cachedChevronFrame)
-                }
-            }
-            return computeTrailingPathBounds(
-                itemBounds: itemBounds,
-                in: rect,
-                shouldInset: shouldInset,
-                trailingEndCap: info.trailing.trailingEndCap,
-                screen: screen,
-                appearanceManager: appearanceManager
-            )
-        }()
+        } ?? .zero
+
+        // The chevron may widen a status pill, but not if it is temporarily reflowed left of the real items.
+        var itemBounds = cachedAXItemBounds
+        if !cachedChevronFrame.isEmpty, cachedChevronFrame.minX >= (firstItemX ?? cachedChevronFrame.minX) {
+            itemBounds.append(cachedChevronFrame)
+        }
+        let status = MenuBarSplitPillGeometry.statusBounds(
+            itemBounds: itemBounds,
+            in: rect,
+            screenFrame: screenFrame,
+            leadingOutset: (inset ? 7 : Constants.MenuBarTuning.trailingPillLeadingInnerMargin)
+                + (inset && info.trailing.trailingEndCap == .square ? insetAmount : 0),
+            trailingMargin: fullConfiguration.rightMargin,
+            notch: notch
+        )
 
         let resolvedBounds = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: computedLeadingPathBounds,
-            trailing: computedTrailingPathBounds,
-            geometryFrozen: splitPillGeometryFrozen,
-            lastStableLeading: lastStableLeadingPathBounds,
-            lastStableTrailing: lastStableTrailingPathBounds
+            .init(leading: leading, status: status),
+            stable: stableSplitBounds,
+            geometryFrozen: splitPillGeometryFrozen
         )
-        lastStableLeadingPathBounds = resolvedBounds.nextStableLeading
-        lastStableTrailingPathBounds = resolvedBounds.nextStableTrailing
+        stableSplitBounds = resolvedBounds.nextStable
 
         return MenuBarShapePathBuilder.splitShapePath(
-            leadingPathBounds: resolvedBounds.leading,
-            trailingPathBounds: resolvedBounds.trailing,
+            resolvedBounds.draw,
             info: info,
             in: rect,
             leftMargin: fullConfiguration.leftMargin,
@@ -1429,5 +1297,12 @@ private final class MenuBarOverlayPanelContentView: NSView {
                 drawTint(in: drawableBounds)
             }
         }
+    }
+}
+
+private extension MenuBarOverlayPanelContentView {
+    func followNativeOverflowClick(at location: CGPoint?) {
+        guard let panel = overlayPanel, panel.isVisible, fullConfiguration.shapeKind.followsItems else { return }
+        geometryRefresh.followNativeOverflowClick(inMenuBar: (location ?? MouseHelpers.locationAppKit).map(panel.frame.contains) ?? false)
     }
 }

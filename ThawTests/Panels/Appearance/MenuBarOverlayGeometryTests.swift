@@ -73,23 +73,36 @@ struct MenuBarOverlayGeometryTests {
             CGRect(x: 1400, y: 0, width: 30, height: 37),
             CGRect(x: 2000, y: 0, width: 30, height: 37),
         ]
-        let pill = MenuBarSplitPillGeometry.trailingBounds(
+        let pill = MenuBarSplitPillGeometry.statusBounds(
             itemBounds: items, in: bar, screenFrame: screen,
             leadingOutset: 6, trailingMargin: 4, notch: .init(frame: nil, margin: 6)
-        )
+        ).trailing
         #expect(pill == CGRect(x: 1194, y: 0, width: 314, height: 37))
 
-        let clearOfNotch = MenuBarSplitPillGeometry.trailingBounds(
-            itemBounds: [CGRect(x: 800, y: 0, width: 30, height: 37), CGRect(x: 1400, y: 0, width: 30, height: 37)],
+        let clearOfNotch = MenuBarSplitPillGeometry.statusBounds(
+            itemBounds: [CGRect(x: 858, y: 0, width: 30, height: 37), CGRect(x: 1400, y: 0, width: 30, height: 37)],
             in: bar, screenFrame: screen, leadingOutset: 6, trailingMargin: 4,
             notch: .init(frame: CGRect(x: 656, y: 945, width: 200, height: 37), margin: 6)
-        )
-        #expect(clearOfNotch.minX == 862)
+        ).trailing
+        #expect(clearOfNotch.minX == 856)
 
-        #expect(MenuBarSplitPillGeometry.trailingBounds(
+        #expect(MenuBarSplitPillGeometry.statusBounds(
             itemBounds: [CGRect(x: 3000, y: 0, width: 30, height: 37)], in: bar, screenFrame: screen,
             leadingOutset: 6, trailingMargin: 4, notch: .init(frame: nil, margin: 6)
-        ) == .zero)
+        ).isEmpty)
+    }
+
+    @Test("A crowded bar gives its status items priority over the notch margin")
+    func tightStatusItemsStayInsideTint() {
+        let notch = CGRect(x: 656, y: 945, width: 200, height: 37)
+        let overflow = CGRect(x: 617, y: 0, width: 32, height: 37)
+        let sharing = CGRect(x: 863, y: 0, width: 34, height: 37)
+        let pill = MenuBarSplitPillGeometry.statusBounds(
+            itemBounds: [overflow, sharing], in: bar, screenFrame: screen,
+            leadingOutset: 8, trailingMargin: 4, notch: .init(frame: notch, margin: 16)
+        )
+        #expect(pill.overflow.maxX == 653)
+        #expect(pill.trailing.minX == 859)
     }
 
     @Test("The right margin places the trailing pill's end from the screen edge, like the left margin")
@@ -97,10 +110,10 @@ struct MenuBarOverlayGeometryTests {
         // The Clock ends 22 pt short of the edge, as on macOS 27.2.
         let items = [CGRect(x: 1200, y: 0, width: 30, height: 37), CGRect(x: 1434, y: 0, width: 56, height: 37)]
         func pill(margin: CGFloat) -> CGRect {
-            MenuBarSplitPillGeometry.trailingBounds(
+            MenuBarSplitPillGeometry.statusBounds(
                 itemBounds: items, in: bar, screenFrame: screen,
                 leadingOutset: 6, trailingMargin: margin, notch: .init(frame: nil, margin: 6)
-            )
+            ).trailing
         }
         #expect(pill(margin: 0).maxX == bar.maxX)
         #expect(pill(margin: 15).maxX == bar.maxX - 15)
@@ -112,14 +125,17 @@ struct MenuBarOverlayGeometryTests {
     func narrowerMenuWhileItemsSettle() {
         let lastLeading = CGRect(x: 0, y: 0, width: 100, height: 24)
         let lastTrailing = CGRect(x: 500, y: 0, width: 100, height: 24)
+        let overflow = CGRect(x: 600, y: 0, width: 80, height: 24)
         let narrowerMenu = CGRect(x: 0, y: 0, width: 50, height: 24)
         let result = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: narrowerMenu, trailing: .zero, geometryFrozen: true,
-            lastStableLeading: lastLeading, lastStableTrailing: lastTrailing
+            .init(leading: narrowerMenu),
+            stable: .init(leading: lastLeading, status: .init(trailing: lastTrailing, overflow: overflow)),
+            geometryFrozen: true
         )
-        #expect(result.leading == narrowerMenu)
-        #expect(result.trailing == lastTrailing)
-        #expect(result.nextStableLeading == narrowerMenu)
+        #expect(result.draw.leading == narrowerMenu)
+        #expect(result.draw.status.trailing == lastTrailing)
+        #expect(result.draw.status.overflow == overflow)
+        #expect(result.nextStable.leading == narrowerMenu)
     }
 
     @Test("A fresh pair is used and remembered; a lone leading half replaces the stable pair")
@@ -127,16 +143,16 @@ struct MenuBarOverlayGeometryTests {
         let leading = CGRect(x: 0, y: 0, width: 100, height: 24)
         let trailing = CGRect(x: 500, y: 0, width: 100, height: 24)
         let fresh = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: leading, trailing: trailing, geometryFrozen: false, lastStableLeading: .zero, lastStableTrailing: .zero
+            .init(leading: leading, status: .init(trailing: trailing)), stable: .init(), geometryFrozen: false
         )
-        #expect(fresh.nextStableLeading == leading)
-        #expect(fresh.nextStableTrailing == trailing)
+        #expect(fresh.nextStable.leading == leading)
+        #expect(fresh.nextStable.status.trailing == trailing)
 
         let lone = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: leading, trailing: .zero, geometryFrozen: false, lastStableLeading: leading, lastStableTrailing: trailing
+            .init(leading: leading), stable: fresh.nextStable, geometryFrozen: false
         )
-        #expect(lone.trailing == .zero)
-        #expect(lone.nextStableTrailing == .zero)
+        #expect(lone.draw.status.isEmpty)
+        #expect(lone.nextStable.status.isEmpty)
     }
 
     @Test("An empty read falls back to the last stable pair, or to its lone leading half")
@@ -144,23 +160,23 @@ struct MenuBarOverlayGeometryTests {
         let leading = CGRect(x: 0, y: 0, width: 100, height: 24)
         let trailing = CGRect(x: 500, y: 0, width: 100, height: 24)
         let pair = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: .zero, trailing: .zero, geometryFrozen: false, lastStableLeading: leading, lastStableTrailing: trailing
+            .init(), stable: .init(leading: leading, status: .init(trailing: trailing)), geometryFrozen: false
         )
-        #expect(pair.leading == leading)
-        #expect(pair.trailing == trailing)
+        #expect(pair.draw.leading == leading)
+        #expect(pair.draw.status.trailing == trailing)
 
         let half = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: .zero, trailing: .zero, geometryFrozen: false, lastStableLeading: leading, lastStableTrailing: .zero
+            .init(), stable: .init(leading: leading), geometryFrozen: false
         )
-        #expect(half.leading == leading)
-        #expect(half.trailing == .zero)
+        #expect(half.draw.leading == leading)
+        #expect(half.draw.status.isEmpty)
 
         let nothing = MenuBarSplitPillGeometry.resolveSplitPathBounds(
-            leading: .zero, trailing: trailing, geometryFrozen: false, lastStableLeading: .zero, lastStableTrailing: .zero
+            .init(status: .init(trailing: trailing)), stable: .init(), geometryFrozen: false
         )
-        #expect(nothing.leading == .zero)
-        #expect(nothing.trailing == trailing)
-        #expect(nothing.nextStableTrailing == .zero, "a lone trailing half is not remembered")
+        #expect(nothing.draw.leading == .zero)
+        #expect(nothing.draw.status.trailing == trailing)
+        #expect(nothing.nextStable.status.isEmpty, "a lone trailing half is not remembered")
     }
 
     @Test("Following the visible edge left of the items grows the pill to meet it")

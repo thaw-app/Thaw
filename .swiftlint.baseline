@@ -1162,7 +1162,7 @@
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
     "line": 129
    },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 313 lines",
+   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 280 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1175,9 +1175,9 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 550
+    "line": 505
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 756 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 679 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1220,9 +1220,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1005
+    "line": 862
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 65 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 51 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -1245,18 +1245,18 @@
   }
  },
  {
-  "text": "    override func draw(_: NSRect) {",
+  "text": "}",
   "violation": {
    "location": {
-    "character": 14,
+    "character": 1,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1419
+    "line": 1313
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 57 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
+   "reason": "File should contain 1000 lines or less: currently contains 1313",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
+   "severity": "error"
   }
  },
  {
@@ -2015,9 +2015,9 @@
    "location": {
     "character": 12,
     "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 512
+    "line": 509
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 114 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 113 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -2030,9 +2030,9 @@
    "location": {
     "character": 1,
     "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 660
+    "line": 659
    },
-   "reason": "File should contain 400 lines or less: currently contains 660",
+   "reason": "File should contain 400 lines or less: currently contains 659",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
