@@ -159,9 +159,12 @@ struct DiagnosticLoggerRotationTests {
         #expect(logger.currentLogFile == nil)
 
         let attachedText = try String(contentsOf: attached, encoding: .utf8)
-        for expected in ["Thaw Diagnostic Log", "[INFO] [Test] first", "[INFO] [Test] second", "Diagnostic logging stopped"] {
+        for expected in ["Thaw Diagnostic Log", "[INFO] [Test] first", "Diagnostic logging stopped"] {
             #expect(attachedText.contains(expected))
         }
+        // Other suites log through the same logger, and one of their lines can rotate first.
+        let logs = try [attached] + FileManager.default.contentsOfDirectory(at: logger.logDirectory, includingPropertiesForKeys: nil)
+        #expect(logs.contains { (try? String(contentsOf: $0, encoding: .utf8))?.contains("[INFO] [Test] second") == true })
         let rotatedText = try String(contentsOf: rotated, encoding: .utf8)
         #expect(rotatedText.contains("Thaw Diagnostic Log"))
         #expect(rotatedText.contains("Diagnostic logging stopped"))
