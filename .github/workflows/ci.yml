@@ -210,6 +210,10 @@ jobs:
           bash scripts/tests/test-format.sh
           sh scripts/format.sh --lint
 
+      - name: Test the package coverage script
+        if: needs.changes.outputs.code == 'true'
+        run: bash scripts/tests/test-package-coverage.sh
+
   build:
     if: github.repository == 'thaw-app/Thaw'
     # A skip runs on Linux so it doesn't wait for, or hold, a macOS runner.
@@ -405,22 +409,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Without a range to compare (the weekly run, a manual run, a new branch), every package.
+      # Without a range to compare (a push, the weekly run, a manual run), every package: the
+      # scan takes the coverage of one run, so a push must measure all of them.
       - name: Choose packages
         id: affected
         if: needs.changes.outputs.packages == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
         run: |
           set -uo pipefail
           range=""
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             range="origin/${BASE_REF}...HEAD"
-          elif [[ "$EVENT_NAME" == "push" && -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]]; then
-            range="${BEFORE}..${SHA}"
           fi
           if [[ -n "$range" ]] && changed=$(git -c core.quotePath=false diff --name-only --no-renames "$range"); then
             packages=$(sh scripts/affected-packages.sh <<<"$changed" | tr '\n' ' ')
@@ -435,9 +436,25 @@ jobs:
         if: needs.changes.outputs.packages == 'true' && steps.affected.outputs.tested != ''
         env:
           PACKAGES: ${{ steps.affected.outputs.tested }}
+          # Pull requests from forks skip coverage, as the app job does: their scan
+          # has no SONAR_TOKEN to use it.
+          WITH_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           read -ra names <<<"$PACKAGES"
-          sh scripts/test-packages.sh "${names[@]}"
+          if [ "$WITH_COVERAGE" = "true" ]; then
+            sh scripts/test-packages.sh --coverage package-coverage "${names[@]}"
+          else
+            sh scripts/test-packages.sh "${names[@]}"
+          fi
+
+      - name: Upload package coverage
+        if: needs.changes.outputs.packages == 'true' && steps.affected.outputs.tested != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-coverage
+          path: package-coverage
+          retention-days: 1
+          if-no-files-found: ignore
 
       # Otherwise only a release builds Punkto's app project: its entry point, embed
       # phases, Info.plist, entitlements and package references. Runs after failed
@@ -460,7 +477,7 @@ jobs:
   # Always runs so Scorecard sees a Sonar check on nearly every PR; forks and
   # Dependabot no-op without secrets under the same job name.
   sonarqube:
-    needs: [changes, build]
+    needs: [changes, build, packages]
     if: github.repository == 'thaw-app/Thaw'
     runs-on: ubuntu-latest
     env:
@@ -479,6 +496,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The scan takes one report file, so the app's coverage and each package's
+      # are merged into coverage.xml first. The scan action downloads the app's
+      # artifact again, into a folder of its own so it cannot overwrite the merge.
+      - name: Download app coverage
+        if: env.SONAR_ENABLED == 'true' && needs.changes.outputs.build == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-data
+          path: app-coverage
+
+      - name: Download package coverage
+        if: env.SONAR_ENABLED == 'true' && needs.changes.outputs.packages == 'true'
+        # A pull request that only touches packages run through xcodebuild has no report.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package-coverage
+          path: package-coverage
+
+      # Each report exists only when its job ran in this run, so merge the ones there are.
+      - name: Merge coverage
+        if: env.SONAR_ENABLED == 'true' && (needs.changes.outputs.build == 'true' || needs.changes.outputs.packages == 'true')
+        run: |
+          reports=()
+          for report in app-coverage/coverage.xml package-coverage/*.xml; do
+            if [ -f "$report" ]; then
+              reports+=("$report")
+            fi
+          done
+          python3 scripts/package-coverage.py merge coverage.xml "${reports[@]}"
+
       # Uses this run's coverage. With the build skipped, development scans the cached
       # report and a pull request is not scanned, so sonar-project.properties still builds.
       - name: Scan with coverage
@@ -487,6 +535,7 @@ jobs:
         with:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
           code-changed: ${{ needs.changes.outputs.build }}
+          artifact-path: app-coverage
           cache-path: coverage.xml
           reports: |
             sonar.coverageReportPaths=coverage.xml

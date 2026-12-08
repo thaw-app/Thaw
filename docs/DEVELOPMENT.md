@@ -114,7 +114,7 @@ sh scripts/test-packages.sh ThawConcurrency
 
 For most packages that runs `swift test --package-path packages/<name>`, which also works on its own. A package that links PlatformRuntimeKit (`prk-bin` in its `Package.swift`, such as `Punkto` and `ThawAXProvider`) can't load it under `swift test`, so the script tests that one with `xcodebuild` and the package's scheme.
 
-To run every package's tests, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`. CI runs the packages a change can break, which `git diff --name-only origin/development...HEAD | sh scripts/affected-packages.sh` lists, and builds the Punkto app when Punkto is among them.
+To run every package's tests, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`. CI runs the packages a change can break, which `git diff --name-only origin/development...HEAD | sh scripts/affected-packages.sh` lists, and builds the Punkto app when Punkto is among them. Add `--coverage DIR` to also write each package's coverage as SonarQube XML into `DIR`, which is what CI sends to the scan. Packages that run through `xcodebuild` write none yet.
 
 ## Resident memory benchmark
 
