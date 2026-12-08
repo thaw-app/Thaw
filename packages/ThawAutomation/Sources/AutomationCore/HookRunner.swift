@@ -185,8 +185,12 @@ public enum HookRunner {
         // signals here.
         let platformOptions: PlatformOptions = {
             var options = PlatformOptions()
+            // The script leads its own process group and the signals go to the
+            // group, so they also reach the command the script is running.
+            // Sent to the script alone, they leave that command running.
+            options.processGroupID = 0
             options.teardownSequence = [
-                .send(signal: .interrupt, allowedDurationToNextStep: .seconds(1)),
+                .send(signal: .interrupt, toProcessGroup: true, allowedDurationToNextStep: .seconds(1)),
             ]
             return options
         }()
