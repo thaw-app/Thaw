@@ -306,14 +306,6 @@ extension ControlItem {
         /// The raw value of NSControl.Event.primaryActionTriggered.
         private static let primaryActionTriggered: UInt = 1 << 13
 
-        private typealias AddTarget = @convention(c) (
-            AnyObject,
-            Selector,
-            AnyObject?,
-            Selector,
-            UInt
-        ) -> Void
-
         /// Registers action for primary activation, reporting whether the
         /// runtime accepted the registration.
         @MainActor
@@ -352,6 +344,14 @@ extension ControlItem {
         }
     }
 }
+
+private typealias AddTarget = @convention(c) (
+    AnyObject,
+    Selector,
+    AnyObject?,
+    Selector,
+    UInt
+) -> Void
 
 // MARK: - Re-publishing
 

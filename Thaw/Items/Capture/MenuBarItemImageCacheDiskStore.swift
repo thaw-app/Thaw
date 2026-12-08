@@ -117,37 +117,6 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
 
     // MARK: Save State
 
-    /// A save PNG-encodes the whole cache, so the question worth asking before
-    /// paying for one is whether the pixels differ from what is already on
-    /// disk. Image identity answers it: a pass that reads an unchanged glyph
-    /// does not republish it, so an entry whose
-    /// CGImage is still the same object is an entry the file already holds.
-    /// The dimensions ride along because an address freed by one image and
-    /// reused by the next would otherwise read as unchanged.
-    private nonisolated struct DiskCacheDigest: Equatable {
-        private nonisolated struct Entry: Equatable {
-            let image: ObjectIdentifier
-            let scale: CGFloat
-            let width: Int
-            let height: Int
-            let isFromEarlierBuild: Bool
-        }
-
-        private let entries: [String: Entry]
-
-        init(_ snapshot: [MenuBarItemTag: MenuBarItemGlyphCapture]) {
-            entries = snapshot.reduce(into: [:]) { result, element in
-                result[element.key.tagIdentifier] = Entry(
-                    image: ObjectIdentifier(element.value.cgImage),
-                    scale: element.value.scale,
-                    width: element.value.cgImage.width,
-                    height: element.value.cgImage.height,
-                    isFromEarlierBuild: element.value.isFromEarlierBuild
-                )
-            }
-        }
-    }
-
     /// The save queue's own state: the newest save still owed, and what the
     /// last one actually wrote.
     ///
@@ -242,6 +211,16 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
             // knows. Fall through and write the whole thing.
         }
 
+        writeCacheFile(snapshot, concealed: concealed, digest: digest, to: url, legacyURL: legacyURL)
+    }
+
+    private nonisolated func writeCacheFile(
+        _ snapshot: [MenuBarItemTag: MenuBarItemGlyphCapture],
+        concealed: Set<String>,
+        digest: DiskCacheDigest,
+        to url: URL,
+        legacyURL: URL?
+    ) {
         let cacheData = snapshot.map { tag, image -> (String, Data, CGFloat, Int, Bool)? in
             guard let png = image.cgImage.pngData() else { return nil }
 

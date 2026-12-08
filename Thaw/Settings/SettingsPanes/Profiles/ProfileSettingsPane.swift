@@ -223,7 +223,9 @@ struct ProfileSettingsPane: View {
             }
         }
     }
+}
 
+extension ProfileSettingsPane {
     // MARK: - Actions
 
     private var runner: ProfilePageRunner {

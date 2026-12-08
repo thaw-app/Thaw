@@ -56,33 +56,7 @@ actor DisplayStripCaptureSession {
 
     func capture(key: Key, visibilityGeneration: UInt64, filter: sending SCContentFilter, configuration: sending SCStreamConfiguration) async throws -> CGImage {
         guard ScreenCapture.isCaptureUITicketCurrent(visibilityGeneration) else { throw CancellationError() }
-        let session: Session
-        if let existing = sessions[key.displayID], existing.visibilityGeneration == visibilityGeneration, !existing.captor.latestCompleteFrame().stopped {
-            session = existing
-            if existing.key != key {
-                let previousUpdate = existing.started
-                nonisolated(unsafe) let updatedFilter = filter
-                nonisolated(unsafe) let updatedConfiguration = configuration
-                existing.started = Task {
-                    try await previousUpdate.value
-                    try await existing.stream.updateContentFilter(updatedFilter)
-                    try await existing.stream.updateConfiguration(updatedConfiguration)
-                    existing.captor.discardLatestFrame()
-                }
-                existing.key = key
-                existing.version.reconfigure()
-                ScreenCapture.diagLog.info("StripSession: update display=\(key.displayID) exclusions=\(key.excludedWindowIDs.count)")
-            } else {
-                ScreenCapture.diagLog.debug("StripSession: reuse display=\(key.displayID)")
-            }
-        } else {
-            if let existing = sessions[key.displayID] {
-                retire(existing, reason: "stream stopped")
-            }
-            session = try Session(key: key, visibilityGeneration: visibilityGeneration, filter: filter, configuration: configuration)
-            sessions[key.displayID] = session
-            ScreenCapture.diagLog.info("StripSession: start display=\(key.displayID) exclusions=\(key.excludedWindowIDs.count)")
-        }
+        let session = try reusableOrNewSession(key: key, visibilityGeneration: visibilityGeneration, filter: filter, configuration: configuration)
         renewLease(session)
         let revision = session.version.configuration
         let ready = session.started
@@ -116,6 +90,37 @@ actor DisplayStripCaptureSession {
             }
             throw error
         }
+    }
+
+    private func reusableOrNewSession(key: Key, visibilityGeneration: UInt64, filter: sending SCContentFilter, configuration: sending SCStreamConfiguration) throws -> Session {
+        let session: Session
+        if let existing = sessions[key.displayID], existing.visibilityGeneration == visibilityGeneration, !existing.captor.latestCompleteFrame().stopped {
+            session = existing
+            if existing.key != key {
+                let previousUpdate = existing.started
+                nonisolated(unsafe) let updatedFilter = filter
+                nonisolated(unsafe) let updatedConfiguration = configuration
+                existing.started = Task {
+                    try await previousUpdate.value
+                    try await existing.stream.updateContentFilter(updatedFilter)
+                    try await existing.stream.updateConfiguration(updatedConfiguration)
+                    existing.captor.discardLatestFrame()
+                }
+                existing.key = key
+                existing.version.reconfigure()
+                ScreenCapture.diagLog.info("StripSession: update display=\(key.displayID) exclusions=\(key.excludedWindowIDs.count)")
+            } else {
+                ScreenCapture.diagLog.debug("StripSession: reuse display=\(key.displayID)")
+            }
+        } else {
+            if let existing = sessions[key.displayID] {
+                retire(existing, reason: "stream stopped")
+            }
+            session = try Session(key: key, visibilityGeneration: visibilityGeneration, filter: filter, configuration: configuration)
+            sessions[key.displayID] = session
+            ScreenCapture.diagLog.info("StripSession: start display=\(key.displayID) exclusions=\(key.excludedWindowIDs.count)")
+        }
+        return session
     }
 
     func retireBeforeVisibilityGeneration(_ generation: UInt64) {

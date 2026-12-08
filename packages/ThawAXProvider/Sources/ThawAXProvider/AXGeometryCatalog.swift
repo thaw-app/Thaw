@@ -295,14 +295,16 @@ public nonisolated enum AXGeometryCatalog {
             )
         }
     }
+}
 
+public nonisolated extension AXGeometryCatalog {
     /// Selects the greatest intersection exceeding minOverlapFraction of the smaller rectangle.
     /// Returns nil for no confident candidate or a tie between distinct frames.
     ///
     /// Among frames that overlap the crop equally, the one closest to the crop's own size wins. An
     /// item can report a descendant that encloses it, such as a Live Activity's container, a point
     /// larger all round. Both cover the whole crop, and only the item's own frame is the crop's size.
-    public static nonisolated func frame(
+    static nonisolated func frame(
         overlapping windowBounds: CGRect,
         in snapshot: [CGRect]
     ) -> CGRect? {

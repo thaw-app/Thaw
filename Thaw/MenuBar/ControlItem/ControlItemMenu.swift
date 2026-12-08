@@ -285,7 +285,9 @@ final class ControlItemMenuController: NSObject {
         item.keyEquivalent = keyCombination.key.keyEquivalent
         item.keyEquivalentModifierMask = keyCombination.modifiers.nsEventFlags
     }
+}
 
+extension ControlItemMenuController {
     // MARK: Commands
 
     @objc private func toggleMenuBarSection(for menuItem: NSMenuItem) {

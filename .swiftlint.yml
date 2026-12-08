@@ -12,6 +12,8 @@ included:
   - packages/ThawAXProvider
   - packages/ThawConcurrency
   - targets/ThawControls
+  - packages/ThawExtras
+  - targets/MenuBarCaptureService
 
 excluded:
   - packages/MenuBarModel/.build
@@ -25,6 +27,7 @@ excluded:
   - packages/Punkto/.build
   - packages/ThawAXProvider/.build
   - packages/ThawConcurrency/.build
+  - packages/ThawExtras/.build
   - packages/Punkto/App/Icon
   - ThawTests
   - packages/ThawAutomation/Tests
@@ -43,6 +46,7 @@ excluded:
   - packages/Punkto/Package.swift
   - packages/ThawAXProvider/Package.swift
   - packages/ThawConcurrency/Package.swift
+  - packages/ThawExtras/Package.swift
 
 disabled_rules:
   - function_parameter_count
