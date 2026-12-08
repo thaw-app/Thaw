@@ -35,6 +35,7 @@ the items under New and Fixed.
 - **ThawCtl no longer lists six settings that Thaw doesn't have.**
 - **ThawCtl lists every setting Thaw lets it read or toggle.**
 - **A profile's preview says Thaw Bar on when the profile turns it on for any display.**
+- **Switching Spaces or displays after the Thaw Bar is closed no longer repeats its close cleanup.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 

@@ -21,6 +21,8 @@ struct ThawBarHostTests {
     private final class MinimalHost: ThawBarHost {
         let source = FakeThawBarSource()
         private(set) var hiddenSections = [MenuBarSectionName]()
+        private(set) var hideSectionCallCount = 0
+        private(set) var barDidCloseCallCount = 0
         /// Calls panel.hide() from hideSection, as the requirement's doc allows.
         var hidesPanelFromHideSection = true
 
@@ -82,6 +84,7 @@ struct ThawBarHostTests {
 
         func hideSection(_ section: MenuBarSectionName, closing panel: ThawBarPanel?) {
             hiddenSections.append(section)
+            hideSectionCallCount += 1
             if hidesPanelFromHideSection {
                 panel?.hide()
             }
@@ -91,7 +94,9 @@ struct ThawBarHostTests {
             panel.hide()
         }
 
-        func barDidClose(owningSection _: MenuBarSectionName?) {}
+        func barDidClose(owningSection _: MenuBarSectionName?) {
+            barDidCloseCallCount += 1
+        }
     }
 
     @Test("Grid columns stay within the range the bar can lay out", arguments: [
@@ -132,5 +137,33 @@ struct ThawBarHostTests {
         #expect(host.hiddenSections == [.hidden])
         #expect(panel.currentSection == nil)
         #expect(!panel.isVisible)
+    }
+
+    @Test("Space and display changes close a shown bar only once")
+    func spaceOrDisplayChangesDoNotCloseAnAlreadyClosedBarAgain() async throws {
+        let screen = try #require(NSScreen.main)
+        let host = MinimalHost()
+        host.hidesPanelFromHideSection = false
+        let spaceOrDisplayChanges = PassthroughSubject<Void, Never>()
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: spaceOrDisplayChanges)
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        try #require(panel.isVisible)
+
+        // The display-change sink only closes a bar that was shown at least one second ago.
+        try await Task.sleep(for: .milliseconds(1100))
+        spaceOrDisplayChanges.send()
+
+        #expect(!panel.isVisible)
+        #expect(host.hideSectionCallCount == 1)
+        #expect(host.barDidCloseCallCount == 1)
+
+        spaceOrDisplayChanges.send()
+        spaceOrDisplayChanges.send()
+
+        #expect(host.hideSectionCallCount == 1)
+        #expect(host.barDidCloseCallCount == 1)
     }
 }
