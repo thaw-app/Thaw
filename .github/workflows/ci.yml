@@ -214,9 +214,9 @@ jobs:
     runs-on: ${{ needs.changes.outputs.build == 'true' && 'xcode-27' || 'ubuntu-slim' }}
     # Starts alongside static_analysis, so a change that fails lint still uses macOS time.
     needs: [changes]
-    # A backstop. The limit that normally ends a hung run is on the Test
-    # step, which leaves time to upload what the tests wrote.
-    timeout-minutes: 30
+    # A backstop. The limits that normally end a hung run are on the Build and
+    # Test steps, which leaves time to upload what the tests wrote.
+    timeout-minutes: 40
     permissions:
       contents: read
       # Deleting older compilation caches; a pull request from a fork gets a read-only token regardless.
@@ -276,9 +276,11 @@ jobs:
       # No editor index; static_analysis already lints with --strict. Package updates are
       # skipped only on an exact cache hit: a fallback cache holds the clones of another
       # lock file, and without a fetch a newly pinned revision can't be checked out.
+      # A cold build takes about 12 minutes.
       - name: Build
+        id: build
         if: needs.changes.outputs.build == 'true'
-        timeout-minutes: 12
+        timeout-minutes: 20
         env:
           SPM_CACHE_HIT: ${{ steps.spm-cache.outputs.cache-hit }}
         run: |
@@ -329,8 +331,9 @@ jobs:
 
       # Only development saves, and only when no cache has this key yet. At about 1.4 GB
       # each, pull request saves would push its caches out of the repository's limit.
+      # A finished build saves even when a test fails, so the next run doesn't build cold.
       - name: Save Swift compilation cache
-        if: needs.changes.outputs.build == 'true' && github.ref == 'refs/heads/development' && steps.compilation-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/development' && steps.compilation-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Build/CompilationCache.noindex
@@ -339,7 +342,7 @@ jobs:
       # Keeps the two newest for this Xcode, so the saves don't fill the cache limit.
       # Another Xcode's caches are left alone; unused, GitHub removes them after a week.
       - name: Drop older compilation caches
-        if: needs.changes.outputs.build == 'true' && github.ref == 'refs/heads/development' && steps.compilation-cache.outputs.cache-hit != 'true'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref == 'refs/heads/development' && steps.compilation-cache.outputs.cache-hit != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PREFIX: compilation-cache-${{ runner.os }}-xcode${{ steps.xcode.outputs.id }}-
