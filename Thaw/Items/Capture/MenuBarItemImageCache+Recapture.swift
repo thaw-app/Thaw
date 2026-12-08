@@ -148,7 +148,7 @@ extension MenuBarItemImageCache {
             ignoreRecentMove: ignoreRecentMove,
             appState: appState
         ) { section in
-            await captureImages(for: section, scale: scale, appState: appState)
+            await captureImages(for: section, appState: appState)
         }
     }
 
