@@ -122,6 +122,23 @@ struct ProfileLayoutDiffTests {
         #expect(ProfileLayoutDiff.settingChanges(current: profile, profile: profile).isEmpty)
     }
 
+    @Test("Settings stored under Ice-era keys get their Thaw names")
+    func iceEraKeysAreLabelled() {
+        var profile = GeneralSettingsSnapshot.defaults
+        profile.showThawIcon.toggle()
+        profile.thawIcon = ControlItemImageSet(name: .custom, image: .data(Data([1])))
+        profile.lastCustomThawIcon = profile.thawIcon
+        profile.customThawIconIsTemplate.toggle()
+        profile.useThawBar.toggle()
+        profile.useThawBarOnlyOnNotchedDisplay.toggle()
+        profile.thawBarLocation = profile.thawBarLocation == .mousePointer ? .dynamic : .mousePointer
+        profile.thawBarLocationOnHotkey.toggle()
+        let labels = ProfileLayoutDiff.settingChanges(current: GeneralSettingsSnapshot.defaults, profile: profile).map(\.label)
+        #expect(labels.count == 8)
+        #expect(labels.allSatisfy { !$0.localizedCaseInsensitiveContains("ice") }, "\(labels)")
+        #expect(labels.contains("Show the Thaw icon"))
+    }
+
     @Test("A field only one side has counts as a change, and non-objects compare as nothing")
     func oneSidedFields() {
         struct Left: Encodable { let a = 1 }
