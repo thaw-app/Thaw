@@ -28,6 +28,14 @@ enum MenuBarAgentLayoutWait {
         let observationUnavailable: Bool
     }
 
+    /// The clock and the sleep a wait runs on, so a test can drive it without real time.
+    struct Timing {
+        /// The clock the deadlines are read against.
+        var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
+        /// Waits between polls. A throw ends the wait as cancelled.
+        var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    }
+
     /// Waits for the agent to re-sort after a write, until isSatisfied or the
     /// deadline. A wall-clock deadline, since each poll costs an AX walk, and
     /// waits in one move can share it. barMoved says whether the bar reacted.
@@ -39,8 +47,7 @@ enum MenuBarAgentLayoutWait {
     ///   - earlyBailProbe: If nothing has moved this long after the first read, the
     ///     agent dropped the write and the wait ends. Once anything moves, the
     ///     wait runs its course.
-    ///   - now: The clock the deadlines are read against.
-    ///   - sleep: Waits between polls. A throw ends the wait as cancelled.
+    ///   - timing: The clock the deadlines are read against, and the sleep between polls.
     ///   - enumerate: Reads the bar; nil means the read was unavailable.
     ///   - isSatisfied: Whether the bar already shows the write.
     static func run(
@@ -48,8 +55,7 @@ enum MenuBarAgentLayoutWait {
         fallbackDeadline: () -> ContinuousClock.Instant,
         interval: Duration,
         earlyBailProbe: Duration? = nil,
-        now: () -> ContinuousClock.Instant = { ContinuousClock.now },
-        sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        timing: Timing = Timing(),
         enumerate: () async -> [MenuBarItem]?,
         isSatisfied: ([MenuBarItem]) -> Bool
     ) async -> Result {
@@ -63,7 +69,7 @@ enum MenuBarAgentLayoutWait {
         var barMoved = false
         // If nothing moved by earlyBailProbe the agent dropped the write.
         // Once anything moves, barMoved latches and the wait runs its course.
-        let earlyBailDeadline = earlyBailProbe.map { now() + $0 }
+        let earlyBailDeadline = earlyBailProbe.map { timing.now() + $0 }
 
         // Check the existing walk first, so an instantly honored write costs
         // no sleep and no second walk.
@@ -73,9 +79,9 @@ enum MenuBarAgentLayoutWait {
             )
         }
 
-        while now() < deadline {
+        while timing.now() < deadline {
             do {
-                try await sleep(interval)
+                try await timing.sleep(interval)
             } catch {
                 // try? here would spin AX walks and escalate a healthy write
                 // to a drag.
@@ -104,7 +110,7 @@ enum MenuBarAgentLayoutWait {
             // Nothing has shifted by the probe window: the agent dropped the
             // write. Stop here rather than watching a frozen bar for the rest
             // of the deadline.
-            if !barMoved, let earlyBailDeadline, now() >= earlyBailDeadline {
+            if !barMoved, let earlyBailDeadline, timing.now() >= earlyBailDeadline {
                 break
             }
         }
