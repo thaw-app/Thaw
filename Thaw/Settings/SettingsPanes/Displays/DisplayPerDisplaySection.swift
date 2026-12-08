@@ -132,20 +132,7 @@ extension DisplaySettingsPane {
         LabeledContent {
             SpacingSlider(value: sliderBinding) { spacingValueLabel(draft) }
         } label: {
-            LabeledContent {
-                // Reset acts on the saved value, so it stays available without a pending draft.
-                Button {
-                    requestSpacingApply(for: display, offset: 0)
-                } label: {
-                    Image(systemName: "arrow.counterclockwise.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .help(Text("Reset to the default spacing"))
-                .accessibilityLabel(Text("Reset to the default spacing"))
-                .disabled(savedOffset == 0 && draft == 0)
-            } label: {
-                Text("Menu bar item spacing")
-            }
+            spacingResetRow(for: display, savedOffset: savedOffset, draft: draft)
         }
         .annotation(spacingRowAnnotation)
         .onChange(of: savedOffset) { _, newValue in
@@ -175,6 +162,23 @@ extension DisplaySettingsPane {
                 systemImage: "exclamationmark.triangle.fill",
                 tint: .orange
             )
+        }
+    }
+
+    private func spacingResetRow(for display: DisplaySettingsManager.DisplayInfo, savedOffset: Double, draft: CGFloat) -> some View {
+        LabeledContent {
+            // Reset acts on the saved value, so it stays available without a pending draft.
+            Button {
+                requestSpacingApply(for: display, offset: 0)
+            } label: {
+                Image(systemName: "arrow.counterclockwise.circle.fill")
+            }
+            .buttonStyle(.plain)
+            .help(Text("Reset to the default spacing"))
+            .accessibilityLabel(Text("Reset to the default spacing"))
+            .disabled(savedOffset == 0 && draft == 0)
+        } label: {
+            Text("Menu bar item spacing")
         }
     }
 

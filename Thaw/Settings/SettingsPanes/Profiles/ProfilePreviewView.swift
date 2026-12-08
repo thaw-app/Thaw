@@ -147,27 +147,7 @@ struct ProfilePreviewView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
 
-                ForEach(diff.moves.prefix(maxListedChanges)) { move in
-                    HStack(spacing: ThawSpacing.tight) {
-                        ItemIcon(identifier: move.item.id, liveImages: liveImages)
-                        Text(move.item.title)
-                            .font(ThawType.caption)
-                        Text(sectionTitle(for: move.from))
-                            .font(ThawType.caption)
-                            .foregroundStyle(ThawInk.supporting)
-                        Image(systemName: "arrow.right")
-                            .font(.caption2)
-                            .foregroundStyle(ThawInk.supporting)
-                        Text(sectionTitle(for: move.to))
-                            .font(ThawType.caption)
-                            .foregroundStyle(ThawInk.supporting)
-                    }
-                }
-                if diff.moves.count > maxListedChanges {
-                    Text("and \(diff.moves.count - maxListedChanges) more moves")
-                        .font(ThawType.caption)
-                        .foregroundStyle(ThawInk.supporting)
-                }
+                listedMoves(diff)
                 reorderedSections(diff)
 
                 if !diff.unavailable.isEmpty {
@@ -191,6 +171,31 @@ struct ProfilePreviewView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func listedMoves(_ diff: ProfileLayoutDiff) -> some View {
+        ForEach(diff.moves.prefix(maxListedChanges)) { move in
+            HStack(spacing: ThawSpacing.tight) {
+                ItemIcon(identifier: move.item.id, liveImages: liveImages)
+                Text(move.item.title)
+                    .font(ThawType.caption)
+                Text(sectionTitle(for: move.from))
+                    .font(ThawType.caption)
+                    .foregroundStyle(ThawInk.supporting)
+                Image(systemName: "arrow.right")
+                    .font(.caption2)
+                    .foregroundStyle(ThawInk.supporting)
+                Text(sectionTitle(for: move.to))
+                    .font(ThawType.caption)
+                    .foregroundStyle(ThawInk.supporting)
+            }
+        }
+        if diff.moves.count > maxListedChanges {
+            Text("and \(diff.moves.count - maxListedChanges) more moves")
+                .font(ThawType.caption)
+                .foregroundStyle(ThawInk.supporting)
         }
     }
 
