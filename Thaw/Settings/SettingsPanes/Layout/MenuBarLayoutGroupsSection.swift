@@ -66,6 +66,8 @@ struct MenuBarLayoutGroupsSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .thawAnimation(ThawMotion.settle, value: groups.map(\.id))
+        .thawAnimation(ThawMotion.settle, value: groups.map(\.memberIdentifiers))
         // Keyed on tags, not the cache, so a quitting app still updates its
         // member but an AX walk nudging bounds does not rebuild the index.
         .onChange(of: appState.itemManager.managedItemTags, initial: true) {
@@ -82,27 +84,7 @@ struct MenuBarLayoutGroupsSection: View {
             Text("Folder icon")
                 .font(ThawType.detail)
                 .foregroundStyle(.secondary)
-            Picker("Folder icon", selection: Binding(
-                get: { style.symbol },
-                set: { symbol in
-                    var updated = style
-                    updated.symbol = symbol
-                    folders.setStyle(updated, for: group.id)
-                }
-            )) {
-                ForEach(GroupFolders.Style.symbols, id: \.self) { symbol in
-                    Label {
-                        Text(verbatim: symbol)
-                    } icon: {
-                        Image(systemName: symbol)
-                    }
-                    .labelStyle(.iconOnly)
-                    .tag(symbol)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .fixedSize()
+            folderSymbolPicker(style: style, folders: folders, group: group)
             Toggle("Color", isOn: Binding(
                 get: { style.color != nil },
                 set: { isOn in
@@ -129,6 +111,30 @@ struct MenuBarLayoutGroupsSection: View {
             Spacer()
         }
         .padding(.leading, ThawSpacing.inset)
+    }
+
+    private func folderSymbolPicker(style: GroupFolders.Style, folders: GroupFolders, group: MenuBarItemGroup) -> some View {
+        Picker("Folder icon", selection: Binding(
+            get: { style.symbol },
+            set: { symbol in
+                var updated = style
+                updated.symbol = symbol
+                folders.setStyle(updated, for: group.id)
+            }
+        )) {
+            ForEach(GroupFolders.Style.symbols, id: \.self) { symbol in
+                Label {
+                    Text(verbatim: symbol)
+                } icon: {
+                    Image(systemName: symbol)
+                }
+                .labelStyle(.iconOnly)
+                .tag(symbol)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
     }
 
     private func toggleFolder(_ group: MenuBarItemGroup) {
@@ -226,6 +232,7 @@ struct MenuBarLayoutGroupsSection: View {
                         removeMember(identifier)
                     } label: {
                         Image(systemName: "minus.circle")
+                            .hoverWashIcon()
                     }
                     .buttonStyle(.plain)
                     .help("Remove from group")

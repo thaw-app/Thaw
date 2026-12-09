@@ -58,7 +58,7 @@ struct DisplayInvalidationReadersTests {
         let (environment, center) = Self.makeEnvironment()
         let controlItem = ControlItem(identifier: .alwaysHidden)
         controlItem.observeDisplayInvalidations(environment.invalidations)
-        ControlItemRepublishBudget.spendAll(by: .alwaysHidden)
+        ControlItemRepublishBudget.record(attempt: ControlItem.maximumRepublishes, by: .alwaysHidden, at: .now)
         defer { ControlItemRepublishBudget.restore(for: .alwaysHidden) }
 
         Self.postScreenParametersChange(on: center)

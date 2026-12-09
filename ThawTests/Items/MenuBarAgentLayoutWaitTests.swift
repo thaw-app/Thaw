@@ -66,8 +66,7 @@ private final class FakeAgentBar {
             fallbackDeadline: { fallbackDeadline(after: fallback) },
             interval: interval,
             earlyBailProbe: earlyBailProbe,
-            now: { now },
-            sleep: { try sleep($0) },
+            timing: MenuBarAgentLayoutWait.Timing(now: { self.now }, sleep: { try self.sleep($0) }),
             enumerate: { read() },
             isSatisfied: isSatisfied
         )

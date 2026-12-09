@@ -108,6 +108,7 @@ struct ToolsSettingsPane: View {
                 }
             }
         }
+        .thawAnimation(ThawMotion.settle, value: settings.enableDiagnosticLogging)
         DiagnosticFilesSection.current(appState, remote: remote)
         // The move record is the log's live view, so it shows only while
         // the log is being written.

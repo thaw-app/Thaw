@@ -182,6 +182,28 @@ enum MenuBarShapePathBuilder {
             amount: insetAmount
         )
 
+        return notchSplitPath(
+            in: rect,
+            info: info,
+            isInset: isInset,
+            screen: screen,
+            margins: margins,
+            insetAmount: insetAmount,
+            topLeft: topLeft,
+            topRight: topRight
+        )
+    }
+
+    private static func notchSplitPath(
+        in rect: CGRect,
+        info: MenuBarNotchShapeInfo,
+        isInset: Bool,
+        screen: NSScreen,
+        margins: Margins,
+        insetAmount: CGFloat,
+        topLeft: CGRect,
+        topRight: CGRect
+    ) -> NSBezierPath {
         let screenOrigin = screen.frame.minX
 
         let leadingBounds: CGRect = {

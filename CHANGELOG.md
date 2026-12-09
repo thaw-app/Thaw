@@ -27,15 +27,25 @@ the items under New and Fixed.
 ### Changed
 
 - **Simple Mode's All Settings button has more room around its label.**
+- **Settings rows that a switch reveals, and rows you add or remove, slide into place instead of appearing at once.**
+- **Small buttons in Settings, the item icon picker and the media controls highlight under the pointer.**
+- **Play and pause swap with a short animation.**
+- **Applying a profile and Capture Hidden Items show a spinner while they work.**
 
 ### Fixed
 
+- **A Settings page's tabs no longer cover the heading below them.**
+- **Opening Layout from another Settings page no longer shows the page twice, and its Capture Hidden Items and Pop Out Editor buttons no longer look disabled.**
 - **Items you move from Hidden to Visible stay where you placed them.** Automatic boundary repair no longer overwrites an already-placed visible item's position after a later refresh or wake, which could jump it to the left of Thaw's icon and other visible items.
 - **Scrolling on Thaw's icon shows and hides the hidden items,** so you can scroll them away again when they fill the menu bar. Requested by @padixa in [#1160](https://github.com/thaw-app/Thaw/issues/1160).
 - **ThawCtl no longer lists six settings that Thaw doesn't have.**
 - **ThawCtl lists every setting Thaw lets it read or toggle.**
 - **A profile's preview says Thaw Bar on when the profile turns it on for any display.**
 - **Switching Spaces or displays after the Thaw Bar is closed no longer repeats its close cleanup.**
+- **A profile's preview no longer calls Thaw's icon and Thaw Bar settings by old names, such as "Show ice icon".**
+- **Relaunch Now after a language change, and Relaunch Thaw on Layout's out-of-reach warning, relaunch Thaw.**
+- **Settings search finds settings by their names in the language Thaw uses, not only in English.**
+- **A script that runs past its time limit is stopped along with the command it was running.** By @alox92 in [#1821](https://github.com/thaw-app/Thaw/pull/1821).
 
 ## [3.0.0-rc.2] - 2026-12-05
 

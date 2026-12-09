@@ -293,7 +293,9 @@ struct MenuOpenMonitorDiscoveryTests {
         scene.windows = [panel()]
         #expect(await monitor.isAnyMenuOpen() == false)
     }
+}
 
+extension MenuOpenMonitorDiscoveryTests {
     @Test("A popup away from the menu bar never reads as an open menu")
     func popupAwayFromBarNeverOpensMenu() async {
         let scene = Scene()

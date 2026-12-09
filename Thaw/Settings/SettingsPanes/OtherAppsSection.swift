@@ -51,6 +51,8 @@ struct OtherAppsSection: View {
                 }
             }
         }
+        .thawAnimation(ThawMotion.settle, value: settings.isSettingsURIEnabled)
+        .thawAnimation(ThawMotion.settle, value: settings.whitelistedApps.map(\.id))
         .settingsSearchAnchor("privacy.otherApps")
         .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.application]) { result in
             addChosenApp(result)
@@ -77,11 +79,14 @@ struct OtherAppsSection: View {
 
             Spacer()
 
-            Button("Remove") {
+            Button {
                 settings.removeFromWhitelist(bundleId: app.bundleId)
+            } label: {
+                Text("Remove").hoverWashLabel()
             }
             .buttonStyle(.plain)
             .foregroundStyle(ThawInk.supporting)
+            .padding(.horizontal, -ThawSpacing.tight)
             .accessibilityLabel("Remove \(app.displayName)")
         }
     }

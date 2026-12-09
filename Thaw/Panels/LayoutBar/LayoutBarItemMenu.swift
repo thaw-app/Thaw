@@ -79,7 +79,7 @@ enum LayoutBarItemMenu {
         if let group = group(of: item, in: groups, orderedItems: orderedItems) {
             addMemberEntries(to: menu, item: item, group: group, orderedItems: orderedItems, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
         } else {
-            addNonMemberEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, section: section, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
+            addNonMemberEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
         }
     }
 
@@ -164,7 +164,6 @@ enum LayoutBarItemMenu {
         item: MenuBarItem,
         groups: [ResolvedGroup],
         orderedItems: [MenuBarItem],
-        section _: MenuBarSection.Name,
         manager: MenuBarItemGroupManager,
         folders: GroupFolders,
         undoManager: UndoManager

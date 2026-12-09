@@ -25,11 +25,6 @@ enum ControlItemRepublishBudget {
         lastAttempt[identifier] = now
     }
 
-    /// Spends the whole budget without re-registering anything.
-    static func spendAll(by identifier: ControlItem.Identifier) {
-        spent[identifier] = ControlItem.maximumRepublishes
-    }
-
     /// Returns whether any of the budget had been spent.
     @discardableResult
     static func restore(for identifier: ControlItem.Identifier) -> Bool {

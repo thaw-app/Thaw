@@ -42,6 +42,7 @@ struct SimpleModeSettingsPane: View {
                 updatesToggle
             }
         }
+        .thawAnimation(ThawMotion.settle, value: settings.simpleModeShowsPreview)
     }
 
     // MARK: Preview

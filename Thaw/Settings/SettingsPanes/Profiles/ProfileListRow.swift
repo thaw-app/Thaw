@@ -15,6 +15,8 @@ struct ProfileListRow<Actions: View>: View {
     let showsFocus: Bool
     let isActive: Bool
     let isApplying: Bool
+    /// This row's profile is the one being applied.
+    var showsApplyProgress = false
     let isEditing: Bool
     @Binding var editingName: String
     let select: () -> Void
@@ -41,13 +43,21 @@ struct ProfileListRow<Actions: View>: View {
                 }
                 .buttonStyle(.plain)
 
-                if isActive {
+                // The profile can turn active before its layout has run, so the spinner stays until the apply ends.
+                if isActive, !showsApplyProgress {
                     Text("Active")
                         .foregroundStyle(ThawInk.supporting)
                 } else {
+                    // The spinner takes the button's place without moving the menu beside it.
                     Button("Apply", action: apply)
                         .buttonStyle(.settingsGlass)
                         .disabled(isApplying)
+                        .opacity(showsApplyProgress ? 0 : 1)
+                        .overlay {
+                            if showsApplyProgress {
+                                ProgressView().controlSize(.small)
+                            }
+                        }
                 }
 
                 MoreActionsMenu(label: "More profile actions", content: actions)

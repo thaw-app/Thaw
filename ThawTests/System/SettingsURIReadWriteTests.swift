@@ -167,8 +167,6 @@ struct SettingsURIReadWriteTests {
         #expect(Scope.allEnabledDisplays.rawValue == "allEnabled")
         #expect(Scope.allNonThawBarDisplays.rawValue == "allNonThawBar")
         #expect(Scope.specificDisplay(uuid: "X").rawValue == "specific:X")
-        #expect(Scope.specificDisplay(uuid: "X").specificUUID == "X")
-        #expect(Scope.activeDisplay.specificUUID == nil)
         for scope in [Scope.activeDisplay, .allEnabledDisplays, .allNonThawBarDisplays, .specificDisplay(uuid: "X")] {
             #expect(!scope.logDescription.isEmpty)
         }

@@ -68,8 +68,12 @@ where new code goes instead.
 | `packages/Punkto/` | Punkto, a minimal menu bar app released from this repository. Its code is in `Sources/PunktoApp`; `App/Punkto.xcodeproj` only bundles, signs and runs it | `MenuBarModel`, `ThawAXProvider`, `PunktoEngine`, `ThawBar`, PlatformRuntimeKit, ThawUI, Sparkle |
 | `packages/PunktoEngine/` | Punkto's menu bar order engine, a trimmed copy of Thaw's; [VENDORED.md](../packages/PunktoEngine/VENDORED.md) says which files match | `MenuBarModel`, `ThawAXProvider`, `ThawAX`, `ThawConcurrency`, `ThawLayout`, `ThawCapture`, PlatformRuntimeKit |
 | `packages/ThawExtras/` | `ThawExtraHelper`, stand-ins for Apple items Thaw hides (Focus, AirDrop and others) | Nothing |
-| `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | |
-| `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | |
+| `packages/ThawModuleKit/` | Script settings and profile switch events shared by Thaw and its modules | Nothing |
+| `packages/ThawAutomation/` | The Scripts module runs the user's scripts when Thaw switches profiles | `ThawModuleKit`, `ThawConcurrency`, `swift-subprocess` |
+| `packages/ThawTriggers/` | The Triggers module shows selected menu bar items while a chosen app is running | `ThawModuleKit` |
+| `packages/ThawWidgets/` | The Widgets module combines readings such as battery level and Wi-Fi signal in one menu bar icon | `MenuBarModel`, `ThawModuleKit`, ThawUI |
+| `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | Nothing |
+| `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | Nothing |
 | `targets/MenuBarCaptureService/` | The XPC service that hosts capture | `ThawCapture` |
 | `ThawTests/` | App-level Swift Testing tests; packages also have their own test targets | App and library modules |
 | `packages/Fuzzing/` | libFuzzer targets; currently the `thaw://` settings URI parser | |

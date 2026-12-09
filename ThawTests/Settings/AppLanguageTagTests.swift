@@ -5,12 +5,14 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
+import SwiftUI
 import Testing
 @testable import Thaw
 
 /// App language picks the shipped localization an AppleLanguages override names.
 @MainActor
-@Suite("App language selection")
+@Suite("App language selection", .scratchDefaults)
 struct AppLanguageTagTests {
     private let available = ["de", "en", "es", "pt-BR", "zh-Hans"]
 
@@ -31,5 +33,18 @@ struct AppLanguageTagTests {
     @Test("A language Thaw doesn't ship is System Default")
     func unknownLanguage() {
         #expect(GeneralSettingsPane.languageTag(forOverride: ["fi-FI"], available: available) == GeneralSettingsPane.systemLanguageTag)
+    }
+
+    @Test("In the settings process Relaunch Now asks the app to relaunch")
+    func relaunchAsksTheApp() async throws {
+        var sent = [SettingsLinkMessage]()
+        let remote = SettingsRemote { sent.append($0) }
+        let render = OffscreenRender(
+            LanguageRelaunchRow(remote: remote).frame(width: 600).environment(AppState()),
+            size: CGSize(width: 600, height: 80)
+        )
+        await render.settle { !render.elements(role: .button, label: "Relaunch Now").isEmpty }
+        try render.press("Relaunch Now")
+        #expect(sent == [.command(name: ToolsLink.relaunch, payload: Data())])
     }
 }

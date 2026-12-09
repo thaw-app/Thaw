@@ -43,6 +43,17 @@ enum ThawBarAppearanceForeground {
             )
         }
 
+        result = applyingTint(to: result, appearance: appearance, adaptive: adaptive, palette: palette)
+        return result.isBright(for: screen) ? .black : .white
+    }
+
+    private static func applyingTint(
+        to result: MenuBarAverageColorInfo,
+        appearance: ResolvedThawBarAppearance,
+        adaptive: CGColor,
+        palette: WallpaperPalette?
+    ) -> MenuBarAverageColorInfo {
+        var result = result
         switch appearance.tintKind {
         case .noTint:
             break
@@ -66,7 +77,7 @@ enum ThawBarAppearanceForeground {
                 opacity: appearance.tintOpacity
             )
         }
-        return result.isBright(for: screen) ? .black : .white
+        return result
     }
 
     private static func paletteAverage(_ palette: WallpaperPalette?) -> CGColor? {

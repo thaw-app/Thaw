@@ -132,6 +132,9 @@ final class DisplaySettingsManager {
     @ObservationIgnored
     var writeOnlyConfigurationsReason: String?
 
+    /// Shows every item on displays at least a chosen width.
+    let wideDisplayRule = WideDisplayRule()
+
     /// UUID of the display that currently owns the menu bar, or nil if it
     /// cannot be determined. Exposed for views that need to decide whether
     /// a spacing change will trigger the relaunch wave (only writes against
@@ -202,7 +205,9 @@ final class DisplaySettingsManager {
             writeOnlyConfigurationsReason = nil
         }
     }
+}
 
+extension DisplaySettingsManager {
     // MARK: - Loading
 
     /// Default baseline for NSStatusItemSpacing and NSStatusItemSelectionPadding.
@@ -510,9 +515,6 @@ final class DisplaySettingsManager {
         configuration(for: displayID).thawBarLocation
     }
 
-    /// Shows every item on displays at least a chosen width.
-    let wideDisplayRule = WideDisplayRule()
-
     /// Whether hidden items should always be shown for the given display:
     /// its own setting, or the wide display rule.
     func alwaysShowHiddenItems(for displayID: CGDirectDisplayID) -> Bool {
@@ -631,13 +633,6 @@ final class DisplaySettingsManager {
             globalConfiguration: globalConfiguration
         )
     }
-}
-
-/// Cached metadata for a previously-connected display so its settings
-/// remain visible and editable in the Displays pane after disconnect.
-struct KnownDisplay: Codable, Equatable {
-    let name: String
-    let hasNotch: Bool
 }
 
 /// Destination for an applied spacing change when the relaunch confirmation

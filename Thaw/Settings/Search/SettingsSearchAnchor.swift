@@ -72,8 +72,6 @@ enum SettingsSearchFlash {
 /// Scrolls a search result's row into view once its page and tab have
 /// switched, then hands it the flash and reads it to VoiceOver.
 struct SettingsSearchScroller: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     let navigationState: AppNavigationState
     @State private var disarm = SettingsSearchDisarm()
 
@@ -94,12 +92,12 @@ struct SettingsSearchScroller: ViewModifier {
             try? await Task.sleep(for: Self.settle)
             guard navigationState.requestedSettingsRow == row else { return }
             navigationState.requestedSettingsRow = nil
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            withThawAnimation(ThawMotion.settle) {
                 proxy.scrollTo(row, anchor: .center)
             }
             navigationState.highlightedSettingsRow = row
             if NSWorkspace.shared.isVoiceOverEnabled, let entry = SearchIndex.entry(withID: row) {
-                AccessibilityAnnouncements.post(entry.titleText)
+                AccessibilityAnnouncements.post(entry.localizedTitle())
             }
             // A row that never rendered can't disarm the highlight itself, and would flash whenever it later appears.
             disarm.schedule(row, on: navigationState)

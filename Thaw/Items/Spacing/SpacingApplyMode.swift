@@ -16,3 +16,11 @@ nonisolated enum SpacingApplyMode: String, CaseIterable, Codable {
     /// Write the preference and leave every app running.
     case writeOnly
 }
+
+extension MenuBarItemSpacingManager {
+    /// Whether an apply may relaunch apps. Write-only mode outranks every
+    /// caller's request, a forced reapply included.
+    static func mayRelaunchApps(mode: SpacingApplyMode, requested: Bool) -> Bool {
+        mode == .relaunchApps && requested
+    }
+}

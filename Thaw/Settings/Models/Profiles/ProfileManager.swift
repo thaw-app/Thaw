@@ -122,7 +122,9 @@ final class ProfileManager {
         ensureDirectoryExists()
         loadManifest()
     }
+}
 
+extension ProfileManager {
     /// Apply the current display's associated profile only after the menu bar settles.
     func performSetup(with appState: AppState) {
         self.appState = appState
@@ -794,11 +796,6 @@ final class ProfileManager {
     func setAssociatedSpace(key: String?, spaceName: String? = nil, forProfileID profileID: UUID) {
         ProfileAssociations.assignSpace(key, name: spaceName, to: profileID, in: &profiles)
         persistManifest()
-    }
-
-    /// Returns the profile associated with the given Space key, if any.
-    func profile(forSpaceKey key: String) -> ProfileMetadata? {
-        profiles.first { $0.associatedSpaceKey == key }
     }
 
     // MARK: - Display Association

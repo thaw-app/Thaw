@@ -272,11 +272,6 @@ final class MenuBarOverlayPanel: NSPanel {
         missionControlProbe.updatePolling(isWanted: shouldPollMissionControlProbe)
     }
 
-    /// Probe rate based on time at rest; see MissionControlShieldProbe.tickInterval(atRestFor:).
-    static nonisolated func missionControlProbeTickInterval(atRestFor restDuration: Duration?) -> TimeInterval {
-        MissionControlShieldProbe.tickInterval(atRestFor: restDuration)
-    }
-
     /// Re-reads the application menu frame when the app owning the menu bar,
     /// or the frontmost app, changes.
     private func observeMenuOwningApplication() -> AnyCancellable {

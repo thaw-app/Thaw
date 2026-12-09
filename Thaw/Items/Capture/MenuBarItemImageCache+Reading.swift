@@ -126,7 +126,6 @@ extension MenuBarItemImageCache {
     @concurrent
     nonisolated func captureImages(
         of items: [MenuBarItem],
-        scale _: CGFloat,
         appState: AppState,
         freshBounds: Bool = false,
         concealedIdentifiers: Set<String> = [],
@@ -226,7 +225,6 @@ extension MenuBarItemImageCache {
     /// Captures the images of the menu bar items in the given section.
     func captureImages(
         for section: MenuBarSection.Name,
-        scale: CGFloat,
         appState: AppState
     ) async -> CapturePass {
         let items = Self.itemsNeedingCapture(
@@ -267,7 +265,6 @@ extension MenuBarItemImageCache {
             .effectivelyConcealedIdentifiers
         var captureResult = await captureImages(
             of: items,
-            scale: scale,
             appState: appState,
             // Re-read geometry before the screenshot, including visible items;
             // the post-capture ownership check still rejects movement or ambiguity.

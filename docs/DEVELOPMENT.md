@@ -5,7 +5,7 @@ Contribution requirements, review expectations, and security reporting are in th
 ## Requirements
 
 - macOS 27.
-- Xcode 27 or later. CI tests with Xcode 27.0.
+- Xcode 27 or later. CI tests with Xcode 27.1.
 
 This branch is Thaw 3, for macOS 27. Thaw 2, for macOS 15 and 26, is on `legacy/thaw-2`.
 
@@ -114,7 +114,7 @@ sh scripts/test-packages.sh ThawConcurrency
 
 For most packages that runs `swift test --package-path packages/<name>`, which also works on its own. A package that links PlatformRuntimeKit (`prk-bin` in its `Package.swift`, such as `Punkto` and `ThawAXProvider`) can't load it under `swift test`, so the script tests that one with `xcodebuild` and the package's scheme.
 
-To run every package's tests, as CI does, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`.
+To run every package's tests, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`. CI runs the packages a change can break, which `git diff --name-only origin/development...HEAD | sh scripts/affected-packages.sh` lists, and builds the Punkto app when Punkto is among them.
 
 ## Resident memory benchmark
 

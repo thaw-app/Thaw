@@ -45,6 +45,11 @@ final class OffscreenRender<Content: View> {
     /// there, so the bound is two minutes.
     @discardableResult
     func settle(within timeout: Duration = .seconds(120), until condition: () -> Bool) async -> Bool {
+        await OffscreenAccessibility.switchOn()
+        return await poll(within: timeout, until: condition)
+    }
+
+    fileprivate func poll(within timeout: Duration, until condition: () -> Bool) async -> Bool {
         let deadline = ContinuousClock.now.advanced(by: timeout)
         while ContinuousClock.now < deadline {
             host.layoutSubtreeIfNeeded()
@@ -66,6 +71,21 @@ final class OffscreenRender<Content: View> {
             return true
         }
         return matched
+    }
+}
+
+extension OffscreenAccessibility {
+    private static var switchingOn: Task<Void, Never>?
+
+    /// SwiftUI builds no accessibility tree until the process first asks for one, and answers
+    /// some run-loop turns later; waiting once on a probe view leaves every later tree ready.
+    static func switchOn() async {
+        let task = switchingOn ?? Task {
+            let probe = OffscreenRender(Text(verbatim: "Ready"), size: CGSize(width: 100, height: 40))
+            await probe.poll(within: .seconds(120)) { probe.elements().count > 1 }
+        }
+        switchingOn = task
+        await task.value
     }
 }
 

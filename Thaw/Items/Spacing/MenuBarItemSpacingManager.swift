@@ -81,7 +81,9 @@ final class MenuBarItemSpacingManager {
     /// switch; queued, the second runs after the settling period has started,
     /// so a later applyProfileLayout waits for items to stabilize.
     private let applyOffsetSemaphore = SimpleSemaphore(value: 1)
+}
 
+extension MenuBarItemSpacingManager {
     /// Runs a command with the given arguments.
     fileprivate static func runCommand(_ command: String, with arguments: [String]) async throws {
         let terminationStatus: TerminationStatus
@@ -490,14 +492,6 @@ final class MenuBarItemSpacingManager {
             }
         }
         return stillMissing
-    }
-}
-
-extension MenuBarItemSpacingManager {
-    /// Whether an apply may relaunch apps. Write-only mode outranks every
-    /// caller's request, a forced reapply included.
-    static func mayRelaunchApps(mode: SpacingApplyMode, requested: Bool) -> Bool {
-        mode == .relaunchApps && requested
     }
 }
 

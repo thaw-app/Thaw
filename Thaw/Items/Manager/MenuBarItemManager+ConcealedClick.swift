@@ -68,6 +68,25 @@ extension MenuBarItemManager {
             return .completed(reactionObserved: reacted)
         }
 
+        return await openConcealedItemByMethod(
+            item,
+            with: mouseButton,
+            on: otherDisplay,
+            key: key,
+            menusBefore: menusBefore,
+            controller: controller
+        )
+    }
+
+    @MainActor
+    private func openConcealedItemByMethod(
+        _ item: MenuBarItem,
+        with mouseButton: CGMouseButton,
+        on otherDisplay: CGDirectDisplayID?,
+        key: String,
+        menusBefore: Set<CGWindowID>,
+        controller: any MenuBarSectionControlling
+    ) async -> MenuBarItemActivationOutcome {
         // Apps answer different methods, so try them cheapest first, stop at
         // the first one the owner reacts to, and start there next time.
         let identity = openMethodIdentity(for: item)
