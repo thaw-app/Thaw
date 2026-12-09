@@ -314,6 +314,8 @@ For **bug reports**, the following information is required:
 - macOS version
 - Evidence, as defined above. Ask for it only when the issue genuinely has none.
 
+Accessibility reports, from the accessibility form (title starting `[Accessibility]`), never need a diagnostic log. Ask for any missing details above, but don't ask for a log or apply `needs-info` only because one is missing.
+
 For **feature requests**, a clear description of the desired behaviour and its use case is sufficient.
 
 For **documentation issues**, a clear description of what is incorrect, missing, or misleading, and where in the docs it appears, is sufficient.
