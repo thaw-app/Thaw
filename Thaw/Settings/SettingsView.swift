@@ -24,6 +24,8 @@ struct SettingsView: View {
     /// results take over the detail column rather than the pane list.
     @State private var searchModel = SearchModel()
     @State private var paneHistory = SettingsPaneHistory()
+    /// The last page this window drew itself, kept up while the app's window takes over another.
+    @State private var heldPane = SettingsNavigationIdentifier.general
 
     private var isSearching: Bool {
         !searchModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -31,7 +33,7 @@ struct SettingsView: View {
 
     var body: some View {
         Group {
-            if generalSettings.simpleMode {
+            if generalSettings.simpleMode, drawsHere(navigationState.settingsNavigationIdentifier) {
                 // No sidebar at all: one screen is the whole point of Simple
                 // Mode, and a sidebar listing a single item is just a sidebar.
                 simpleModeScreen
@@ -146,11 +148,11 @@ struct SettingsView: View {
     }
 
     private var toolbarTitle: LocalizedStringResource {
-        isSearching ? "Search" : navigationState.settingsNavigationIdentifier.localized
+        isSearching ? "Search" : shownPane.localized
     }
 
     private var toolbarSubtitle: Text {
-        isSearching ? Text(verbatim: "") : Text(navigationState.settingsNavigationIdentifier.subtitle)
+        isSearching ? Text(verbatim: "") : Text(shownPane.subtitle)
     }
 
     @ViewBuilder
@@ -161,7 +163,8 @@ struct SettingsView: View {
                 .transition(paneTransition)
         } else {
             settingsPane
-                .id(navigationState.settingsNavigationIdentifier)
+                .id(shownPane)
+                .onChange(of: navigationState.settingsNavigationIdentifier, initial: true) { _, pane in if drawsHere(pane) { heldPane = pane } }
                 .transition(paneTransition)
                 // The toolbar names the pane; the pane's own title slot stays
                 // empty so nothing prints it twice.
@@ -231,9 +234,17 @@ struct SettingsView: View {
         )
     }
 
+    private func drawsHere(_ pane: SettingsNavigationIdentifier) -> Bool {
+        SettingsHandOver.drawsHere(pane, inSettingsProcess: SettingsRemote.current != nil, simpleMode: generalSettings.simpleMode)
+    }
+
+    private var shownPane: SettingsNavigationIdentifier {
+        drawsHere(navigationState.settingsNavigationIdentifier) ? navigationState.settingsNavigationIdentifier : heldPane
+    }
+
     @ViewBuilder
     private var settingsPane: some View {
-        switch navigationState.settingsNavigationIdentifier {
+        switch shownPane {
         case .menuBarLayout:
             MenuBarLayoutSettingsPane(itemManager: appState.itemManager)
         case .visibility:
@@ -295,46 +306,6 @@ private struct SettingsOverflowMenu: View {
             Label("More", systemImage: "ellipsis.circle")
         }
         .menuIndicator(.hidden)
-    }
-}
-
-// MARK: - SettingsSearchResults
-
-/// Search results in the detail column, on the same reading width as the
-/// panes they stand in for.
-private struct SettingsSearchResults: View {
-    @Environment(SearchModel.self) private var searchModel
-    let navigationState: AppNavigationState
-
-    private var resultCount: Int {
-        searchModel.displayedGroups.reduce(0) { $0 + $1.entries.count }
-    }
-
-    var body: some View {
-        @Bindable var searchModel = searchModel
-        if searchModel.displayedGroups.isEmpty {
-            SearchEmptyView(query: searchModel.searchText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                // A count makes a long list read as bounded, and tells the
-                // reader whether narrowing the query is worth it.
-                SettingsSearchResultCount(Text("^[\(resultCount) result](inflect: true)")).rollingNumber(resultCount)
-                    .padding(.horizontal, SettingsDetailLayout.titleHorizontalInset + 6)
-                    .padding(.bottom, ThawSpacing.compact)
-
-                SearchResultsList(groups: searchModel.displayedGroups) { entry in
-                    SettingsSearchNavigation.selectSearchResult(
-                        entry,
-                        navigationState: navigationState,
-                        query: &searchModel.searchText
-                    )
-                }
-                .frame(maxWidth: SettingsDetailLayout.columnMaxWidth)
-                .padding(.horizontal, SettingsDetailLayout.titleHorizontalInset - 10)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
     }
 }
 

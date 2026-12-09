@@ -253,8 +253,8 @@ extension MenuBarAppearanceEditor {
                         HoldToPreviewButton(previewedAppearance: editingAppearance)
                     }
 
-                    Button(editingAppearance == .light ? "Copy from Dark" : "Copy from Light") {
-                        copyFromOppositeAppearance()
+                    Button(action: copyFromOppositeAppearance) {
+                        Text(editingAppearance == .light ? "Copy from Dark" : "Copy from Light").hoverWashLabel()
                     }
                     .buttonStyle(.plain)
                     .fixedSize()

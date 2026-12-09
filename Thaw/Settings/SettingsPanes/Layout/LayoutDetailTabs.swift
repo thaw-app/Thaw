@@ -43,6 +43,7 @@ struct LayoutDetailTabs: View {
             ThawSection("Spacers") {
                 LayoutSpacersRows(spacerManager: appState.spacerManager, undoManager: appState.layoutUndo)
             }
+            .thawAnimation(ThawMotion.settle, value: appState.spacerManager.spacers.map(\.id))
             .settingsSearchAnchor("layout.spacers")
         case .appleItems:
             ControlCenterReplacementsSection(settings: settings)

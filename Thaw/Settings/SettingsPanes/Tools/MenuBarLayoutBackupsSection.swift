@@ -93,6 +93,7 @@ struct MenuBarLayoutBackupsSection: View {
             Text("A backup holds macOS's saved menu bar layout and the per-Mac preference files a positions reset deletes. It does not hold \(Constants.displayName)'s own settings, profiles, or which section an item is in.")
         }
         .disabled(isWorking)
+        .thawAnimation(ThawMotion.settle, value: statusMessage)
         .task(id: refreshToken) {
             backups = await MenuBarLayoutBackups.list()
         }

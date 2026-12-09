@@ -25,6 +25,7 @@ struct GeneralSettingsPane: View {
             ThawSection("\(Constants.displayName) icon") {
                 thawIconOptions
             }
+            .thawAnimation(ThawMotion.settle, value: settings.showThawIcon)
             ThawSection("Menu bar behavior") {
                 AppMenuHidingRow(settings: settings)
                 Toggle("Right-click the menu bar for the \(Constants.displayName) menu", isOn: $settings.enableSecondaryContextMenu)

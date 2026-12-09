@@ -87,6 +87,7 @@ struct ItemIconPickerView: View {
                                 tile(candidate.image)
                             }
                             .buttonStyle(.plain)
+                            .thawRowHover(in: Self.tileShape)
                             .help(candidate.name)
                             .accessibilityLabel(candidate.name)
                         }
@@ -132,9 +133,11 @@ struct ItemIconPickerView: View {
             .scaledToFit()
             .frame(width: 22, height: 22)
             .frame(width: 56, height: 44)
-            .background(.quinary, in: RoundedRectangle(cornerRadius: ThawRadius.control / 2, style: .continuous))
-            .contentShape(Rectangle())
+            .background(.quinary, in: Self.tileShape)
+            .contentShape(Self.tileShape)
     }
+
+    private static let tileShape = RoundedRectangle(cornerRadius: ThawRadius.control / 2, style: .continuous)
 
     private func choose(_ image: NSImage?) {
         LayoutEditUndo.setIcon(image, for: item, undoManager: appState?.layoutUndo)

@@ -94,6 +94,7 @@ final class NotchMediaWidget: NotchWidget {
     /// something unrelated invalidated the panel. Revealing the descender only
     /// appeared to work because it changes the panel's own state first.
     private struct WidgetBody: View {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
         let widget: NotchMediaWidget
 
         var body: some View {
@@ -130,10 +131,12 @@ final class NotchMediaWidget: NotchWidget {
             Button(action: action) {
                 Image(systemName: symbol)
                     .font(ThawType.symbol.weight(.medium))
-                    .frame(width: 30, height: 26)
-                    .contentShape(Rectangle())
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                    .frame(width: 30, height: 30)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .thawRowHover(in: Circle())
             .foregroundStyle(.primary)
             .help(label)
             .accessibilityLabel(label)

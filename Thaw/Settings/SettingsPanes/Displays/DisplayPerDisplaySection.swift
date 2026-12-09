@@ -172,6 +172,7 @@ extension DisplaySettingsPane {
                 requestSpacingApply(for: display, offset: 0)
             } label: {
                 Image(systemName: "arrow.counterclockwise.circle.fill")
+                    .hoverWashIcon()
             }
             .buttonStyle(.plain)
             .help(Text("Reset to the default spacing"))
