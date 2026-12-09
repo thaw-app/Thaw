@@ -35,6 +35,8 @@ struct SettingsPaneTabs<Tab: ThawTab>: View {
         ThawSection {
             ThawTabStrip(selection: $selection, tabs: tabs)
                 .frame(maxWidth: .infinity)
+                // Room below the strip, so the next section's heading doesn't run into it.
+                .padding(.bottom, ThawSpacing.base)
                 .onChange(of: appState.navigationState.requestedSettingsSection, initial: true) { _, _ in
                     if let tab = SettingsSearchNavigation.consumeSection(
                         navigationState: appState.navigationState,

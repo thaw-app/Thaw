@@ -19,8 +19,10 @@ struct PlatformLimitationsNotice: View {
                 isShowingList = true
             } label: {
                 Label("Known macOS 27 limitations", systemImage: "info.circle")
+                    .hoverWashLabel()
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, -ThawSpacing.tight)
             .help("What macOS 27 does not let \(Constants.displayName) do yet")
             .popover(isPresented: $isShowingList, arrowEdge: .bottom) {
                 PlatformLimitationsList()

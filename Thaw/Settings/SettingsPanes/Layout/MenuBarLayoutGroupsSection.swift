@@ -66,6 +66,8 @@ struct MenuBarLayoutGroupsSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .thawAnimation(ThawMotion.settle, value: groups.map(\.id))
+        .thawAnimation(ThawMotion.settle, value: groups.map(\.memberIdentifiers))
         // Keyed on tags, not the cache, so a quitting app still updates its
         // member but an AX walk nudging bounds does not rebuild the index.
         .onChange(of: appState.itemManager.managedItemTags, initial: true) {
@@ -230,6 +232,7 @@ struct MenuBarLayoutGroupsSection: View {
                         removeMember(identifier)
                     } label: {
                         Image(systemName: "minus.circle")
+                            .hoverWashIcon()
                     }
                     .buttonStyle(.plain)
                     .help("Remove from group")

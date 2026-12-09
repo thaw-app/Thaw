@@ -151,6 +151,7 @@ struct ControlCenterReplacementsSection: View {
                 }
             }
         }
+        .thawAnimation(ThawMotion.settle, value: settings.controlCenterReplacements.isOn)
     }
 
     @ViewBuilder

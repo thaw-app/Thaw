@@ -23,17 +23,21 @@ struct MenuBarAccessPane: View {
                 alwaysHiddenGestures
             }
             .thawAnimation(ThawMotion.settle, value: appState.settings.layout.isAlwaysHiddenSectionEnabled)
+            .thawAnimation(ThawMotion.settle, value: settings.showOnHover)
 
             ThawSection("After revealing") {
                 RehideChoiceRow(settings: settings)
                 RehideDelayRow(settings: settings)
                 tempShowIntervalRow
             }
+            .thawAnimation(ThawMotion.settle, value: settings.autoRehide)
+            .thawAnimation(ThawMotion.settle, value: settings.rehideStrategy)
 
             ThawSection("Zen Mode") {
                 ZenModeWhileRow(settings: settings)
                 RecordingAlertRows(settings: settings)
             }
+            .thawAnimation(ThawMotion.settle, value: settings.enableRecordingWatch)
 
             ThawSection("Swap shown and hidden") {
                 swapBarToggle
@@ -54,6 +58,7 @@ struct MenuBarAccessPane: View {
                 HoverReadoutsRow(settings: settings)
                 TooltipDelayRow(settings: settings)
             }
+            .thawAnimation(ThawMotion.settle, value: settings.showMenuBarTooltips)
         }
         .sliderLabelAlignment()
     }

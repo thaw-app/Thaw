@@ -83,6 +83,14 @@ struct SettingsLinkTests {
         #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Visibility", simpleMode: false, isEnabled: true))
     }
 
+    @Test("The settings process doesn't draw a page the app takes over; the app draws every page")
+    func drawsHere() {
+        #expect(SettingsHandOver.drawsHere(.general, inSettingsProcess: true, simpleMode: false))
+        #expect(!SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: true, simpleMode: false))
+        #expect(!SettingsHandOver.drawsHere(.general, inSettingsProcess: true, simpleMode: true))
+        #expect(SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: false, simpleMode: false))
+    }
+
     @Test("Every pane the settings process keeps is one of the app's panes")
     func ownProcessPanesExist() {
         #expect(SettingsProcessRoute.ownProcessPanes.allSatisfy { SettingsNavigationIdentifier(rawValue: $0) != nil })

@@ -31,6 +31,8 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
             }
             trailing
         }
+        // A section footer inks its content grey, which made these working buttons read as disabled.
+        .foregroundStyle(.primary)
     }
 }
 
@@ -50,8 +52,17 @@ struct HiddenItemCaptureButton: View {
     @State private var flagsMonitor: Any?
 
     var body: some View {
-        Button(Self.title(retakingAll: isOptionDown), systemImage: "camera.viewfinder") {
-            capture()
+        Button(action: capture) {
+            Label {
+                Text(Self.title(retakingAll: isOptionDown))
+            } icon: {
+                // A capture can take seconds, so the icon turns into a spinner until it ends.
+                if isCapturing {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "camera.viewfinder")
+                }
+            }
         }
         .buttonStyle(.settingsGlass)
         .disabled(isCapturing)

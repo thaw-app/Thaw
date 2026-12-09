@@ -21,7 +21,8 @@ struct ProfileSettingsPane: View {
     var remote: SettingsRemote? = .current
 
     @State private var newProfileName = ""
-    @State private var isApplying = false
+    /// The profile being applied; every Apply button waits for it.
+    @State private var applyingProfileID: UUID?
     @State private var editingProfileID: UUID?
     @State private var editingName = ""
     @State private var profileToDelete: UUID?
@@ -159,7 +160,8 @@ struct ProfileSettingsPane: View {
             isSelected: profile.id == selectedProfile?.id,
             showsFocus: isListFocused,
             isActive: profile.id == profileManager.activeProfileID,
-            isApplying: isApplying,
+            isApplying: applyingProfileID != nil,
+            showsApplyProgress: applyingProfileID == profile.id,
             isEditing: editingProfileID == profile.id,
             editingName: $editingName,
             select: { selectedProfileID = profile.id },
@@ -259,16 +261,16 @@ extension ProfileSettingsPane {
     }
 
     private func applyProfile(id: UUID) {
-        isApplying = true
+        applyingProfileID = id
         // What the apply would change says whether it restarts apps, which may need a yes first.
         runner.run(.preview(id: id)) { outcome in
             guard let preview = outcome?.preview else {
-                isApplying = false
+                applyingProfileID = nil
                 return
             }
             runner.run(.apply(id: id, spacingRelaunchApproved: approvesSpacingRelaunch(for: preview))) { outcome in
                 // The layout has run by now, so the Apply buttons stayed off until it ended.
-                isApplying = false
+                applyingProfileID = nil
                 showResult(of: outcome)
             }
         }
