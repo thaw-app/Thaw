@@ -106,7 +106,9 @@ final class MenuBarGeometryRefresh {
 
     @discardableResult
     func schedule(_ event: Event) -> Task<Void, Never> {
-        followPlacedTrailingFrame()
+        if readPlacedFrame != nil {
+            placedEdge.follow { [weak self] in await self?.refreshPlacedTrailingFrame() }
+        }
         let requestedAt = now()
         let nextDeadline = requestedAt.advanced(by: event.delay)
         switch event {
@@ -183,9 +185,10 @@ final class MenuBarGeometryRefresh {
     private func readSettledGeometry(ticket: TaskSlot.Ticket, confirmingVisibleEdge: Bool) async {
         defer { finishIfCurrent(ticket) }
         let snapshot = await read(earliestReadTime, false)
-        guard !Task.isCancelled, slot.isCurrent(ticket), let snapshot,
-              await displayOwnerSnapshot(snapshot, ticket: ticket, confirmingVisibleEdge: confirmingVisibleEdge)
-        else { return }
+        guard !Task.isCancelled, slot.isCurrent(ticket) else { return }
+        if let snapshot, !(await displayOwnerSnapshot(snapshot, ticket: ticket, confirmingVisibleEdge: confirmingVisibleEdge)) {
+            return
+        }
 
         // Retry owners after a reflow, even when the visible edge hasn't moved.
         guard (try? await sleep(.milliseconds(50))) != nil,
@@ -194,6 +197,20 @@ final class MenuBarGeometryRefresh {
         let settled = await read(earliestReadTime, true)
         guard !Task.isCancelled, slot.isCurrent(ticket), let settled else { return }
         _ = await displayOwnerSnapshot(settled, ticket: ticket, confirmingVisibleEdge: true)
+    }
+
+    /// A slot read observes system controls without asking their owning apps or capturing the screen.
+    func refreshPlacedTrailingFrame() async {
+        guard let readPlacedFrame else { return }
+        let readAt = now()
+        let deadline = visibleDeadline
+        let nativeDeadline = nativeFastUntil
+        let generation = menuGeneration()
+        let frame = await readPlacedFrame()
+        guard !Task.isCancelled, !isFollowingVisibility, isFreshEnoughToDraw(readAt),
+              deadline == visibleDeadline, nativeDeadline == nativeFastUntil, generation == menuGeneration()
+        else { return }
+        acceptPlacedTrailingFrame(frame)
     }
 
     /// Returns whether owner geometry could not yet be reconciled with the drawn bar.
@@ -221,9 +238,9 @@ final class MenuBarGeometryRefresh {
                 displayVisibleSnapshot(drawn, readAt: readAt)
                 return true
             }
+            drawnReadAt = readAt
             if drawn.hasInkBounds {
                 ink = drawn
-                drawnReadAt = readAt
                 drewNativeOverflow = nativeSlot != nil
                 fitted.itemBounds = drawn.paddedToSlots(snapshot.itemBounds, preserving: currentSnapshot().itemBounds, notch: notch).itemBounds
             }
@@ -266,22 +283,6 @@ final class MenuBarGeometryRefresh {
 }
 
 private extension MenuBarGeometryRefresh {
-    /// A slot read observes system controls without asking their owning apps or capturing the screen.
-    func followPlacedTrailingFrame() {
-        guard let readPlacedFrame else { return }
-        placedEdge.follow { [weak self] in
-            guard let self else { return }
-            let deadline = visibleDeadline
-            let nativeDeadline = nativeFastUntil
-            let generation = menuGeneration()
-            let frame = await readPlacedFrame()
-            guard !Task.isCancelled, !isFollowingVisibility,
-                  deadline == visibleDeadline, nativeDeadline == nativeFastUntil, generation == menuGeneration()
-            else { return }
-            acceptPlacedTrailingFrame(frame)
-        }
-    }
-
     func displayFollowedSnapshot(
         _ value: Snapshot?, mode: OverflowFollow, readAt: ContinuousClock.Instant, followsTrailing: Bool, notch: CGRect?
     ) {
