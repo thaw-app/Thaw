@@ -15,6 +15,7 @@ import UniformTypeIdentifiers
 struct OtherAppsSection: View {
     @Bindable var settings: PrivacySettings
     @State private var isChoosingApp = false
+    @State private var selectedApps = Set<PrivacySettings.WhitelistedApp.ID>()
     @State private var isShowingAddError = false
     @State private var addErrorMessage = ""
 
@@ -28,21 +29,42 @@ struct OtherAppsSection: View {
             }
 
             if settings.isSettingsURIEnabled {
-                ForEach(settings.whitelistedApps) { app in
-                    allowedAppRow(app)
-                }
-
-                HStack(spacing: ThawSpacing.base) {
-                    Button("Choose App…") { isChoosingApp = true }
-                        .buttonStyle(.settingsGlass)
-
-                    #if DEBUG
-                        Button("Add \(Constants.displayName) (Test)") {
-                            settings.addCurrentApp()
+                // A table with add and remove under it, as Login Items lists the apps it allows.
+                VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+                    Table(settings.whitelistedApps, selection: $selectedApps) {
+                        TableColumn("App") { app in
+                            appName(app)
                         }
-                        .buttonStyle(.settingsGlass)
-                    #endif
+                        TableColumn("Bundle ID") { app in
+                            Text(verbatim: app.bundleId)
+                                .foregroundStyle(ThawInk.supporting)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                    }
+                    .tableStyle(.bordered(alternatesRowBackgrounds: true))
+                    .frame(height: Self.tableHeight(rows: settings.whitelistedApps.count))
+                    .contextMenu(forSelectionType: PrivacySettings.WhitelistedApp.ID.self) { ids in
+                        if !ids.isEmpty {
+                            Button("Remove", role: .destructive) { remove(ids) }
+                        }
+                    }
+
+                    ControlGroup {
+                        Button("Choose App…", systemImage: "plus") { isChoosingApp = true }
+                        Button("Remove", systemImage: "minus") { remove(selectedApps) }
+                            .disabled(selectedApps.isEmpty)
+                    }
+                    .labelStyle(.iconOnly)
+                    .fixedSize()
                 }
+
+                #if DEBUG
+                    Button("Add \(Constants.displayName) (Test)") {
+                        settings.addCurrentApp()
+                    }
+                    .buttonStyle(.settingsGlass)
+                #endif
 
                 if isShowingAddError {
                     Text(addErrorMessage)
@@ -59,8 +81,8 @@ struct OtherAppsSection: View {
         }
     }
 
-    private func allowedAppRow(_ app: PrivacySettings.WhitelistedApp) -> some View {
-        HStack(spacing: ThawSpacing.row) {
+    private func appName(_ app: PrivacySettings.WhitelistedApp) -> some View {
+        HStack(spacing: ThawSpacing.compact) {
             Group {
                 if let icon = app.icon {
                     Image(nsImage: icon)
@@ -71,24 +93,23 @@ struct OtherAppsSection: View {
                         .foregroundStyle(ThawInk.supporting)
                 }
             }
-            .frame(width: 20, height: 20)
+            .frame(width: 16, height: 16)
             .accessibilityHidden(true)
-
             Text(app.displayName)
-                .help(app.bundleId)
-
-            Spacer()
-
-            Button {
-                settings.removeFromWhitelist(bundleId: app.bundleId)
-            } label: {
-                Text("Remove").hoverWashLabel()
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(ThawInk.supporting)
-            .padding(.horizontal, -ThawSpacing.tight)
-            .accessibilityLabel("Remove \(app.displayName)")
+                .lineLimit(1)
         }
+    }
+
+    private func remove(_ ids: Set<PrivacySettings.WhitelistedApp.ID>) {
+        for app in settings.whitelistedApps where ids.contains(app.id) {
+            settings.removeFromWhitelist(bundleId: app.bundleId)
+        }
+        selectedApps.subtract(ids)
+    }
+
+    /// A header and System Settings' 24 pt rows, three rows tall at least so the table reads as a list.
+    static func tableHeight(rows: Int) -> CGFloat {
+        28 + 24 * CGFloat(min(max(rows, 3), 8)) + 2
     }
 
     private func addChosenApp(_ result: Result<URL, Error>) {

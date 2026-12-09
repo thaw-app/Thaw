@@ -26,8 +26,8 @@ struct LayoutBarsSection: View {
                 .textCase(nil)
                 .font(nil)
                 .foregroundStyle(.primary)
-                // Grouped Form rows stop growing at a fixed width; size from the scroll view less the Form's 20pt insets, but never set the Form's minimum.
-                .containerRelativeFrame(.horizontal) { width, _ in width - 40 }.frame(minWidth: 0, maxWidth: .infinity)
+                // Grouped Form rows stop growing at a fixed width; match the cards in Settings and fill the Layout window, but never set the Form's minimum.
+                .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }.frame(minWidth: 0, maxWidth: .infinity)
         } footer: {
             if isInLayoutWindow {
                 // The window's toolbar has Capture and the notice; one line keeps the bars close to the list.
@@ -36,7 +36,7 @@ struct LayoutBarsSection: View {
                     .foregroundStyle(ThawInk.supporting)
                     .help(Self.dragHint)
                     // The same width as the bars, which the form would otherwise centre at its row width.
-                    .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in width - 40 }
+                    .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }
             } else {
                 HiddenItemCaptureFooter(text: Text(Self.dragHint), searchAnchor: "layout.captureHiddenItems") {
                     if showsPopOutButton {

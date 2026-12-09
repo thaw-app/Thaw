@@ -131,6 +131,8 @@ private struct LayoutDashboardToolbar: ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             HiddenItemCaptureButton()
         }
+        // Capture and the history are different jobs, so each gets its own glass group.
+        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Undo", systemImage: "arrow.uturn.backward") { model.undo.undo() }
                 .help(model.undo.undoTitle)

@@ -98,14 +98,13 @@ struct LayoutItemListRowView: View {
                 columnWidth: LayoutDashboardMetrics.pictureColumnWidth,
                 glyphHeight: LayoutDashboardMetrics.pictureHeight
             )
-            // ThawType has no step between body and display; Title 3 still follows Larger Text.
             Text(row.name)
-                .font(.title3)
+                .font(ThawType.body)
                 .lineLimit(1)
             Spacer(minLength: 0)
             if let owner = row.ownerName {
                 Text(verbatim: owner)
-                    .font(ThawType.body)
+                    .font(ThawType.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -143,8 +142,8 @@ struct LayoutItemListRowView: View {
             // The style draws any label beside the box; the name is already in the row.
             EmptyView()
         }
-        .toggleStyle(.thawCheckbox)
-        .controlSize(.large)
+        .toggleStyle(.checkbox)
+        .labelsHidden()
         .accessibilityLabel(Text("Show \(row.name) in the menu bar"))
         .fixedSize()
         .disabled(lock != nil || !isEditable)

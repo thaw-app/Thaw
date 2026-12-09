@@ -55,14 +55,14 @@ struct MenuBarShapePicker: View {
 
     private var marginsRow: some View {
         LabeledContent("Margins") {
-            HStack(spacing: ThawSpacing.base) {
+            // Side by side with titles above, as Dock's Size and Magnification sliders sit.
+            HStack(spacing: ThawSpacing.gutter) {
                 margin("Left", value: $configuration.leftMargin)
                 if configuration.shapeKind == .notch {
                     margin("Notch", value: $configuration.notchMargin)
                 }
                 margin("Right", value: $configuration.rightMargin, reversed: true)
             }
-            .frame(maxWidth: 360)
         }
     }
 

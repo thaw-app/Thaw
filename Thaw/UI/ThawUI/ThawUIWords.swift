@@ -12,13 +12,6 @@ import TipKit
 // ThawUI holds no text of its own. These supply Thaw's words once, as literals in the app, so Xcode extracts them
 // into Thaw's catalog and call sites don't repeat them.
 
-extension ToggleStyle where Self == ThawCheckboxToggleStyle {
-    /// The shared checkbox, with Thaw's names for its state.
-    static var thawCheckbox: ThawCheckboxToggleStyle {
-        .thawCheckbox(onValue: "On", offValue: "Off")
-    }
-}
-
 extension ThawFirstRunHint {
     init(
         systemImage: String,
