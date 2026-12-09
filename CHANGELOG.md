@@ -46,6 +46,9 @@ the items under New and Fixed.
 - **Relaunch Now after a language change, and Relaunch Thaw on Layout's out-of-reach warning, relaunch Thaw.**
 - **Settings search finds settings by their names in the language Thaw uses, not only in English.**
 - **A script that runs past its time limit is stopped along with the command it was running.** By @alox92 in [#1821](https://github.com/thaw-app/Thaw/pull/1821).
+- **With VoiceOver on, opening the Thaw Bar from Thaw's icon moves focus to the bar and reads its first item.**
+- **VoiceOver reads each Thaw Bar item as the arrow keys move to it.**
+- **VoiceOver names Thaw's icon and its section dividers.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 

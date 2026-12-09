@@ -74,8 +74,10 @@ public final class ThawBarPanel: NSPanel {
     /// The keyboard highlight, shared with the content view.
     private let keyboardFocus = ThawBarKeyboardFocus()
 
-    /// Take key focus only for shortcut opens; click opens preserve the front app's focus.
+    /// Take key focus for shortcut opens and every open under VoiceOver; other clicks keep the front app's focus.
     private var acceptsKeyboard = false
+
+    var voiceOver = ThawBarVoiceOver()
 
     public override var canBecomeKey: Bool {
         acceptsKeyboard
@@ -83,14 +85,28 @@ public final class ThawBarPanel: NSPanel {
 
     public override func keyDown(with event: NSEvent) {
         switch event.keyCode {
-        case 123: keyboardFocus.move(dx: -1, dy: 0)
-        case 124: keyboardFocus.move(dx: 1, dy: 0)
-        case 125: keyboardFocus.move(dx: 0, dy: 1)
-        case 126: keyboardFocus.move(dx: 0, dy: -1)
+        case 123: moveHighlight(dx: -1, dy: 0)
+        case 124: moveHighlight(dx: 1, dy: 0)
+        case 125: moveHighlight(dx: 0, dy: 1)
+        case 126: moveHighlight(dx: 0, dy: -1)
         // Return, keypad Enter, Space.
         case 36, 76, 49: keyboardFocus.activate()
         default: super.keyDown(with: event)
         }
+    }
+
+    private func moveHighlight(dx: Int, dy: Int) {
+        keyboardFocus.move(dx: dx, dy: dy)
+        announceHighlight()
+    }
+
+    /// Reads the highlighted item to VoiceOver, which can't see a highlight that is only drawn.
+    private func announceHighlight(openingWith barName: String? = nil) {
+        guard voiceOver.isRunning() else { return }
+        let itemName = keyboardFocus.index.flatMap { (contentView as? ThawBarHostingView)?.itemName(at: $0) }
+        let message = [barName, itemName].compactMap(\.self).joined(separator: ". ")
+        guard !message.isEmpty else { return }
+        voiceOver.announce(message)
     }
 
     /// Presentation tests disable global outside-click dismissal so unrelated clicks cannot close the test panel.
@@ -232,10 +248,13 @@ public final class ThawBarPanel: NSPanel {
         PanelEntrance.present(self)
 
         // Shortcut opens highlight the first item and take key focus without activating Thaw.
-        acceptsKeyboard = triggeredByHotkey
+        // VoiceOver's press on the icon arrives as a click, so under VoiceOver click opens take focus too.
+        acceptsKeyboard = triggeredByHotkey || voiceOver.isRunning()
         if acceptsKeyboard {
             makeKey()
+            keyboardFocus.onLateHighlight = { [weak self] in self?.announceHighlight() }
             keyboardFocus.begin()
+            announceHighlight(openingWith: title)
         }
 
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.

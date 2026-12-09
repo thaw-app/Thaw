@@ -240,12 +240,12 @@ extension ControlItem {
 
             // The WindowServer no longer exposes individual menu bar item
             // windows, so Thaw enumerates items through the Accessibility tree
-            // (see MenuBarItemAXProvider). AX does not surface a status item's
-            // autosave name, so the control item's stable identifier is
-            // published as the accessibility identifier instead, that is what
-            // lets the enumerator recognize Thaw's own items and match them to
-            // their tag.
+            // (see MenuBarItemAXProvider), which doesn't surface a status item's
+            // autosave name. The stable identifier is published as the
+            // accessibility identifier instead, and Thaw recognizes its own
+            // items by it. The label is only the name VoiceOver reads.
             button.setAccessibilityIdentifier(controlItem.identifier.rawValue)
+            button.setAccessibilityLabel(controlItem.identifier.accessibilityName)
         }
 
         deinit {
