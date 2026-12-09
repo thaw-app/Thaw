@@ -100,8 +100,8 @@ struct MenuBarGeometryRefreshTests {
         let revealed = CGRect(x: 154, y: 0, width: 24, height: 30)
         let retained = CGRect(x: 200, y: 0, width: 24, height: 30)
         let clock = CGRect(x: 224, y: 0, width: 24, height: 30)
-        let harness = GeometryRefreshHarness(followsPlacedFrame: true)
-        harness.placedFrame = retained
+        var placedFrame: CGRect? = retained
+        let harness = GeometryRefreshHarness(readPlacedFrame: { placedFrame })
         defer { harness.close() }
         func drawn(at x: CGFloat) -> MenuBarGeometryRefresh.Snapshot {
             .init(itemBounds: [CGRect(x: x, y: 0, width: 248 - x, height: 30)], chevronFrame: .zero,
@@ -122,7 +122,7 @@ struct MenuBarGeometryRefreshTests {
         #expect(harness.publishedSnapshots.isEmpty)
 
         visible = drawn(at: 159)
-        if placement == .immediate { harness.placedFrame = revealed }
+        if placement == .immediate { placedFrame = revealed }
         harness.clock.advance(by: .milliseconds(16))
         _ = try #require(await sleeps.next())
         switch placement {
@@ -130,12 +130,12 @@ struct MenuBarGeometryRefreshTests {
             break
         case .oneFrameLate:
             #expect(harness.publishedSnapshots.isEmpty, "A stale AX slot must not cause a provisional redraw")
-            harness.placedFrame = revealed
+            placedFrame = revealed
             harness.clock.advance(by: .milliseconds(16))
             _ = try #require(await sleeps.next())
         case .unavailable:
             #expect(harness.publishedSnapshots.isEmpty)
-            harness.placedFrame = nil
+            placedFrame = nil
             harness.clock.advance(by: .milliseconds(64))
             _ = try #require(await sleeps.next())
         }
@@ -152,6 +152,66 @@ struct MenuBarGeometryRefreshTests {
             let settled = try #require(await publications.next())
             #expect(settled.itemBounds.first?.minX == revealed.minX)
         }
+    }
+
+    // The controlled reveal read must not be consumed by the idle AX poll.
+    @TaskLocal private static var readsRevealPlacement = false
+
+    @Test("A pending reveal placement cannot widen the pill after a newer owner confirmation")
+    func revealPlacementOvertakenByOwnerConfirmation() async throws {
+        let placement = GeometryValueGate<CGRect>()
+        let harness = GeometryRefreshHarness(readPlacedFrame: {
+            guard Self.readsRevealPlacement else { return nil }
+            return await placement.read()
+        })
+        defer {
+            harness.close()
+            placement.resume(nil)
+        }
+        let revealed = CGRect(x: 154, y: 0, width: 24, height: 30)
+        harness.notchFrame = CGRect(x: 90, y: 70, width: 40, height: 30)
+        harness.isRevealed = true
+        let initial = harness.snapshot(at: 180)
+        let settled = harness.snapshot(at: 200)
+        harness.initialSnapshot = initial
+        harness.value = settled
+        func ink(at x: CGFloat) -> MenuBarGeometryRefresh.Snapshot {
+            var snapshot = harness.snapshot(at: x)
+            snapshot.sourceScreenFrame = CGRect(x: 0, y: 0, width: 250, height: 100)
+            snapshot.hasInkBounds = true
+            return snapshot
+        }
+        var visible = initial
+        harness.readVisible = { visible }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var placementStarted = placement.started.makeAsyncIterator()
+
+        let refresh = Self.$readsRevealPlacement.withValue(true) {
+            harness.refresh.schedule(.visibilityChanged)
+        }
+        _ = try #require(await sleeps.next())
+        _ = try #require(await sleeps.next())
+
+        visible = ink(at: 159)
+        harness.clock.advance(by: .milliseconds(16))
+        _ = try #require(await placementStarted.next())
+
+        visible = ink(at: 212)
+        harness.clock.advance(by: .milliseconds(734))
+        await refresh.value
+        try #require(harness.drawnSnapshot?.itemBounds == settled.itemBounds)
+
+        placement.resume(revealed)
+        try #require(await sleeps.next() == .zero)
+        try #require(await sleeps.next() == .milliseconds(250))
+        #expect(!harness.refresh.hasPlacedTrailingFrame)
+        #expect(harness.publishedSnapshots.map(\.itemBounds) == [settled.itemBounds])
+
+        harness.nativeOverflowBounds = [revealed]
+        visible = ink(at: 159)
+        harness.clock.advance(by: .milliseconds(250))
+        try #require(await sleeps.next() == .milliseconds(250))
+        #expect(harness.drawnSnapshot?.itemBounds.first?.minX == revealed.minX)
     }
 
     @Test("Late overflow preserves the right edge unless a native chevron is drawn there", arguments: [false, true])
@@ -1192,16 +1252,15 @@ private final class GeometryRefreshHarness {
     var notchFrame: CGRect?
     var nativeOverflowBounds: [CGRect] = []
     var isRevealed = false
-    var placedFrame: CGRect?
-    private let followsPlacedFrame: Bool
     var readVisible: (@MainActor () async -> MenuBarGeometryRefresh.Snapshot?)?
+    private let readPlacedFrame: (@MainActor () async -> CGRect?)?
     let publications: AsyncStream<MenuBarGeometryRefresh.Snapshot>
     private let publishContinuation: AsyncStream<MenuBarGeometryRefresh.Snapshot>.Continuation
     let completions: AsyncStream<Void>
     private let completionContinuation: AsyncStream<Void>.Continuation
 
-    init(followsPlacedFrame: Bool = false) {
-        self.followsPlacedFrame = followsPlacedFrame
+    init(readPlacedFrame: (@MainActor () async -> CGRect?)? = nil) {
+        self.readPlacedFrame = readPlacedFrame
         (publications, publishContinuation) = AsyncStream.makeStream()
         (completions, completionContinuation) = AsyncStream.makeStream()
     }
@@ -1223,7 +1282,7 @@ private final class GeometryRefreshHarness {
             return value
         },
         readVisible: { [weak self] in await self?.readVisible?() },
-        readPlacedFrame: followsPlacedFrame ? { @MainActor @Sendable [weak self] in self?.placedFrame } : nil,
+        readPlacedFrame: readPlacedFrame,
         menuGeneration: { [weak self] in self?.menuGeneration },
         notchFrame: { [weak self] in self?.notchFrame },
         nativeOverflowBounds: { [weak self] in self?.nativeOverflowBounds ?? [] },
@@ -1266,25 +1325,27 @@ private func requireOwnerRetry(_ sleeps: inout AsyncStream<Duration>.Iterator) a
     }
 }
 
+private typealias GeometryReadGate = GeometryValueGate<MenuBarGeometryRefresh.Snapshot>
+
 @MainActor
-private final class GeometryReadGate {
+private final class GeometryValueGate<Value: Sendable> {
     let started: AsyncStream<Void>
     private let startedContinuation: AsyncStream<Void>.Continuation
-    private var continuation: CheckedContinuation<MenuBarGeometryRefresh.Snapshot?, Never>?
+    private var continuation: CheckedContinuation<Value?, Never>?
 
     init() {
         (started, startedContinuation) = AsyncStream.makeStream()
     }
 
-    func read() async -> MenuBarGeometryRefresh.Snapshot? {
+    func read() async -> Value? {
         await withCheckedContinuation { continuation in
             self.continuation = continuation
             startedContinuation.yield()
         }
     }
 
-    func resume(_ snapshot: MenuBarGeometryRefresh.Snapshot?) {
-        continuation?.resume(returning: snapshot)
+    func resume(_ value: Value?) {
+        continuation?.resume(returning: value)
         continuation = nil
     }
 }
