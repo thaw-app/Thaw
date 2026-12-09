@@ -35,6 +35,18 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
+    func `a native chevron click follows a small move only if the live control still contains the release`() {
+        let release = CGPoint(x: 1720, y: 28)
+        let seat = CGRect(x: 1711, y: 1, width: 18, height: 53)
+        let chevron = "menu-bar-overflow-indicator"
+        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat, at: release))
+        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat.offsetBy(dx: 1, dy: 0), at: release))
+        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat.offsetBy(dx: 10, dy: 0), at: release))
+        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: nil, at: release))
+        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock", frame: seat, at: release))
+    }
+
+    @Test
     func `counts a one point divider as drawn`() {
         #expect(MenuBarAgentWindow.drawnOwners(in: [entry(10, width: 1), entry(20)]) == [10, 20])
     }
