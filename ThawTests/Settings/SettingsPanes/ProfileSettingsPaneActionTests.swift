@@ -383,7 +383,8 @@ struct ProfileSettingsPaneActionTests {
             #expect(manager.activeProfileID == home)
             #expect(appState.settings.visibility.showOnHover == original, "the profile's saved setting is back")
             #expect(appState.settings.displaySettings.spacingApplyMode == .writeOnly)
-            await page.settle { page.elements(role: .button, label: "Apply").count == 1 }
+            // The row keeps its spinner until the apply reports back, then says Active.
+            await page.settle { page.texts().contains("Active") && page.elements(role: .button, label: "Apply").count == 1 }
             #expect(page.elements(role: .button, label: "Apply").count == 1, "the active profile's row has no Apply button")
             #expect(page.texts().contains("Active"))
         }

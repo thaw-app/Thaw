@@ -43,7 +43,8 @@ struct ProfileListRow<Actions: View>: View {
                 }
                 .buttonStyle(.plain)
 
-                if isActive {
+                // The profile can turn active before its layout has run, so the spinner stays until the apply ends.
+                if isActive, !showsApplyProgress {
                     Text("Active")
                         .foregroundStyle(ThawInk.supporting)
                 } else {
