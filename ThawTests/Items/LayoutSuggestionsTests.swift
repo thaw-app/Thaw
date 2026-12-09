@@ -58,6 +58,18 @@ struct ThawBarKeyboardFocusTests {
         #expect(focus.index == 0)
     }
 
+    @Test("A bar opened by the keyboard before its items arrive highlights the first one when they do")
+    func itemsArriveAfterBegin() {
+        let focus = ThawBarKeyboardFocus()
+        focus.begin()
+        #expect(focus.index == nil)
+        focus.update(itemCount: 2, arrangement: .row)
+        #expect(focus.index == 0)
+        focus.end()
+        focus.update(itemCount: 3, arrangement: .row)
+        #expect(focus.index == nil)
+    }
+
     @Test("A row moves left and right, stops at the ends, and ignores up and down")
     func rowMovement() {
         let focus = ThawBarKeyboardFocus()

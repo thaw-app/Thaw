@@ -35,14 +35,18 @@ final class ThawBarKeyboardFocus {
 
     private var itemCount = 0
     private var arrangement = Arrangement.row
+    /// Apart from index, which is also nil while a bar opened by the keyboard has no items yet.
+    private var isInUse = false
 
     /// Starts keyboard use: highlights the first item.
     func begin() {
+        isInUse = true
         index = itemCount > 0 ? 0 : nil
     }
 
     /// Ends keyboard use.
     func end() {
+        isInUse = false
         index = nil
     }
 
@@ -50,8 +54,8 @@ final class ThawBarKeyboardFocus {
     func update(itemCount: Int, arrangement: Arrangement) {
         self.itemCount = itemCount
         self.arrangement = arrangement
-        guard let index else { return }
-        self.index = itemCount > 0 ? min(index, itemCount - 1) : nil
+        guard isInUse else { return }
+        self.index = itemCount > 0 ? min(index ?? 0, itemCount - 1) : nil
     }
 
     /// Moves the highlight. dx is -1 or 1 for left and right, dy for up
