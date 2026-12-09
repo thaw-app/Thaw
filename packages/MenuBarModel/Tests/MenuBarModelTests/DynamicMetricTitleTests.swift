@@ -263,57 +263,6 @@ struct DynamicMetricTitleTests {
 
         #expect(tag("CPU 42%").tagIdentifier == tag("CPU 43%").tagIdentifier)
     }
-
-    // MARK: Countdown-prefix titles
-
-    @Test("Outlook is matched, its helper bundles included")
-    func matchesOutlook() {
-        #expect(MenuBarItemTag.hasCountdownPrefixTitles("com.microsoft.Outlook"))
-        // The metric rule would keep Outlook's volatile countdown before ": ".
-        #expect(!MenuBarItemTag.hasDynamicMetricTitles("com.microsoft.Outlook"))
-    }
-
-    @Test("A counting-down meeting keeps one identity")
-    func countdownCollapsesToTheMeetingName() {
-        func tag(_ title: String) -> MenuBarItemTag {
-            MenuBarItemTag(
-                namespace: .string("com.microsoft.Outlook"),
-                title: title,
-                windowID: nil,
-                instanceIndex: 0
-            )
-        }
-
-        let meeting = "Florida and Advent Daily Reconciliation Meeting"
-        let identifiers = Set(
-            ["17m:  ", "9m:  ", "8m:  ", "7m:  ", "Now:  "]
-                .map { tag($0 + meeting).tagIdentifier }
-        )
-        #expect(identifiers == ["com.microsoft.Outlook:\(meeting)"])
-    }
-
-    @Test("Different meetings stay different items")
-    func differentMeetingsStayDistinct() {
-        #expect(
-            MenuBarItemTag.canonicalCountdownPrefixTitle("7m:  Team sync")
-                != MenuBarItemTag.canonicalCountdownPrefixTitle("7m:  Standup")
-        )
-    }
-
-    @Test("A title with nothing behind the countdown is left alone")
-    func emptyRemainderPassesThrough() {
-        #expect(MenuBarItemTag.canonicalCountdownPrefixTitle("No meetings") == "No meetings")
-        #expect(MenuBarItemTag.canonicalCountdownPrefixTitle("Now:  ") == "Now:  ")
-    }
-
-    @Test("Stored Outlook identifiers canonicalize the same way")
-    func persistentIdentifiersCanonicalize() {
-        let canonical = MenuBarItemTag.canonicalPersistentIdentifiers([
-            "com.microsoft.Outlook:17m:  Team sync",
-            "com.microsoft.Outlook:Now:  Team sync",
-        ])
-        #expect(canonical == ["com.microsoft.Outlook:Team sync"])
-    }
 }
 
 @Suite("iStat Menus weekday clocks")

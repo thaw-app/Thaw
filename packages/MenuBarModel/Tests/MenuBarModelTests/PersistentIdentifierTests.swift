@@ -193,6 +193,37 @@ struct NotionCalendarTitleTests {
     }
 }
 
+/// Outlook's My Day item is titled by the next meeting and its countdown, like Notion Calendar's.
+@Suite("Outlook titles")
+struct OutlookTitleTests {
+    private static let bundle = "com.microsoft.Outlook"
+
+    @Test(
+        "Every Outlook title names the same item",
+        arguments: ["17m:  Team sync", "Now:  Team sync", "7m:  Standup", "No meetings", "Item-0"]
+    )
+    func everyTitleCollapses(title: String) {
+        #expect(MenuBarItemTag(namespace: .string(Self.bundle), title: title).tagIdentifier == "\(Self.bundle):Item")
+    }
+
+    @Test("The next meeting is the same item, not a new one")
+    func nextMeetingKeepsTheItem() {
+        let tag = { (title: String) in MenuBarItemTag(namespace: .string(Self.bundle), title: title) }
+        #expect(tag("7m:  Team sync").matchesIdentity(of: tag("Now:  Standup")))
+    }
+
+    @Test("Identifiers saved under a meeting's name collapse to the one item")
+    func savedMeetingIdentifiersCollapse() {
+        let canonical = MenuBarItemTag.canonicalPersistentIdentifiers([
+            "\(Self.bundle):17m:  Team sync",
+            "\(Self.bundle):Team sync",
+            "\(Self.bundle):Standup",
+            "\(Self.bundle):Sync:2",
+        ])
+        #expect(canonical == ["\(Self.bundle):Item"])
+    }
+}
+
 /// iStat's date and time puts the day first in some regions, so the month sits before "at".
 @Suite("Day-first date titles")
 struct DayFirstDateTitleTests {

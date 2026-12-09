@@ -119,7 +119,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Manager/SectionOrderApplyGate.swift` | 102 | identical |
 | `Thaw/Items/Manager/StrandRepairPass.swift` | 380 | identical |
 | `Thaw/Items/Model/MenuBarItem+Ordering.swift` | 53 | identical |
-| `Thaw/Items/Model/MenuBarItemCache+Liveness.swift` | 109 | identical |
+| `Thaw/Items/Model/MenuBarItemCache+Liveness.swift` | 136 | identical |
 | `Thaw/Items/Model/MenuBarItemTag.swift` | 11 | identical |
 | `Thaw/Items/Model/RunningApplicationSnapshot.swift` | 41 | identical |
 | `Thaw/Items/Persistence/MenuBarEngineDefaults.swift` | 21 | identical |

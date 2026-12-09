@@ -50,6 +50,7 @@ the items under New and Fixed.
 - **Relaunch Now after a language change, and Relaunch Thaw on Layout's out-of-reach warning, relaunch Thaw.**
 - **Settings search finds settings by their names in the language Thaw uses, not only in English.**
 - **A script that runs past its time limit is stopped along with the command it was running.** By @alox92 in [#1821](https://github.com/thaw-app/Thaw/pull/1821).
+- **Outlook no longer fills Hidden and the Thaw Bar with copies of its icon.** Outlook's menu bar item shows your next meeting, and Thaw took each new meeting for a new item, so every meeting left one more Outlook icon behind. Thaw now keeps it as one item and removes the copies.
 - **With VoiceOver on, opening the Thaw Bar from Thaw's icon moves focus to the bar and reads its first item.**
 - **VoiceOver reads each Thaw Bar item as the arrow keys move to it.**
 - **VoiceOver names Thaw's icon and its section dividers.**

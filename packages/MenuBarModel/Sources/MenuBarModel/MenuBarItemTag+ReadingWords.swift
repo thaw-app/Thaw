@@ -8,8 +8,10 @@
 extension MenuBarItemTag {
     /// Notion Calendar, still under Cron's bundle ID, has one item titled by the next event and
     /// its countdown, and untitled between events. No part of the title is stable.
+    /// Outlook's My Day item is the same, titled like "17m:  Team sync".
     static let singleItemCalendarBundleMatchers: [(prefix: String, suffix: String)] = [
         (prefix: "com.cron.electron", suffix: ""),
+        (prefix: "com.microsoft.Outlook", suffix: ""),
     ]
 
     /// Whether bundleID is such a calendar. Its one item has no instance index, so a

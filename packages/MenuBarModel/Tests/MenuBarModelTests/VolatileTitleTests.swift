@@ -82,18 +82,16 @@ struct VolatileTitleTests {
         #expect(!MenuBarItemTag.hasVolatileTitles("com.raycast.macos"))
     }
 
-    @Test("The volatile family is separate from the metric and countdown ones")
+    @Test("The volatile family is separate from the metric one")
     func familiesDoNotOverlap() {
         #expect(!MenuBarItemTag.hasDynamicMetricTitles("com.sindresorhus.Dato"))
-        #expect(!MenuBarItemTag.hasCountdownPrefixTitles("com.sindresorhus.Dato"))
         #expect(!MenuBarItemTag.hasVolatileTitles("com.bjango.istatmenus.status"))
-        #expect(!MenuBarItemTag.hasVolatileTitles("com.microsoft.Outlook"))
+        #expect(!MenuBarItemTag.hasDynamicMetricTitles("com.microsoft.Outlook"))
     }
 
-    @Test("ThermalForge is not mistaken for a metric or countdown title")
-    func thermalForgeIsNotMetricOrCountdown() {
+    @Test("ThermalForge is not mistaken for a metric or multiline title")
+    func thermalForgeIsNotMetricOrMultiline() {
         #expect(!MenuBarItemTag.hasDynamicMetricTitles("com.thermalforge.app"))
-        #expect(!MenuBarItemTag.hasCountdownPrefixTitles("com.thermalforge.app"))
         #expect(!MenuBarItemTag.hasMultilineStatusTitles("com.thermalforge.app"))
     }
 
