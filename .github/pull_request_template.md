@@ -89,6 +89,18 @@ Test commands run:
 
 -
 
+## Accessibility
+
+<!--
+For changes to anything Thaw shows. Leave a box unchecked when it doesn't apply. The coding standards list the helpers to use:
+https://github.com/thaw-app/Thaw/blob/development/docs/CODING_STANDARDS.md#accessibility
+-->
+
+- [ ] New or changed controls have a name VoiceOver reads, and custom controls expose their role, state and actions.
+- [ ] Everything new can be reached and used with the keyboard alone, including with Full Keyboard Access on.
+- [ ] Motion, glass and selection follow Reduce Motion, Reduce Transparency, Increase Contrast and Differentiate Without Color.
+- [ ] I ran the audit in Xcode's Accessibility Inspector on the changed views, and fixed or explained what it found.
+
 ## Known limitations / follow-ups
 
 <!-- Optional: what is out of scope on purpose, and any follow-up issues or planned work. -->

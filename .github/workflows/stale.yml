@@ -20,5 +20,5 @@ jobs:
           # Stale after 14 days without activity, closed on the first run 7 days later.
           days-before-stale: "14"
           days-before-close: "7"
-          # Issues waiting on someone else, or kept open on purpose.
-          exempt-issue-labels: help wanted,keep open,blocked,parked
+          # Issues waiting on someone else, kept open on purpose, or accessibility reports.
+          exempt-issue-labels: help wanted,keep open,blocked,parked,accessibility

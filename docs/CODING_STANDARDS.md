@@ -77,6 +77,20 @@ This covers documentation, the changelog, pull request descriptions and the text
 - Check paths, commands and heading anchors when editing documentation. Preserve headings linked from elsewhere, or update their incoming links.
 - Change English source strings only. Translations go through Crowdin.
 
+## Accessibility
+
+[Accessibility](../ACCESSIBILITY.md) says what Thaw supports. Keep it working with the helpers the code already uses rather than reading the settings at each call site:
+
+- Animate through `thawAnimation(_:value:reduced:)` and `withThawAnimation(_:reduced:_:)` with a `ThawMotion` curve. Under Reduce Motion they cut, or fade when you pass `.fade` for a change that only alters opacity.
+- Draw glass with `thawGlass(_:in:)` and a `ThawGlass` level instead of a bare `glassEffect`. The levels swap the glass for a plain material under Reduce Transparency and draw a stronger edge under Increase Contrast.
+- Mark a selection drawn only in color with `thawSelectionCue(isSelected:)` or `thawSelectionCue(isSelected:in:)`. They add a bar or a ring under Differentiate Without Color, and always set the selected trait for VoiceOver.
+- `ThawSection` titles and `ThawListHeading` are headings already. Add `.accessibilityAddTraits(.isHeader)` to any other heading.
+- Give a control drawn from shapes the system control's behavior with `accessibilityRepresentation`, as `ThawTogglePills` does, or a label, traits and named `accessibilityAction`s, as the Thaw Bar items do.
+- Read out a result that doesn't move focus, such as a finished move, with `AccessibilityAnnouncements.post(_:)` in [`AccessibilityAnnouncements.swift`](../Thaw/Utilities/AccessibilityAnnouncements.swift).
+- Use the `ThawType` styles, which follow the system text styles, and don't hard-code a point size.
+
+`ThawMotion`, `ThawGlass`, `thawSelectionCue`, `ThawListHeading`, `ThawSection` and `ThawType` live in the ThawUI package.
+
 ## Tests
 
 - Use Swift Testing (`@Test`, `#expect`). Don't add XCTest.

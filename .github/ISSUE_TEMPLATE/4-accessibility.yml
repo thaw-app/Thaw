@@ -1,0 +1,95 @@
+name: Accessibility problem
+description: Report something in Thaw that doesn't work with VoiceOver, Voice Control, the keyboard or a display setting.
+title: "[Accessibility] "
+type: bug
+labels: ["accessibility"]
+projects: ["thaw-app/1"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us. Share what you're comfortable with; a short report is still useful. You don't need to attach a log, and you never need to tell us about a disability or your health.
+
+        [Accessibility](https://github.com/thaw-app/Thaw/blob/development/ACCESSIBILITY.md) lists what Thaw supports, the limits we already know about, and how soon we aim to reply. Write in English; machine translation is fine.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What you were trying to do, the steps you took, and what went wrong.
+      placeholder: |
+        1. Turned on Full Keyboard Access and opened Settings > Profiles.
+        2. Pressed Tab.
+        3. Focus skipped the list of profiles.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      placeholder: Tab moves focus to the list of profiles.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: assistive_technology
+    attributes:
+      label: Accessibility features in use
+      description: Optional. Choose every one that was on.
+      multiple: true
+      options:
+        - VoiceOver
+        - Voice Control
+        - Full Keyboard Access
+        - Zoom
+        - Increase Contrast
+        - Reduce Motion
+        - Reduce Transparency
+        - Differentiate Without Color
+        - Larger text size
+        - Other (describe below)
+    validations:
+      required: false
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings and other tools
+      description: Optional. Anything that helps us set things up like yours, such as VoiceOver's verbosity, a Zoom style, or another screen reader or switch device.
+    validations:
+      required: false
+
+  - type: textarea
+    id: version_info
+    attributes:
+      label: Thaw and macOS versions
+      description: In Settings > About, click the copy button next to the version, then paste it here. Or type both versions.
+      placeholder: |
+        Thaw 3.0.0-beta.3 (116)
+        Commit: 33605ef8f
+        macOS: Version 27.2 (Build 26B5112a)
+      render: text
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Can you still do what you were trying to do?
+      description: Optional. Helps us decide what to fix first.
+      options:
+        - No, this stops me
+        - Yes, with a workaround
+        - Yes, but it's harder than it should be
+    validations:
+      required: false
+
+  - type: upload
+    id: log
+    attributes:
+      label: Log, screenshot or recording
+      description: |
+        Optional. To get a log, turn on Settings > Troubleshooting > Diagnostics > **Detailed logging**, make the problem happen again, wait 10 seconds, click **Show Log Files in Finder** and attach the newest `thaw_….log`.
+    validations:
+      required: false

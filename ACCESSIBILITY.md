@@ -1,0 +1,73 @@
+# Accessibility
+
+Thaw should work for people who use VoiceOver, Voice Control, a keyboard instead of a pointer, or the display settings in System Settings > Accessibility. This page says what Thaw supports today, what we know doesn't work yet, and how to tell us about a problem.
+
+It describes Thaw 3 on macOS 27. Thaw 2, for macOS 15 and 26, hasn't been checked against it.
+
+## What Thaw supports
+
+### VoiceOver
+
+- **Menu bar search.** Each result is a button, and the highlighted one is announced as selected. When the arrow keys, Page Up, Page Down, Home, End or Tab move the highlight, VoiceOver reads the new row. It also reads the number of results as they change.
+- **Thaw Bar.** Each item has a name, is announced as a button, and has **Click** and **Right-click** in VoiceOver's actions menu.
+- **Layout window.** Each item row is a button that reads its section, and the selected rows are announced as selected. Typing in the filter field reads how many items match.
+- **Headings.** Section titles in Settings and the section headers in the Layout window are marked as headings, so the VoiceOver rotor can jump between them.
+- **Announcements.** Some results are read out without moving focus: where moved items went, in Settings > Layout and the Layout window, and the outcome of backups, repairs and resets in Settings > Troubleshooting.
+
+### Keyboard
+
+The item list in the Layout window (**Pop Out Editor** in Settings > Layout) works without a pointer:
+
+| Keys | What they do |
+|---|---|
+| Up Arrow, Down Arrow | Select the previous or next item. Hold Shift to extend the selection. |
+| Page Up, Page Down | Move the selection a page at a time. |
+| Home, End, or Command-Up Arrow, Command-Down Arrow | Select the first or last item. |
+| Option-Left Arrow, Option-Right Arrow | Move the selected items one place along their section. |
+| Option-Up Arrow, Option-Down Arrow | Move the selected items to the section above or below. |
+| Command-1, Command-2, Command-3 | Move the selected items to Visible, Hidden or Always Hidden. |
+| Return | Open the item's menu, the same one a right click opens. |
+| Space | Open the item's editor. |
+| Command-A | Select all items. |
+| Command-Z, Shift-Command-Z | Undo or redo a move. |
+| Escape | Clear the filter, then close the window. |
+
+Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections.
+
+### Display settings
+
+- **Reduce Motion.** Animations are cut, or become a short fade where only opacity changes.
+- **Reduce Transparency.** Glass surfaces become a solid material with a clearer edge.
+- **Increase Contrast.** Glass surfaces and selections get stronger edges.
+- **Differentiate Without Color.** In the Profiles list, the display picker and the swap bar, a selection also gets a bar or a ring, so it doesn't rely on color alone.
+
+### Time limits
+
+Items you reveal don't have to hide again on a timer. In Settings > Visibility, **Hide items again** can be **Never**, **When I click elsewhere**, **When I switch apps**, or after a delay you set from 1 second to 5 minutes.
+
+## Known limits
+
+- You can't make Thaw's text larger. Settings used to zoom with Command-Plus and Command-Minus, but a zoomed window ignored clicks ([#1244](https://github.com/thaw-app/Thaw/issues/1244), [#1265](https://github.com/thaw-app/Thaw/issues/1265)), so zoom is off until that is fixed. macOS Zoom, in System Settings > Accessibility > Zoom, still works with Thaw.
+- Voice Control's Show numbers hasn't been tested on Thaw Bar items.
+- Full Keyboard Access hasn't been tested across all of Settings. Some custom controls may not be reachable with Tab.
+- The focus ring can be hard to see on some custom menu bar appearances, because macOS draws the ring and Thaw's appearance settings change the colors behind it.
+- macOS 27 draws the menu bar itself. Thaw's icon and the other items are drawn by macOS, so how VoiceOver reads them there is up to macOS. If it reads something wrong, tell us anyway: we can check whether Thaw can help and report it to Apple.
+
+## Report a problem
+
+Use the [accessibility form](https://github.com/thaw-app/Thaw/issues/new?template=4-accessibility.yml). Tell us what you were trying to do, what happened, and which accessibility features you use. You don't need to attach a log, and you never need to tell us about a disability or your health.
+
+If the GitHub form is hard to use with your setup, describe the problem on [Discord](https://discord.gg/KDfWjWDnR4) instead.
+
+## What to expect
+
+Thaw is made by a small team, so treat these as targets.
+
+- We aim to reply within 7 days.
+- We aim to fix a problem that stops you from using Thaw within 30 days, and other problems within 90 days.
+- When a fix depends on macOS, we say so, report it to Apple, and share a workaround if there is one.
+- Accessibility reports don't need a log, and they aren't closed automatically for inactivity.
+
+## For contributors
+
+The [coding standards](docs/CODING_STANDARDS.md#accessibility) list the helpers to use for motion, contrast, selection and VoiceOver. The [pull request template](.github/pull_request_template.md) has the accessibility checks to run before review.
