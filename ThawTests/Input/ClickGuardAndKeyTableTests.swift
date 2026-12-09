@@ -62,6 +62,36 @@ struct ShowOnClickGuardTests {
         ))
     }
 
+    @Test("A blank-space reveal waits for its own left-button release")
+    func blankSpaceClickCompletesOnPairedRelease() throws {
+        func event(_ type: CGEventType, number: Int64) throws -> CGEvent {
+            let event = try #require(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .left))
+            event.setIntegerValueField(.mouseEventNumber, value: number)
+            return event
+        }
+        #expect(!BlankMenuBarPress.completes(number: 42, with: try event(.leftMouseDown, number: 42)))
+        #expect(!BlankMenuBarPress.completes(number: 42, with: try event(.leftMouseDragged, number: 42)))
+        #expect(!BlankMenuBarPress.completes(number: 42, with: try event(.leftMouseUp, number: 43)))
+        #expect(BlankMenuBarPress.completes(number: 42, with: try event(.leftMouseUp, number: 42)))
+    }
+
+    @Test("A plain click inside the native chevron activates it even if sent to the active app")
+    func nativeOverflowClick() throws {
+        let frame = CGRect(x: 1711, y: 1, width: 18, height: 53)
+        let glyph = CGPoint(x: frame.midX, y: frame.midY)
+        func click(target: pid_t, flags: CGEventFlags = []) -> NativeOverflowClick? {
+            .init(display: 1, frame: frame, agentPID: 113, targetPID: target, menuOwner: 907, flags: flags)
+        }
+        #expect(click(target: 113)?.shouldActivate(at: glyph) == true)
+        var misrouted = try #require(click(target: 907))
+        #expect(misrouted.shouldActivate(at: glyph))
+        #expect(!misrouted.shouldActivate(at: CGPoint(x: frame.minX - 1, y: frame.midY)))
+        misrouted.dragged = true
+        #expect(!misrouted.shouldActivate(at: glyph))
+        #expect(click(target: 908) == nil)
+        #expect(click(target: 113, flags: .maskCommand) == nil)
+    }
+
     @MainActor
     @Test("A slow double-click speed in macOS does not stretch the wait for a second click on empty menu bar space")
     func pairingWindowIsCapped() {

@@ -11,6 +11,7 @@ import Combine
 import CoreGraphics
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// Tracks the actual right-hand status run, including system controls that Thaw cannot own.
 @MainActor
@@ -21,7 +22,8 @@ final class MenuBarPlacedStatusEdge {
     private var missedReads = 0
     private var probeExpired = false
     private(set) var lastReadFrame: CGRect?
-    private(set) var hasSeenInk = false
+    private var hasSeenInk = false
+    private var waitingForRevealSlotSince: ContinuousClock.Instant?
 
     /// One incomplete AX read is not evidence that the placed edge has gone away.
     var hasSample: Bool { settledFrame != nil && missedReads < 2 }
@@ -55,6 +57,15 @@ final class MenuBarPlacedStatusEdge {
         if lastReadFrame == frame { probeExpired = true }
     }
 
+    /// The last bounds stay on screen, but an AX-only slot must no longer
+    /// block the live edge after its final attempt to confirm drawn pixels.
+    @discardableResult
+    func releaseUnconfirmedProbe(for frame: CGRect?) -> Bool {
+        guard let frame, lastReadFrame == frame, !hasSeenInk else { return false }
+        settledFrame = nil
+        return true
+    }
+
     func frame(matching drawn: MenuBarGeometryRefresh.Snapshot?, notch: CGRect?) -> CGRect? {
         if let drawn, drawn.hasInkBounds, let frame = lastReadFrame,
            let leadingX = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
@@ -70,6 +81,38 @@ final class MenuBarPlacedStatusEdge {
         return hasSample ? settledFrame : nil
     }
 
+    /// During a reveal, don't show a guessed edge and then correct it to the placed slot.
+    func followRevealSlot(
+        _ drawn: MenuBarGeometryRefresh.Snapshot?,
+        notch: CGRect?,
+        readAt: ContinuousClock.Instant,
+        now: () -> ContinuousClock.Instant,
+        read: (@MainActor () async -> CGRect?)?,
+        isCurrent: () -> Bool
+    ) async -> Bool {
+        guard let notch, let read, let drawn, drawn.hasInkBounds,
+              let leading = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
+        else { return true }
+        func containsInk(_ frame: CGRect?) -> Bool {
+            frame.map { ($0.minX ..< $0.maxX).contains(leading) } ?? false
+        }
+        if containsInk(lastReadFrame) {
+            waitingForRevealSlotSince = nil
+            return true
+        }
+        let frame = await read()
+        guard !Task.isCancelled, isCurrent() else { return false }
+        if containsInk(frame) {
+            _ = accept(frame)
+            waitingForRevealSlotSince = nil
+            return true
+        }
+        let since = waitingForRevealSlotSince ?? readAt
+        waitingForRevealSlotSince = since
+        // Fall back to pixels if the system can't provide a matching slot promptly.
+        return now() >= since + .milliseconds(64)
+    }
+
     /// Slots from before a reflow must not overwrite the freshly drawn bar.
     func beginReflow() {
         missedReads = 0
@@ -77,6 +120,7 @@ final class MenuBarPlacedStatusEdge {
         hasSeenInk = false
         probeExpired = false
         settledFrame = nil
+        waitingForRevealSlotSince = nil
     }
 
     func cancel() {
@@ -93,7 +137,11 @@ final class MenuBarPlacedStatusEdge {
     @concurrent
     private nonisolated static func read(displayID: CGDirectDisplayID, notch: CGRect?) async -> CGRect? {
         let screen = CGDisplayBounds(displayID)
+        let readAt = ContinuousClock.now
         guard let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screen, messagingTimeout: 0.05) else { return nil }
+        if notch != nil, !Task.isCancelled {
+            MenuBarItemAXProvider.recordPlacedNativeOverflow(in: bar, on: displayID, readAt: readAt)
+        }
         return leadingSlot(in: bar, on: screen, ownPID: getpid(), notch: notch)
     }
 

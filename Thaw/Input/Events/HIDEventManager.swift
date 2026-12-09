@@ -46,6 +46,7 @@ final class HIDEventManager {
 
     /// The Accessibility answers the taps read instead of querying AX inline.
     let pointerAXCache = MenuBarPointerAXCache()
+    @ObservationIgnored lazy var nativeOverflowInput = NativeOverflowInput(manager: self)
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
@@ -124,6 +125,12 @@ final class HIDEventManager {
     /// tear the guard down on behalf of its replacement.
     var showOnClickGuardDeferredDisarmToken: UUID?
 
+    /// The first half of a blank-space click, before any status items move.
+    @ObservationIgnored var pendingBlankMenuBarPress: BlankMenuBarPress?
+
+    /// A blank click consumed before macOS can begin a menu bar gesture.
+    @ObservationIgnored var capturedBlankMenuBarPress: BlankMenuBarPress?
+
     /// The first click in empty menu bar space, waiting out the double-click
     /// window so a second click can claim the always-hidden section instead.
     var pendingMenuBarClick: (timestamp: ContinuousClock.Instant, displayID: CGDirectDisplayID)?
@@ -135,6 +142,7 @@ final class HIDEventManager {
     var rehideController: RehideController?
 
     var guardMouseUpState: GuardMouseUpState = .idle
+    var guardedMouseNumber: Int64?
 
     /// The number of times the manager has been told to stop.
     private var disableCount = 0
@@ -196,6 +204,7 @@ final class HIDEventManager {
                 // A press that armed a control-item menu will never get its
                 // release once the monitors are down; drop it.
                 pendingControlItemContextMenu = nil
+                pendingBlankMenuBarPress = nil
                 // Forget which display the pointer was last on, so the next
                 // enable recomputes it instead of trusting stale geometry.
                 lastMouseScreenID = nil
@@ -204,6 +213,7 @@ final class HIDEventManager {
             for monitor in allMonitors {
                 monitor.start()
             }
+            showOnClickGuardTap.ensureRunning()
             // The mouse-moved tap is the expensive one, so it only runs while
             // some setting actually wants a stream of pointer positions.
             if let appState, needsMouseMovedTap(appState: appState) {
@@ -226,12 +236,12 @@ final class HIDEventManager {
 
     /// Everything the manager does in response to a press.
     private func receiveMouseDown(_ event: NSEvent) {
-        if let cgEvent = event.cgEvent, NotificationCenterEventReplay.isReplay(cgEvent) {
-            return
-        }
+        let cgEvent = event.cgEvent
+        if let cgEvent, NotificationCenterEventReplay.isReplay(cgEvent) { return }
         guard isEnabled, let appState else {
             return
         }
+        pendingBlankMenuBarPress = nil
         // Prefer the screen the mouse is physically on so clicks on the external
         // monitor's menu bar are processed against the correct display geometry.
         // Fall back to the active-menu-bar screen when the mouse screen cannot
@@ -251,7 +261,7 @@ final class HIDEventManager {
 
         switch event.type {
         case .leftMouseDown:
-            receiveLeftMouseDown(event, appState: appState, screen: screen)
+            receiveLeftMouseDown(event, press: cgEvent, appState: appState, screen: screen)
         case .rightMouseDown:
             receiveRightMouseDown(event, appState: appState, screen: screen)
         default:
@@ -275,7 +285,7 @@ final class HIDEventManager {
     ///
     /// Returning early only skips the rest of this pipeline, the shared
     /// bookkeeping in receiveMouseDown(_:) still runs afterwards.
-    private func receiveLeftMouseDown(_ event: NSEvent, appState: AppState, screen: NSScreen) {
+    private func receiveLeftMouseDown(_ event: NSEvent, press: CGEvent?, appState: AppState, screen: NSScreen) {
         // A menu armed by an earlier press whose release never arrived must
         // not fire on this click's release.
         pendingControlItemContextMenu = nil
@@ -293,10 +303,10 @@ final class HIDEventManager {
         guard !handleApplicationMenuClickThrough(screen: screen) else {
             return
         }
-        handleShowOnClick(
+        beginShowOnClick(
+            press,
             appState: appState,
             screen: screen,
-            clickLocation: clickLocation,
             modifierFlags: event.modifierFlags
         )
         handleSmartRehide(with: event, appState: appState, screen: screen)
@@ -340,6 +350,7 @@ final class HIDEventManager {
         if let self, isEnabled {
             flushPendingControlItemContextMenu()
             handleMenuBarItemDragStop()
+            finishShowOnClick(with: event)
         }
         return event
     }
@@ -361,6 +372,7 @@ final class HIDEventManager {
     private(set) lazy var mouseDraggedMonitor = EventMonitor.universal(
         for: .leftMouseDragged
     ) { [weak self] event in
+        self?.pendingBlankMenuBarPress = nil
         if let self, isEnabled, Self.dragMayMoveItem(modifiers: event.modifierFlags, isDragging: isDraggingMenuBarItem), let appState, NSScreen.activeMenuBarScreenOrMain != nil {
             handleMenuBarItemDragStart(with: event, appState: appState)
         }
@@ -423,72 +435,18 @@ final class HIDEventManager {
         return event
     }
 
-    /// Active tap that temporarily swallows clicks in the protected region
-    /// after a first show-on-click reveal, so a double-click can still be
-    /// recognized even though hidden items have appeared under the cursor.
+    /// Claims confirmed blank presses before macOS starts tracking them. It
+    /// also protects the second click of the always-hidden double-click.
     @ObservationIgnored
     private(set) lazy var showOnClickGuardTap = EventTap(
         label: "showOnClickGuardTap",
-        types: [.leftMouseDown, .leftMouseUp],
+        types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
         location: .sessionEventTap,
         placement: .headInsertEventTap,
         option: .defaultTap
     ) { [weak self] _, event in
-        guard let self else {
-            return event
-        }
-
-        expireShowOnClickGuardIfNeeded()
-
-        if event.type == .leftMouseUp, guardMouseUpState != .idle {
-            let priorState = guardMouseUpState
-            // A swallowed mouse-down always owns its matching mouse-up, and
-            // expiry clears the region while the button is still held, so a
-            // pending disarm has to swallow unconditionally. The region test
-            // only applies while the guard is still merely swallowing: a
-            // session-wide swallow would otherwise delete mouse-ups meant for
-            // other menu bar items (e.g. the Clock) and stop their menus from
-            // opening.
-            let ownsMouseUp = priorState == .swallowingThenDisarm
-                || shouldSwallowGuardedMouseEvent(event)
-            guard ownsMouseUp else {
-                guardMouseUpState = .idle
-                return event
-            }
-            guardMouseUpState = Self.nextGuardState(from: priorState, given: .mouseUp)
-            if priorState == .swallowingThenDisarm {
-                disarmShowOnClickGuard()
-            }
-            return nil
-        }
-
-        guard isEnabled, let appState, event.type == .leftMouseDown, shouldSwallowGuardedMouseEvent(event) else {
-            return event
-        }
-
-        let clickState = event.getIntegerValueField(.mouseEventClickState)
-        // Only click state 2 is the gesture; a higher state is the user still
-        // clicking, not another double-click.
-        if clickState == 2,
-           configuration.showOnClick,
-           let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden),
-           alwaysHiddenSection.isEnabled
-        {
-            cancelSmartRehide()
-            alwaysHiddenSection.show()
-            guardMouseUpState = Self.nextGuardState(from: guardMouseUpState, given: .swallowThenDisarm)
-        } else if event.flags.contains(.maskAlternate),
-                  let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden),
-                  alwaysHiddenSection.isEnabled
-        {
-            cancelSmartRehide()
-            alwaysHiddenSection.toggle()
-            guardMouseUpState = Self.nextGuardState(from: guardMouseUpState, given: .swallowThenDisarm)
-        } else {
-            guardMouseUpState = Self.nextGuardState(from: guardMouseUpState, given: .swallow)
-        }
-
-        return nil
+        guard let self else { return event }
+        return handleShowOnClickGuard(event)
     }
 
     /// Active tap that replaces a Clock click while the kit's restriction
@@ -550,6 +508,7 @@ final class HIDEventManager {
         onScreenItems = appState.itemManager.onScreenItemSnapshot
         startAll()
         synchronizeClockActivationTap()
+        nativeOverflowInput.refresh()
         synchronizeNotificationCenterHotkeyTap()
         configureCancellables()
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
@@ -656,12 +615,14 @@ final class HIDEventManager {
         // call takes it down again should the controller have stopped being
         // one that can bridge.
         synchronizeClockActivationTap()
+        nativeOverflowInput.refresh()
         synchronizeNotificationCenterHotkeyTap()
 
         guard isEnabled else { return }
 
         // Restart any NSEvent monitors macOS silently invalidated, for example
         // after an accessibility permission change or under resource pressure.
+        showOnClickGuardTap.ensureRunning()
         for monitor in allMonitors {
             monitor.ensureRunning()
         }

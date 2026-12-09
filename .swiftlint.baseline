@@ -142,7 +142,7 @@
     "file": "Thaw/Input/Events/HIDEventManager+Lifecycle.swift",
     "line": 17
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 98 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 99 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -157,7 +157,7 @@
     "file": "Thaw/Input/Events/HIDEventManager.swift",
     "line": 26
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 415 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 387 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -170,9 +170,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 760
+    "line": 721
    },
-   "reason": "File should contain 400 lines or less: currently contains 760",
+   "reason": "File should contain 400 lines or less: currently contains 721",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1160,9 +1160,9 @@
    "location": {
     "character": 7,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 20
+    "line": 21
    },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 275 lines",
+   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 278 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1175,9 +1175,9 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 385
+    "line": 386
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 670 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 674 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1235,9 +1235,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 1224
+    "line": 1233
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1224",
+   "reason": "File should contain 1000 lines or less: currently contains 1233",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1912,7 +1912,7 @@
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
     "line": 27
    },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 1008 lines",
+   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 1049 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1970,9 +1970,9 @@
    "location": {
     "character": 1,
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
-    "line": 1389
+    "line": 1436
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1389",
+   "reason": "File should contain 1000 lines or less: currently contains 1436",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

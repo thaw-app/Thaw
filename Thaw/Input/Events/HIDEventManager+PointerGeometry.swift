@@ -168,13 +168,18 @@ extension HIDEventManager {
     /// Whether the pointer is over menu bar space that belongs to nobody. The
     /// shared guard for show-on-click, hover and scroll, so an item missed here
     /// lets all three fire on top of it.
-    func isMouseInsideEmptyMenuBarSpace(appState: AppState, screen: NSScreen)
-        -> Bool
-    {
+    func isMouseInsideEmptyMenuBarSpace(appState: AppState, screen: NSScreen, clickLocation: CGPoint? = nil) -> Bool {
         guard
             isMouseInsideMenuBar(screen: screen),
             !isMouseInsideNotch(screen: screen)
         else {
+            return false
+        }
+        // The chevron is not an item, but a click on it is not empty space.
+        // Use the press location and cached bounds rather than an AX round trip on the tap.
+        if let location = clickLocation ?? MouseHelpers.locationCoreGraphics,
+           MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID).contains(where: { $0.contains(location) })
+        {
             return false
         }
 
@@ -202,18 +207,7 @@ extension HIDEventManager {
         {
             return false
         }
-        // The chevron is not an item, but a click on it is not empty space either.
-        if isMouseInsideNativeOverflowControl(screen: screen) {
-            return false
-        }
         return true
-    }
-
-    /// Reads cached frames only: a live AX walk is too slow for an event tap.
-    private func isMouseInsideNativeOverflowControl(screen: NSScreen) -> Bool {
-        guard let mouseLocation = MouseHelpers.locationCoreGraphics else { return false }
-        return MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID)
-            .contains { $0.contains(mouseLocation) }
     }
 
     /// Whether location is inside any on-screen item's bounds, using the

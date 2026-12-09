@@ -11,35 +11,50 @@ import CoreGraphics
 private typealias ItemSpans = MenuBarSplitPillGeometry.ItemSpans
 
 extension MenuBarGeometryRefresh {
+    enum Event {
+        case geometryChanged
+        case visibilityChanged
+        case immediate
+
+        var delay: Duration {
+            switch self {
+            case .geometryChanged: .milliseconds(200)
+            case .visibilityChanged: .milliseconds(750)
+            case .immediate: .zero
+            }
+        }
+    }
+
     struct OverflowInk {
-        private var lastInkAt: ContinuousClock.Instant?
+        private var lastReadAt: ContinuousClock.Instant?
         private var conflictingAXSince: ContinuousClock.Instant?
 
-        var hasSample: Bool { lastInkAt != nil }
+        var hasSample: Bool { lastReadAt != nil }
 
         /// Keep the last drawn overflow through brief AX disagreements, but let sustained AX take over.
         mutating func reconcile(
             _ drawn: Snapshot, with current: @autoclosure () -> Snapshot, readAt: ContinuousClock.Instant, notch: CGRect?
         ) -> Snapshot {
             guard let notch else { return drawn }
-            if drawn.hasInkBounds {
-                if lastInkAt.map({ readAt >= $0 }) ?? true {
-                    lastInkAt = readAt
-                    conflictingAXSince = nil
-                }
+            guard let lastReadAt else {
+                if drawn.hasInkBounds { self.lastReadAt = readAt }
                 return drawn
             }
-            guard let lastInkAt else { return drawn }
             let current = current()
-            guard ItemSpans(drawn.itemBounds, notch: notch).overflow != ItemSpans(current.itemBounds, notch: notch).overflow else {
-                if readAt >= lastInkAt { conflictingAXSince = nil }
-                return drawn
+            let agrees = ItemSpans(drawn.itemBounds, notch: notch).overflow == ItemSpans(current.itemBounds, notch: notch).overflow
+            if readAt >= lastReadAt {
+                self.lastReadAt = readAt
+                if drawn.hasInkBounds || agrees {
+                    conflictingAXSince = nil
+                    return drawn
+                }
+                if let since = conflictingAXSince, readAt >= since + .milliseconds(500) {
+                    self = OverflowInk()
+                    return drawn
+                }
+                if conflictingAXSince == nil { conflictingAXSince = readAt }
             }
-            if let since = conflictingAXSince, readAt >= since + .milliseconds(500) {
-                self = OverflowInk()
-                return drawn
-            }
-            if conflictingAXSince == nil, readAt >= lastInkAt { conflictingAXSince = readAt }
+            if agrees { return drawn }
             var protected = drawn
             protected.replaceOverflow(with: current.itemBounds, notch: notch)
             return protected
@@ -48,6 +63,21 @@ extension MenuBarGeometryRefresh {
 
     enum OverflowFollow: Equatable {
         case none, nativeClick, reveal, conceal, placedStatus(CGRect), resume
+
+        static let nativeTrailingGrace: Duration = .milliseconds(650)
+
+        var placedFrame: CGRect? {
+            if case let .placedStatus(frame) = self { frame } else { nil }
+        }
+
+        // MenuBarAgent can keep moving the right run after the fast window.
+        func trailingDeadline(fastUntil: ContinuousClock.Instant) -> ContinuousClock.Instant {
+            switch self {
+            case .nativeClick: fastUntil + Self.nativeTrailingGrace
+            case .conceal: fastUntil + .milliseconds(350)
+            default: fastUntil
+            }
+        }
 
         func deadline(from requestedAt: ContinuousClock.Instant, fastUntil: ContinuousClock.Instant) -> ContinuousClock.Instant {
             switch self {

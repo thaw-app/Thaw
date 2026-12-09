@@ -14,26 +14,12 @@ import ThawConcurrency
 @MainActor
 final class MenuBarGeometryRefresh {
     private typealias ItemSpans = MenuBarSplitPillGeometry.ItemSpans
-    private static let nativeTrailingGrace: Duration = .milliseconds(650)
-
-    enum Event {
-        case geometryChanged
-        case visibilityChanged
-        case immediate
-
-        var delay: Duration {
-            switch self {
-            case .geometryChanged: .milliseconds(200)
-            case .visibilityChanged: .milliseconds(750)
-            case .immediate: .zero
-            }
-        }
-    }
 
     private let read: @MainActor (_ notBefore: ContinuousClock.Instant?, _ refreshOwners: Bool) async -> Snapshot?
     private let readVisible: @MainActor () async -> Snapshot?
     private let menuGeneration: @MainActor () -> UInt64?
     private let notchFrame: @MainActor () -> CGRect?
+    private let nativeOverflowBounds: @MainActor () -> [CGRect]
     private let isRevealed: @MainActor () -> Bool
     private let currentSnapshot: @MainActor () -> Snapshot
     private let publish: @MainActor (Snapshot) -> Void
@@ -52,13 +38,14 @@ final class MenuBarGeometryRefresh {
     private var hasDrawnGeometry = false
     private var overflowInk = OverflowInk()
     private var ownerSlots: [CGRect] = []
+    private var drewNativeOverflow = false
 
     private var earliestReadTime: ContinuousClock.Instant? { drawnReadAt ?? minimumReadTime }
 
     private var isFollowingSectionVisibility: Bool { visibleDeadline.map { now() < $0 } ?? false }
 
     var isFollowingVisibility: Bool {
-        isFollowingSectionVisibility || (nativeFastUntil.map { now() < $0 + Self.nativeTrailingGrace } ?? false)
+        isFollowingSectionVisibility || (nativeFastUntil.map { now() < $0 + OverflowFollow.nativeTrailingGrace } ?? false)
     }
 
     var hasPlacedTrailingFrame: Bool { placedEdge.hasSample }
@@ -87,6 +74,7 @@ final class MenuBarGeometryRefresh {
         readPlacedFrame: (@MainActor () async -> CGRect?)? = nil,
         menuGeneration: @escaping @MainActor () -> UInt64?,
         notchFrame: @escaping @MainActor () -> CGRect?,
+        nativeOverflowBounds: @escaping @MainActor () -> [CGRect] = { [] },
         isRevealed: @escaping @MainActor () -> Bool,
         currentSnapshot: @escaping @MainActor () -> Snapshot,
         publish: @escaping @MainActor (Snapshot) -> Void,
@@ -99,6 +87,7 @@ final class MenuBarGeometryRefresh {
         self.readPlacedFrame = readPlacedFrame
         self.menuGeneration = menuGeneration
         self.notchFrame = notchFrame
+        self.nativeOverflowBounds = nativeOverflowBounds
         self.isRevealed = isRevealed
         self.currentSnapshot = currentSnapshot
         self.publish = publish
@@ -170,8 +159,9 @@ final class MenuBarGeometryRefresh {
         startVisibleSampling(from: clickedAt, fastUntil: fastUntil, overflowFollow: .nativeClick)
     }
 
-    private func hasOverflow(on notch: CGRect) -> Bool {
-        ItemSpans(currentSnapshot().itemBounds, notch: notch).overflow != nil
+    private func hasOverflow(on notch: CGRect?) -> Bool {
+        guard let notch else { return false }
+        return currentSnapshot().itemBounds.contains { ItemSpans.isOverflow($0, notch: notch) }
     }
 
     private func startVisibleSampling(
@@ -215,6 +205,7 @@ final class MenuBarGeometryRefresh {
         let notch = notchFrame()
         var fitted = snapshot
         var ink: Snapshot?
+        var nativeSlot: CGRect?
         if hasDrawnGeometry || overflowInk.hasSample,
            confirmingVisibleEdge || ItemSpans(snapshot.itemBounds, notch: notch) != ItemSpans(currentSnapshot().itemBounds, notch: notch)
         {
@@ -223,7 +214,8 @@ final class MenuBarGeometryRefresh {
             guard !Task.isCancelled, slot.isCurrent(ticket) else { return false }
             guard drawnReadAt.map({ snapshot.readAt >= $0 }) ?? true, let raw else { return true }
             let drawn = overflowInk.reconcile(raw, with: currentSnapshot(), readAt: readAt, notch: notch)
-            guard drawn.agreesWithOwner(snapshot, notch: notch) else {
+            nativeSlot = drawn.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds())
+            guard nativeSlot != nil || drawn.agreesWithOwner(snapshot, notch: notch) else {
                 displayVisibleSnapshot(drawn, readAt: readAt)
                 return true
             }
@@ -233,7 +225,9 @@ final class MenuBarGeometryRefresh {
             }
         }
         ownerSlots = snapshot.itemBounds
-        publish(fitted.fittingPlacedTrailingFrame(placedEdge.frame(matching: ink, notch: notch), notch: notch))
+        let placedSlot = placedEdge.frame(matching: ink, notch: notch)
+        if ink != nil { drewNativeOverflow = nativeSlot != nil }
+        publish(fitted.fittingPlacedTrailingFrame(nativeSlot ?? placedSlot, notch: notch))
         finishIfCurrent(ticket, displaying: true)
         followDrawnOverflowIfNeeded(on: notch)
         return false
@@ -256,6 +250,7 @@ final class MenuBarGeometryRefresh {
         drawnReadAt = nil
         hasDrawnGeometry = false
         overflowInk = OverflowInk()
+        drewNativeOverflow = false
         ownerSlots = []
         setPending(false, false)
     }
@@ -272,18 +267,16 @@ private extension MenuBarGeometryRefresh {
     func followPlacedTrailingFrame() {
         guard let readPlacedFrame else { return }
         placedEdge.follow { [weak self] in
-            guard let self, !isFollowingVisibility else { return }
+            guard let self else { return }
             let deadline = visibleDeadline
             let nativeDeadline = nativeFastUntil
             let generation = menuGeneration()
             let frame = await readPlacedFrame()
-            guard !Task.isCancelled, deadline == visibleDeadline, nativeDeadline == nativeFastUntil, generation == menuGeneration() else { return }
+            guard !Task.isCancelled, !isFollowingVisibility,
+                  deadline == visibleDeadline, nativeDeadline == nativeFastUntil, generation == menuGeneration()
+            else { return }
             acceptPlacedTrailingFrame(frame)
         }
-    }
-
-    func currentFastDeadline(_ fallback: ContinuousClock.Instant, mode: OverflowFollow) -> ContinuousClock.Instant {
-        mode == .nativeClick ? nativeFastUntil ?? fallback : fallback
     }
 
     func displayFollowedSnapshot(
@@ -301,14 +294,13 @@ private extension MenuBarGeometryRefresh {
         }
         snapshot = overflowInk.reconcile(snapshot, with: currentSnapshot(), readAt: readAt, notch: notch)
         if mode == .resume || mode == .nativeClick || (mode == .conceal && !isFollowingSectionVisibility) {
-            // These samples track visible status items without resolving the divider.
             snapshot.chevronFrame = currentSnapshot().chevronFrame
         }
-        displayVisibleSnapshot(snapshot, readAt: readAt, overflowOnly: !followsTrailing)
+        let followsNativeSlot = mode == .reveal && snapshot.hasInkBounds
+            && (drewNativeOverflow || snapshot.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) != nil)
+        displayVisibleSnapshot(snapshot, readAt: readAt, overflowOnly: !followsTrailing && !followsNativeSlot)
     }
 
-    /// Follow the left run for as long as its pill is drawn, even after Thaw's
-    /// own transition ends. Use frame-rate reads only during an interaction.
     func sampleVisibleBar(
         from requestedAt: ContinuousClock.Instant,
         fastUntil: ContinuousClock.Instant,
@@ -327,34 +319,40 @@ private extension MenuBarGeometryRefresh {
         overflowFollow: OverflowFollow,
         ticket: TaskSlot.Ticket
     ) async {
-        let watchedSlot: CGRect? = if case let .placedStatus(frame) = overflowFollow { frame } else { nil }
+        let watchedSlot = overflowFollow.placedFrame
         let notch = notchFrame()
         let probeUntil = notch == nil ? fastUntil : overflowFollow.deadline(from: requestedAt, fastUntil: fastUntil)
         var sampleOnResume = overflowFollow == .resume
         while !Task.isCancelled {
             let readAt = now()
-            let fastDeadline = currentFastDeadline(fastUntil, mode: overflowFollow)
+            let fastDeadline = overflowFollow == .nativeClick ? nativeFastUntil ?? fastUntil : fastUntil
             if let watchedSlot, placedEdge.lastReadFrame != watchedSlot { break }
-            let hasOverflow = notch.map { self.hasOverflow(on: $0) } ?? false
             let inProbe = readAt < max(probeUntil, fastDeadline)
             let isFast = readAt < fastDeadline
-            // MenuBarAgent can keep moving the right run after the fast window.
-            let nativeTail: Duration = overflowFollow == .nativeClick ? Self.nativeTrailingGrace : .zero
-            let trailingDeadline = fastDeadline + (overflowFollow == .conceal ? .milliseconds(350) : nativeTail)
-            let followsTrailing = readAt < trailingDeadline
-            let interval = overflowFollow.interval(isFast: isFast, inProbe: inProbe, hasOverflow: hasOverflow)
+            let trailingDeadline = overflowFollow.trailingDeadline(fastUntil: fastDeadline)
+            var followsTrailing = readAt < trailingDeadline
+            let interval = overflowFollow.interval(isFast: isFast, inProbe: inProbe, hasOverflow: hasOverflow(on: notch))
                 ?? (followsTrailing ? .milliseconds(32) : nil)
             guard sampleOnResume || interval != nil else { break }
+            let generation = menuGeneration()
             let snapshot = await readCurrentVisibleGeometry()
+            if overflowFollow == .reveal, followsTrailing, snapshot?.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) == nil {
+                followsTrailing = await placedEdge.followRevealSlot(snapshot, notch: notch, readAt: readAt, now: now, read: readPlacedFrame) {
+                    visibleSlot.isCurrent(ticket) && generation == menuGeneration()
+                }
+            }
             guard !Task.isCancelled, visibleSlot.isCurrent(ticket) else { return }
             if let watchedSlot, !isFast { placedEdge.expireProbe(for: watchedSlot) }
             displayFollowedSnapshot(
-                snapshot, mode: overflowFollow, readAt: readAt, followsTrailing: followsTrailing || sampleOnResume, notch: notch
+                generation == menuGeneration() ? snapshot : nil,
+                mode: overflowFollow,
+                readAt: readAt,
+                followsTrailing: followsTrailing || sampleOnResume,
+                notch: notch
             )
-            // An unconfirmed slot gets one final attempt at the deadline, not a slow poll.
-            if watchedSlot != nil, !isFast, !placedEdge.hasSeenInk { break }
+            if !isFast, placedEdge.releaseUnconfirmedProbe(for: watchedSlot) { break }
             let nextInterval = sampleOnResume
-                ? overflowFollow.interval(isFast: false, inProbe: false, hasOverflow: notch.map { self.hasOverflow(on: $0) } ?? false)
+                ? overflowFollow.interval(isFast: false, inProbe: false, hasOverflow: hasOverflow(on: notch))
                 : interval
             sampleOnResume = false
             guard let nextInterval else { break }
@@ -362,7 +360,7 @@ private extension MenuBarGeometryRefresh {
             let next = readAt < wakeBy ? min(readAt + nextInterval, wakeBy) : readAt + nextInterval
             if (try? await sleep(max(.zero, now().duration(to: next)))) == nil { break }
         }
-        if !Task.isCancelled, visibleSlot.isCurrent(ticket), watchedSlot != nil, let notch, hasOverflow(on: notch) {
+        if !Task.isCancelled, visibleSlot.isCurrent(ticket), watchedSlot != nil, hasOverflow(on: notch) {
             let readAt = now()
             startVisibleSampling(from: readAt, fastUntil: readAt, overflowFollow: .none)
         }
@@ -378,8 +376,11 @@ private extension MenuBarGeometryRefresh {
             else { return }
             updated = overflowUpdate
         } else {
+            let nativeSlot = drawn.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds())
+            let placedSlot = placedEdge.frame(matching: drawn, notch: notch)
+            if drawn.hasInkBounds { drewNativeOverflow = nativeSlot != nil }
             updated = drawn.paddedToSlots(ownerSlots, preserving: current.itemBounds, notch: notch)
-                .fittingPlacedTrailingFrame(placedEdge.frame(matching: drawn, notch: notch), notch: notch)
+                .fittingPlacedTrailingFrame(nativeSlot ?? placedSlot, notch: notch)
         }
         let moved = overflowOnly || ItemSpans(updated.itemBounds, notch: notch) != ItemSpans(current.itemBounds, notch: notch)
         if moved {

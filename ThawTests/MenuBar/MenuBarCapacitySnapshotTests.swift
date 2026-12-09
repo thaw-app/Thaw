@@ -112,6 +112,17 @@ struct MenuBarCapacitySnapshotTests {
         ))
     }
 
+    @Test("An inline reveal counts space beside a narrow right lane and reserves a measured left-side control once")
+    func notchRevealReservesChevronAcrossLanes() {
+        let rightStart = notch.maxX + MenuBarCapacitySnapshot.notchGap
+        let shortRight = plain(trailing: rightStart + 20, notch: notch)
+        #expect(shortRight.inlineRevealWidth(applicationMenus: .visible) == 268)
+
+        let leftControl = bar(552, 580)
+        let measured = plain(trailing: rightStart + 20, notch: notch, overflow: [leftControl, leftControl])
+        #expect(measured.inlineRevealWidth(applicationMenus: .visible) == 272)
+    }
+
     @Test("Unknown free width never forces the Thaw Bar")
     func unknownCapacityStaysInline() {
         let capacity = MenuBarCapacitySnapshot(

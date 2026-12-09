@@ -116,6 +116,7 @@ extension HIDEventManager {
                 // Active-display changes can leave itemCache unchanged; do not
                 // wait for an item refresh to restore Clock's hit regions.
                 self?.refreshClockMenuBarBands()
+                self?.nativeOverflowInput.refresh()
             }
             .store(in: &c)
 
