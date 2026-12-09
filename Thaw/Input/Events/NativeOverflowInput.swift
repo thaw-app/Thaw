@@ -99,6 +99,7 @@ final class NativeOverflowInput {
     }
 
     private func handle(_ event: CGEvent) -> CGEvent? {
+        guard !NotificationCenterEventReplay.isReplay(event) else { return event }
         if event.type == .leftMouseDragged, capturedClick != nil {
             capturedClick?.dragged = true
             return nil
@@ -135,8 +136,20 @@ final class NativeOverflowInput {
         {
             panel.followNativeOverflowClick(at: appKitPoint)
         }
-        Task {
-            await AXPrimitives.pressMenuBarAgentOverflow(at: point, on: click.display, agentPID: click.agentPID)
+        Task { [weak self] in
+            switch await AXPrimitives.pressMenuBarAgentOverflow(at: point, on: click.display, agentPID: click.agentPID) {
+            case .pressed:
+                return
+            case .notAtPoint:
+                // The old hit region no longer belongs to the chevron.
+                break
+            case .lookupUnavailable:
+                HIDEventManager.diagLog.debug("Native overflow click: the control could not be read")
+            case let .actionFailed(error):
+                // AX can report a timeout after an action ran. Never replay or double-press.
+                HIDEventManager.diagLog.debug("Native overflow click: AXPress returned \(error.rawValue)")
+            }
+            await self?.sampleTargets()
         }
     }
 }

@@ -38,12 +38,36 @@ struct MenuBarAgentWindowTests {
     func `a native chevron click follows a small move only if the live control still contains the release`() {
         let release = CGPoint(x: 1720, y: 28)
         let seat = CGRect(x: 1711, y: 1, width: 18, height: 53)
-        let chevron = "menu-bar-overflow-indicator"
-        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat, at: release))
-        #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat.offsetBy(dx: 1, dy: 0), at: release))
-        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: seat.offsetBy(dx: 10, dy: 0), at: release))
-        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: chevron, frame: nil, at: release))
-        #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock", frame: seat, at: release))
+        let frames: [CGRect?] = [seat, seat.offsetBy(dx: 1, dy: 0), seat.offsetBy(dx: 10, dy: 0), nil, .zero]
+        let outcomes: [MenuBarAgentWindow.OverflowPressResult] = [.pressed, .pressed, .notAtPoint, .lookupUnavailable, .lookupUnavailable]
+        var actions = 0
+        for (frame, expected) in zip(frames, outcomes) {
+            let result = MenuBarAgentWindow.pressOverflowIndicator(frame: frame, at: release) {
+                actions += 1
+                return .success
+            }
+            #expect(result == expected)
+        }
+        #expect(actions == 2)
+        #expect(MenuBarAgentWindow.pressOverflowIndicator(frame: seat, at: release) { .cannotComplete } == .actionFailed(.cannotComplete))
+    }
+
+    @Test(arguments: [
+        [MenuBarAgentWindow.OverflowPressResult.lookupUnavailable, .pressed],
+        [.lookupUnavailable, .notAtPoint],
+        [.lookupUnavailable, .lookupUnavailable],
+        [.notAtPoint],
+        [.actionFailed(.cannotComplete)],
+    ])
+    func `only an incomplete lookup is retried, and only once`(outcomes: [MenuBarAgentWindow.OverflowPressResult]) async {
+        var results = outcomes.makeIterator()
+        var attempts = 0
+        let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
+            attempts += 1
+            return results.next() ?? .pressed
+        }
+        #expect(attempts == outcomes.count)
+        #expect(result == outcomes.last)
     }
 
     @Test

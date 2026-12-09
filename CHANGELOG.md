@@ -57,7 +57,7 @@ the items under New and Fixed.
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
 - **Split menu bar tint fits its menus and icons more evenly.** On notched displays, the right pill lines up with the revealed icon’s slot when available, and otherwise fits around the icon itself. Icons that spill to the left of the notch get their own tint, even with a Glass menu bar background.
 - **Split menu bar tint follows the macOS screen-sharing indicator.** It tracks the moving icons around the indicator, even close to the notch, and closes the gap when it goes away.
-- **Thaw follows the system’s double chevrons as soon as macOS places them.** The tint stays aligned as the icons move, and clicks in the confirmed chevron work even if macOS sends them to the active app instead.
+- **Thaw follows the system’s double chevrons as soon as macOS places them.** The tint stays aligned as the icons move, and clicks in the chevron work even if macOS sends them to the active app or the system needs another moment to locate the control.
 - **Inline reveals can use the macOS overflow chevrons on notched displays.** Thaw Bar still opens when the menu bar does not have enough room on either side.
 - **Status icons respond more reliably after you reveal hidden items by clicking blank space to the left of the notch.**
 
