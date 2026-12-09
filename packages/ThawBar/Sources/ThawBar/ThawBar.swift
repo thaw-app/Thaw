@@ -252,6 +252,7 @@ public final class ThawBarPanel: NSPanel {
         acceptsKeyboard = triggeredByHotkey || voiceOver.isRunning()
         if acceptsKeyboard {
             makeKey()
+            keyboardFocus.onLateHighlight = { [weak self] in self?.announceHighlight() }
             keyboardFocus.begin()
             announceHighlight(openingWith: title)
         }

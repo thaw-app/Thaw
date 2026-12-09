@@ -37,6 +37,8 @@ final class ThawBarKeyboardFocus {
     private var arrangement = Arrangement.row
     /// Apart from index, which is also nil while a bar opened by the keyboard has no items yet.
     private var isInUse = false
+    /// Runs when items arrive after begin found none, so the panel can announce the first one.
+    @ObservationIgnored var onLateHighlight: () -> Void = {}
 
     /// Starts keyboard use: highlights the first item.
     func begin() {
@@ -55,7 +57,11 @@ final class ThawBarKeyboardFocus {
         self.itemCount = itemCount
         self.arrangement = arrangement
         guard isInUse else { return }
+        let wasEmpty = index == nil
         self.index = itemCount > 0 ? min(index ?? 0, itemCount - 1) : nil
+        if wasEmpty, self.index != nil {
+            onLateHighlight()
+        }
     }
 
     /// Moves the highlight. dx is -1 or 1 for left and right, dy for up

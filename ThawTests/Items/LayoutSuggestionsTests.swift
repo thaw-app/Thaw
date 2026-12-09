@@ -58,13 +58,17 @@ struct ThawBarKeyboardFocusTests {
         #expect(focus.index == 0)
     }
 
-    @Test("A bar opened by the keyboard before its items arrive highlights the first one when they do")
+    @Test("A bar opened by the keyboard before its items arrive highlights and announces the first one when they do")
     func itemsArriveAfterBegin() {
         let focus = ThawBarKeyboardFocus()
+        var lateHighlights = 0
+        focus.onLateHighlight = { lateHighlights += 1 }
         focus.begin()
         #expect(focus.index == nil)
         focus.update(itemCount: 2, arrangement: .row)
+        focus.update(itemCount: 3, arrangement: .row)
         #expect(focus.index == 0)
+        #expect(lateHighlights == 1, "the first item is announced once, when it arrives")
         focus.end()
         focus.update(itemCount: 3, arrangement: .row)
         #expect(focus.index == nil)
