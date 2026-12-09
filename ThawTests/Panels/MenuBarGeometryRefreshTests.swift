@@ -154,14 +154,14 @@ struct MenuBarGeometryRefreshTests {
         }
     }
 
-    // The controlled reveal read must not be consumed by the idle AX poll.
-    @TaskLocal private static var readsRevealPlacement = false
+    // Keep the gated reads separate from the real idle timer.
+    @TaskLocal private static var controlsPlacementRead = false
 
-    @Test("A pending reveal placement cannot widen the pill after a newer owner confirmation")
-    func revealPlacementOvertakenByOwnerConfirmation() async throws {
+    @Test("A pending reveal placement cannot widen the pill after a newer owner confirmation", arguments: [false, true])
+    func revealPlacementOvertakenByOwnerConfirmation(useInkConfirmation: Bool) async throws {
         let placement = GeometryValueGate<CGRect>()
         let harness = GeometryRefreshHarness(readPlacedFrame: {
-            guard Self.readsRevealPlacement else { return nil }
+            guard Self.controlsPlacementRead else { return nil }
             return await placement.read()
         })
         defer {
@@ -186,7 +186,7 @@ struct MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var placementStarted = placement.started.makeAsyncIterator()
 
-        let refresh = Self.$readsRevealPlacement.withValue(true) {
+        let refresh = Self.$controlsPlacementRead.withValue(true) {
             harness.refresh.schedule(.visibilityChanged)
         }
         _ = try #require(await sleeps.next())
@@ -196,7 +196,7 @@ struct MenuBarGeometryRefreshTests {
         harness.clock.advance(by: .milliseconds(16))
         _ = try #require(await placementStarted.next())
 
-        visible = ink(at: 212)
+        visible = useInkConfirmation ? ink(at: 212) : settled
         harness.clock.advance(by: .milliseconds(734))
         await refresh.value
         try #require(harness.drawnSnapshot?.itemBounds == settled.itemBounds)
@@ -212,6 +212,45 @@ struct MenuBarGeometryRefreshTests {
         harness.clock.advance(by: .milliseconds(250))
         try #require(await sleeps.next() == .milliseconds(250))
         #expect(harness.drawnSnapshot?.itemBounds.first?.minX == revealed.minX)
+    }
+
+    @Test("An idle slot read cannot widen the pill after a newer owner confirmation")
+    func idlePlacementOvertakenByOwnerConfirmation() async throws {
+        let placement = GeometryValueGate<CGRect>()
+        let harness = GeometryRefreshHarness(readPlacedFrame: {
+            guard Self.controlsPlacementRead else { return nil }
+            return await placement.read()
+        })
+        defer {
+            harness.close()
+            placement.resume(nil)
+        }
+        let initial = harness.snapshot(at: 180)
+        let settled = harness.snapshot(at: 200)
+        harness.initialSnapshot = initial
+        harness.value = initial
+        var visible = initial
+        harness.readVisible = { visible }
+        var completions = harness.completions.makeAsyncIterator()
+        var placementStarted = placement.started.makeAsyncIterator()
+        harness.refresh.resume()
+        _ = try #require(await completions.next())
+        _ = try #require(await completions.next())
+
+        let pendingPlacement = Task {
+            await Self.$controlsPlacementRead.withValue(true) {
+                await harness.refresh.refreshPlacedTrailingFrame()
+            }
+        }
+        _ = try #require(await placementStarted.next())
+        harness.clock.advance(by: .milliseconds(10))
+        visible = settled
+        harness.value = settled
+        await harness.refresh.schedule(.immediate).value
+
+        placement.resume(CGRect(x: 148, y: 0, width: 24, height: 30))
+        await pendingPlacement.value
+        #expect(harness.publishedSnapshots.map(\.itemBounds) == [initial.itemBounds, settled.itemBounds])
     }
 
     @Test("Late overflow preserves the right edge unless a native chevron is drawn there", arguments: [false, true])
@@ -360,6 +399,23 @@ struct MenuBarGeometryRefreshTests {
         harness.refresh.schedule(.immediate)
         _ = try #require(await completions.next())
         #expect(harness.drawnSnapshot?.itemBounds == new.itemBounds)
+    }
+
+    @Test("An unavailable owner read retries once and paints the settled geometry")
+    func unavailableOwnerReadRetries() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        harness.value = harness.snapshot(at: 200)
+        harness.readOperation = { harness.readCount == 1 ? nil : harness.value }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        let refresh = harness.refresh.schedule(.immediate)
+        try #require(await sleeps.next() == .zero)
+        try #require(await sleeps.next() == .milliseconds(50))
+        #expect(harness.publishedSnapshots.isEmpty)
+        harness.clock.advance(by: .milliseconds(50))
+        await refresh.value
+        #expect(harness.readsForceFresh == [false, true])
+        #expect(harness.drawnSnapshot?.itemBounds == harness.value.itemBounds)
     }
 
     @Test("Unchanged or unavailable confirmation retries owners without resizing the drawn pill", arguments: [false, true])
@@ -536,13 +592,13 @@ struct MenuBarGeometryRefreshTests {
         stale.readAt = harness.clock.now
         visible = narrow
         harness.clock.advance(by: .milliseconds(15))
-        let movedAt = harness.clock.now
         _ = try #require(await completions.next())
         #expect(harness.drawnSnapshot?.itemBounds == narrow.itemBounds)
         #expect(await sleeps.next() == .milliseconds(16))
 
         harness.value = narrow
         harness.clock.advance(by: .milliseconds(734))
+        let confirmedAt = harness.clock.now
         _ = try #require(await completions.next())
         try #require(await sleeps.next() == .milliseconds(32))
         harness.clock.advance(by: .milliseconds(350))
@@ -552,7 +608,7 @@ struct MenuBarGeometryRefreshTests {
         try #require(await sleeps.next() == .milliseconds(50))
         harness.clock.advance(by: .milliseconds(50))
         await refresh.value
-        #expect(harness.readRequirements.last.flatMap(\.self) == movedAt)
+        #expect(harness.readRequirements.last.flatMap(\.self) == confirmedAt)
         #expect(harness.drawnSnapshot?.itemBounds == narrow.itemBounds)
     }
 
