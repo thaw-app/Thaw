@@ -14,6 +14,37 @@ import ThawAXCore
 
 @Suite("AX geometry catalog correlation")
 struct AXGeometryCatalogTests {
+    @Test("The click target follows placed native chevrons but not incomplete or older reads")
+    func placedNativeOverflowUpdatesCachedClickTarget() {
+        let display = CGDirectDisplayID.max - 42
+        let start = ContinuousClock.now
+        let frame = CGRect(x: 816, y: 1, width: 18, height: 53)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let unplaced = MenuBarAgentWindow.Entry(ownerPID: 100, frame: .zero, isOverflowIndicator: true)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 101, frame: CGRect(x: 950, y: 0, width: 48, height: 55))
+        func record(_ entries: [MenuBarAgentWindow.Entry], after milliseconds: Int) {
+            MenuBarItemAXProvider.recordPlacedNativeOverflow(in: entries, on: display, readAt: start + .milliseconds(milliseconds))
+        }
+
+        let click = CGPoint(x: frame.midX, y: frame.midY)
+        record([button, clock], after: -1000)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click) == nil)
+
+        record([button, clock], after: 20)
+        record([unplaced, clock], after: 30)
+        record([clock], after: 10)
+        #expect(MenuBarItemAXProvider.nativeOverflowControlBounds(on: display) == [frame])
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click)?.frame == frame)
+
+        record([clock], after: 40)
+        record([button, clock], after: 35)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click) == nil)
+        if case .absent = MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) {
+            return
+        }
+        Issue.record("A settled window without chevrons should remove the old click target")
+    }
+
     @Test("A blank MenuBarAgent group retains its inner menu item's identity")
     func groupedSystemItemUsesInnerIdentity() {
         let identity = AXGeometryCatalog.identityTitle(

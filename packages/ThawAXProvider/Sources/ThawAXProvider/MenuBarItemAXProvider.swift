@@ -896,13 +896,11 @@ public nonisolated enum MenuBarItemAXProvider {
         }
     }
 
-    /// Distinguishes a trustworthy absence from an AX/MenuBarAgent read that
-    /// could not be completed. Runtime monitoring must not interpret a missing
-    /// permission or transient agent restart as overflow disappearing.
-    /// A recent answer from the tree walk, per display.
+    /// A recent answer from either the window or the full tree walk, per display.
     private struct OverflowObservationMemo {
         var observation: NativeOverflowObservation
         var readAt: ContinuousClock.Instant
+        var windowReadAt: ContinuousClock.Instant?
     }
 
     /// Reached from detached tasks, so a lock rather than actor isolation.
@@ -914,6 +912,51 @@ public nonisolated enum MenuBarItemAXProvider {
     /// a second and the chevron does not move that fast.
     private static let overflowObservationLifetime = Duration.milliseconds(250)
 
+    /// Publish a named control as soon as MenuBarAgent places it, without waiting for
+    /// the extras bar or hit-test sweep. Only a window that has reported the control
+    /// can confirm absence; a window mid-reflow cannot.
+    public static func recordPlacedNativeOverflow(
+        in entries: [MenuBarAgentWindow.Entry], on display: CGDirectDisplayID, readAt: ContinuousClock.Instant
+    ) {
+        let frames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
+        overflowObservationMemo.withLock { memo in
+            let previous = memo[display]
+            guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
+            if !frames.isEmpty {
+                memo[display] = .init(observation: .present(frames), readAt: readAt, windowReadAt: readAt)
+            } else if let previous, previous.windowReadAt != nil, case .present = previous.observation,
+                      MenuBarAgentWindow.settled(entries) != nil
+            {
+                memo[display] = .init(observation: .absent, readAt: readAt, windowReadAt: readAt)
+            }
+        }
+    }
+
+    /// Warms the cached click target from the display's window, off the event tap.
+    @concurrent
+    public static func refreshPlacedNativeOverflow(on display: CGDirectDisplayID) async {
+        let readAt = ContinuousClock.now
+        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
+              !Task.isCancelled
+        else { return }
+        recordPlacedNativeOverflow(in: entries, on: display, readAt: readAt)
+    }
+
+    /// Finds a click seat reported by the agent's window, not a guessed AX hit zone.
+    public static func placedNativeOverflowControl(at point: CGPoint) -> (display: CGDirectDisplayID, frame: CGRect)? {
+        let now = ContinuousClock.now
+        return overflowObservationMemo.withLock { memo in
+            for (display, entry) in memo {
+                // Allow for the 250 ms placed-edge poll plus timer and AX latency.
+                guard let readAt = entry.windowReadAt, now - readAt < .milliseconds(325) else { continue }
+                if case let .present(frames) = entry.observation, let frame = frames.first(where: { $0.contains(point) }) {
+                    return (display, frame)
+                }
+            }
+            return nil
+        }
+    }
+
     /// The memoized sync walk, for off-main one-offs like a diagnostic dump.
     /// Everything else uses nativeOverflowObservationConcurrent(on:).
     public static func nativeOverflowObservation(on display: CGDirectDisplayID) -> NativeOverflowObservation {
@@ -924,10 +967,14 @@ public nonisolated enum MenuBarItemAXProvider {
             return memo.observation
         }
         let observation = nativeOverflowObservationUncached(on: display)
-        overflowObservationMemo.withLock {
-            $0[display] = OverflowObservationMemo(observation: observation, readAt: now)
+        return overflowObservationMemo.withLock { memo in
+            if let previous = memo[display], previous.readAt >= now {
+                return previous.observation
+            }
+            let confirmedAt = memo[display].flatMap { $0.observation == observation ? $0.windowReadAt : nil }
+            memo[display] = OverflowObservationMemo(observation: observation, readAt: now, windowReadAt: confirmedAt)
+            return observation
         }
-        return observation
     }
 
     /// Main-thread reader: the last memoized answer, even stale, or .absent
