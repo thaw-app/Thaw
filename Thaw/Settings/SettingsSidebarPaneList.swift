@@ -121,6 +121,7 @@ struct SettingsSidebarPaneList: View {
             showsSelection: SettingsSidebarPanes.showsSelection(current: current, isSearching: isSearching),
             select: { SettingsSidebarPanes.open($0, searchModel: searchModel, navigationState: navigationState) },
             title: { Text($0.localized) },
+            spokenTitle: { String(localized: $0.localized) },
             icon: { $0.iconResource.view }
         )
     }
