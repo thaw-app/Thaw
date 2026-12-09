@@ -42,7 +42,7 @@ public extension Bridging {
     /// - Returns: False when the symbol is missing or a registration failed, so callers rely on NSWorkspace alone.
     @discardableResult
     static func setSpaceEventHandler(_ handler: @escaping @Sendable (WindowServerSpaceEvent) -> Void) -> Bool {
-        spaceEventHandler.withLock { $0 = handler }
+        storeSpaceEventHandler(handler)
         return spaceEventRegistration.withLock { registered in
             if let registered {
                 return registered
@@ -54,16 +54,34 @@ public extension Bridging {
     }
 }
 
+extension Bridging {
+    static func storeSpaceEventHandler(_ handler: (@Sendable (WindowServerSpaceEvent) -> Void)?) {
+        spaceEventHandler.withLock { $0 = handler.map(SpaceEventHandlerBox.init(call:)) }
+    }
+
+    static func dispatchSpaceEvent(eventID: UInt32) {
+        guard let event = WindowServerSpaceEvent(eventID: eventID) else { return }
+        let handler = spaceEventHandler.withLock { $0 }
+        handler?.call(event)
+    }
+}
+
 private extension Bridging {
-    static let spaceEventHandler = Mutex<(@Sendable (WindowServerSpaceEvent) -> Void)?>(nil)
+    /// Wraps the Space event closure in a concrete struct so `Mutex.withLock`
+    /// does not perform Swift's `inout` reabstraction-thunk writeback on a bare
+    /// function value inside a generic container, which otherwise nests two
+    /// thunks per event until the main thread stack overflows.
+    struct SpaceEventHandlerBox: Sendable {
+        let call: @Sendable (WindowServerSpaceEvent) -> Void
+    }
+
+    static let spaceEventHandler = Mutex<SpaceEventHandlerBox?>(nil)
     static let spaceEventRegistration = Mutex<Bool?>(nil)
     static let spaceEventLog = DiagLog(category: "SpaceEvents")
 
     /// A C callback can't capture, so it reads the handler from static storage.
     static let spaceEventProc: SLSConnectionNotifications.Proc = { eventID, _, _, _, _ in
-        guard let event = WindowServerSpaceEvent(eventID: eventID) else { return }
-        let handler = Bridging.spaceEventHandler.withLock { $0 }
-        handler?(event)
+        Bridging.dispatchSpaceEvent(eventID: eventID)
     }
 
     static func registerSpaceEvents() -> Bool {
