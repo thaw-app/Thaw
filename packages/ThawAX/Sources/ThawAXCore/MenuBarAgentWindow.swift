@@ -126,16 +126,34 @@ public extension AXPrimitives {
         messagingTimeout: Float = defaultMessagingTimeout
     ) -> [MenuBarAgentWindow.Entry]? {
         autoreleasepool {
-            guard let agentPID = menuBarAgentPID() else { return nil }
-            let agent = AXUIElementCreateApplication(agentPID)
-            AXUIElementSetMessagingTimeout(agent, messagingTimeout)
-            let windows = copyAttribute(agent, kAXWindowsAttribute) as? [AXUIElement] ?? []
-            let index = display.map { MenuBarAgentWindow.windowIndex(onDisplay: $0, among: windows.map(frame(of:))) } ?? windows.indices.first
-            guard let window = index.map({ windows[$0] }) else {
-                return nil
-            }
+            guard let (window, agentPID) = menuBarAgentWindow(onDisplay: display, messagingTimeout: messagingTimeout) else { return nil }
             return menuBarAgentEntries(in: window, agentPID: agentPID)
         }
+    }
+
+    /// Activates only the named system control if it is still in the clicked seat.
+    @concurrent
+    static func pressMenuBarAgentOverflow(in seat: CGRect, on display: CGDirectDisplayID, agentPID: pid_t) async {
+        autoreleasepool {
+            guard let (window, pid) = menuBarAgentWindow(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
+                  pid == agentPID,
+                  let button = children(of: window).first(where: { child in
+                      MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
+                          && frame(of: child) == seat
+                          && Self.pid(of: child) == pid
+                  })
+            else { return }
+            _ = AXUIElementPerformAction(button, kAXPressAction as CFString)
+        }
+    }
+
+    private static func menuBarAgentWindow(onDisplay display: CGRect?, messagingTimeout: Float) -> (AXUIElement, pid_t)? {
+        guard let pid = menuBarAgentPID() else { return nil }
+        let agent = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(agent, messagingTimeout)
+        let windows = copyAttribute(agent, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        let index = display.map { MenuBarAgentWindow.windowIndex(onDisplay: $0, among: windows.map(frame(of:))) } ?? windows.indices.first
+        return index.map { (windows[$0], pid) }
     }
 
     /// One Bar per window of MenuBarAgent, or nil when the agent cannot be read. For a diagnostic report:
