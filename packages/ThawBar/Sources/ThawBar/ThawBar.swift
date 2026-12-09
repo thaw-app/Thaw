@@ -159,6 +159,7 @@ public final class ThawBarPanel: NSPanel {
             .sink { [weak self] in
                 guard
                     let self,
+                    self.isVisible,
                     let ts = lastShowTimestamp,
                     ts.duration(to: .now) >= .seconds(1)
                 else {
