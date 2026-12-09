@@ -60,6 +60,13 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
         )
     }
 
+    /// The name VoiceOver reads for the item at index among the bar's items.
+    func itemName(at index: Int) -> String? {
+        let entries = rootView.source.entries(on: rootView.screen.thawBarDisplayID)
+        guard entries.indices.contains(index) else { return nil }
+        return rootView.source.name(for: entries[index])
+    }
+
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")

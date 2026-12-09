@@ -7,13 +7,13 @@
 
 import Observation
 
-/// Which Thaw Bar item the keyboard has highlighted, when a keyboard
-/// shortcut opened the bar.
+/// Which Thaw Bar item the keyboard has highlighted, when a shortcut
+/// opened the bar or VoiceOver is running.
 ///
 /// The panel takes key focus only then, so the arrow keys move this
 /// highlight instead of reaching the frontmost app, and Return or Space
-/// clicks the highlighted item. Opened by a click, the bar never takes focus
-/// and index stays nil.
+/// clicks the highlighted item. A click open without VoiceOver never takes
+/// focus, and index stays nil.
 @MainActor
 @Observable
 final class ThawBarKeyboardFocus {
