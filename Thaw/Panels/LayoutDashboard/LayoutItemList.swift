@@ -211,8 +211,8 @@ enum LayoutDashboardMetrics {
         CGFloat(max(sections, 1)) * 80 + 90
     }
 
-    /// Large rows, so a long list of small menu bar pictures stays easy to read and click.
-    static let rowHeight: CGFloat = 44
+    /// A system list row with an icon: room for a menu bar picture, so more of a long list shows at once.
+    static let rowHeight: CGFloat = 32
     /// Wide pictures such as the clock scale down into it, so names line up.
     static let pictureColumnWidth: CGFloat = 72
     /// A real menu bar's glyph height, larger than search's rows.

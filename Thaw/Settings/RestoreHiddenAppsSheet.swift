@@ -73,7 +73,7 @@ struct RestoreHiddenAppsSheet: View {
                 }
             }
         }
-        .toggleStyle(.thawCheckbox)
+        .toggleStyle(.checkbox)
     }
 
     private func selection(for bundleID: String) -> Binding<Bool> {

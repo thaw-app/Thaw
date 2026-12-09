@@ -31,10 +31,15 @@ the items under New and Fixed.
 - **Small buttons in Settings, the item icon picker and the media controls highlight under the pointer.**
 - **Play and pause swap with a short animation.**
 - **Applying a profile and Capture Hidden Items show a spinner while they work.**
+- **Settings > Privacy lists the apps that can change settings in a table, with + and − buttons.**
+- **Checkboxes across Thaw are the standard macOS checkboxes, and the Layout window's item rows are more compact.**
+- **Modules outline the ones that are turned on.**
+- **Shortcuts for menu bar items show each app's name above its bundle ID.**
 
 ### Fixed
 
 - **A Settings page's tabs no longer cover the heading below them.**
+- **The Layout window's menu bar previews stretch with the window, and their sections no longer get cut off in narrow columns.**
 - **Opening Layout from another Settings page no longer shows the page twice, and its Capture Hidden Items and Pop Out Editor buttons no longer look disabled.**
 - **Items you move from Hidden to Visible stay where you placed them.** Automatic boundary repair no longer overwrites an already-placed visible item's position after a later refresh or wake, which could jump it to the left of Thaw's icon and other visible items.
 - **Scrolling on Thaw's icon shows and hides the hidden items,** so you can scroll them away again when they fill the menu bar. Requested by @padixa in [#1160](https://github.com/thaw-app/Thaw/issues/1160).

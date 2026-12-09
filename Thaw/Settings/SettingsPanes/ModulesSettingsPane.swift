@@ -81,7 +81,11 @@ struct ModulesSettingsPane: View {
                             .settingsSearchAnchor(Self.searchAnchor(for: card))
                     }
                 }
-                .padding(ThawSpacing.section)
+                // The width and insets of the other panes' cards, so the grid lines up with them.
+                .padding(.horizontal, FormCardWidth.inset)
+                .padding(.vertical, ThawSpacing.row)
+                .frame(maxWidth: FormCardWidth.maximum + 2 * FormCardWidth.inset)
+                .frame(maxWidth: .infinity)
             }
         }
     }
@@ -233,6 +237,17 @@ private struct ModuleCardView: View {
     @Bindable var moduleHost: ModuleHost
     @Bindable var profiles: ProfilesFeature
 
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous)
+    }
+
+    private var isOn: Bool {
+        switch card.kind {
+        case .profiles: profiles.isOn
+        case let .module(identifier): moduleHost.isEnabled(identifier)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.inset) {
             SettingsPaneIconTile(identifier: card.pane, side: 40)
@@ -244,7 +259,13 @@ private struct ModuleCardView: View {
             .frame(minHeight: 24)
         }
         .padding(ThawSpacing.gutter)
-        .background(.quinary, in: RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous))
+        .background(.quinary, in: shape)
+        // As Wallpaper rings its chosen tile: the accent marks the parts that are on.
+        .overlay {
+            shape.strokeBorder(Color.accentColor, lineWidth: 3)
+                .opacity(isOn ? 1 : 0)
+        }
+        .thawAnimation(ThawMotion.quick, value: isOn)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: card.name))
     }
