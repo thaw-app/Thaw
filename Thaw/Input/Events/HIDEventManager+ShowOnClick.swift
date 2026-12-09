@@ -15,40 +15,55 @@ import ThawCapture
 extension HIDEventManager {
     // MARK: Handle Show On Click
 
-    /// The gesture is timed from pendingMenuBarClick rather than the event's
-    /// clickCount, which cannot see a first click that revealed nothing.
-    func handleShowOnClick(
+    func beginShowOnClick(
+        _ event: CGEvent?,
         appState: AppState,
         screen: NSScreen,
-        clickLocation: CGPoint,
         modifierFlags: NSEvent.ModifierFlags
     ) {
-        guard configuration.showOnClick else {
-            return
-        }
+        guard configuration.showOnClick, let event,
+              shouldHandleBlankPress(at: event.location, appState: appState, screen: screen),
+              !isPressOnForeignWidget()
+        else { return }
+        pendingBlankMenuBarPress = BlankMenuBarPress(
+            number: event.getIntegerValueField(.mouseEventNumber),
+            screen: screen,
+            location: event.location,
+            modifiers: modifierFlags
+        )
+    }
 
-        // No items on screen means a fullscreen app auto-hid the bar and the
-        // click hit the trigger zone. currentSystemPresentationOptions is
-        // per-app and cannot see another app's fullscreen state.
-        if !screen.isSystemMenuBarVisible() {
-            Self.diagLog.debug("handleShowOnClick: suppressing, no menu bar items on-screen for active space")
-            return
-        }
+    func shouldHandleBlankPress(at clickLocation: CGPoint, appState: AppState, screen: NSScreen) -> Bool {
+        // Don't claim the auto-hidden strip of another app's fullscreen space.
+        isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen, clickLocation: clickLocation)
+            && screen.isSystemMenuBarVisible()
+    }
 
-        guard isMouseInsideEmptyMenuBarSpace(appState: appState, screen: screen) else {
-            return
+    func finishShowOnClick(with event: NSEvent) {
+        guard let press = pendingBlankMenuBarPress, let cgEvent = event.cgEvent,
+              BlankMenuBarPress.completes(number: press.number, with: cgEvent)
+        else { return }
+        pendingBlankMenuBarPress = nil
+        completeShowOnClick(press, dismissedThawBar: MousePressLedger.shared.currentPressDismissedBar)
+    }
+
+    func completeShowOnClick(_ press: BlankMenuBarPress, dismissedThawBar: Bool) {
+        // Leave the tap or AppKit monitor before changing MenuBarAgent's hit targets.
+        Task { [weak self] in
+            guard let self, isEnabled, configuration.showOnClick, let appState else { return }
+            handleShowOnClick(in: press, appState: appState, dismissedThawBar: dismissedThawBar)
         }
+    }
+
+    /// The gesture is timed from pendingMenuBarClick rather than the event's
+    /// clickCount, which cannot see a first click that revealed nothing.
+    private func handleShowOnClick(in press: BlankMenuBarPress, appState: AppState, dismissedThawBar: Bool) {
+        let screen = press.screen
+        let modifierFlags = press.modifiers
         let hiddenIsOut = appState.menuBarManager.section(withName: .hidden)?.isHidden == false
         Self.diagLog.debug(
             "click: empty menu bar space, hidden section \(hiddenIsOut ? "shown" : "hidden"), hover pending \(String(describing: pendingHoverAction))"
         )
-
-        // Defer to widgets such as notch overlays that the items query misses;
-        // the press's own window or the AX hit-test finds what is under the cursor.
-        if isPressOnForeignWidget() {
-            Self.diagLog.debug("handleShowOnClick: suppressing, cursor over foreign UI element")
-            return
-        }
 
         // A second click inside the double-click window is the always-hidden
         // gesture, timed here because clickCount cannot see a quiet first click.
@@ -82,10 +97,10 @@ extension HIDEventManager {
             return
         }
 
-        handlePlainShowOnClick(appState: appState, screen: screen, clickLocation: clickLocation)
+        handlePlainShowOnClick(appState: appState, screen: screen, clickLocation: press.location, dismissedThawBar: dismissedThawBar)
     }
 
-    private func handlePlainShowOnClick(appState: AppState, screen: NSScreen, clickLocation: CGPoint) {
+    private func handlePlainShowOnClick(appState: AppState, screen: NSScreen, clickLocation: CGPoint, dismissedThawBar: Bool) {
         guard
             let hiddenSection = appState.menuBarManager.section(withName: .hidden),
             hiddenSection.isEnabled
@@ -101,17 +116,17 @@ extension HIDEventManager {
             cancelPendingMenuBarClick()
             disarmShowOnClickGuard()
             Self.diagLog.debug("click: closing always-hidden in the Thaw Bar")
-            Task { alwaysHiddenSection.hide() }
+            alwaysHiddenSection.hide()
             return
         }
 
         // Already out, or the Thaw Bar's outside-click monitor closed it on this
         // press: put it away and don't reveal it again.
-        if !hiddenSection.isHidden || MousePressLedger.shared.currentPressDismissedBar {
+        if !hiddenSection.isHidden || dismissedThawBar {
             cancelPendingMenuBarClick()
             disarmShowOnClickGuard()
             Self.diagLog.debug("click: hiding the hidden section")
-            Task { hiddenSection.hide() }
+            hiddenSection.hide()
             return
         }
         Self.diagLog.debug("click: revealing the hidden section")
@@ -196,30 +211,34 @@ extension HIDEventManager {
             height: menuBarHeight + 3
         ).intersection(displayBounds)
         showOnClickGuardDisplayID = screen.displayID
-        showOnClickGuardDeadline = .now + Self.menuBarClickPairingWindow()
+        let deadline = ContinuousClock.now + Self.menuBarClickPairingWindow()
+        showOnClickGuardDeadline = deadline
         guardMouseUpState = .idle
+        guardedMouseNumber = nil
 
-        // Validate (and recreate if needed) before enabling; a stale Mach port
-        // would silently no-op on start() and leave the guard tap inactive.
-        guard showOnClickGuardTap.ensureValid() else {
+        guard showOnClickGuardTap.ensureRunning() else {
             disarmShowOnClickGuard()
             return
         }
-        showOnClickGuardTap.start()
 
         clickTask?.cancel()
         let token = UUID()
         clickTaskToken = token
+        let display = screen.displayID
+        let probesNativeOverflow = screen.frameOfNotch != nil
         clickTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: Self.menuBarClickPairingWindow())
-            } catch {
-                return
+            if probesNativeOverflow {
+                // The system can place the chevrons between the first and second press.
+                while !Task.isCancelled, ContinuousClock.now < deadline {
+                    await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: display)
+                    let next = min(deadline, .now + .milliseconds(32))
+                    guard (try? await Task.sleep(until: next)) != nil else { return }
+                }
+            } else {
+                guard (try? await Task.sleep(until: deadline)) != nil else { return }
             }
-            await MainActor.run {
-                guard self?.clickTaskToken == token else { return }
-                self?.expireShowOnClickGuard()
-            }
+            guard self?.clickTaskToken == token else { return }
+            self?.expireShowOnClickGuard()
         }
     }
 
@@ -261,7 +280,14 @@ extension HIDEventManager {
         showOnClickGuardRegion = nil
         showOnClickGuardDisplayID = nil
         guardMouseUpState = .idle
-        showOnClickGuardTap.stop()
+        guardedMouseNumber = nil
+        stopShowOnClickTapIfIdle()
+    }
+
+    func stopShowOnClickTapIfIdle() {
+        if !isEnabled, capturedBlankMenuBarPress == nil, guardedMouseNumber == nil {
+            showOnClickGuardTap.stop()
+        }
     }
 
     private func scheduleDeferredShowOnClickGuardDisarm() {
@@ -306,7 +332,7 @@ extension HIDEventManager {
             && !nativeOverflowBounds.contains { $0.contains(clickLocation) }
     }
 
-    func shouldSwallowGuardedMouseEvent(_ event: CGEvent) -> Bool {
+    func shouldSwallowGuardedPress(_ event: CGEvent) -> Bool {
         guard let region = showOnClickGuardRegion,
               let displayID = showOnClickGuardDisplayID,
               let deadline = showOnClickGuardDeadline
@@ -314,11 +340,8 @@ extension HIDEventManager {
             return false
         }
 
-        // Exempt a new press, not the release of a press we already swallowed.
-        // Use cached AX bounds; a live read could block this event tap.
-        let nativeOverflowBounds = event.type == .leftMouseDown
-            ? MenuBarItemAXProvider.nativeOverflowControlBounds(on: displayID)
-            : []
+        // Cached AX bounds exempt the chevron without blocking the tap.
+        let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowControlBounds(on: displayID)
         return Self.shouldSwallowClick(
             clickLocation: event.location,
             guardRegion: region,

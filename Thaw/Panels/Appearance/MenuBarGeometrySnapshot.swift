@@ -91,6 +91,12 @@ extension MenuBarGeometryRefresh {
 }
 
 extension MenuBarGeometryRefresh.Snapshot {
+    func nativeOverflowSlot(notch: CGRect?, frames: @autoclosure () -> [CGRect]) -> CGRect? {
+        guard let notch, hasInkBounds, let leading = ItemSpans(itemBounds, notch: notch).trailing?.lowerBound
+        else { return nil }
+        return frames().first { $0.minX >= notch.maxX && ($0.minX ..< $0.maxX).contains(leading) }
+    }
+
     /// Replace only the leading edge of the right run. Its screen-pinned end and the
     /// independently sampled overflow at the left of the notch do not move with this slot.
     func fittingPlacedTrailingFrame(_ frame: CGRect?, notch: CGRect?) -> Self {

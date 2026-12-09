@@ -26,7 +26,6 @@ struct OverlayLevelTests {
     func fullscreenLevel() {
         let level = MenuBarOverlayPanel.overlayLevel(hasAppearance: true, isFullscreenSpace: true)
         #expect(level.rawValue == mainMenuLevel - 1)
-        #expect(level.rawValue < mainMenuLevel)
     }
 
     @Test("Without an appearance the level does not depend on the Space")

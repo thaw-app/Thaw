@@ -116,11 +116,14 @@ nonisolated struct MenuBarCapacitySnapshot: Equatable, Sendable {
     func inlineRevealWidth(applicationMenus: ApplicationMenus) -> CGFloat? {
         guard let rightWidth = availableWidth(applicationMenus: applicationMenus) else { return nil }
         guard let notchFrame else { return rightWidth }
-        let overflowWidth = overflowControlBounds.isEmpty ? Self.notchGap : 0
-        guard rightWidth > overflowWidth else { return rightWidth }
         let menuEnd = applicationMenus == .hidden ? displayBounds.minX : applicationMenuFrame?.maxX ?? displayBounds.minX
-        let leftWidth = notchFrame.minX - Self.notchGap - max(menuEnd, displayBounds.minX)
-        return rightWidth + max(0, leftWidth - overflowWidth)
+        let leftStart = max(menuEnd, displayBounds.minX)
+        let leftEnd = notchFrame.minX - Self.notchGap
+        guard leftStart < leftEnd else { return rightWidth }
+        let reservations = overflowControlBounds.filter { displayBounds.contains($0.center) }
+        let combinedWidth = rightWidth + leftEnd - leftStart
+        let overflowWidth = reservations.isEmpty ? Self.notchGap : reservedWidth(in: leftStart ..< leftEnd, reservations: reservations)
+        return max(rightWidth, combinedWidth - overflowWidth)
     }
 
     /// The status-item lane nearest Control Center. Beside a notch macOS never lays status items

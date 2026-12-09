@@ -10,6 +10,7 @@ import AsyncAlgorithms
 import Cocoa
 import Combine
 import MenuBarModel
+import ThawAXProvider
 import ThawUI
 
 // MARK: - Overlay Panel
@@ -170,6 +171,10 @@ final class MenuBarOverlayPanel: NSPanel {
         .sink { [weak self] in
             self?.refreshApplicationMenuFrame()
         }
+    }
+
+    func followNativeOverflowClick(at point: CGPoint) {
+        drawingView?.followNativeOverflowClick(at: point)
     }
 
     /// Re-reads the application menu frame on a slow timer, as a backstop for
@@ -516,6 +521,10 @@ private final class MenuBarOverlayPanelContentView: NSView {
         readPlacedFrame: { [weak self] in await MenuBarPlacedStatusEdge.read(on: self?.overlayPanel) },
         menuGeneration: { [weak self] in self?.overlayPanel?.applicationMenu.generation },
         notchFrame: { [weak self] in self?.overlayPanel?.owningScreen.frameOfNotch },
+        nativeOverflowBounds: { [weak self] in
+            guard let display = self?.overlayPanel?.owningScreen.displayID else { return [] }
+            return MenuBarItemAXProvider.nativeOverflowControlBounds(on: display)
+        },
         isRevealed: { [weak self] in self?.overlayPanel?.appState?.menuBarManager.sectionController.revealedSection != nil },
         currentSnapshot: { [weak self] in
             .init(itemBounds: self?.cachedAXItemBounds ?? [], chevronFrame: self?.cachedChevronFrame ?? .zero, sourceScreenFrame: self?.cachedAXSourceScreenFrame)
