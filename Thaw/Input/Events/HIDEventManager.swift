@@ -46,7 +46,7 @@ final class HIDEventManager {
 
     /// The Accessibility answers the taps read instead of querying AX inline.
     let pointerAXCache = MenuBarPointerAXCache()
-    @ObservationIgnored lazy var nativeOverflowInput = NativeOverflowInput(manager: self)
+    @ObservationIgnored lazy var nativeMenuBarInput = NativeMenuBarInput(manager: self)
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
@@ -237,7 +237,7 @@ final class HIDEventManager {
     /// Everything the manager does in response to a press.
     private func receiveMouseDown(_ event: NSEvent) {
         let cgEvent = event.cgEvent
-        if let cgEvent, NotificationCenterEventReplay.isReplay(cgEvent) { return }
+        if let cgEvent, MenuBarEventReplay.isReplay(cgEvent) { return }
         guard isEnabled, let appState else {
             return
         }
@@ -300,7 +300,7 @@ final class HIDEventManager {
         }
         // A click on the app menu area belongs to the app menu, so it must not
         // trigger show-on-click or smart rehide.
-        guard !handleApplicationMenuClickThrough(screen: screen) else {
+        guard !isMouseInsideApplicationMenuClickRegion(screen: screen, at: press?.location) else {
             return
         }
         beginShowOnClick(
@@ -508,7 +508,7 @@ final class HIDEventManager {
         onScreenItems = appState.itemManager.onScreenItemSnapshot
         startAll()
         synchronizeClockActivationTap()
-        nativeOverflowInput.refresh()
+        nativeMenuBarInput.refresh()
         synchronizeNotificationCenterHotkeyTap()
         configureCancellables()
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
@@ -615,7 +615,7 @@ final class HIDEventManager {
         // call takes it down again should the controller have stopped being
         // one that can bridge.
         synchronizeClockActivationTap()
-        nativeOverflowInput.refresh()
+        nativeMenuBarInput.refresh()
         synchronizeNotificationCenterHotkeyTap()
 
         guard isEnabled else { return }

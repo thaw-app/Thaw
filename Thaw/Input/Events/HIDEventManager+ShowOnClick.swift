@@ -342,12 +342,14 @@ extension HIDEventManager {
 
         // Cached AX bounds exempt the chevron without blocking the tap.
         let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowControlBounds(on: displayID)
-        return Self.shouldSwallowClick(
+        guard Self.shouldSwallowClick(
             clickLocation: event.location,
             guardRegion: region,
             withinDoubleClickWindow: deadline > .now,
             nativeOverflowBounds: nativeOverflowBounds
-        )
+        ) else { return false }
+        guard let screen = NSScreen.screen(containingCGPoint: event.location) else { return true }
+        return !isMouseInsideApplicationMenuClickRegion(screen: screen, at: event.location)
     }
 
     // MARK: Handle Smart Rehide

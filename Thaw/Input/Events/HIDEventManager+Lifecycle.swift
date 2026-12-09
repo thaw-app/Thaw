@@ -148,6 +148,6 @@ extension HIDEventManager {
     /// for Clock and the native overflow control without waiting for an item refresh.
     private func refreshMenuBarHitRegions() {
         refreshClockMenuBarBands()
-        nativeOverflowInput.refresh()
+        nativeMenuBarInput.refresh()
     }
 }
