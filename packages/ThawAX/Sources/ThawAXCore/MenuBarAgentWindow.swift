@@ -47,6 +47,10 @@ public enum MenuBarAgentWindow {
         identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
     }
 
+    static func isOverflowIndicator(identifier: String?, frame: @autoclosure () -> CGRect?, at point: CGPoint) -> Bool {
+        isOverflowIndicator(identifier: identifier) && frame()?.contains(point) == true
+    }
+
     /// The frames of the overflow controls among entries.
     public static func overflowIndicatorFrames(in entries: [Entry]) -> [CGRect] {
         entries.filter { $0.isOverflowIndicator && !$0.frame.isEmpty }.map(\.frame)
@@ -131,16 +135,19 @@ public extension AXPrimitives {
         }
     }
 
-    /// Activates only the named system control if it is still in the clicked seat.
+    /// Rechecks the named control's live frame under the release point. The seat
+    /// may move between the press, the release, and this off-main lookup.
     @concurrent
-    static func pressMenuBarAgentOverflow(in seat: CGRect, on display: CGDirectDisplayID, agentPID: pid_t) async {
+    static func pressMenuBarAgentOverflow(at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t) async {
         autoreleasepool {
             guard let (window, pid) = menuBarAgentWindow(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
                   pid == agentPID,
                   let button = children(of: window).first(where: { child in
-                      MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
-                          && frame(of: child) == seat
-                          && Self.pid(of: child) == pid
+                      MenuBarAgentWindow.isOverflowIndicator(
+                          identifier: copyAttribute(child, kAXIdentifierAttribute) as? String,
+                          frame: frame(of: child),
+                          at: point
+                      ) && Self.pid(of: child) == pid
                   })
             else { return }
             _ = AXUIElementPerformAction(button, kAXPressAction as CFString)

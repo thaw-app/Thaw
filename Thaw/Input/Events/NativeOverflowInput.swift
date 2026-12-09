@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import Combine
 import ThawAXCore
 import ThawAXProvider
 
@@ -44,6 +45,9 @@ final class NativeOverflowInput {
     private weak var manager: HIDEventManager?
     private var capturedClick: NativeOverflowClick?
     private var tap: EventTap?
+    private var notchedDisplays: [CGDirectDisplayID] = []
+    private var targetPoll: AnyCancellable?
+    private var isSampling = false
 
     private func makeTap() -> EventTap {
         EventTap(
@@ -63,13 +67,34 @@ final class NativeOverflowInput {
     }
 
     func refresh() {
-        if capturedClick != nil || NSScreen.screens.contains(where: { $0.frameOfNotch != nil }) {
+        notchedDisplays = NSScreen.screens.compactMap { $0.frameOfNotch == nil ? nil : $0.displayID }
+        if capturedClick != nil || !notchedDisplays.isEmpty {
             let tap = tap ?? makeTap()
             self.tap = tap
             if tap.ensureValid(), !tap.isEnabled { tap.enable() }
         } else {
             tap?.invalidate()
             tap = nil
+        }
+
+        guard !notchedDisplays.isEmpty, tap?.isEnabled == true else {
+            targetPoll = nil
+            return
+        }
+        if targetPoll == nil {
+            // Click routing needs its own fresh seats even when tint and shape are off.
+            let sample: @MainActor () async -> Void = { [weak self] in await self?.sampleTargets() }
+            targetPoll = IdleGate.shared.repeating(every: 0.25, tolerance: 0.025, mode: .common, onResume: sample, tick: sample)
+        }
+    }
+
+    private func sampleTargets() async {
+        guard !isSampling, manager?.isEnabled == true else { return }
+        isSampling = true
+        defer { isSampling = false }
+        for display in notchedDisplays {
+            guard !Task.isCancelled, manager?.isEnabled == true else { return }
+            await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: display)
         }
     }
 
@@ -81,7 +106,7 @@ final class NativeOverflowInput {
         if event.type == .leftMouseUp, let capturedClick {
             self.capturedClick = nil
             if capturedClick.shouldActivate(at: event.location), manager?.isEnabled == true {
-                activate(capturedClick, at: event.unflippedLocation)
+                activate(capturedClick, releaseAt: event.location, appKitPoint: event.unflippedLocation)
             }
             return nil
         }
@@ -89,6 +114,7 @@ final class NativeOverflowInput {
         capturedClick = nil
         guard manager?.isEnabled == true,
               let placed = MenuBarItemAXProvider.placedNativeOverflowControl(at: event.location),
+              notchedDisplays.contains(placed.display),
               let agentPID = AXPrimitives.menuBarAgentPID()
         else { return event }
 
@@ -103,14 +129,14 @@ final class NativeOverflowInput {
         return capturedClick == nil ? event : nil
     }
 
-    private func activate(_ click: NativeOverflowClick, at point: CGPoint) {
+    private func activate(_ click: NativeOverflowClick, releaseAt point: CGPoint, appKitPoint: CGPoint) {
         for panel in manager?.appState?.appearanceManager.overlayPanels ?? []
             where panel.owningScreen.displayID == click.display && panel.isOnActiveSpace
         {
-            panel.followNativeOverflowClick(at: point)
+            panel.followNativeOverflowClick(at: appKitPoint)
         }
         Task {
-            await AXPrimitives.pressMenuBarAgentOverflow(in: click.frame, on: click.display, agentPID: click.agentPID)
+            await AXPrimitives.pressMenuBarAgentOverflow(at: point, on: click.display, agentPID: click.agentPID)
         }
     }
 }
