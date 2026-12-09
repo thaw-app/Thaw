@@ -19,7 +19,7 @@ struct BlankMenuBarPress {
 
     static nonisolated func completes(number: Int64, with event: CGEvent) -> Bool {
         event.type == .leftMouseUp
-            && !NotificationCenterEventReplay.isReplay(event)
+            && !MenuBarEventReplay.isReplay(event)
             && number == event.getIntegerValueField(.mouseEventNumber)
     }
 }
@@ -73,7 +73,7 @@ extension HIDEventManager {
     }
 
     func handleShowOnClickGuard(_ event: CGEvent) -> CGEvent? {
-        guard !NotificationCenterEventReplay.isReplay(event) else { return event }
+        guard !MenuBarEventReplay.isReplay(event) else { return event }
         expireShowOnClickGuardIfNeeded()
 
         if handleCapturedBlankPress(event) { return nil }

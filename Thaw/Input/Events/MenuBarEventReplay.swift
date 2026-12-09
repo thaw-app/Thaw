@@ -1,5 +1,5 @@
 //
-//  NotificationCenterEventReplay.swift
+//  MenuBarEventReplay.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -7,11 +7,15 @@
 
 import CoreGraphics
 
-nonisolated enum NotificationCenterEventReplay {
+nonisolated enum MenuBarEventReplay {
     private static let stamp: Int64 = 0x5468_6177_4E43_484B
 
     static func isReplay(_ event: CGEvent) -> Bool {
         event.getIntegerValueField(.eventSourceUserData) == stamp
+    }
+
+    static func mark(_ event: CGEvent) {
+        event.setIntegerValueField(.eventSourceUserData, value: stamp)
     }
 
     /// Keep the clicked display: pressing the shared AX Clock instead opens
@@ -23,7 +27,7 @@ nonisolated enum NotificationCenterEventReplay {
         for event in [down, up] {
             event.flags = []
             event.setIntegerValueField(.mouseEventClickState, value: 1)
-            event.setIntegerValueField(.eventSourceUserData, value: stamp)
+            mark(event)
         }
         return [down, up]
     }
@@ -34,7 +38,7 @@ nonisolated enum NotificationCenterEventReplay {
         else { return [] }
         for event in [down, up] {
             event.flags = hotkey.flags
-            event.setIntegerValueField(.eventSourceUserData, value: stamp)
+            mark(event)
         }
         return [down, up]
     }
