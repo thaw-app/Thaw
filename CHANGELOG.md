@@ -39,7 +39,6 @@ the items under New and Fixed.
 ### Fixed
 
 - **A Settings page's tabs no longer cover the heading below them.**
-- **The Layout window's menu bar previews stretch with the window, and their sections no longer get cut off in narrow columns.**
 - **Opening Layout from another Settings page no longer shows the page twice, and its Capture Hidden Items and Pop Out Editor buttons no longer look disabled.**
 - **Items you move from Hidden to Visible stay where you placed them.** Automatic boundary repair no longer overwrites an already-placed visible item's position after a later refresh or wake, which could jump it to the left of Thaw's icon and other visible items.
 - **Scrolling on Thaw's icon shows and hides the hidden items,** so you can scroll them away again when they fill the menu bar. Requested by @padixa in [#1160](https://github.com/thaw-app/Thaw/issues/1160).
