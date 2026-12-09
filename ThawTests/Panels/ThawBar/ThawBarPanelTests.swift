@@ -159,6 +159,34 @@ struct ThawBarPresentationTests {
         #expect(panel.isVisible)
         #expect(screen.visibleFrame.contains(panel.frame), "Reopening must restore onscreen placement: \(panel.frame)")
     }
+
+    @Test("A click open takes the keyboard only while VoiceOver runs, and reads the bar and its highlight", arguments: [false, true])
+    func voiceOverClickOpen(voiceOverRunning: Bool) throws {
+        let screen = try #require(NSScreen.main)
+        let world = LayoutEditorWorld()
+        let items = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
+        world.seat(items, in: .hidden)
+        let panel = ThawBarPanel()
+        var spoken: [String] = []
+        panel.voiceOver = ThawBarVoiceOver(isRunning: { voiceOverRunning }, announce: { spoken.append($0) })
+        defer { panel.close() }
+        panel.performSetup(
+            with: world.appState,
+            displayInvalidations: Empty<Void, Never>(completeImmediately: false),
+            displaySettlements: Empty<EnvironmentChange, Never>(completeImmediately: false)
+        )
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        let rightArrow = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 124
+        ))
+        panel.keyDown(with: rightArrow)
+
+        #expect(panel.canBecomeKey == voiceOverRunning, "without VoiceOver a click leaves the front app's focus alone")
+        let names = items.map(MenuBarItemDisplayName.displayName(for:))
+        #expect(spoken == (voiceOverRunning ? ["\(panel.title). \(names[0])", names[1]] : []))
+    }
 }
 
 /// Parked x = -1 or zero-height controls must not anchor the bar, which would clamp it to the left edge.

@@ -7,13 +7,13 @@
 
 import Observation
 
-/// Which Thaw Bar item the keyboard has highlighted, when a keyboard
-/// shortcut opened the bar.
+/// Which Thaw Bar item the keyboard has highlighted, when a shortcut
+/// opened the bar or VoiceOver is running.
 ///
 /// The panel takes key focus only then, so the arrow keys move this
 /// highlight instead of reaching the frontmost app, and Return or Space
-/// clicks the highlighted item. Opened by a click, the bar never takes focus
-/// and index stays nil.
+/// clicks the highlighted item. A click open without VoiceOver never takes
+/// focus, and index stays nil.
 @MainActor
 @Observable
 final class ThawBarKeyboardFocus {
@@ -35,14 +35,20 @@ final class ThawBarKeyboardFocus {
 
     private var itemCount = 0
     private var arrangement = Arrangement.row
+    /// Apart from index, which is also nil while a bar opened by the keyboard has no items yet.
+    private var isInUse = false
+    /// Runs when items arrive after begin found none, so the panel can announce the first one.
+    @ObservationIgnored var onLateHighlight: () -> Void = {}
 
     /// Starts keyboard use: highlights the first item.
     func begin() {
+        isInUse = true
         index = itemCount > 0 ? 0 : nil
     }
 
     /// Ends keyboard use.
     func end() {
+        isInUse = false
         index = nil
     }
 
@@ -50,8 +56,12 @@ final class ThawBarKeyboardFocus {
     func update(itemCount: Int, arrangement: Arrangement) {
         self.itemCount = itemCount
         self.arrangement = arrangement
-        guard let index else { return }
-        self.index = itemCount > 0 ? min(index, itemCount - 1) : nil
+        guard isInUse else { return }
+        let wasEmpty = index == nil
+        self.index = itemCount > 0 ? min(index ?? 0, itemCount - 1) : nil
+        if wasEmpty, self.index != nil {
+            onLateHighlight()
+        }
     }
 
     /// Moves the highlight. dx is -1 or 1 for left and right, dy for up

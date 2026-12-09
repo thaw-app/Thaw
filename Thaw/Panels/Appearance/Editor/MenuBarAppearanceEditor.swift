@@ -225,7 +225,7 @@ extension MenuBarAppearanceEditor {
                 LabeledContent("Radius") {
                     ThawSlider(value: $corners.screenCornerRadius, in: 4 ... 24, step: 1) {
                         Text("\(Int(corners.screenCornerRadius)) pt").monospacedDigit()
-                    }.frame(maxWidth: 360)
+                    }
                 }
             }
         } footer: {
@@ -507,7 +507,7 @@ private struct UnlabeledAppearanceFillEditor: View {
     private func accentAwareColorPicker(_ label: LocalizedStringResource) -> some View {
         HStack(spacing: ThawSpacing.base) {
             Toggle("Accent", isOn: binding(fields.usesAccentColor))
-                .toggleStyle(.thawCheckbox)
+                .toggleStyle(.checkbox)
                 .help("Follow the accent color set in System Settings \(Constants.menuArrow) Appearance")
             if !configuration[keyPath: fields.usesAccentColor] {
                 ColorPicker(label, selection: binding(fields.color), supportsOpacity: false)

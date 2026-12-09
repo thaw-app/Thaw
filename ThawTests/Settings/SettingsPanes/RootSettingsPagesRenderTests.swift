@@ -143,7 +143,7 @@ struct RootSettingsPagesRenderTests {
 
     // MARK: Other apps
 
-    @Test("Allowed apps lists each app with a Remove button that takes it off")
+    @Test("Allowed apps lists each app in a table, and Remove takes the selected one off")
     func otherAppsRows() async throws {
         Defaults.set(["com.example.allowed"], forKey: .settingsURIWhitelist)
         Defaults.set(true, forKey: .settingsURIEnabled)
@@ -154,8 +154,10 @@ struct RootSettingsPagesRenderTests {
         await page.settle { !page.elements(role: .button, label: "Choose App…").isEmpty }
         #expect(!page.elements(role: .button, label: "Choose App…").isEmpty)
 
-        let app = try #require(privacy.whitelistedApps.first)
-        try page.press("Remove \(app.displayName)")
+        let remove = try #require(page.elements(role: .button, label: "Remove").first as? NSAccessibilityProtocol)
+        #expect(!remove.isAccessibilityEnabled(), "nothing to remove until a row is selected")
+        try #require(page.views(NSTableView.self).first).selectRowIndexes([0], byExtendingSelection: false)
+        try page.press("Remove")
         await page.settle { privacy.whitelistedApps.isEmpty }
         #expect(privacy.whitelistedApps.isEmpty)
 

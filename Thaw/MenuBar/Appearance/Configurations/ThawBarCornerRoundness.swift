@@ -75,7 +75,6 @@ struct CornersSlider: View {
                     .monospacedDigit()
             }
             .accessibilityLabel("Corners")
-            .frame(maxWidth: 360)
         }
     }
 

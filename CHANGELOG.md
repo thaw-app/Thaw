@@ -31,6 +31,10 @@ the items under New and Fixed.
 - **Small buttons in Settings, the item icon picker and the media controls highlight under the pointer.**
 - **Play and pause swap with a short animation.**
 - **Applying a profile and Capture Hidden Items show a spinner while they work.**
+- **Settings > Privacy lists the apps that can change settings in a table, with + and − buttons.**
+- **Checkboxes across Thaw are the standard macOS checkboxes, and the Layout window's item rows are more compact.**
+- **Modules outline the ones that are turned on.**
+- **Shortcuts for menu bar items show each app's name above its bundle ID.**
 
 ### Fixed
 
@@ -47,6 +51,9 @@ the items under New and Fixed.
 - **Settings search finds settings by their names in the language Thaw uses, not only in English.**
 - **A script that runs past its time limit is stopped along with the command it was running.** By @alox92 in [#1821](https://github.com/thaw-app/Thaw/pull/1821).
 - **Outlook no longer fills Hidden and the Thaw Bar with copies of its icon.** Outlook's menu bar item shows your next meeting, and Thaw took each new meeting for a new item, so every meeting left one more Outlook icon behind. Thaw now keeps it as one item and removes the copies.
+- **With VoiceOver on, opening the Thaw Bar from Thaw's icon moves focus to the bar and reads its first item.**
+- **VoiceOver reads each Thaw Bar item as the arrow keys move to it.**
+- **VoiceOver names Thaw's icon and its section dividers.**
 
 ## [3.0.0-rc.2] - 2026-12-05
 

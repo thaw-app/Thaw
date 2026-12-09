@@ -75,7 +75,7 @@ struct OnboardingDoneView: View {
     private var choices: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.row) {
             LaunchAtLoginRow(setting: launchAtLogin)
-                .toggleStyle(.thawCheckbox)
+                .toggleStyle(.checkbox)
             if let hotkey = appState.settings.hotkeys.hotkey(withAction: .toggleHiddenSection) {
                 HotkeyRecorder(hotkey: hotkey) {
                     Text("Shortcut to show and hide")
@@ -85,7 +85,7 @@ struct OnboardingDoneView: View {
             }
             if Constants.supportsSparkleUpdates {
                 Toggle("Check for updates automatically", isOn: $automaticUpdates)
-                    .toggleStyle(.thawCheckbox)
+                    .toggleStyle(.checkbox)
             }
         }
         .padding(ThawSpacing.gutter)

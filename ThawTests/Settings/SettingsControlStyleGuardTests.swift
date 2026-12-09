@@ -91,20 +91,6 @@ struct SettingsControlStyleGuardTests {
         #expect(violations.isEmpty, "Bordered or segmented controls: \(violations.joined(separator: ", ")).")
     }
 
-    @Test("no checkbox is drawn by macOS, which fills it solid gold")
-    func checkboxesUseThawStyle() throws {
-        var violations = [String]()
-        let sources = try Self.readSources(in: "Thaw")
-        // A moved directory would otherwise scan nothing and pass.
-        #expect(sources.count > 100)
-        for (path, lines) in sources {
-            for (index, line) in lines.enumerated() where line.contains(".toggleStyle(.checkbox)") {
-                violations.append("\(path):\(index + 1)")
-            }
-        }
-        #expect(violations.isEmpty, "System checkboxes: \(violations.joined(separator: ", ")). Use .toggleStyle(.thawCheckbox).")
-    }
-
     @Test("the scan sees the Settings panes")
     func scanIsNotEmpty() throws {
         // A moved directory would otherwise scan nothing and pass.

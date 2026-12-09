@@ -170,27 +170,29 @@ private struct MenuBarItemHotkeyList: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, ThawSpacing.compact)
             } else {
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
+                // One row per item, as System Settings lists apps: the name truncates before the recorder moves.
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows, id: \.id) { row in
-                        GridRow {
+                        HStack(spacing: ThawSpacing.inset) {
                             iconView(for: row)
-                                .gridColumnAlignment(.center)
-                            Text(row.name)
-                                .lineLimit(1)
-                                // Keep the spacer column from truncating it.
-                                .fixedSize(horizontal: true, vertical: false)
-                                .foregroundStyle(row.item != nil ? .primary : .secondary)
-                            Text(row.bundle)
-                                .font(ThawType.detail)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                            // Absorbs the slack, pushing the recorder to the trailing edge.
-                            Color.clear
-                                .frame(maxWidth: .infinity, maxHeight: 1)
+                            VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
+                                Text(row.name)
+                                    .lineLimit(1)
+                                    .foregroundStyle(row.item != nil ? .primary : .secondary)
+                                Text(row.bundle)
+                                    .font(ThawType.detail)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                             HotkeyRecorder(hotkey: row.hotkey) {
                                 EmptyView()
                             }
+                        }
+                        .padding(.vertical, ThawSpacing.compact)
+                        if row.id != rows.last?.id {
+                            Divider()
                         }
                     }
                 }
