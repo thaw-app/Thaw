@@ -494,16 +494,16 @@ extension NotificationCenterActivationTests {
     @Test("Clock replay preserves secondary-display coordinates and a balanced click")
     func mouseReplay() throws {
         let point = CGPoint(x: -50, y: -185)
-        let events = NotificationCenterEventReplay.clockClick(at: point)
+        let events = MenuBarEventReplay.clockClick(at: point)
         #expect(events.map(\.type) == [.leftMouseDown, .leftMouseUp])
         for event in events {
             #expect(event.location == point)
             #expect(event.flags.isEmpty)
             #expect(event.getIntegerValueField(.mouseEventClickState) == 1)
-            #expect(NotificationCenterEventReplay.isReplay(event))
+            #expect(MenuBarEventReplay.isReplay(event))
         }
         let physical = try #require(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left))
-        #expect(!NotificationCenterEventReplay.isReplay(physical))
+        #expect(!MenuBarEventReplay.isReplay(physical))
     }
 
     @Test("Shortcut replay preserves modifiers and stamps both halves of the key pair", arguments: [
@@ -511,12 +511,12 @@ extension NotificationCenterActivationTests {
         SystemNotificationCenterHotkey(keyCode: 15, flags: [.maskControl, .maskAlternate]),
     ])
     func keyboardReplay(_ hotkey: SystemNotificationCenterHotkey) {
-        let events = NotificationCenterEventReplay.shortcut(hotkey)
+        let events = MenuBarEventReplay.shortcut(hotkey)
         #expect(events.map(\.type) == [.keyDown, .keyUp])
         for event in events {
             #expect(event.getIntegerValueField(.keyboardEventKeycode) == Int64(hotkey.keyCode))
             #expect(event.flags == hotkey.flags)
-            #expect(NotificationCenterEventReplay.isReplay(event))
+            #expect(MenuBarEventReplay.isReplay(event))
         }
     }
 }

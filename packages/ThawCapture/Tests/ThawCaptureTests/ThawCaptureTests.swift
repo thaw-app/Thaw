@@ -333,6 +333,43 @@ extension ThawCaptureTests {
         )
     }
 
+    @Test
+    func visibleItemBoundsKeepGlyphsAtBothEdgesOfOverflowCrop() throws {
+        let capture = try hostingCapture {
+            $0.fill(CGRect(x: 20, y: 2, width: 5, height: 6))
+            $0.fill(CGRect(x: 44, y: 2, width: 6, height: 6))
+            $0.fill(CGRect(x: 80, y: 2, width: 14, height: 6))
+        }
+        let notch = CGRect(x: 50, y: 0, width: 20, height: 10)
+        #expect(capture.visibleItemBounds(on: capture.windowFrame, menuEnd: 20, notch: notch) == [
+            CGRect(x: 20, y: 0, width: 30, height: 10),
+            CGRect(x: 80, y: 0, width: 14, height: 10),
+        ])
+    }
+
+    @Test
+    func visibleItemBoundsRejectOpaqueCrop() throws {
+        let capture = try hostingCapture { $0.fill(CGRect(x: 0, y: 0, width: 100, height: 10)) }
+        #expect(capture.visibleItemBounds(on: capture.windowFrame, menuEnd: 20, notch: nil) == nil)
+    }
+
+    private func hostingCapture(drawing: (CGContext) -> Void) throws -> ScreenCapture.MenuBarHostingCapture {
+        let frame = CGRect(x: 0, y: 0, width: 100, height: 10)
+        let context = try #require(CGContext(
+            data: nil,
+            width: Int(frame.width),
+            height: Int(frame.height),
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.clear(frame)
+        context.setFillColor(gray: 1, alpha: 1)
+        drawing(context)
+        return ScreenCapture.MenuBarHostingCapture(image: try #require(context.makeImage()), windowFrame: frame, scale: 1)
+    }
+
     private func makeTestImage(width: Int, height: Int) -> CGImage? {
         let bytesPerRow = width * 4
         var data = [UInt8](repeating: 0, count: bytesPerRow * height)

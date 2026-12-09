@@ -88,22 +88,39 @@ struct MenuBarCapacitySnapshotTests {
         ))
     }
 
-    @Test("Beside a notch only the lane right of it holds status items, however short the menus", arguments: [false, true])
-    func notchRevealCountsOnlyTheRightLane(allowHidingApplicationMenus: Bool) {
+    @Test("A notched reveal can use the native overflow chevron, but still falls back if its left lane is full")
+    func notchRevealUsesNativeOverflow() {
         let capacity = snapshot(notch: notch, menu: menu(width: 200))
         let rightLane = controlCenterMinX - (notch.maxX + MenuBarCapacitySnapshot.notchGap)
-        // Wider than the right lane, narrower than both lanes together: macOS puts the rest behind ».
-        let tooWide = rightLane + 80
-
-        #expect(MenuBarSection.overflowsInline(
-            totalItemsWidth: tooWide, capacity: capacity, allowHidingApplicationMenus: allowHidingApplicationMenus
+        let justOver = rightLane + 80
+        #expect(capacity.availableWidth(applicationMenus: .visible) == rightLane)
+        #expect(!MenuBarSection.overflowsInline(
+            totalItemsWidth: justOver, capacity: capacity, allowHidingApplicationMenus: false
         ))
         #expect(MenuBarSection.presentationMode(
-            totalItemsWidth: tooWide, capacity: capacity, allowHidingApplicationMenus: allowHidingApplicationMenus
+            totalItemsWidth: justOver, capacity: capacity, allowHidingApplicationMenus: false
+        ) == .inline)
+        let shortLeftLane = snapshot(notch: notch, menu: menu(width: 550))
+        #expect(MenuBarSection.presentationMode(
+            totalItemsWidth: justOver, capacity: shortLeftLane, allowHidingApplicationMenus: false
         ) == .thawBar)
         #expect(MenuBarSection.presentationMode(
-            totalItemsWidth: rightLane - 1, capacity: capacity, allowHidingApplicationMenus: allowHidingApplicationMenus
-        ) == .inline)
+            totalItemsWidth: justOver, capacity: shortLeftLane, allowHidingApplicationMenus: true
+        ) == .inlineHidingApplicationMenus)
+        #expect(MenuBarSection.overflowsInline(
+            totalItemsWidth: rightLane + 600, capacity: capacity, allowHidingApplicationMenus: true
+        ))
+    }
+
+    @Test("An inline reveal counts space beside a narrow right lane and reserves a measured left-side control once")
+    func notchRevealReservesChevronAcrossLanes() {
+        let rightStart = notch.maxX + MenuBarCapacitySnapshot.notchGap
+        let shortRight = plain(trailing: rightStart + 20, notch: notch)
+        #expect(shortRight.inlineRevealWidth(applicationMenus: .visible) == 268)
+
+        let leftControl = bar(552, 580)
+        let measured = plain(trailing: rightStart + 20, notch: notch, overflow: [leftControl, leftControl])
+        #expect(measured.inlineRevealWidth(applicationMenus: .visible) == 272)
     }
 
     @Test("Unknown free width never forces the Thaw Bar")

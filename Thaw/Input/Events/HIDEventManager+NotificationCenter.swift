@@ -19,8 +19,8 @@ extension HIDEventManager {
         guard let appState else { return }
         let controller = appState.menuBarManager.sectionController
         let events = switch request {
-        case let .clock(point): NotificationCenterEventReplay.clockClick(at: point)
-        case let .shortcut(hotkey): NotificationCenterEventReplay.shortcut(hotkey)
+        case let .clock(point): MenuBarEventReplay.clockClick(at: point)
+        case let .shortcut(hotkey): MenuBarEventReplay.shortcut(hotkey)
         }
         guard !events.isEmpty else { return }
         guard let lease = notificationCenterLease() else { return }
@@ -87,7 +87,7 @@ extension HIDEventManager {
     /// Claims a physical Clock click while the restriction is held: the pair is
     /// consumed here and the activation replayed once concealment is released.
     func handleClockActivation(_ event: CGEvent) -> CGEvent? {
-        guard !NotificationCenterEventReplay.isReplay(event) else { return event }
+        guard !MenuBarEventReplay.isReplay(event) else { return event }
 
         if event.type == .leftMouseDragged, notificationCenterInput.hasClockPress {
             notificationCenterInput.dragClockPress(to: event.location)
@@ -120,7 +120,7 @@ extension HIDEventManager {
 
     /// Bridges the Notification Center shortcut while the assertion is held; other input passes through.
     func handleNotificationCenterHotkey(_ event: CGEvent) -> CGEvent? {
-        if NotificationCenterEventReplay.isReplay(event) {
+        if MenuBarEventReplay.isReplay(event) {
             return event
         }
 

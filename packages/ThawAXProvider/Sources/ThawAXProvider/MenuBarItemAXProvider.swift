@@ -5,7 +5,6 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Algorithms
 import AsyncAlgorithms
 import Cocoa
 import MenuBarModel
@@ -581,18 +580,6 @@ public nonisolated enum MenuBarItemAXProvider {
         return AXPrimitives.pressHostedItem(sourcePID: sourcePID)
     }
 
-    /// Frames occupied by the native overflow controls on a display. They are
-    /// excluded from the managed item list, but capture needs their geometry so
-    /// stale item bounds cannot crop the chevrons as item thumbnails.
-    public static func nativeOverflowControlBounds(on display: CGDirectDisplayID) -> [CGRect] {
-        // Cached-only: the AX tree walk on main froze the UI. The off-main
-        // variant below keeps the memo warm.
-        guard case let .present(bounds) = nativeOverflowObservationCachedOnly(on: display) else {
-            return []
-        }
-        return bounds
-    }
-
     // MARK: - Concurrent entry points
 
     /// @concurrent counterparts of the sync walks, so a hung app never stalls
@@ -716,44 +703,6 @@ public nonisolated enum MenuBarItemAXProvider {
 
     /// See DrawnOnlyItems.
     private static let drawnOnly = DrawnOnlyInventory()
-
-    /// See nativeOverflowObservation(on:). Warms the memo nativeOverflowControlBounds(on:) reads,
-    /// which is cached-only and never walks.
-    @concurrent
-    public static func nativeOverflowObservationConcurrent(
-        on display: CGDirectDisplayID
-    ) async -> NativeOverflowObservation {
-        await OverflowWalkGate.shared.observation(on: display)
-    }
-
-    /// Keeps one overflow walk in flight per display.
-    ///
-    /// Callers tend to miss the 250 ms memo together (capture and refresh wake
-    /// on the same event), so a late caller waits on the walk in flight.
-    ///
-    /// Detached, so a cancelled waiter leaves only itself; others still get
-    /// their answer.
-    private actor OverflowWalkGate {
-        static let shared = OverflowWalkGate()
-
-        private var inFlight: [CGDirectDisplayID: Task<NativeOverflowObservation, Never>] = [:]
-
-        func observation(on display: CGDirectDisplayID) async -> NativeOverflowObservation {
-            if let existing = inFlight[display] {
-                return await existing.value
-            }
-            // Detached tasks inherit no priority, so the first caller's is
-            // passed explicitly; later waiters escalate by awaiting.
-            let walk = Task.detached(priority: Task.currentPriority) {
-                MenuBarItemAXProvider.nativeOverflowObservation(on: display)
-            }
-            inFlight[display] = walk
-            let observation = await walk.value
-            // Only the installer clears the slot, so a successor's walk is safe.
-            inFlight[display] = nil
-            return observation
-        }
-    }
 
     /// One all-display inventory prevents simultaneous display/capture callers
     /// from walking every application independently. Display filtering happens
@@ -894,147 +843,6 @@ public nonisolated enum MenuBarItemAXProvider {
         } else if previous?.hint == nil, let frame {
             diagLog.info("chevron: found at \(frame) on display \(display)")
         }
-    }
-
-    /// Distinguishes a trustworthy absence from an AX/MenuBarAgent read that
-    /// could not be completed. Runtime monitoring must not interpret a missing
-    /// permission or transient agent restart as overflow disappearing.
-    /// A recent answer from the tree walk, per display.
-    private struct OverflowObservationMemo {
-        var observation: NativeOverflowObservation
-        var readAt: ContinuousClock.Instant
-    }
-
-    /// Reached from detached tasks, so a lock rather than actor isolation.
-    private static let overflowObservationMemo = OSAllocatedUnfairLock(
-        initialState: [CGDirectDisplayID: OverflowObservationMemo]()
-    )
-
-    /// How long a tree walk's answer is reused; callers ask up to four times
-    /// a second and the chevron does not move that fast.
-    private static let overflowObservationLifetime = Duration.milliseconds(250)
-
-    /// The memoized sync walk, for off-main one-offs like a diagnostic dump.
-    /// Everything else uses nativeOverflowObservationConcurrent(on:).
-    public static func nativeOverflowObservation(on display: CGDirectDisplayID) -> NativeOverflowObservation {
-        let now = ContinuousClock.now
-        if let memo = overflowObservationMemo.withLock({ $0[display] }),
-           now - memo.readAt < overflowObservationLifetime
-        {
-            return memo.observation
-        }
-        let observation = nativeOverflowObservationUncached(on: display)
-        overflowObservationMemo.withLock {
-            $0[display] = OverflowObservationMemo(observation: observation, readAt: now)
-        }
-        return observation
-    }
-
-    /// Main-thread reader: the last memoized answer, even stale, or .absent
-    /// when cold. Never walks; on main the walk can take seconds and freeze
-    /// the UI. Off-main callers keep the memo warm.
-    public static func nativeOverflowObservationCachedOnly(
-        on display: CGDirectDisplayID
-    ) -> NativeOverflowObservation {
-        overflowObservationMemo.withLock { $0[display]?.observation } ?? .absent
-    }
-
-    /// Every overflow control frame the memo currently holds for display,
-    /// or for all displays when none is given. Memo-only, like
-    /// nativeOverflowObservationCachedOnly(on:), and for the same reason.
-    public static func nativeOverflowControlFramesCachedOnly(on display: CGDirectDisplayID?) -> [CGRect] {
-        overflowObservationMemo.withLock { memo in
-            let observations: [NativeOverflowObservation] = if let display {
-                [memo[display]?.observation].compactMap(\.self)
-            } else {
-                memo.values.map(\.observation)
-            }
-            return observations.flatMap { observation -> [CGRect] in
-                guard case let .present(frames) = observation else { return [] }
-                return frames
-            }
-        }
-    }
-
-    /// The tree walk itself; see nativeOverflowObservation(on:) for the memo.
-    private static func nativeOverflowObservationUncached(on display: CGDirectDisplayID) -> NativeOverflowObservation {
-        guard AXHelpers.isProcessTrusted(),
-              let bar = AXHelpers.menuBarAgentExtrasBar()
-        else {
-            return .unavailable
-        }
-
-        let displayBounds = CGDisplayBounds(display)
-        guard let children = AXHelpers.childrenIfAvailable(for: bar) else {
-            return .unavailable
-        }
-        let descendants = children.flatMap { child -> [AXElement] in
-            let childDescendants = AXHelpers.childrenIfAvailable(for: child) ?? []
-            return [child] + childDescendants
-        }
-        var attributeReadFailed = false
-        let attributedControls = ([bar] + children).compactMap { element -> AXElement? in
-            guard let supportsOverflowButton = AXHelpers.supportsOverflowButton(element) else {
-                attributeReadFailed = true
-                return nil
-            }
-            guard supportsOverflowButton else { return nil }
-            guard let button = AXHelpers.overflowButton(for: element) else {
-                attributeReadFailed = true
-                return nil
-            }
-            return button
-        }
-        let labeledControls = descendants.filter { element in
-            let identifier = AXHelpers.identifier(for: element)?.nonEmpty
-            let accessibilityDescription = AXHelpers.description(for: element)?.nonEmpty
-            let displayTitle = AXHelpers.title(for: element)?.nonEmpty
-                ?? accessibilityDescription
-                ?? identifier
-                ?? ""
-            let stableTitle = identityTitle(
-                namespace: .menuBarAgent,
-                identifier: identifier,
-                accessibilityDescription: accessibilityDescription,
-                displayTitle: displayTitle
-            )
-            return isNativeOverflowChevronPlaceholder(
-                namespace: .menuBarAgent,
-                identityTitle: stableTitle,
-                displayTitle: displayTitle
-            )
-        }
-
-        let frames: [CGRect] = (attributedControls + AXHelpers.overflowButtons(among: children) + labeledControls).compactMap { control -> CGRect? in
-            guard let frame = AXHelpers.frame(for: control),
-                  !frame.isNull,
-                  !frame.isEmpty,
-                  displayBounds.contains(frame.center)
-            else {
-                return nil
-            }
-            return frame
-        }.uniqued(on: \.self)
-        // The extras bar lists the overflow control of the focused display only. chevronFrames adds the one
-        // MenuBarAgent's window lists for this display, and falls back to the strip hit-test.
-        let (mergedFrames, hitTestGaveUp) = chevronFrames(
-            walkFrames: frames,
-            on: display,
-            displayBounds: displayBounds,
-            attributeReadFailed: attributeReadFailed,
-            unframedControlCount: (attributedControls + labeledControls).count
-        )
-
-        if mergedFrames.isEmpty {
-            // A partial sweep must not report .absent, or the reducer retires
-            // the overflow state on a busy bar.
-            guard !hitTestGaveUp else { return .unavailable }
-            if attributeReadFailed || !(attributedControls + labeledControls).isEmpty {
-                return .unavailable
-            }
-            return .absent
-        }
-        return .present(mergedFrames)
     }
 
     // MARK: - Assembly

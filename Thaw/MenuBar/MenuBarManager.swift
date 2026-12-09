@@ -183,11 +183,10 @@ final class MenuBarManager {
         sections.contains { !$0.isHidden }
     }
 
-    /// Native or Thaw overflow forces Thaw Bar without changing the display preference.
-    /// Ejected items cannot fit an inline reveal; see MenuBarSection.forcesThawBarForNotchOverflow.
+    /// A notched display can use native overflow in place; the section checks whether it has room.
     func shouldUseThawBar(for displayID: CGDirectDisplayID, section: MenuBarSection.Name = .hidden) -> Bool {
         return appState?.settings.displaySettings.useThawBar(for: displayID, section: section) == true
-            || sectionController.isNativeOverflowActive(on: displayID) == true
+            || (sectionController.isNativeOverflowActive(on: displayID) && NSScreen.screens.first { $0.displayID == displayID }?.hasNotch != true)
             || MenuBarSection.forcesThawBarForNotchOverflow(
                 overflowEnabled: configuration.enableMenuBarItemOverflow,
                 useThawBarOnOverflow: appState?.settings.thawBar.useThawBarOnNotchOverflow ?? true,

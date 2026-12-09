@@ -12,6 +12,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 import ThawAXCore
+import ThawCapture
 
 @MainActor
 struct MenuBarAppearanceItemsTests {
@@ -244,12 +245,12 @@ struct MenuBarAppearanceItemsTests {
         #expect(result.itemBounds == [expected])
         #expect(result.readAt == snapshot.readAt)
 
-        let pill = MenuBarSplitPillGeometry.trailingBounds(
+        let pill = MenuBarSplitPillGeometry.statusBounds(
             itemBounds: result.itemBounds,
             in: CGRect(x: 0, y: 0, width: destination.width, height: 30),
             screenFrame: destination, leadingOutset: 6, trailingMargin: 6,
             notch: .none
-        )
+        ).trailing
         #expect(pill.maxX == destination.width - 6)
         #expect(pill.minX == destination.width - 343)
     }
@@ -347,12 +348,12 @@ struct MenuBarAppearanceItemsTests {
             context: .init(revealedSection: nil, section: { _ in .visible })
         )
         #expect(snapshot.sourceScreenFrame == primary)
-        let stable = MenuBarSplitPillGeometry.trailingBounds(
+        let stable = MenuBarSplitPillGeometry.statusBounds(
             itemBounds: snapshot.itemBounds,
             in: CGRect(x: 0, y: 5, width: destination.width, height: 30),
             screenFrame: destination, leadingOutset: 7, trailingMargin: 7,
             notch: .none
-        )
+        ).trailing
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
             .init(x: 1583, screenFrame: primary), itemBounds: snapshot.itemBounds,
             stableTrailingBounds: stable, screenFrame: destination, revealedSection: nil,
@@ -373,6 +374,147 @@ struct MenuBarAppearanceItemsTests {
             context: .init(revealedSection: nil, section: { _ in .visible })
         )
         #expect(snapshot.sourceScreenFrame == nil)
+    }
+
+    @Test("A collapsed divider does not hold the pill open, but an icon still drawn on that side does")
+    func concealUsesItemsStillDrawnOnItsDisplay() throws {
+        let display = CGRect(x: -1000, y: 100, width: 1000, height: 800)
+        let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -700, y: 103, width: 1, height: 24))
+        let retained = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -250, y: 103, width: 24, height: 24))
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -75, y: 103, width: 24, height: 24))
+        let result = try #require(MenuBarAppearanceItems.visibleGeometry(
+            from: [divider, retained, clock], on: display, ownPID: 1
+        ))
+        #expect(result.itemBounds.map(\.minX).min() == retained.frame.minX)
+    }
+
+    @Test("An empty departing child does not delay the shorter pill")
+    func departingChildDoesNotHoldPillOpen() throws {
+        let display = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let placeholder = MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, isDepartingPlaceholder: true)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 4, frame: CGRect(x: 900, y: 3, width: 24, height: 24))
+        let result = try #require(MenuBarAppearanceItems.visibleGeometry(
+            from: [placeholder, clock], on: display, ownPID: 1
+        ))
+        #expect(result.itemBounds == [clock.frame])
+    }
+
+    @Test("Unreadable items and other displays cannot shrink this pill")
+    func incompleteDrawnBarKeepsPillInPlace() {
+        let display = CGRect(x: 0, y: 800, width: 1000, height: 800)
+        let other = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: 900, y: 3, width: 24, height: 24))
+        #expect(MenuBarAppearanceItems.visibleGeometry(
+            from: [other], on: display, ownPID: 1
+        ) == nil)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 4, frame: CGRect(x: 900, y: 803, width: 24, height: 24))
+        for unreadable in [
+            MenuBarAgentWindow.Entry(ownerPID: 2, frame: .zero),
+            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero),
+            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, isOverflowIndicator: true),
+        ] {
+            #expect(MenuBarAppearanceItems.visibleGeometry(
+                from: [unreadable, clock], on: display, ownPID: 1
+            ) == nil)
+        }
+    }
+
+    @Test("The placed right edge includes unowned system items and ignores anything beyond the notch")
+    func physicalTrailingSlotFollowsSystemItems() {
+        let screen = CGRect(x: -1000, y: 800, width: 1000, height: 800)
+        let notch = CGRect(x: -550, y: 800, width: 100, height: 30)
+        let clock = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -40, y: 803, width: 24, height: 24))
+        let sharing = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -390, y: 803, width: 24, height: 24))
+        let arrow = MenuBarAgentWindow.Entry(
+            ownerPID: 4, frame: CGRect(x: -420, y: 803, width: 18, height: 24), isOverflowIndicator: true
+        )
+        let overflow = MenuBarAgentWindow.Entry(ownerPID: 5, frame: CGRect(x: -600, y: 803, width: 24, height: 24))
+        let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -440, y: 803, width: 1, height: 24))
+        let otherDisplay = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -430, y: 3, width: 24, height: 24))
+        let base = [clock, overflow, divider, otherDisplay]
+        func edge(_ entries: [MenuBarAgentWindow.Entry]) -> CGRect? {
+            MenuBarPlacedStatusEdge.leadingSlot(in: entries, on: screen, ownPID: 1, notch: notch)
+        }
+        #expect(edge(base + [arrow, sharing]) == arrow.frame)
+        #expect(edge(base + [sharing]) == sharing.frame)
+        #expect(edge(base + [.init(ownerPID: 3, frame: .zero, isDepartingPlaceholder: true)]) == clock.frame)
+        #expect(edge(base + [.init(ownerPID: 4, frame: .zero, isOverflowIndicator: true)]) == nil)
+        let sharingAtNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -452, y: 803, width: 24, height: 24))
+        #expect(edge(base + [sharingAtNotch]) == sharingAtNotch.frame)
+        let parkedUnderNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -480, y: 803, width: 24, height: 24))
+        #expect(edge(base + [parkedUnderNotch]) == clock.frame)
+    }
+
+    @Test("A captured bar excludes the app menus and keeps the two sides of the notch separate",
+          arguments: [false, true], [false, true])
+    func renderedBarExcludesApplicationMenus(revealed: Bool, notched: Bool) throws {
+        let display = CGRect(x: -100, y: 800, width: 100, height: 60)
+        let window = CGRect(x: -100, y: 800, width: 100, height: 10)
+        let context = try #require(CGContext(
+            data: nil, width: 200, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 6, y: 5, width: 54, height: 10))
+        context.fill(CGRect(x: 164, y: 5, width: 24, height: 10))
+        if revealed { context.fill(CGRect(x: 80, y: 5, width: 18, height: 10)) }
+        context.setFillColor(gray: 1, alpha: 0.4)
+        context.fill(CGRect(x: 66, y: 5, width: 6, height: 10))
+        context.fill(CGRect(x: 145, y: 5, width: 8, height: 10))
+        let notch = notched ? CGRect(x: -50, y: 850, width: 20, height: 10) : nil
+        if notched { context.fill(CGRect(x: 100, y: 0, width: 40, height: 20)) }
+        let capture = ScreenCapture.MenuBarHostingCapture(
+            image: try #require(context.makeImage()), windowFrame: window, scale: 2
+        )
+        let bounds = try #require(capture.visibleItemBounds(on: display, menuEnd: -70, notch: notch))
+        let drawn = MenuBarGeometryRefresh.Snapshot(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: display, hasInkBounds: true)
+        let right = CGRect(x: -18, y: 800, width: 12, height: 10)
+        let left = CGRect(x: -60, y: 800, width: 9, height: 10)
+        #expect(drawn.itemBounds == (revealed ? (notched ? [left, right] : [left.union(right)]) : [right]))
+        let leftSlot = CGRect(x: -64, y: 800, width: 14, height: 10)
+        let rightSlot = CGRect(x: -22, y: 800, width: 20, height: 10)
+        let expanded = MenuBarGeometryRefresh.Snapshot(itemBounds: [leftSlot, rightSlot], chevronFrame: .zero)
+        let collapsed = MenuBarGeometryRefresh.Snapshot(itemBounds: [rightSlot], chevronFrame: .zero)
+        #expect(drawn.agreesWithOwner(expanded, notch: notch) == revealed)
+        #expect(drawn.agreesWithOwner(collapsed, notch: notch) == !revealed)
+        if notched {
+            let paddedRight = CGRect(x: -30, y: 800, width: 28, height: 10)
+            #expect(drawn.paddedToSlots(expanded.itemBounds, notch: notch).itemBounds
+                == (revealed ? [leftSlot, paddedRight] : [paddedRight]))
+        }
+    }
+
+    @Test("A former status slot cannot stretch the tint over the gap before a new glyph")
+    func staleWideSlotDoesNotDefineTint() {
+        let screen = CGRect(x: 0, y: 0, width: 250, height: 100)
+        let ink = CGRect(x: 173, y: 0, width: 62, height: 30)
+        let oldSlot = CGRect(x: 140, y: 0, width: 42, height: 30)
+        let clock = CGRect(x: 218, y: 0, width: 27, height: 30)
+        let drawn = MenuBarGeometryRefresh.Snapshot(
+            itemBounds: [ink], chevronFrame: .zero, sourceScreenFrame: screen, hasInkBounds: true
+        )
+        let old = MenuBarGeometryRefresh.Snapshot(itemBounds: [oldSlot, clock], chevronFrame: .zero)
+        #expect(!drawn.agreesWithOwner(old, notch: nil))
+        #expect(drawn.paddedToSlots(old.itemBounds, notch: nil).itemBounds == [
+            CGRect(x: 161, y: 0, width: 84, height: 30),
+        ])
+    }
+
+    @Test("An empty or opaque hosting capture cannot move the pill", arguments: [false, true])
+    func unreadableCaptureKeepsPillInPlace(opaque: Bool) throws {
+        let display = CGRect(x: 0, y: 0, width: 100, height: 60)
+        let window = CGRect(x: 0, y: 0, width: 100, height: 10)
+        let context = try #require(CGContext(
+            data: nil, width: 100, height: 10, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        if opaque {
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(window)
+        }
+        let capture = ScreenCapture.MenuBarHostingCapture(
+            image: try #require(context.makeImage()), windowFrame: window, scale: 1
+        )
+        #expect(capture.visibleItemBounds(on: display, menuEnd: 25, notch: nil) == nil)
     }
 
     private func item(

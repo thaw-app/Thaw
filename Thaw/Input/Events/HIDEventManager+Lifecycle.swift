@@ -113,9 +113,7 @@ extension HIDEventManager {
                 NSScreen.invalidateMenuBarGeometryCache()
                 NSScreen.cleanupDisconnectedDisplayCaches()
                 self?.windowBoundsLock.withLock { $0.removeAll() }
-                // Active-display changes can leave itemCache unchanged; do not
-                // wait for an item refresh to restore Clock's hit regions.
-                self?.refreshClockMenuBarBands()
+                self?.refreshMenuBarHitRegions()
             }
             .store(in: &c)
 
@@ -124,7 +122,7 @@ extension HIDEventManager {
                 for: NSWorkspace.activeSpaceDidChangeNotification
             )
             .sink { [weak self] _ in
-                self?.refreshClockMenuBarBands()
+                self?.refreshMenuBarHitRegions()
             }
             .store(in: &c)
         }
@@ -144,5 +142,12 @@ extension HIDEventManager {
         healthCheck = IdleGate.shared.repeating(every: 10, tolerance: 2) { [weak self] in
             self?.performHealthCheck()
         }
+    }
+
+    /// Display changes can leave the item cache unchanged. Update hit regions
+    /// for Clock and the native overflow control without waiting for an item refresh.
+    private func refreshMenuBarHitRegions() {
+        refreshClockMenuBarBands()
+        nativeMenuBarInput.refresh()
     }
 }

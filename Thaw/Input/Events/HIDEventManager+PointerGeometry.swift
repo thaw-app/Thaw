@@ -36,28 +36,6 @@ extension HIDEventManager {
         isMouseInsideMenuBar(screen: screen, padding: Constants.MenuBarTuning.hoverRetentionPadding)
     }
 
-    /// Whether the pointer is over the frontmost app's menu, counting the
-    /// Apple menu at the far left but stopping short of the notch.
-    func isMouseInsideApplicationMenu(screen: NSScreen)
-        -> Bool
-    {
-        guard
-            let mouseLocation = MouseHelpers.locationCoreGraphics,
-            let menuFrame = screen.getApplicationMenuFrame()
-        else {
-            return false
-        }
-        var region = menuFrame
-        // Extend the frame left to the screen edge to cover the Apple menu.
-        region.origin.x = screen.frame.origin.x
-        region.size.width = menuFrame.maxX - region.origin.x
-        // Cap the right edge at the notch.
-        if let notch = screen.frameOfNotch {
-            region.size.width = min(region.maxX, notch.minX) - region.origin.x
-        }
-        return region.contains(mouseLocation)
-    }
-
     /// The bounds of the display under location and of every active display, for rebasing the
     /// frames macOS 27 reports against one bar's layout, and where that display's item lane starts
     /// (see MirroredBarGeometry.drawnFrame). AX shows only the active bar's chevron, so the notch stands in.
@@ -168,27 +146,23 @@ extension HIDEventManager {
     /// Whether the pointer is over menu bar space that belongs to nobody. The
     /// shared guard for show-on-click, hover and scroll, so an item missed here
     /// lets all three fire on top of it.
-    func isMouseInsideEmptyMenuBarSpace(appState: AppState, screen: NSScreen)
-        -> Bool
-    {
+    func isMouseInsideEmptyMenuBarSpace(appState: AppState, screen: NSScreen, clickLocation: CGPoint? = nil) -> Bool {
         guard
             isMouseInsideMenuBar(screen: screen),
             !isMouseInsideNotch(screen: screen)
         else {
             return false
         }
-
-        let appMenuResult = isMouseInsideApplicationMenuClickRegion(screen: screen)
-
-        // Fall back to geometry when AX is indeterminate, for example when
-        // expanded divider windows interfere with the query.
-        let isInAppMenu: Bool = if let result = appMenuResult {
-            result
-        } else {
-            isMouseInsideApplicationMenu(screen: screen)
+        // The chevron is not an item, but a click on it is not empty space.
+        // Use the press location and cached bounds rather than an AX round trip on the tap.
+        if let location = clickLocation ?? MouseHelpers.locationCoreGraphics,
+           MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID).contains(where: { $0.contains(location) })
+        {
+            return false
         }
 
-        guard !isInAppMenu,
+        let point = clickLocation ?? MouseHelpers.locationCoreGraphics
+        guard !isMouseInsideApplicationMenuClickRegion(screen: screen, at: point, allowGeometryFallback: true),
               !isMouseInsideMenuBarItem(appState: appState),
               !isMouseInsideThawIcon(appState: appState)
         else {
@@ -202,18 +176,7 @@ extension HIDEventManager {
         {
             return false
         }
-        // The chevron is not an item, but a click on it is not empty space either.
-        if isMouseInsideNativeOverflowControl(screen: screen) {
-            return false
-        }
         return true
-    }
-
-    /// Reads cached frames only: a live AX walk is too slow for an event tap.
-    private func isMouseInsideNativeOverflowControl(screen: NSScreen) -> Bool {
-        guard let mouseLocation = MouseHelpers.locationCoreGraphics else { return false }
-        return MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID)
-            .contains { $0.contains(mouseLocation) }
     }
 
     /// Whether location is inside any on-screen item's bounds, using the
@@ -252,55 +215,34 @@ extension HIDEventManager {
         return ControlItemHitColumn.appKit(iconWindow.frame, screenMaxY: iconWindow.screen?.frame.maxY ?? iconWindow.frame.maxY).contains(mouseLocation)
     }
 
-    /// Whether the cursor is in the app-menu region click-through uses, or nil
-    /// when AX is indeterminate.
-    func isMouseInsideApplicationMenuClickRegion(screen: NSScreen) -> Bool? {
-        guard
-            isMouseInsideMenuBar(screen: screen),
-            let mouseLocation = MouseHelpers.locationCoreGraphics
-        else {
-            return false
-        }
-
-        // Cached frames only, since this runs inside the taps.
-        guard
-            let frontApp = NSWorkspace.shared.menuBarOwningApplication,
-            let frames = pointerAXCache.applicationMenuFrames(for: frontApp.processIdentifier)
-        else {
-            return nil
-        }
-        return frames.contains { $0.contains(mouseLocation) }
-    }
-
-    private func applicationMenuItemFrame(at mouseLocation: CGPoint) -> CGRect? {
-        guard
-            let frontApp = NSWorkspace.shared.menuBarOwningApplication,
-            let frames = pointerAXCache.applicationMenuFrames(for: frontApp.processIdentifier)
-        else {
-            return nil
-        }
-        return frames.first { $0.contains(mouseLocation) }
-    }
-
-    // MARK: Handle Application Menu Click-Through
-
-    /// - Returns: true if the click was on an application menu area. Callers
-    ///   skip show-on-click then.
-    @discardableResult
-    func handleApplicationMenuClickThrough(
-        screen: NSScreen
+    /// Use the whole application menu strip to protect its edges and the
+    /// seams between titles. Only the native input repair needs an exact title.
+    func isMouseInsideApplicationMenuClickRegion(
+        screen: NSScreen,
+        at clickLocation: CGPoint? = nil,
+        allowGeometryFallback: Bool = false
     ) -> Bool {
-        guard
-            isMouseInsideMenuBar(screen: screen),
-            let mouseLocation = MouseHelpers.locationCoreGraphics
-        else {
-            return false
+        guard let point = clickLocation ?? MouseHelpers.locationCoreGraphics else { return false }
+        let display = CGDisplayBounds(screen.displayID)
+        let rightEdge = screen.frameOfNotch?.minX ?? display.maxX
+        guard display.contains(point), point.x < rightEdge else { return false }
+        let height = screen.getMenuBarHeightEstimate()
+        let bar = CGRect(x: display.minX, y: display.minY, width: rightEdge - display.minX, height: height)
+        guard bar.contains(point) else { return false }
+
+        if let owner = NSWorkspace.shared.menuBarOwningApplication?.processIdentifier,
+           let frames = pointerAXCache.applicationMenuFrames(for: owner),
+           let region = Self.applicationMenuClickRegion(frames: frames, bar: bar)
+        {
+            return region.contains(point)
         }
 
-        guard applicationMenuItemFrame(at: mouseLocation) != nil else {
-            return false
-        }
+        // AX can report no titles, or titles from a different display.
+        return allowGeometryFallback && (screen.getApplicationMenuFrame().map { point.x < $0.maxX } ?? false)
+    }
 
-        return true
+    static nonisolated func applicationMenuClickRegion(frames: [CGRect], bar: CGRect) -> CGRect? {
+        guard let end = frames.lazy.filter({ $0.intersects(bar) }).map(\.maxX).max() else { return nil }
+        return CGRect(x: bar.minX, y: bar.minY, width: min(end, bar.maxX) - bar.minX, height: bar.height)
     }
 }

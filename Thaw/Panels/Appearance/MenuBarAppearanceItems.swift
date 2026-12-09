@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawCapture
 
 @MainActor
 enum MenuBarAppearanceItems {
@@ -65,6 +66,64 @@ enum MenuBarAppearanceItems {
             sourceScreenFrame: sourceScreens.count == 1 ? sourceScreens.first : nil,
             readAt: snapshot.readAt
         )
+    }
+
+    static func readOwnerGeometry(
+        on displayID: CGDirectDisplayID,
+        appState: AppState?,
+        notBefore minimumReadTime: ContinuousClock.Instant?,
+        refreshOwners: Bool
+    ) async -> MenuBarGeometryRefresh.Snapshot? {
+        let displayBounds = CGDisplayBounds(displayID)
+        let itemManager = appState?.itemManager
+        guard let snapshot = await read(
+            prior: .init(knownItems: itemManager?.managedItems ?? [], onScreenSnapshot: itemManager?.onScreenItemSnapshot, minimumReadTime: minimumReadTime),
+            drawnBar: { await MenuBarItemAXProvider.drawnBarConcurrent() },
+            memo: .shared,
+            refreshOwners: refreshOwners,
+            readOwners: { await MenuBarItemAXProvider.menuBarItemsForAppearanceConcurrent(knownOwners: $0) },
+            discover: { await MenuBarItem.getMenuBarItems(on: displayID, resolveSourcePID: false) }
+        ), !Task.isCancelled else { return nil }
+        let controller = appState?.menuBarManager.sectionController
+        return geometry(
+            from: snapshot,
+            on: displayBounds,
+            displayBounds: NSScreen.allDisplayBoundsCG,
+            context: .init(revealedSection: controller?.revealedSection, section: { controller?.section(for: $0) ?? .visible })
+        )
+    }
+
+    @concurrent
+    nonisolated static func readVisibleGeometry(
+        on displayID: CGDirectDisplayID,
+        afterApplicationMenus menuEnd: CGFloat?,
+        notch: CGRect?
+    ) async -> MenuBarGeometryRefresh.Snapshot? {
+        let screenFrame = CGDisplayBounds(displayID)
+        if let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission,
+           let bounds = await ScreenCapture.withOneshotCaptureTicket({
+               await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
+           })
+        {
+            return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
+        }
+        guard !Task.isCancelled,
+              let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        else { return nil }
+        return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
+    }
+
+    /// Use the placed children while MenuBarAgent still holds empty placeholders for departing items.
+    nonisolated static func visibleGeometry(
+        from bar: [MenuBarAgentWindow.Entry],
+        on screenFrame: CGRect,
+        ownPID: pid_t
+    ) -> MenuBarGeometryRefresh.Snapshot? {
+        var bounds: [CGRect] = []
+        guard MenuBarPlacedStatusEdge.visitPlacedFrames(in: bar, on: screenFrame, ownPID: ownPID, { bounds.append($0) }),
+              !bounds.isEmpty
+        else { return nil }
+        return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame)
     }
 
     /// The last owner read and the bar it described. Shared, since every display's overlay asks about
@@ -141,6 +200,7 @@ enum MenuBarAppearanceItems {
         prior: PriorItems,
         drawnBar: () async -> [MenuBarAgentWindow.Entry]? = { nil },
         memo: Memo? = nil,
+        refreshOwners: Bool = false,
         displayBounds: [CGRect] = NSScreen.allDisplayBoundsCG,
         readOwners: (Set<pid_t>) async -> [MenuBarItem]?,
         discover: () async -> [MenuBarItem]
@@ -153,7 +213,7 @@ enum MenuBarAppearanceItems {
         // the older bar, so the next read sees a difference and asks again.
         let bar = await drawnBar()
         // Recent truncated or concealed snapshots can omit owners whose icons are about to appear.
-        if owners.isSubset(of: recentOwners),
+        if !refreshOwners, owners.isSubset(of: recentOwners),
            let recentAt = prior.onScreenSnapshot?.timestamp,
            recentAt.duration(to: readAt) < .milliseconds(200),
            prior.minimumReadTime.map({ recentAt >= $0 }) ?? true
@@ -161,7 +221,7 @@ enum MenuBarAppearanceItems {
             return Snapshot(items: recentItems, readAt: recentAt, drawnBar: bar)
         }
         if !owners.isEmpty {
-            if let bar, let last = memo?.last, last.bar == bar, last.owners == owners,
+            if !refreshOwners, let bar, let last = memo?.last, last.bar == bar, last.owners == owners,
                matchesDrawnBar(last.items, bar: bar, asked: owners, displayBounds: displayBounds)
             {
                 return Snapshot(items: last.items, readAt: readAt, drawnBar: bar)

@@ -8,6 +8,7 @@
 import MenuBarModel
 import os.lock
 import SwiftUI
+import ThawAXCore
 import ThawAXProvider
 
 extension NSScreen {
@@ -251,8 +252,11 @@ extension NSScreen {
     /// The application menu frame from AX, not notch-capped. Cached per display
     /// until the frontmost app or display geometry changes.
     ///
-    /// - Parameter bypassCache: Always query AX; use when polling for changes.
-    func getApplicationMenuFrame(bypassCache: Bool = false) -> CGRect? {
+    /// - Parameters:
+    ///   - bypassCache: Always query AX; use when polling for changes.
+    ///   - matchingOwner: Require the supplied owner and bypass the cache, which does not record AX provenance.
+    func getApplicationMenuFrame(bypassCache: Bool = false, matchingOwner owner: pid_t? = nil) -> CGRect? {
+        if let owner { return computeApplicationMenuFrame(bypassCache: true, matchingOwner: owner) }
         NSScreen.invalidateApplicationMenuFrameCacheIfNeeded()
         let id = displayID
         if !bypassCache, let cached = NSScreen.displayCache.withLock({ $0.menuFrames[id] }) {
@@ -267,11 +271,11 @@ extension NSScreen {
         return result
     }
 
-    private func computeApplicationMenuFrame(bypassCache: Bool) -> CGRect? {
+    private func computeApplicationMenuFrame(bypassCache: Bool, matchingOwner owner: pid_t? = nil) -> CGRect? {
         // Treat the degenerate no-main-screen case like the main screen.
         let isMainScreen = NSScreen.main.map { self == $0 } ?? true
 
-        if let menuFrame = axApplicationMenuFrame(allowOwnerFallback: isMainScreen) {
+        if let menuFrame = axApplicationMenuFrame(allowOwnerFallback: isMainScreen, matchingOwner: owner) {
             // AX may report display-local coordinates; anchor to this screen's
             // global origin to match status-item bounds.
             return CGRect(x: frame.minX, y: menuFrame.minY, width: menuFrame.width, height: menuFrame.height)
@@ -279,7 +283,7 @@ extension NSScreen {
 
         // AX often reports nothing for secondary screens; borrow the main
         // screen's menu width.
-        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame(bypassCache: bypassCache) else {
+        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame(bypassCache: bypassCache, matchingOwner: owner) else {
             return nil
         }
         return CGRect(x: frame.minX, y: mainFrame.minY, width: mainFrame.width, height: mainFrame.height)
@@ -290,14 +294,18 @@ extension NSScreen {
     ///
     /// - Parameter allowOwnerFallback: Whether a failed hit test may fall back
     ///   to the menu bar owner's AX tree, which only describes the main display.
-    private func axApplicationMenuFrame(allowOwnerFallback: Bool) -> CGRect? {
-        var menuBar = AXHelpers.element(at: CGDisplayBounds(displayID).origin).flatMap { element in
-            AXHelpers.roleString(for: element) == kAXMenuBarRole ? element : nil
+    private func axApplicationMenuFrame(allowOwnerFallback: Bool, matchingOwner owner: pid_t?) -> CGRect? {
+        var menuBar = AXHelpers.element(at: CGDisplayBounds(displayID).origin).flatMap { element -> AXElement? in
+            guard AXHelpers.roleString(for: element) == kAXMenuBarRole,
+                  owner.map({ AXHelpers.pid(for: element) == $0 }) ?? true
+            else { return nil }
+            return element
         }
-        if menuBar == nil, allowOwnerFallback {
-            menuBar = NSWorkspace.shared.menuBarOwningApplication
-                .flatMap(AXHelpers.application(for:))
-                .flatMap(AXHelpers.menuBar(for:))
+        if menuBar == nil, allowOwnerFallback,
+           let app = NSWorkspace.shared.menuBarOwningApplication,
+           owner.map({ $0 == app.processIdentifier }) ?? true
+        {
+            menuBar = AXHelpers.application(for: app).flatMap(AXHelpers.menuBar(for:))
         }
         guard let menuBar else {
             return nil
