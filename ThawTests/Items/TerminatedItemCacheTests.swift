@@ -160,6 +160,36 @@ struct TerminatedItemCacheTests {
         )[.hidden] == [cached])
     }
 
+    @Test("Snapshots saved under identities that now match come back as one item",
+          arguments: [MenuBarSectionName.hidden, .alwaysHidden])
+    func repeatedSnapshotsCollapse(section: MenuBarSectionName) {
+        let bundle = "com.microsoft.Outlook"
+        // Saved under each meeting's name, before Outlook's titles collapsed to one item.
+        let first = item(pid: 0, bundle: bundle, title: "7m:  Team sync")
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[section] = [first, item(pid: 0, bundle: bundle, title: "Now:  Standup")]
+
+        let published = cache.retainingRunningOwners(processIDs: [501], bundleIdentifiers: [bundle])
+
+        #expect(published[section] == [first])
+    }
+
+    @Test("A running process's item replaces the snapshots of its identity in its section")
+    func drawnItemReplacesRepeatedSnapshots() {
+        let bundle = "com.microsoft.Outlook"
+        let drawn = item(pid: 501, bundle: bundle, title: "17m:  Retro")
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[.hidden] = [
+            item(pid: 0, bundle: bundle, title: "7m:  Team sync"),
+            drawn,
+            item(pid: 0, bundle: bundle, title: "Now:  Standup"),
+        ]
+
+        let published = cache.retainingRunningOwners(processIDs: [501], bundleIdentifiers: [bundle])
+
+        #expect(published[.hidden] == [drawn])
+    }
+
     @Test("The tick's liveness sweep publishes a cache without the departed owner",
           arguments: MenuBarSectionName.allCases)
     func tickSweepDropsDepartedOwner(section: MenuBarSectionName) {

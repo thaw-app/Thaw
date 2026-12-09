@@ -17,6 +17,10 @@ extension MenuBarItemCache {
     /// A hidden item whose process exited stays, without that process, while
     /// its app runs again. macOS hides the relaunched app's item before any
     /// walk can read it, so the snapshot is the only record of it.
+    ///
+    /// Rebucketing restores a snapshot for every identity an item was saved
+    /// under, such as Outlook's one per meeting before its titles collapsed,
+    /// so a section keeps one item per identity: a running process's, else the first snapshot.
     func retainingRunningOwners(
         processIDs: Set<pid_t>,
         bundleIdentifiers: Set<String>
@@ -51,6 +55,24 @@ extension MenuBarItemCache {
                 // process's PID makes this one alike: lookups resolve the
                 // running process, and liveness follows the bundle.
                 return item.withoutOwnerProcess
+            }
+        }
+        return cache.droppingRepeatedSnapshots()
+    }
+
+    /// Drops a snapshot whose identity its section already lists, for a running process's item or
+    /// an earlier snapshot. Items a running process drew always stay.
+    private func droppingRepeatedSnapshots() -> Self {
+        var cache = self
+        for section in MenuBarSectionName.allCases {
+            let drawnIdentifiers = Set(self[section].filter(\.hasOwnerProcess).map(\.uniqueIdentifier))
+            var snapshotIdentifiers = Set<String>()
+            cache[section] = self[section].filter { item in
+                if item.hasOwnerProcess {
+                    return true
+                }
+                return !drawnIdentifiers.contains(item.uniqueIdentifier)
+                    && snapshotIdentifiers.insert(item.uniqueIdentifier).inserted
             }
         }
         return cache
@@ -92,6 +114,11 @@ private extension MenuBarItem {
     /// The app and title, which another copy of the app shares under a different instance.
     var copyKey: String {
         "\(tag.namespace.bundleIdentifier ?? ""):\(tag.title)"
+    }
+
+    /// Whether a process owns the item, as opposed to a snapshot owned by none.
+    var hasOwnerProcess: Bool {
+        (sourcePID ?? ownerPID) > 0
     }
 
     /// The item as a persisted conceal snapshot carries it, owned by no process.

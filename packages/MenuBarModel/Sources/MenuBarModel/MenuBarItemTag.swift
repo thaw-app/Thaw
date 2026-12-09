@@ -169,20 +169,6 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
         }
     }
 
-    /// Outlook's countdown prefix churns identity, triggering new-item moves and preventing image-cache backoff.
-    /// Keep the meeting name after ": "; canonicalIStatMetricTitle would keep the volatile countdown instead.
-    private static let countdownPrefixTitleBundleMatchers: [(prefix: String, suffix: String)] = [
-        (prefix: "com.microsoft.Outlook", suffix: ""),
-    ]
-
-    /// Whether bundleID belongs to an app whose status-item titles lead with a
-    /// live countdown and therefore need canonicalizing before use as identity.
-    public static func hasCountdownPrefixTitles(_ bundleID: String) -> Bool {
-        countdownPrefixTitleBundleMatchers.contains { matcher in
-            bundleID.hasPrefix(matcher.prefix) && bundleID.hasSuffix(matcher.suffix)
-        }
-    }
-
     /// Wholly volatile titles, such as Dato's date and event countdown, have no stable fragment; use sibling position instead.
     /// - Important: Add only apps with volatile titles in every item; instanceIndex alone distinguishes siblings, so reordering swaps identities.
     private static let volatileTitleBundleMatchers: [(prefix: String, suffix: String)] = singleItemCalendarBundleMatchers + [
@@ -274,9 +260,6 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
     private static func titleCanonicalizer(for bundleID: String) -> ((String) -> String)? {
         if hasDynamicMetricTitles(bundleID) {
             return canonicalIStatMetricTitle
-        }
-        if hasCountdownPrefixTitles(bundleID) {
-            return canonicalCountdownPrefixTitle
         }
         if hasVolatileTitles(bundleID) {
             return canonicalVolatileTitle
@@ -701,16 +684,6 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
             .replacing(TagRegex.number, with: "#")
             .replacing(TagRegex.byteRate, with: "# B/s")
             .replacing(TagRegex.byteSize, with: "# B"))
-    }
-
-    /// Keeps the name after ": " without matching localized countdown words; identity changes only when the meeting changes.
-    /// Returns titles unchanged when the separator or remaining name is absent, as between meetings.
-    public static func canonicalCountdownPrefixTitle(_ raw: String) -> String {
-        guard let separator = raw.range(of: ": ") else {
-            return raw
-        }
-        let name = raw[separator.upperBound...].trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? raw : name
     }
 
     /// Creates a tag with the given namespace, title, window identifier,
