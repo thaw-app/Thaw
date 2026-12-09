@@ -47,8 +47,27 @@ public enum MenuBarAgentWindow {
         identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
     }
 
-    static func isOverflowIndicator(identifier: String?, frame: @autoclosure () -> CGRect?, at point: CGPoint) -> Bool {
-        isOverflowIndicator(identifier: identifier) && frame()?.contains(point) == true
+    public enum OverflowPressResult: Equatable, Sendable {
+        case pressed
+        case notAtPoint
+        case lookupUnavailable
+        case actionFailed(AXError)
+    }
+
+    static func retryUnresolvedOverflowPress(_ attempt: () -> OverflowPressResult) async -> OverflowPressResult {
+        guard !Task.isCancelled else { return .lookupUnavailable }
+        let result = attempt()
+        // Only retry before an action could have run. Read the new hierarchy instead of reusing the element.
+        guard result == .lookupUnavailable, (try? await Task.sleep(for: .milliseconds(16))) != nil else { return result }
+        return attempt()
+    }
+
+    /// Only invoke AXPress for the named control's live frame. An unreadable or unplaced frame is not a miss.
+    static func pressOverflowIndicator(frame: CGRect?, at point: CGPoint, perform: () -> AXError) -> OverflowPressResult {
+        guard let frame, !frame.isEmpty else { return .lookupUnavailable }
+        guard frame.contains(point) else { return .notAtPoint }
+        let error = perform()
+        return error == .success ? .pressed : .actionFailed(error)
     }
 
     /// The frames of the overflow controls among entries.
@@ -138,29 +157,59 @@ public extension AXPrimitives {
     /// Rechecks the named control's live frame under the release point. The seat
     /// may move between the press, the release, and this off-main lookup.
     @concurrent
-    static func pressMenuBarAgentOverflow(at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t) async {
-        autoreleasepool {
-            guard let (window, pid) = menuBarAgentWindow(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
-                  pid == agentPID,
-                  let button = children(of: window).first(where: { child in
-                      MenuBarAgentWindow.isOverflowIndicator(
-                          identifier: copyAttribute(child, kAXIdentifierAttribute) as? String,
-                          frame: frame(of: child),
-                          at: point
-                      ) && Self.pid(of: child) == pid
-                  })
-            else { return }
-            _ = AXUIElementPerformAction(button, kAXPressAction as CFString)
+    static func pressMenuBarAgentOverflow(
+        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
+    ) async -> MenuBarAgentWindow.OverflowPressResult {
+        await MenuBarAgentWindow.retryUnresolvedOverflowPress {
+            autoreleasepool {
+                pressLiveOverflow(at: point, on: display, agentPID: agentPID)
+            }
         }
+    }
+
+    private static func pressLiveOverflow(
+        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
+    ) -> MenuBarAgentWindow.OverflowPressResult {
+        guard menuBarAgentPID() == agentPID else { return .notAtPoint }
+        guard let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
+              let children = menuBarAgentChildElements(window)
+        else { return .lookupUnavailable }
+
+        var incomplete = false
+        for child in children {
+            var value: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
+            case .success: break
+            case .noValue, .attributeUnsupported: continue
+            default:
+                incomplete = true
+                continue
+            }
+            guard MenuBarAgentWindow.isOverflowIndicator(identifier: value as? String) else { continue }
+            guard let pid = pid(of: child) else {
+                incomplete = true
+                continue
+            }
+            guard pid == agentPID else { return .notAtPoint }
+            // A window has at most one named overflow control. Do not look for another target if it moved.
+            return MenuBarAgentWindow.pressOverflowIndicator(frame: frame(of: child), at: point) {
+                AXUIElementPerformAction(child, kAXPressAction as CFString)
+            }
+        }
+        return incomplete ? .lookupUnavailable : .notAtPoint
     }
 
     private static func menuBarAgentWindow(onDisplay display: CGRect?, messagingTimeout: Float) -> (AXUIElement, pid_t)? {
         guard let pid = menuBarAgentPID() else { return nil }
+        return menuBarAgentWindow(for: pid, onDisplay: display, messagingTimeout: messagingTimeout).map { ($0, pid) }
+    }
+
+    private static func menuBarAgentWindow(for pid: pid_t, onDisplay display: CGRect?, messagingTimeout: Float) -> AXUIElement? {
         let agent = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(agent, messagingTimeout)
         let windows = copyAttribute(agent, kAXWindowsAttribute) as? [AXUIElement] ?? []
         let index = display.map { MenuBarAgentWindow.windowIndex(onDisplay: $0, among: windows.map(frame(of:))) } ?? windows.indices.first
-        return index.map { (windows[$0], pid) }
+        return index.map { windows[$0] }
     }
 
     /// One Bar per window of MenuBarAgent, or nil when the agent cannot be read. For a diagnostic report:
