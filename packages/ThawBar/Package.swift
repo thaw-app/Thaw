@@ -15,7 +15,7 @@ let package = Package(
     dependencies: [
         .package(path: "../MenuBarModel"),
         .package(path: "../ThawConcurrency"),
-        .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.0.0"),
+        .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.1.0"),
     ],
     targets: [
         .target(
