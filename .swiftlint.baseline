@@ -1145,9 +1145,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/Editor/MenuBarAppearanceEditor.swift",
-    "line": 728
+    "line": 725
    },
-   "reason": "File should contain 400 lines or less: currently contains 728",
+   "reason": "File should contain 400 lines or less: currently contains 725",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

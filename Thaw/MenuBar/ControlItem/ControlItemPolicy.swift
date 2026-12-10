@@ -125,6 +125,29 @@ extension ControlItem {
         case none
     }
 
+    /// What a plain click does once modifiers and double-click have had their say.
+    nonisolated enum PlainClickAction: Equatable {
+        /// Reveal or hide the control item's own section.
+        case toggleSection
+        /// Trade the shown and hidden items.
+        case swap
+        /// Open or close Search Menu Bar Items.
+        case toggleSearch
+    }
+
+    /// Only the Thaw icon takes the click options; a divider always toggles its
+    /// section. Each option turns the other off, so both are on only in a
+    /// hand-edited preference, and Search wins there.
+    static nonisolated func plainClickAction(identifier: Identifier, swapsOnClick: Bool, searchesOnClick: Bool) -> PlainClickAction {
+        guard identifier == .visible else {
+            return .toggleSection
+        }
+        if searchesOnClick {
+            return .toggleSearch
+        }
+        return swapsOnClick ? .swap : .toggleSection
+    }
+
     /// The icon's double-click shortcut requires both the section and its own preference.
     static nonisolated func usesIconDoubleClickForAlwaysHidden(isSectionEnabled: Bool, isGestureEnabled: Bool) -> Bool {
         isSectionEnabled && isGestureEnabled

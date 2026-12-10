@@ -134,11 +134,7 @@ extension MenuBarAppearanceEditor {
                     fillSection(footer: "Fills the whole menu bar. The shape is drawn on top.", kind: .background)
                 }
             } else {
-                fillSection(
-                    "Menu bar",
-                    footer: "Fills the whole menu bar.",
-                    kind: .background
-                )
+                fillSection("Menu bar", footer: "Fills the whole menu bar.", kind: .background)
             }
 
             if case .settings = location {
@@ -172,6 +168,7 @@ extension MenuBarAppearanceEditor {
             Text("Advanced")
         } content: {
             dynamicAppearanceToggle
+            BuiltInDisplayOnlyToggle(settings: appState.settings.appearance)
             if case .settings = location {
                 perSpaceControls
                 if hasCustomConfiguration {

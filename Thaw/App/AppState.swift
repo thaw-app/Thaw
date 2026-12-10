@@ -246,7 +246,7 @@ final class AppState {
         }
         diagLog.debug("bootstrap: settings and menuBarManager setup complete")
 
-        appearanceManager.performSetup(with: self, displayInvalidations: displayEnvironment.invalidations, displaySettlements: displayEnvironment.settlements)
+        appearanceManager.performSetup(with: self, displayInvalidations: displayEnvironment.invalidations.merge(with: settings.appearance.lookDisplaysChanged), displaySettlements: displayEnvironment.settlements)
         hidEventManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher)
         diagLog.debug("bootstrap: starting itemManager setup")
         await setUpItemManager()

@@ -48,19 +48,28 @@ struct ShowThawIconRow: View {
     @State private var placementBlock: ControlItem.PlacementBlock?
 
     /// Names only the gestures that currently do something: double-click needs
-    /// its shortcut enabled, and the swap option changes what a click does.
+    /// its shortcut enabled, and the swap and search options change what a click does.
     private var gestureSummary: LocalizedStringResource {
         let visibility = appState.settings.visibility
         let doubleClickOpensAlwaysHidden = appState.settings.usesIconDoubleClickForAlwaysHidden
-        switch (visibility.swapOnThawIconClick, doubleClickOpensAlwaysHidden) {
-        case (false, true):
+        let click = ControlItem.plainClickAction(
+            identifier: .visible,
+            swapsOnClick: visibility.swapOnThawIconClick,
+            searchesOnClick: visibility.searchOnThawIconClick
+        )
+        switch (click, doubleClickOpensAlwaysHidden) {
+        case (.toggleSection, true):
             return "Click to show hidden items, double-click for Always Hidden, and right-click for settings."
-        case (false, false):
+        case (.toggleSection, false):
             return "Click to show hidden items and right-click for settings."
-        case (true, true):
+        case (.swap, true):
             return "Click to swap shown and hidden items, double-click for Always Hidden, and right-click for settings."
-        case (true, false):
+        case (.swap, false):
             return "Click to swap shown and hidden items and right-click for settings."
+        case (.toggleSearch, true):
+            return "Click to search menu bar items, double-click for Always Hidden, and right-click for settings."
+        case (.toggleSearch, false):
+            return "Click to search menu bar items and right-click for settings."
         }
     }
 
@@ -77,6 +86,7 @@ struct ShowThawIconRow: View {
         if settings.showThawIcon {
             ThawIconPicker(settings: settings)
                 .settingsSearchAnchor("general.thawIcon")
+            SearchOnIconClickToggle(settings: appState.settings.visibility)
             if let placementBlock {
                 ThawPlacementWarning(block: placementBlock)
             }
@@ -89,6 +99,17 @@ struct ShowThawIconRow: View {
             // The dividers are switched off with the icon, so this matters with the icon hidden too.
             ThawPlacementWarning(block: .deniedBySystem)
         }
+    }
+}
+
+/// A plain click on the icon opens Search instead of revealing.
+struct SearchOnIconClickToggle: View {
+    @Bindable var settings: VisibilitySettings
+
+    var body: some View {
+        Toggle("Click the \(Constants.displayName) icon to search", isOn: $settings.searchOnThawIconClick)
+            .settingsSearchAnchor("general.searchOnThawIconClick")
+            .annotation("A click on the icon opens Search Menu Bar Items instead of showing the hidden items.")
     }
 }
 

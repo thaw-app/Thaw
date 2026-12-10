@@ -36,6 +36,19 @@ struct ControlItemPolicyTests {
         #expect(appKitIntent(.visible, clicks: 2) == .toggleSection)
     }
 
+    @Test("Only the Thaw icon takes the click options, and Search wins over swap")
+    func plainClickAction() {
+        func action(_ identifier: ControlItem.Identifier = .visible, swaps: Bool = false, searches: Bool = false) -> ControlItem.PlainClickAction {
+            ControlItem.plainClickAction(identifier: identifier, swapsOnClick: swaps, searchesOnClick: searches)
+        }
+        #expect(action() == .toggleSection)
+        #expect(action(swaps: true) == .swap)
+        #expect(action(searches: true) == .toggleSearch)
+        #expect(action(swaps: true, searches: true) == .toggleSearch)
+        #expect(action(.hidden, swaps: true, searches: true) == .toggleSection)
+        #expect(action(.alwaysHidden, searches: true) == .toggleSection)
+    }
+
     @Test("A double click on the visible control shows the always-hidden section, even with control held")
     func doubleClickWinsOverModifiers() {
         #expect(appKitIntent(.visible, flags: .control, clicks: 2, doubleClick: true) == .showAlwaysHidden)

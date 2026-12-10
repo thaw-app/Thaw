@@ -60,11 +60,27 @@ final class VisibilitySettings: SettingsURIHandling {
     }
 
     /// Whether a plain click on the Thaw icon swaps Visible and Hidden instead
-    /// of revealing the hidden section.
+    /// of revealing the hidden section. A click does one thing, so this and
+    /// searchOnThawIconClick turn each other off.
     var swapOnThawIconClick = Defaults.DefaultValue.swapOnThawIconClick {
         didSet {
             guard oldValue != swapOnThawIconClick else { return }
             Defaults.set(swapOnThawIconClick, forKey: .swapOnThawIconClick)
+            if swapOnThawIconClick {
+                searchOnThawIconClick = false
+            }
+        }
+    }
+
+    /// Whether a plain click on the Thaw icon opens Search Menu Bar Items
+    /// instead of revealing the hidden section.
+    var searchOnThawIconClick = Defaults.DefaultValue.searchOnThawIconClick {
+        didSet {
+            guard oldValue != searchOnThawIconClick else { return }
+            Defaults.set(searchOnThawIconClick, forKey: .searchOnThawIconClick)
+            if searchOnThawIconClick {
+                swapOnThawIconClick = false
+            }
         }
     }
 
@@ -206,6 +222,7 @@ final class VisibilitySettings: SettingsURIHandling {
         Defaults.removeObject(forKey: .legacyEnableTransportBar)
         Defaults.ifPresent(key: .enableSwapBar, assign: &enableSwapBar)
         Defaults.ifPresent(key: .swapOnThawIconClick, assign: &swapOnThawIconClick)
+        Defaults.ifPresent(key: .searchOnThawIconClick, assign: &searchOnThawIconClick)
         Defaults.ifPresent(key: .showAlwaysHiddenOnIconDoubleClick, assign: &showAlwaysHiddenOnIconDoubleClick)
         Defaults.ifPresent(key: .enableRecordingWatch, assign: &enableRecordingWatch)
         Defaults.ifPresent(key: .zenModeWhileRecording, assign: &zenModeWhileRecording)
@@ -244,6 +261,7 @@ final class VisibilitySettings: SettingsURIHandling {
         "enableMenuBarItemDescenders": \.enableMenuBarItemDescenders,
         "enableSwapBar": \.enableSwapBar,
         "swapOnThawIconClick": \.swapOnThawIconClick,
+        "searchOnThawIconClick": \.searchOnThawIconClick,
         "showAlwaysHiddenOnIconDoubleClick": \.showAlwaysHiddenOnIconDoubleClick,
         "enableRecordingWatch": \.enableRecordingWatch,
         "zenModeWhileRecording": \.zenModeWhileRecording,

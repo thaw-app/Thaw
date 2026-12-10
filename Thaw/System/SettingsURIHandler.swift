@@ -78,6 +78,7 @@ enum SettingsURIHandler {
         "enableMenuBarItemDescenders": SettingURIEntry(defaultsKey: .enableMenuBarItemDescenders, kind: .boolean, isWritable: true),
         "enableSwapBar": SettingURIEntry(defaultsKey: .enableSwapBar, kind: .boolean, isWritable: true),
         "swapOnThawIconClick": SettingURIEntry(defaultsKey: .swapOnThawIconClick, kind: .boolean, isWritable: true),
+        "searchOnThawIconClick": SettingURIEntry(defaultsKey: .searchOnThawIconClick, kind: .boolean, isWritable: true),
         "showAlwaysHiddenOnIconDoubleClick": SettingURIEntry(defaultsKey: .showAlwaysHiddenOnIconDoubleClick, kind: .boolean, isWritable: true),
         "fetchReleaseNotes": SettingURIEntry(defaultsKey: .fetchReleaseNotes, kind: .boolean, isWritable: true),
         "showReleaseNotesAfterUpdate": SettingURIEntry(defaultsKey: .showReleaseNotesAfterUpdate, kind: .boolean, isWritable: true),
@@ -373,8 +374,7 @@ extension SettingsURIHandler {
         computedBooleans[entry.defaultsKey]?() ?? (Defaults.object(forKey: entry.defaultsKey) as? Bool) ?? false
     }
 
-    /// Reads a double setting's effective value, with the same registered-default
-    /// lookup as effectiveBool(for:).
+    /// Reads a double setting's effective value, with the same registered-default lookup as effectiveBool(for:).
     private static func effectiveDouble(for entry: SettingURIEntry) -> Double {
         (Defaults.object(forKey: entry.defaultsKey) as? Double) ?? 0
     }

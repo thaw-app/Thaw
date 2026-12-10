@@ -27,6 +27,8 @@ struct EngineConfigurationTests {
         settings.visibility.tempShowInterval = 7
         settings.general.showThawIcon = false
         settings.general.simpleMode = true
+        settings.visibility.searchOnThawIconClick = true
+        #expect(configuration.searchOnThawIconClick)
         #expect(!configuration.showOnClick)
         #expect(configuration.showOnHover)
         #expect(!configuration.showOnScroll)

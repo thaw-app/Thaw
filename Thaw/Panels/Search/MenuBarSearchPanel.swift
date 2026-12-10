@@ -59,6 +59,7 @@ final class MenuBarSearchPanel: NSPanel {
             return event
         }
         if moveActivity?.occurred(within: .seconds(1)) != true {
+            MousePressLedger.shared.noteSearchClosed(by: MousePress(event))
             close()
         }
         return event
@@ -316,6 +317,17 @@ final class MenuBarSearchPanel: NSPanel {
         if isVisible {
             close()
         } else {
+            show()
+        }
+    }
+
+    /// Opens or closes the panel for a click on Thaw's icon. The press closes an
+    /// open panel from outside before the icon's action runs, so that action
+    /// must not open it again.
+    func toggleForThawIconClick() {
+        if isVisible {
+            close()
+        } else if !MousePressLedger.shared.currentPressClosedSearch {
             show()
         }
     }

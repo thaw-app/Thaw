@@ -99,16 +99,18 @@ final class MenuBarAppearanceManager {
     @ObservationIgnored
     private var panelRequirementsTask: Task<Void, Never>?
 
-    /// One overlay panel per managed screen, or empty when nothing needs painting.
+    /// One overlay panel per screen that shows the look, or empty when nothing needs painting.
     private(set) var overlayPanels = Set<MenuBarOverlayPanel>()
 
-    /// Compare display frames to avoid rebuilding for brightness, HDR, colorspace, or relaunch notifications.
-    /// Unnecessary rebuilds blink the overlay and strand NSGlassEffectView composite appearances.
+    /// Compare display frames to avoid rebuilding for brightness, HDR, colorspace, or relaunch notifications: unnecessary rebuilds blink the overlay and strand NSGlassEffectView composite appearances.
     private var lastConfiguredScreenLayout: [CGDirectDisplayID: CGRect] = [:]
 
-    private static func currentScreenLayout() -> [CGDirectDisplayID: CGRect] {
-        Dictionary(NSScreen.managedScreens.map { ($0.displayID, $0.frame) }) { first, _ in first }
+    private func currentScreenLayout() -> [CGDirectDisplayID: CGRect] {
+        Dictionary(lookScreens.map { ($0.displayID, $0.frame) }) { first, _ in first }
     }
+
+    /// AppState sends the built-in-only setting's changes with the display changes, so a flip rebuilds the overlays.
+    private var lookScreens: [NSScreen] { NSScreen.screensShowingLook(builtInOnly: appState?.settings.appearance.showLookOnBuiltInDisplayOnly == true) }
 
     /// Inset from the menu bar's edges for inset appearances.
     let menuBarInsetAmount: CGFloat = 3.5
@@ -221,13 +223,13 @@ final class MenuBarAppearanceManager {
     private func rebuildOverlayPanelsIfScreensMoved() {
         // Unchanged geometry needs no rebuild, avoiding overlay blinks and composite-appearance leaks.
         if !overlayPanels.isEmpty,
-           Self.currentScreenLayout() == lastConfiguredScreenLayout
+           currentScreenLayout() == lastConfiguredScreenLayout
         {
             return
         }
         closeOverlayPanels()
-        // The Space's own look, so a display change doesn't drop it.
-        configureOverlayPanels(with: effectiveConfiguration)
+        // The Space's own look, so a display change doesn't drop it, and a held preview keeps its panels.
+        configureOverlayPanels(with: effectiveConfiguration, force: previewConfiguration != nil)
     }
 
     private func closeOverlayPanels() {
@@ -327,12 +329,12 @@ final class MenuBarAppearanceManager {
             return
         }
 
-        overlayPanels = Set(NSScreen.managedScreens.map { screen in
+        overlayPanels = Set(lookScreens.map { screen in
             let panel = MenuBarOverlayPanel(appState: appState, owningScreen: screen)
             panel.needsShow = true
             return panel
         })
-        lastConfiguredScreenLayout = Self.currentScreenLayout()
+        lastConfiguredScreenLayout = currentScreenLayout()
     }
 }
 

@@ -14,6 +14,7 @@ extension Defaults {
         // MARK: General Settings (see Defaults+General.swift)
 
         static let roundScreenCorners = false
+        static let showLookOnBuiltInDisplayOnly = false
         static let screenCornerRadius = 10.0
 
         static let showOnClick = true
@@ -46,6 +47,7 @@ extension Defaults {
         static let enableMenuBarItemDescenders = false
         static let enableSwapBar = false
         static let swapOnThawIconClick = false
+        static let searchOnThawIconClick = false
         static let showAlwaysHiddenOnIconDoubleClick = true
         static let swapActive = false
         static let fetchReleaseNotes = true

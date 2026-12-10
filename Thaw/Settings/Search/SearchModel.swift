@@ -98,11 +98,14 @@ final class SearchModel {
     private func scored(_ query: String) -> [(item: SearchEntry, diffScore: Double)] {
         let fuseResults = fuse.searchSync(query, in: searchItems, by: \.properties)
 
-        // A row that exists only with diagnostic logging on isn't offered while it is off.
+        // A row that exists only with diagnostic logging on isn't offered while it is off,
+        // nor one that exists only where Built-in display only is offered.
         let showsLogSettings = Defaults.bool(forKey: .enableDiagnosticLogging)
+        let offersBuiltInDisplayOnly = NSScreen.offersBuiltInDisplayOnly(isOn: Defaults.bool(forKey: .showLookOnBuiltInDisplayOnly))
         return fuseResults.compactMap { result in
             let item = searchItems[result.index]
             guard showsLogSettings || !item.entry.needsDiagnosticLogging else { return nil }
+            guard offersBuiltInDisplayOnly || !item.entry.needsBuiltInDisplayOffer else { return nil }
             guard !turnedOffPanes.contains(item.entry.pane) else { return nil }
             return (item: item.entry, diffScore: result.diffScore)
         }

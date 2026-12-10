@@ -177,7 +177,7 @@ struct ContentView: View {
             "enableMenuBarItemOverflow",
             "enableExperimentalOverflowPrevention", "alwaysUseAppIconForMenuBarItems",
             "enableMenuBarItemDescenders", "enableSwapBar",
-            "swapOnThawIconClick", "showAlwaysHiddenOnIconDoubleClick",
+            "swapOnThawIconClick", "searchOnThawIconClick", "showAlwaysHiddenOnIconDoubleClick",
             "fetchReleaseNotes", "showReleaseNotesAfterUpdate", "showSpaceIndicator",
             "enableRecordingWatch", "zenModeWhileRecording",
             "enableDesktopMenuHiding",
