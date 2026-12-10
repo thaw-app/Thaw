@@ -1,10 +1,12 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-/// Punkto: Thaw at its most minimal, as its own app. All of its code is here; App/Punkto.xcodeproj
-/// only bundles, signs and runs it.
+/// Punkto: Thaw at its most minimal, as its own app. Its code is here, apart from the Shortcuts actions in
+/// App/Punkto, whose text macOS reads from the app's catalog. App/Punkto.xcodeproj bundles, signs and runs it.
 let package = Package(
     name: "Punkto",
+    // The views look up their text in Sources/PunktoApp/Localizable.xcstrings with bundle: .module.
+    defaultLocalization: "en",
     platforms: [.macOS("27.0")],
     products: [
         .library(name: "PunktoApp", targets: ["PunktoApp"]),

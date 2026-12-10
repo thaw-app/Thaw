@@ -54,7 +54,7 @@ struct PunktoPanel: View {
         VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
             iconPicker
             if model.iconStyle == .none {
-                Text("Open Punkto again from Finder or Spotlight to see this panel.")
+                Text("Open Punkto again from Finder or Spotlight to see this panel.", bundle: .module)
                     .font(.caption)
                     .foregroundStyle(ThawInk.supporting)
                     .fixedSize(horizontal: false, vertical: true)
@@ -68,22 +68,22 @@ struct PunktoPanel: View {
     private var iconPicker: some View {
         HStack(spacing: ThawSpacing.base) {
             PanelIcon(systemName: "circle.dotted", isActive: false)
-            Text("Menu Bar Icon")
+            Text("Menu Bar Icon", bundle: .module)
             Spacer(minLength: ThawSpacing.base)
             Picker(
-                "Menu Bar Icon",
+                LocalizedStringResource("Menu Bar Icon", bundle: .module),
                 selection: Binding(
                     get: { model.iconStyle },
                     set: { model.setIconStyle($0) }
                 )
             ) {
-                Text("Dot").tag(PunktoIconStyle.dot)
-                Text("Puck").tag(PunktoIconStyle.puck)
-                Text("Ellipsis").tag(PunktoIconStyle.ellipsis)
-                Text("Eye").tag(PunktoIconStyle.eye)
-                Text("Image").tag(PunktoIconStyle.custom)
+                Text("Dot", bundle: .module).tag(PunktoIconStyle.dot)
+                Text("Puck", bundle: .module).tag(PunktoIconStyle.puck)
+                Text("Ellipsis", bundle: .module).tag(PunktoIconStyle.ellipsis)
+                Text("Eye", bundle: .module).tag(PunktoIconStyle.eye)
+                Text("Image", bundle: .module).tag(PunktoIconStyle.custom)
                 Divider()
-                Text("None").tag(PunktoIconStyle.none)
+                Text("None", bundle: .module).tag(PunktoIconStyle.none)
             }
             .pickerStyle(.menu)
             .labelsHidden()
@@ -95,16 +95,21 @@ struct PunktoPanel: View {
     var rehideRow: some View {
         HStack(spacing: ThawSpacing.base) {
             PanelIcon(systemName: "timer", isActive: model.rehideSeconds > 0)
-            Text("Hide Again After")
+            Text("Hide Again After", bundle: .module)
             Spacer(minLength: ThawSpacing.base)
             ThawPillPicker(
-                "Hide Again After",
+                LocalizedStringResource("Hide Again After", bundle: .module),
                 selection: Binding(
                     get: { model.rehideSeconds },
                     set: { model.setRehideSeconds($0) }
                 ),
                 options: PunktoSettings.rehideChoices.map { seconds in
-                    ThawSegment(seconds, title: seconds == 0 ? "Off" : "\(seconds) s")
+                    ThawSegment(
+                        seconds,
+                        title: seconds == 0
+                            ? LocalizedStringResource("Off", bundle: .module)
+                            : LocalizedStringResource("\(seconds) s", bundle: .module)
+                    )
                 }
             )
             .labelsHidden()
@@ -159,24 +164,24 @@ struct PunktoPanel: View {
             HStack(spacing: ThawSpacing.base) {
                 // A choice, not a setting that's on or off, so the chip stays neutral.
                 PanelIcon(systemName: "eye.slash.fill", isActive: false)
-                Text("Hiding")
+                Text("Hiding", bundle: .module)
                 Spacer(minLength: ThawSpacing.base)
                 ThawPillPicker(
-                    "Hiding",
+                    LocalizedStringResource("Hiding", bundle: .module),
                     selection: Binding(
                         get: { model.hidingMethod },
                         set: { model.setHidingMethod($0) }
                     ),
                     options: [
-                        ThawSegment(PunktoHidingMethod.full, title: "Full"),
-                        ThawSegment(PunktoHidingMethod.native, title: "Native"),
+                        ThawSegment(PunktoHidingMethod.full, title: LocalizedStringResource("Full", bundle: .module)),
+                        ThawSegment(PunktoHidingMethod.native, title: LocalizedStringResource("Native", bundle: .module)),
                     ]
                 )
                 .labelsHidden()
             }
             Text(model.hidingMethod == .native
                 ? "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden."
-                : "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden.")
+                : "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden.", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -190,7 +195,7 @@ struct PunktoPanel: View {
     private func notice(_ text: LocalizedStringKey, systemImage: String, isWarning: Bool) -> some View {
         HStack(alignment: .top, spacing: ThawSpacing.base) {
             PanelIcon(systemName: systemImage, color: .orange, isActive: isWarning)
-            Text(text)
+            Text(text, bundle: .module)
                 .font(.callout)
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -203,7 +208,7 @@ struct PunktoPanel: View {
 extension PunktoPanel {
     /// Whether Sparkle checks on its own. Debug builds don't update, so they leave it out.
     var updatesRow: some View {
-        PanelSwitchRow(title: Text("Automatic Updates"), isOn: Binding(
+        PanelSwitchRow(title: Text("Automatic Updates", bundle: .module), isOn: Binding(
             get: { model.checksForUpdates },
             set: { model.setChecksForUpdates($0) }
         )) {

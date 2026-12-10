@@ -84,7 +84,7 @@ final class PunktoBarSource: ThawBarSource {
     }
 
     var emptyState: ThawBarEmptyState? {
-        ThawBarEmptyState(message: "No hidden apps to show. Right-click Punkto's icon to choose apps to hide.", action: nil)
+        ThawBarEmptyState(message: LocalizedStringResource("No hidden apps to show. Right-click Punkto's icon to choose apps to hide.", bundle: .module), action: nil)
     }
 
     /// Loading never fails: the entries are read before the bar opens.

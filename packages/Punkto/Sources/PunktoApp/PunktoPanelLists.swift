@@ -91,7 +91,7 @@ extension PunktoPanel {
     /// Shows the layout it switches to, at the end of the Visible header.
     private var layoutToggle: some View {
         let next: PunktoAppListLayout = appListLayout == .list ? .icons : .list
-        let title = next == .icons ? String(localized: "Show as Icons") : String(localized: "Show as List")
+        let title = next == .icons ? String(localized: "Show as Icons", bundle: .module) : String(localized: "Show as List", bundle: .module)
         return Button {
             appListLayout = next
         } label: {
@@ -133,10 +133,10 @@ extension PunktoPanel {
         // Locked macOS items stay where they are, so a hide neither counts nor moves them.
         let moving = hides ? model.appsMoving(with: app).filter(model.canChoose) : model.appsMoving(with: app)
         let title = switch (hides, moving.count > 1) {
-        case (true, true): String(localized: "Hide \(moving.count) Apps")
-        case (true, false): String(localized: "Hide")
-        case (false, true): String(localized: "Show \(moving.count) Apps")
-        case (false, false): String(localized: "Show")
+        case (true, true): String(localized: "Hide \(moving.count) Apps", bundle: .module)
+        case (true, false): String(localized: "Hide", bundle: .module)
+        case (false, true): String(localized: "Show \(moving.count) Apps", bundle: .module)
+        case (false, false): String(localized: "Show", bundle: .module)
         }
         return PanelAppActions(
             isSelected: model.selection.contains(app.bundleID),
@@ -153,7 +153,7 @@ extension PunktoPanel {
     }
 
     private func emptyList(_ text: LocalizedStringKey) -> some View {
-        Text(text)
+        Text(text, bundle: .module)
             .font(.callout)
             .foregroundStyle(ThawInk.supporting)
             .padding(.horizontal, ThawSpacing.inset)

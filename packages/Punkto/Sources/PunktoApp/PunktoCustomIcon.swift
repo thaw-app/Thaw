@@ -35,7 +35,7 @@ enum PunktoCustomIcon {
     @discardableResult
     static func choose() -> Bool {
         let panel = NSOpenPanel()
-        panel.title = "Choose Menu Bar Icon"
+        panel.title = String(localized: "Choose Menu Bar Icon", bundle: .module)
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
