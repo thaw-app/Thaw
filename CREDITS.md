@@ -23,23 +23,35 @@ Listed alphabetically within each language, not by volume.
 ### 🇩🇪 🇦🇹 Deutsch
 
 - Frerich Kleyboldt (tantefred)
+- J0KER2J0KER
+- Leonard Nürnberg (LennyN95)
 - Michael Kalmutzki (Mutzki13)
 - ni-kan
+- Roland Schütz (RobMcRob24)
 - steppeBow
-- Toni Forster (stonerl)
+- timpiglowski
+- tom (tomqtom)
+- Toni Förster (stonerl)
 - Uwe Peuker (upeuker)
 - Waynexxxx (wayne0926)
 
 ### 🇪🇸 🇲🇽 Español
 
+- Fabian Montoya (fmontoya)
 - OvercaffeinatedDev
 - rcambrj
 - René (diazdesandi)
+- Tomás Pérez (tomy.perez)
 
 ### 🇫🇷 Français
 
+- Alox (alox92)
+- baguettepowered
 - Cor (corwrt)
+- fxmallen74
 - Jeyh
+- Mathieu Dubart (MathieuDubart)
+- Nixuge
 - Reinhard Köppl (reinhardkoeppl)
 - rouxken
 - Théo Noël (MrFlappy0)
@@ -51,11 +63,14 @@ Listed alphabetically within each language, not by volume.
 - christophe.sollami (sollami)
 - Gabrysse
 - Gianfranco Schianchi (jeffry)
+- Marco Gallas (marcoggg)
 - nisby
 
 ### 🇭🇺 Magyar
 
+- Jonatan Mark Bakucz (johnnybakucz)
 - Reinhard Köppl (reinhardkoeppl)
+- subzonal-involutes
 
 ### 🇳🇱 🇧🇪 Nederlands
 
@@ -66,8 +81,10 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇵🇱 Polski
 
+- Grzegorz Marciniak (UserGrzegorz)
 - Maciej Chojnacki (bytepl)
 - Michał Lamorski (mlamorski)
+- Robert “Jędrula” Jędryszczak (ep09043)
 
 ### 🇧🇷 Português (Brasil)
 
@@ -77,6 +94,7 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇹🇷 Türkçe
 
+- Arca Artem (arcaartem)
 - Ata (atates)
 - Cem Çetin (cemcetin)
 - efehalilbeyoglu
@@ -86,8 +104,10 @@ Listed alphabetically within each language, not by volume.
 - airart
 - Evgeny Frolov (efrolovdev)
 - jentor
+- Kinlayo
 - Mikhail (0x3654)
 - Sergey Petrushin (str1k3r)
+- Snowman833
 - wlo2
 - Эажа Влоаоа (eazavloaoa)
 
@@ -95,6 +115,7 @@ Listed alphabetically within each language, not by volume.
 
 - Camille-Maxime Thea (MaxRev) (MaxRev-Dev)
 - Sergey Bobrov (sergey.bobrov83)
+- Slava Leleka (slava.leleka)
 - Євген (clackd1amond)
 
 ### 🇹🇭 ภาษาไทย
@@ -110,35 +131,55 @@ Listed alphabetically within each language, not by volume.
 ### 🇯🇵 日本語
 
 - alinco8
+- Asher (looseboy)
+- KodoOjiP
 - Noella (nonocut)
+- Takeshi Nishimura (takeshinishimura)
+- volcbs
 
 ### 🇰🇷 한국어
 
 - Applekr
+- Clazsci
+- DongHyeonDev
+- Jonghyeon Park (ShapeLayer)
 - pybsh
 
 ### 🇨🇳 简体中文
 
 - Asher (looseboy)
 - Calvin Walker (aslindon)
+- David (lanssd)
 - Howard (howardhey)
+- hyhcrh
 - jerrys (jerrys1599)
 - Liu Weifeng (liuweifeng)
 - Noella (nonocut)
 - omegax86
 - pengcai (pengcai6)
+- shiQi (smile7pc)
+- Shiroki Satsuki (shirok1)
 - Stan Lee (stannotstanley)
 - Vail (VailElla)
 - Waynexxxx (wayne0926)
+- Xihong Xie (Timmy140)
 - ybw0014
+- 李坤严 (likunyan)
+- 杨成锴 (homeboyc)
 
 ### 🇹🇼 正體中文
 
 - 7a6163
+- Cheng Chien (JamesQian1999)
+- hyhcrh
+- James Lu (b159732000)
 - Kay Xue學昀楷 (s0990)
 - Noella (nonocut)
+- shiQi (smile7pc)
 - Vail (VailElla)
 - Waynexxxx (wayne0926)
+- Zhu (zhulameow)
+- 阿子 (zivalin)
 
 ---
 

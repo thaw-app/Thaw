@@ -22,11 +22,13 @@ from pathlib import Path
 # Restrict a member to specific source languages (Crowdin names).
 ONLY = {
     "René (diazdesandi)": {"Spanish"},
+    "Toni Förster (stonerl)": {"German"},
 }
 
 # Replace a member's display name.
 RENAME = {
     "REMOVED_USER": "Anonymous (account deleted)",
+    "こどおじP@ボーカルレコーディング名古屋/歌ってみたMIX師 依頼⭕️テレ朝ED編曲/焼肉が主食の人 (KodoOjiP)": "KodoOjiP",
 }
 
 # Collapse pathological display names to their handle.
@@ -38,7 +40,7 @@ def normalize_name(name: str) -> str:
 # People who contribute but do not appear in the members export, e.g. project
 # owners and managers, whose activity Crowdin records separately.
 EXTRA = {
-    "Deutsch": ["Toni Forster (stonerl)"],
+    "Deutsch": ["Toni Förster (stonerl)"],
 }
 
 # Language mapping
@@ -117,8 +119,8 @@ def render(by_language):
               "[Crowdin](https://crowdin.com/project/thaw).\n")
     out.write("Everyone below has contributed translated strings to the app.\n\n")
     out.write("Want to join them, or spotted a translation that could be better?\n")
-    out.write("[Translate Thaw on Crowdin](https://crowdin.com/project/thaw) — "
-              "you can request\nnew languages there too.\n\n")
+    out.write("[Translate Thaw on Crowdin](https://crowdin.com/project/thaw). "
+              "You can request\nnew languages there too.\n\n")
     out.write("## Translators\n\n")
     out.write("Listed alphabetically within each language, not by volume.\n\n")
 
