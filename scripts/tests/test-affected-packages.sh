@@ -23,6 +23,12 @@ package Middle Base
 package App Middle
 package Other
 
+mkdir -p "$TEMP_DIR/Thaw" "$TEMP_DIR/packages/App/Sources"
+touch "$TEMP_DIR/Thaw/Engine.swift"
+ln -s ../../../Thaw/Engine.swift "$TEMP_DIR/packages/App/Sources/Engine.swift"
+git -C "$TEMP_DIR" init -q
+git -C "$TEMP_DIR" add -A
+
 expect() {
     local expected=$1 actual
     actual=$(printf '%s\n' "${@:2}" | sh "$TEMP_DIR/scripts/affected-packages.sh" | tr '\n' ' ')
@@ -38,4 +44,11 @@ expect "App " packages/App/Package.swift
 expect "App Middle Other " packages/Middle/Sources/M.swift packages/Other/Tests/T.swift
 expect "" Thaw/App/AppDelegate.swift .github/workflows/ci.yml
 expect "App Base Middle Other " scripts/test-packages.sh
+expect "App " Thaw/Engine.swift
+
+linked=$(sh "$TEMP_DIR/scripts/affected-packages.sh" --linked)
+if [[ "$linked" != "Thaw/Engine.swift" ]]; then
+    printf 'For --linked: expected "Thaw/Engine.swift", got "%s"\n' "$linked" >&2
+    exit 1
+fi
 echo "affected-packages tests passed."

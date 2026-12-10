@@ -13,7 +13,8 @@ under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
 ## Working with the links
 
 - A change to a linked file under `Thaw/` changes Punkto too. After one, run Punkto's tests and build its
-  app project as well as Thaw's; [Development](../../docs/DEVELOPMENT.md#tests) has the commands.
+  app project as well as Thaw's; [Development](../../docs/DEVELOPMENT.md#tests) has the commands. CI does
+  both for a pull request that changes a linked file, since `scripts/affected-packages.sh` follows the links.
 - When a linked file stops compiling in Punkto, adapt `Seams/` and leave the link. Replace a link with a
   trimmed copy only when a seam can't stand in for what the file needs, and list the copy above.
 - When the engine needs another file from `Thaw/`, link it at the mirrored path, with a relative target:

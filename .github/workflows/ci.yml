@@ -39,7 +39,7 @@ jobs:
       # String catalogs. The lint job checks that they are valid JSON, and nothing
       # compiles them before the merge. To build for them again, change this to '(^$)'.
       CATALOG_PATTERNS: '(\.xcstrings$)'
-      # The package tests build only packages/, so the app's own code can't change them.
+      # The package tests build packages/ and the app files they link, which the linked step adds.
       # A ci.yml change alone tests no package; the weekly run tests them all.
       PACKAGE_PATTERNS: '(^packages/|^scripts/(test|affected)-packages\.sh$)'
     outputs:
@@ -58,11 +58,18 @@ jobs:
         uses: thaw-app/org-ci/actions/detect-code-changes@d57f5f99c6641bbe12e87a54898356000d94f904
         with:
           patterns: ${{ env.CODE_PATTERNS }}
+      # PunktoEngine compiles Thaw's engine files through links; `^(/)$` matches nothing.
+      - name: List the app files packages link
+        id: linked
+        run: |
+          set -euo pipefail
+          paths=$(sh scripts/affected-packages.sh --linked | sed 's/[]\.^$*+?(){}|[]/\\&/g' | paste -sd '|' -)
+          echo "patterns=^(${paths:-/})\$" >> "$GITHUB_OUTPUT"
       - name: Detect package paths
         id: packages-filter
         uses: thaw-app/org-ci/actions/detect-code-changes@d57f5f99c6641bbe12e87a54898356000d94f904
         with:
-          patterns: ${{ env.PACKAGE_PATTERNS }}
+          patterns: ${{ format('{0}|{1}', env.PACKAGE_PATTERNS, steps.linked.outputs.patterns) }}
       # The shared action matches one pattern and cannot leave paths out, so this
       # compares the same range itself, and answers true whenever it cannot tell.
       - name: Detect paths the build uses
@@ -109,6 +116,7 @@ jobs:
           REPO: ${{ github.repository }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.pull_request.head.sha }}
+          LINKED_PATTERNS: ${{ steps.linked.outputs.patterns }}
         run: |
           set -uo pipefail
           code=true
@@ -119,7 +127,7 @@ jobs:
             build_untouched=false
             packages_untouched=false
             grep -Eq "$CODE_PATTERNS" <<<"$changed" || code_untouched=true
-            grep -Eq "$PACKAGE_PATTERNS" <<<"$changed" || packages_untouched=true
+            grep -Eq -e "$PACKAGE_PATTERNS" -e "$LINKED_PATTERNS" <<<"$changed" || packages_untouched=true
             # Only a definite no-match counts; a pattern that grep rejects keeps the build.
             status=0
             rest=$(grep -Ev -e "$LINT_ONLY_PATTERNS" -e "$CATALOG_PATTERNS" <<<"$changed") || status=$?
@@ -143,7 +151,7 @@ jobs:
                 fi
                 if [ "$packages_untouched" = true ]; then
                   packages=false
-                  echo "Nothing under packages/ changed since $BEFORE, which passed CI; skipping the package tests."
+                  echo "No package file changed since $BEFORE, which passed CI; skipping the package tests."
                 fi
               fi
             fi
