@@ -10,21 +10,25 @@ import MenuBarModel
 import os.lock
 @_exported import ThawConcurrency
 
-typealias ProbeLoggingProvider = @Sendable () -> Bool
+/// The lock holds the predicate in a struct because a bare closure in it gets wrapped again
+/// on every `withLock`, so each later call runs deeper on the stack.
+struct ProbeLoggingProvider: Sendable {
+    let isEnabled: @Sendable () -> Bool
+}
 
 /// A namespace for screen capture operations.
 public enum ScreenCapture {
     static let diagLog = DiagLog(category: "ScreenCapture")
     static let cachedPermissionResult = OSAllocatedUnfairLock<Bool?>(initialState: nil)
-    static let probeLoggingProvider = OSAllocatedUnfairLock<ProbeLoggingProvider>(initialState: { false })
+    static let probeLoggingProvider = OSAllocatedUnfairLock(initialState: ProbeLoggingProvider { false })
 
     /// Registers a live predicate for diagnostic probe logging.
     public static func setProbeLoggingEnabled(_ f: @escaping @Sendable () -> Bool) {
-        probeLoggingProvider.withLock { $0 = f }
+        probeLoggingProvider.withLock { $0 = ProbeLoggingProvider(isEnabled: f) }
     }
 
     static func isProbeLoggingEnabled() -> Bool {
-        probeLoggingProvider.withLock { $0() }
+        probeLoggingProvider.withLock { $0 }.isEnabled()
     }
 }
 

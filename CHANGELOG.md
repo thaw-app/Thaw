@@ -54,7 +54,7 @@ the items under New and Fixed.
 - **With VoiceOver on, opening the Thaw Bar from Thaw's icon moves focus to the bar and reads its first item.**
 - **VoiceOver reads each Thaw Bar item as the arrow keys move to it.**
 - **VoiceOver names Thaw's icon and its section dividers.**
-- **Thaw no longer crashes after extended use on macOS 27 when the system sends many Space change notifications.**
+- **Thaw no longer crashes after extended use on macOS 27 when the system sends many Space change notifications.** By @EncodeTS in [#1836](https://github.com/thaw-app/Thaw/pull/1836).
 
 ## [3.0.0-rc.2] - 2026-12-05
 
