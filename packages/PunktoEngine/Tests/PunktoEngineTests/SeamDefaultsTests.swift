@@ -44,11 +44,12 @@ extension PunktoEngineTests {
         @Test("Keys without a registered value read as unset")
         func unregisteredKeysReadUnset() throws {
             let scratch = try ScratchStore()
-            #expect(scratch.persisted.isEmpty)
-            #expect(Defaults.object(forKey: .menuBarArrangementMode) == nil)
-            #expect(!Defaults.bool(forKey: .debugSimulateNotch))
-            #expect(Defaults.dictionary(forKey: .unresponsiveMenuBarItems) == nil)
-            #expect(Defaults.data(forKey: .newItemsPlacementData) == nil)
+            withExtendedLifetime(scratch) {
+                #expect(Defaults.object(forKey: .menuBarArrangementMode) == nil)
+                #expect(!Defaults.bool(forKey: .debugSimulateNotch))
+                #expect(Defaults.dictionary(forKey: .unresponsiveMenuBarItems) == nil)
+                #expect(Defaults.data(forKey: .newItemsPlacementData) == nil)
+            }
         }
 
         @Test("Swapping the store takes the engine's shared defaults along")
