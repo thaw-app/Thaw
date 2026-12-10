@@ -228,8 +228,8 @@ final class MenuBarAppearanceManager {
             return
         }
         closeOverlayPanels()
-        // The Space's own look, so a display change doesn't drop it.
-        configureOverlayPanels(with: effectiveConfiguration)
+        // The Space's own look, so a display change doesn't drop it, and a held preview keeps its panels.
+        configureOverlayPanels(with: effectiveConfiguration, force: previewConfiguration != nil)
     }
 
     private func closeOverlayPanels() {

@@ -31,7 +31,7 @@ nonisolated enum SettingsProperty: Hashable {
 /// Fuzzy matching uses the localized title, and titleText as well where it differs.
 ///
 /// Unchecked Sendable because LocalizedStringKey is not Sendable; every
-/// field is an immutable let, except the flag a row is filtered by.
+/// field is an immutable let, except the flags a row is filtered by.
 nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     let id: String
     let titleKey: LocalizedStringResource
@@ -46,6 +46,9 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     /// The row only exists while diagnostic logging is on, so search hides the
     /// entry with the row rather than jumping to nothing.
     var needsDiagnosticLogging = false
+    /// The row only exists where Settings offers Built-in display only, so
+    /// search hides the entry with the row.
+    var needsBuiltInDisplayOffer = false
 
     /// The title as the page shows it, in locale's language.
     func localizedTitle(in locale: Locale = .current) -> String {
@@ -89,7 +92,8 @@ nonisolated extension SearchEntry {
         section: String.LocalizationValue? = nil,
         keywords: [String],
         property: SettingsProperty?,
-        needsDiagnosticLogging: Bool = false
+        needsDiagnosticLogging: Bool = false,
+        needsBuiltInDisplayOffer: Bool = false
     ) {
         let titleResource = LocalizedStringResource(title)
         self.init(
@@ -102,7 +106,8 @@ nonisolated extension SearchEntry {
             sectionText: section.map { LocalizedStringResource($0).key },
             keywords: keywords,
             property: property,
-            needsDiagnosticLogging: needsDiagnosticLogging
+            needsDiagnosticLogging: needsDiagnosticLogging,
+            needsBuiltInDisplayOffer: needsBuiltInDisplayOffer
         )
     }
 }

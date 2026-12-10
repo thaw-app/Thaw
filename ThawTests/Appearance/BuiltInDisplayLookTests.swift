@@ -31,6 +31,22 @@ struct BuiltInDisplayLookTests {
         #expect(builtIn.allSatisfy { CGDisplayIsBuiltin($0.displayID) != 0 })
     }
 
+    @Test("Settings and its search offer the option where there is a built-in display, and always while it is on")
+    func offeredWhereUseful() {
+        let hasBuiltIn = !NSScreen.screensShowingLook(builtInOnly: true).isEmpty
+        #expect(NSScreen.offersBuiltInDisplayOnly(isOn: true))
+        #expect(NSScreen.offersBuiltInDisplayOnly(isOn: false) == hasBuiltIn)
+
+        func searchFindsIt() -> Bool {
+            let search = SearchModel()
+            search.searchText = "Built-in display only"
+            return search.displayedGroups.flatMap(\.entries).contains { $0.id == "appearance.showLookOnBuiltInDisplayOnly" }
+        }
+        #expect(searchFindsIt() == hasBuiltIn)
+        Defaults.set(true, forKey: .showLookOnBuiltInDisplayOnly)
+        #expect(searchFindsIt())
+    }
+
     @Test("The setting persists, and each change tells the overlays to recount their displays")
     func settingPersistsAndAnnounces() {
         let settings = AppearanceSettings()
