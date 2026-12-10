@@ -7,8 +7,10 @@
 //
 
 import AppKit
+import Combine
 import Foundation
 import MenuBarModel
+import Observation
 
 extension HIDEventManager {
     func enqueueNotificationCenterActivation(_ request: NotificationCenterActivation.Request) {
@@ -106,7 +108,7 @@ extension HIDEventManager {
         guard controller.shouldBridgeClockActivation || notificationCenterActivation.isBusy else { return event }
         guard NotificationCenterActivation.isBridgeEnabled() || notificationCenterActivation.isBusy else { return event }
         // No AX walk, display query, or capture runs in this synchronous tap.
-        guard let clock = Self.systemClockItem(
+        guard let clock = SystemClockHitTest.systemClockItem(
             at: event.location,
             in: (onScreenItems?.items ?? []) + appState.itemManager.managedItems,
             menuBarBands: clockMenuBarBands
@@ -146,5 +148,29 @@ extension HIDEventManager {
             }
             return nil
         }
+    }
+}
+
+extension HIDEventManager {
+    /// A subscription that brings the bridge taps up or down when Native hiding starts or stops.
+    func nativeHidingFollower() -> Set<AnyCancellable> {
+        guard let appState else { return [] }
+        let experiment = appState.menuBarManager.nativeAppHidingExperiment
+        let task = Task { @MainActor [weak self] in
+            for await _ in Observations({ experiment.isActive }) {
+                guard let self else { return }
+                synchronizeClockActivationTap()
+                synchronizeNotificationCenterHotkeyTap()
+            }
+        }
+        return [AnyCancellable { task.cancel() }]
+    }
+
+    /// Keeps the shortcut last read, which includes the system's default Fn-N, and logs a change.
+    func updateNotificationCenterHotkeys(_ hotkeys: [SystemNotificationCenterHotkey]) {
+        if hotkeys != notificationCenterHotkeys {
+            Self.diagLog.info("Notification Center shortcut bindings updated: \(hotkeys.count) enabled")
+        }
+        notificationCenterHotkeys = hotkeys
     }
 }

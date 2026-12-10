@@ -38,7 +38,7 @@ let package = Package(
         ),
         .testTarget(
             name: "PunktoAppTests",
-            dependencies: ["PunktoApp", "MenuBarModel", .product(name: "ThawBar", package: "ThawBar")],
+            dependencies: ["PunktoApp", "MenuBarModel", .product(name: "PunktoEngine", package: "PunktoEngine"), .product(name: "ThawBar", package: "ThawBar")],
             // Tests choose their actor themselves, as they did in the app's test target.
             swiftSettings: concurrencyFeatures
         ),

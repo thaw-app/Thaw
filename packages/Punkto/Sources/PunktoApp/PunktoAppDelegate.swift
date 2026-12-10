@@ -7,6 +7,7 @@
 
 import AppKit
 import PlatformRuntimeKit
+import PunktoEngine
 
 final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var model: PunktoModel?
@@ -16,6 +17,9 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var earlyItemRequests: [PunktoItemRequest] = []
     /// Set only while the `UseOrderEngine` flag is on. Everything the engine does goes through it.
     private var engineHost: PunktoEngineHost?
+    /// Lets the Clock open Notification Center while Full hiding holds the restriction.
+    private var clockBridge: PunktoClockBridge?
+    private var clockBridgeFollower: Task<Void, Never>?
     private let updates = PunktoUpdates()
     private var observers: [NSObjectProtocol] = []
     private var terminationSignal: DispatchSourceSignal?
@@ -46,6 +50,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         let model = PunktoModel(environment: .live(orderKeeper: orderKeeper, hider: hider, nativeHider: nativeHider, usesOrderEngine: usesEngine))
         model.refresh()
         self.model = model
+        startClockBridge(hider: hider, model: model)
         let statusItem = StatusItemController(model: model)
         let opener = PunktoItemOpener(environment: .live(full: hider, native: nativeHider))
         statusItem.bar = Self.makeBar(hider: hider, opener: opener, itemWindow: { [weak statusItem] in statusItem?.itemWindow })
@@ -310,5 +315,28 @@ extension PunktoAppDelegate {
             name: { NSRunningApplication.runningApplications(withBundleIdentifier: $0).first?.localizedName },
             bundleID: PunktoInventory.choiceID(of:)
         )
+    }
+}
+
+extension PunktoAppDelegate {
+    /// Brings the Clock bridge up while Punkto hides with Full and has Accessibility, and Thaw,
+    /// which bridges the Clock itself, isn't running.
+    private func startClockBridge(hider: PunktoHider, model: PunktoModel) {
+        let bridge = PunktoClockBridge(
+            restriction: .of(hider.sectionController),
+            items: { hider.sectionContext.items },
+            isAllowed: { [weak model] in model.map(Self.bridgesClock) ?? false }
+        )
+        clockBridge = bridge
+        clockBridgeFollower = Task { [weak bridge, weak model] in
+            guard let model else { return }
+            for await _ in Observations({ Self.bridgesClock(model) }) {
+                bridge?.synchronize()
+            }
+        }
+    }
+
+    static func bridgesClock(_ model: PunktoModel) -> Bool {
+        model.hidingMethod == .full && model.hasAccessibility && model.status != .thawIsRunning
     }
 }

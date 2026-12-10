@@ -1,0 +1,77 @@
+//
+//  SystemClockHitTest.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+//
+
+import AppKit
+import MenuBarModel
+
+/// Finds the system Clock under a click, on the menu bar strips where a click can reach it.
+nonisolated enum SystemClockHitTest {
+    /// AX can overstate the digital clock's height. Clip both native and
+    /// mirrored frames to the destination bar, never the application below it.
+    static func systemClockItem(
+        at location: CGPoint,
+        in items: [MenuBarItem],
+        menuBarBands: [CGRect]
+    ) -> MenuBarItem? {
+        guard let targetBand = menuBarBands.first(where: { $0.contains(location) }) else { return nil }
+        let clocks = items.filter { $0.isOnScreen && !$0.bounds.isEmpty && isSystemClockItem($0) }
+        let template: MenuBarItem
+        let bounds: CGRect
+        if let direct = clocks.first(where: { $0.bounds.contains(location) }) {
+            template = direct
+            bounds = direct.bounds.intersection(targetBand)
+        } else {
+            guard let mirrored = clocks.first(where: { item in
+                menuBarBands.contains { $0.intersects(item.bounds) }
+            }), let sourceBand = menuBarBands.first(where: { $0.intersects(mirrored.bounds) }) else { return nil }
+            template = mirrored
+            let rightInset = sourceBand.maxX - mirrored.bounds.maxX
+            bounds = CGRect(
+                x: targetBand.maxX - rightInset - mirrored.bounds.width,
+                y: targetBand.minY,
+                width: mirrored.bounds.width,
+                height: targetBand.height
+            ).intersection(targetBand)
+        }
+        guard bounds.contains(location) else { return nil }
+        return MenuBarItem(
+            tag: template.tag,
+            windowID: template.windowID,
+            ownerPID: template.ownerPID,
+            sourcePID: template.sourcePID,
+            bounds: bounds,
+            title: template.title,
+            isOnScreen: true
+        )
+    }
+
+    static func isSystemClockItem(_ item: MenuBarItem) -> Bool {
+        item.isNonConcealableSystemItem
+            && SystemMenuBarModuleCatalog.isClock(title: item.tag.title)
+    }
+
+    /// Whether displayID is showing a fullscreen Space.
+    @MainActor
+    static func isShowingFullscreenSpace(_ displayID: CGDirectDisplayID) -> Bool {
+        guard let spaceID = Bridging.getCurrentSpaceID(for: displayID) else { return false }
+        return Bridging.isSpaceFullscreen(spaceID)
+    }
+
+    /// One strip per display that can take a Clock click; ClockBridgeAvailability.hasClockBand decides which.
+    @MainActor
+    static func menuBarBands() -> [CGRect] {
+        NSScreen.screens.compactMap { screen in
+            guard ClockBridgeAvailability.hasClockBand(
+                showsFullscreenSpace: isShowingFullscreenSpace(screen.displayID),
+                hasNotch: screen.hasNotch
+            ) else { return nil }
+            let bounds = CGDisplayBounds(screen.displayID)
+            return CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: screen.getMenuBarHeightEstimate())
+        }
+    }
+}

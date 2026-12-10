@@ -72,6 +72,8 @@ nonisolated enum Defaults {
     private static let registered: Void = registerDefaults()
 
     enum Key: String {
+        /// Never set by Punkto; the Clock bridge reads it as Thaw does, so it stays on.
+        case disableNotificationCenterBridge
         case menuBarArrangementMode = "MenuBarArrangementMode"
         case enableExperimentalRevealSystemExtras = "EnableExperimentalRevealSystemExtras"
         case newItemsSection = "NewItemsSection"

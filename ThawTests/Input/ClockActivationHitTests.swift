@@ -85,21 +85,21 @@ struct ClockActivationHitTests {
     func clickBelowBarPassesThrough() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 80))
         for point in [CGPoint(x: 1420, y: 45), CGPoint(x: -50, y: -171)] {
-            #expect(HIDEventManager.systemClockItem(at: point, in: [item], menuBarBands: bands) == nil)
+            #expect(SystemClockHitTest.systemClockItem(at: point, in: [item], menuBarBands: bands) == nil)
         }
     }
 
     @Test("A clock hit returns a frame clipped to its own display's bar")
     func clockBoundsAreClipped() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 80))
-        let hit = HIDEventManager.systemClockItem(at: CGPoint(x: 1420, y: 20), in: [item], menuBarBands: bands)
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: 1420, y: 20), in: [item], menuBarBands: bands)
         #expect(hit?.bounds == CGRect(x: 1370, y: 0, width: 100, height: 40))
     }
 
     @Test("A mirrored clock uses the target display's origin and menu bar height")
     func mirroredClockUsesTargetBand() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 40))
-        let hit = HIDEventManager.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands)
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands)
         #expect(hit?.tag == item.tag)
         #expect(hit?.bounds == CGRect(x: -100, y: -200, width: 100, height: 24))
     }
@@ -107,6 +107,6 @@ struct ClockActivationHitTests {
     @Test("A parked clock cannot seed a mirrored hit target")
     func parkedClockIsIgnored() {
         let item = clock(bounds: CGRect(x: 1370, y: 1000, width: 100, height: 40))
-        #expect(HIDEventManager.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands) == nil)
+        #expect(SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands) == nil)
     }
 }
