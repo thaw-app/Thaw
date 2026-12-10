@@ -37,6 +37,14 @@ let package = Package(
             ],
             swiftSettings: [.defaultIsolation(MainActor.self)] + concurrencyFeatures
         ),
+        .testTarget(
+            name: "PunktoEngineTests",
+            dependencies: [
+                "PunktoEngine",
+                .product(name: "MenuBarModel", package: "MenuBarModel"),
+            ],
+            swiftSettings: [.defaultIsolation(MainActor.self)] + concurrencyFeatures
+        ),
     ]
 )
 
