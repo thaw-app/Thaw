@@ -24,6 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- **Clicking Thaw's icon can open Search Menu Bar Items instead of showing your hidden items.** Requested by @darkdreamingdan in [#1833](https://github.com/thaw-app/Thaw/issues/1833).
+- **Your menu bar's look can stay on the built-in display, so other displays keep the standard menu bar.** Requested by @dreambe in [#1830](https://github.com/thaw-app/Thaw/issues/1830).
+
 ### Changed
 
 - **Simple Mode's All Settings button has more room around its label.**

@@ -141,6 +141,18 @@ struct MousePressLedgerTests {
         #expect(!ledger.currentPressDismissedBar)
     }
 
+    @Test("The press that closed Search counts as having done so until the next press, and only for Search")
+    func searchClosingPress() {
+        let ledger = MousePressLedger()
+        #expect(!ledger.currentPressClosedSearch)
+        ledger.noteSearchClosed(by: press(at: 500))
+        _ = ledger.admit(press(at: 500))
+        #expect(ledger.currentPressClosedSearch)
+        #expect(!ledger.currentPressDismissedBar)
+        _ = ledger.admit(press(at: 500.6))
+        #expect(!ledger.currentPressClosedSearch)
+    }
+
     @Test("A right-click that closed the bar says nothing about a left click")
     func rightClickDismissal() {
         let ledger = MousePressLedger()

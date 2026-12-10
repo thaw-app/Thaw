@@ -1324,7 +1324,7 @@ extension ControlItem {
 
         switch intent {
         case .toggleSection:
-            toggleOwnSectionOrSwap(menuBarManager: menuBarManager)
+            performPlainClick(menuBarManager: menuBarManager)
         case .showAlwaysHidden:
             if let alwaysHidden = menuBarManager.section(withName: .alwaysHidden), alwaysHidden.isEnabled {
                 alwaysHidden.show()
@@ -1340,16 +1340,16 @@ extension ControlItem {
         }
     }
 
-    /// Toggles the section this control item belongs to, if it is enabled.
-    /// A plain click on the Thaw icon swaps Visible and Hidden when the user
-    /// asked for that, and otherwise reveals or hides the section as always.
-    /// Dividers never swap.
-    private func toggleOwnSectionOrSwap(menuBarManager: MenuBarManager) {
-        if identifier == .visible, configuration.swapOnThawIconClick {
-            menuBarManager.toggleSwap()
-            return
+    /// Does what a plain click asks for. The Thaw icon can swap or open Search
+    /// instead, when the user asked for that; a divider always reveals or
+    /// hides its section.
+    private func performPlainClick(menuBarManager: MenuBarManager) {
+        let swaps = configuration.swapOnThawIconClick, searches = configuration.searchOnThawIconClick
+        switch Self.plainClickAction(identifier: identifier, swapsOnClick: swaps, searchesOnClick: searches) {
+        case .toggleSection: toggleOwnSection(menuBarManager: menuBarManager)
+        case .swap: menuBarManager.toggleSwap()
+        case .toggleSearch: menuBarManager.searchPanel.toggleForThawIconClick()
         }
-        toggleOwnSection(menuBarManager: menuBarManager)
     }
 
     private func toggleOwnSection(menuBarManager: MenuBarManager) {
@@ -1403,7 +1403,7 @@ extension ControlItem {
         let menuBarManager = appState.menuBarManager
         switch intent {
         case .toggleSection:
-            toggleOwnSectionOrSwap(menuBarManager: menuBarManager)
+            performPlainClick(menuBarManager: menuBarManager)
         case .showAlwaysHidden:
             guard let alwaysHidden = menuBarManager.section(withName: .alwaysHidden), alwaysHidden.isEnabled else {
                 logUnavailableAlwaysHiddenSection(for: "showAlwaysHidden", menuBarManager: menuBarManager)

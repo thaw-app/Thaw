@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Combine
 import Foundation
 import Observation
 
@@ -28,6 +29,19 @@ final class AppearanceSettings: SettingsPageModel {
         }
     }
 
+    /// Whether the menu bar look is drawn on the built-in display only, so
+    /// other displays keep the standard menu bar.
+    var showLookOnBuiltInDisplayOnly = Defaults.DefaultValue.showLookOnBuiltInDisplayOnly {
+        didSet {
+            guard oldValue != showLookOnBuiltInDisplayOnly else { return }
+            Defaults.set(showLookOnBuiltInDisplayOnly, forKey: .showLookOnBuiltInDisplayOnly)
+            lookDisplaysChanged.send()
+        }
+    }
+
+    /// Fires when showLookOnBuiltInDisplayOnly changes which displays show the look.
+    @ObservationIgnored let lookDisplaysChanged = PassthroughSubject<Void, Never>()
+
     func performSetup() {
         loadInitialState()
     }
@@ -35,5 +49,6 @@ final class AppearanceSettings: SettingsPageModel {
     func loadInitialState() {
         Defaults.ifPresent(key: .roundScreenCorners, assign: &roundScreenCorners)
         Defaults.ifPresent(key: .screenCornerRadius, assign: &screenCornerRadius)
+        Defaults.ifPresent(key: .showLookOnBuiltInDisplayOnly, assign: &showLookOnBuiltInDisplayOnly)
     }
 }

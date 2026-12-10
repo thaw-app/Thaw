@@ -77,6 +77,17 @@ nonisolated extension SearchIndex {
             property: .general("showThawIcon")
         ),
         SearchEntry(
+            id: "general.searchOnThawIconClick",
+            titleKey: "Click the \(Constants.displayName) icon to search",
+            titleText: "Click the \(Constants.displayName) icon to search",
+            descriptionText: String(localized: "A click on the icon opens Search Menu Bar Items instead of showing the hidden items."),
+            pane: .general,
+            sectionKey: nil,
+            sectionText: nil,
+            keywords: ["search", "find", "click", "icon"],
+            property: .visibility("searchOnThawIconClick")
+        ),
+        SearchEntry(
             id: "general.thawIcon",
             titleKey: "\(Constants.displayName) icon",
             titleText: "\(Constants.displayName) icon",

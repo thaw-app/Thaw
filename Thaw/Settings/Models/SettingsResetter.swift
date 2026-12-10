@@ -45,6 +45,7 @@ extension AppSettings {
         appState?.appearanceManager.configuration = Defaults.DefaultValue.menuBarAppearanceConfigurationV2
         // A Space's own look wins over the base one, so it has to go as well.
         appState?.appearanceManager.removeAllSpaceOverrides()
+        appearance.showLookOnBuiltInDisplayOnly = Defaults.DefaultValue.showLookOnBuiltInDisplayOnly
     }
 
     func resetGeneral(zoomDefaults: UserDefaults = .standard) {
@@ -101,6 +102,7 @@ extension AppSettings {
         visibility.enableMenuBarItemDescenders = Defaults.DefaultValue.enableMenuBarItemDescenders
         visibility.enableSwapBar = Defaults.DefaultValue.enableSwapBar
         visibility.swapOnThawIconClick = Defaults.DefaultValue.swapOnThawIconClick
+        visibility.searchOnThawIconClick = Defaults.DefaultValue.searchOnThawIconClick
         visibility.showAlwaysHiddenOnIconDoubleClick = Defaults.DefaultValue.showAlwaysHiddenOnIconDoubleClick
         visibility.enableRecordingWatch = Defaults.DefaultValue.enableRecordingWatch
         visibility.zenModeWhileRecording = Defaults.DefaultValue.zenModeWhileRecording

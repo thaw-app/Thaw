@@ -46,6 +46,7 @@ final class MousePressLedger {
 
     private var currentPress: MousePress?
     private var dismissingPress: MousePress?
+    private var searchClosingPress: MousePress?
 
     /// Records press and returns false for a repeat sighting.
     func admit(_ press: MousePress) -> Bool {
@@ -59,6 +60,17 @@ final class MousePressLedger {
     /// Records that press closed the Thaw Bar from outside it.
     func noteDismissal(by press: MousePress) {
         dismissingPress = press
+    }
+
+    /// Records that press closed Search from outside it.
+    func noteSearchClosed(by press: MousePress) {
+        searchClosingPress = press
+    }
+
+    /// Whether the press being handled has already closed Search, as a press
+    /// on Thaw's icon does before the icon's action runs.
+    var currentPressClosedSearch: Bool {
+        currentPress?.isSamePress(as: searchClosingPress) ?? false
     }
 
     /// The window the press being handled went to, or nil when there is no press or it names none.

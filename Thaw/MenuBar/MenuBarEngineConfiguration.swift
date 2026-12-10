@@ -26,6 +26,7 @@ protocol MenuBarEngineConfiguration: AnyObject, Observable {
     var showOnScroll: Bool { get }
     var usesIconDoubleClickForAlwaysHidden: Bool { get }
     var swapOnThawIconClick: Bool { get }
+    var searchOnThawIconClick: Bool { get }
 
     // Rehiding
     var autoRehide: Bool { get }
@@ -104,6 +105,10 @@ extension AppSettings: MenuBarEngineConfiguration {
 
     var swapOnThawIconClick: Bool {
         visibility.swapOnThawIconClick
+    }
+
+    var searchOnThawIconClick: Bool {
+        visibility.searchOnThawIconClick
     }
 
     var autoRehide: Bool {

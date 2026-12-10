@@ -27,8 +27,7 @@ nonisolated enum Defaults {
         }
     }
 
-    /// Returns a dictionary containing the keys and values for
-    /// the defaults meant to be seen by all applications.
+    /// The keys and values of the defaults meant to be seen by all applications.
     static var globalDomain: [String: Any] {
         _ = registered
         return store.persistentDomain(forName: UserDefaults.globalDomain) ?? [:]
@@ -94,16 +93,14 @@ nonisolated enum Defaults {
         store.removeObject(forKey: key.rawValue)
     }
 
-    /// Retrieves the value for the given key, and, if it is
-    /// present, assigns it to the given inout parameter.
+    /// Assigns the value stored for key to value, when there is one.
     static func ifPresent<Value>(key: Key, assign value: inout Value) {
         if let found = object(forKey: key) as? Value {
             value = found
         }
     }
 
-    /// Retrieves the value for the given key, and, if it is
-    /// present, performs the given closure.
+    /// Passes the value stored for key to body, when there is one.
     static func ifPresent<Value>(key: Key, body: (Value) throws -> Void) rethrows {
         if let found = object(forKey: key) as? Value {
             try body(found)
@@ -112,8 +109,7 @@ nonisolated enum Defaults {
 
     /// The documented defaults that are plist values, keyed for registration.
     ///
-    /// Values UserDefaults cannot hold are omitted; their readers fall back to
-    /// DefaultValue. Computed because Any is not Sendable.
+    /// Values UserDefaults cannot hold are omitted; their readers fall back to DefaultValue. Computed because Any is not Sendable.
     private static var defaultRegistrationValues: [Key: Any] {
         [
             // General Settings
@@ -127,6 +123,7 @@ nonisolated enum Defaults {
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
+            .showLookOnBuiltInDisplayOnly: DefaultValue.showLookOnBuiltInDisplayOnly,
             .screenCornerRadius: DefaultValue.screenCornerRadius,
             .useThawBar: DefaultValue.useThawBar,
             .useThawBarOnlyOnNotchedDisplay: DefaultValue.useThawBarOnlyOnNotchedDisplay,
@@ -163,6 +160,7 @@ nonisolated enum Defaults {
             // Not registered: the legacy-key migration runs only while this
             // is unset, and unset already reads as false.
             .swapOnThawIconClick: DefaultValue.swapOnThawIconClick,
+            .searchOnThawIconClick: DefaultValue.searchOnThawIconClick,
             .showAlwaysHiddenOnIconDoubleClick: DefaultValue.showAlwaysHiddenOnIconDoubleClick,
             .swapActive: DefaultValue.swapActive,
             .fetchReleaseNotes: DefaultValue.fetchReleaseNotes,
@@ -243,6 +241,7 @@ extension Defaults {
         case lockThawBarPosition = "LockThawBarPosition"
         case useThawBarOnNotchOverflow = "UseThawBarOnNotchOverflow"
         case roundScreenCorners = "RoundScreenCorners"
+        case showLookOnBuiltInDisplayOnly = "ShowLookOnBuiltInDisplayOnly"
         case screenCornerRadius = "ScreenCornerRadius"
         case menuBarSpacers = "MenuBarSpacers"
         case enableExperimentalRevealSystemExtras = "EnableExperimentalRevealSystemExtras"
@@ -324,6 +323,7 @@ extension Defaults {
         /// the panel comes and goes with the switch.
         case enableSwapBar = "EnableSwapBar"
         case swapOnThawIconClick = "SwapOnThawIconClick"
+        case searchOnThawIconClick = "SearchOnThawIconClick"
         case showAlwaysHiddenOnIconDoubleClick = "ShowAlwaysHiddenOnIconDoubleClick"
         /// The Swap bar's key while it was the Lab "transport bar". Read once
         /// at launch so a tester who had it on keeps it; never written.

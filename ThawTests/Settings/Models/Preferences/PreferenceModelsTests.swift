@@ -196,7 +196,7 @@ struct PreferenceModelsTests {
             "autoRehide": \.autoRehide, "showMenuBarTooltips": \.showMenuBarTooltips,
             "autoZenWhileSharingScreen": \.autoZenWhileSharingScreen,
             "enableMenuBarItemDescenders": \.enableMenuBarItemDescenders, "enableSwapBar": \.enableSwapBar,
-            "swapOnThawIconClick": \.swapOnThawIconClick,
+            "swapOnThawIconClick": \.swapOnThawIconClick, "searchOnThawIconClick": \.searchOnThawIconClick,
             "showAlwaysHiddenOnIconDoubleClick": \.showAlwaysHiddenOnIconDoubleClick,
             "enableRecordingWatch": \.enableRecordingWatch, "zenModeWhileRecording": \.zenModeWhileRecording,
         ]

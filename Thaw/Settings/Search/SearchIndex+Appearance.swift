@@ -29,6 +29,14 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "appearance.showLookOnBuiltInDisplayOnly",
+            title: "Built-in display only",
+            descriptionText: String(localized: "Other displays keep the standard menu bar."),
+            pane: .menuBarAppearance,
+            keywords: ["built-in", "display", "external", "monitor", "screen", "MacBook", "notch"],
+            property: .appearance("showLookOnBuiltInDisplayOnly")
+        ),
+        SearchEntry(
             id: "appearance.background",
             title: "Background",
             descriptionText: String(localized: "Fills the menu bar behind or around a custom shape."),
