@@ -12,13 +12,23 @@ ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 cd "$ROOT" || exit 1
 
 # Each tracked symlink under packages/, as its target's path, a tab and the package.
+# The path comes from the link's text, so a target whose folder a change removed still counts.
 links() {
     git ls-files -s -- packages | awk -F '\t' '$1 ~ /^120000 / { print $2 }' | while IFS= read -r link; do
-        target=$(readlink "$link")
-        directory=$(CDPATH='' cd -- "$(dirname -- "$link")" && cd -- "$(dirname -- "$target")" 2>/dev/null && pwd -P) || continue
         name=${link#packages/}
-        printf '%s/%s\t%s\n' "${directory#"$ROOT"/}" "$(basename -- "$target")" "${name%%/*}"
-    done
+        printf '%s/%s\t%s\n' "$(dirname -- "$link")" "$(readlink "$link")" "${name%%/*}"
+    done | awk -F '\t' '{
+        n = split($1, parts, "/")
+        depth = 0
+        for (i = 1; i <= n; i++) {
+            if (parts[i] == "" || parts[i] == ".") continue
+            if (parts[i] == "..") { if (depth > 0) depth--; continue }
+            kept[++depth] = parts[i]
+        }
+        path = kept[1]
+        for (i = 2; i <= depth; i++) path = path "/" kept[i]
+        print path "\t" $2
+    }'
 }
 
 if [ "${1:-}" = "--linked" ]; then
@@ -54,7 +64,7 @@ done
 if [ -n "$elsewhere" ]; then
     changed="$changed $(links | ELSEWHERE=$elsewhere awk -F '\t' '
         BEGIN { n = split(ENVIRON["ELSEWHERE"], list, "\n"); for (i = 1; i <= n; i++) seen[list[i]] = 1 }
-        $1 in seen { print $2 }')"
+        $1 in seen { printf " %s", $2 }')"
 fi
 
 # Adds each package that names an affected one as a local dependency, until none is left.
