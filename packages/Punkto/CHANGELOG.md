@@ -12,7 +12,7 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
-## [Unreleased]
+## [punkto-0.1.2] - 2026-12-11
 
 ### New
 
@@ -22,6 +22,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 - **With Full hiding, clicking the clock opens Notification Center,** as in Thaw. Your hidden apps show for about a second while it opens. Reported by @philipamour in [#1837](https://github.com/thaw-app/Thaw/issues/1837).
 - **macOS items that can't be hidden, such as Time Machine, are greyed out and say why,** and dragging one into Hidden puts it back instead of doing nothing. Reported by @wlo2 in [#1791](https://github.com/thaw-app/Thaw/issues/1791).
+- **VoiceOver can now reach the Punkto Bar.** VoiceOver starts on the first app when the bar opens, and reads each app the arrow keys move to.
 
 ## [punkto-0.1.1] - 2026-12-05
 
