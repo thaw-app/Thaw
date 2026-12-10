@@ -44,9 +44,6 @@ After you update:
 > [!TIP]
 > More from the Thaw team: [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest, one menu bar item that hides the apps you choose, and [Floe](https://www.getthaw.app/floe) is a launcher.
 
-> [!TIP]
-> If you'd like to help, [#1788](https://github.com/thaw-app/Thaw/issues/1788) lists work that's ready to pick up. Some of it needs no Swift at all.
-
 ### New
 
 #### Layout
