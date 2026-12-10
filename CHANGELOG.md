@@ -28,7 +28,7 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 132**
 
-Thaw 3 is Thaw rebuilt for macOS 27. On macOS 27, Apple's own menu bar process draws every item, so Thaw now hides and orders items the way macOS does: a reorder lands in under a second, and Thaw never takes over your pointer. Layout gets its own window and undo for every edit, Wi-Fi, Bluetooth, Sound and Apple's other items can become Thaw items you can move and hide, search becomes Floe's launcher, and Settings is rebuilt. It took 28 builds to get here: 19 alphas from September, seven betas and two release candidates. Most fixes came from your reports and logs.
+Thaw 3 is Thaw rebuilt for macOS 27. On macOS 27, Apple's own menu bar process draws every item, so Thaw now hides and orders items the way macOS does: a reorder lands in under a second, and Thaw never takes over your pointer. Layout gets its own window and undo for every edit. Wi-Fi, Bluetooth, Sound and Apple's other items can become Thaw items you can move and hide. Search is now Floe's launcher, and Settings is rebuilt. It took 28 builds to get here: 19 alphas from September, seven betas and two release candidates. Most fixes came from your reports and logs.
 
 Everything from Thaw 2.1 is here too: groups, spacers, Zen Mode, Simple Mode, profiles for displays, Spaces and Focus, triggers and scripts.
 
@@ -156,7 +156,7 @@ After you update:
 - **Applying a profile no longer restarts menu bar apps without asking,** and connecting a display no longer restarts them at all.
 - **Launch at login uses macOS's own login items.**
 - **thaw:// links answer only the app that asked,** and more actions need an app you approved.
-- **French, Russian, and Simplified and Traditional Chinese cover about three quarters of Thaw 3,** up from about a fifth. The other languages cover less, and [Crowdin](https://crowdin.com/project/thaw) is where to help.
+- **French, Russian, and Simplified and Traditional Chinese cover about three quarters of Thaw 3,** up from about a fifth. The other languages cover less, and you can help translate them on [Crowdin](https://crowdin.com/project/thaw).
 
 ### Known issues
 
@@ -170,7 +170,7 @@ The full list is in [Known macOS 27 limitations](https://github.com/thaw-app/Tha
 
 ### Thanks
 
-Thaw 3.0.0 was built by Toni Förster (@stonerl), René Jiménez (@diazdesandi), Zachary Aflalo (@Belligerently), Camille Guillory (@camguillory) and Alvie Stoddard (@alvst), with code from:
+Thaw 3.0.0 was built by René Jiménez (@diazdesandi), Camille Guillory (@camguillory), Zachary Aflalo (@Belligerently), Toni Förster (@stonerl) and Alvie Stoddard (@alvst), with code from:
 
 - @elior-esh wrote tests for Settings, Profiles and the item model, split the move code into smaller parts that tests can reach, ran the packages' own tests and the fuzz harness in CI, documented every `thaw://` action and setting, added Xcode previews to the Tools pages and to ThawUI's controls, and stopped a windowless click from counting as a click on Thaw's icon.
 - @Omoeba kept hidden items' pictures up to date and in the Thaw Bar when their app restarts, made hidden items open reliably, kept your menu bar spacing when a profile applies, kept a locally built Thaw running after its Focus filter runs, brought back Thaw Bar spacing, and kept tests off your Mac's real menu bar spacing.
@@ -220,11 +220,11 @@ Thanks to our supporters:
 
 Thaw 3 was built with:
 
-- [SonarQube Cloud](https://sonarcloud.io/project/overview?id=thaw-app_Thaw): code quality and test coverage.
+- [SonarQube Cloud](https://sonarcloud.io/project/overview?id=thaw-app_Thaw): checks code quality and test coverage.
 - [CodeRabbit](https://www.coderabbit.ai): reviews pull requests.
 - [Strix](https://www.strix.ai): checks pull requests for security problems.
 - [Graphify](https://graphify.com): maps the code and checks what each pull request affects.
-- [Crowdin](https://crowdin.com/project/thaw): where the translations are done.
+- [Crowdin](https://crowdin.com/project/thaw): hosts the translations.
 
 Everything else is on [Built with](https://www.getthaw.app/built-with).
 
