@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawCapture
 import ThawModuleKit
 import ThawUI
 
@@ -183,6 +184,81 @@ struct RootSettingsPagesRenderTests {
         #expect(texts.contains { $0.contains("Other Item") })
         #expect(texts.contains { $0.contains("This session") })
         #expect(texts.contains { $0.contains("refused access") })
+    }
+
+    // MARK: Capture inspector
+
+    @Test("The capture inspector says what it reads, and shows no frame until a capture is asked for")
+    func captureInspector() async throws {
+        let appState = AppState()
+        let page = page(ThawForm { CaptureInspectorSection() }, appState: appState)
+        let texts = await page.texts(once: "Crop regions are the exact pixels")
+        if ScreenCapture.hasCachedScreenRecordingPermission {
+            #expect(texts.contains { $0.contains("band at the top of the display") })
+        } else {
+            #expect(texts.contains { $0.contains("is capturing nothing") })
+        }
+        #expect(!page.elements(role: .button, label: "Capture Now").isEmpty)
+        #expect(!texts.contains { $0.contains("Your menu bar") }, "no frame before Capture Now")
+        #expect(!texts.contains { $0.contains("Nothing was captured") })
+        #expect(!page.elements(role: .checkBox, label: "Show crop regions").isEmpty)
+    }
+
+    // MARK: Spaces
+
+    /// What the hiding picker shows, as VoiceOver reads it.
+    private func hidingChoice(on page: Page) -> String? {
+        page.elements(role: .popUpButton, label: "Hide the menu bar").first
+            .flatMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
+    }
+
+    @Test("The hiding picker shows the one choice the two overrides make")
+    func menuBarHidingSection() async {
+        let appState = AppState()
+        // Every Space wins when both overrides are on, since it covers this one.
+        let cases: [(inSpace: Bool, everywhere: Bool, shown: String)] = [
+            (false, false, "Never"),
+            (true, false, "In this Space"),
+            (false, true, "In every Space"),
+            (true, true, "In every Space"),
+        ]
+        for (inSpace, everywhere, shown) in cases {
+            // Constant bindings: nothing is chosen, so nothing is sent to macOS.
+            let page = page(
+                ThawForm {
+                    MenuBarHidingSection(spaceID: 42, isHiddenInSpace: .constant(inSpace), isHiddenEverywhere: .constant(everywhere))
+                },
+                appState: appState
+            )
+            await page.settle { hidingChoice(on: page) != nil }
+            #expect(hidingChoice(on: page) == shown, "in this Space \(inSpace), everywhere \(everywhere)")
+        }
+    }
+
+    @Test("Spaces draws the indicator switch, and the per-Space controls only where macOS has them", arguments: [UInt64(0), 42])
+    func spacesControls(spaceID: UInt64) async {
+        let appState = AppState()
+        // Stored without sending anything: the controls start from what Thaw saved.
+        appState.spaceMenuBarKeeper.recordHiddenEverywhere(true)
+        let page = page(ThawForm { SpacesControlsContent(activeSpaceID: spaceID) }, appState: appState)
+        let texts = await page.texts(once: "Show the current Space in the menu bar")
+        #expect(texts.contains { $0.contains("Show the current Space in the menu bar") })
+
+        // Only reads the controls: a switch, the slider or Reset would change the real menu bar.
+        guard MenuBarPresentationProvider.forSettings.isSupported else {
+            #expect(texts.contains { $0.contains("Per-Space menu bar control is not available") })
+            #expect(page.elements(role: .popUpButton, label: "Hide the menu bar").isEmpty)
+            return
+        }
+        #expect(!texts.contains { $0.contains("is not available") })
+        #expect(texts.contains { $0.contains("applies these again when it starts") })
+        #expect(!page.elements(role: .button, label: "Reset This Space").isEmpty)
+        #expect(
+            texts.contains { $0.contains("can't tell which Space is showing right now") } == (spaceID == 0),
+            "This Space turns itself off only while the Space is unknown"
+        )
+        await page.settle { hidingChoice(on: page) == "In every Space" }
+        #expect(hidingChoice(on: page) == "In every Space", "the picker starts from the stored choice")
     }
 
     // MARK: Folded menu bar
