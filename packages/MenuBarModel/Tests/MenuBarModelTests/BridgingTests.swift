@@ -7,6 +7,7 @@
 
 import Foundation
 @testable import MenuBarModel
+import Synchronization
 import Testing
 
 /// The degenerate-size gate in Bridging.captureWindowsImageSCK: a window server that has not laid
@@ -116,5 +117,23 @@ struct WindowServerSpaceEventTests {
     @Test("Only the ids that map to an event are registered")
     func registeredIDs() {
         #expect(WindowServerSpaceEvent.registeredEventIDs.sorted() == [818, 828, 1322, 1329, 1401])
+    }
+
+    @Test("Repeated Space event delivery does not accumulate reabstraction thunks or overflow the stack")
+    func repeatedDeliveryDoesNotOverflowStack() {
+        let deliveries = Mutex<Int>(0)
+        Bridging.storeSpaceEventHandler { _ in
+            deliveries.withLock { $0 += 1 }
+        }
+        defer { Bridging.storeSpaceEventHandler(nil) }
+
+        // Exceeds the ~104,500-event threshold that previously overflowed the 8 MB main stack.
+        let iterations = 150_000
+        for _ in 0 ..< iterations {
+            Bridging.dispatchSpaceEvent(eventID: 1329)
+        }
+        Bridging.dispatchSpaceEvent(eventID: 0)
+
+        #expect(deliveries.withLock { $0 } == iterations)
     }
 }

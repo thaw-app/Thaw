@@ -76,9 +76,10 @@ struct ThawCaptureTests {
         #expect(restore == nil)
     }
 
-    @Test
+    @Test("Probe logging is off by default, and reading it again and again doesn't overflow the stack")
     func probeLoggingDefaultsToDisabled() {
-        #expect(!ScreenCapture.isProbeLoggingEnabled())
+        let readings = (0 ..< 150_000).map { _ in ScreenCapture.isProbeLoggingEnabled() }
+        #expect(!readings.contains(true))
     }
 
     @Test
