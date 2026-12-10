@@ -13,7 +13,7 @@ import ThawAXProvider
 typealias MenuBarItem = MenuBarModel.MenuBarItem
 
 // Seam: Thaw's Items/Model/MenuBarItem.swift without displayName, isUserActionable and customName
-// (spacer, group-folder, stand-in and Defaults dependencies). The List extension below is verbatim except ListOption, which MenuBarModel already declares.
+// (spacer, group-folder, stand-in and Defaults dependencies). The List extension below is verbatim.
 
 // MARK: - MenuBarItem List
 
@@ -32,12 +32,9 @@ extension MenuBarItem {
     /// - Parameters:
     ///   - display: An identifier for a display. Pass nil to return the menu bar
     ///     items across all available displays.
-    ///   - option: Options that filter the returned list. Pass an empty option set
-    ///     to return all available menu bar items.
     @MainActor
     static func getMenuBarItems(
         on display: CGDirectDisplayID? = nil,
-        option: ListOption,
         resolveSourcePID: Bool = true,
         freshOnly: Bool = false,
         priorityPIDs: Set<pid_t> = []
@@ -46,10 +43,10 @@ extension MenuBarItem {
             "getMenuBarItems: starting (resolveSourcePID=\(resolveSourcePID))"
         )
 
-        // In-process AX walk, since the move verify loop runs it too often for the helper; on the
-        // concurrent pool so a hung app can't freeze the UI.
+        // Read by the AX helper when it is on, otherwise in-process off the main actor, so a hung app can't freeze the UI.
+        // The move verify loop reads in-process through getFreshMenuBarItemsForMove instead.
         let axItems = await MenuBarItemAXProvider.menuBarItemsConcurrent(
-            on: display, option: option, freshOnly: freshOnly, priorityPIDs: priorityPIDs
+            on: display, option: [], freshOnly: freshOnly, priorityPIDs: priorityPIDs
         )
         // Items with no extras bar exist only in MenuBarAgent's layout
         // preference (see PositionStoreItemSource). Recovery costs

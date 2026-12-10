@@ -66,7 +66,7 @@ where new code goes instead.
 | `packages/ThawAXProvider/` | The menu bar walk over Accessibility: enumerating items with their owners, drawn-only recovery and the helper hookup. Thaw and Punkto both use it | `MenuBarModel`, `ThawAX`, `ThawConcurrency`, PlatformRuntimeKit |
 | `packages/ThawBar/` | The Thaw Bar, the panel that shows a section's items under the menu bar. The app that hosts it supplies the items, settings and look: Thaw's host is in `Thaw/Panels/ThawBar`, and Punkto uses it for the Punkto Bar | `MenuBarModel`, `ThawConcurrency`, ThawUI |
 | `packages/Punkto/` | Punkto, a minimal menu bar app released from this repository. Its code is in `Sources/PunktoApp`; `App/Punkto.xcodeproj` only bundles, signs and runs it | `MenuBarModel`, `ThawAXProvider`, `PunktoEngine`, `ThawBar`, PlatformRuntimeKit, ThawUI, Sparkle |
-| `packages/PunktoEngine/` | Punkto's menu bar order engine, a trimmed copy of Thaw's; [VENDORED.md](../packages/PunktoEngine/VENDORED.md) says which files match | `MenuBarModel`, `ThawAXProvider`, `ThawAX`, `ThawConcurrency`, `ThawLayout`, `ThawCapture`, PlatformRuntimeKit |
+| `packages/PunktoEngine/` | Punkto's menu bar order engine: Thaw's engine files, linked from `Thaw/`, with Punkto's own stand-ins for the rest of the app. A change to a linked file changes both apps; see [VENDORED.md](../packages/PunktoEngine/VENDORED.md) | `MenuBarModel`, `ThawAXProvider`, `ThawAX`, `ThawConcurrency`, `ThawLayout`, `ThawCapture`, PlatformRuntimeKit |
 | `packages/ThawExtras/` | `ThawExtraHelper`, stand-ins for Apple items Thaw hides (Focus, AirDrop and others) | Nothing |
 | `packages/ThawModuleKit/` | Script settings and profile switch events shared by Thaw and its modules | Nothing |
 | `packages/ThawAutomation/` | The Scripts module runs the user's scripts when Thaw switches profiles | `ThawModuleKit`, `ThawConcurrency`, `swift-subprocess` |
@@ -85,7 +85,8 @@ The table lists package dependencies, not Apple frameworks or every Xcode
 target relationship. `Package.swift` files and the Xcode project are the source
 of truth for the build graph.
 
-Local packages do not depend on the app. `ThawLayout` and `ThawCapture` depend
+Local packages do not depend on the app, except `PunktoEngine`, which compiles
+engine files linked from `Thaw/`. `ThawLayout` and `ThawCapture` depend
 on other local packages. The controls, settings pages and onboarding pieces shared
 with Floe come from [ThawUI](https://github.com/thaw-app/ThawUI), pinned to a tag.
 Keep app state out of packages. `ThawAX` and `ThawExtras` have no external

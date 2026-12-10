@@ -82,6 +82,5 @@ nonisolated enum Defaults {
         case menuBarFailureLedgerVersion = "MenuBarFailureLedgerVersion"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
         case inputPauseThresholdMs
-        case useNativeAlwaysHide
     }
 }

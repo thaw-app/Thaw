@@ -173,7 +173,7 @@ extension MenuBarItemManager {
     /// geometry lookup always fails; the AX walk is the only source of truth
     /// for item frames on this OS.
     nonisolated func getCurrentBounds(for item: MenuBarItem) async throws -> CGRect {
-        let refreshed = await MenuBarItem.getMenuBarItems(option: .onScreen)
+        let refreshed = await MenuBarItem.getMenuBarItems()
         return try Self.currentBounds(for: item, among: refreshed)
     }
 
@@ -241,19 +241,8 @@ extension MenuBarItemManager {
         false
     }
 
-    func applySavedLayout(
-        items _: [MenuBarItem],
-        previousWindowIDs _: [CGWindowID],
-        controlItems _: ControlItemPair,
-        previousDisplayID _: CGDirectDisplayID? = nil,
-        currentDisplayID _: CGDirectDisplayID? = nil
-    ) async -> Bool {
+    func applySavedLayout(items _: [MenuBarItem]) async -> Bool {
         false
-    }
-
-    /// Verbatim: Thaw's answers 0 too.
-    func restoreBlockedItemsToVisible() async -> Int {
-        0
     }
 }
 
