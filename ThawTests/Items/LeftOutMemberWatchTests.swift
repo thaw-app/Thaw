@@ -67,13 +67,32 @@ struct LeftOutMemberWatchTests {
         let restores = await LeftOutMemberWatch.run(
             sleep: { slept.append($0) },
             look: { looks.removeFirst() },
-            restore: { restored.append($0) }
+            restore: {
+                restored.append($0)
+                return true
+            }
         )
 
         #expect(restores == 1)
         #expect(restored == [["istat"]])
         #expect(slept == Array(repeating: LeftOutMemberWatch.pollInterval, count: 5))
         #expect(looks.count == 1, "No look after the member was placed")
+    }
+
+    @Test("An unavailable restore ends the watch without being counted")
+    func unscheduledRestoreEndsWatch() async {
+        var looks = 0
+        let restores = await LeftOutMemberWatch.run(
+            sleep: { _ in },
+            look: {
+                looks += 1
+                return looks == 1 ? Self.arrived : nil
+            },
+            restore: { _ in false }
+        )
+
+        #expect(restores == 0)
+        #expect(looks == 1)
     }
 
     @Test("A restore that was turned away is asked for again, a bounded number of times")
@@ -83,7 +102,10 @@ struct LeftOutMemberWatchTests {
         let restores = await LeftOutMemberWatch.run(
             sleep: { _ in },
             look: { Self.arrived },
-            restore: { _ in restored += 1 }
+            restore: { _ in
+                restored += 1
+                return true
+            }
         )
 
         #expect(restores == LeftOutMemberWatch.maximumRestores)
@@ -96,7 +118,10 @@ struct LeftOutMemberWatchTests {
         let result = await LeftOutMemberWatch.run(
             sleep: { _ in },
             look: { Situation(isCurrentWatch: false, liveLeftOutMembers: ["istat"]) },
-            restore: { _ in restored += 1 }
+            restore: { _ in
+                restored += 1
+                return true
+            }
         )
 
         #expect(result == 0)
@@ -107,9 +132,13 @@ struct LeftOutMemberWatchTests {
     func endsWithoutAManagerOrOnCancel() async {
         struct Cancelled: Error {}
         var restored = 0
+        let restore: (Set<String>) -> Bool = { _ in
+            restored += 1
+            return true
+        }
 
-        let gone = await LeftOutMemberWatch.run(sleep: { _ in }, look: { nil }, restore: { _ in restored += 1 })
-        let cancelled = await LeftOutMemberWatch.run(sleep: { _ in throw Cancelled() }, look: { Self.arrived }, restore: { _ in restored += 1 })
+        let gone = await LeftOutMemberWatch.run(sleep: { _ in }, look: { nil }, restore: restore)
+        let cancelled = await LeftOutMemberWatch.run(sleep: { _ in throw Cancelled() }, look: { Self.arrived }, restore: restore)
 
         #expect(gone == 0)
         #expect(cancelled == 0)
@@ -167,7 +196,10 @@ struct LeftOutMemberWatchTests {
             sleep: { _ in },
             look: { looks.removeFirst() },
             readBar: { reads += 1 },
-            restore: { restored.append($0) }
+            restore: {
+                restored.append($0)
+                return true
+            }
         )
 
         #expect(reads == 1)

@@ -126,7 +126,8 @@ enum LeftOutMemberWatch {
     }
 
     /// Looks after each interval until a look stops the watch or it has asked for the most
-    /// restores it may, re-reading the bar when a look asks for it. Returns how many restores it asked for.
+    /// restores it may, re-reading the bar when a look asks for it. Stops if a restore cannot be requested.
+    /// Returns how many restores were requested.
     @discardableResult
     static func run(
         interval: Duration = pollInterval,
@@ -134,7 +135,7 @@ enum LeftOutMemberWatch {
         sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         look: () async -> Situation?,
         readBar: () async -> Void = {},
-        restore: (Set<String>) -> Void
+        restore: (Set<String>) -> Bool
     ) async -> Int {
         var restores = 0
         while restores < maximumRestores {
@@ -148,7 +149,7 @@ enum LeftOutMemberWatch {
             case .readBar:
                 await readBar()
             case let .restore(members):
-                restore(members)
+                guard restore(members) else { return restores }
                 restores += 1
             }
         }
@@ -183,9 +184,11 @@ enum LeftOutMemberWatch {
                     await manager?.cacheItemsRegardless()
                 },
                 restore: { members in
+                    guard let manager else { return false }
                     diagLog.notice("\(members.sorted().joined(separator: ", ")) showed up after a visible pass placed the rest without them; restoring the recorded order")
-                    manager?.missingRepublishMemo.noteRestoreAsked(for: members)
-                    manager?.scheduleArrivalOrderRestore()
+                    manager.missingRepublishMemo.noteRestoreAsked(for: members)
+                    manager.scheduleArrivalOrderRestore()
+                    return true
                 }
             )
         }

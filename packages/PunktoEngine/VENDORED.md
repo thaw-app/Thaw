@@ -149,7 +149,7 @@ State compares each copy with `Thaw/` now: identical, trimmed (lines left out, n
 | `Thaw/Items/Support/KnownIdentitySeeding.swift` | 28 | identical |
 | `Thaw/Items/Support/LateLoginArrivals.swift` | 73 | identical |
 | `Thaw/Items/Support/LayoutWaitGeometry.swift` | 55 | identical |
-| `Thaw/Items/Support/LeftOutMemberWatch.swift` | 219 | identical |
+| `Thaw/Items/Support/LeftOutMemberWatch.swift` | 222 | identical |
 | `Thaw/Items/Support/MenuBarAgentLayoutWait.swift` | 191 | identical |
 | `Thaw/Items/Support/MoveFailureMemory.swift` | 119 | identical |
 | `Thaw/Items/Support/MoveJudgement.swift` | 74 | identical |
