@@ -95,6 +95,7 @@ After you update:
 - **Search is Floe's launcher,** grouped by section in an Extended or Compact layout, and takes its look from your menu bar.
 - **Search can rename and move items** from the keyboard.
 - **A shortcut opens an item by its first letter.**
+- **A click on Thaw's icon can open search** instead of showing hidden items, if you turn it on. Requested by @darkdreamingdan in [#1833](https://github.com/thaw-app/Thaw/issues/1833).
 
 #### Modules
 
@@ -116,6 +117,7 @@ After you update:
 - **Adaptive Gradient tints the menu bar** with the two main colors of your wallpaper.
 - **A slider sets a gradient's angle.** Suggested by Danilo Carvalho on Discord.
 - **Dashed and dotted borders, a Corners slider for the shape, and rounded screen corners.**
+- **The look can stay on the built-in display,** so other displays keep the standard menu bar. Requested by @dreambe in [#1830](https://github.com/thaw-app/Thaw/issues/1830).
 - **A Settings theme of System, Light, Dark or Black,** where Black suits OLED displays.
 
 #### Automation
@@ -154,6 +156,7 @@ After you update:
 - **Applying a profile no longer restarts menu bar apps without asking,** and connecting a display no longer restarts them at all.
 - **Launch at login uses macOS's own login items.**
 - **thaw:// links answer only the app that asked,** and more actions need an app you approved.
+- **French, Russian, and Simplified and Traditional Chinese cover about three quarters of Thaw 3,** up from about a fifth. The other languages cover less, and [Crowdin](https://crowdin.com/project/thaw) is where to help.
 
 ### Known issues
 
@@ -194,12 +197,22 @@ Thaw 3.0.0 was built by Toni Förster (@stonerl), René Jiménez (@diazdesandi),
 - @fatmmouse explained how to reach Settings when Thaw's icon is missing.
 - @NginxL brought the shortcut and launcher docs up to date, and stopped a closed Thaw Bar from closing again when you switch Spaces or displays.
 - @rafabittt removed two unused parameters from the move code and grouped the layout wait's clock.
+- @stanleyswiss kept Outlook's menu bar item as one item, so each new meeting no longer leaves another copy of its icon in Hidden.
+- @EncodeTS fixed a crash after long use, when macOS sends many Space changes.
+- @oops-ai stopped Thaw from counting a menu bar restore after the item manager is gone.
+- @xandev641 lined up ThawAutomation's dependency versions with the app's.
 
 and reports, ideas, logs and testing from
 
-@1Hendrix · @abominateryan · @afrazkhan · @albertomalossi · @alexbuildsthings · @amour86 · @apaeffgen · @AuthorProxy · @berters · @Bluto-Nixon · @bondskin · @bortolatto-creator · @BrookZeng2023 · @BruceInLouisville · @BryanWall · @ByronScottJones · @Chamiu · @colemickens · @cookie-drummer · @CoolJosh0221 · @crimsonsunset · @d5tkshfbzd-hash · @Dahu-l-Arthropode · @daniilsys · @daschles · @davehealy · @davidcelis · @deadcoder0904 · @dev-kaj223 · @djbclark · @Dominik-esb · @DoNotResuscitate · @edhinnig · @eisaias2000 · @elrazez · @emaba · @emile-lala · @esimioni · @etibes303 · @exchgr · @fateoffuriou · @felixkaiser · @fishcharlie · @flwrenn · @frederiknolte · @gdellag · @gigecogary · @gmedicina · @gullevek · @gzebadua · @hamishC0 · @HarishRaj10644 · @hawartens · @ifangxiang · @imquangdang · @infinityrbx · @iWockstar · @JackCosta2612 · @jaimefordham · @jasonericsiegel · @javierrr-ho · @jimbobbibong-max · @JMoVS · @jmstacey · @joaofrgomes · @JorgeCS99 · @JosefGvirt · @JoySan0704 · @jpotisch · @Kodiak-01 · @ksinan647 · @kxxc · @KyNorthstar · @lam1011 · @lathe-agent-oa · @ldjessee-code · @ldngoc-misa · @learnerLj · @leo1oel · @llimllib · @lucifercraig12345-create · @lyramsr · @Macador · @macdaddy1944 · @Macusercom · @majn4-hub · @ManiForoughi2 · @mannycastaneda · @Mason-Boom · @MetzgerHund · @mferber · @MHX792 · @michaeljauk · @miguel-del-Quebec · @moonwitch · @mrleblanc101 · @Mudflapper · @n0tishaan · @na-zar · @Nateay0 · @nebiros · @netheremp · @nickawilliams · @NickBenthem · @Nisgrak · @nk-tedo-001 · @nullsin · @okwme · @olivermrose · @padixa · @Pap1 · @Parakeet709 · @perlytiara · @pethersonlopes · @pikeas · @pro-sumer · @promarcel · @promonteiro89 · @psyrendust · @PurtucRobert · @rachelkd · @raymondtian30 · @redoadika · @RonenMars · @rsirota · @rtheodoro · @runar · @RyloRiz · @RyuSeongbin · @Sasquadatch · @schoesa · @scnario · @scsyc · @sdquinn · @SebastienBn · @shaneoreilly · @ShashankKarpal · @SkyTodInfi · @Snowman833 · @SpeedmaxX · @Star-Lord-PHB · @steermomo · @taciturnaxolotl · @TheBenMeadows · @TheDocHudson · @theherk · @thomast8 · @TianfeiXu · @tzm41 · @vdpenaranda · @Vicjjh · @void-AGT · @volcbs · @walkintom · @wanfengtangyan · @wangzi0218 · @willingning-coder · @woofingcough · @ylluminate · @zhang-stephen · @zinowiewfilip · @Zorgatone · @ztm-njau · @zubayrali
+@1Hendrix · @abominateryan · @afrazkhan · @albertomalossi · @alexbuildsthings · @amour86 · @apaeffgen · @AuthorProxy · @berters · @Bluto-Nixon · @bondskin · @bortolatto-creator · @BrookZeng2023 · @BruceInLouisville · @BryanWall · @ByronScottJones · @Chamiu · @colemickens · @cookie-drummer · @CoolJosh0221 · @crimsonsunset · @d5tkshfbzd-hash · @Dahu-l-Arthropode · @daniilsys · @darkdreamingdan · @daschles · @davehealy · @davidcelis · @deadcoder0904 · @dev-kaj223 · @djbclark · @Dominik-esb · @DoNotResuscitate · @dreambe · @edhinnig · @eisaias2000 · @elrazez · @emaba · @emile-lala · @esimioni · @etibes303 · @exchgr · @fateoffuriou · @felixkaiser · @fishcharlie · @flwrenn · @frederiknolte · @gdellag · @gigecogary · @gmedicina · @gullevek · @gzebadua · @hamishC0 · @HarishRaj10644 · @hawartens · @ifangxiang · @imquangdang · @infinityrbx · @iWockstar · @JackCosta2612 · @jaimefordham · @jasonericsiegel · @javierrr-ho · @jimbobbibong-max · @JMoVS · @jmstacey · @joaofrgomes · @JorgeCS99 · @JosefGvirt · @JoySan0704 · @jpotisch · @Kodiak-01 · @ksinan647 · @kxxc · @KyNorthstar · @lam1011 · @lathe-agent-oa · @ldjessee-code · @ldngoc-misa · @learnerLj · @leo1oel · @llimllib · @lucifercraig12345-create · @lyramsr · @Macador · @macdaddy1944 · @Macusercom · @majn4-hub · @ManiForoughi2 · @mannycastaneda · @Mason-Boom · @MetzgerHund · @mferber · @MHX792 · @michaeljauk · @miguel-del-Quebec · @moonwitch · @mrleblanc101 · @Mudflapper · @n0tishaan · @na-zar · @Nateay0 · @nebiros · @netheremp · @nickawilliams · @NickBenthem · @Nisgrak · @nk-tedo-001 · @nullsin · @okwme · @olivermrose · @padixa · @Pap1 · @Parakeet709 · @perlytiara · @pethersonlopes · @pikeas · @pro-sumer · @promarcel · @promonteiro89 · @psyrendust · @PurtucRobert · @rachelkd · @raymondtian30 · @redoadika · @RonenMars · @rsirota · @rtheodoro · @runar · @RyloRiz · @RyuSeongbin · @Sasquadatch · @schoesa · @scnario · @scsyc · @sdquinn · @SebastienBn · @shaneoreilly · @ShashankKarpal · @SkyTodInfi · @Snowman833 · @SpeedmaxX · @Star-Lord-PHB · @steermomo · @taciturnaxolotl · @TheBenMeadows · @TheDocHudson · @theherk · @thomast8 · @TianfeiXu · @tzm41 · @vdpenaranda · @Vicjjh · @void-AGT · @volcbs · @walkintom · @wanfengtangyan · @wangzi0218 · @willingning-coder · @woofingcough · @ylluminate · @zhang-stephen · @zinowiewfilip · @Zorgatone · @ztm-njau · @zubayrali
 
-and Andrew (andrwmai), crazyJosh, Danilo Carvalho, Etsef Zale, Fofer, HiroMike, influx, Jam, jak1mo, katla, Keylag, Kristian Kruse, krossen6, Let that sink in (neverthelessyo), lyly, Probert, Sal, siren, xX-Mordran-Xx, ꩜ツ iamnotacat ツ꩜ and everyone else on [Discord](https://discord.gg/KDfWjWDnR4) who sent logs between releases, the more than 80 people who ran the macOS 27 previews, and every translator on [Crowdin](https://crowdin.com/project/thaw).
+and Andrew (andrwmai), crazyJosh, Danilo Carvalho, Etsef Zale, Fofer, HiroMike, influx, Jam, jak1mo, katla, Keylag, Kristian Kruse, krossen6, Let that sink in (neverthelessyo), lyly, Probert, Sal, siren, xX-Mordran-Xx, ꩜ツ iamnotacat ツ꩜ and everyone else on [Discord](https://discord.gg/KDfWjWDnR4) who sent logs between releases, and the more than 80 people who ran the macOS 27 previews.
+
+Thaw 3 was translated on [Crowdin](https://crowdin.com/project/thaw) by
+
+Alox (alox92) · baguettepowered · Cheng Chien (JamesQian1999) · Clazsci · David (lanssd) · DongHyeonDev · efehalilbeyoglu · Elton Volponi (EV5150) · Grzegorz Marciniak (UserGrzegorz) · Howard (howardhey) · J0KER2J0KER · James Lu (b159732000) · Jonatan Mark Bakucz (johnnybakucz) · Leonard Nürnberg (LennyN95) · Maciej Chojnacki (bytepl) · Roland Schütz (RobMcRob24) · shiQi (smile7pc) · Snowman833 · Takeshi Nishimura (takeshinishimura) · tom (tomqtom) · Tomás Pérez (tomy.perez) · Xihong Xie (Timmy140) · 杨成锴 (homeboyc) · 阿子 (zivalin)
+
+and everyone in [Credits](https://github.com/thaw-app/Thaw/blob/development/CREDITS.md) whose Thaw 2 translations carry over.
 
 Thanks to our supporters:
 
