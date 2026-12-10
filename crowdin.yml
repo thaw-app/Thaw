@@ -1,3 +1,8 @@
+pull_request_title: "chore(l10n): update translations from Crowdin"
+pull_request_labels:
+  - translation
+commit_message: "chore(l10n): update translations from Crowdin"
+append_commit_message: false
 files:
   - source: /Thaw/Resources/Localizable.xcstrings
     translation: /Thaw/Resources/Localizable.xcstrings
