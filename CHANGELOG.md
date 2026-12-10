@@ -51,7 +51,7 @@ After you update:
 
 #### Layout
 
-- **Pop Out Editor opens Layout in its own window,** with every item in a list, a filter, an item editor and full keyboard control. By @diazdesandi.
+- **Pop Out Editor opens Layout in its own window,** with every item in a list, a filter, an item editor and full keyboard control.
 - **⌘Z undoes every Layout edit,** including drags, groups, Move to and Move All.
 - **Select several items** with ⌘-click or ⇧-click, then drag them or move them together from their menu.
 - **Layout works from the keyboard,** and VoiceOver announces every move.
@@ -59,7 +59,7 @@ After you update:
 - **Choose Icon… gives any item an icon of your own,** from the app or from a file. Requested by @Snowman833 in [#912](https://github.com/thaw-app/Thaw/issues/912).
 - **Every item has its own "Show name and details on hover" switch.** Requested by @vdpenaranda in [#1727](https://github.com/thaw-app/Thaw/issues/1727).
 - **Section dividers can be a line, a dot, a slash or an image you choose.**
-- **Capture Hidden Items takes the pictures of your Hidden and Always Hidden items.** By @diazdesandi. Related to [#1437](https://github.com/thaw-app/Thaw/issues/1437) by @Zorgatone.
+- **Capture Hidden Items takes the pictures of your Hidden and Always Hidden items.** Prompted by @Zorgatone in [#1437](https://github.com/thaw-app/Thaw/issues/1437).
 - **Layout warns when items don't fit, when macOS hides Focus, or when macOS leaves a Visible item off a menu bar that has room,** and offers a fix. Reported by @JosefGvirt in [#1477](https://github.com/thaw-app/Thaw/issues/1477).
 - **On a MacBook with a notch, Layout names the items the notch covers** and moves them to Hidden in one click.
 - **Layout lists what macOS 27 doesn't let Thaw do,** under Known macOS 27 limitations.
@@ -99,7 +99,7 @@ After you update:
 
 #### Modules
 
-- **Modules switches Scripts, Triggers and Widgets on and off,** and a module that's off doesn't run. By @diazdesandi.
+- **Modules switches Scripts, Triggers and Widgets on and off,** and a module that's off doesn't run.
 - **Widgets builds your own menu bar icon** with live readings for battery, Wi-Fi, volume, CPU and Bluetooth audio, adapted from [Barometer](https://github.com/mackid1993/Barometer) by @mackid1993. Suggested by @joaofrgomes in [#1378](https://github.com/thaw-app/Thaw/issues/1378).
 
 #### Profiles and Spaces
@@ -130,7 +130,7 @@ After you update:
 
 #### Settings and help
 
-- **Settings is rebuilt** on [ThawUI](https://github.com/thaw-app/ThawUI), with a new sidebar, tabs on the longer pages, and search that goes straight to the row. By @diazdesandi.
+- **Settings is rebuilt** on [ThawUI](https://github.com/thaw-app/ThawUI), with a new sidebar, tabs on the longer pages, and search that goes straight to the row.
 - **The welcome is shorter,** a first launch starts in Simple Mode, and every permission is in one list.
 - **Privacy shows what Thaw reads from the screen** and lets you turn off each network connection.
 - **Restart Menu Bar and Restore Missing Items in Troubleshooting** fix a stuck menu bar without losing your layout.
@@ -142,8 +142,8 @@ After you update:
 ### Changed
 
 - **Thaw uses less memory and power,** and reads a busy menu bar faster. With help from @doxncwfn in [#1599](https://github.com/thaw-app/Thaw/pull/1599) and [#1600](https://github.com/thaw-app/Thaw/pull/1600).
-- **Thaw no longer moves your pointer to reorder the menu bar.** By @camguillory in [#1418](https://github.com/thaw-app/Thaw/pull/1418).
-- **Manual arrangement leaves the order entirely to you.** Thanks to @nullsin and @1Hendrix in [#1092](https://github.com/thaw-app/Thaw/issues/1092).
+- **Thaw no longer moves your pointer to reorder the menu bar.**
+- **Manual arrangement leaves the order entirely to you.** Reported by @nullsin and @1Hendrix in [#1092](https://github.com/thaw-app/Thaw/issues/1092).
 - **Thaw takes pictures of hidden items only when you press Capture Hidden Items,** or when an approved app asks for them. Reported by @alexbuildsthings in [#1534](https://github.com/thaw-app/Thaw/issues/1534).
 - **The sections are called Visible, Hidden and Always Hidden everywhere.**
 - **Layout shows one list at a time,** under the Options, Groups, Spacers and Apple's Items tabs. Suggested by Keylag.
