@@ -95,7 +95,7 @@ struct PunktoAboutView: View {
                         .frame(width: Self.iconSize, height: Self.iconSize)
                         .accessibilityHidden(true)
                 }
-                Text("Hides the menu bar apps you choose. From the makers of Thaw.")
+                Text("Hides the menu bar apps you choose. From the makers of Thaw.", bundle: .module)
                     .font(ThawType.detail)
                     .foregroundStyle(ThawInk.supporting)
                     .multilineTextAlignment(.center)
@@ -109,10 +109,10 @@ struct PunktoAboutView: View {
             VStack(spacing: ThawSpacing.base) {
                 ThawActionGroup {
                     if let url = Self.sourceCode {
-                        Button("Source Code") { openURL(url) }
+                        Button(LocalizedStringResource("Source Code", bundle: .module)) { openURL(url) }
                     }
                     if let url = Self.reportBug {
-                        Button("Report a Bug") { openURL(url) }
+                        Button(LocalizedStringResource("Report a Bug", bundle: .module)) { openURL(url) }
                     }
                 }
                 .buttonStyle(.thawGrouped)
@@ -120,7 +120,7 @@ struct PunktoAboutView: View {
                 HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.tight) {
                     Image(systemName: "info.circle")
                         .accessibilityHidden(true)
-                    Text("Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both.")
+                    Text("Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both.", bundle: .module)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(ThawType.footnote)
@@ -131,12 +131,12 @@ struct PunktoAboutView: View {
                     Button(action: copyDetails) {
                         // Both labels take space, so the button keeps its width while it confirms.
                         ZStack {
-                            Text("Copy Details").opacity(showsCopied ? 0 : 1)
-                            Label("Copied", systemImage: "checkmark").opacity(showsCopied ? 1 : 0)
+                            Text("Copy Details", bundle: .module).opacity(showsCopied ? 0 : 1)
+                            Label(LocalizedStringResource("Copied", bundle: .module), systemImage: "checkmark").opacity(showsCopied ? 1 : 0)
                         }
                     }
-                    .accessibilityLabel(showsCopied ? "Copied" : "Copy Details")
-                    Button("Save Logs…", action: saveLogs)
+                    .accessibilityLabel(Text(showsCopied ? "Copied" : "Copy Details", bundle: .module))
+                    Button(LocalizedStringResource("Save Logs…", bundle: .module), action: saveLogs)
                         .disabled(isSavingLogs)
                 }
                 .buttonStyle(.thawGrouped)
@@ -162,11 +162,11 @@ struct PunktoAboutView: View {
             guard !Task.isCancelled else { return }
             withAnimation(.easeIn(duration: 0.2)) { showsCopied = false }
         }
-        .alert("Punkto couldn't save its logs", isPresented: Binding(
+        .alert(Text("Punkto couldn't save its logs", bundle: .module), isPresented: Binding(
             get: { logError != nil },
             set: { if !$0 { logError = nil } }
         )) {
-            Button("OK", role: .cancel) {}
+            Button(LocalizedStringResource("OK", bundle: .module), role: .cancel) {}
         } message: {
             Text(verbatim: logError ?? "")
         }

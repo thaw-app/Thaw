@@ -9,7 +9,7 @@ import Foundation
 
 /// What other apps can ask of Punkto, by a punkto:// link or a Shortcuts action. None changes
 /// anything saved, so any app may ask.
-nonisolated enum PunktoRequest: String, CaseIterable, Equatable {
+public nonisolated enum PunktoRequest: String, CaseIterable, Equatable {
     /// Shows the hidden apps, or hides them again.
     case toggle
     case show
@@ -28,11 +28,11 @@ nonisolated enum PunktoRequest: String, CaseIterable, Equatable {
 /// Where requests go. The app delegate sets the handler at launch; a Shortcuts action can arrive
 /// before that, so requests wait until it does.
 @MainActor
-enum PunktoRequests {
+public enum PunktoRequests {
     private static var handler: ((PunktoRequest) -> Void)?
     private static var waiting: [PunktoRequest] = []
 
-    static func send(_ request: PunktoRequest) {
+    public static func send(_ request: PunktoRequest) {
         guard let handler else {
             waiting.append(request)
             return

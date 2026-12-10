@@ -58,8 +58,8 @@ struct PunktoAccessGuideView: View {
                         .foregroundStyle(ThawInk.supporting)
                 }
                 .buttonStyle(.plain)
-                .help("Close")
-                .accessibilityLabel("Close")
+                .help(Text("Close", bundle: .module))
+                .accessibilityLabel(Text("Close", bundle: .module))
             }
             ForEach(Array(state.steps.enumerated()), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
@@ -90,6 +90,6 @@ struct PunktoAccessGuideView: View {
         .padding(.vertical, ThawSpacing.tight)
         .background(.quaternary, in: Capsule())
         .draggable(Bundle.main.bundleURL)
-        .help("Drag to the list in System Settings")
+        .help(Text("Drag to the list in System Settings", bundle: .module))
     }
 }

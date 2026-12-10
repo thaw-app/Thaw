@@ -95,7 +95,7 @@ struct PanelSectionHeader: View {
     let title: LocalizedStringKey
 
     var body: some View {
-        Text(title)
+        Text(title, bundle: .module)
             .font(.callout.weight(.semibold))
             .foregroundStyle(ThawInk.supporting)
             .padding(.horizontal, ThawSpacing.inset)
@@ -168,9 +168,9 @@ struct PanelActionRow<Leading: View>: View {
             HStack(spacing: ThawSpacing.base) {
                 leading
                 VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
-                    Text(title)
+                    Text(title, bundle: .module)
                     if let subtitle {
-                        Text(subtitle)
+                        Text(subtitle, bundle: .module)
                             .font(.caption)
                             .foregroundStyle(ThawInk.supporting)
                             .fixedSize(horizontal: false, vertical: true)
@@ -263,7 +263,7 @@ struct PanelAppRow: View {
         }
         .draggable(actions.moving.joined(separator: String(PanelDropList<EmptyView>.separator))) {
             if actions.moving.count > 1 {
-                Text("\(actions.moving.count) Apps")
+                Text("\(actions.moving.count) Apps", bundle: .module)
             } else {
                 HStack(spacing: ThawSpacing.base) {
                     AppIconView(app: app)
@@ -289,8 +289,8 @@ struct PanelAppRow: View {
             Button(actions.moveTitle, action: actions.move)
                 .disabled(!actions.canMove)
             Divider()
-            Button("Move Up") { actions.nudge(-1) }
-            Button("Move Down") { actions.nudge(1) }
+            Button(LocalizedStringResource("Move Up", bundle: .module)) { actions.nudge(-1) }
+            Button(LocalizedStringResource("Move Down", bundle: .module)) { actions.nudge(1) }
         }
         .help(actions.lockReason ?? "")
         .accessibilityElement(children: .combine)

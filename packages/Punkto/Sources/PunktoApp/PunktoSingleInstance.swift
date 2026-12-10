@@ -60,7 +60,7 @@ enum PunktoSingleInstance {
         alert.alertStyle = .warning
         alert.messageText = text.title
         alert.informativeText = text.message
-        alert.addButton(withTitle: "Quit This Copy")
+        alert.addButton(withTitle: String(localized: "Quit This Copy", bundle: .module))
         alert.addButton(withTitle: text.continueButton)
         NSApp.activate()
         return alert.runModal() == .alertSecondButtonReturn ? .quitOtherCopies : .quitThisCopy
@@ -85,27 +85,33 @@ nonisolated struct PunktoSingleInstancePrompt: Equatable {
     var failureMessage: String
 
     init(_ wording: SingleInstanceRule.Wording, appName: String) {
-        let onlyOne = "Only one copy of \(appName) can manage the menu bar at a time."
+        let onlyOne = String(localized: "Only one copy of \(appName) can manage the menu bar at a time.", bundle: .module)
         switch wording {
         case .unnamed:
-            title = "Another Copy of \(appName) Is Running"
-            message = "\(onlyOne) Quit this copy, or quit the other copy and continue opening this one."
-            continueButton = "Quit It and Continue"
-            failureTitle = "Couldn't Quit the Other Copy"
-            failureMessage = "The other copy of \(appName) is still running, so this copy will quit instead."
+            title = String(localized: "Another Copy of \(appName) Is Running", bundle: .module)
+            message = onlyOne + " "
+                + String(localized: "Quit this copy, or quit the other copy and continue opening this one.", bundle: .module)
+            continueButton = String(localized: "Quit It and Continue", bundle: .module)
+            failureTitle = String(localized: "Couldn't Quit the Other Copy", bundle: .module)
+            failureMessage = String(
+                localized: "The other copy of \(appName) is still running, so this copy will quit instead.",
+                bundle: .module
+            )
         case let .one(name):
-            title = "\(name) Is Already Running"
-            message = "\(onlyOne) Quit this copy, or quit \(name) and continue opening this one."
-            continueButton = "Quit \(name) and Continue"
-            failureTitle = "Couldn't Quit \(name)"
-            failureMessage = "\(name) didn't quit, so this copy of \(appName) will quit instead."
+            title = String(localized: "\(name) Is Already Running", bundle: .module)
+            message = onlyOne + " "
+                + String(localized: "Quit this copy, or quit \(name) and continue opening this one.", bundle: .module)
+            continueButton = String(localized: "Quit \(name) and Continue", bundle: .module)
+            failureTitle = String(localized: "Couldn't Quit \(name)", bundle: .module)
+            failureMessage = String(localized: "\(name) didn't quit, so this copy of \(appName) will quit instead.", bundle: .module)
         case let .several(names):
             let list = names.formatted(.list(type: .and))
-            title = "Other Copies of \(appName) Are Running"
-            message = "\(list) are running. \(onlyOne) Quit this copy, or quit them and continue opening this one."
-            continueButton = "Quit Them and Continue"
-            failureTitle = "Couldn't Quit the Other Copies"
-            failureMessage = "\(list) didn't quit, so this copy of \(appName) will quit instead."
+            title = String(localized: "Other Copies of \(appName) Are Running", bundle: .module)
+            message = String(localized: "\(list) are running.", bundle: .module) + " " + onlyOne + " "
+                + String(localized: "Quit this copy, or quit them and continue opening this one.", bundle: .module)
+            continueButton = String(localized: "Quit Them and Continue", bundle: .module)
+            failureTitle = String(localized: "Couldn't Quit the Other Copies", bundle: .module)
+            failureMessage = String(localized: "\(list) didn't quit, so this copy of \(appName) will quit instead.", bundle: .module)
         }
     }
 }

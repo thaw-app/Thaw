@@ -1,0 +1,394 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ are running." : {
+
+    },
+    "%@ can now see your menu bar." : {
+
+    },
+    "%@ didn't quit, so this copy of %@ will quit instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ didn't quit, so this copy of %2$@ will quit instead."
+          }
+        }
+      }
+    },
+    "%@ Is Already Running" : {
+
+    },
+    "%lld Apps" : {
+
+    },
+    "%lld s" : {
+
+    },
+    "About Punkto" : {
+
+    },
+    "Accessibility" : {
+
+    },
+    "Add %@ to System & App Protection Override" : {
+
+    },
+    "Allow All Apps…" : {
+
+    },
+    "Allow it, and enter your password if macOS asks." : {
+
+    },
+    "Another Copy of %@ Is Running" : {
+
+    },
+    "Automatic Updates" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back to Apps" : {
+
+    },
+    "Check for Updates…" : {
+
+    },
+    "Choose %@." : {
+
+    },
+    "Choose Another Image…" : {
+
+    },
+    "Choose Menu Bar Icon" : {
+
+    },
+    "Choose Override System Protections, not Choose Apps." : {
+
+    },
+    "Click + below the list." : {
+
+    },
+    "Click ⓘ next to %@." : {
+
+    },
+    "Close" : {
+
+    },
+    "Control Center's App List" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy %@" : {
+
+    },
+    "Copy Details" : {
+
+    },
+    "Couldn't Quit %@" : {
+
+    },
+    "Couldn't Quit the Other Copies" : {
+
+    },
+    "Couldn't Quit the Other Copy" : {
+
+    },
+    "Dot" : {
+
+    },
+    "Drag apps here to hide their menu bar items." : {
+
+    },
+    "Drag apps here to show their menu bar items." : {
+
+    },
+    "Drag to the list in System Settings" : {
+
+    },
+    "Ellipsis" : {
+
+    },
+    "Eye" : {
+
+    },
+    "Find %@ in the list, or drag it there from below." : {
+
+    },
+    "Full" : {
+
+    },
+    "Grant Access" : {
+
+    },
+    "Grant Access in System Settings…" : {
+
+    },
+    "Grant Access to Control Center's App List" : {
+
+    },
+    "Grant Access to Control Center's App List…" : {
+
+    },
+    "Grant Access to the Menu Bar Layout Table…" : {
+
+    },
+    "Grant Access…" : {
+
+    },
+    "Grant Accessibility…" : {
+
+    },
+    "Grant…" : {
+
+    },
+    "Granted" : {
+
+    },
+    "Hidden" : {
+
+    },
+    "Hide" : {
+
+    },
+    "Hide %lld Apps" : {
+
+    },
+    "Hide Again After" : {
+
+    },
+    "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden." : {
+
+    },
+    "Hides the menu bar apps you choose. From the makers of Thaw." : {
+
+    },
+    "Hiding" : {
+
+    },
+    "Hiding is not available on this version of macOS." : {
+
+    },
+    "Image" : {
+
+    },
+    "In System & App Protection Override, click +, choose Punkto, then Override System Protections." : {
+
+    },
+    "It goes online only to check for updates, when Automatic Updates is on or when you choose Check for Updates." : {
+
+    },
+    "Launch at Login" : {
+
+    },
+    "Let %@ control your entire Mac" : {
+
+    },
+    "Let Punkto Control Your Entire Mac…" : {
+
+    },
+    "Links" : {
+
+    },
+    "Links and Shortcuts" : {
+
+    },
+    "Lists only apps with menu bar items, and keeps their order." : {
+
+    },
+    "macOS keeps this item shown, so it can’t be hidden." : {
+
+    },
+    "Menu Bar Icon" : {
+
+    },
+    "Menu Bar Layout Table" : {
+
+    },
+    "Move Down" : {
+
+    },
+    "Move Left" : {
+
+    },
+    "Move Right" : {
+
+    },
+    "Move Up" : {
+
+    },
+    "Native" : {
+
+    },
+    "Native hiding can’t hide macOS’s own items." : {
+
+    },
+    "Native hiding switches apps off in this one file, as System Settings does." : {
+
+    },
+    "No apps found" : {
+
+    },
+    "No hidden apps to show. Right-click Punkto's icon to choose apps to hide." : {
+
+    },
+    "None" : {
+
+    },
+    "Off" : {
+
+    },
+    "OK" : {
+
+    },
+    "Only one copy of %@ can manage the menu bar at a time." : {
+
+    },
+    "Open Accessibility Settings…" : {
+
+    },
+    "Open Privacy & Security…" : {
+
+    },
+    "Open Punkto again from Finder or Spotlight to see this panel." : {
+
+    },
+    "Open Shortcuts" : {
+
+    },
+    "Other apps and scripts can open these. Click one to copy it." : {
+
+    },
+    "Other Copies of %@ Are Running" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Puck" : {
+
+    },
+    "Punkto Bar" : {
+
+    },
+    "Punkto couldn't change the app switches in System Settings › Menu Bar. Another app may be using them, or someone changed them there." : {
+
+    },
+    "Punkto couldn't save its logs" : {
+
+    },
+    "Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both." : {
+
+    },
+    "Punkto needs this file to put apps in the order you drag them." : {
+
+    },
+    "Punkto reads the menu bar to list the apps on it. Until then it lists every open app." : {
+
+    },
+    "Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac." : {
+
+    },
+    "Punkto was added with Choose Apps. Click ⓘ next to it and turn on Control Your Entire Mac and All Apps." : {
+
+    },
+    "Punkto was added with Choose Apps. It needs Control Your Entire Mac and All Apps." : {
+
+    },
+    "Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings." : {
+
+    },
+    "Quit %@ and Continue" : {
+
+    },
+    "Quit It and Continue" : {
+
+    },
+    "Quit Punkto" : {
+
+    },
+    "Quit Them and Continue" : {
+
+    },
+    "Quit This Copy" : {
+
+    },
+    "Quit this copy, or quit %@ and continue opening this one." : {
+
+    },
+    "Quit this copy, or quit the other copy and continue opening this one." : {
+
+    },
+    "Quit this copy, or quit them and continue opening this one." : {
+
+    },
+    "Report a Bug" : {
+
+    },
+    "Save Logs…" : {
+
+    },
+    "Select “group.com.apple.controlcenter.plist” to let Punkto hide apps the way System Settings does. Punkto gets access to this one file only." : {
+
+    },
+    "Settings" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show %lld Apps" : {
+
+    },
+    "Show as Icons" : {
+
+    },
+    "Show as List" : {
+
+    },
+    "Show Only Apps with Menu Bar Items…" : {
+
+    },
+    "Shows your hidden apps in a bar below the menu bar." : {
+
+    },
+    "Source Code" : {
+
+    },
+    "Thaw is running and hides items itself. Punkto shows everything until you quit Thaw." : {
+
+    },
+    "The other copy of %@ is still running, so this copy will quit instead." : {
+
+    },
+    "This build doesn't go online." : {
+
+    },
+    "Turn on %@" : {
+
+    },
+    "Turn on Control Your Entire Mac and All Apps." : {
+
+    },
+    "Turn on its switch." : {
+
+    },
+    "Turn on Punkto in Privacy & Security › Accessibility. Until then Punkto lists every open app." : {
+
+    },
+    "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app." : {
+
+    },
+    "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden." : {
+
+    },
+    "Visible" : {
+
+    }
+  },
+  "version" : "1.1"
+}

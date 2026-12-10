@@ -216,9 +216,9 @@ extension PunktoAccessGuide {
 
     nonisolated static func title(for pane: PunktoAccessibility.Pane, steps: [Step], name: String = appName) -> String {
         switch pane {
-        case .protectionOverride where steps.contains(.clickInfo): String(localized: "Let \(name) control your entire Mac")
-        case .protectionOverride: String(localized: "Add \(name) to System & App Protection Override")
-        case .deviceControl, .accessibility: String(localized: "Turn on \(name)")
+        case .protectionOverride where steps.contains(.clickInfo): String(localized: "Let \(name) control your entire Mac", bundle: .module)
+        case .protectionOverride: String(localized: "Add \(name) to System & App Protection Override", bundle: .module)
+        case .deviceControl, .accessibility: String(localized: "Turn on \(name)", bundle: .module)
         }
     }
 
@@ -228,14 +228,14 @@ extension PunktoAccessGuide {
 
     nonisolated static func text(for step: Step, name: String) -> String {
         switch step {
-        case .clickAdd: String(localized: "Click + below the list.")
-        case .chooseApp: String(localized: "Choose \(name).")
-        case .overrideProtections: String(localized: "Choose Override System Protections, not Choose Apps.")
-        case .allow: String(localized: "Allow it, and enter your password if macOS asks.")
-        case .clickInfo: String(localized: "Click ⓘ next to \(name).")
-        case .turnOnEntireMac: String(localized: "Turn on Control Your Entire Mac and All Apps.")
-        case .findOrDrag: String(localized: "Find \(name) in the list, or drag it there from below.")
-        case .turnOnSwitch: String(localized: "Turn on its switch.")
+        case .clickAdd: String(localized: "Click + below the list.", bundle: .module)
+        case .chooseApp: String(localized: "Choose \(name).", bundle: .module)
+        case .overrideProtections: String(localized: "Choose Override System Protections, not Choose Apps.", bundle: .module)
+        case .allow: String(localized: "Allow it, and enter your password if macOS asks.", bundle: .module)
+        case .clickInfo: String(localized: "Click ⓘ next to \(name).", bundle: .module)
+        case .turnOnEntireMac: String(localized: "Turn on Control Your Entire Mac and All Apps.", bundle: .module)
+        case .findOrDrag: String(localized: "Find \(name) in the list, or drag it there from below.", bundle: .module)
+        case .turnOnSwitch: String(localized: "Turn on its switch.", bundle: .module)
         }
     }
 
@@ -244,7 +244,7 @@ extension PunktoAccessGuide {
     }
 
     nonisolated static func doneText(name: String) -> String {
-        String(localized: "\(name) can now see your menu bar.")
+        String(localized: "\(name) can now see your menu bar.", bundle: .module)
     }
 }
 

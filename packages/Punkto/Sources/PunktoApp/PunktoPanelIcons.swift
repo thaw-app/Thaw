@@ -100,7 +100,7 @@ struct PanelAppIcon: View {
             }
             .draggable(actions.moving.joined(separator: String(PanelDropList<EmptyView>.separator))) {
                 if actions.moving.count > 1 {
-                    Text("\(actions.moving.count) Apps")
+                    Text("\(actions.moving.count) Apps", bundle: .module)
                 } else {
                     HStack(spacing: ThawSpacing.base) {
                         AppIconView(app: app)
@@ -126,8 +126,8 @@ struct PanelAppIcon: View {
                 Button(actions.moveTitle, action: actions.move)
                     .disabled(!actions.canMove)
                 Divider()
-                Button("Move Left") { actions.nudge(-1) }
-                Button("Move Right") { actions.nudge(1) }
+                Button(LocalizedStringResource("Move Left", bundle: .module)) { actions.nudge(-1) }
+                Button(LocalizedStringResource("Move Right", bundle: .module)) { actions.nudge(1) }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: app.name))

@@ -8,13 +8,6 @@
 import AppIntents
 import PunktoApp
 
-/// The Shortcuts actions live in PunktoApp; this tells the build to read them from there.
-struct PunktoAppIntents: AppIntentsPackage {
-    static var includedPackages: [any AppIntentsPackage.Type] {
-        [PunktoAppIntentsPackage.self]
-    }
-}
-
 /// Spotlight and Siri phrases. A phrase without the app's name is dropped at build time.
 struct PunktoShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor {

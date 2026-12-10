@@ -54,8 +54,8 @@ extension PunktoPanel {
             methodRow
             rehideRow
             PanelSwitchRow(
-                title: Text("Punkto Bar"),
-                subtitle: Text("Shows your hidden apps in a bar below the menu bar."),
+                title: Text("Punkto Bar", bundle: .module),
+                subtitle: Text("Shows your hidden apps in a bar below the menu bar.", bundle: .module),
                 isOn: Binding(
                     get: { model.showsBar },
                     set: { model.setShowsBar($0) }
@@ -67,7 +67,7 @@ extension PunktoPanel {
             if model.iconStyle == .custom {
                 PanelActionRow("Choose Another Image…", action: model.chooseIcon)
             }
-            PanelSwitchRow(title: Text("Launch at Login"), isOn: Binding(
+            PanelSwitchRow(title: Text("Launch at Login", bundle: .module), isOn: Binding(
                 get: { model.launchesAtLogin },
                 set: { model.setLaunchesAtLogin($0) }
             )) {
@@ -114,11 +114,11 @@ extension PunktoPanel {
                 )
             }
             VStack(alignment: .leading, spacing: ThawSpacing.tight) {
-                Text("Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac.")
+                Text("Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac.", bundle: .module)
                 Text(PunktoUpdates.isAvailable
                     ? "It goes online only to check for updates, when Automatic Updates is on or when you choose Check for Updates."
-                    : "This build doesn't go online.")
-                Text("Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings.")
+                    : "This build doesn't go online.", bundle: .module)
+                Text("Punkto's links and Shortcuts let other apps show and hide your apps. They can't change Punkto's settings.", bundle: .module)
             }
             .font(.caption)
             .foregroundStyle(ThawInk.supporting)
@@ -134,9 +134,9 @@ extension PunktoPanel {
         VStack(alignment: .leading, spacing: ThawSpacing.tight) {
             HStack(spacing: ThawSpacing.base) {
                 PanelIcon(systemName: "link", isActive: false)
-                Text("Links")
+                Text("Links", bundle: .module)
             }
-            Text("Other apps and scripts can open these. Click one to copy it.")
+            Text("Other apps and scripts can open these. Click one to copy it.", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -186,7 +186,7 @@ struct PanelLinkChip: View {
         }
         .buttonStyle(.plain)
         .help(link)
-        .accessibilityLabel(Text("Copy \(link)"))
+        .accessibilityLabel(Text("Copy \(link)", bundle: .module))
     }
 }
 
@@ -206,20 +206,20 @@ struct PanelAccessRow: View {
     var body: some View {
         HStack(spacing: ThawSpacing.base) {
             PanelIcon(systemName: systemImage, isActive: false)
-            Text(title)
+            Text(title, bundle: .module)
             Spacer(minLength: ThawSpacing.base)
             switch state {
             case .granted:
-                Label("Granted", systemImage: "checkmark.circle.fill")
+                Label(LocalizedStringResource("Granted", bundle: .module), systemImage: "checkmark.circle.fill")
                     .labelStyle(.titleAndIcon)
                     .font(.caption)
                     .foregroundStyle(ThawInk.supporting)
             case .limited:
-                Button("Allow All Apps…", action: grant)
+                Button(LocalizedStringResource("Allow All Apps…", bundle: .module), action: grant)
                     .controlSize(.small)
-                    .help("Punkto was added with Choose Apps. It needs Control Your Entire Mac and All Apps.")
+                    .help(Text("Punkto was added with Choose Apps. It needs Control Your Entire Mac and All Apps.", bundle: .module))
             case .missing:
-                Button("Grant…", action: grant)
+                Button(LocalizedStringResource("Grant…", bundle: .module), action: grant)
                     .controlSize(.small)
             }
         }
@@ -240,7 +240,7 @@ struct PanelPageRow: View {
         Button(action: action) {
             HStack(spacing: ThawSpacing.base) {
                 PanelIcon(systemName: systemImage, isActive: false)
-                Text(title)
+                Text(title, bundle: .module)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
@@ -268,7 +268,7 @@ struct PanelBackRow: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(ThawInk.supporting)
                     .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                Text(title)
+                Text(title, bundle: .module)
                     .font(.headline)
                 Spacer(minLength: 0)
             }
@@ -277,8 +277,8 @@ struct PanelBackRow: View {
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
         .onHover { isHovered = $0 }
-        .help("Back")
-        .accessibilityLabel(Text("Back to Apps"))
-        .accessibilityHint(Text(title))
+        .help(Text("Back", bundle: .module))
+        .accessibilityLabel(Text("Back to Apps", bundle: .module))
+        .accessibilityHint(Text(title, bundle: .module))
     }
 }

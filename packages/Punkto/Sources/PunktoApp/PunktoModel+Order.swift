@@ -21,8 +21,8 @@ extension PunktoModel {
     func lockReason(for id: String) -> String? {
         guard !canChoose(id) else { return nil }
         return hidingMethod == .full
-            ? String(localized: "macOS keeps this item shown, so it can’t be hidden.")
-            : String(localized: "Native hiding can’t hide macOS’s own items.")
+            ? String(localized: "macOS keeps this item shown, so it can’t be hidden.", bundle: .module)
+            : String(localized: "Native hiding can’t hide macOS’s own items.", bundle: .module)
     }
 
     /// A drop on a row: the apps go in that row's list, before it. False when none of them can go there.
