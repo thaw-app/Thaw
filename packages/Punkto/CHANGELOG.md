@@ -20,6 +20,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### Changed
 
+- **The panel's lists grow to the bottom of the screen before they scroll,** so Hidden stays in reach when you have many apps. Requested by @jfexyz in [#1855](https://github.com/thaw-app/Thaw/issues/1855).
 - **Buttons and links ease into their hover and press states, and supporting text gets darker with Increase Contrast,** as in Thaw.
 
 ### Fixed

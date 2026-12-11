@@ -21,10 +21,19 @@ enum PanelMetrics {
     static let appIcon: CGFloat = 20
     /// Where a row's text starts when the row has a chip or an icon before it.
     static let textInset = chip + ThawSpacing.base
-    /// Past this height the app lists scroll, so the panel stays on screen.
+    /// Past this height the app lists scroll, so the panel stays on screen, unless the screen has room for more.
     static let listHeight: CGFloat = 340
+    /// The panel's coordinate space, which the lists measure the rest of the panel in.
+    static let panelSpace = "PunktoPanel"
     /// An empty list stays tall enough to drop onto.
     static let dropTargetHeight: CGFloat = 52
+
+    /// How tall the lists may grow before they scroll: the room under Punkto's item less the rest of the panel,
+    /// or nil while that's no more than the default.
+    static func roomyListHeight(room: CGFloat?, rest: CGFloat?) -> CGFloat? {
+        guard let room, let rest, room - rest > listHeight else { return nil }
+        return room - rest
+    }
 }
 
 /// The capsule behind a row: under the pointer, while pressed, or when selected.
