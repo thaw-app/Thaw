@@ -137,6 +137,12 @@
     },
     "Remove from group" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit ze skupiny"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -161,10 +167,22 @@
             "value" : "Eltávolítás a csoportból"
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus dari grup"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi dal gruppo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループから削除"
           }
         },
         "ko" : {
@@ -173,10 +191,22 @@
             "value" : "그룹에서 제거"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder uit groep"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń z grupy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover do grupo"
           }
         },
         "ru" : {
@@ -195,6 +225,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruptan çıkar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилучити з групи"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa khỏi nhóm"
           }
         },
         "zh-Hans" : {
@@ -6569,6 +6611,12 @@
     "Reset Control Center" : {
       "comment" : "A destructive action that resets the Control Center app's preferences.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resetovat Ovládací centrum"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6587,16 +6635,52 @@
             "value" : "Réinitialiser le Centre de contrôle"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezérlőközpont alaphelyzetbe állítása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atur Ulang Pusat Kontrol"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina Centro di Controllo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターをリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "제어 센터 초기화"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel bedieningspaneel opnieuw in"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne ustawienia Centrum sterowania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir Central de Controle"
           }
         },
         "ru" : {
@@ -6609,6 +6693,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รีเซ็ต Control Center"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denetim Merkezi’ni Sıfırla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скинути Центр керування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại Trung tâm điều khiển"
           }
         },
         "zh-Hans" : {
@@ -28632,16 +28734,46 @@
     },
     "Settings" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni"
           }
         },
         "ja" : {
@@ -28656,10 +28788,22 @@
             "value" : "설정"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustawienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
           }
         },
         "ru" : {
@@ -28672,6 +28816,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การตั้งค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметри"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt"
           }
         },
         "zh-Hans" : {
@@ -55026,6 +55188,24 @@
             "value" : "Disposition réinitialisée. Les éléments ont été déplacés dans la section « Toujours masqués »."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elrendezés visszaállítva. Az elemek a Mindig rejtett szakaszba kerültek."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tata Letak diatur ulang. Item dipindahkan ke Bagian Selalu-Tersembunyi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout ripristinato. Gli elementi sono stati spostati nella sezione Sempre nascosti."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55050,6 +55230,12 @@
             "value" : "Przywrócono domyślny układ. Elementy przeniesiono do sekcji Zawsze ukryte."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout redefinido. Os itens foram movidos para a seção Sempre Ocultos."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55066,6 +55252,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Düzen sıfırlandı. Ögeler Gizli bölümüne taşındı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмітку скинуто. Об'єкти переміщено до розділу «Завжди приховані»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại bố cục. Các mục đã được chuyển đến phần Luôn ẩn."
           }
         },
         "zh-Hans" : {
