@@ -5,7 +5,7 @@ reordering. Each file under `Sources/PunktoEngine/Vendored/` is a relative symli
 under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
 
 - Upstream: the files under `Thaw/` in this repository.
-- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift` is the only public API.
+- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift` and `PunktoClockBridge.swift`, which lets the Clock open Notification Center under Full as Thaw's input code does, are the only public API.
 - One real file: `Vendored/App/AppState+ItemManager+Live.swift` is a trimmed copy of Thaw's. It leaves out
   `setUpItemManager`, which starts `PartnerItemsNotifier`, and adds nothing. Bring a change to Thaw's file
   into it by copying the changed lines.

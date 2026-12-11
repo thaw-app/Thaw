@@ -72,6 +72,8 @@ nonisolated enum Defaults {
     private static let registered: Void = registerDefaults()
 
     enum Key: String {
+        /// Read by the linked Clock bridge; Punkto never sets it.
+        case disableNotificationCenterBridge
         case menuBarArrangementMode = "MenuBarArrangementMode"
         case enableExperimentalRevealSystemExtras = "EnableExperimentalRevealSystemExtras"
         case newItemsSection = "NewItemsSection"
