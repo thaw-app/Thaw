@@ -79,6 +79,16 @@ struct PunktoClockBridgeTests {
         #expect(lifts.made == 0)
     }
 
+    @Test("An Option-press on the Clock passes through")
+    func modifiedPressPassesThrough() throws {
+        let lifts = Lifts()
+        let bridge = try bridge(lifts: lifts)
+        let event = try press(at: Self.onClock)
+        event.flags = .maskAlternate
+        #expect(bridge.handle(event) != nil)
+        #expect(lifts.made == 0)
+    }
+
     @Test("A press on the Clock passes through when the restriction can't be lifted")
     func unliftablePressPassesThrough() throws {
         let lifts = Lifts()

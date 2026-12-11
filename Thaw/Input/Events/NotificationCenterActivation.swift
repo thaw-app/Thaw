@@ -74,14 +74,6 @@ final class NotificationCenterActivation {
     /// How long a quick restore waits for the panel before the click is sent again, held.
     static let quickPanelTimeout = Duration.milliseconds(600)
 
-    /// Hidden default that turns the bridge off. Clock clicks and the shortcut then
-    /// go to macOS untouched, which cannot open the panel while items are hidden.
-    nonisolated static let bridgeDisabledKey = Defaults.Key.disableNotificationCenterBridge.rawValue
-
-    nonisolated static func isBridgeEnabled(in defaults: UserDefaults = .standard) -> Bool {
-        !defaults.bool(forKey: bridgeDisabledKey)
-    }
-
     var isBusy: Bool {
         worker != nil || restoreLease != nil
     }
@@ -223,6 +215,8 @@ final class NotificationCenterActivation {
                 return
             }
         }
+        // The replay owns the lease now, so a press dragged off the Clock leaves it.
+        leaseAwaitsPress = false
         restorationPause = pause
         do {
             let panelWasPresentingAtStart = panelPresenting()
@@ -326,5 +320,15 @@ final class NotificationCenterActivation {
         leaseAcquiredAt = nil
         leaseAwaitsPress = false
         restore?()
+    }
+}
+
+extension NotificationCenterActivation {
+    /// Hidden default that turns the bridge off. Clock clicks and the shortcut then
+    /// go to macOS untouched, which cannot open the panel while items are hidden.
+    nonisolated static let bridgeDisabledKey = Defaults.Key.disableNotificationCenterBridge.rawValue
+
+    nonisolated static func isBridgeEnabled(in defaults: UserDefaults = .standard) -> Bool {
+        !defaults.bool(forKey: bridgeDisabledKey)
     }
 }

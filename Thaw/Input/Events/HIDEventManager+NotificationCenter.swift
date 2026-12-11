@@ -131,7 +131,7 @@ extension HIDEventManager {
         }
         guard event.type == .leftMouseDown else { return event }
         notificationCenterInput.discardClockPress()
-        guard isEnabled, let appState else { return event }
+        guard isEnabled, let appState, ClockBridgeAvailability.bridgesPress(flags: event.flags) else { return event }
         let controller = appState.menuBarManager.sectionController
         guard controller.shouldBridgeClockActivation || notificationCenterActivation.isBusy else { return event }
         guard NotificationCenterActivation.isBridgeEnabled() || notificationCenterActivation.isBusy else { return event }

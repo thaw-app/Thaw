@@ -25,6 +25,8 @@ nonisolated enum SystemClockHitTest {
             template = direct
             bounds = direct.bounds.intersection(targetBand)
         } else {
+            // A bar with a Clock of its own isn't given another display's.
+            guard !clocks.contains(where: { $0.bounds.intersects(targetBand) }) else { return nil }
             guard let mirrored = clocks.first(where: { item in
                 menuBarBands.contains { $0.intersects(item.bounds) }
             }), let sourceBand = menuBarBands.first(where: { $0.intersects(mirrored.bounds) }) else { return nil }

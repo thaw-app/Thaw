@@ -20,6 +20,11 @@ enum ClockBridgeAvailability {
     /// take its clicks. With a notch the app sits below the camera housing, so the strip beside
     /// it only ever holds the menu bar when it drops down. Without a band there, a Clock click on
     /// the dropped-down bar reaches macOS while the restriction is held and cannot open the panel.
+    /// The replay sends a plain click, which would lose a modified click's own meaning.
+    nonisolated static func bridgesPress(flags: CGEventFlags) -> Bool {
+        flags.isDisjoint(with: [.maskCommand, .maskAlternate, .maskControl, .maskShift])
+    }
+
     nonisolated static func hasClockBand(showsFullscreenSpace: Bool, hasNotch: Bool) -> Bool {
         !showsFullscreenSpace || hasNotch
     }

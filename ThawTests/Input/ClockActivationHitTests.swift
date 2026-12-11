@@ -37,6 +37,15 @@ struct ClockActivationHitTests {
         #expect(!ClockBridgeAvailability.isPossible(engineIsOperational: false, nativeHidingActive: false))
     }
 
+    @Test("A modified Clock click goes through as it is")
+    func modifiedPressIsNotBridged() {
+        #expect(ClockBridgeAvailability.bridgesPress(flags: []))
+        #expect(ClockBridgeAvailability.bridgesPress(flags: .maskAlphaShift))
+        for flag in [CGEventFlags.maskAlternate, .maskCommand, .maskControl, .maskShift] {
+            #expect(!ClockBridgeAvailability.bridgesPress(flags: flag))
+        }
+    }
+
     @Test("A fullscreen Space keeps its Clock band only on a display with a notch")
     func fullscreenBandNeedsANotch() {
         #expect(ClockBridgeAvailability.hasClockBand(showsFullscreenSpace: false, hasNotch: false))
@@ -114,6 +123,13 @@ struct ClockActivationHitTests {
             #expect(band.height > 0)
             #expect(displays.contains { $0.minX == band.minX && $0.minY == band.minY && $0.width == band.width })
         }
+    }
+
+    @Test("A bar with a Clock of its own takes no other display's Clock")
+    func ownClockBlocksMirror() {
+        let main = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 40))
+        let own = clock(bounds: CGRect(x: -220, y: -200, width: 100, height: 24))
+        #expect(SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [main, own], menuBarBands: bands) == nil)
     }
 
     @Test("A parked clock cannot seed a mirrored hit target")

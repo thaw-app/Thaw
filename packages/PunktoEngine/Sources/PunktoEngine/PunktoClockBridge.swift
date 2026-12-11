@@ -125,7 +125,7 @@ public final class PunktoClockBridge {
         }
         guard event.type == .leftMouseDown else { return event }
         input.discardClockPress()
-        guard isAllowed() else { return event }
+        guard isAllowed(), ClockBridgeAvailability.bridgesPress(flags: event.flags) else { return event }
         guard restriction.isHeld() || activation.isBusy else { return event }
         guard NotificationCenterActivation.isBridgeEnabled(in: defaults) || activation.isBusy else { return event }
         guard let clock = SystemClockHitTest.systemClockItem(at: event.location, in: items(), menuBarBands: currentBands()),
