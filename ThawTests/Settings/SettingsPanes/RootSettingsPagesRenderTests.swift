@@ -201,7 +201,9 @@ struct RootSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Capture Now").isEmpty)
         #expect(!texts.contains { $0.contains("Your menu bar") }, "no frame before Capture Now")
         #expect(!texts.contains { $0.contains("Nothing was captured") })
-        #expect(!page.elements(role: .checkBox, label: "Show crop regions").isEmpty)
+        // The switch is the label of a LabeledContent: its words come through as text beside an unnamed checkbox.
+        #expect(texts.contains("Show crop regions"))
+        #expect(page.elements().contains { OffscreenAccessibility.role(of: $0) == .checkBox }, "the crop-regions switch")
     }
 
     // MARK: Spaces
