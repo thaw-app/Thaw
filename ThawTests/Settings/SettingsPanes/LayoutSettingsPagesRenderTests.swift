@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+@testable import ThawCapture
 import ThawUI
 
 /// The Layout page and its sections, drawn off screen against an AppState that is never
@@ -159,6 +160,80 @@ struct LayoutSettingsPagesRenderTests {
         #expect(texts.contains("Undo host"))
     }
 
+    // MARK: Capture and loading
+
+    @Test("The capture footer draws its line and Capture Hidden Items, with and without a search anchor")
+    func captureFooter() async {
+        let appState = AppState()
+        let page = page(
+            VStack {
+                HiddenItemCaptureFooter(text: Text(verbatim: "Plain footer"))
+                HiddenItemCaptureFooter(text: Text(verbatim: "Anchored footer"), searchAnchor: "layout.captureHiddenItems") {
+                    Text(verbatim: "Trailing")
+                }
+            },
+            appState: appState
+        )
+        let texts = await page.texts(once: "Trailing")
+        #expect(texts.contains("Plain footer"))
+        #expect(texts.contains("Anchored footer"))
+        let buttons = page.elements(role: .button, label: HiddenItemCaptureButton.title(retakingAll: false))
+        #expect(buttons.count == 2, "one button per footer")
+    }
+
+    @Test("A cache with items leaves the plan nothing to load; without Screen Recording it resolves at once")
+    func preloadPlans() {
+        #expect(LayoutBarsLoading.preloadPlan(hasItems: true, hasScreenRecordingPermission: true) == .nothingToLoad)
+        #expect(LayoutBarsLoading.preloadPlan(hasItems: true, hasScreenRecordingPermission: false) == .nothingToLoad)
+        #expect(LayoutBarsLoading.preloadPlan(hasItems: false, hasScreenRecordingPermission: false) == .resolveWithoutLoading)
+        #expect(LayoutBarsLoading.preloadPlan(hasItems: false, hasScreenRecordingPermission: true) == .preload)
+        #expect(LayoutBarsLoading.PreloadPlan.resolveWithoutLoading.armsDeadlineImmediately)
+        #expect(!LayoutBarsLoading.PreloadPlan.preload.armsDeadlineImmediately)
+        #expect(!LayoutBarsLoading.PreloadPlan.nothingToLoad.armsDeadlineImmediately)
+    }
+
+    /// The cached Screen Recording answer is held at false, so the empty bars resolve without a
+    /// preload, which would read the live bar and take pictures of it.
+    @Test("Empty bars explain missing dividers, a missing grant, or a failed load")
+    func barsLoadingStates() async {
+        let saved = ScreenCapture.cachedPermissionResult.withLock { $0 }
+        ScreenCapture.cachedPermissionResult.withLock { $0 = false }
+        defer { ScreenCapture.cachedPermissionResult.withLock { $0 = saved } }
+
+        let appState = AppState()
+        let manager = appState.itemManager
+        manager.areControlItemsMissing = true
+        let page = page(Text(verbatim: "Bars").layoutBarsLoading(itemManager: manager), appState: appState)
+        let missing = await page.texts(once: "The section dividers are not on the menu bar yet")
+        #expect(missing.contains { $0.contains("is trying to place them") })
+
+        manager.areControlItemsMissing = false
+        let denied = await page.texts(once: "Screen Recording")
+        #expect(denied.contains { $0.contains("Couldn’t load menu bar items") })
+        #expect(denied.contains { $0.contains("Privacy & Security") })
+
+        // With the grant, the same deadline means the load failed. The dividers go and come back
+        // only so the overlay draws again and reads the grant, which nothing observes.
+        ScreenCapture.cachedPermissionResult.withLock { $0 = true }
+        manager.areControlItemsMissing = true
+        _ = await page.texts(once: "The section dividers are not on the menu bar yet")
+        manager.areControlItemsMissing = false
+        let failed = await page.texts(once: "Close and reopen this window to try again")
+        #expect(failed.contains { $0.contains("Couldn’t load menu bar items") })
+
+        manager.itemCache[.visible] = [Self.visibleItem]
+        await page.settle { !page.texts().contains { $0.contains("Couldn’t load menu bar items") } }
+        #expect(!page.texts().contains { $0.contains("Couldn’t load menu bar items") }, "items in the cache take the overlay away")
+    }
+
+    @Test("While macOS hides the menu bar automatically, the page says it can't arrange the items")
+    func cannotArrange() async {
+        let appState = AppState()
+        let page = page(CannotArrangeLayoutView(), appState: appState)
+        let texts = await page.texts(once: "Control Center")
+        #expect(texts.contains { $0.contains("cannot arrange menu bar items in automatically hidden menu bars") })
+    }
+
     // MARK: Groups
 
     @Test("Item groups say how to make one when there is none")
@@ -201,5 +276,25 @@ struct LayoutSettingsPagesRenderTests {
         try page.press("Ungroup")
         await page.settle { manager.groupSet.groups.isEmpty }
         #expect(manager.groupSet.groups.isEmpty)
+    }
+
+    @Test("In the Layout window, a group row selects its members")
+    func groupSelectsMembers() async throws {
+        let appState = seededAppState()
+        _ = try #require(appState.itemGroupManager.createGroup(name: "Work", items: [Self.visibleItem, Self.hiddenItem]))
+        let selection = LayoutSelectionModel(announce: { _ in })
+        // What the bars would show: each seeded item in its own section.
+        selection.update([LayoutSelection.Unit(memberIDs: [Self.visibleItem.uniqueIdentifier], isSelectable: true)], in: .visible)
+        selection.update([LayoutSelection.Unit(memberIDs: [Self.hiddenItem.uniqueIdentifier], isSelectable: true)], in: .hidden)
+        let navigation = LayoutGroupNavigation(selection: selection, appState: appState)
+        let page = page(ThawForm { MenuBarLayoutGroupsSection(navigation: navigation) }, appState: appState)
+        let texts = await page.texts(once: "Select a group to select its items")
+        #expect(texts.contains { $0.contains("drop items on a group to add them") })
+
+        try page.press("Select the items in Work")
+        let members: Set = [Self.visibleItem.uniqueIdentifier, Self.hiddenItem.uniqueIdentifier]
+        await page.settle { Set(selection.orderedItemIDs) == members }
+        #expect(Set(selection.orderedItemIDs) == members)
+        #expect(navigation.isSelected(appState.itemGroupManager.groupSet.groups[0]))
     }
 }
