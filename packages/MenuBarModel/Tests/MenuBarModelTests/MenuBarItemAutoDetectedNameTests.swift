@@ -26,6 +26,21 @@ struct MenuBarItemAutoDetectedNameTests {
     }
 
     @Test
+    func lowPowerModeIsNamedByItsCatalogName() {
+        let item = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.energy-mode"),
+            windowID: 1,
+            ownerPID: 1,
+            sourcePID: nil,
+            bounds: .zero,
+            title: nil,
+            isOnScreen: true
+        )
+
+        #expect(item.autoDetectedName == "Energy Mode")
+    }
+
+    @Test
     func menuBarAgentMapsMenuExtraIdentityViaCatalog() {
         let item = MenuBarItem(
             tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.bluetooth"),

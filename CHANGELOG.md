@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Low Power Mode icon no longer disappears from the menu bar.** Reported by @NikoMuffin in [#1858](https://github.com/thaw-app/Thaw/issues/1858).
+
 ## [3.0.0] - 2026-12-11
 
 **macOS 27 only · Build 132**

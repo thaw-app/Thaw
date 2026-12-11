@@ -54,6 +54,9 @@ struct SystemItemPolicyTests {
         ("Something-Else", "module:Something-Else"),
         ("AudioVideoModule", "module:AudioVideoModule"),
         ("com.apple.menuextra.audiovideo", "module:AudioVideoModule"),
+        ("EnergyModeModule", "module:EnergyModeModule"),
+        ("com.apple.menuextra.energy-mode", "module:EnergyModeModule"),
+        ("com.apple.menuextra.display", "module:Display"),
     ])
     func moduleKey(title: String, key: String) {
         #expect(SystemMenuBarModuleCatalog.trailingPositionsModuleKey(forTitle: title) == key)
