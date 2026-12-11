@@ -1,5 +1,5 @@
 {
-  "originHash" : "f6387add03885262b61c62a58dc76681665b100a238197f57b70a7cdae8eaa5e",
+  "originHash" : "de89b05ff4e1f3d7152533ab15e61b855fa9a20e747321ecb39246aec186a183",
   "pins" : [
     {
       "identity" : "prk-bin",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "112d1fcfb6e829bcd96ca060664c9bf33ac17431",
-        "version" : "2.1.0"
+        "revision" : "ce84ea4540455464284994f7bdc0cbb63fd8e350",
+        "version" : "2.2.0"
       }
     }
   ],
