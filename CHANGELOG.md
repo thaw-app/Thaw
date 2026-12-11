@@ -34,7 +34,7 @@ Everything from Thaw 2.1 is here too: groups, spacers, Zen Mode, Simple Mode, pr
 
 After you update:
 
-1. Thaw 3 needs macOS 27, and runs best on macOS 27.2 or later. On macOS 15 or 26, stay on Thaw 2.
+1. Thaw 3 needs macOS 27, and runs best on macOS 27.2 or later. On macOS 15 or 26, stay on Thaw 2. The `thaw` and `thaw@beta` Homebrew casks now install Thaw 3, so switch to `thaw-app/tap/thaw@2`, or `thaw-app/tap/thaw@2-beta` on macOS 15. See [Versions and update channels](https://github.com/thaw-app/Thaw/blob/development/docs/VERSIONS.md).
 2. Your profiles, layouts, shortcuts and menu bar look carry over from Thaw 2. Layouts saved on macOS 26 are matched again on macOS 27.
 3. Thaw asks for one new permission, **Menu Bar Layout Access**, next to Accessibility. It lets Thaw read and update the order macOS saves for your menu bar items. Screen Recording stays optional.
 4. Pick a hiding method in **Settings › Layout › Options**. **Native** hides apps the way System Settings › Menu Bar does, and keeps Live Activities and Apple's own items on the bar. **Full** hides everything in a hidden section.

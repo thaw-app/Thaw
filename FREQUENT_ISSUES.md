@@ -167,15 +167,7 @@ Related report: [#1766](https://github.com/thaw-app/Thaw/issues/1766).
 Error: thaw@beta: This cask does not run on macOS versions older than Golden Gate.
 ```
 
-The `thaw@beta` cask installs Thaw 2 betas on macOS 15 and 26, and Thaw 3 betas on macOS 27. If you see this error, Homebrew is reading the wrong macOS version. Run these in a new Terminal window:
-
-```sh
-brew update
-sw_vers
-brew config
-```
-
-`sw_vers` and the `macOS` line of `brew config` should show the same version. If they don't, add both outputs to [#1400](https://github.com/thaw-app/Thaw/issues/1400). Until it's sorted out, you can download Thaw from the [releases](https://github.com/thaw-app/Thaw/releases).
+The `thaw` and `thaw@beta` casks install Thaw 3, which needs macOS 27. On macOS 26, install Thaw 2 with `brew install thaw-app/tap/thaw@2`. On macOS 15, use `brew install thaw-app/tap/thaw@2-beta`.
 
 Your settings stay when you switch between casks, because they are not stored in the app. See [Versions and update channels](docs/VERSIONS.md).
 
