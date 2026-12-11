@@ -1,13 +1,13 @@
 {
-  "originHash" : "f40de734cf1f4fd62d14e9397414511e7d413ce484b291370818f676425d0c4f",
+  "originHash" : "70973681cb1cd847c0e663a6ba7a110e22c8efb3000b5665fccd9e00232dfa50",
   "pins" : [
     {
       "identity" : "thawui",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "112d1fcfb6e829bcd96ca060664c9bf33ac17431",
-        "version" : "2.1.0"
+        "revision" : "2dbd729cb6b579ab445fb155feb8bbf0a6cee740",
+        "version" : "2.2.1"
       }
     }
   ],

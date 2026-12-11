@@ -95,6 +95,14 @@ public enum SystemMenuBarModuleCatalog {
             controlCenterPrefKey: nil
         ),
         SystemMenuBarModule(
+            // The Low Power Mode bolt. Without this entry, writes went to a status: row the
+            // agent ignores, and the module stayed wherever the agent first put it.
+            name: "EnergyMode",
+            titleAliases: ["EnergyModeModule", "com.apple.menuextra.energy-mode"],
+            controlCenterMenuExtraTitle: nil,
+            controlCenterPrefKey: nil
+        ),
+        SystemMenuBarModule(
             name: "Clock",
             titleAliases: ["Clock", "com.apple.menuextra.clock"],
             controlCenterMenuExtraTitle: nil,
@@ -181,9 +189,10 @@ public enum SystemMenuBarModuleCatalog {
     /// (e.g. module:WiFi).
     public static func trailingPositionsModuleKey(forTitle title: String) -> String {
         // AX publishes menu-extra ids, the agent sorts module: keys.
-        // Display is persisted singular though its catalog name is plural.
         let catalogName = moduleName(matching: title) ?? pinnedModuleName(inTitle: title) ?? title
-        let persistedName = catalogName == "Displays" ? "Display" : catalogName
-        return "module:\(persistedName)"
+        return "module:\(persistedModuleNames[catalogName] ?? catalogName)"
     }
+
+    /// Catalog names the agent persists under another name. The catalog's name is the one Layout shows.
+    private static let persistedModuleNames = ["Displays": "Display", "EnergyMode": "EnergyModeModule"]
 }
