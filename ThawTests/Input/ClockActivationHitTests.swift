@@ -132,6 +132,14 @@ struct ClockActivationHitTests {
         #expect(SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [main, own], menuBarBands: bands) == nil)
     }
 
+    @Test("A Clock reaching past its display's edge still mirrors onto the next display")
+    func overshootingClockStillMirrors() {
+        let main = clock(bounds: CGRect(x: 1372, y: 0, width: 100, height: 40))
+        let sideBySide = [bands[0], CGRect(x: 1470, y: 0, width: 1920, height: 24)]
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: 3340, y: 12), in: [main], menuBarBands: sideBySide)
+        #expect(hit?.bounds == CGRect(x: 3292, y: 0, width: 98, height: 24))
+    }
+
     @Test("A parked clock cannot seed a mirrored hit target")
     func parkedClockIsIgnored() {
         let item = clock(bounds: CGRect(x: 1370, y: 1000, width: 100, height: 40))

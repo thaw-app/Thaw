@@ -26,7 +26,7 @@ nonisolated enum SystemClockHitTest {
             bounds = direct.bounds.intersection(targetBand)
         } else {
             // A bar with a Clock of its own isn't given another display's.
-            guard !clocks.contains(where: { $0.bounds.intersects(targetBand) }) else { return nil }
+            guard !clocks.contains(where: { sits($0, on: targetBand) }) else { return nil }
             guard let mirrored = clocks.first(where: { item in
                 menuBarBands.contains { $0.intersects(item.bounds) }
             }), let sourceBand = menuBarBands.first(where: { $0.intersects(mirrored.bounds) }) else { return nil }
@@ -49,6 +49,11 @@ nonisolated enum SystemClockHitTest {
             title: template.title,
             isOnScreen: true
         )
+    }
+
+    /// An AX frame can reach past its display's edge, so a Clock belongs to the bar its middle is on.
+    private static func sits(_ clock: MenuBarItem, on band: CGRect) -> Bool {
+        clock.bounds.intersects(band) && (band.minX ..< band.maxX).contains(clock.bounds.midX)
     }
 
     static func isSystemClockItem(_ item: MenuBarItem) -> Bool {

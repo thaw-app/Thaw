@@ -210,6 +210,8 @@ struct PunktoAboutView: View {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(details.text, forType: .string)
         copies += 1
+        // VoiceOver doesn't reread the button's new label.
+        ThawAnnouncement.post(String(localized: "Copied", bundle: .module))
     }
 
     private func showMoreMenu() {
