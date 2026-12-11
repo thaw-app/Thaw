@@ -43,13 +43,17 @@ final class UpdatesManager: NSObject {
         }
     }
 
-    /// Fall back to Beta for unusable choices, including Stable's incompatible builds.
     static nonisolated func storedUpdateChannel() -> UpdateChannel {
-        guard let raw = UserDefaults.standard.string(forKey: UpdateChannel.defaultsKey),
-              let channel = UpdateChannel(rawValue: raw),
-              UpdateChannel.selectable.contains(channel)
-        else {
-            return .beta
+        channel(
+            saved: UserDefaults.standard.string(forKey: UpdateChannel.defaultsKey),
+            runningVersion: Bundle.main.versionString ?? ""
+        )
+    }
+
+    /// The saved channel, or the running build's when none usable is saved.
+    static nonisolated func channel(saved: String?, runningVersion: String) -> UpdateChannel {
+        guard let saved, let channel = UpdateChannel(rawValue: saved), UpdateChannel.selectable.contains(channel) else {
+            return UpdateChannel(version: runningVersion)
         }
         return channel
     }

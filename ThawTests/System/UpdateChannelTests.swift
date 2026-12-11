@@ -7,6 +7,7 @@
 
 import Testing
 @testable import Thaw
+import ThawUI
 
 @Suite("Update channels")
 struct UpdateChannelTests {
@@ -16,6 +17,17 @@ struct UpdateChannelTests {
         #expect(!UpdatesManager.startsAtLaunch(supportsSparkle: true, hasSeenConsent: false, isSettingsProcess: false))
         #expect(!UpdatesManager.startsAtLaunch(supportsSparkle: true, hasSeenConsent: true, isSettingsProcess: true))
         #expect(!UpdatesManager.startsAtLaunch(supportsSparkle: false, hasSeenConsent: true, isSettingsProcess: false))
+    }
+
+    @Test("A saved channel is kept, and with none saved the running build's channel is used", arguments: [
+        ("stable", "3.0.1-beta.1", UpdateChannel.stable),
+        ("beta", "3.0.0", .beta),
+        (nil, "3.0.0", .stable),
+        (nil, "3.0.1-rc.1", .beta),
+        ("unknown", "3.1.0-alpha.1", .alpha),
+    ] as [(String?, String, UpdateChannel)])
+    func savedOrRunningChannel(saved: String?, runningVersion: String, expected: UpdateChannel) {
+        #expect(UpdatesManager.channel(saved: saved, runningVersion: runningVersion) == expected)
     }
 
     @Test("A channel changed in the settings process checks right away; other preference changes reschedule")
