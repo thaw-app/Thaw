@@ -103,6 +103,7 @@
 				5B7E00002F9000000000000B /* Embed Frameworks */,
 				5B7E00002F90000000000033 /* Embed AX Helper */,
 				5B7E00002F9000000000000A /* Resources */,
+				5B7E00002F90000000000040 /* Stamp Thaw Version */,
 			);
 			buildRules = (
 			);
@@ -164,6 +165,19 @@
 			);
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5B7E00002F90000000000040 /* Stamp Thaw Version */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Stamp Thaw Version";
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/../../../scripts/stamp-punkto-build.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		5B7E00002F90000000000008 /* Sources */ = {

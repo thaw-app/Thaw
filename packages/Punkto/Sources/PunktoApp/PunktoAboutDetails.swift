@@ -13,6 +13,9 @@ nonisolated struct PunktoAboutDetails: Equatable {
     var name: String
     var version: String
     var build: String
+    /// Stamped by scripts/stamp-punkto-build.sh.
+    var thawVersion: String
+    var commit: String
     var macOS: String
     var hidingMethod: PunktoHidingMethod
     var hidingFailed: Bool
@@ -31,6 +34,8 @@ nonisolated struct PunktoAboutDetails: Equatable {
             name: info["CFBundleDisplayName"] as? String ?? "Punkto",
             version: info["CFBundleShortVersionString"] as? String ?? "?",
             build: info["CFBundleVersion"] as? String ?? "?",
+            thawVersion: info["ThawVersion"] as? String ?? "?",
+            commit: info["GitCommitSHA"] as? String ?? "?",
             macOS: macOS,
             hidingMethod: PunktoSettings.hidingMethod(in: defaults),
             hidingFailed: PunktoSettings.hidingFailed(in: defaults),
@@ -45,6 +50,8 @@ nonisolated struct PunktoAboutDetails: Equatable {
         let method = hidingMethod == .full ? "Full" : "Native"
         return """
         \(name) \(version) (\(build))
+        Thaw: \(thawVersion)
+        Commit: \(commit)
         macOS: \(macOS)
         Hiding method: \(method)\(hidingFailed ? ", last hide failed" : "")
         Hidden apps: \(hiddenCount)

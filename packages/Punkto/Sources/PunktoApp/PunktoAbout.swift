@@ -10,8 +10,7 @@ import SwiftUI
 import ThawUI
 import UniformTypeIdentifiers
 
-/// About Punkto: a small window in its own short-lived process, like the panel, so the menu bar
-/// process never pays for it. Laid out like Thaw's About, from the same ThawUI pieces, and smaller.
+/// Runs in its own short-lived process, like the panel.
 enum PunktoAbout {
     nonisolated static let argument = "--about"
 
@@ -31,14 +30,11 @@ enum PunktoAbout {
     static func run() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let details = PunktoAboutDetails.read(
-            info: Bundle.main.infoDictionary ?? [:],
-            defaults: .standard,
-            accessibilityGranted: PunktoAccessibility.isGranted
-        )
-        let host = NSHostingView(rootView: PunktoAboutView(details: details))
+        let info = Bundle.main.infoDictionary ?? [:]
+        let details = PunktoAboutDetails.read(info: info, defaults: .standard, accessibilityGranted: PunktoAccessibility.isGranted)
+        let view = PunktoAboutView(details: details)
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: host.fittingSize),
+            contentRect: NSRect(origin: .zero, size: PunktoAboutView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -47,6 +43,9 @@ enum PunktoAbout {
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        let host = NSHostingView(rootView: view)
+        // Stops the page from resizing the window.
+        host.sizingOptions = []
         window.contentView = host
         window.center()
         let closing = NotificationCenter.default.addObserver(
@@ -62,105 +61,56 @@ enum PunktoAbout {
     }
 }
 
-/// The About window's content: the identity, the version, what a bug report needs, and where to go next.
 struct PunktoAboutView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     let details: PunktoAboutDetails
 
-    @State private var isSavingLogs = false
-    @State private var logError: String?
-    /// Raised by each copy, so a second click restarts the confirmation.
+    @State private var icon = AboutSettingsPane.currentApplicationIcon()
     @State private var copies = 0
     @State private var showsCopied = false
+    @State private var menuAnchor = PunktoMenuAnchor()
+    @State private var isSavingLogs = false
+    @State private var logError: String?
 
-    /// Thaw's About sets its name at half the icon's height, so the name doesn't outweigh it.
-    private static let iconSize: CGFloat = 80
-    private static let nameSize: CGFloat = 40
+    static let size = CGSize(width: 400, height: 400)
+    private static let iconSize: CGFloat = 96
+    private static let nameSize: CGFloat = 48
 
-    private static let sourceCode = URL(string: "https://github.com/thaw-app/Thaw")
-    private static let reportBug = URL(string: "https://github.com/thaw-app/Thaw/issues")
+    private static let repository = URL(string: "https://github.com/thaw-app/Thaw")
+    private static let reportBug = URL(string: "https://github.com/thaw-app/Thaw/issues/new?template=3-bug-punkto.yml")
+    private static let support = URL(string: "https://github.com/sponsors/stonerl")
+    private static let changelog = URL(string: "https://github.com/thaw-app/Thaw/blob/development/packages/Punkto/CHANGELOG.md")
+    private static let credits = URL(string: "https://github.com/thaw-app/Thaw/blob/development/CREDITS.md")
 
     var body: some View {
         VStack(spacing: ThawSpacing.section) {
-            VStack(spacing: ThawSpacing.base) {
-                HStack(spacing: ThawSpacing.inset) {
-                    Text(verbatim: details.name)
-                        .font(.system(size: Self.nameSize, weight: .semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    // Drawn from the catalog: macOS hands back only the light face of the app's icon.
-                    Image("AboutIcon")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Self.iconSize, height: Self.iconSize)
-                        .accessibilityHidden(true)
-                }
-                Text("Hides the menu bar apps you choose. From the makers of Thaw.", bundle: .module)
-                    .font(ThawType.detail)
-                    .foregroundStyle(ThawInk.supporting)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text(verbatim: "\(details.version) (\(details.build))")
-                .font(ThawType.detail)
-                .monospaced()
-                .foregroundStyle(ThawInk.supporting)
-                .textSelection(.enabled)
-            VStack(spacing: ThawSpacing.base) {
-                ThawActionGroup {
-                    if let url = Self.sourceCode {
-                        Button(LocalizedStringResource("Source Code", bundle: .module)) { openURL(url) }
-                    }
-                    if let url = Self.reportBug {
-                        Button(LocalizedStringResource("Report a Bug", bundle: .module)) { openURL(url) }
-                    }
-                }
-                .buttonStyle(.thawGrouped)
-                // Both buttons open Thaw's repository, which would look like the wrong place.
-                HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.tight) {
-                    Image(systemName: "info.circle")
-                        .accessibilityHidden(true)
-                    Text("Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both.", bundle: .module)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(ThawType.footnote)
-                .foregroundStyle(ThawInk.supporting)
-            }
-            HStack(spacing: ThawSpacing.base) {
-                ThawActionGroup {
-                    Button(action: copyDetails) {
-                        // Both labels take space, so the button keeps its width while it confirms.
-                        ZStack {
-                            Text("Copy Details", bundle: .module).opacity(showsCopied ? 0 : 1)
-                            Label(LocalizedStringResource("Copied", bundle: .module), systemImage: "checkmark").opacity(showsCopied ? 1 : 0)
-                        }
-                    }
-                    .accessibilityLabel(Text(showsCopied ? "Copied" : "Copy Details", bundle: .module))
-                    Button(LocalizedStringResource("Save Logs…", bundle: .module), action: saveLogs)
-                        .disabled(isSavingLogs)
-                }
-                .buttonStyle(.thawGrouped)
-                if isSavingLogs {
-                    ProgressView().controlSize(.small)
-                }
-            }
+            identity
+            actions
+            footer
         }
-        .padding(.horizontal, 40)
-        .padding(.top, 44)
-        .padding(.bottom, 32)
-        .frame(width: 380)
+        .padding(.horizontal, ThawSpacing.section)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
             SettingsPaneBackdrop(material: .sidebar)
                 .ignoresSafeArea()
         }
-        // Glass controls are capsules, as in Thaw's windows.
-        .buttonBorderShape(.capsule)
+        .overlay(alignment: .bottom) {
+            if isSavingLogs {
+                ProgressView().controlSize(.small).padding(ThawSpacing.base)
+            }
+        }
+        .onChange(of: colorScheme, initial: true) {
+            icon = AboutSettingsPane.currentApplicationIcon()
+        }
         .task(id: copies) {
             guard copies > 0 else { return }
-            withAnimation(.easeOut(duration: 0.15)) { showsCopied = true }
-            try? await Task.sleep(for: .seconds(1.5))
+            showsCopied = true
+            try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeIn(duration: 0.2)) { showsCopied = false }
+            showsCopied = false
         }
         .alert(Text("Punkto couldn't save its logs", bundle: .module), isPresented: Binding(
             get: { logError != nil },
@@ -172,14 +122,108 @@ struct PunktoAboutView: View {
         }
     }
 
+    private var identity: some View {
+        VStack(spacing: ThawSpacing.gutter) {
+            VStack(spacing: ThawSpacing.base) {
+                HStack(spacing: ThawSpacing.inset) {
+                    Text(verbatim: "Punkto")
+                        .font(.system(size: Self.nameSize, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Image(nsImage: icon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Self.iconSize, height: Self.iconSize)
+                        .accessibilityHidden(true)
+                }
+                Text("Hides the menu bar apps you choose.", bundle: .module)
+                    .font(ThawType.detail)
+                    .foregroundStyle(ThawInk.supporting)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            version
+        }
+    }
+
+    private var version: some View {
+        HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.row) {
+            VStack(spacing: ThawSpacing.tight) {
+                // Labeling the selectable text itself overflows the stack under VoiceOver.
+                Text(verbatim: "\(details.version) (\(details.build)) · \(details.commit)")
+                    .font(ThawType.detail)
+                    .monospaced()
+                    .foregroundStyle(ThawInk.supporting)
+                    .textSelection(.enabled)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(
+                        "Version \(details.version), build \(details.build), commit \(details.commit)",
+                        bundle: .module
+                    ))
+                Text("Built on Thaw \(details.thawVersion)", bundle: .module)
+                    .font(ThawType.detail)
+                    .foregroundStyle(ThawInk.supporting)
+            }
+            Button(action: copyDetails) {
+                Image(systemName: showsCopied ? "checkmark" : "doc.on.doc")
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+            }
+            .buttonStyle(.settingsGlass)
+            .controlSize(.small)
+            .help(Text(showsCopied ? "Copied" : "Copy the version and how Punkto is set up, for a bug report", bundle: .module))
+            .accessibilityLabel(Text(showsCopied ? "Copied" : "Copy version information", bundle: .module))
+        }
+    }
+
+    private var actions: some View {
+        ThawActionGroup {
+            Button(LocalizedStringResource("What’s New", bundle: .module)) { open(Self.changelog) }
+            Button(LocalizedStringResource("Report a Bug", bundle: .module)) { open(Self.reportBug) }
+            // A SwiftUI Menu wouldn't take the group's style.
+            Button(action: showMoreMenu) {
+                Text(Image(systemName: "ellipsis"))
+            }
+            .help(Text("More about Punkto", bundle: .module))
+            .accessibilityLabel(Text("More about Punkto", bundle: .module))
+            .background { PunktoMenuAnchorView(anchor: menuAnchor).accessibilityHidden(true) }
+        }
+        .buttonStyle(.thawGrouped)
+    }
+
+    private var footer: some View {
+        HStack(spacing: ThawSpacing.inset) {
+            Button { open(Self.repository) } label: { Text("Source Code", bundle: .module).underline() }
+            Text(verbatim: "·").accessibilityHidden(true)
+            Button { open(Self.credits) } label: { Text("Credits", bundle: .module).underline() }
+            Text(verbatim: "·").accessibilityHidden(true)
+            Button { open(Self.support) } label: { Text("Support Thaw", bundle: .module).underline() }
+        }
+        .buttonStyle(.thawLink)
+        .font(ThawType.footnote)
+        .foregroundStyle(ThawInk.supporting)
+    }
+
+    private func open(_ url: URL?) {
+        if let url { openURL(url) }
+    }
+
     private func copyDetails() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(details.text, forType: .string)
         copies += 1
-        AccessibilityNotification.Announcement("Details copied").post()
+    }
+
+    private func showMoreMenu() {
+        guard let anchor = menuAnchor.view else { return }
+        let menu = NSMenu()
+        let saveLogs = ClosureMenuItem(title: String(localized: "Save Logs…", bundle: .module)) { saveLogs() }
+        saveLogs.image = NSImage(systemSymbolName: "doc.text", accessibilityDescription: nil)
+        menu.addItem(saveLogs)
+        // Unflipped, so minY is the bottom edge.
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.minY), in: anchor)
     }
 
     private func saveLogs() {
+        guard !isSavingLogs else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = PunktoLogs.fileName(at: .now)
         panel.allowedContentTypes = [.plainText]
@@ -198,12 +242,33 @@ struct PunktoAboutView: View {
     }
 }
 
+@MainActor
+private final class PunktoMenuAnchor {
+    weak var view: NSView?
+}
+
+private struct PunktoMenuAnchorView: NSViewRepresentable {
+    let anchor: PunktoMenuAnchor
+
+    func makeNSView(context _: Context) -> NSView {
+        let view = NSView()
+        anchor.view = view
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context _: Context) {
+        anchor.view = nsView
+    }
+}
+
 #if DEBUG
     #Preview("About") {
         PunktoAboutView(details: PunktoAboutDetails(
             name: "Punkto",
-            version: "0.1.0",
-            build: "1",
+            version: "0.1.2",
+            build: "3",
+            thawVersion: "3.0.0",
+            commit: "b7a2ecf",
             macOS: "Version 27.3",
             hidingMethod: .full,
             hidingFailed: false,
@@ -212,5 +277,6 @@ struct PunktoAboutView: View {
             usesOrderEngine: false,
             accessibilityGranted: true
         ))
+        .frame(width: PunktoAboutView.size.width, height: PunktoAboutView.size.height)
     }
 #endif
