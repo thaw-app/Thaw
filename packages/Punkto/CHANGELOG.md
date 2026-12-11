@@ -18,6 +18,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 - **About now looks like Thaw's, and says which Thaw version Punkto is built on.**
 
+### Changed
+
+- **Buttons and links ease into their hover and press states, and supporting text gets darker with Increase Contrast,** as in Thaw.
+
 ### Fixed
 
 - **With Full hiding, clicking the clock opens Notification Center,** as in Thaw. Your hidden apps show for about a second while it opens. Reported by @philipamour in [#1837](https://github.com/thaw-app/Thaw/issues/1837).
