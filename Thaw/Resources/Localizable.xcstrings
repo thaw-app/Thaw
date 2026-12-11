@@ -1110,6 +1110,12 @@
     },
     "%@ The spacers below are in the menu bar now, but they will not come back after a restart." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Die Abstandhalter unten sind jetzt in der Menüleiste, aber nach einem Neustart kommen sie nicht wieder."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2538,7 +2544,32 @@
       }
     },
     "%@ is capturing nothing. Screen Recording permission has not been granted." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne capture rien. L’autorisation d’enregistrement d’écran n’a pas été accordée."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ничего не захватывает. Не предоставлено разрешение на запись экрана."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有捕获到任何内容。尚未授予屏幕录制权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有擷取到任何內容。尚未授予螢幕錄製權限。"
+          }
+        }
+      }
     },
     "%@ is currently running. Running multiple menu bar managers at the same time can cause display issues and unexpected behavior. Consider quitting %@ before using %@." : {
       "comment" : "A warning alert that appears when a conflicting menu bar manager is detected.",
@@ -3261,7 +3292,32 @@
       }
     },
     "%@ reads a band at the top of the display. Nothing else on screen is captured." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lit une bande en haut de l’écran. Rien d’autre à l’écran n’est capturé."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ захватывает область в верхней части экрана. Остальная часть экрана не захватывается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 只读取显示器顶部的一条区域，屏幕上其他内容都不会被捕获。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 只讀取顯示器頂端的一條區域，螢幕上其他內容都不會被擷取。"
+          }
+        }
+      }
     },
     "%@ run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. An app that keeps itself there can’t be moved. Choose the Native hiding method to keep their icons in the menu bar." : {
 
@@ -3453,7 +3509,32 @@
       }
     },
     "%@ stays in the menu bar. macOS shows this app as a whole, and another of its items is in Visible. Right-click to move them together." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reste dans la barre des menus. macOS affiche cette application dans son ensemble et un autre de ses éléments est dans la section « Visible ». Faites un clic droit pour les rapprocher."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ остаётся в строке меню. macOS показывает приложение целиком, и ещё один его элемент находится в разделе «Видимые». Щёлкните правой кнопкой мыши, чтобы переместить их вместе."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 会留在菜单栏中。macOS 会把这个应用作为整体显示，而且它的另一个项目位于「显示」区域。右键点击即可将它们一起移动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 會留在選單列中。macOS 會將這個應用程式作為整體顯示，而且它的另一個項目位於「顯示」區段。按右鍵即可將它們一起移動。"
+          }
+        }
+      }
     },
     "%@ tells you when an update is ready and when a shortcut changes a setting." : {
 
@@ -3986,6 +4067,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ : mode simple"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Modo simples"
           }
         },
         "ru" : {
@@ -5086,13 +5173,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他%lld人"
+            "value" : "他%lld個"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld명"
+            "value" : "외 %lld개"
           }
         },
         "nl" : {
@@ -5140,7 +5227,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld người khác"
+            "value" : "%lld mục khác"
           }
         },
         "zh-Hans" : {
@@ -6958,6 +7045,24 @@
     "ALPHA" : {
       "comment" : "The text displayed in the badge.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6968,6 +7073,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ALFA"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
           }
         },
         "ja" : {
@@ -6982,7 +7099,37 @@
             "value" : "알파"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
+          }
+        },
+        "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ALPHA"
@@ -6992,6 +7139,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "АЛЬФА"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALPHA"
           }
         },
         "zh-Hans" : {
@@ -10243,10 +10396,46 @@
     },
     "All displays" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny monitory"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Bildschirme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las pantallas"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les affichages"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden kijelző"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua layar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti gli schermi"
           }
         },
         "ja" : {
@@ -10255,10 +10444,58 @@
             "value" : "すべてのディスプレイ"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 디스플레이"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle beeldschermen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie wyświetlacze"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as telas"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Все дисплеи"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จอภาพทั้งหมด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm ekranlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Усі дисплеї"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tất cả màn hình"
           }
         },
         "zh-Hans" : {
@@ -11109,16 +11346,100 @@
     "Allowed apps can read settings, toggle boolean options, set numeric values (timers, delays), change enum settings (rehide strategy, %@ Bar location), and modify per-display configurations. This includes auto-rehide, show on click/hover/scroll/double-click, %@ Bar, hide application menus, enable always-hidden section, show tooltips, and diagnostic logging." : {
       "comment" : "A description of what allowed apps can do.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povolené aplikace mohou číst nastavení, přepínat logické volby, nastavovat číselné hodnoty (časovače, zpoždění), měnit nastavení výběrových typů (způsoby opětovného skrytí, umístění lišty %1$@) a upravovat konfigurace jednotlivých monitorů. Patří sem automatické opětovné skrytí, zobrazení při kliknutí/najetí myší/rolování/dvojitém kliknutí, řádek %2$@, skrytí nabídek aplikací, povolení sekce „vždy skryté“, zobrazení popisků a diagnostické protokolování."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubte Apps können Einstellungen lesen, Optionen umschalten, numerische Werte festlegen (Timer, Verzögerung), Einstellungen ändern (Strategie für automatisches verstecken, %1$@-Bar Standort) und Konfigurationen pro Anzeige ändern. Dazu gehören automatisches Verstecken, Anzeigen bei Klick/Darüberschweben/Scrollen/Doppelklick, %2$@-Leiste, verstecke Anwendungsmenüs, Aktivieren des Immer-Versteckt Bereichs, Anzeige von Tooltips und Diagnoseprotokollierung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps permitidas pueden leer los ajustes, cambiar opciones booleanas, establecer valores numéricos (temporizadores, retrasos), cambiar ajustes de menu (ocultar estrategia, ubicación de la barra %1$@) y modificar las configuraciones por pantalla. Esto incluye auto-reocultar, mostrar al hacer clic/hover/scroll/double-clic, %2$@ Bar, ocultar los menús de la aplicación, habilitar siempre la sección oculta, mostrar las sugerencias y el registro de diagnóstico."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les applications autorisées peuvent lire les paramètres, basculer les options booléennes, définir des valeurs numériques (minuteries, délais), modifier les paramètres d’énumération (stratégie de masquage, emplacement de la barre %@) et modifier les configurations par affichage. Cela inclut le masquage automatique, l’affichage en cas de clic/survol/défilement/double-clic, la barre %@, le masquage des menus d’application, l’activation de la section toujours masquée, l’affichage des info-bulles et la journalisation des diagnostics."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az engedélyezett alkalmazások olvashatják a beállításokat, be- vagy kikapcsolhatják a logikai opciókat, numerikus értékeket állíthatnak be (időzítők, késleltetések), módosíthatják az enum beállításokat (újrarejtési stratégia, %1$@ sáv helye), és módosíthatják a kijelzőnkénti konfigurációkat. Ez magában foglalja az automatikus újrarejtést, a kattintásra/rámutatásra/görgetésre/dupla kattintásra történő megjelenítést, a %2$@ sávot, az alkalmazásmenük elrejtését, a mindig rejtett szakasz engedélyezését, az eszköztippek megjelenítését és a diagnosztikai naplózást."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi yang diizinkan dapat membaca pengaturan, mengaktifkan atau menonaktifkan opsi boolean, mengubah nilai numerik (waktu, jeda), mengubah pengaturan enum (strategi sembunyi ulang, lokasi Bar %1$@), serta mengubah konfigurasi per layar. Ini mencakup sembunyi-ulang otomatis, tampil saat klik/arah kursor/gulir/klik dua kali, Bar %2$@, menyembunyikan menu aplikasi, mengaktifkan bagian selalu-tersembunyi, tip alat, dan pencatatan diagnostik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app consentite possono leggere le impostazioni, cambiare l'opzione booleana, impostare valori numerici (timer o ritardi), modificare impostazioni enumerati (strategia di rinascondi, posizione della Barra %1$@), e modificare le configurazioni per ogni schermo. Questo include l'auto-rinascondi, mostrare sul click/portare sopra/scorrimento/doppio click, Barra di %2$@, nascondere i menu delle applicazioni, abilitare la sezione \"sempre nascosta\", mostrare tooltip, e log di diagnostica."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可されたアプリは、設定の読み取り、ブール値オプションの切り替え、数値の設定（タイマー、遅延）、列挙型設定（再非表示戦略、%1$@ バーの位置）の変更、およびディスプレイごとの設定の変更が可能です。これには、自動再非表示、クリック/ホバー/スクロール/ダブルクリックで表示、%2$@ バー、アプリケーションメニューの非表示、常時非表示セクションの有効化、ツールチップの表示、および診断ログが含まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용된 앱은 설정 읽기, 옵션 변경, 숫자 값(타이머, 지연) 설정, 열거형 설정(다시 숨기기 방식, %1$@ 막대 위치), 그리고 디스플레이별 구성을 수정할 수 있습니다. 여기에는 자동 다시 숨기기, 클릭/마우스 오버/스크롤/더블 클릭 시 표시, %2$@ 막대, 앱 메뉴 숨기기, 항상 숨김 섹션 활성화, 툴팁 표시 및 진단 로깅이 포함됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toegestane apps kunnen instellingen lezen, booleaanse opties in- of uitschakelen, numerieke waarden instellen (timers, vertragingen), instellingen voor keuzelijsten wijzigen (strategie voor automatisch verbergen, locatie van de %1$@-balk) en configuraties per scherm aanpassen. Dit omvat automatisch verbergen, weergeven bij klikken/aanwijzen/scrollen/dubbelklikken, de %2$@-balk, applicatiemenu’s verbergen, het gedeelte ‘altijd verborgen’ inschakelen, tooltips weergeven en diagnostische logboekregistratie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dozwolone aplikacje mogą odczytywać ustawienia, przełączać opcje włącz/wyłącz, ustawiać wartości liczbowe (liczniki, opóźnienia), zmieniać ustawienia typu enum (strategię ponownego ukrywania, położenie paska %1$@) oraz modyfikować konfiguracje dla poszczególnych wyświetlaczy. Obejmuje to automatyczne ukrywanie, pokazywanie po kliknięciu/najechaniu/przewinięciu/dwukrotnym kliknięciu, pasek %2$@, ukrywanie menu aplikacji, włączanie sekcji zawsze ukrytej, wyświetlanie podpowiedzi oraz logowanie diagnostyczne."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os aplicativos permitidos podem ler configurações, ativar ou desativar opções binárias, definir valores numéricos (temporizadores, atrasos), alterar configurações de enumeração (estratégia de ocultação automática, localização da Barra %1$@) e modificar configurações específicas de cada tela. Isso inclui ocultação automática, exibição ao clicar/passar o mouse/rolar a tela/dar um clique duplo, Barra %2$@, ocultar menus de aplicativos, ativar a seção Sempre Ocultos, exibir dicas e registro de diagnóstico."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешённые приложения могут читать настройки, переключать логические параметры, задавать числовые значения (таймеры, задержки), изменять параметры выбора (стратегия повторного скрытия, расположение строки %@) и настраивать параметры для отдельных дисплеев. Это включает автоматическое повторное скрытие, отображение при нажатии, наведении, прокрутке или двойном щелчке, строку %@, скрытие меню приложений, включение раздела «Всегда скрытые», отображение подсказок и ведение диагностических журналов."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปที่ได้รับอนุญาตสามารถอ่านการตั้งค่า สลับตัวเลือกแบบ boolean ตั้งค่าตัวเลข (ตัวจับเวลา, ความล่าช้า) เปลี่ยนการตั้งค่าแบบ enum (กลยุทธ์การซ่อนอีกครั้ง, ตำแหน่งแถบ %1$@) และแก้ไขการตั้งค่าสำหรับแต่ละหน้าจอ ซึ่งรวมถึงการซ่อนอัตโนมัติ แสดงเมื่อคลิก/วางเมาส์/เลื่อน/ดับเบิลคลิก, แถบ %2$@, ซ่อนเมนูแอปพลิเคชัน, เปิดใช้งาน \"หมวดหมู่ที่ซ่อนอยู่เสมอ\", แสดงคำแนะนำ และบันทึกการวินิจฉัย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verilen uygulamalar ayarları okuyabilir, boolean seçenekleri değiştirebilir, sayısal değerler (zamanlayıcılar, gecikmeler) ayarlayabilir, enum ayarlarını değiştirebilir (yeniden gizleme stratejisi, %1$@ Çubuğu), ve ekran başına yapılandırmaları düzenleyebilir. Buna otomatik yeniden gizleme, tıklama/üzerine gelme/kaydırma/çift tıklama ile gösterme, %2$@ Çubuğu, uygulama menülerini gizleme, her zaman gizli bölümü etkinleştirme, ipuçlarını gösterme ve tanı günlüğü dahildir."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các ứng dụng được cho phép có thể đọc cài đặt, chuyển đổi các tùy chọn boolean, đặt giá trị số (bộ hẹn giờ, độ trễ), thay đổi cài đặt enum (ẩn lại chiến lược, vị trí thanh %1$@) và sửa đổi cấu hình trên mỗi màn hình. Điều này bao gồm tự động ẩn lại, hiển thị khi nhấp/di chuột/cuộn/nhấp đúp, thanh %2$@, ẩn menu ứng dụng, bật phần luôn ẩn, hiển thị chú giải công cụ và ghi nhật ký chẩn đoán."
           }
         },
         "zh-Hans" : {
@@ -12121,16 +12442,106 @@
     },
     "Always-hidden items" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trvale skryté položky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer versteckte Symbole"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos siempre ocultos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Éléments toujours cachés"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindig rejtett elemek"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item selalu-tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi sempre nascosti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常に非表示の項目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상 숨김 항목"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altijd verborgen items"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze ukryte pozycje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itens sempre ocultos"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Всегда скрытые элементы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการที่ซ่อนอยู่เสมอ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her zaman gizli ögeler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завжди приховані обʼєкти"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mục luôn ẩn"
           }
         },
         "zh-Hans" : {
@@ -15572,16 +15983,40 @@
     "Assigns a profile to the Space you are currently on. Spaces have no system name, so each assignment is labeled by its Mission Control position at the time you made it. A Space assignment takes precedence over a display assignment; a Focus Filter still overrides both." : {
       "comment" : "Footer for the \"Per-Space Profiles\" section in the profile settings pane.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weist dem Space, in dem du dich gerade befindest, ein Profil zu. Spaces haben keinen Systemnamen, daher wird jede Zuweisung mit ihrer Position im Mission Control zum Zeitpunkt der Zuweisung gekennzeichnet. Eine Space-Zuweisung hat Vorrang vor einer Display-Zuweisung; ein Fokusfilter hat jedoch weiterhin Vorrang vor beiden."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Attribue un profil à l’espace sur lequel vous vous trouvez actuellement. Les espaces n’ont pas de nom de système, donc chaque affectation est étiquetée par sa position de contrôle de mission au moment où vous l’avez effectuée. Une affectation d’espace est prioritaire sur une affectation d’affichage ; un filtre de mise au point remplace toujours les deux."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 사용 중인 공간에 프로필을 지정합니다. 공간에는 별도의 시스템 이름이 없으므로 설정 당시의 Mission Control 위치로 구분됩니다. 공간별 프로필은 디스플레이별 프로필보다 먼저 적용되며, 집중 모드 필터가 켜져 있으면 두 설정보다 우선 적용됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przypisuje profil do przestrzeni, na której obecnie się znajdujesz. Przestrzenie nie mają nazw systemowych, dlatego każde przypisanie jest oznaczone pozycją przestrzeni w Mission Control w chwili jego utworzenia. Przypisanie do przestrzeni ma pierwszeństwo przed przypisaniem do wyświetlacza; filtr skupienia nadal ma pierwszeństwo przed oboma."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Назначает профиль текущему рабочему столу. У рабочих столов нет системных названий, поэтому каждое назначение обозначается номером в Mission Control на момент его создания. Назначение для рабочего стола имеет приоритет над назначением для дисплея, но фильтр фокусирования имеет приоритет над обоими."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำหนดโปรไฟล์ให้กับ Space ที่คุณอยู่ในขณะนี้ เนื่องจาก Space ไม่มีชื่อของระบบ การกำหนดแต่ละครั้งจึงระบุด้วยตำแหน่งใน Mission Control ณ เวลาที่คุณกำหนด การกำหนดตาม Space จะมีความสำคัญเหนือกว่าการกำหนดตามจอแสดงผล แต่ Focus Filter ยังคงมีผลเหนือกว่าทั้งสองอย่าง"
           }
         },
         "zh-Hans" : {
@@ -19269,16 +19704,106 @@
     },
     "Camera in use" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera se používá"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera in Verwendung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara en uso"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caméra en cours d’utilisation"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kamera használatban van"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera sedang digunakan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videocamera in uso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラは使用中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라 사용 중"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera in gebruik"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera w użyciu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câmera em uso"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Камера используется"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้กล้องอยู่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera kullanılıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Камера використовується"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera đang được sử dụng"
           }
         },
         "zh-Hans" : {
@@ -23479,16 +24004,40 @@
     },
     "Clear Accessibility and Screen Recording decisions for %@, then quit so you can grant them again on next launch." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviere die Berechtigungen für „Barrierefreiheit“ und „Bildschirmaufzeichnung“ für %@ und beende die Anwendung anschließend, damit diese beim nächsten Start wieder erteilt werden können."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacez les décisions d’accessibilité et d’enregistrement d’écran pour %@, puis quittez afin de pouvoir les accorder à nouveau au prochain lancement."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 손쉬운 사용 및 화면 기록 권한 설정을 초기화한 뒤 앱을 종료합니다. 다음에 앱을 실행할 때 권한을 다시 허용할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć ustawienia uprawnień dostępu do funkcji ułatwień dostępu i nagrywania ekranu dla %@ do wartości domyślnych, a następnie zamknij aplikację. Przy kolejnym uruchomieniu będzie można nadać te uprawnienia ponownie."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сбросить разрешения на универсальный доступ и запись экрана для %@, а затем закрыть приложение, чтобы при следующем запуске вы могли предоставить их заново."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ล้างการอนุญาตสิทธิ์การช่วยการเข้าถึงและการบันทึกหน้าจอสำหรับ %@ แล้วออกจากโปรแกรมเพื่อให้คุณให้สิทธิ์อีกครั้งในการเปิดครั้งถัดไป"
           }
         },
         "zh-Hans" : {
@@ -25343,16 +25892,94 @@
     },
     "Collapse “%@”" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ reduzieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraer “%@”"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réduire « %@ »"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@” összecsukása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciutkan “%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrai “%@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を折りたたむ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” 접기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vouw ‘%@’ samen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwiń „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrair “%@”"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Свернуть «%@»"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” İçeriğini Gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Згорнути «%@»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thu gọn “%@”"
           }
         },
         "zh-Hans" : {
@@ -27222,16 +27849,46 @@
     },
     "Control Center preferences" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen des Kontrollzentrums"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferencias del Centro de Control"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages du Centre de contrôle"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제어 센터 설정"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia Centrum sterowania"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настройки Пункта управления"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่า Control Center"
           }
         },
         "zh-Hans" : {
@@ -27815,7 +28472,32 @@
       }
     },
     "Copy the template’s settings onto this display" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez les paramètres du modèle sur cet écran"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Применить настройки шаблона к этому дисплею"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把模板的设置复制到这台显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把範本的設定拷貝到這台顯示器"
+          }
+        }
+      }
     },
     "Copy the version and how %@ is set up, for a bug report" : {
 
@@ -29131,7 +29813,32 @@
       }
     },
     "Crop regions are the exact pixels %@ reads for each menu bar item. Frames are shown once and never saved to disk." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les zones de recadrage correspondent aux pixels exacts que %@ lit pour chaque élément de la barre des menus. Les images sont affichées une seule fois et ne sont jamais enregistrées sur le disque."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Области обрезки содержат точные пиксели, которые %@ считывает для каждого элемента строки меню. Кадры отображаются один раз и никогда не сохраняются на диск."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裁剪区域是 %@ 为每个菜单栏项目读取的确切像素。图像只显示一次，不会保存到磁盘。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裁剪區域是 %@ 為每個選單列項目讀取的確切像素。影格只顯示一次，不會儲存到磁碟。"
+          }
+        }
+      }
     },
     "Crop regions are the exact pixels Thaw reads for each menu bar item. Frames are shown once and never saved to disk." : {
       "localizations" : {
@@ -31424,16 +32131,88 @@
     },
     "Detect menu bar items on your Mac and where they're positioned." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detekuje položky řádku nabídek na vašem Macu a jejich umístění."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Menüleisten-Einträge Deines Macs und deren Position erkennen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detectar iconos de la barra de menús en tu Mac y su posición."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Détectez les éléments de la barre des menus sur votre Mac et leur emplacement."
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deteksi item bar menu dan posisinya di Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Individua le voci della barra dei menu sul tuo Mac e dove sono posizionati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac のメニューバー項目と、それらの位置を検出します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac의 메뉴 막대 항목과 각 항목의 위치를 감지합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekijk welke menu-items er op je Mac staan en waar ze zich bevinden."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykryj elementy paska menu na swoim Macu i ich położenie."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обнаружить элементы строки меню на Mac и определить их расположение."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจจับรายการในแถบเมนูบน Mac ของคุณและตำแหน่งของรายการเหล่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac bilgisayarınızda menü çubuğu ögelerini ve nerede konumlandıklarını tespit edin."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phát hiện các mục trên thanh menu trên máy Mac của bạn và vị trí của chúng."
           }
         },
         "zh-Hans" : {
@@ -31790,16 +32569,46 @@
     },
     "Diagnostics and Onboarding are non-destructive. Reset and Troubleshooting can delete settings, clear the cache, or quit apps." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Diagnose und die Ersteinrichtung sind nicht zerstörend. Beim Zurücksetzen und bei der Fehlerbehebung können Einstellungen gelöscht, der Cache geleert oder Apps beendet werden."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les diagnostics et l’intégration sont non destructifs. La réinitialisation et le dépannage peuvent supprimer des paramètres, vider le cache ou quitter des applications."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「診断」と「初期設定」は非破壊的です。「リセット」と「トラブルシューティング」は設定の削除、キャッシュの消去、またはアプリの終了を行う場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진단 및 온보딩은 기존 설정을 변경하지 않습니다. 재설정 및 문제 해결 기능을 사용하면 설정이 삭제되거나 캐시가 지워지고 앱이 종료될 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostyka i wprowadzenie nie powodują utraty danych. Resetowanie i rozwiązywanie problemów mogą usuwać ustawienia, czyścić pamięć podręczną lub zamykać aplikacje."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Диагностика и первоначальная настройка не изменяют данные. Сброс и устранение неполадок могут удалить настройки, очистить кэш или закрыть приложения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การวินิจฉัยและการแนะนำการใช้งานไม่ทำให้ข้อมูลเสียหาย ส่วนการรีเซ็ตและการแก้ไขปัญหาอาจลบการตั้งค่า ล้างแคช หรือปิดแอปได้"
           }
         },
         "zh-Hans" : {
@@ -33227,7 +34036,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uygulamaları yeniden başlatmadan önce onay iste"
+            "value" : "Bir daha sorma"
           }
         },
         "uk" : {
@@ -33798,16 +34607,106 @@
     },
     "Double-click an empty area of the menu bar to show Always Hidden menu bar items." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Položky ze sekce „Trvale skryté“ zobrazíte dvojitým kliknutím na prázdné místo v řádku nabídek."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen leeren Bereich der Menüleiste doppelt anklicken, um Menüleisten-Einträge aus „Immer-Versteckt“ anzuzeigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz doble clic en un área vacía de la barra de menús para mostrar los elementos de Siempre oculto."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-cliquez sur une zone vide de la barre des menus pour afficher les éléments de la barre des menus Toujours masqués."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kattints duplán a menüsáv egy üres területére a Mindig rejtett menüsávelemek megjelenítéséhez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik dua kali area kosong bar menu untuk menampilkan item bar menu Selalu-Tersembunyi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fare doppio clic su un'area vuota della barra dei menu per visualizzare le voci della barra dei menu in Sempre nascosto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの空いている領域をダブルクリックすると、「常に非表示」のメニューバー項目が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대의 빈 공간을 더블 클릭하면 항상 숨김 메뉴 막대 항목이 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dubbelklik op een leeg gedeelte van de menubalk om de menu-items in ‘Altijd verborgen’ weer te geven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij dwukrotnie pusty obszar paska menu, aby wyświetlić elementy paska menu z sekcji Zawsze ukryte."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique duas vezes em uma área vazia da barra de menus para exibir os itens da barra de menus em Sempre Ocultos."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дважды щёлкните по пустой области строки меню, чтобы показать всегда скрытые элементы."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดับเบิลคลิกบริเวณว่างของแถบเมนูเพื่อแสดงรายการแถบเมนูใน “ซ่อนอยู่เสมอ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Zaman Gizli menü çubuğu öğelerini göstermek için menü çubuğunda boş bir alana çift tıklayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Двічі натисніть на порожню ділянку рядка меню, щоб показати об'єкти з розділу «Завжди приховані»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm đúp vào vùng trống của thanh menu để hiển thị các mục thanh menu Luôn ẩn."
           }
         },
         "zh-Hans" : {
@@ -33945,16 +34844,106 @@
     },
     "Double-click for Always Hidden" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dvojklik pro „Trvale skryté“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppelklick für „Immer-Versteckt“"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doble clic para Siempre oculto"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-cliquez pour la section « Toujours masqués »"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupla kattintás a Mindig rejtett elemekhez"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik dua kali untuk Selalu-Tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppio clic per Sempre nascosto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダブルクリックで「常に非表示」を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더블 클릭하여 항상 숨김 표시"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dubbelklik voor ‘Altijd verborgen’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij dwukrotnie, aby wyświetlić Zawsze ukryte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplo clique para Sempre Ocultos"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дважды щёлкните, чтобы переместить в «Всегда скрытые»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดับเบิลคลิกเพื่อแสดง “ซ่อนอยู่เสมอ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Zaman Gizli için çift tıkla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подвійне натискання — «Завжди приховані»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp đúp để mở Luôn ẩn"
           }
         },
         "zh-Hans" : {
@@ -34175,7 +35164,32 @@
       }
     },
     "Double-click the %@ icon to show Always Hidden" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-cliquez sur l’icône %@ pour afficher Toujours masqué"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дважды щёлкните значок %@, чтобы показать раздел «Всегда скрытые»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双击 %@ 图标显示「永久隐藏」"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連按兩下 %@ 圖示以顯示「一律隱藏」"
+          }
+        }
+      }
     },
     "Double-click the %@ icon to show Always Hidden items." : {
 
@@ -39476,10 +40490,46 @@
     },
     "Export Profiles…" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportovat profily…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile exportieren…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar perfiles…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Exporter les profils…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilok exportálása…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekspor Profil…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esporta profili…"
           }
         },
         "ja" : {
@@ -39488,10 +40538,58 @@
             "value" : "プロファイルをエクスポート…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로필 내보내기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporteer profielen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksportuj profile…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar perfis…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Экспортировать профили…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกโปรไฟล์…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilleri Dışa Aktar…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Експортувати профілі…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất hồ sơ…"
           }
         },
         "zh-Hans" : {
@@ -39509,7 +40607,122 @@
       }
     },
     "Export logs" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportovat protokoly"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protokolle exportieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar registros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporter les historiques"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplók exportálása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekspor log"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esporta log"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログを書き出す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그 내보내기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporteer logs"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksportuj dzienniki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportar registros"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Экспортировать журналы"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งออกบันทึกการใช้งาน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Günlükleri dışa aktar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Експортувати журнали"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xuất bản ghi"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸出記錄"
+          }
+        }
+      }
     },
     "Export zips the logs and any capture samples into one file to attach." : {
 
@@ -44019,6 +45232,12 @@
             "value" : "翻訳に協力する"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pomóż w tłumaczeniu"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44253,10 +45472,46 @@
     },
     "Hidden Menu Bar Items" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skryté položky v řádku nabídek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendete Menüleistenobjekte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementos ocultos de la barra de menús"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Éléments masqués de la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elrejtett menüsorelemek"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item Bar Menu Tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi nascosti della barra dei menu"
           }
         },
         "ja" : {
@@ -44265,10 +45520,58 @@
             "value" : "非表示のメニューバー項目"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가려진 메뉴 막대 항목"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgen menubalkonderdelen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryte elementy paska menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itens Ocultos da Barra de Menus"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Скрытые элементы строки меню"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รายการแถบเมนูที่ซ่อนอยู่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizli Menü Çubuğu Öğeleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приховані елементи смуги меню"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các mục bị ẩn trên thanh menu"
           }
         },
         "zh-Hans" : {
@@ -45069,7 +46372,122 @@
 
     },
     "Hide app menus when showing items" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt nabídky aplikací při zobrazení položek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anwendungs-Menüs verstecken, wenn Einträge angezeigt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar los menús de la app al mostrar los elementos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les menus des apps lors de l'affichage des éléments"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alkalmazásmenük elrejtése az elemek megjelenítésekor"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan menu aplikasi saat menampilkan item"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi i menu delle app quando vengono mostrati gli elementi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目を表示するときはアプリメニューを隠す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항목 표시 시 앱 메뉴 숨기기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg app-menu's bij het weergeven van items"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukrywaj menu aplikacji podczas pokazywania elementów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar menus do aplicativo ao exibir itens"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрывать меню приложений при отображении элементов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนเมนูแอปเมื่อแสดงรายการ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öğeler gösterilirken uygulama menülerini gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приховувати меню програм під час показу об'єктів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn menu ứng dụng khi hiển thị các mục"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示项目时隐藏应用菜单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示項目時隱藏應用程式選單"
+          }
+        }
+      }
     },
     "Hide app menus when showing menu bar items" : {
       "comment" : "A toggle that lets the user decide whether to hide the app menus when displaying menu bar items.",
@@ -46627,7 +48045,32 @@
       }
     },
     "How long a hidden menu bar item you open from search or the Thaw Bar stays in the menu bar before it hides again." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combien de temps un élément masqué de la barre des menus que vous ouvrez à partir de la recherche ou de la barre Thaw reste dans la barre des menus avant d’être à nouveau masqué."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как долго скрытый элемент строки меню, открытый через поиск или панель Thaw, остаётся в строке меню, прежде чем снова скрыться."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从搜索或 Thaw 栏打开的隐藏菜单栏项目，会在菜单栏中停留多久后再次隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從搜尋或 Thaw 列開啟的隱藏選單列項目，會在選單列中停留多久後再次隱藏。"
+          }
+        }
+      }
     },
     "How long a hidden menu bar item you open from search or the Thaw Bar stays in the menu bar." : {
       "localizations" : {
@@ -46784,16 +48227,106 @@
     },
     "How often animated menu bar icons are refreshed in the Thaw Bar and Layout. Higher values are smoother but use more CPU." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jak často se v liště Thaw a v Rozložení aktualizují animované ikony řádku nabídek. Čím vyšší hodnota, tím plynulejší animace, ale také vyšší zatížení procesoru."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie oft animierte Menüleistensymbole in der Thaw-Leiste und im Layout aufgefrischt werden. Höhere Werte bedeuten eine flüssigere Darstellung, benötigen aber mehr Prozessorleistung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con qué frecuencia se actualizan los íconos animados de la barra de menús en la barra Thaw y en Disposición. Valores más altos son más fluidos pero usan más CPU."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fréquence à laquelle les icônes de la barre des menus animées sont actualisées dans la barre et la disposition Thaw. Des valeurs plus élevées sont plus douces mais utilisent plus de CPU."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milyen gyakran frissülnek az animált menüsávikonok a Thaw sávban és az Elrendezésben. A magasabb értékek simább megjelenítést adnak, de több CPU-t használnak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seberapa sering ikon bar menu beranimasi diperbarui di Bar Thaw dan Tata Letak. Nilai lebih tinggi lebih mulus, tetapi menggunakan lebih banyak CPU."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequenza di aggiornamento delle icone animate della barra dei menu nella Barra Thaw e in Disposizione. Valori più alti sono più fluidi, ma utilizzano più CPU."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw バーとレイアウトでアニメーションするメニューバーアイコンの更新頻度です。値が大きいほど滑らかになりますが、CPUの使用量が増えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 바와 레이아웃에서 움직이는 메뉴 막대 아이콘을 얼마나 자주 새로 고칠지 설정합니다. 값이 높을수록 더 부드럽지만 CPU 사용량이 늘어납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe vaak geanimeerde menubalkpictogrammen in de Thaw Balk en Opmaak worden vernieuwd. Hogere waarden zorgen voor een vloeiender beeld, maar belasten de CPU meer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Częstotliwość odświeżania animowanych ikon paska menu na pasku Thaw i w Układzie. Większa wartość to lepsza płynność kosztem większego zużycia procesora."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com que frequência os ícones animados da barra de menus são atualizados na Barra Thaw e no Layout. Valores mais altos proporcionam maior fluidez, mas consomem mais CPU."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Как часто обновляются анимированные значки строки меню на панели Thaw и в разделе «Расположение». При более высоких значениях анимация плавнее, но увеличивается нагрузка на процессор."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ความถี่ในการรีเฟรชไอคอนแถบเมนูที่เคลื่อนไหวในแถบ Thaw และการจัดวาง ค่าที่สูงกว่าจะราบเรียบขึ้นแต่ใช้ CPU มากขึ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw Çubuğu ve Düzen'de animasyonlu menü çubuğu simgelerinin ne sıklıkla yenilendiği. Daha yüksek değerler daha akıcıdır ancak daha fazla CPU kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Як часто оновлюються анімовані значки рядка меню на панелі Thaw і в Розмітці. Вищі значення забезпечують плавніше відображення, але споживають більше процесорного часу."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tần suất các biểu tượng thanh menu động được làm mới trong Thanh Thaw và Cách trình bày. Giá trị cao hơn sẽ mượt mà hơn nhưng sử dụng nhiều CPU hơn."
           }
         },
         "zh-Hans" : {
@@ -47796,7 +49329,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可された場合、このアプリは次のようなことができます:\n\n・現在の設定と構成を確認する\n・機能やオプションを有効/無能にする\n・%1$@ の動作を変更する\n・ディスプレイごとに設定をカスタマイズする\n\nこの権限は、%2$@ のオートメーション設定で削除されるまで有効です。"
+            "value" : "許可された場合、このアプリは次のようなことができます:\n\n・現在の設定と構成を確認する\n・機能やオプションを有効/無効にする\n・タイミング値を調整する（遅延、間隔、タイマー）\n・%1$@ バーの動作を変更する\n・ディスプレイごとに設定をカスタマイズする\n\nこの権限は、%2$@ のオートメーション設定で削除されるまで有効です。"
           }
         },
         "ko" : {
@@ -47874,16 +49407,100 @@
     "If you approve, the app is allowed permanently and can modify settings anytime without asking again." : {
       "comment" : "A step in the process of allowing an app.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokud udělíte oprávnění, aplikace bude trvale povolena a bude moci kdykoli měnit nastavení, aniž by vás o to znovu žádala."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn bestätigt, wird die Anwendung dauerhaft erlaubt und kann Einstellungen jederzeit ohne erneute Rückfrage verändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si lo apruebas, la app queda permitida de forma permanente y puede modificar los ajustes en cualquier momento sin volver a preguntar."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si vous approuvez, l’application est autorisée en permanence et peut modifier les paramètres à tout moment sans demander à nouveau."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha jóváhagyod, az alkalmazás véglegesen engedélyezve lesz, és bármikor módosíthatja a beállításokat anélkül, hogy újra kérdezné."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika disetujui, aplikasi ini diizinkan secara permanen dan dapat mengubah pengaturan kapan pun tanpa meminta izin lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se approvi, l'applicazione viene consentita in modo permanente e può modificare le impostazioni in qualsiasi momento senza richiederlo di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認すると、アプリは永久に許可され、再度尋ねることなくいつでも設定を変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "승인하면 앱이 영구적으로 허용되며, 이후에는 묻지 않고 언제든 설정을 변경할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als je hiermee akkoord gaat, wordt de app definitief toegestaan en kan deze op elk moment instellingen wijzigen zonder opnieuw om toestemming te vragen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeśli wyrazisz zgodę, aplikacja zostanie trwale dopuszczona i będzie mogła modyfikować ustawienia w dowolnym momencie, bez ponownego pytania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você aprovar, o aplicativo será permitido permanentemente e poderá alterar as configurações a qualquer momento sem precisar pedir permissão novamente."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если вы подтвердите разрешение, приложение получит постоянный доступ и сможет изменять настройки в любое время без повторного запроса."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคุณอนุมัติ แอปจะได้รับอนุญาตอย่างถาวรและสามารถแก้ไขการตั้งค่าได้ทุกเวลาโดยไม่ต้องถามอีก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onaylarsanız uygulamaya kalıcı olarak izin verilir ve bir daha sorulmadan ayarları istediği zaman değiştirebilir."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu bạn chấp thuận, ứng dụng sẽ được cho phép vĩnh viễn và có thể sửa đổi cài đặt bất cứ lúc nào mà không cần hỏi lại."
           }
         },
         "zh-Hans" : {
@@ -47903,16 +49520,100 @@
     "If you have not, you’ll see a confirmation dialog showing the app name and what it wants to do." : {
       "comment" : "A step in the process of using Thaw.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokud aplikace povolená není, zobrazí se potvrzovací dialogové okno s názvem aplikace a popisem požadované akce."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn nicht, erscheint eine Bestätigungsabfrage, die den Anwendungsnamen zeigt und auflistet, was die Anwendung tun will."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no, verás un diálogo de confirmación que muestra el nombre de la app y lo que quiere hacer."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si ce n’est pas le cas, vous verrez une boîte de dialogue de confirmation indiquant le nom de l’application et ce qu’elle veut faire."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha nem, megjelenik egy megerősítő párbeszédablak, amely megmutatja az alkalmazás nevét és azt, hogy mit szeretne tenni."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika belum, dialog konfirmasi akan menampilkan nama aplikasi dan tindakan yang diminta."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In caso contrario, vedrai una finestra di conferma che mostra il nome dell'app e ciò che vuole fare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可していない場合は、アプリ名と操作内容を確認するダイアログが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하지 않았다면 앱 이름과 요청하는 작업을 보여주는 확인 창이 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zo niet, dan verschijnt er een bevestigingsvenster met de naam van de app en wat deze wil doen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W przeciwnym razie wyświetlone zostanie okno dialogowe z nazwą aplikacji i listą czynności, które chce ona wykonać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caso contrário, será exibida uma caixa de diálogo de confirmação mostrando o nome do aplicativo e o que ele pretende fazer."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если вы ещё не подтвердили разрешение, появится диалоговое окно с названием приложения и описанием запрашиваемого действия."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากยังไม่ได้อนุญาต คุณจะเห็นกล่องโต้ตอบยืนยันที่แสดงชื่อแอปและสิ่งที่ต้องการทำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aksi takdirde, uygulama adını ve ne yapmak istediğini gösteren bir onay iletişim kutusu görürsünüz."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu chưa, bạn sẽ thấy hộp thoại xác nhận hiển thị tên ứng dụng và những gì ứng dụng muốn thực hiện."
           }
         },
         "zh-Hans" : {
@@ -48050,10 +49751,46 @@
     },
     "Import Profiles…" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importovat profily…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile importieren…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar perfiles…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importer des profils…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilok importálása…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impor Profil…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa profili…"
           }
         },
         "ja" : {
@@ -48062,10 +49799,58 @@
             "value" : "プロファイルをインポート…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로필 불러오기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profielen importeren…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importuj profile…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar perfis…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Импортировать профили…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าโปรไฟล์…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilleri İçe Aktar…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпортувати профілі…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập hồ sơ…"
           }
         },
         "zh-Hans" : {
@@ -50992,6 +52777,12 @@
             "value" : "Klávesové zkratky"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tastaturkurzbefehle"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51163,16 +52954,106 @@
     },
     "Last checked %@" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poslední kontrola %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt überprüft %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última comprobación %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dernière vérification %@"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utolsó ellenőrzés %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir diperiksa %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultimo controllo %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最終確認 %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 확인 %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laatst gecontroleerd %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnio sprawdzono %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Última verificação %@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Последняя проверка: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบครั้งล่าสุดเมื่อ %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son kontrol %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остання перевірка %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần kiểm tra cuối %@"
           }
         },
         "zh-Hans" : {
@@ -51724,6 +53605,24 @@
             "value" : "Disposition réinitialisée. Les éléments ont été déplacés dans la section « Toujours masqués »."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elrendezés visszaállítva. Az elemek a Mindig rejtett szakaszba kerültek."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tata Letak diatur ulang. Item dipindahkan ke Bagian Selalu-Tersembunyi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout ripristinato. Gli elementi sono stati spostati nella sezione Sempre nascosti."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51748,6 +53647,12 @@
             "value" : "Przywrócono domyślny układ. Elementy przeniesiono do sekcji Zawsze ukryte."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout redefinido. Os itens foram movidos para a seção Sempre Ocultos."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51764,6 +53669,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Düzen sıfırlandı. Ögeler Gizli bölümüne taşındı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмітку скинуто. Об'єкти переміщено до розділу «Завжди приховані»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại bố cục. Các mục đã được chuyển đến phần Luôn ẩn."
           }
         },
         "zh-Hans" : {
@@ -51900,7 +53817,122 @@
       }
     },
     "Layout reset. Items were moved to the Visible section." : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovení rozložení. Položky byly přesunuty do sekce „Zobrazené“."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout zurückgesetzt. Die Elemente wurden in den Bereich „Sichtbar“ verschoben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se restableció la disposición. Los elementos se movieron a la sección Visible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition réinitialisée. Les éléments ont été déplacés dans la section « Visible »."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elrendezés visszaállítva. Az elemek a Látható szakaszba kerültek."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tata Letak diatur ulang. Item dipindahkan ke Bagian Terlihat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout ripristinato. Gli elementi sono stati spostati nella sezione Visibili."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウトをリセットしました。項目は表示セクションに移動されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃이 재설정되었습니다. 항목이 보임 섹션으로 이동되었습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lay-out opnieuw ingesteld. Items zijn verplaatst naar de zichtbare sectie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywrócono domyślny układ. Obiekty przeniesiono do widocznej sekcji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout redefinido. Os itens foram movidos para a seção Visíveis."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Расположение сброшено. Элементы перемещены в раздел «Видимые»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีเซ็ตการจัดวางใหม่ รายการจะถูกย้ายไปยัง “หมวดหมู่ที่มองเห็นได้”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düzen sıfırlandı. Öğeler Görünür bölüme taşındı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмітку скинуто. Об'єкти переміщено до розділу «Видимі»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại bố cục. Các mục đã được chuyển đến phần Hiển thị."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局已重置。项目已移至「显示」区域。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "佈局已重置。項目已移至「顯示」區域。"
+          }
+        }
+      }
     },
     "Layout restored. The positions in use before this are saved as a new backup." : {
       "localizations" : {
@@ -52575,7 +54607,32 @@
       }
     },
     "Let %@ keep items in your Layout order, or arrange them yourself by ⌘-dragging in the menu bar." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laissez %@ conserver les éléments dans votre ordre de disposition, ou organisez-les vous-même en les faisant glisser dans la barre des menus."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позволяет %@ сохранять порядок элементов, заданный в разделе «Расположение», или менять его вручную, перетаскивая элементы в строке меню с зажатой клавишей ⌘."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 %@ 按你的布局顺序保留项目，或者自己在菜单栏中按住 ⌘ 拖动排列。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓 %@ 依你的版面配置順序保留項目，或者自己在選單列中按住 ⌘ 拖移排列。"
+          }
+        }
+      }
     },
     "Let Thaw keep items in your Layout order, or arrange them yourself by ⌘-dragging in the menu bar." : {
       "localizations" : {
@@ -52665,7 +54722,32 @@
       }
     },
     "Lets %@ read and move menu bar items. Required." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à %@ de lire et de déplacer les éléments de la barre des menus. Requis."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Позволяет %@ считывать и перемещать элементы строки меню. Обязательно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 %@ 读取和移动菜单栏项目。必需。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓 %@ 讀取和移動選單列項目。必要。"
+          }
+        }
+      }
     },
     "Lets %@ update macOS's saved menu bar layout directly, so items move into place without your pointer moving." : {
       "localizations" : {
@@ -54656,6 +56738,12 @@
             "value" : "maks"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Max"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55085,6 +57173,12 @@
     },
     "Menu Bar Item" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikona řádku nabídek"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55103,6 +57197,24 @@
             "value" : "Élément de la barre des menus"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüsor elem"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item Bar Menu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elemento della barra dei menu"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55115,10 +57227,22 @@
             "value" : "메뉴 막대 항목"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menubalkitem"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Element paska menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item da Barra de Menus"
           }
         },
         "ru" : {
@@ -55131,6 +57255,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รายการแถบเมนู"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü Çubuğu Öğesi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Об'єкт рядка меню"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mục trên thanh menu"
           }
         },
         "zh-Hans" : {
@@ -55652,16 +57794,106 @@
     },
     "Menu Bar Profiles" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profily řádku nabídek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüleisten-Profile"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfiles de barra de menú"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profils de la barre des menus"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüsávprofilok"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profil Bar Menu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profili della barra dei menu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバープロフィール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대 프로필"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menubalkprofielen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profile paska menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perfis da Barra de Menus"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Профили строки меню"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรไฟล์แถบเมนู"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü Çubuğu Profilleri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Профілі рядка меню"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồ sơ thanh menu"
           }
         },
         "zh-Hans" : {
@@ -63643,7 +65875,32 @@
       }
     },
     "Nothing in Always Hidden to preview. Drag items into Always Hidden in Layout to see them here." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien dans Toujours masqué à prévisualiser. Faites glisser des éléments vers Toujours masqué dans la disposition pour les voir ici."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В разделе «Всегда скрытые» нет элементов для предварительного просмотра. Перетащите элементы в раздел «Всегда скрытые» в настройках расположения, чтобы они появились здесь."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「永久隐藏」中没有可预览的项目。请在布局中把项目拖进「永久隐藏」，就能在这里看到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「一律隱藏」中沒有可預覽的項目。請在版面配置中把項目拖進「一律隱藏」，就能在這裡看到。"
+          }
+        }
+      }
     },
     "Nothing in Always Hidden yet." : {
       "localizations" : {
@@ -65962,6 +68219,12 @@
             "value" : "집중 모드 설정 열기…"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Focus-instellingen…"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66809,10 +69072,46 @@
     },
     "Open a menu bar item…" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otevřít položku řádku nabídek…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüleisten-Eintrag öffnen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir un elemento de la barra de menús…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir un élément de la barre des menus…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüsorelem megnyitása…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka item bar menu…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri una voce della barra dei menu…"
           }
         },
         "ja" : {
@@ -66821,10 +69120,58 @@
             "value" : "メニューバー項目を開く…"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대 항목 열기…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menubalk-item openen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz element paska menu…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir um item da barra de menus…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открыть элемент строки меню…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดรายการในแถบเมนู…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu ögesi aç…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрити обʼєкт рядка меню…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở một mục trên thanh menu…"
           }
         },
         "zh-Hans" : {
@@ -70000,10 +72347,60 @@
       }
     },
     "Preview uses the current Always Hidden section. Open the real %@ Bar to use it." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aperçu utilise la section Toujours masqué actuelle. Ouvrez la vraie barre %@ pour l’utiliser."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В предварительном просмотре используется текущий раздел «Всегда скрытые». Откройте настоящую панель %@, чтобы использовать его."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览使用的是当前「永久隐藏」分区。要使用它，请打开真正的 %@ 栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽使用的是目前「一律隱藏」區段。要使用它，請開啟真正的 %@ 列。"
+          }
+        }
+      }
     },
     "Preview uses the current Always Hidden section. The real %@ Bar opens on a connected display." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’aperçu utilise la section Toujours masqué actuelle. La vraie barre %@ s’ouvre sur un écran connecté."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В предварительном просмотре используется текущий раздел «Всегда скрытые». Настоящая панель %@ открывается на подключённом дисплее."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览使用的是当前「永久隐藏」分区。真正的 %@ 栏会在已连接的显示器上打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預覽使用的是目前「一律隱藏」區段。真正的 %@ 列會在已連接的顯示器上開啟。"
+          }
+        }
+      }
     },
     "Preview uses the current hidden section. Open the real %@ Bar to use it." : {
       "localizations" : {
@@ -73862,6 +76259,12 @@
     },
     "Remove from group" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstranit ze skupiny"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -73886,10 +76289,22 @@
             "value" : "Eltávolítás a csoportból"
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus dari grup"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi dal gruppo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループから削除"
           }
         },
         "ko" : {
@@ -73898,10 +76313,22 @@
             "value" : "그룹에서 제거"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder uit groep"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń z grupy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover do grupo"
           }
         },
         "ru" : {
@@ -73920,6 +76347,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruptan çıkar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вилучити з групи"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa khỏi nhóm"
           }
         },
         "zh-Hans" : {
@@ -76021,6 +78460,12 @@
     },
     "Reset Control Center" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resetovat Ovládací centrum"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76039,16 +78484,52 @@
             "value" : "Réinitialiser le Centre de contrôle"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezérlőközpont alaphelyzetbe állítása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atur Ulang Pusat Kontrol"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina Centro di Controllo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターをリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "제어 센터 초기화"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stel bedieningspaneel opnieuw in"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne ustawienia Centrum sterowania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir Central de Controle"
           }
         },
         "ru" : {
@@ -76061,6 +78542,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "รีเซ็ต Control Center"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denetim Merkezi’ni Sıfırla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скинути Центр керування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đặt lại Trung tâm điều khiển"
           }
         },
         "zh-Hans" : {
@@ -76941,6 +79440,54 @@
     "Reset completed with %lld items that could not be moved. Check the menu bar and try again if needed." : {
       "comment" : "A message describing the result of a menu bar layout reset, including the number of items that could not be moved.",
       "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Obnovení bylo dokončeno. Počet položek, které se nepodařilo přesunout: %lld. Zkontrolujte řádek nabídek a v případě potřeby to zkuste znovu."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Obnovení bylo dokončeno. Počet položek, které se nepodařilo přesunout: %lld. Zkontrolujte řádek nabídek a v případě potřeby to zkuste znovu."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Obnovení bylo dokončeno. Počet položek, které se nepodařilo přesunout: %lld. Zkontrolujte řádek nabídek a v případě potřeby to zkuste znovu."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Obnovení bylo dokončeno. Počet položek, které se nepodařilo přesunout: %lld. Zkontrolujte řádek nabídek a v případě potřeby to zkuste znovu."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zurücksetzen abgeschlossen, %lld Eintrag konnte nicht bewegt werden. Menüleiste überprüfen und gegebenenfalls erneut versuchen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Zurücksetzen abgeschlossen, %lld Einträge konnten nicht bewegt werden. Menüleiste überprüfen und gegebenenfalls erneut versuchen."
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -76959,6 +79506,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restablecimiento completado con %lld elemento que no se pudo mover. Revisa la barra de menús y vuelve a intentarlo si es necesario."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Restablecimiento completado con %lld elementos que no se pudieron mover. Revisa la barra de menús y vuelve a intentarlo si es necesario."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "variations" : {
             "plural" : {
@@ -76972,6 +79537,144 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Réinitialisation terminée avec les éléments %lld qui n’ont pas pu être déplacés. Vérifiez la barre des menus et réessayez si nécessaire."
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Visszaállítás befejezve, %lld elem nem volt mozgatható. Ellenőrizze a menüsort, és szükség esetén próbálja újra."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Visszaállítás befejezve, %lld elem nem volt mozgatható. Ellenőrizze a menüsort, és szükség esetén próbálja újra."
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pengaturan ulang selesai dengan %lld item yang tidak dapat dipindahkan. Periksa bar menu lalu coba lagi jika perlu."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reimpostazione completata con %lld elemento che non è stato possibile spostare. Controlla la barra dei menu e riprova se necessario."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reimpostazione completata con %lld elementi che non è stato possibile spostare. Controlla la barra dei menu e riprova se necessario."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "リセットが完了しましたが、%lld 個の項目を移動できませんでした。必要に応じてメニューバーを確認し、再試行してください。"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "재설정이 완료되었지만 %lld개 항목을 이동할 수 없었습니다. 메뉴 막대를 확인하고 필요한 경우 다시 시도하세요."
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reset voltooid met %lld item dat niet kon worden verplaatst. Controleer de menubalk en probeer het indien nodig opnieuw."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Reset voltooid met %lld items die niet konden worden verplaatst. Controleer de menubalk en probeer het indien nodig opnieuw."
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resetowanie zakończone. Liczba elementów, których nie udało się przenieść: %lld. Sprawdź pasek menu i spróbuj ponownie w razie potrzeby."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resetowanie zakończone. Liczba elementów, których nie udało się przenieść: %lld. Sprawdź pasek menu i spróbuj ponownie w razie potrzeby."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resetowanie zakończone. Liczba elementów, których nie udało się przenieść: %lld. Sprawdź pasek menu i spróbuj ponownie w razie potrzeby."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Resetowanie zakończone. Liczba elementów, których nie udało się przenieść: %lld. Sprawdź pasek menu i spróbuj ponownie w razie potrzeby."
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A redefinição foi concluída com %lld item que não pôde ser movido. Verifique a barra de menus e tente novamente, se necessário."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "A redefinição foi concluída com %lld itens que não puderam ser movidos. Verifique a barra de menus e tente novamente, se necessário."
                 }
               }
             }
@@ -77002,6 +79705,78 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Сброс выполнен. Не удалось переместить %lld элемента. Проверьте строку меню и при необходимости повторите попытку."
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "รีเซ็ตเสร็จสิ้น แต่มีรายการ %lld รายการที่ไม่สามารถย้ายได้ โปรดตรวจสอบแถบเมนูและลองทำอีกครั้งหากจำเป็น"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sıfırlama tamamlandı; %lld öğe taşınamadı. Gerekirse menü çubuğunu kontrol edip tekrar deneyin."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Sıfırlama tamamlandı; %lld öğe taşınamadı. Gerekirse menü çubuğunu kontrol edip tekrar deneyin."
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Скидання завершено. Кількість об'єктів, які не вдалося перемістити: %lld. Перевірте рядок меню та повторіть спробу за потреби."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Скидання завершено. Кількість об'єктів, які не вдалося перемістити: %lld. Перевірте рядок меню та повторіть спробу за потреби."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Скидання завершено. Кількість об'єктів, які не вдалося перемістити: %lld. Перевірте рядок меню та повторіть спробу за потреби."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Скидання завершено. Кількість об'єктів, які не вдалося перемістити: %lld. Перевірте рядок меню та повторіть спробу за потреби."
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Việc đặt lại đã hoàn tất với %lld mục không thể di chuyển được. Kiểm tra thanh menu và thử lại nếu cần."
                 }
               }
             }
@@ -78410,16 +81185,100 @@
     },
     "Restore…" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurer…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítás…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulihkan…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odtwórz…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurar…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Восстановить…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กู้คืน…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Yükle…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khôi phục…"
           }
         },
         "zh-Hans" : {
@@ -79709,16 +82568,106 @@
     },
     "Right-click in an empty area of the menu bar to display a minimal version of %@'s menu. Disable this if you encounter conflicts with other apps." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknutím pravým tlačítkem myši na prázdné místo na řádku nabídek zobrazíte zjednodušenou verzi nabídky aplikace %@. Tuto možnost deaktivujte, pokud dojde ke konfliktům s jinými aplikacemi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In einen leeren Bereich der Menüleiste rechtsklicken, um eine minimale Version des %@-Menüs anzuzeigen. Diese Einstellung deaktivieren, wenn Konflikte mit anderen Anwendungen auftreten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic derecho en un área vacía de la barra de menús para mostrar una versión reducida del menú de %@. Desactiva este ajuste si tienes conflictos con otras apps."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cliquez avec le bouton droit dans une zone vide de la barre des menus pour afficher une version minimale du menu de %@. Désactivez cette option si vous rencontrez des conflits avec d’autres applications."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kattintson jobb gombbal a menüsor üres területére a(z) %@ menüjének egyszerűsített változatának megjelenítéséhez. Kapcsolja ki ezt a beállítást, ha más alkalmazásokkal ütközést tapasztal."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik kanan area kosong di bar menu untuk menampilkan versi minimal menu %@. Nonaktifkan pengaturan ini jika mengalami konflik dengan aplikasi lain."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic con il pulsante destro del mouse in un'area vuota della barra dei menu per visualizzare una versione ridotta del menu di %@. Disattiva questa impostazione se riscontri conflitti con altre app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの空いている領域を右クリックすると、%@ のシンプルなメニューが表示されます。他のアプリと競合する場合はこの設定を無効にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대의 빈 영역을 오른쪽 클릭하여 %@의 간소화된 메뉴를 표시합니다. 다른 앱과 충돌이 발생하면 이 설정을 비활성화하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik met de rechtermuisknop op een leeg gedeelte van de menubalk om een minimale versie van het menu van %@ weer te geven. Schakel deze instelling uit als u conflicten met andere apps ondervindt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij prawym przyciskiem myszy w pustym obszarze paska menu, aby wyświetlić uproszczoną wersję menu aplikacji %@. Wyłącz to ustawienie, jeśli wystąpią konflikty z innymi aplikacjami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique com o botão direito em uma área vazia da barra de menus para exibir uma versão mínima do menu do %@. Desative essa configuração se encontrar conflitos com outros aplicativos."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Щёлкните правой кнопкой мыши по пустой области строки меню, чтобы открыть упрощённую версию меню %@. Отключите эту функцию, если она конфликтует с другими приложениями."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลิกขวาบนพื้นที่ว่างในแถบเมนูเพื่อแสดงเมนูแบบย่อของ %@ ควรปิดการตั้งค่านี้หากมีปัญหาขัดแย้งกับแอปอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ menüsünün minimal sürümünü göstermek için menü çubuğunda boş bir alana sağ tıklayın. Diğer uygulamalarla çakışma yaşarsanız bu ayarı devre dışı bırakın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть правою кнопкою миші на порожню ділянку рядка меню, щоб відкрити скорочену версію меню %@. Вимкніть це налаштування, якщо виникають конфлікти з іншими програмами."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp chuột phải vào vùng trống của thanh menu để hiển thị phiên bản tối thiểu của menu %@. Tắt cài đặt này nếu bạn gặp xung đột với các ứng dụng khác."
           }
         },
         "zh-Hans" : {
@@ -80752,16 +83701,106 @@
     },
     "Save Configuration on All Profiles" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit konfiguraci do všech profilů"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfiguration für alle Profile speichern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar configuración en todos los perfiles"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrer la configuration sur tous les profils"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfiguráció mentése minden profilba"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan Konfigurasi ke Semua Profil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva Configurazione su Tutti i Profili"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのプロファイルに設定を保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 프로필에 구성 저장"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuratie opslaan in alle profielen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz konfigurację we wszystkich profilach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar Configuração em Todos os Perfis"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить конфигурацию во всех профилях"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการตั้งค่าในโปรไฟล์ทั้งหมด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yapılandırmayı Tüm Profillere Kaydet"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зберегти конфігурацію в усіх профілях"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu cấu hình vào tất cả hồ sơ"
           }
         },
         "zh-Hans" : {
@@ -81085,7 +84124,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda el nuevo espaciado en el perfil activo %@ o guárdalo en todos los perfiles."
+            "value" : "Guarda la plantilla global en el perfil activo “%@” o guárdala en todos los perfiles."
           }
         },
         "fr" : {
@@ -81253,16 +84292,82 @@
     },
     "Save the new spacing to the active profile “%@”, or to every profile." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uložit nové nastavení rozestupů pro aktivní profil „%@“, nebo pro všechny profily."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neuen Abstände im aktiven Profil „%@“ oder in jedem Profil speichern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda el nuevo espaciado en el perfil activo “%@” o en todos los perfiles."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrez le nouvel espacement dans le profil actif « %@ » ou dans chaque profil."
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan jarak baru ke profil aktif “%@” atau ke semua profil."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 간격을 활성 프로필 \"%@\"(으)로 저장하거나 모든 프로필에 저장하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sla de nieuwe afstand op in het actieve profiel “%@” of in alle profielen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz nowe odstępy w aktywnym profilu „%@” lub we wszystkich profilach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salve o novo espaçamento no perfil ativo “%@” ou em todos os perfis."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохранить новые интервалы в активный профиль «%@» или во все профили."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการเว้นวรรคใหม่ลงในโปรไฟล์ที่ใช้งานอยู่ \"%@\" หรือบันทึกไว้ในทุกโปรไฟล์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni aralığı etkin profil “%@” veya tüm profiller için kaydet."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu khoảng cách mới vào cấu hình đang hoạt động “%@” hoặc vào mọi cấu hình."
           }
         },
         "zh-Hans" : {
@@ -81282,16 +84387,82 @@
     "Save your current configuration as a named profile. Switch between layouts, or let Thaw switch automatically when you change your frontmost app." : {
       "comment" : "Description of the profiles onboarding slide.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukládejte nastavení jako profily, které si pojmenujete. Přepínejte mezi rozloženími nebo je nechte aplikaci Thaw přepínat automaticky, když přepnete aplikace."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichere Deine aktuelle Konfiguration in einem Profil. Wechsle zwischen Layouts oder überlasse Thaw den Wechsel automatisch, wenn sich die gerade genutzte Anwendung ändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda tu configuración actual como un perfil con nombre. Alterna entre disposiciones o deja que Thaw cambie automáticamente cuando cambies la app en primer plano."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrez votre configuration actuelle en tant que profil nommé. Basculez entre les mises en page ou laissez Thaw basculer automatiquement lorsque vous modifiez votre application au premier plan."
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan konfigurasi saat ini sebagai profil bernama. Beralih antar tata letak, atau biarkan Thaw beralih otomatis berdasarkan aplikasi yang sedang aktif."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の設定を名前付きプロファイルとして保存できます。レイアウトを切り替えられるほか、最前面のアプリに応じて Thaw に自動で切り替えさせることも可能です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 구성을 이름이 지정된 프로필로 저장합니다. 레이아웃 간에 전환하거나 활성 앱을 변경할 때 Thaw가 자동으로 전환하도록 설정할 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sla je huidige configuratie op als een profiel met een naam. Schakel tussen lay-outs, of laat Thaw automatisch schakelen wanneer je van app wisselt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisz swoją bieżącą konfigurację jako nazwany profil. Przełączaj się między układami lub pozwól, aby Thaw przełączał je automatycznie, gdy zmienisz aktywną aplikację."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сохраните текущую конфигурацию как профиль с названием. Переключайтесь между вариантами расположения или позвольте Thaw автоматически переключать их при смене активного приложения."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกการตั้งค่าปัจจุบันเป็นโปรไฟล์ที่มีชื่อ สลับระหว่างรูปแบบ หรือให้ Thaw สลับโดยอัตโนมัติเมื่อคุณเปลี่ยนแอปที่ใช้งานอยู่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mevcut yapılandırmanızı adlandırılmış bir profil olarak kaydedin. Düzenleriniz arasında geçiş yapın veya öndeki uygulamayı değiştirdiğinizde Thaw uygulamasının otomatik geçiş yapmasına izin verin."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu cấu hình hiện tại của bạn dưới dạng hồ sơ được đặt tên. Chuyển đổi giữa các bố cục hoặc để Thaw tự động chuyển đổi khi bạn thay đổi ứng dụng trên cùng của mình."
           }
         },
         "zh-Hans" : {
@@ -81887,16 +85058,106 @@
     "Screen Recording permission is required to display tooltips." : {
       "comment" : "A message displayed in the \"Permissions\" section of the advanced settings pane, explaining that screen recording permissions are needed to show tooltips.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro zobrazování popisků musíte udělit oprávnění nahrávání obrazovky."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Berechtigung „Bildschirm- & Systemaudioaufnahme“ wird benötigt, um Tooltips anzuzeigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se requiere permiso de grabación de pantalla para mostrar los tooltips."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’autorisation d’enregistrement d’écran est requise pour afficher les info-bulles."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az eszköztippek megjelenítéséhez képernyőfelvételi engedély szükséges."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izin Perekaman Layar diperlukan untuk menampilkan tip alat."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per visualizzare i suggerimenti è necessaria l'autorizzazione per la registrazione dello schermo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ツールチップを表示するには、画面収録の権限が必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "툴팁을 표시하려면 화면 기록 권한이 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er is toestemming voor schermopname nodig om tooltips weer te geven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyświetlanie podpowiedzi wymaga uprawnień do nagrywania ekranu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É necessária a permissão de Gravação de Tela para exibir dicas."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Для отображения всплывающих подсказок требуется разрешение на запись экрана."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ต้องมีสิทธิ์บันทึกหน้าจอเพื่อแสดงคำแนะนำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Araç ipuçlarını görüntülemek için ekran kaydı izni gereklidir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для відображення підказок потрібен дозвіл на запис екрана."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cần có quyền ghi màn hình để hiển thị chú giải."
           }
         },
         "zh-Hans" : {
@@ -84078,16 +87339,46 @@
     },
     "Settings" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení"
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglages"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni"
           }
         },
         "ja" : {
@@ -84102,10 +87393,22 @@
             "value" : "설정"
           }
         },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen"
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustawienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes"
           }
         },
         "ru" : {
@@ -84118,6 +87421,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "การตั้งค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметри"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt"
           }
         },
         "zh-Hans" : {
@@ -87312,10 +90633,46 @@
     },
     "Show in menu bar" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit v řádku nabídek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Menüleiste anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar en la barra de menús"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megjelenítés a menüsorban"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan di bar menu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nella barra dei menu"
           }
         },
         "ja" : {
@@ -87324,10 +90681,58 @@
             "value" : "メニューバーに表示"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메뉴 막대에서 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon in menubalk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazuj na pasku menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar na barra de menus"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывать в строке меню"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงในแถบเมนู"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğunda göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показувати на смузі меню"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị trong thanh menu"
           }
         },
         "zh-Hans" : {
@@ -88907,7 +92312,38 @@
 
     },
     "Shown in the menu bar" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché dans la barre des menus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーに表示中"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отображается в строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示在菜单栏中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示在選單列中"
+          }
+        }
+      }
     },
     "Shown when %@ has no picture of the item, which is always the case for a Thaw Bar Only item." : {
       "localizations" : {
@@ -94991,16 +98427,40 @@
     "The active Space is still settling. Switch to it again to assign a profile." : {
       "comment" : "Shown in the profile settings pane when the active Space cannot be resolved yet.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der aktive Bereich ist noch nicht vollständig eingerichtet. Wechsle erneut zu ihm, um ein Profil zuzuweisen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’espace actif est toujours en train de se stabiliser. Basculez-y à nouveau pour attribuer un profil."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성 공간이 아직 전환 중입니다. 프로필을 할당하려면 이 공간으로 다시 전환하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywna przestrzeń nie jest jeszcze gotowa. Przełącz się na nią ponownie, aby przypisać profil."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Активное пространство ещё не стабилизировалось. Переключитесь на него ещё раз, чтобы назначить профиль."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space ที่ใช้งานอยู่ยังตั้งค่าไม่เสร็จ สลับไปที่ Space นั้นอีกครั้งเพื่อกำหนดโปรไฟล์"
           }
         },
         "zh-Hans" : {
@@ -97771,16 +101231,40 @@
     },
     "This will reset app settings to their default values. Saved profiles, allowed apps, and user data will not be deleted. This action cannot be undone." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dadurch werden die App-Einstellungen auf ihre Standardwerte zurückgesetzt. Gespeicherte Profile, erlaubte Apps und Benutzerdaten werden nicht gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cela réinitialisera les paramètres de l’application à leurs valeurs par défaut. Les profils enregistrés, les applications autorisées et les données utilisateur ne seront pas supprimés. Cette action ne peut pas être annulée."
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 설정을 기본값으로 재설정합니다. 저장된 프로필, 허용된 앱 및 사용자 데이터는 삭제되지 않습니다. 이 작업은 되돌릴 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spowoduje to przywrócenie domyślnych ustawień aplikacji. Zapisane profile, dozwolone aplikacje i dane użytkownika nie zostaną usunięte. Tej czynności nie można cofnąć."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это действие сбросит настройки приложения до значений по умолчанию. Сохранённые профили, разрешённые приложения и пользовательские данные не будут удалены. Это действие нельзя отменить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการนี้จะรีเซ็ตการตั้งค่าของแอปกลับเป็นค่าเริ่มต้น โปรไฟล์ที่บันทึกไว้ แอปที่ได้รับอนุญาต และข้อมูลผู้ใช้จะไม่ถูกลบ การกระทำนี้ไม่สามารถย้อนกลับได้"
           }
         },
         "zh-Hans" : {
@@ -98711,7 +102195,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazit/skrýt okno aplikace"
+            "value" : "Zobrazit/skrýt nabídky aplikace"
           }
         },
         "de" : {
@@ -99140,16 +102624,106 @@
     },
     "Toggle the Always Hidden section" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přepnout viditelnost sekce „Trvale skryté“"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereich „Immer-Versteckt“ umschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar/ocultar la sección Siempre oculto"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer la section Toujours masqué"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Mindig rejtett szakasz ki-/bekapcsolása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan/Sembunyikan bagian Selalu-Tersembunyi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva/disattiva la sezione Sempre nascosto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「常に非表示」セクションを切り替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항상 숨김 섹션 전환"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel het gedeelte ‘Altijd verborgen’ in of uit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz sekcję Zawsze ukryte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alternar a seção Sempre Ocultos"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показать или скрыть раздел «Всегда скрытые»"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับ “หมวดหมู่ที่ซ่อนอยู่เสมอ”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her Zaman Gizli bölümünü aç/kapat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнути розділ «Завжди приховані»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển đổi phần Luôn ẩn"
           }
         },
         "zh-Hans" : {
@@ -104114,16 +107688,40 @@
     },
     "Use app icons instead of live previews" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Symbole statt Live-Vorschauen verwenden"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser les icônes d’application au lieu des aperçus en direct"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 미리보기 대신 앱 아이콘 사용"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Używaj ikon aplikacji zamiast podglądu na żywo"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Использовать значки приложений вместо динамических миниатюр"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ไอคอนแอปแทนตัวอย่างสด"
           }
         },
         "zh-Hans" : {
@@ -104377,7 +107975,32 @@
       }
     },
     "Use the app's own menu bar icon when %@ finds one, and the app icon otherwise" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez la propre icône de la barre des menus de l’application lorsque %@ en trouve une, et l’icône de l’application dans le cas contraire"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать собственный значок приложения в строке меню, если %@ его обнаружит, и значок приложения в остальных случаях"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 找到 App 自带的菜单栏图标时使用它，否则使用 App 图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 找到 App 自帶的選單列圖示時使用它，否則使用 App 圖示"
+          }
+        }
+      }
     },
     "Use the app's own menu bar icon when Thaw finds one, and the app icon otherwise" : {
       "localizations" : {
@@ -106154,16 +109777,100 @@
     },
     "What’s New…" : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novinky…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Funktionen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novedades…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quoi de neuf…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újdonságok…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang Baru…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novità…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 기능…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co nowego…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novidades…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Что нового…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีอะไรใหม่…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yenilikler…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що нового…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tính năng mới…"
           }
         },
         "zh-Hans" : {
@@ -106421,16 +110128,100 @@
     },
     "When a profile is active, choose whether spacing changes save to the active profile or to every profile." : {
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Když je profil aktivní, vyberte, zda chcete změnu rozestupů uložit pouze do aktivního profilu, nebo do všech."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein Profil aktiv ist, auswählen, ob Abstandsänderungen im aktiven Profil oder in allen Profilen gespeichert werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando un perfil está activo, elige si los cambios de espaciamiento se guardan al perfil activo o a todos los perfiles."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lorsqu’un profil est actif, choisissez si les modifications d’espacement sont enregistrées dans le profil actif ou dans chaque profil."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amikor egy profil aktív, válaszd ki, hogy a térközváltozások csak az aktív profilhoz vagy az összes profilhoz legyenek elmentve."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketika profil aktif, pilih apakah perubahan jarak akan disimpan hanya untuk profil tersebut atau untuk semua profil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando un profilo è attivo, scegli se salvare le modifiche alla spaziatura solo nel profilo attuale o in tutti i profili."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイルがアクティブな場合、間隔の変更をアクティブなプロファイルだけに保存するか、すべてのプロファイルに保存するかを選択します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로필이 활성화된 경우, 간격 변경 사항을 활성된 프로필에만 저장할지 모든 프로필에 저장할지 선택하세요."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als een profiel actief is, kun je kiezen of wijzigingen in de spatiëring alleen in het actieve profiel worden opgeslagen of in alle profielen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy profil jest aktywny, wybierz, czy zmiany odstępów mają być zapisywane tylko dla aktywnego profilu, czy dla wszystkich profili."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Когда профиль активен, выберите, куда сохранять изменения интервалов между элементами: только в активный профиль или во все профили."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อมีโปรไฟล์ที่ใช้งานอยู่ ให้เลือกว่าการเปลี่ยนแปลงระยะห่างจะบันทึกไว้เฉพาะในโปรไฟล์ที่ใช้งานอยู่ หรือบันทึกไว้ในทุกโปรไฟล์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir profil etkinken, aralık değişikliklerinin yalnızca etkin profile mi yoksa tüm profillere mi kaydedileceğini seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли профіль активний, виберіть, чи зміни інтервалів слід зберігати лише в активному профілі, чи у всіх профілях."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi một cấu hình đang hoạt động, hãy chọn xem các thay đổi về khoảng cách chỉ lưu vào cấu hình đang hoạt động hay vào mọi cấu hình."
           }
         },
         "zh-Hans" : {
@@ -108586,16 +112377,40 @@
     },
     "Zen Mode off" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen-Modus aus"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode Zen désactivé"
           }
         },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "젠 모드 꺼짐"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryb Zen wyłączony"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Выключить режим Zen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โหมดเซนปิด"
           }
         },
         "zh-Hans" : {
