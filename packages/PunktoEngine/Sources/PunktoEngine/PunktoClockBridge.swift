@@ -9,19 +9,13 @@ import AppKit
 import MenuBarModel
 import PlatformRuntimeKit
 
-/// Lets a Clock click open Notification Center under Full hiding, as Thaw's HIDEventManager does:
-/// the click is held back, then sent on while the restriction is lifted.
+/// Thaw's Clock bridge from HIDEventManager+NotificationCenter, for Punkto.
 @MainActor
 public final class PunktoClockBridge {
-    /// The calls on the section controller the bridge makes.
     public struct Restriction {
-        /// Whether the restriction is held, so a Clock click can't open the panel by itself.
         public var isHeld: () -> Bool
-        /// Whether an item is in the visible section.
         public var isVisible: (MenuBarModel.MenuBarItem) -> Bool
-        /// Lifts the restriction; false when it can't be lifted.
         public var lift: () -> Bool
-        /// Puts the restriction back.
         public var restore: () -> Void
 
         public init(
@@ -36,7 +30,7 @@ public final class PunktoClockBridge {
             self.restore = restore
         }
 
-        /// The restriction a section controller holds, lifted for every item, as Thaw lifts it.
+        /// Lifted globally, as Thaw lifts it.
         public static func of(_ controller: RuntimeSectionController) -> Restriction {
             Restriction(
                 isHeld: { controller.shouldBridgeClockActivation },
@@ -62,7 +56,6 @@ public final class PunktoClockBridge {
         return NotificationCenterActivation(activate: activate, panelPresenting: panelPresenting)
     }()
 
-    /// Made the first time bridging is allowed.
     private var tap: EventTap?
 
     /// - Parameters:
@@ -92,8 +85,7 @@ public final class PunktoClockBridge {
         self.defaults = defaults
     }
 
-    /// Brings the tap up while bridging is allowed and down otherwise. A press already held back
-    /// keeps it up, so its release isn't lost.
+    /// A press already held back keeps the tap up, so its release isn't lost.
     public func synchronize() {
         if isAllowed() || input.hasClockPress {
             observeDisplaysIfNeeded()
@@ -120,8 +112,6 @@ public final class PunktoClockBridge {
         }
     }
 
-    /// Claims a physical Clock click while the restriction is held: the pair is consumed here and
-    /// the click replayed once the restriction is lifted.
     func handle(_ event: CGEvent) -> CGEvent? {
         guard !NotificationCenterEventReplay.isReplay(event) else { return event }
 
@@ -143,7 +133,6 @@ public final class PunktoClockBridge {
         else { return event }
         guard activation.isBusy || !activation.isPanelPresenting else { return event }
         // Lifted at mouse-down, so the completed click replays with no added settle.
-        // A press that can't be lifted passes through untouched.
         let lease = activation.prepareLease(
             begin: { [weak self] in self?.liftRestriction() ?? .unavailable },
             restore: { [weak self] in self?.restoreRestriction() }
@@ -153,15 +142,14 @@ public final class PunktoClockBridge {
         return nil
     }
 
-    /// A completed press replays as a click; one dragged off the Clock, or released after Thaw
-    /// started, gives back its lift.
+    /// Thaw, if it started since the press, bridges the Clock itself.
     private func finishPress(at location: CGPoint) {
         if let point = input.endClockPress(at: location), isAllowed() {
             activation.enqueue(.clock(point))
         } else {
             activation.abandonPress()
         }
-        // A held press kept the tap up; check it again now the release is in.
+        // The press may have been all that kept the tap up.
         Task { [weak self] in self?.synchronize() }
     }
 
@@ -200,7 +188,6 @@ public final class PunktoClockBridge {
         return read
     }
 
-    /// Displays and fullscreen Spaces change which strips can take a Clock click.
     private func observeDisplaysIfNeeded() {
         guard observers.isEmpty else { return }
         let screens = NotificationCenter.default.addObserver(

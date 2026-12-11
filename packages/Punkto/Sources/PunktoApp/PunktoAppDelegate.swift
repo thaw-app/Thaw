@@ -17,7 +17,6 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var earlyItemRequests: [PunktoItemRequest] = []
     /// Set only while the `UseOrderEngine` flag is on. Everything the engine does goes through it.
     private var engineHost: PunktoEngineHost?
-    /// Lets the Clock open Notification Center while Full hiding holds the restriction.
     private var clockBridge: PunktoClockBridge?
     private var clockBridgeFollower: Task<Void, Never>?
     private let updates = PunktoUpdates()
@@ -321,7 +320,6 @@ extension PunktoAppDelegate {
 }
 
 extension PunktoAppDelegate {
-    /// Bridges the Clock while Punkto hides with Full, has Accessibility and Thaw isn't running.
     /// Accessibility isn't observable, so its grant synchronizes the bridge directly.
     private func startClockBridge(hider: PunktoHider, model: PunktoModel) {
         let bridge = PunktoClockBridge(

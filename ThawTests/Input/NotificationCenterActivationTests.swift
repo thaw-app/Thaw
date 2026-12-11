@@ -342,7 +342,6 @@ extension NotificationCenterActivationTests {
         #expect(restores == 1)
         #expect(!bridge.isBusy)
 
-        // A press that became a click keeps its lease until the click's restoration.
         bridge.prepareLease(begin: { .acquired }, restore: { restores += 1 })
         bridge.enqueue(.clock(.zero))
         bridge.abandonPress()

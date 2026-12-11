@@ -9,7 +9,6 @@
 import AppKit
 import MenuBarModel
 
-/// Finds the system Clock under a click, on the menu bar strips where a click can reach it.
 nonisolated enum SystemClockHitTest {
     /// AX can overstate the digital clock's height. Clip both native and
     /// mirrored frames to the destination bar, never the application below it.
@@ -62,7 +61,7 @@ nonisolated enum SystemClockHitTest {
         return Bridging.isSpaceFullscreen(spaceID)
     }
 
-    /// One strip per display that can take a Clock click; ClockBridgeAvailability.hasClockBand decides which.
+    /// ClockBridgeAvailability.hasClockBand decides which displays get a band.
     @MainActor
     static func menuBarBands() -> [CGRect] {
         NSScreen.screens.compactMap { screen in

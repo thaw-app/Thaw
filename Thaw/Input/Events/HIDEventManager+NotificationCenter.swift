@@ -106,14 +106,13 @@ extension HIDEventManager {
         return tap
     }
 
-    /// A completed press replays as a click; one dragged off the Clock gives back its release.
     private func finishClockPress(at location: CGPoint) {
         if let point = notificationCenterInput.endClockPress(at: location) {
             enqueueNotificationCenterActivation(.clock(point))
         } else {
             notificationCenterActivation.abandonPress()
         }
-        // A held press kept the tap up; check it again now the release is in.
+        // The press may have been all that kept the tap up.
         Task { [weak self] in self?.synchronizeClockActivationTap() }
     }
 
@@ -144,7 +143,6 @@ extension HIDEventManager {
         ), controller.section(for: clock) == .visible, let lease = notificationCenterLease() else { return event }
         guard notificationCenterActivation.isBusy || !notificationCenterActivation.isPanelPresenting else { return event }
         // Release at mouse-down so the completed click replays with no added settle.
-        // A press that can't be released passes through untouched.
         guard notificationCenterActivation.prepareLease(begin: lease.begin, restore: lease.restore) != .unavailable else {
             return event
         }

@@ -11,8 +11,7 @@ import MenuBarModel
 @testable import PunktoEngine
 import Testing
 
-/// Which presses the Clock bridge holds back. Only presses are sent in, since a release replays
-/// a real click, and a fresh defaults suite keeps saved settings out.
+/// Only presses are sent in: a release would replay a real click.
 @MainActor
 struct PunktoClockBridgeTests {
     private nonisolated static let clock = MenuBarItem(
