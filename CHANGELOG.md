@@ -44,6 +44,8 @@ After you update:
 > [!TIP]
 > More from the Thaw team: [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest, one menu bar item that hides the apps you choose, and [Floe](https://www.getthaw.app/floe) is a launcher.
 
+Thaw 3.1 is already in the works. Help shape it in the [feature requests](https://github.com/thaw-app/Thaw/issues?q=is%3Aissue%20is%3Aopen%20type%3AFeature) on GitHub.
+
 ### New
 
 #### Layout
@@ -162,7 +164,7 @@ After you update:
 - **macOS keeps the Clock and Control Center at the right end of the menu bar,** and leaves the Game Mode indicator on the bar.
 - **With Native hiding, Zoom and other apps without an entry in System Settings › Menu Bar stay on the bar.**
 - **On macOS 27.0.1, full-screen video and ⌘-dragging the recording indicators can break the menu bar,** which macOS 27.2 fixes. Reported by @deadcoder0904 in [#1404](https://github.com/thaw-app/Thaw/issues/1404) and by Keylag on Discord.
-- **Text that isn't translated yet shows in English.** New translations arrive with each minor version, such as 3.1.
+- **Text that isn't translated yet shows in English.** New translations arrive with each update, such as 3.0.1.
 
 The full list is in [Known macOS 27 limitations](https://github.com/thaw-app/Thaw/blob/development/FREQUENT_ISSUES.md#known-macos-27-limitations).
 
