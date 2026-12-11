@@ -104,6 +104,18 @@ struct ClockActivationHitTests {
         #expect(hit?.bounds == CGRect(x: -100, y: -200, width: 100, height: 24))
     }
 
+    @MainActor
+    @Test("Each strip read from the live displays is the top of one display, as wide as it")
+    func liveBandsSitAtTheTopOfTheirDisplays() {
+        let displays = NSScreen.screens.map { CGDisplayBounds($0.displayID) }
+        let bands = SystemClockHitTest.menuBarBands()
+        #expect(bands.count <= displays.count)
+        for band in bands {
+            #expect(band.height > 0)
+            #expect(displays.contains { $0.minX == band.minX && $0.minY == band.minY && $0.width == band.width })
+        }
+    }
+
     @Test("A parked clock cannot seed a mirrored hit target")
     func parkedClockIsIgnored() {
         let item = clock(bounds: CGRect(x: 1370, y: 1000, width: 100, height: 40))

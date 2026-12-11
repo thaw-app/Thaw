@@ -9,9 +9,8 @@ import AppKit
 import MenuBarModel
 import PlatformRuntimeKit
 
-/// Lets a click on the Clock open Notification Center while Full hiding holds the restriction, as
-/// Thaw's HIDEventManager does: the click is held back, the hiding lifted, the click sent on, and the
-/// hiding put back once the panel is up. Thaw's NotificationCenterActivation times the release.
+/// Lets a Clock click open Notification Center under Full hiding, as Thaw's HIDEventManager does:
+/// the click is held back, then sent on while the restriction is lifted.
 @MainActor
 public final class PunktoClockBridge {
     /// The calls on the section controller the bridge makes.
@@ -56,22 +55,15 @@ public final class PunktoClockBridge {
     private var bands: [CGRect]?
     private var observers: [any NSObjectProtocol] = []
     private let panelPresenting: (() -> Bool)?
+    private let defaults: UserDefaults
     private lazy var activation: NotificationCenterActivation = {
         let activate: (NotificationCenterActivation.Request) async -> Void = { [weak self] in await self?.perform($0) }
         guard let panelPresenting else { return NotificationCenterActivation(activate: activate) }
         return NotificationCenterActivation(activate: activate, panelPresenting: panelPresenting)
     }()
 
-    private lazy var tap = EventTap(
-        label: "punktoClockActivationTap",
-        types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
-        location: .sessionEventTap,
-        placement: .headInsertEventTap,
-        option: .defaultTap
-    ) { [weak self] _, event in
-        guard let self else { return event }
-        return handle(event)
-    }
+    /// Made the first time bridging is allowed.
+    private var tap: EventTap?
 
     /// - Parameters:
     ///   - items: The last read of the bar, where the Clock is found.
@@ -89,13 +81,15 @@ public final class PunktoClockBridge {
         items: @escaping () -> [MenuBarItem],
         isAllowed: @escaping () -> Bool,
         bands: @escaping () -> [CGRect],
-        panelPresenting: (() -> Bool)? = nil
+        panelPresenting: (() -> Bool)? = nil,
+        defaults: UserDefaults = .standard
     ) {
         self.restriction = restriction
         self.items = items
         self.isAllowed = isAllowed
         readBands = bands
         self.panelPresenting = panelPresenting
+        self.defaults = defaults
     }
 
     /// Brings the tap up while bridging is allowed and down otherwise. A press already held back
@@ -103,11 +97,26 @@ public final class PunktoClockBridge {
     public func synchronize() {
         if isAllowed() || input.hasClockPress {
             observeDisplaysIfNeeded()
+            let tap = tap ?? makeTap()
+            self.tap = tap
             if tap.ensureValid(), !tap.isEnabled {
                 tap.enable()
             }
-        } else if tap.isEnabled {
+        } else if let tap, tap.isEnabled {
             tap.disable()
+        }
+    }
+
+    private func makeTap() -> EventTap {
+        EventTap(
+            label: "punktoClockActivationTap",
+            types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
+            location: .sessionEventTap,
+            placement: .headInsertEventTap,
+            option: .defaultTap
+        ) { [weak self] _, event in
+            guard let self else { return event }
+            return handle(event)
         }
     }
 
@@ -121,27 +130,39 @@ public final class PunktoClockBridge {
             return nil
         }
         if event.type == .leftMouseUp, input.hasClockPress {
-            if let point = input.endClockPress(at: event.location) {
-                activation.enqueue(.clock(point))
-            }
+            finishPress(at: event.location)
             return nil
         }
         guard event.type == .leftMouseDown else { return event }
         input.discardClockPress()
         guard isAllowed() else { return event }
         guard restriction.isHeld() || activation.isBusy else { return event }
-        guard NotificationCenterActivation.isBridgeEnabled() || activation.isBusy else { return event }
+        guard NotificationCenterActivation.isBridgeEnabled(in: defaults) || activation.isBusy else { return event }
         guard let clock = SystemClockHitTest.systemClockItem(at: event.location, in: items(), menuBarBands: currentBands()),
               restriction.isVisible(clock)
         else { return event }
         guard activation.isBusy || !activation.isPanelPresenting else { return event }
-        input.beginClockPress(at: event.location, bounds: clock.bounds)
         // Lifted at mouse-down, so the completed click replays with no added settle.
-        activation.prepareLease(
+        // A press that can't be lifted passes through untouched.
+        let lease = activation.prepareLease(
             begin: { [weak self] in self?.liftRestriction() ?? .unavailable },
             restore: { [weak self] in self?.restoreRestriction() }
         )
+        guard lease != .unavailable else { return event }
+        input.beginClockPress(at: event.location, bounds: clock.bounds)
         return nil
+    }
+
+    /// A completed press replays as a click; one dragged off the Clock, or released after Thaw
+    /// started, gives back its lift.
+    private func finishPress(at location: CGPoint) {
+        if let point = input.endClockPress(at: location), isAllowed() {
+            activation.enqueue(.clock(point))
+        } else {
+            activation.abandonPress()
+        }
+        // A held press kept the tap up; check it again now the release is in.
+        Task { [weak self] in self?.synchronize() }
     }
 
     private func perform(_ request: NotificationCenterActivation.Request) async {

@@ -43,6 +43,8 @@ final class NotificationCenterActivation {
     private let restoreSlot = TaskSlot()
     private var restoreLease: (() -> Void)?
     private var leaseAcquiredAt: ContinuousClock.Instant?
+    /// Set while the lease is held only for a press that hasn't become a click yet.
+    private var leaseAwaitsPress = false
     private var restorationPause: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     /// Set once a quick restore brought no panel; later clicks hold the release until the panel shows.
     private(set) var holdsUntilPanel = false
@@ -129,6 +131,7 @@ final class NotificationCenterActivation {
     }
 
     func enqueue(_ request: Request) {
+        leaseAwaitsPress = false
         pending.append(request)
         if restoreLease != nil {
             scheduleRestoration(panelWasPresentingAtStart: panelPresenting())
@@ -137,23 +140,31 @@ final class NotificationCenterActivation {
     }
 
     /// Acquires the release lease at mouse-down so mouse-up needs no added settle.
-    /// A press that never completes restores itself at the usual bound.
+    /// Unavailable means concealment can't be released, so the press should pass through.
+    @discardableResult
     func prepareLease(
         begin: @escaping () -> Lease,
         restore: @escaping () -> Void
-    ) {
+    ) -> Lease {
         guard restoreLease == nil else {
             scheduleRestoration(panelWasPresentingAtStart: panelPresenting())
-            return
+            return .acquired
         }
-        switch begin() {
-        case .acquired:
+        let lease = begin()
+        if lease == .acquired {
             restoreLease = restore
             leaseAcquiredAt = now()
+            leaseAwaitsPress = true
             scheduleRestoration(panelWasPresentingAtStart: panelPresenting())
-        case .notRequired, .unavailable:
-            break
         }
+        return lease
+    }
+
+    /// A press that ends without a click gives back the lease it took.
+    /// A lease an earlier click still needs stays.
+    func abandonPress() {
+        guard leaseAwaitsPress else { return }
+        restoreAssertion()
     }
 
     func cancel() {
@@ -316,6 +327,7 @@ final class NotificationCenterActivation {
         let restore = restoreLease
         restoreLease = nil
         leaseAcquiredAt = nil
+        leaseAwaitsPress = false
         restore?()
     }
 }

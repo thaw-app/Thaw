@@ -1,17 +1,18 @@
 //
 //  PunktoClockBridgeTests.swift
-//  Project: Punkto
+//  Project: Thaw
 //
-//  Copyright (Punkto) © 2026 Toni Förster
+//  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
+import Foundation
 import MenuBarModel
 @testable import PunktoEngine
 import Testing
 
-/// Which presses the Clock bridge holds back. Only presses are sent in: a release would replay a
-/// real click.
+/// Which presses the Clock bridge holds back. Only presses are sent in, since a release replays
+/// a real click, and a fresh defaults suite keeps saved settings out.
 @MainActor
 struct PunktoClockBridgeTests {
     private nonisolated static let clock = MenuBarItem(
@@ -29,21 +30,28 @@ struct PunktoClockBridgeTests {
         var made = 0
     }
 
-    private func bridge(allowed: Bool = true, held: Bool = true, visible: Bool = true, lifts: Lifts = Lifts()) -> PunktoClockBridge {
+    private func bridge(
+        allowed: Bool = true,
+        held: Bool = true,
+        visible: Bool = true,
+        liftable: Bool = true,
+        lifts: Lifts = Lifts()
+    ) throws -> PunktoClockBridge {
         PunktoClockBridge(
             restriction: .init(
                 isHeld: { held },
                 isVisible: { _ in visible },
                 lift: {
                     lifts.made += 1
-                    return true
+                    return liftable
                 },
                 restore: {}
             ),
             items: { [Self.clock] },
             isAllowed: { allowed },
             bands: { [CGRect(x: 0, y: 0, width: 1470, height: 40)] },
-            panelPresenting: { false }
+            panelPresenting: { false },
+            defaults: try #require(UserDefaults(suiteName: "PunktoClockBridgeTests.\(UUID())"))
         )
     }
 
@@ -54,7 +62,7 @@ struct PunktoClockBridgeTests {
     @Test("A press on the Clock while Full holds the restriction is held back and lifts it")
     func clockPressIsHeldBack() throws {
         let lifts = Lifts()
-        let bridge = bridge(lifts: lifts)
+        let bridge = try bridge(lifts: lifts)
         #expect(try bridge.handle(press(at: Self.onClock)) == nil)
         #expect(lifts.made == 1)
     }
@@ -67,14 +75,22 @@ struct PunktoClockBridgeTests {
     ])
     func pressPassesThrough(_: String, allowed: Bool, held: Bool, visible: Bool, point: CGPoint) throws {
         let lifts = Lifts()
-        let bridge = bridge(allowed: allowed, held: held, visible: visible, lifts: lifts)
+        let bridge = try bridge(allowed: allowed, held: held, visible: visible, lifts: lifts)
         #expect(try bridge.handle(press(at: point)) != nil)
         #expect(lifts.made == 0)
+    }
+
+    @Test("A press on the Clock passes through when the restriction can't be lifted")
+    func unliftablePressPassesThrough() throws {
+        let lifts = Lifts()
+        let bridge = try bridge(liftable: false, lifts: lifts)
+        #expect(try bridge.handle(press(at: Self.onClock)) != nil)
+        #expect(lifts.made == 1)
     }
 
     @Test("The bridge's own replayed click passes through")
     func replayPassesThrough() throws {
         let replay = try #require(NotificationCenterEventReplay.clockClick(at: Self.onClock).first)
-        #expect(bridge().handle(replay) != nil)
+        #expect(try bridge().handle(replay) != nil)
     }
 }

@@ -92,12 +92,14 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_: Notification) {
         model?.refresh()
         engineHost?.startIfReady()
+        clockBridge?.synchronize()
     }
 
-    /// The engine waits for Accessibility too, so the grant starts it as well.
+    /// The engine and the Clock bridge wait for Accessibility too, so the grant starts them as well.
     private func accessibilityGranted() {
         model?.refresh()
         engineHost?.startIfReady()
+        clockBridge?.synchronize()
     }
 
     /// A punkto:// link or a Shortcuts action.
@@ -319,8 +321,8 @@ extension PunktoAppDelegate {
 }
 
 extension PunktoAppDelegate {
-    /// Brings the Clock bridge up while Punkto hides with Full and has Accessibility, and Thaw,
-    /// which bridges the Clock itself, isn't running.
+    /// Bridges the Clock while Punkto hides with Full, has Accessibility and Thaw isn't running.
+    /// Accessibility isn't observable, so its grant synchronizes the bridge directly.
     private func startClockBridge(hider: PunktoHider, model: PunktoModel) {
         let bridge = PunktoClockBridge(
             restriction: .of(hider.sectionController),
@@ -337,6 +339,6 @@ extension PunktoAppDelegate {
     }
 
     static func bridgesClock(_ model: PunktoModel) -> Bool {
-        model.hidingMethod == .full && model.hasAccessibility && model.status != .thawIsRunning
+        model.hidingMethod == .full && model.status != .thawIsRunning && PunktoAccessibility.isGranted
     }
 }
