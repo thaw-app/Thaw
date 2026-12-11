@@ -25,15 +25,15 @@ struct MenuBarItemAutoDetectedNameTests {
         #expect(item.autoDetectedName == "Wi-Fi")
     }
 
-    @Test
-    func lowPowerModeIsNamedByItsCatalogName() {
+    @Test(arguments: [(nil, "com.apple.menuextra.energy-mode"), ("EnergyModeModule", "EnergyModeModule")] as [(String?, String)])
+    func lowPowerModeIsNamedByItsCatalogName(title: String?, tagTitle: String) {
         let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.energy-mode"),
+            tag: MenuBarItemTag(namespace: .menuBarAgent, title: tagTitle),
             windowID: 1,
             ownerPID: 1,
             sourcePID: nil,
             bounds: .zero,
-            title: nil,
+            title: title,
             isOnScreen: true
         )
 
