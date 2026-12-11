@@ -155,7 +155,7 @@ Thaw 3.1 is already in the works. Help shape it in the [feature requests](https:
 - **Applying a profile no longer restarts menu bar apps without asking,** and connecting a display no longer restarts them at all.
 - **Launch at login uses macOS's own login items.**
 - **thaw:// links answer only the app that asked,** and more actions need an app you approved.
-- **French, Russian, and Simplified and Traditional Chinese cover about three quarters of Thaw 3,** up from about a fifth. The other languages cover less, and you can help translate them on [Crowdin](https://crowdin.com/project/thaw).
+- **French, Russian, and Simplified and Traditional Chinese cover about three quarters of Thaw 3,** up from about a fifth. The other 15 languages now cover about a quarter, and you can help translate them on [Crowdin](https://crowdin.com/project/thaw).
 
 ### Known issues
 
@@ -179,6 +179,7 @@ Thaw 3.0.0 was built by René Jiménez (@diazdesandi), Camille Guillory (@camgui
 - @doxncwfn cut memory use in Thaw's polling loops and made menu bar panels load only when needed.
 - @WGlegola added the Displays previews and moved the unpark decisions into code that tests can reach.
 - @mithulpranav24012008 added the General previews and fixed a link in the architecture docs.
+- @yatping wrote tests for the capture inspector, the hiding picker and the Spaces controls in Settings.
 - @alox92 spaced Thaw Bar icons by what they draw, and made a timed-out script stop the command it was running.
 - @sayborok taught the fuzz harness the Capture Hidden Items link and cleaned up Punkto's test defaults.
 - @EvanProgramming made Thaw and its capture helper check each other in builds without a signing team.
@@ -210,7 +211,7 @@ and Andrew (andrwmai), crazyJosh, Danilo Carvalho, Etsef Zale, Fofer, HiroMike, 
 
 Thaw 3 was translated on [Crowdin](https://crowdin.com/project/thaw) by
 
-Alox (alox92) · baguettepowered · Cheng Chien (JamesQian1999) · Clazsci · David (lanssd) · DongHyeonDev · efehalilbeyoglu · Elton Volponi (EV5150) · Grzegorz Marciniak (UserGrzegorz) · Howard (howardhey) · J0KER2J0KER · James Lu (b159732000) · Jonatan Mark Bakucz (johnnybakucz) · Leonard Nürnberg (LennyN95) · Maciej Chojnacki (bytepl) · Roland Schütz (RobMcRob24) · shiQi (smile7pc) · Snowman833 · Takeshi Nishimura (takeshinishimura) · tom (tomqtom) · Tomás Pérez (tomy.perez) · Xihong Xie (Timmy140) · 杨成锴 (homeboyc) · 阿子 (zivalin)
+Alox (alox92) · baguettepowered · Cheng Chien (JamesQian1999) · Clazsci · David (lanssd) · DongHyeonDev · efehalilbeyoglu · Elton Volponi (EV5150) · Grzegorz Marciniak (UserGrzegorz) · Howard (howardhey) · J0KER2J0KER · James Lu (b159732000) · Jonatan Mark Bakucz (johnnybakucz) · Leonard Nürnberg (LennyN95) · Maciej Chojnacki (bytepl) · Roland Schütz (RobMcRob24) · shiQi (smile7pc) · Silvio Ferreira (SilvioFerreira) · Snowman833 · Takeshi Nishimura (takeshinishimura) · tom (tomqtom) · Tomás Pérez (tomy.perez) · Xihong Xie (Timmy140) · 杨成锴 (homeboyc) · 阿子 (zivalin)
 
 and everyone in [Credits](https://github.com/thaw-app/Thaw/blob/development/CREDITS.md) whose Thaw 2 translations carry over.
 
