@@ -19,12 +19,17 @@ struct PunktoAboutDetailsTests {
         settings.set(PunktoHidingMethod.native.rawValue, forKey: PunktoSettings.hidingMethodKey)
         settings.set(true, forKey: PunktoSettings.hidingFailedKey)
         settings.set(true, forKey: PunktoSettings.showsBarKey)
-        let info: [String: Any] = ["CFBundleDisplayName": "Punkto", "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1"]
+        let info: [String: Any] = [
+            "CFBundleDisplayName": "Punkto", "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "1",
+            "ThawVersion": "3.0.0", "GitCommitSHA": "b7a2ecf",
+        ]
 
         let details = PunktoAboutDetails.read(info: info, defaults: settings, accessibilityGranted: false, macOS: "Version 27.3")
 
         #expect(details.text == """
         Punkto 0.1.0 (1)
+        Thaw: 3.0.0
+        Commit: b7a2ecf
         macOS: Version 27.3
         Hiding method: Native, last hide failed
         Hidden apps: 2
