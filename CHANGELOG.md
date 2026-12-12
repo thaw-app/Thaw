@@ -29,6 +29,7 @@ the items under New and Fixed.
 - **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
 - **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
 - **Layout's notice about apps that may still be hidden says Open Troubleshooting, the page's name, instead of Open Tools.**
+- **Settings and the Layout window no longer repeat a section's heading in the line just under it.**
 
 ## [3.0.0] - 2026-12-11
 

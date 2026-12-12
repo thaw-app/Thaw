@@ -92,7 +92,7 @@ struct ThawBarPreview: View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             if isAlwaysHiddenOn, !alwaysHiddenOnly {
                 ThawPillPicker(
-                    "Preview",
+                    "Section",
                     selection: $previewSection,
                     values: [MenuBarSection.Name.hidden, .alwaysHidden]
                 ) { $0 == .hidden ? "Hidden" : "Always Hidden" }
