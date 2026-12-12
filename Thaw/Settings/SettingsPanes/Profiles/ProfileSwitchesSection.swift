@@ -29,6 +29,7 @@ struct ProfileSwitchesSection: View {
                     Text("Keyboard shortcut")
                         .settingsSearchAnchor("profiles.shortcuts")
                 }
+                .shortcutNotice(for: hotkey)
                 // The recorder keeps its capture in State, so a new profile needs a new recorder.
                 .id(profile.id)
             }

@@ -39,7 +39,6 @@ struct HotkeysSettingsPane: View {
             profiles: appState.profileManager.profiles,
             profileHotkeys: appState.profileManager.profileHotkeys
         )
-        let notes = ShortcutRow.duplicateNotes(rows)
         let search = ShortcutQuery(query)
         // Simple Mode has a handful of shortcuts, listed without tabs or a filter.
         let results = isSimpleMode || (search.isEmpty && filter == .all) ? nil : ShortcutRow.results(rows, query: search, filter: filter)
@@ -49,12 +48,12 @@ struct HotkeysSettingsPane: View {
         ThawForm {
             if isSimpleMode {
                 ThawSection {
-                    ForEach(rows) { shortcut($0, note: notes[$0.id]) }
+                    ForEach(rows, content: shortcut)
                 }
             } else {
                 ShortcutsFilterBar(query: $query, filter: $filter)
                 if let results {
-                    ShortcutResults(groups: results, query: query, filter: filter) { shortcut($0, note: notes[$0.id]) }
+                    ShortcutResults(groups: results, query: query, filter: filter, row: shortcut)
                 } else {
                     SettingsPaneTabs(
                         selection: $tab,
@@ -68,9 +67,9 @@ struct HotkeysSettingsPane: View {
                         }
                     }
                     ThawSection {
-                        ForEach(rows.filter { $0.tab == shownTab && !$0.isItem }) { shortcut($0, note: notes[$0.id]) }
+                        ForEach(rows.filter { $0.tab == shownTab && !$0.isItem }, content: shortcut)
                         if shownTab.listsItems(simpleMode: isSimpleMode) {
-                            MenuBarItemHotkeyList(rows: itemRows, notes: notes, imageCache: appState.imageCache, isExpanded: $isItemListExpanded)
+                            MenuBarItemHotkeyList(rows: itemRows, imageCache: appState.imageCache, isExpanded: $isItemListExpanded)
                         }
                     }
                 }
@@ -113,25 +112,23 @@ struct HotkeysSettingsPane: View {
     }
 
     @ViewBuilder
-    private func shortcut(_ row: ShortcutRow, note: String?) -> some View {
+    private func shortcut(_ row: ShortcutRow) -> some View {
         switch row.kind {
         case let .action(action):
             if let settingsRow = action.settingsRow {
-                ShortcutNoted(note: note) {
-                    HotkeyRecorder(hotkey: row.hotkey) {
-                        Text(settingsRow.title)
-                            .settingsSearchAnchor(settingsRow.anchor)
-                    }
+                HotkeyRecorder(hotkey: row.hotkey) {
+                    Text(settingsRow.title)
+                        .settingsSearchAnchor(settingsRow.anchor)
                 }
+                .shortcutNotice(for: row.hotkey)
             }
         case let .profile(meta):
-            ShortcutNoted(note: note) {
-                HotkeyRecorder(hotkey: row.hotkey) {
-                    Text(meta.name)
-                }
+            HotkeyRecorder(hotkey: row.hotkey) {
+                Text(meta.name)
             }
+            .shortcutNotice(for: row.hotkey)
         case let .item(item):
-            MenuBarItemHotkeyRowView(row: item, note: note, imageCache: appState.imageCache)
+            MenuBarItemHotkeyRowView(row: item, imageCache: appState.imageCache)
         }
     }
 
@@ -194,46 +191,11 @@ private struct ShortcutResults<Row: View>: View {
     }
 }
 
-/// A row with, under it, the other shortcuts that use its keys. Shown whatever the descriptions setting says, since it
-/// explains a shortcut that may not work.
-private struct ShortcutNoted<Row: View>: View {
-    let note: String?
-    @ViewBuilder let row: () -> Row
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: .annotationDefaultSpacing) {
-            row()
-            if let note {
-                ShortcutNoteLine(note: note)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-/// The duplicate's line, with the warning triangle System Settings marks a clashing shortcut with.
-private struct ShortcutNoteLine: View {
-    let note: String
-
-    var body: some View {
-        Label {
-            Text(note)
-                .foregroundStyle(ThawInk.supporting)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .symbolRenderingMode(.multicolor)
-        }
-        .font(ThawType.sublabel)
-    }
-}
-
 // MARK: - MenuBarItemHotkeyList
 
 /// Per-item hotkeys that open an item's menu, behind a disclosure.
 private struct MenuBarItemHotkeyList: View {
     let rows: [MenuBarItemHotkeyRow]
-    let notes: [String: String]
     let imageCache: MenuBarItemImageCache
     @Binding var isExpanded: Bool
 
@@ -248,7 +210,7 @@ private struct MenuBarItemHotkeyList: View {
                 // One row per item, as System Settings lists apps: the name truncates before the recorder moves.
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
-                        MenuBarItemHotkeyRowView(row: row, note: notes["item.\(row.id)"], imageCache: imageCache)
+                        MenuBarItemHotkeyRowView(row: row, imageCache: imageCache)
                             .padding(.vertical, ThawSpacing.compact)
                         if row.id != rows.last?.id {
                             Divider()
@@ -268,7 +230,6 @@ private struct MenuBarItemHotkeyList: View {
 /// and says so, and its shortcut can still be cleared.
 private struct MenuBarItemHotkeyRowView: View {
     let row: MenuBarItemHotkeyRow
-    let note: String?
     let imageCache: MenuBarItemImageCache
 
     var body: some View {
@@ -290,12 +251,10 @@ private struct MenuBarItemHotkeyRowView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    if let note {
-                        ShortcutNoteLine(note: note)
-                    }
                 }
             }
         }
+        .shortcutNotice(for: row.hotkey)
     }
 
     @ViewBuilder

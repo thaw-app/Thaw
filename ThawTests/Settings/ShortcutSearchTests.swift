@@ -43,21 +43,6 @@ struct ShortcutSearchTests {
         #expect(finds("⌘⇧ leertaste", names: ["Unrelated"], keys: space))
     }
 
-    @Test("Shortcuts with the same keys each name the others, and ones without keys never clash")
-    func duplicates() {
-        let optionS = KeyCombination(key: .s, modifiers: .option)
-        let shortcuts = [
-            ShortcutDuplicates.Shortcut(id: 1, name: "A", combination: optionS),
-            ShortcutDuplicates.Shortcut(id: 2, name: "B", combination: KeyCombination(key: .d, modifiers: .option)),
-            ShortcutDuplicates.Shortcut(id: 3, name: "C", combination: optionS),
-            ShortcutDuplicates.Shortcut(id: 4, name: "D", combination: nil),
-            ShortcutDuplicates.Shortcut(id: 5, name: "E", combination: nil),
-            ShortcutDuplicates.Shortcut(id: 6, name: "F", combination: optionS),
-        ]
-        #expect(ShortcutDuplicates.others(in: shortcuts) == [1: ["C", "F"], 3: ["A", "F"], 6: ["A", "C"]])
-        #expect(ShortcutDuplicates.note(naming: ["Toggle Zen Mode"]).contains("Toggle Zen Mode"))
-    }
-
     @Test("Every built-in row is the settings search result of the same name, and Simple Mode lists what its search finds")
     func rowsMatchSearch() throws {
         for tab in ShortcutsTab.allCases {

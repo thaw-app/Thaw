@@ -82,6 +82,7 @@ struct OnboardingDoneView: View {
                 }
                 // Outside a Form nothing caps its height, and its symbol grows to fill the page.
                 .fixedSize(horizontal: false, vertical: true)
+                .shortcutNotice(for: hotkey)
             }
             if Constants.supportsSparkleUpdates {
                 Toggle("Check for updates automatically", isOn: $automaticUpdates)

@@ -120,32 +120,3 @@ nonisolated enum ShortcutFilter: CaseIterable, Hashable {
         }
     }
 }
-
-/// Thaw's own shortcuts that share a combination.
-nonisolated enum ShortcutDuplicates {
-    struct Shortcut<ID: Hashable> {
-        let id: ID
-        let name: String
-        let combination: KeyCombination?
-    }
-
-    /// For each shortcut whose combination another one has too, the others' names, in the order given.
-    static func others<ID: Hashable>(in shortcuts: [Shortcut<ID>]) -> [ID: [String]] {
-        let assigned = shortcuts.filter { $0.combination != nil }
-        var others = [ID: [String]]()
-        for group in Dictionary(grouping: assigned, by: \.combination).values where group.count > 1 {
-            for shortcut in group {
-                others[shortcut.id] = group.filter { $0.id != shortcut.id }.map(\.name)
-            }
-        }
-        return others
-    }
-
-    /// The line under a row whose keys the named shortcuts use too.
-    static func note(naming others: [String]) -> String {
-        String(
-            localized: "Also used by \(others.formatted(.list(type: .and)))",
-            comment: "Under a shortcut on the Shortcuts page whose keys other Thaw shortcuts use too; names them"
-        )
-    }
-}

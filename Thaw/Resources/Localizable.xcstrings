@@ -2817,6 +2817,17 @@
         }
       }
     },
+    "%@ couldn’t turn on %@. Try another shortcut." : {
+      "comment" : "Under a shortcut macOS refused. The app's name, then the keys, such as ⌃⌥⌘K.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ couldn’t turn on %2$@. Try another shortcut."
+          }
+        }
+      }
+    },
     "%@ didn't answer. Try again." : {
       "localizations" : {
         "cs" : {
@@ -14679,7 +14690,7 @@
       }
     },
     "Also used by %@" : {
-      "comment" : "Under a shortcut on the Shortcuts page whose keys other Thaw shortcuts use too; names them"
+      "comment" : "Under a shortcut whose keys other Thaw shortcuts use too; names them"
     },
     "Always Hidden" : {
       "localizations" : {
@@ -18384,6 +18395,9 @@
           }
         }
       }
+    },
+    "Apps also use this for “%@”." : {
+      "comment" : "Under a shortcut. A command every app has in its menus, such as Copy."
     },
     "Apps may relaunch" : {
       "localizations" : {
@@ -30260,6 +30274,17 @@
         }
       }
     },
+    "Close (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "Close and reopen this window to try again. If the bars stay empty, quit %@ and open it again." : {
       "localizations" : {
         "cs" : {
@@ -33278,6 +33303,17 @@
         }
       }
     },
+    "Copy (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
     "Copy Dark to Light" : {
       "comment" : "Item of the Copy menu in Settings > Appearance: makes the Light Mode look of the menu bar the same as the Dark Mode one."
     },
@@ -36113,6 +36149,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂……"
+          }
+        }
+      }
+    },
+    "Cut (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cut"
           }
         }
       }
@@ -53305,6 +53352,17 @@
         }
       }
     },
+    "Hide (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
     "Hide Always Hidden Items" : {
       "localizations" : {
         "cs" : {
@@ -53709,6 +53767,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏選單列區段"
+          }
+        }
+      }
+    },
+    "Hide Others (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide Others"
           }
         }
       }
@@ -65087,6 +65156,28 @@
         }
       }
     },
+    "Lock Screen (menu command)" : {
+      "comment" : "A command in the Apple menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Lock Screen"
+          }
+        }
+      }
+    },
+    "Log Out (menu command)" : {
+      "comment" : "A command in the Apple menu.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Log Out"
+          }
+        }
+      }
+    },
     "Logs" : {
       "localizations" : {
         "cs" : {
@@ -68939,6 +69030,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "麥克風：%@"
+          }
+        }
+      }
+    },
+    "Minimize (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Minimize"
           }
         }
       }
@@ -82410,6 +82512,17 @@
     "Passed" : {
       "comment" : "Settings > Troubleshooting, What's happening?: read by VoiceOver before a check that found nothing wrong"
     },
+    "Paste (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "cs" : {
@@ -86181,6 +86294,17 @@
         }
       }
     },
+    "Quit (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit"
+          }
+        }
+      }
+    },
     "Quit Control Center and delete its preference files so system menu bar item state can rebuild." : {
       "localizations" : {
         "de" : {
@@ -87886,6 +88010,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重做"
+          }
+        }
+      }
+    },
+    "Redo (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Redo"
           }
         }
       }
@@ -89603,6 +89738,9 @@
           }
         }
       }
+    },
+    "Removes the shortcut from %@" : {
+      "comment" : "Lists the other shortcuts with the same keys."
     },
     "Rename" : {
       "comment" : "A menu item that lets the user rename a profile.",
@@ -101196,6 +101334,17 @@
         }
       }
     },
+    "Select All (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Select All"
+          }
+        }
+      }
+    },
     "Select an item in the list or the bars to edit it." : {
       "localizations" : {
         "cs" : {
@@ -102440,6 +102589,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定……"
+          }
+        }
+      }
+    },
+    "Settings… (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Settings…"
           }
         }
       }
@@ -118245,6 +118405,9 @@
         }
       }
     },
+    "This is also a macOS shortcut." : {
+      "comment" : "Under a shortcut whose keys macOS also uses, when it can't tell for what."
+    },
     "This macOS build is missing the system capability %@ needs to hide items." : {
       "comment" : "Refusal reason in the menu-bar-overlay warning pill: the platform cannot conceal items. Placeholder is the app name.",
       "localizations" : {
@@ -123803,6 +123966,17 @@
         }
       }
     },
+    "Undo (menu command)" : {
+      "comment" : "A command every Mac app has in its menus.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
     "Unfold sidebar" : {
       "localizations" : {
         "cs" : {
@@ -126019,6 +126193,9 @@
           }
         }
       }
+    },
+    "Use Only Here" : {
+      "comment" : "A button under a shortcut that takes its keys away from the other Thaw shortcuts that have them."
     },
     "Use Option-click to open always-hidden section" : {
       "comment" : "A toggle that lets the user choose whether to use option-click to open the always-hidden section.",
@@ -134317,6 +134494,9 @@
           }
         }
       }
+    },
+    "macOS also uses this for “%@”." : {
+      "comment" : "Under a shortcut. A macOS shortcut's name as System Settings shows it, or an Apple menu command."
     },
     "macOS didn't apply that change. Try again." : {
       "localizations" : {
