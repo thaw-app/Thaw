@@ -12,19 +12,7 @@ import ThawUI
 extension PunktoPanel {
     var appList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if listRowCount > Self.rowsBeforeScrolling {
-                ScrollViewReader { scroller in
-                    ScrollView {
-                        lists
-                    }
-                    // The arrow keys can move past the visible part; the list follows them.
-                    .onChange(of: model.focusedApp) { _, focused in
-                        guard let focused else { return }
-                        scroller.scrollTo(focused)
-                    }
-                }
-                .frame(height: PanelMetrics.listHeight)
-            } else {
+            PanelListArea(scrollsByCount: listRowCount > Self.rowsBeforeScrolling, room: room, focusedApp: model.focusedApp) {
                 lists
             }
             if model.reorderNeedsAccess {
@@ -162,5 +150,52 @@ extension PunktoPanel {
 
     private func narrowList() {
         Task { await model.narrowList() }
+    }
+}
+
+/// The lists at their own height while the panel fits under Punkto's item, scrolling past that. Until the panel
+/// is measured, or on a screen without room for more, they scroll past `rowsBeforeScrolling` apps at the default height.
+struct PanelListArea<Lists: View>: View {
+    let scrollsByCount: Bool
+    let room: CGFloat?
+    let focusedApp: String?
+    @ViewBuilder let lists: Lists
+
+    @State private var listsHeight: CGFloat?
+    /// The panel's height outside the lists: everything above and below them.
+    @State private var restHeight: CGFloat?
+
+    var body: some View {
+        let roomyHeight = PanelMetrics.roomyListHeight(room: room, rest: restHeight)
+        let scrolls = if let roomyHeight, let listsHeight { listsHeight > roomyHeight } else { scrollsByCount }
+        Group {
+            if scrolls {
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        measuredLists
+                    }
+                    // The arrow keys can move past the visible part; the list follows them.
+                    .onChange(of: focusedApp) { _, focused in
+                        guard let focused else { return }
+                        scroller.scrollTo(focused)
+                    }
+                }
+                .frame(height: roomyHeight ?? PanelMetrics.listHeight)
+            } else {
+                measuredLists
+            }
+        }
+        // One reading gives both heights, so the rest stays the same while the lists grow.
+        .onGeometryChange(for: CGFloat?.self) { proxy in
+            proxy.bounds(of: .named(PanelMetrics.panelSpace)).map { $0.height - proxy.size.height }
+        } action: { rest in
+            restHeight = rest
+        }
+    }
+
+    private var measuredLists: some View {
+        lists.onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
+            listsHeight = height
+        }
     }
 }
