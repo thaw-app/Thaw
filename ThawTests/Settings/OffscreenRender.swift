@@ -100,10 +100,16 @@ extension OffscreenAccessibility {
 }
 
 extension OffscreenRender where Content == AnyView {
-    /// A settings page as the settings window shows it, without its title, against appState.
+    /// A settings page as the settings window shows it, without its title, against appState. macOS reads as having
+    /// no shortcuts of its own, so a page draws the same on every Mac and never reads the person's.
     convenience init(settingsPage page: some View, appState: AppState, size: CGSize) {
         self.init(
-            AnyView(page.environment(appState).environment(\.settingsPaneTitle, nil).frame(width: size.width, height: size.height)),
+            AnyView(
+                page.environment(appState)
+                    .environment(\.settingsPaneTitle, nil)
+                    .environment(\.systemShortcuts) { SystemShortcuts() }
+                    .frame(width: size.width, height: size.height)
+            ),
             size: size
         )
     }

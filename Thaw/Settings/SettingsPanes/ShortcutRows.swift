@@ -24,7 +24,7 @@ struct ShortcutRow: Identifiable {
     let tab: ShortcutsTab
     let kind: Kind
     let hotkey: Hotkey
-    /// The name the row shows, which a duplicate's note uses.
+    /// The name the row shows.
     let title: String
     /// What else the filter field finds the row by: an item's app and bundle.
     let otherNames: [String]
@@ -95,12 +95,6 @@ extension ShortcutRow {
                 && query.matches(names: [row.title] + row.otherNames, keys: row.keys)
         }
         return matching.chunked(on: \.tab).map { ShortcutGroup(tab: $0.0, rows: Array($0.1)) }
-    }
-
-    /// The line under each row whose combination another listed row has too, by row.
-    static func duplicateNotes(_ rows: [ShortcutRow]) -> [String: String] {
-        let shortcuts = rows.map { ShortcutDuplicates.Shortcut(id: $0.id, name: $0.title, combination: $0.hotkey.keyCombination) }
-        return ShortcutDuplicates.others(in: shortcuts).mapValues(ShortcutDuplicates.note(naming:))
     }
 }
 
@@ -228,7 +222,7 @@ struct MenuBarItemHotkeyRow: Identifiable {
 
     /// Best-effort display name for an absent item: the saved custom name if
     /// present, otherwise the title component of its identifier.
-    private static func lastKnownName(for identifier: String, customNames: [String: String]) -> String {
+    static func lastKnownName(for identifier: String, customNames: [String: String]) -> String {
         if let custom = customNames[identifier], !custom.isEmpty {
             return custom
         }
