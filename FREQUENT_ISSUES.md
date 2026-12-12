@@ -50,7 +50,7 @@ Thaw 3.0 runs on macOS 27, and Thaw 2.x runs on macOS 26 and, from 2.2, on macOS
 
 ## macOS 27 (Thaw 3.0)
 
-macOS 27 changed how menu bar items are hidden and arranged, and Thaw 3.0 is built on the new system. Some things are not possible on it yet. Thaw lists the same limitations in **Settings → Menu Bar Layout** under **Known macOS 27 limitations**.
+macOS 27 changed how menu bar items are hidden and arranged. In Thaw 3, open **Settings → Layout → Options** to check your **Hiding method** (Native or Full) and see **Known macOS 27 limitations**. If you're in the separate Layout window, open Settings to find Options.
 
 ### Known macOS 27 limitations
 
@@ -62,7 +62,7 @@ Some apps' menu bar items cannot be hidden independently with the current macOS 
 
 #### Apple's own items
 
-With the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Menu Bar Layout** to put Thaw icons in their place, which you can move and hide.
+With the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Choose the Native hiding method to keep them on the menu bar, or turn on **Replace Control Center items** in **Settings → Layout → Apple’s Items** to put Thaw icons in their place, which you can move and hide.
 
 #### Clock and Control Center
 
@@ -78,7 +78,7 @@ Its indicator stays on the menu bar whichever section you put it in.
 
 #### Wi-Fi, Bluetooth and Sound with the Native hiding method
 
-With the Native hiding method, Thaw hides Apple's Wi-Fi, Bluetooth and Sound by turning them off in Control Center's menu bar settings. They stay off while you show hidden items, so opening Hidden doesn't bring them back. To reach them from the menu bar, turn on **Replace Control Center items** in **Settings → Menu Bar Layout** and choose Wi-Fi, Bluetooth or Sound. Thaw then shows its own icons for them, which hide and show like any other item. Their menus are Thaw's own; Apple's are still in Control Center. [#1661](https://github.com/thaw-app/Thaw/issues/1661)
+With the Native hiding method, Thaw hides Apple's Wi-Fi, Bluetooth and Sound by turning them off in Control Center's menu bar settings. They stay off while you show hidden items, so opening Hidden doesn't bring them back. To reach them from the menu bar, turn on **Replace Control Center items** in **Settings → Layout → Apple’s Items** and choose Wi-Fi, Bluetooth or Sound. Thaw then shows its own icons for them, which hide and show like any other item. Their menus are Thaw's own; Apple's are still in Control Center. [#1661](https://github.com/thaw-app/Thaw/issues/1661)
 
 #### Zoom and the Native hiding method
 
@@ -86,7 +86,7 @@ With the Native hiding method, Zoom and some other apps stay on the menu bar, be
 
 #### Tray icons listed as `explorer.exe`
 
-These come from Windows apps in CrossOver and Wine. Thaw can't move or hide them, because macOS reports no app identity for them and hiding depends on one. Layout lists them in Visible, but with the Standard hiding method macOS may not draw them. [#1310](https://github.com/thaw-app/Thaw/issues/1310)
+These come from Windows apps in CrossOver and Wine. Thaw can't move or hide them, because macOS reports no app identity for them and hiding depends on one. Layout lists them in Visible, but with the Full hiding method macOS may not draw them. [#1310](https://github.com/thaw-app/Thaw/issues/1310)
 
 #### Recording and microphone indicators
 
@@ -108,7 +108,7 @@ Siri doesn't run Thaw's actions when you ask by voice. The same actions work fro
 
 macOS 27 can hide the Shortcuts item at launch, and Thaw cannot manage it yet. [#1105](https://github.com/thaw-app/Thaw/issues/1105), [#1154](https://github.com/thaw-app/Thaw/issues/1154)
 
-macOS can keep the Focus icon off the menu bar while items are hidden, whichever Focus is on, Sleep and Do Not Disturb included. Thaw can't bring Apple's icon back, but it can show its own Focus icon instead. When macOS is set to show Focus in the menu bar, **Settings → Menu Bar Layout** says **Focus is hidden** and offers **Show Focus**. You can also choose Focus under **Replace Control Center items**. [#1124](https://github.com/thaw-app/Thaw/issues/1124), [#1477](https://github.com/thaw-app/Thaw/issues/1477)
+macOS can keep the Focus icon off the menu bar while items are hidden, whichever Focus is on, Sleep and Do Not Disturb included. Thaw can't bring Apple's icon back, but it can show its own Focus icon instead. When macOS is set to show Focus in the menu bar, **Settings → Layout** says **Focus is hidden** and offers **Show Focus**. You can also choose Focus under **Replace Control Center items** in the **Apple’s Items** tab. [#1124](https://github.com/thaw-app/Thaw/issues/1124), [#1477](https://github.com/thaw-app/Thaw/issues/1477)
 
 #### Live Activities
 
@@ -120,7 +120,11 @@ An app built for the older menu bar can sit in the wrong place, refuse to hide, 
 
 #### Apps running outside `/Applications`
 
-While Thaw is running, the menu bar item of an app started from another folder, such as a build folder or a folder in your home directory, may not appear in the menu bar or the Thaw Bar. It comes back when you quit Thaw. To keep it while Thaw runs, move the app to `/Applications` and open it again. The item can take from a few seconds to a few minutes to appear. Some apps keep the part that shows their icon in another folder whatever you do, as Synology Drive does in `~/Library/Application Support`. For those, choose the Native hiding method, which has no such limit. Layout shows a warning for an item macOS leaves off the menu bar this way. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
+With **Full**, macOS may leave an icon off the menu bar and the Thaw Bar while other items are hidden, even if you put it in Visible. This can happen when the app or its helper runs from `~/Applications`, a build folder or another folder outside `/Applications`. Layout shows a warning for affected items.
+
+To keep the app where it is, choose **Native** in **Settings → Layout → Options → Hiding method**. Native doesn't have this location restriction. If Thaw asks for **Control Center App List** access, select `group.com.apple.controlcenter.plist` in the file picker. This also works for apps such as Synology Drive that keep their helper in `~/Library/Application Support`.
+
+If you prefer **Full** and can move the app, move it to `/Applications` and reopen it. The icon can take a few seconds to a few minutes to appear. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
 
 #### Items that show changing text
 
