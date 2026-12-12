@@ -108,7 +108,7 @@ Siri doesn't run Thaw's actions when you ask by voice. The same actions work fro
 
 macOS 27 can hide the Shortcuts item at launch, and Thaw cannot manage it yet. [#1105](https://github.com/thaw-app/Thaw/issues/1105), [#1154](https://github.com/thaw-app/Thaw/issues/1154)
 
-macOS can keep the Focus icon off the menu bar while items are hidden, whichever Focus is on, Sleep and Do Not Disturb included. Thaw can't bring Apple's icon back, but it can show its own Focus icon instead. When macOS is set to show Focus in the menu bar, **Settings → Layout** says **Focus is hidden** and offers **Show Focus**. You can also choose Focus under **Replace Control Center items** in the **Apple’s Items** tab. [#1124](https://github.com/thaw-app/Thaw/issues/1124), [#1477](https://github.com/thaw-app/Thaw/issues/1477)
+macOS can keep the Focus icon off the menu bar while items are hidden, whichever Focus is on, Sleep and Do Not Disturb included. Thaw can't bring Apple's icon back, but it can show its own Focus icon instead. If macOS is set to show Focus in the menu bar, open **Settings → Layout → Apple’s Items** and choose **Show Focus** in the **Focus is hidden** notice. You can also choose Focus under **Replace Control Center items** on the same tab. [#1124](https://github.com/thaw-app/Thaw/issues/1124), [#1477](https://github.com/thaw-app/Thaw/issues/1477)
 
 #### Live Activities
 
@@ -124,7 +124,7 @@ With **Full**, macOS may leave an icon off the menu bar and the Thaw Bar while o
 
 To keep the app where it is, choose **Native** in **Settings → Layout → Options → Hiding method**. Native doesn't have this location restriction. If Thaw asks for **Control Center App List** access, select `group.com.apple.controlcenter.plist` in the file picker. This also works for apps such as Synology Drive that keep their helper in `~/Library/Application Support`.
 
-If you prefer **Full** and can move the app, move it to `/Applications` and reopen it. The icon can take a few seconds to a few minutes to appear. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
+If the app itself or a helper inside it provides the icon, you can keep **Full** by moving the app to `/Applications` and reopening it. The icon can take a few seconds to a few minutes to appear. Moving the app leaves a separately installed helper in place, so use **Native** in that case. [#1374](https://github.com/thaw-app/Thaw/issues/1374), [#1326](https://github.com/thaw-app/Thaw/issues/1326)
 
 #### Items that show changing text
 
