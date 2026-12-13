@@ -25,13 +25,19 @@ struct LayoutBarsLoading: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
+    /// Tests pass their own answer: the cached one is process-wide, and every AppState rewrites it.
+    private let hasScreenRecordingPermission: () -> Bool
     @State private var loadDeadlineReached = false
     @State private var placementBlock: ControlItem.PlacementBlock?
 
     private let diagLog = DiagLog(category: "MenuBarLayoutPane")
 
-    init(itemManager: MenuBarItemManager) {
+    init(
+        itemManager: MenuBarItemManager,
+        hasScreenRecordingPermission: @escaping () -> Bool = { ScreenCapture.hasCachedScreenRecordingPermission }
+    ) {
         self.itemManager = itemManager
+        self.hasScreenRecordingPermission = hasScreenRecordingPermission
     }
 
     private var hasItems: Bool {
@@ -85,7 +91,7 @@ struct LayoutBarsLoading: ViewModifier {
                     )
                 )
                 .transition(layoutTransition)
-            } else if !ScreenCapture.hasCachedScreenRecordingPermission {
+            } else if !hasScreenRecordingPermission() {
                 ThawEmptyState(
                     systemImage: "eye.slash",
                     title: "Couldn’t load menu bar items",
@@ -159,7 +165,7 @@ struct LayoutBarsLoading: ViewModifier {
     private func loadItemsIfNeeded() async {
         let plan = Self.preloadPlan(
             hasItems: hasItems,
-            hasScreenRecordingPermission: ScreenCapture.hasCachedScreenRecordingPermission
+            hasScreenRecordingPermission: hasScreenRecordingPermission()
         )
         loadDeadlineReached = plan.armsDeadlineImmediately
         guard plan == .preload else {
@@ -169,7 +175,7 @@ struct LayoutBarsLoading: ViewModifier {
             return
         }
 
-        diagLog.debug("Preloading menu bar layout caches (hasItems=\(self.hasItems), screenRecording=\(ScreenCapture.hasCachedScreenRecordingPermission))")
+        diagLog.debug("Preloading menu bar layout caches (hasItems=\(self.hasItems), screenRecording=\(self.hasScreenRecordingPermission()))")
         async let preloadCaches: Void = preloadLayoutCaches()
         try? await Task.sleep(for: .seconds(3))
 

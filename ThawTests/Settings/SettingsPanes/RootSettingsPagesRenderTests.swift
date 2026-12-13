@@ -10,6 +10,7 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawCapture
 import ThawModuleKit
 import ThawUI
 
@@ -192,11 +193,11 @@ struct RootSettingsPagesRenderTests {
         let appState = AppState()
         let page = page(ThawForm { CaptureInspectorSection() }, appState: appState)
         let texts = await page.texts(once: "Crop regions are the exact pixels")
-        // One of the two, as the grant reads when the view draws. Not read again here: the Layout
-        // suite holds the cached answer at false for a moment, and the suites run side by side.
-        let withGrant = texts.contains { $0.contains("band at the top of the display") }
-        let withoutGrant = texts.contains { $0.contains("is capturing nothing") }
-        #expect(withGrant != withoutGrant, "says what it reads, or that it reads nothing")
+        if ScreenCapture.hasCachedScreenRecordingPermission {
+            #expect(texts.contains { $0.contains("band at the top of the display") })
+        } else {
+            #expect(texts.contains { $0.contains("is capturing nothing") })
+        }
         #expect(!page.elements(role: .button, label: "Capture Now").isEmpty)
         #expect(!texts.contains { $0.contains("Your menu bar") }, "no frame before Capture Now")
         #expect(!texts.contains { $0.contains("Nothing was captured") })

@@ -10,7 +10,6 @@ import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
-@testable import ThawCapture
 import ThawUI
 
 /// The Layout page and its sections, drawn off screen against an AppState that is never
@@ -177,7 +176,8 @@ struct LayoutSettingsPagesRenderTests {
         let texts = await page.texts(once: "Trailing")
         #expect(texts.contains("Plain footer"))
         #expect(texts.contains("Anchored footer"))
-        let buttons = page.elements(role: .button, label: HiddenItemCaptureButton.title(retakingAll: false))
+        // Holding Option retitles the buttons, so count either title.
+        let buttons = [false, true].flatMap { page.elements(role: .button, label: HiddenItemCaptureButton.title(retakingAll: $0)) }
         #expect(buttons.count == 2, "one button per footer")
     }
 
@@ -192,18 +192,16 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!LayoutBarsLoading.PreloadPlan.nothingToLoad.armsDeadlineImmediately)
     }
 
-    /// The cached Screen Recording answer is held at false, so the empty bars resolve without a
-    /// preload, which would read the live bar and take pictures of it.
+    /// The grant starts false, so the empty bars resolve without a preload, which would read the
+    /// live bar and take pictures of it. It is passed in, so this Mac's real grant plays no part.
     @Test("Empty bars explain missing dividers, a missing grant, or a failed load")
     func barsLoadingStates() async {
-        let saved = ScreenCapture.cachedPermissionResult.withLock { $0 }
-        ScreenCapture.cachedPermissionResult.withLock { $0 = false }
-        defer { ScreenCapture.cachedPermissionResult.withLock { $0 = saved } }
-
+        var granted = false
         let appState = AppState()
         let manager = appState.itemManager
         manager.areControlItemsMissing = true
-        let page = page(Text(verbatim: "Bars").layoutBarsLoading(itemManager: manager), appState: appState)
+        let bars = Text(verbatim: "Bars").modifier(LayoutBarsLoading(itemManager: manager) { granted })
+        let page = page(bars, appState: appState)
         let missing = await page.texts(once: "The section dividers are not on the menu bar yet")
         #expect(missing.contains { $0.contains("is trying to place them") })
 
@@ -214,12 +212,14 @@ struct LayoutSettingsPagesRenderTests {
 
         // With the grant, the same deadline means the load failed. The dividers go and come back
         // only so the overlay draws again and reads the grant, which nothing observes.
-        ScreenCapture.cachedPermissionResult.withLock { $0 = true }
+        granted = true
         manager.areControlItemsMissing = true
         _ = await page.texts(once: "The section dividers are not on the menu bar yet")
         manager.areControlItemsMissing = false
         let failed = await page.texts(once: "Close and reopen this window to try again")
-        #expect(failed.contains { $0.contains("Couldn’t load menu bar items") })
+        // texts(once:) returns what shows at its timeout, so the caption itself is the check.
+        #expect(failed.contains { $0.contains("Close and reopen this window to try again") })
+        #expect(!failed.contains { $0.contains("Privacy & Security") }, "the failed load, not the missing grant")
 
         manager.itemCache[.visible] = [Self.visibleItem]
         await page.settle { !page.texts().contains { $0.contains("Couldn’t load menu bar items") } }
