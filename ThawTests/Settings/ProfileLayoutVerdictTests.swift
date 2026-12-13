@@ -58,6 +58,22 @@ struct ProfileLayoutVerdictTests {
         }
     }
 
+    @Test("Each apply keeps its own verdict whatever the applies after it do")
+    func laterAppliesLeaveEarlierVerdicts() throws {
+        try withManager { manager in
+            let ran = manager.beginLayoutApply()
+            let failed = manager.beginLayoutApply()
+            manager.recordLayoutDidNotRun(generation: failed)
+            let failedAgain = manager.beginLayoutApply()
+            manager.recordLayoutDidNotRun(generation: failedAgain)
+            _ = manager.beginLayoutApply()
+
+            #expect(!manager.layoutDidNotRun(since: ran), "A later failure is not this apply's")
+            #expect(manager.layoutDidNotRun(since: failed), "Two later applies have not replaced this failure")
+            #expect(manager.layoutDidNotRun(since: failedAgain))
+        }
+    }
+
     @Test("A superseded apply cannot raise the flag over the one that replaced it")
     func staleApplyCannotRaiseTheFlag() throws {
         try withManager { manager in

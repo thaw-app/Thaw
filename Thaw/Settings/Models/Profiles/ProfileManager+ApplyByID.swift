@@ -21,10 +21,10 @@ extension ProfileManager {
         return (loaded, layoutDidNotRun(since: generation))
     }
 
-    /// Whether the apply of that generation, or the one in force now, went without its layout.
-    /// A caller that waited for an apply reads this: an apply begun before it woke would have cleared layoutDidNotRun.
+    /// Whether the apply of that generation went without its layout, whatever later applies did.
+    /// A caller that waited for an apply reads this: layoutDidNotRun answers for the apply in force by the time it wakes.
     func layoutDidNotRun(since generation: UInt) -> Bool {
-        layoutFailedGeneration == generation || layoutDidNotRun
+        layoutFailedGenerations.contains(generation)
     }
 
     /// Loads the profile, makes it active and starts applying it. Nothing changes when the load fails.

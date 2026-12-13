@@ -135,7 +135,8 @@ struct ProfileManagerApplyTests {
             )
             var profile = try manager.loadProfile(id: id)
             profile.displayConfigurations = ["ANOTHER-DISPLAY": .defaultConfiguration]
-            profile.globalDisplayConfiguration = .defaultConfiguration.withItemSpacingOffset(4)
+            // Any offset but the one in use, whatever this Mac's spacing is.
+            profile.globalDisplayConfiguration = .defaultConfiguration.withItemSpacingOffset(appState.spacingManager.offset == 4 ? 6 : 4)
 
             manager.applyProfile(profile, to: appState, spacingRelaunchApproved: true)
             let task = try #require(manager.layoutTask)

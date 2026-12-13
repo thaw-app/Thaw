@@ -61,9 +61,9 @@ final class ProfileManager {
 
     /// Callers awaiting layoutTask use this to report an unavailable layout engine, even when profile settings applied.
     /// False again once the next apply begins; layoutDidNotRun(since:) keeps an earlier apply's answer.
-    var layoutDidNotRun: Bool { layoutFailedGeneration == layoutGeneration }
-    /// The apply whose layout did not run. The next apply leaves it, for a caller still waking from that one.
-    private(set) var layoutFailedGeneration: UInt?
+    var layoutDidNotRun: Bool { layoutFailedGenerations.contains(layoutGeneration) }
+    /// The applies whose layout did not run, one entry each. Later applies leave them, for a caller still waking from one.
+    private(set) var layoutFailedGenerations = Set<UInt>()
     /// Generation counter to prevent older layout tasks from clearing newer ones.
     private(set) var layoutGeneration: UInt = 0
 
@@ -79,10 +79,10 @@ final class ProfileManager {
         layoutTask = nil
     }
 
-    /// Ignore superseded failures so late tasks cannot overwrite a newer apply's clean verdict.
+    /// Recorded under the apply's own generation, so a late task cannot touch a newer apply's clean verdict.
+    /// layoutDidNotRun reads the generation in force.
     func recordLayoutDidNotRun(generation: UInt) {
-        guard layoutGeneration == generation else { return }
-        layoutFailedGeneration = generation
+        layoutFailedGenerations.insert(generation)
     }
 
     /// Hotkeys for switching to each profile, keyed by profile ID.
