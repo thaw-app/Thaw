@@ -58,6 +58,22 @@ nonisolated enum HotkeysSettingsLink {
         var target: Target
         var isRecording: Bool
     }
+
+    /// Every hotkey by the target that names it.
+    @MainActor
+    static func hotkeys(actions: [Hotkey], items: [String: Hotkey], profiles: [UUID: Hotkey]) -> [Target: Hotkey] {
+        var hotkeys = [Target: Hotkey]()
+        for hotkey in actions {
+            hotkeys[Target(kind: .action, id: hotkey.action.rawValue)] = hotkey
+        }
+        for (identifier, hotkey) in items {
+            hotkeys[Target(kind: .item, id: identifier)] = hotkey
+        }
+        for (id, hotkey) in profiles {
+            hotkeys[Target(kind: .profile, id: id.uuidString)] = hotkey
+        }
+        return hotkeys
+    }
 }
 
 // MARK: - In the app
@@ -76,23 +92,28 @@ final class SettingsHotkeysRelay {
         /// Saves a shortcut for an item the app has no hotkey for yet, and makes that hotkey.
         var bindItem: (String, KeyCombination?) -> Void
         var isRegistered: (Hotkey) -> Bool = { $0.isEnabled }
-        /// Claims the hotkey's combination, or releases it.
+        /// Claims the hotkey's combination, or releases it for a recorder.
         var setRegistered: (Hotkey, Bool) -> Void = { hotkey, isRegistered in
             if isRegistered {
                 hotkey.enable()
             } else {
-                hotkey.disable()
+                hotkey.standDown()
             }
         }
     }
 
     @ObservationIgnored private let app: App
     private var revision = 0
-    /// The hotkeys released for a recorder in the settings process. They read as registered meanwhile.
-    private var standingDown = Set<Link.Target>()
+    /// Releases every hotkey while a recorder in the settings process listens.
+    @ObservationIgnored private let standDown: HotkeyStandDown<Link.Target>
 
     init(app: App) {
         self.app = app
+        standDown = HotkeyStandDown(
+            hotkeys: { Link.hotkeys(actions: app.actions(), items: app.items(), profiles: app.profiles()) },
+            isRegistered: app.isRegistered,
+            setRegistered: app.setRegistered
+        )
     }
 
     var bindings: HotkeysSettingsLink.Bindings {
@@ -119,32 +140,21 @@ final class SettingsHotkeysRelay {
         revision += 1
     }
 
-    /// Releases the hotkey while its recorder listens, so the combination being replaced can be typed.
+    /// Releases every hotkey while a recorder listens, so the keys being replaced, and keys another Thaw shortcut
+    /// uses, can be typed.
     func setRecording(_ recording: HotkeysSettingsLink.Recording) {
-        guard let hotkey = hotkey(for: recording.target) else {
-            standingDown.remove(recording.target)
-            return
-        }
-        if recording.isRecording, app.isRegistered(hotkey) {
-            standingDown.insert(recording.target)
-        } else {
-            standingDown.remove(recording.target)
-        }
-        app.setRegistered(hotkey, !recording.isRecording)
+        standDown.recorder(recording.target, isListening: recording.isRecording)
     }
 
     /// A settings process that ended can't say its recorder stopped, so its hotkeys go back to work here.
     func processEnded() {
-        for hotkey in standingDown.compactMap(hotkey(for:)) {
-            app.setRegistered(hotkey, true)
-        }
-        standingDown = []
+        standDown.resumeAll()
     }
 
     private func binding(of hotkey: Hotkey, _ kind: Link.Kind, _ id: String) -> Link.Binding {
         Link.Binding(
             combination: hotkey.keyCombination,
-            isRegistered: app.isRegistered(hotkey) || standingDown.contains(Link.Target(kind: kind, id: id))
+            isRegistered: app.isRegistered(hotkey) || standDown.standingDown.contains(Link.Target(kind: kind, id: id))
         )
     }
 

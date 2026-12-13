@@ -30,6 +30,7 @@ the items under New and Fixed.
 - **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
 - **Layout's notice about apps that may still be hidden says Open Troubleshooting, the page's name, instead of Open Tools.**
 - **Settings and the Layout window no longer repeat a section's heading in the line just under it.**
+- **Recording a shortcut takes the keys you press, even ones another Thaw shortcut uses, instead of running that shortcut.**
 
 ## [3.0.0] - 2026-12-11
 

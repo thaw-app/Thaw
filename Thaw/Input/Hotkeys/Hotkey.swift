@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Combine
 import MenuBarModel
 import Observation
 import ThawUI
@@ -42,8 +43,14 @@ final class Hotkey {
     @ObservationIgnored
     var recordingDidChange: ((Bool) -> Void)?
 
+    /// Released while a recorder listens. Settings keeps showing it as set.
+    private(set) var isStandingDown = false
+
+    @ObservationIgnored
+    private var windowCloseWatch: AnyCancellable?
+
     var isEnabled: Bool {
-        isEnabledInApp ?? (listener != nil)
+        isEnabledInApp ?? (listener != nil || isStandingDown)
     }
 
     init(action: HotkeyAction, keyCombination: KeyCombination? = nil) {
@@ -64,16 +71,44 @@ final class Hotkey {
     func disable() {
         listener?.invalidate()
         listener = nil
+        isStandingDown = false
     }
 
-    /// Stands the hotkey down while its recorder listens, so the combination being replaced can't fire.
+    /// Releases a registered combination for a recorder, which enable() claims again.
+    func standDown() {
+        guard listener != nil else { return }
+        disable()
+        isStandingDown = true
+    }
+
+    /// Stands Thaw's hotkeys down while its recorder listens, so the keys being replaced, and keys another Thaw
+    /// shortcut uses, reach the recorder. With no app behind it, it is left to recordingDidChange.
     func setRecording(_ isRecording: Bool) {
-        if isRecording {
+        endRecordingWhenAWindowCloses(isRecording)
+        if let standDown = appState?.settings.hotkeys.standDown {
+            standDown.recorder(ObjectIdentifier(self), isListening: isRecording)
+        } else if isRecording {
             disable()
         } else {
             enable()
         }
         recordingDidChange?(isRecording)
+    }
+
+    /// A window can close without its views disappearing first, and then its recorder never says it stopped,
+    /// which would leave every hotkey standing down. Panels, such as alerts, hold no recorder.
+    private func endRecordingWhenAWindowCloses(_ isRecording: Bool) {
+        guard isRecording else {
+            windowCloseWatch = nil
+            return
+        }
+        windowCloseWatch = NotificationCenter.default
+            .publisher(for: NSWindow.willCloseNotification)
+            .sink { [weak self] notification in
+                guard let window = notification.object as? NSWindow, window.styleMask.contains(.titled), !(window is NSPanel)
+                else { return }
+                self?.setRecording(false)
+            }
     }
 }
 

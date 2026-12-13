@@ -182,28 +182,38 @@ struct SettingsLinkHotkeysTests {
         #expect(fake.zen.keyCombination == nil)
     }
 
-    @Test("A hotkey stands down while its recorder listens, and goes back to work when the settings process ends")
+    @Test("Every hotkey stands down while a recorder listens, so keys another shortcut has reach it, until the last one stops")
     func appStandsDown() throws {
         let feature = appFeature()
+        let clock = Hotkey(action: .openMenuBarItem)
+        fake.follow(clock)
+        fake.items = [clockTarget.id: clock]
         fake.swap.keyCombination = optionA
+        clock.keyCombination = controlB
         fake.refuses = true
         fake.zen.keyCombination = controlB
         fake.refuses = false
-        #expect(fake.claimed == [ObjectIdentifier(fake.swap)])
+        let registered: Set = [ObjectIdentifier(fake.swap), ObjectIdentifier(clock)]
+        #expect(fake.claimed == registered)
 
         try run(feature, Link.recording, Link.Recording(target: swapTarget, isRecording: true))
         #expect(fake.claimed.isEmpty)
-        #expect(try bindings(feature).actions[swapTarget.id]?.isRegistered == true, "Standing down is not a failed registration")
-        try run(feature, Link.recording, Link.Recording(target: swapTarget, isRecording: false))
-        #expect(fake.claimed == [ObjectIdentifier(fake.swap)])
+        let shown = try bindings(feature)
+        #expect(shown.actions[swapTarget.id]?.isRegistered == true, "Standing down is not a failed registration")
+        #expect(shown.items[clockTarget.id]?.isRegistered == true)
+        #expect(shown.actions[zenTarget.id]?.isRegistered == false, "One that was refused stays refused")
 
-        try run(feature, Link.recording, Link.Recording(target: swapTarget, isRecording: true))
         try run(feature, Link.recording, Link.Recording(target: zenTarget, isRecording: true))
-        try run(feature, Link.recording, Link.Recording(target: clockTarget, isRecording: true))
+        try run(feature, Link.recording, Link.Recording(target: swapTarget, isRecording: false))
+        #expect(fake.claimed.isEmpty, "Another recorder still listens")
+        try run(feature, Link.recording, Link.Recording(target: zenTarget, isRecording: false))
+        #expect(fake.claimed == registered, "Only the hotkeys that were registered are claimed again")
+
+        try run(feature, Link.recording, Link.Recording(target: Link.Target(kind: .item, id: "new"), isRecording: true))
         feature.commands[Link.recording]?(Data("not a recording".utf8))
-        #expect(fake.claimed.isEmpty)
+        #expect(fake.claimed.isEmpty, "A recorder for an item with no hotkey yet stands the others down too")
         feature.processEnded()
-        #expect(fake.claimed == [ObjectIdentifier(fake.swap)], "Only a hotkey that was registered is claimed again")
+        #expect(fake.claimed == registered)
 
         fake.claimed = []
         feature.processEnded()
