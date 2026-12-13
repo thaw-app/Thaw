@@ -74,6 +74,20 @@ struct HotkeyStandDownTests {
         #expect(areWorking(hotkeys))
     }
 
+    @Test("A shortcut one recorder just set stays released while another recorder listens")
+    func setWhileAnotherListens() throws {
+        let appState = AppState()
+        let hotkeys = try registeredHotkeys(in: appState)
+        defer { hotkeys.forEach { $0.disable() } }
+
+        hotkeys.forEach { $0.setRecording(true) }
+        hotkeys[0].keyCombination = Self.combinations[hotkeys[0].action]
+        hotkeys[0].setRecording(false)
+        #expect(hotkeys.allSatisfy { $0.isStandingDown && $0.isEnabled })
+        hotkeys[1].setRecording(false)
+        #expect(areWorking(hotkeys))
+    }
+
     @Test("Standing down saves nothing, so after quitting mid-recording a relaunch claims every shortcut again")
     func relaunchAfterQuittingMidRecording() throws {
         let appState = AppState()

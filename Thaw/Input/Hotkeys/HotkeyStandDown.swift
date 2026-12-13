@@ -37,7 +37,8 @@ final class HotkeyStandDown<Key: Hashable> {
             resumeAll()
         } else {
             // The app's recorders and the settings process's each have one of these; each puts back only its own.
-            for (key, hotkey) in hotkeys() where !standingDown.contains(key) && !hotkey.isStandingDown && isRegistered(hotkey) {
+            // A hotkey that was just given a new combination is registered again, so it is released again here.
+            for (key, hotkey) in hotkeys() where !hotkey.isStandingDown && isRegistered(hotkey) {
                 standingDown.insert(key)
                 setRegistered(hotkey, false)
             }
