@@ -25,6 +25,10 @@ private final class FakeApp {
     var refuses = false
     var boundItems = [String]()
     var captures = 0
+    private(set) lazy var standDown = HotkeyStandDown(
+        isRegistered: { [unowned self] in claimed.contains(ObjectIdentifier($0)) },
+        setRegistered: { [unowned self] in setRegistered($0, $1) }
+    )
 
     init() {
         follow(swap)
@@ -39,6 +43,7 @@ private final class FakeApp {
     func setRegistered(_ hotkey: Hotkey, _ isRegistered: Bool) {
         if isRegistered, hotkey.keyCombination != nil, !refuses {
             claimed.insert(ObjectIdentifier(hotkey))
+            standDown.didRegister(hotkey)
         } else {
             claimed.remove(ObjectIdentifier(hotkey))
         }
@@ -51,8 +56,7 @@ private final class FakeApp {
             items: { self.items },
             profiles: { self.profiles },
             bindItem: { identifier, _ in self.boundItems.append(identifier) },
-            isRegistered: { self.claimed.contains(ObjectIdentifier($0)) },
-            setRegistered: { self.setRegistered($0, $1) }
+            isRegistered: { self.claimed.contains(ObjectIdentifier($0)) }
         )
     }
 }
@@ -89,7 +93,7 @@ struct SettingsLinkHotkeysTests {
     private let clockTarget = Link.Target(kind: .item, id: "clock")
 
     private func appFeature() -> SettingsAppFeature {
-        .hotkeys(relay: SettingsHotkeysRelay(app: fake.app)) { [fake] in fake.captures += 1 }
+        .hotkeys(relay: SettingsHotkeysRelay(app: fake.app, standDown: fake.standDown)) { [fake] in fake.captures += 1 }
     }
 
     private func mirror() -> SettingsHotkeysMirror {

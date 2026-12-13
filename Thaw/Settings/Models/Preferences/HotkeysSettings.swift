@@ -38,29 +38,12 @@ final class HotkeysSettings {
     @ObservationIgnored
     private(set) weak var appState: AppState?
 
-    /// Stands every hotkey down while a recorder in this process listens. Nil before setup and in the settings
-    /// process, which registers nothing.
-    @ObservationIgnored
-    private(set) var standDown: HotkeyStandDown<ObjectIdentifier>?
+    /// Stands every hotkey down while a recorder listens, in the app or in the settings process.
+    let standDown = HotkeyStandDown()
 
     /// Performs the initial setup of the model.
     func performSetup(with appState: AppState) {
         self.appState = appState
-        standDown = HotkeyStandDown(
-            hotkeys: { [weak self, weak appState] in
-                let all = (self?.hotkeys ?? [])
-                    + (appState.map { Array($0.profileManager.profileHotkeys.values) + Array($0.menuBarManager.itemHotkeys.values) } ?? [])
-                return Dictionary(all.map { (ObjectIdentifier($0), $0) }, uniquingKeysWith: { first, _ in first })
-            },
-            isRegistered: { $0.isEnabled },
-            setRegistered: { hotkey, isRegistered in
-                if isRegistered {
-                    hotkey.enable()
-                } else {
-                    hotkey.standDown()
-                }
-            }
-        )
         for hotkey in hotkeys {
             hotkey.performSetup(with: appState)
         }

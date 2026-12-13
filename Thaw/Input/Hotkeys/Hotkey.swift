@@ -66,6 +66,9 @@ final class Hotkey {
     func enable() {
         disable()
         listener = Listener(hotkey: self, eventKind: .keyDown)
+        if listener != nil {
+            appState?.settings.hotkeys.standDown.didRegister(self)
+        }
     }
 
     func disable() {
@@ -83,10 +86,10 @@ final class Hotkey {
 
     /// Stands Thaw's hotkeys down while its recorder listens, so the keys being replaced, and keys another Thaw
     /// shortcut uses, reach the recorder. With no app behind it, it is left to recordingDidChange.
-    func setRecording(_ isRecording: Bool) {
-        endRecordingWhenAWindowCloses(isRecording)
-        if let standDown = appState?.settings.hotkeys.standDown {
-            standDown.recorder(ObjectIdentifier(self), isListening: isRecording)
+    func setRecording(_ isRecording: Bool, in window: NSWindow? = NSApp.keyWindow) {
+        endRecording(whenClosing: isRecording ? window : nil, isRecording)
+        if let appState {
+            appState.settings.hotkeys.standDown.recorder(.app(ObjectIdentifier(self)), isListening: isRecording)
         } else if isRecording {
             disable()
         } else {
@@ -96,18 +99,25 @@ final class Hotkey {
     }
 
     /// A window can close without its views disappearing first, and then its recorder never says it stopped,
-    /// which would leave every hotkey standing down. Panels, such as alerts, hold no recorder.
-    private func endRecordingWhenAWindowCloses(_ isRecording: Bool) {
+    /// which would leave every hotkey standing down. The recorder's window is the key one as the recording starts;
+    /// with none, any titled window that isn't a panel counts, since panels, such as alerts, hold no recorder.
+    private func endRecording(whenClosing recorderWindow: NSWindow?, _ isRecording: Bool) {
         guard isRecording else {
             windowCloseWatch = nil
             return
         }
         windowCloseWatch = NotificationCenter.default
             .publisher(for: NSWindow.willCloseNotification)
-            .sink { [weak self] notification in
-                guard let window = notification.object as? NSWindow, window.styleMask.contains(.titled), !(window is NSPanel)
-                else { return }
-                self?.setRecording(false)
+            .sink { [weak self, weak recorderWindow] notification in
+                guard let window = notification.object as? NSWindow else { return }
+                let holdsTheRecorder = if let recorderWindow {
+                    window === recorderWindow
+                } else {
+                    window.styleMask.contains(.titled) && !(window is NSPanel)
+                }
+                if holdsTheRecorder {
+                    self?.setRecording(false)
+                }
             }
     }
 }

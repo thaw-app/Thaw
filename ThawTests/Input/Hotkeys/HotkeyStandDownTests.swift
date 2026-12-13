@@ -60,31 +60,74 @@ struct HotkeyStandDownTests {
         #expect(areWorking(hotkeys))
     }
 
-    @Test("A recording whose window closes brings the shortcuts back, but a panel closing doesn't")
+    private func window() -> NSWindow {
+        NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+    }
+
+    @Test("A recording whose window closes brings the shortcuts back, but another window or a panel closing doesn't")
     func windowClosesWhileRecording() throws {
         let appState = AppState()
         let hotkeys = try registeredHotkeys(in: appState)
         defer { hotkeys.forEach { $0.disable() } }
 
-        hotkeys[0].setRecording(true)
+        let recorderWindow = window()
+        hotkeys[0].setRecording(true, in: recorderWindow)
+        close(window())
+        let leftAlone = hotkeys.allSatisfy(\.isStandingDown)
+        #expect(leftAlone, "the recorder's window is still open")
+        close(recorderWindow)
+        #expect(areWorking(hotkeys))
+
+        hotkeys[0].setRecording(true, in: nil)
         close(NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true))
         let stillDown = hotkeys.allSatisfy(\.isStandingDown)
         #expect(stillDown, "an alert or panel holds no recorder")
-        close(NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true))
-        #expect(areWorking(hotkeys))
+        close(window())
+        #expect(areWorking(hotkeys), "with no window known, any titled one closing ends it")
     }
 
-    @Test("A shortcut one recorder just set stays released while another recorder listens")
-    func setWhileAnotherListens() throws {
+    @Test("A shortcut that is set or registered while a recorder listens stays released until the last one stops")
+    func registeredWhileListening() throws {
         let appState = AppState()
         let hotkeys = try registeredHotkeys(in: appState)
         defer { hotkeys.forEach { $0.disable() } }
+        let allReleased = { hotkeys.allSatisfy { $0.isStandingDown && $0.isEnabled } }
 
         hotkeys.forEach { $0.setRecording(true) }
         hotkeys[0].keyCombination = Self.combinations[hotkeys[0].action]
+        #expect(allReleased(), "the recorder's own new combination")
+        hotkeys[1].enable()
+        #expect(allReleased(), "one registered by something else")
         hotkeys[0].setRecording(false)
-        #expect(hotkeys.allSatisfy { $0.isStandingDown && $0.isEnabled })
+        #expect(allReleased(), "another recorder still listens")
         hotkeys[1].setRecording(false)
+        #expect(areWorking(hotkeys))
+    }
+
+    @Test("Recorders in the app and in the settings process keep the shortcuts released until both have stopped")
+    func recordersInBothProcesses() throws {
+        let appState = AppState()
+        let hotkeys = try registeredHotkeys(in: appState)
+        defer { hotkeys.forEach { $0.disable() } }
+        let allReleased = { hotkeys.allSatisfy { $0.isStandingDown && $0.isEnabled } }
+        let relay = SettingsHotkeysRelay(app: .live(appState), standDown: appState.settings.hotkeys.standDown)
+        let inSettings = { (isRecording: Bool) in
+            let target = HotkeysSettingsLink.Target(kind: .action, id: HotkeyAction.toggleZenMode.rawValue)
+            relay.setRecording(HotkeysSettingsLink.Recording(target: target, isRecording: isRecording))
+        }
+
+        hotkeys[0].setRecording(true)
+        inSettings(true)
+        hotkeys[0].setRecording(false)
+        #expect(allReleased(), "the one in Settings still listens")
+        inSettings(false)
+        #expect(areWorking(hotkeys))
+
+        inSettings(true)
+        hotkeys[0].setRecording(true)
+        relay.processEnded()
+        #expect(allReleased(), "the app's own recorder outlives the settings process")
+        hotkeys[0].setRecording(false)
         #expect(areWorking(hotkeys))
     }
 
