@@ -66,6 +66,44 @@ struct TimeMachineStatusTests {
     }
 }
 
+@Suite("Time Machine latest backup")
+struct TimeMachineHistoryTests {
+    private let older = Date(timeIntervalSince1970: 1_700_000_000)
+    private let newer = Date(timeIntervalSince1970: 1_765_000_000)
+
+    @Test("The latest backup is the newest date on any destination")
+    func newestAcrossDestinations() {
+        let destinations: [[String: Any]] = [
+            ["DestinationID": "A", "SnapshotDates": [older]],
+            ["DestinationID": "B", "SnapshotDates": [newer, older]],
+        ]
+        #expect(TimeMachineHistory.parse(destinations: destinations) == TimeMachineHistory(latestBackup: newer))
+    }
+
+    @Test("A destination with no completed backup reads as no backup yet")
+    func noBackupYet() throws {
+        let history = try #require(TimeMachineHistory.parse(destinations: [["DestinationID": "A"]]))
+        #expect(history.latestBackup == nil)
+        #expect(history.menuTitle() == "No backup yet")
+    }
+
+    @Test("No destination, or settings that can't be read, give no line")
+    func nothingToShow() {
+        #expect(TimeMachineHistory.parse(destinations: nil) == nil)
+        #expect(TimeMachineHistory.parse(destinations: [[String: Any]]()) == nil)
+        #expect(TimeMachineHistory.parse(destinations: "Destinations") == nil)
+    }
+
+    @Test("The date reads relative to today")
+    func relativeDate() {
+        let locale = Locale(identifier: "en_US")
+        let old = TimeMachineHistory(latestBackup: older).menuTitle(locale: locale)
+        #expect(TimeMachineHistory(latestBackup: .now).menuTitle(locale: locale).hasPrefix("Latest backup: today at "))
+        // The day depends on the time zone the tests run in.
+        #expect(old.hasPrefix("Latest backup: Nov 1") && old.contains(", 2023 at "))
+    }
+}
+
 @MainActor
 @Suite("Time Machine icon")
 struct TimeMachineIconTests {
