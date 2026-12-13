@@ -28,6 +28,7 @@ the items under New and Fixed.
 
 - **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
 - **The Apply Menu Bar Profile action in Shortcuts no longer reports success when the profile's arrangement could not be applied.**
+- **Applying a profile that restarts apps to change spacing now applies it once, so its scripts no longer run twice.**
 
 ## [3.0.0] - 2026-12-11
 
