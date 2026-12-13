@@ -4,50 +4,97 @@ set -euo pipefail
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd -P)
 CHECK="$ROOT/scripts/check-sparkle-version.py"
 
-python3 "$CHECK" --root "$ROOT" >/dev/null
-
+# Fixture repositories only: ci.yml runs the check on the repository itself.
 python3 - "$CHECK" <<'PY'
 import pathlib, subprocess, sys, tempfile
 
 check_script = sys.argv[1]
 
-def write_fixture(base: pathlib.Path, wf_body: str, resolved_json: str) -> None:
-    wf_dir = base / ".github/workflows"
-    wf_dir.mkdir(parents=True, exist_ok=True)
-    (wf_dir / "release.yml").write_text(wf_body, encoding="utf-8")
-    (wf_dir / "release-punkto.yml").write_text('      sparkle-version: "2.10.1"\n', encoding="utf-8")
-    thaw_res = base / "Thaw.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
-    thaw_res.parent.mkdir(parents=True, exist_ok=True)
-    thaw_res.write_text(resolved_json, encoding="utf-8")
-    punkto_res = base / "packages/Punkto/Package.resolved"
-    punkto_res.parent.mkdir(parents=True, exist_ok=True)
-    punkto_res.write_text('{"pins":[{"identity":"sparkle","state":{"version":"2.10.1"}}]}\n', encoding="utf-8")
+SHA = "1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
+OTHER_SHA = "c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c"
+RELEASE = ".github/workflows/release.yml"
+RELEASE_PUNKTO = ".github/workflows/release-punkto.yml"
+THAW_PROJECT = "Thaw.xcodeproj"
+PUNKTO_PROJECT = "packages/Punkto/App/Punkto.xcodeproj"
+XCODE_LOCKFILE = "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+PUNKTO_APP_LOCK = f"{PUNKTO_PROJECT}/{XCODE_LOCKFILE}"
 
-ok_resolved = '{"pins":[{"identity":null,"state":null},{"identity":"sparkle","state":{"version":"2.10.1"}}]}\n'
+def workflow(project: str, *lines: str) -> str:
+    """project-name is line 1, so the given lines start at line 2."""
+    return f"      project-name: {project}\n" + "".join(f"      {line}\n" for line in lines)
 
-with tempfile.TemporaryDirectory() as tmp:
-    p = pathlib.Path(tmp)
-    write_fixture(p, '      sparkle-version: "2.10.0"\n', ok_resolved)
-    res = subprocess.run([sys.executable, check_script, "--root", str(p)], capture_output=True, text=True)
-    assert res.returncode != 0 and "mismatch" in res.stderr, f"expected mismatch failure, got: {res.returncode} {res.stderr}"
+def resolved(version: str) -> str:
+    return '{"pins":[{"identity":null,"state":null},{"identity":"sparkle","state":{"version":"%s"}}]}\n' % version
 
-with tempfile.TemporaryDirectory() as tmp:
-    p = pathlib.Path(tmp)
-    write_fixture(p, '      sparkle-version: "2.10.1"\n      sparkle-version: "2.10.0"\n', ok_resolved)
-    res = subprocess.run([sys.executable, check_script, "--root", str(p)], capture_output=True, text=True)
-    assert res.returncode != 0 and ":2 has '2.10.0'" in res.stderr, f"expected second-line mismatch, got: {res.returncode} {res.stderr}"
+def tree(overrides: dict) -> dict:
+    files = {
+        RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA}"),
+        RELEASE_PUNKTO: workflow(PUNKTO_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA}"),
+        f"{THAW_PROJECT}/{XCODE_LOCKFILE}": resolved("2.10.1"),
+        "packages/Punkto/Package.resolved": resolved("2.10.1"),
+        PUNKTO_APP_LOCK: resolved("2.10.1"),
+    }
+    files.update(overrides)
+    return files
 
-with tempfile.TemporaryDirectory() as tmp:
-    p = pathlib.Path(tmp)
-    write_fixture(p, '      sparkle-version: ${{ inputs.sparkle_version }}\n', ok_resolved)
-    res = subprocess.run([sys.executable, check_script, "--root", str(p)], capture_output=True, text=True)
-    assert res.returncode != 0 and "${{ inputs.sparkle_version }}" in res.stderr, f"expected full expression in error, got: {res.returncode} {res.stderr}"
+# (name, files to replace or, with None, remove, text of the one expected error or None for a pass)
+CASES = [
+    ("matching pins", {}, None),
+    ("release.yml behind its lockfile",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.0"', f"sparkle-sha256: {SHA}")},
+     f"mismatch: {RELEASE}:2 has '2.10.0', but {THAW_PROJECT}/{XCODE_LOCKFILE} pins '2.10.1'"),
+    ("a second entry behind",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA}",
+                        'sparkle-version: "2.10.0"', f"sparkle-sha256: {SHA}")},
+     f"{RELEASE}:4 has '2.10.0'"),
+    ("an expression as the version",
+     {RELEASE: workflow(THAW_PROJECT, "sparkle-version: ${{ inputs.sparkle_version }}", f"sparkle-sha256: {SHA}")},
+     "has '${{ inputs.sparkle_version }}'"),
+    ("no sparkle-version",
+     {RELEASE: workflow(THAW_PROJECT, "# missing sparkle version", f"sparkle-sha256: {SHA}")},
+     f"missing sparkle-version in {RELEASE}"),
+    ("the Punkto app project's lockfile moved on",
+     {PUNKTO_APP_LOCK: resolved("2.11.0")},
+     f"{RELEASE_PUNKTO}:2 has '2.10.1', but {PUNKTO_APP_LOCK} pins '2.11.0'"),
+    ("the Punkto app project has no lockfile",
+     {PUNKTO_APP_LOCK: None},
+     f"missing Package.resolved: "),
+    ("a sha256 one character short",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA[:-1]}")},
+     f"{RELEASE}:3 has sparkle-sha256 '{SHA[:-1]}', not 64 hex characters"),
+    ("one version with two sha256 values",
+     {RELEASE_PUNKTO: workflow(PUNKTO_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {OTHER_SHA}")},
+     f"Sparkle '2.10.1' has different sparkle-sha256 values: {RELEASE}:3 has {SHA}, {RELEASE_PUNKTO}:3 has {OTHER_SHA}"),
+    ("an empty sparkle-version beside a matching one",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA}",
+                        'sparkle-version: ""', f"sparkle-sha256: {SHA}")},
+     f"{RELEASE}:4 has an empty sparkle-version"),
+    ("an empty sparkle-sha256",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', "sparkle-sha256:")},
+     f"{RELEASE}:3 has an empty sparkle-sha256"),
+    ("no sparkle-sha256",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"')},
+     f"missing sparkle-sha256 in {RELEASE}"),
+    ("a sparkle-version without its sha256",
+     {RELEASE: workflow(THAW_PROJECT, 'sparkle-version: "2.10.1"', f"sparkle-sha256: {SHA}", 'sparkle-version: "2.10.1"')},
+     "each sparkle-version needs its own sparkle-sha256"),
+]
 
-with tempfile.TemporaryDirectory() as tmp:
-    p = pathlib.Path(tmp)
-    write_fixture(p, "      # missing sparkle version\n", ok_resolved)
-    res = subprocess.run([sys.executable, check_script, "--root", str(p)], capture_output=True, text=True)
-    assert res.returncode != 0 and "missing sparkle-version" in res.stderr, f"expected missing failure, got: {res.returncode} {res.stderr}"
+for name, overrides, expected in CASES:
+    with tempfile.TemporaryDirectory() as tmp:
+        base = pathlib.Path(tmp)
+        for rel, text in tree(overrides).items():
+            if text is not None:
+                (base / rel).parent.mkdir(parents=True, exist_ok=True)
+                (base / rel).write_text(text, encoding="utf-8")
+        res = subprocess.run([sys.executable, check_script, "--root", str(base)], capture_output=True, text=True)
+    errors = [line for line in res.stderr.splitlines() if line.startswith("error: ")]
+    if expected is None:
+        assert res.returncode == 0 and not errors, f"{name}: expected a pass, got {res.returncode}: {res.stderr}"
+    else:
+        assert res.returncode == 1 and len(errors) == 1 and expected in errors[0], (
+            f"{name}: expected one error containing {expected!r}, got {res.returncode}: {res.stderr}"
+        )
 
-print("PASS: test-check-sparkle-version.sh (5/5 scenarios)")
+print(f"PASS: test-check-sparkle-version.sh ({len(CASES)} scenarios)")
 PY
