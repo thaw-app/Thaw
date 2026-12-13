@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
+- **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
 
 ## [3.0.0] - 2026-12-11
 

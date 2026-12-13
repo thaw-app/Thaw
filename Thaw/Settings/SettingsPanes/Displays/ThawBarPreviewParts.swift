@@ -36,6 +36,21 @@ struct ThawBarPreviewStage<Content: View>: View {
     }
 }
 
+/// What the preview says when its section holds nothing. It takes the bar's own text colour, which is picked against
+/// the bar; the window's would be dark on a dark bar in a light window.
+struct ThawBarPreviewEmptyMessage: View {
+    let section: MenuBarSection.Name
+
+    var body: some View {
+        Text(section == .alwaysHidden
+            ? "Nothing in Always Hidden to preview. Drag items into Always Hidden in Layout to see them here."
+            : "Nothing in Hidden to preview. Drag items into Hidden in Layout to see them here.")
+            .font(ThawType.detail)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// What the preview shows, and the control that opens the real bar.
 struct ThawBarPreviewFooter: View {
     @Environment(AppState.self) private var appState
