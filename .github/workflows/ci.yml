@@ -29,13 +29,13 @@ jobs:
       contents: read
       actions: read
     env:
-      CODE_PATTERNS: '(\.swift$|(^|/)Package\.swift$|(^|/)Package\.resolved$|^sonar-project\.properties$|^\.swiftlint|^\.swiftformat|^Thaw\.xcodeproj/|^scripts/|\.xcstrings$|^\.github/workflows/ci\.yml$)'
+      CODE_PATTERNS: '(\.swift$|(^|/)Package\.swift$|(^|/)Package\.resolved$|^sonar-project\.properties$|^\.swiftlint|^\.swiftformat|^Thaw\.xcodeproj/|^scripts/|\.xcstrings$|^\.github/workflows/(ci|release|release-punkto)\.yml$)'
       # The macOS build runs for a path that matches CODE_PATTERNS and neither of the
       # two lists below, so a path nobody has listed still builds.
       #
       # Lint and format settings, and the scripts only the lint job runs. The build
       # reads .swiftlint-version, lint.sh and install-swiftlint.sh, so they stay out.
-      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline)\.sh$|^scripts/swiftlint-baseline\.py$|^scripts/tests/test-(format|lint|swiftlint-baseline)\.sh$)'
+      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline)\.sh$|^scripts/(swiftlint-baseline|check-sparkle-version)\.py$|^scripts/tests/test-(format|lint|swiftlint-baseline|check-sparkle-version)\.sh$|^\.github/workflows/release(-punkto)?\.yml$)'
       # String catalogs. The lint job checks that they are valid JSON, and nothing
       # compiles them before the merge. To build for them again, change this to '(^$)'.
       CATALOG_PATTERNS: '(\.xcstrings$)'
@@ -217,6 +217,12 @@ jobs:
         run: |
           bash scripts/tests/test-format.sh
           sh scripts/format.sh --lint
+
+      - name: Check Sparkle workflow versions
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          bash scripts/tests/test-check-sparkle-version.sh
+          python3 scripts/check-sparkle-version.py
 
   build:
     if: github.repository == 'thaw-app/Thaw'
