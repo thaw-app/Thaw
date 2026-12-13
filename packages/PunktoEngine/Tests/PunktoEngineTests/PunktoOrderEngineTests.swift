@@ -41,15 +41,22 @@ extension PunktoEngineTests {
             #expect(Defaults.store === scratch.defaults)
         }
 
-        @Test("Before start, a restriction change and a reveal refresh do nothing")
-        func guardedCallsDoNothingBeforeStart() throws {
+        @Test("Before start, a restriction change holds no reorder back")
+        func restrictionChangeWaitsForStart() throws {
             let scratch = try ScratchStore(install: false)
             let engine = makeEngine(scratch)
-            let before = scratch.snapshot
             engine.noteRestrictionChange()
+            #expect(engine.state.itemManager.barSettling.hold(for: .layoutReorder) == nil)
+        }
+
+        @Test("Before start, a reveal refresh asks for no nudge")
+        func revealRefreshWaitsForStart() throws {
+            let scratch = try ScratchStore(install: false)
+            let engine = makeEngine(scratch)
+            // The reveal is still laying out, so a nudge asked for now would wait in the slot.
+            engine.noteRevealHideTransition(active: true)
             engine.refreshLayoutAfterReveal()
-            #expect(scratch.snapshot == before)
-            #expect(engine.loadSavedSectionOrder().isEmpty)
+            #expect(!engine.state.itemManager.barSettling.heldNudge.isRunning)
         }
 
         @Test("Without a section controller, a user's order is not committed")
@@ -66,9 +73,8 @@ extension PunktoEngineTests {
         func unmatchedDragEndIsIgnored() throws {
             let scratch = try ScratchStore(install: false)
             let engine = makeEngine(scratch)
-            let before = scratch.snapshot
             engine.userDragEnded()
-            #expect(scratch.snapshot == before)
+            #expect(engine.state.itemManager.lastUserMenuBarDragEnd == nil)
         }
     }
 }

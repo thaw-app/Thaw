@@ -43,7 +43,8 @@ public final class PunktoOrderEngine {
         }
     }
 
-    private let state: AppState
+    /// Internal, not private, so the tests can check what the calls before `start` leave alone.
+    let state: AppState
     private let attribution = RevealAttribution()
 
     /// The suite the engine keeps its saved state in when `Configuration.defaults` is nil, so
