@@ -62,6 +62,11 @@ final class PunktoPanelWindow: NSPanel {
         true
     }
 
+    /// The height a panel can take under an item whose bottom edge is at `itemBottom`, leaving the screen margin.
+    static func room(under itemBottom: CGFloat, in visibleFrame: NSRect) -> CGFloat {
+        itemBottom - gap - visibleFrame.minY - screenMargin
+    }
+
     /// Opens the panel under the status item, whose frame is in screen coordinates.
     func show(under itemFrame: NSRect, on screen: NSScreen, size: NSSize) {
         anchor = (itemFrame.minY - Self.gap, itemFrame.minX, screen.visibleFrame)

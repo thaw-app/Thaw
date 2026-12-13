@@ -43,7 +43,7 @@ let package = Package(
                 "PunktoEngine",
                 .product(name: "MenuBarModel", package: "MenuBarModel"),
             ],
-            swiftSettings: [.defaultIsolation(MainActor.self)] + concurrencyFeatures
+            swiftSettings: concurrencyFeatures
         ),
     ]
 )

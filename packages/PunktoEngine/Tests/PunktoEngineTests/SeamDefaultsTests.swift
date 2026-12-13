@@ -12,6 +12,7 @@ import Testing
 
 extension PunktoEngineTests {
     @Suite("The engine's defaults store and its registered values")
+    @MainActor
     struct SeamDefaultsTests {
         @Test("A new store reads Punkto's registered values before anything is saved")
         func registeredValuesOnANewStore() throws {

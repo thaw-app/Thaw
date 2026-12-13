@@ -13,6 +13,7 @@ import Testing
 
 extension PunktoEngineTests {
     @Suite("The engine's facade before start", .timeLimit(.minutes(1)))
+    @MainActor
     struct PunktoOrderEngineTests {
         private func makeItem(_ bundleID: String, windowID: CGWindowID) -> MenuBarItem {
             MenuBarItem(

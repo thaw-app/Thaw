@@ -12,6 +12,7 @@ import Testing
 
 extension PunktoEngineTests {
     @Suite("Where the engine keeps its saved state")
+    @MainActor
     struct DefaultsSuiteNameTests {
         @Test("The suite is named after the own bundle ID", arguments: [
             ("com.example.punkto", "com.example.punkto.engine"),
@@ -47,6 +48,7 @@ extension PunktoEngineTests {
     }
 
     @Suite("The control items the engine reads from Punkto")
+    @MainActor
     struct ControlItemMappingTests {
         @Test("Visible and Hidden map to their own windows")
         func mapsEachSectionToItsWindow() throws {

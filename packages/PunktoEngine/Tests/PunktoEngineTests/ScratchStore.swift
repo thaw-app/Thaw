@@ -11,6 +11,7 @@ import Testing
 
 /// A throwaway defaults suite, removed when the test ends. While it's alive it is also the
 /// engine's `Defaults.store`; the store it replaced comes back afterwards.
+@MainActor
 final class ScratchStore {
     let name = "org.thaw.punkto.engine.tests.\(UUID().uuidString)"
     let defaults: UserDefaults

@@ -53,6 +53,9 @@
     "Back to Apps" : {
 
     },
+    "Built on Thaw %@" : {
+
+    },
     "Check for Updates…" : {
 
     },
@@ -86,7 +89,10 @@
     "Copy %@" : {
 
     },
-    "Copy Details" : {
+    "Copy the version and how Punkto is set up, for a bug report" : {
+
+    },
+    "Copy version information" : {
 
     },
     "Couldn't Quit %@" : {
@@ -96,6 +102,9 @@
 
     },
     "Couldn't Quit the Other Copy" : {
+
+    },
+    "Credits" : {
 
     },
     "Dot" : {
@@ -164,7 +173,7 @@
     "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden." : {
 
     },
-    "Hides the menu bar apps you choose. From the makers of Thaw." : {
+    "Hides the menu bar apps you choose." : {
 
     },
     "Hiding" : {
@@ -207,6 +216,9 @@
 
     },
     "Menu Bar Layout Table" : {
+
+    },
+    "More about Punkto" : {
 
     },
     "Move Down" : {
@@ -279,9 +291,6 @@
 
     },
     "Punkto couldn't save its logs" : {
-
-    },
-    "Punkto is built from Thaw's code and lives in Thaw's repository, so a bug fixed for one is fixed for both." : {
 
     },
     "Punkto needs this file to put apps in the order you drag them." : {
@@ -359,6 +368,9 @@
     "Source Code" : {
 
     },
+    "Support Thaw" : {
+
+    },
     "Thaw is running and hides items itself. Punkto shows everything until you quit Thaw." : {
 
     },
@@ -386,7 +398,20 @@
     "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden." : {
 
     },
+    "Version %@, build %@, commit %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Version %1$@, build %2$@, commit %3$@"
+          }
+        }
+      }
+    },
     "Visible" : {
+
+    },
+    "What’s New" : {
 
     }
   },
