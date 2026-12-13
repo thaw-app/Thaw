@@ -326,6 +326,48 @@ extension NotificationCenterActivationTests {
         #expect(!bridge.isBusy)
     }
 
+    @Test("A press concealment can't be released for holds no lease, so it can pass through")
+    func unavailablePrepareHoldsNothing() {
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { false })
+        #expect(bridge.prepareLease(begin: { .unavailable }, restore: {}) == .unavailable)
+        #expect(!bridge.isBusy)
+    }
+
+    @Test("A press that ends without a click gives back only the lease it took")
+    func abandonedPressRestoresItsOwnLease() async {
+        var restores = 0
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { false })
+        bridge.prepareLease(begin: { .acquired }, restore: { restores += 1 })
+        bridge.abandonPress()
+        #expect(restores == 1)
+        #expect(!bridge.isBusy)
+
+        bridge.prepareLease(begin: { .acquired }, restore: { restores += 1 })
+        bridge.enqueue(.clock(.zero))
+        bridge.abandonPress()
+        #expect(restores == 1)
+        await bridge.waitUntilIdle()
+        #expect(restores == 2)
+    }
+
+    @Test("A press dragged off after a resend took its lease leaves the lease to the resend")
+    func adoptedLeaseOutlivesAbandonedPress() async {
+        var restores = 0
+        var restoresAtSend: Int?
+        let now = ContinuousClock.now
+        let bridge = NotificationCenterActivation(activate: { _ in }, panelPresenting: { false }, now: { now })
+        bridge.prepareLease(begin: { .acquired }, restore: { restores += 1 })
+        await bridge.replay(
+            begin: { .acquired },
+            restore: { restores += 1 },
+            send: { restoresAtSend = restores },
+            pause: { _ in bridge.abandonPress() }
+        )
+        #expect(restoresAtSend == 0)
+        await bridge.waitUntilIdle()
+        #expect(restores == 1)
+    }
+
     @Test("A cancelled activation acquires no lease and sends no event")
     func cancelledBeforeStart() async {
         var calls = 0

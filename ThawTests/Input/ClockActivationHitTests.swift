@@ -37,6 +37,15 @@ struct ClockActivationHitTests {
         #expect(!ClockBridgeAvailability.isPossible(engineIsOperational: false, nativeHidingActive: false))
     }
 
+    @Test("A modified Clock click goes through as it is")
+    func modifiedPressIsNotBridged() {
+        #expect(ClockBridgeAvailability.bridgesPress(flags: []))
+        #expect(ClockBridgeAvailability.bridgesPress(flags: .maskAlphaShift))
+        for flag in [CGEventFlags.maskAlternate, .maskCommand, .maskControl, .maskShift] {
+            #expect(!ClockBridgeAvailability.bridgesPress(flags: flag))
+        }
+    }
+
     @Test("A fullscreen Space keeps its Clock band only on a display with a notch")
     func fullscreenBandNeedsANotch() {
         #expect(ClockBridgeAvailability.hasClockBand(showsFullscreenSpace: false, hasNotch: false))
@@ -85,28 +94,55 @@ struct ClockActivationHitTests {
     func clickBelowBarPassesThrough() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 80))
         for point in [CGPoint(x: 1420, y: 45), CGPoint(x: -50, y: -171)] {
-            #expect(HIDEventManager.systemClockItem(at: point, in: [item], menuBarBands: bands) == nil)
+            #expect(SystemClockHitTest.systemClockItem(at: point, in: [item], menuBarBands: bands) == nil)
         }
     }
 
     @Test("A clock hit returns a frame clipped to its own display's bar")
     func clockBoundsAreClipped() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 80))
-        let hit = HIDEventManager.systemClockItem(at: CGPoint(x: 1420, y: 20), in: [item], menuBarBands: bands)
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: 1420, y: 20), in: [item], menuBarBands: bands)
         #expect(hit?.bounds == CGRect(x: 1370, y: 0, width: 100, height: 40))
     }
 
     @Test("A mirrored clock uses the target display's origin and menu bar height")
     func mirroredClockUsesTargetBand() {
         let item = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 40))
-        let hit = HIDEventManager.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands)
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands)
         #expect(hit?.tag == item.tag)
         #expect(hit?.bounds == CGRect(x: -100, y: -200, width: 100, height: 24))
+    }
+
+    @MainActor
+    @Test("Each strip read from the live displays is the top of one display, as wide as it")
+    func liveBandsSitAtTheTopOfTheirDisplays() {
+        let displays = NSScreen.screens.map { CGDisplayBounds($0.displayID) }
+        let bands = SystemClockHitTest.menuBarBands()
+        #expect(bands.count <= displays.count)
+        for band in bands {
+            #expect(band.height > 0)
+            #expect(displays.contains { $0.minX == band.minX && $0.minY == band.minY && $0.width == band.width })
+        }
+    }
+
+    @Test("A bar with a Clock of its own takes no other display's Clock")
+    func ownClockBlocksMirror() {
+        let main = clock(bounds: CGRect(x: 1370, y: 0, width: 100, height: 40))
+        let own = clock(bounds: CGRect(x: -220, y: -200, width: 100, height: 24))
+        #expect(SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [main, own], menuBarBands: bands) == nil)
+    }
+
+    @Test("A Clock reaching past its display's edge still mirrors onto the next display")
+    func overshootingClockStillMirrors() {
+        let main = clock(bounds: CGRect(x: 1372, y: 0, width: 100, height: 40))
+        let sideBySide = [bands[0], CGRect(x: 1470, y: 0, width: 1920, height: 24)]
+        let hit = SystemClockHitTest.systemClockItem(at: CGPoint(x: 3340, y: 12), in: [main], menuBarBands: sideBySide)
+        #expect(hit?.bounds == CGRect(x: 3292, y: 0, width: 98, height: 24))
     }
 
     @Test("A parked clock cannot seed a mirrored hit target")
     func parkedClockIsIgnored() {
         let item = clock(bounds: CGRect(x: 1370, y: 1000, width: 100, height: 40))
-        #expect(HIDEventManager.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands) == nil)
+        #expect(SystemClockHitTest.systemClockItem(at: CGPoint(x: -50, y: -188), in: [item], menuBarBands: bands) == nil)
     }
 }

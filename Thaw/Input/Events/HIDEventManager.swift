@@ -491,21 +491,9 @@ final class HIDEventManager {
         return nil
     }
 
-    /// Active tap that replaces a Clock click while the kit's restriction
-    /// is held. The native click cannot open Notification Center in that state,
-    /// so the tap consumes the physical pair and replays the activation after
-    /// the section controller has temporarily released only the assertion.
+    /// Opened on first need, so a Native setup never opens a Clock tap.
     @ObservationIgnored
-    private(set) lazy var clockActivationTap = EventTap(
-        label: "clockActivationTap",
-        types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
-        location: .sessionEventTap,
-        placement: .headInsertEventTap,
-        option: .defaultTap
-    ) { [weak self] _, event in
-        guard let self else { return event }
-        return handleClockActivation(event)
-    }
+    var openedClockActivationTap: EventTap?
 
     /// Watches the system's "Show Notification Center" keyboard shortcut.
     ///
@@ -592,8 +580,8 @@ final class HIDEventManager {
             if clockActivationTap.ensureValid(), !clockActivationTap.isEnabled {
                 clockActivationTap.start()
             }
-        } else if clockActivationTap.isEnabled {
-            clockActivationTap.stop()
+        } else if let openedClockActivationTap, openedClockActivationTap.isEnabled {
+            openedClockActivationTap.stop()
         }
     }
 

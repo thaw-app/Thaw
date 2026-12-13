@@ -90,6 +90,7 @@ Listed alphabetically within each language, not by volume.
 
 - Elton Volponi (EV5150)
 - José Ricardo Fleury Oliveira (josericardo2)
+- Silvio Ferreira (SilvioFerreira)
 - Victor Souza (vhbsouza)
 
 ### 🇹🇷 Türkçe
