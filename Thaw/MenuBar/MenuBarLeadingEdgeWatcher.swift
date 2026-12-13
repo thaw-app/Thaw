@@ -171,7 +171,10 @@ final class MenuBarLeadingEdgeWatcher {
 
     private func poll() async {
         guard let anchor else {
-            refindAnchor()
+            // A search in flight is left to finish: one slower than the poll interval would otherwise never land.
+            if anchorTask == nil {
+                refindAnchor()
+            }
             return
         }
         let edge = anchor.isOwnProcess
@@ -237,6 +240,7 @@ final class MenuBarLeadingEdgeWatcher {
             let found = await findAnchor(pid, expected, screen)
             guard !Task.isCancelled else { return }
             self?.anchor = found
+            self?.anchorTask = nil
         }
     }
 

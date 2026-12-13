@@ -186,11 +186,27 @@ struct LeadingEdgeFollowersTests {
 }
 
 @MainActor
-@Suite("Leading edge anchor")
+@Suite("Leading edge anchor", .scratchDefaults)
 struct LeadingEdgeAnchorTests {
     @MainActor
     private final class Searches {
         var count = 0
+        /// Set to hold every search open until release().
+        var isHeld = false
+        private var held = [CheckedContinuation<Void, Never>]()
+
+        func run() async {
+            count += 1
+            if isHeld {
+                await withCheckedContinuation { held.append($0) }
+            }
+        }
+
+        func release() {
+            isHeld = false
+            held.forEach { $0.resume() }
+            held = []
+        }
     }
 
     private let gate = IdleGate(center: NotificationCenter())
@@ -200,7 +216,7 @@ struct LeadingEdgeAnchorTests {
     private func watcher(over appState: AppState) throws -> MenuBarLeadingEdgeWatcher {
         try place(on: appState, atOffset: 100)
         let watcher = MenuBarLeadingEdgeWatcher(idleGate: gate) { [searches] _, _, _ in
-            searches.count += 1
+            await searches.run()
             return nil
         }
         watcher.performSetup(with: appState)
@@ -222,11 +238,12 @@ struct LeadingEdgeAnchorTests {
         await waitUntil { watcher.fastPollUntil != seen }
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
+    private func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
         let deadline = ContinuousClock.now + .seconds(5)
         while !condition(), ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(10))
         }
+        #expect(condition(), sourceLocation: sourceLocation)
     }
 
     @Test("Items that change while nobody follows the edge ask no app for it, and the first follower does")
@@ -237,7 +254,19 @@ struct LeadingEdgeAnchorTests {
         #expect(searches.count == 0)
         let follow = watcher.follow { _ in }
         await waitUntil { searches.count > 0 }
-        #expect(searches.count > 0)
+        follow.cancel()
+    }
+
+    @Test("A search slower than the poll interval is left to finish, not started again by each poll")
+    func slowSearchIsNotRestarted() async throws {
+        let appState = AppState()
+        let watcher = try watcher(over: appState)
+        searches.isHeld = true
+        let follow = watcher.follow { _ in }
+        await waitUntil { searches.count == 1 }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(searches.count == 1, "several polls passed while the one search was in flight")
+        searches.release()
         follow.cancel()
     }
 
@@ -251,7 +280,6 @@ struct LeadingEdgeAnchorTests {
         #expect(searches.count == 0)
         gate.note(.displaysWoke)
         await waitUntil { searches.count > 0 }
-        #expect(searches.count > 0)
         follow.cancel()
     }
 }
