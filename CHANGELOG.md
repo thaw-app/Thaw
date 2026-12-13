@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
+- **The Apply Menu Bar Profile action in Shortcuts no longer reports success when the profile's arrangement could not be applied.**
 
 ## [3.0.0] - 2026-12-11
 

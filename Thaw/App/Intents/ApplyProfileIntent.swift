@@ -21,6 +21,8 @@ enum ThawIntentError: Swift.Error, CustomLocalizedStringResourceConvertible {
     case profileNotFound
     /// Profiles are turned off on the Profiles page.
     case profilesOff
+    /// The profile's settings were applied, but Thaw has no layout engine running to arrange the items.
+    case layoutDidNotRun
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -30,6 +32,8 @@ enum ThawIntentError: Swift.Error, CustomLocalizedStringResourceConvertible {
             "That menu bar profile no longer exists."
         case .profilesOff:
             "Profiles are off. Turn them on in Thaw's Settings › Modules."
+        case .layoutDidNotRun:
+            "The profile's settings were applied, but its menu bar arrangement was not: Thaw isn't managing the menu bar yet. Apply it again once it is."
         }
     }
 }
@@ -63,6 +67,9 @@ struct ApplyProfileIntent: AppIntent {
         }
 
         let loaded = try await appState.profileManager.applyProfileAwaitingLayout(id: profileID, to: appState)
+        guard !appState.profileManager.layoutDidNotRun else {
+            throw ThawIntentError.layoutDidNotRun
+        }
 
         // Keyboard and Stream Deck workflows have no visible dialog, so acknowledge them with the HUD.
         // Skip it when settings is key, since the Profiles pane already marks the active profile.

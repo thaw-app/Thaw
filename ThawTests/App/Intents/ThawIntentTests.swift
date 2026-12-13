@@ -75,10 +75,32 @@ struct ThawIntentTests {
         }
     }
 
+    @Test("Applying a profile whose arrangement could not run reports that, not success")
+    func applyWithoutLayoutEngine() async throws {
+        let directory = try ProfileTestDirectory.make(seeding: [])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let appState = ProfileManager.$directoryOverride.withValue(directory) { AppState() }
+        // The profile is saved from this state and spacing is only ever written, so applying it changes nothing on disk.
+        let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
+        try #require(appState.spacingManager.isOnDisk(offset: offset))
+        appState.spacingManager.offset = offset
+        appState.spacingManager.spacingApplyMode = .writeOnly
+        appState.settings.displaySettings.spacingApplyMode = .writeOnly
+        let id = try appState.profileManager.saveProfile(name: "Work", from: appState)
+
+        await withIntentAppState(appState) {
+            var intent = ApplyProfileIntent()
+            intent.profile = ProfileEntity(id: id.uuidString, name: "Work")
+            await #expect(throws: ThawIntentError.layoutDidNotRun) { try await intent.perform() }
+        }
+        #expect(appState.profileManager.activeProfileID == id, "its settings were still applied")
+    }
+
     @Test("The errors explain themselves to the user")
     func errorMessages() {
         #expect(String(localized: ThawIntentError.appNotReady.localizedStringResource).contains("isn't running"))
         #expect(String(localized: ThawIntentError.profileNotFound.localizedStringResource).contains("no longer exists"))
+        #expect(String(localized: ThawIntentError.layoutDidNotRun.localizedStringResource).contains("arrangement was not"))
     }
 
     @Test("Revealing the hidden section keeps hover from closing it again")
