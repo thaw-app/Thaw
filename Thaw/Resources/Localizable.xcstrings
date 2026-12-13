@@ -2153,6 +2153,12 @@
     },
     "%@ didn't answer. Try again." : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n'a pas répondu. Réessayez."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2725,7 +2731,14 @@
       }
     },
     "%@ is in your menu bar" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est dans votre barre de menu"
+          }
+        }
+      }
     },
     "%@ is not in the menu bar. macOS hides this app as a whole, and another of its items is hidden. Right-click to move them together." : {
       "localizations" : {
@@ -46366,7 +46379,14 @@
       }
     },
     "Hide app menus" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cacher les menus des applications"
+          }
+        }
+      }
     },
     "Hide app menus on the desktop" : {
 
@@ -52950,7 +52970,14 @@
       }
     },
     "Language and theme" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langue et thème"
+          }
+        }
+      }
     },
     "Last checked %@" : {
       "localizations" : {
@@ -66995,7 +67022,14 @@
 
     },
     "On the desktop" : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le bureau"
+          }
+        }
+      }
     },
     "On this display" : {
 
@@ -92470,7 +92504,14 @@
 
     },
     "Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it." : {
-
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N'affiche que les réglages essentiels, avec un aperçu de vos sections. Tout le reste fonctionne selon vos réglages."
+          }
+        }
+      }
     },
     "Shows only the essential settings. All features keep working and keep their configuration." : {
       "comment" : "Annotation under the Simple Mode toggle in General settings.",

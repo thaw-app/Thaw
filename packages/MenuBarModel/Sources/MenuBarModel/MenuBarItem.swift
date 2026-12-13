@@ -212,8 +212,9 @@ public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {
             let candidates = [preferredTitle, tag.title].compactMap(significant)
             for candidate in candidates {
                 if let moduleName = SystemMenuBarModuleCatalog.moduleName(matching: candidate) {
-                    // Keep human AX titles ("Wi-Fi"); map opaque IDs to catalog names.
-                    let useCatalogName = SharedConstants.isAppleBundleIdentifier(candidate) || candidate.hasPrefix("BentoBox")
+                    // Keep human AX titles ("Wi-Fi"); map opaque IDs (BentoBox-0, EnergyModeModule) to catalog names.
+                    let useCatalogName = SharedConstants.isAppleBundleIdentifier(candidate) ||
+                        candidate.hasPrefix("BentoBox") || candidate.hasSuffix("Module")
                     return Self.titleCased(useCatalogName ? moduleName : candidate)
                 }
             }

@@ -117,6 +117,9 @@ private final class PanelProcessController {
 
     init(anchor: NSPoint) {
         model.refresh()
+        let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: anchor.x, y: anchor.y - 1)) }
+            ?? NSScreen.main
+        guard let screen else { exit(1) }
         let content = PunktoPanel(
             model: model,
             navigation: navigation,
@@ -137,7 +140,8 @@ private final class PanelProcessController {
             quit: {
                 PunktoPanelProcess.quitPunkto()
                 exit(0)
-            }
+            },
+            room: PunktoPanelWindow.room(under: anchor.y, in: screen.visibleFrame)
         )
         .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
             self?.window?.fit(size)
@@ -145,9 +149,6 @@ private final class PanelProcessController {
         let host = NSHostingView(rootView: content)
         let window = PunktoPanelWindow(content: host)
         self.window = window
-        let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: anchor.x, y: anchor.y - 1)) }
-            ?? NSScreen.main
-        guard let screen else { exit(1) }
         window.show(under: NSRect(origin: anchor, size: .zero), on: screen, size: host.fittingSize)
 
         // After the window is up: reading the bar takes a moment, and the panel shouldn't wait for it.

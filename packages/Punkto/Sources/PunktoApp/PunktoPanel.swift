@@ -20,6 +20,8 @@ struct PunktoPanel: View {
     var openShortcuts: () -> Void = {}
     /// Quits Punkto, not only the panel's process.
     var quit: () -> Void = {}
+    /// The height the panel can take under Punkto's item. With more than the default, the lists grow into it.
+    var room: CGFloat?
 
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
@@ -44,6 +46,7 @@ struct PunktoPanel: View {
         }
         .padding(.vertical, ThawSpacing.base)
         .frame(width: PanelMetrics.width)
+        .coordinateSpace(.named(PanelMetrics.panelSpace))
         .fixedSize(horizontal: false, vertical: true)
         // Glass controls are capsules, as in macOS's own glass windows; Thaw's windows set the same.
         .buttonBorderShape(.capsule)

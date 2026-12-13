@@ -23,4 +23,19 @@ struct PunktoPanelProcessTests {
         #expect(PunktoPanelProcess.anchor(in: ["Punkto", "--panel", "12"]) == nil)
         #expect(PunktoPanelProcess.anchor(in: ["Punkto", "--panel", "left", "12"]) == nil)
     }
+
+    @Test @MainActor
+    func `the lists keep their default height until the screen has room for more`() {
+        #expect(PanelMetrics.roomyListHeight(room: nil, rest: 250) == nil)
+        #expect(PanelMetrics.roomyListHeight(room: 900, rest: nil) == nil)
+        #expect(PanelMetrics.roomyListHeight(room: PanelMetrics.listHeight + 250, rest: 250) == nil)
+        #expect(PanelMetrics.roomyListHeight(room: 900, rest: 250) == 650)
+    }
+
+    @Test @MainActor
+    func `the panel's room ends above the Dock`() {
+        let screen = NSRect(x: 0, y: 0, width: 1512, height: 944)
+        let aboveDock = NSRect(x: 0, y: 70, width: 1512, height: 874)
+        #expect(PunktoPanelWindow.room(under: 944, in: aboveDock) == PunktoPanelWindow.room(under: 944, in: screen) - 70)
+    }
 }
