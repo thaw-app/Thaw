@@ -64,8 +64,21 @@ extension PunktoEngineTests {
         func writesUseThawsRawKeys() throws {
             let scratch = try ScratchStore()
             Defaults.set(true, forKey: .enableExperimentalRevealSystemExtras)
+            Defaults.set(true, forKey: .debugSimulateNotch)
             #expect(scratch.persisted["EnableExperimentalRevealSystemExtras"] as? Bool == true)
-            #expect(Defaults.Key.debugSimulateNotch.rawValue == "Thaw.debugSimulateNotch")
+            // In Thaw this debug key has a "Thaw." prefix, unlike most of its keys.
+            #expect(scratch.persisted["Thaw.debugSimulateNotch"] as? Bool == true)
+        }
+
+        @Test("Stores released out of order still put the original store back")
+        func outOfOrderReleaseRestoresTheOriginal() throws {
+            let original = Defaults.store
+            var stores = try [ScratchStore(), ScratchStore()]
+            let newest = stores[1].defaults
+            stores.removeFirst()
+            #expect(Defaults.store === newest)
+            stores.removeAll()
+            #expect(Defaults.store === original)
         }
     }
 }

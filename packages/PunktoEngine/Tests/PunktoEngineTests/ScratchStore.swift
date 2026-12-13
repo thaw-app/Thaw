@@ -10,24 +10,36 @@ import Foundation
 import Testing
 
 /// A throwaway defaults suite, removed when the test ends. While it's alive it is also the
-/// engine's `Defaults.store`; the store it replaced comes back afterwards.
+/// engine's `Defaults.store`. Afterwards the newest installed store still alive takes over, or
+/// the store from before the first one, so stores can be released in any order.
 @MainActor
 final class ScratchStore {
+    /// `Defaults.store` from before the first scratch store.
+    private static var original: UserDefaults?
+    /// The suites of the installed stores still alive, newest last.
+    private static var installed: [UserDefaults] = []
+
     let name = "org.thaw.punkto.engine.tests.\(UUID().uuidString)"
     let defaults: UserDefaults
-    private let previous: UserDefaults
 
     init(install: Bool = true) throws {
         guard let defaults = UserDefaults(suiteName: name) else {
             throw CocoaError(.featureUnsupported)
         }
         self.defaults = defaults
-        previous = Defaults.store
-        if install { Defaults.store = defaults }
+        if Self.original == nil { Self.original = Defaults.store }
+        if install {
+            Self.installed.append(defaults)
+            Defaults.store = defaults
+        }
     }
 
+    /// The suite can be the store without being installed: an engine opened on it makes it one.
     isolated deinit {
-        if Defaults.store === defaults { Defaults.store = previous }
+        Self.installed.removeAll { $0 === defaults }
+        if Defaults.store === defaults, let next = Self.installed.last ?? Self.original {
+            Defaults.store = next
+        }
         defaults.removePersistentDomain(forName: name)
     }
 
