@@ -24,9 +24,12 @@ struct MicrophoneUserNameTests {
         #expect(MicrophoneUser.containingAppName(executablePath: path) == "Example")
     }
 
-    @Test("A process outside any app bundle has no app name")
-    func daemonHasNoAppName() {
-        #expect(MicrophoneUser.containingAppName(executablePath: "/usr/libexec/exampled") == nil)
+    @Test(
+        "A process outside any app bundle has no app name, also in a folder that is only named like one",
+        arguments: ["/usr/libexec/exampled", "/Users/Shared/Tools.app/bin/recorder"]
+    )
+    func noAppName(path: String) {
+        #expect(MicrophoneUser.containingAppName(executablePath: path) == nil)
     }
 
     @Test("A running process's executable is read, and a missing one's is not")

@@ -30,11 +30,13 @@ nonisolated struct MicrophoneUser: Equatable, Identifiable, Sendable {
 
     /// The name of the outermost app bundle an executable sits in, or nil
     /// outside any app. macOS doesn't list the helpers many apps record
-    /// through as running apps, so a helper takes its app's name.
+    /// through as running apps, so a helper takes its app's name. A folder
+    /// that is only named like an app, with no Contents in it, is not one.
     static func containingAppName(executablePath: String) -> String? {
-        executablePath.split(separator: "/")
-            .first { $0.count > 4 && $0.lowercased().hasSuffix(".app") }
-            .map { String($0.dropLast(4)) }
+        let parts = executablePath.split(separator: "/")
+        return zip(parts, parts.dropFirst())
+            .first { $0.count > 4 && $0.lowercased().hasSuffix(".app") && $1 == "Contents" }
+            .map { String($0.0.dropLast(4)) }
     }
 }
 
