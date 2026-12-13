@@ -65,10 +65,10 @@ public enum CapturePeerSigning {
         arguments.split(separator: " ").contains { argument in
             let parts = argument.split(separator: "=", maxSplits: 1)
             guard parts.first == "amfi_get_out_of_my_way" else { return false }
-            // A bare argument counts as set; a value may be decimal or hexadecimal.
+            // A bare argument counts as set; a value may be decimal or hexadecimal, and one that is neither proves nothing.
             guard parts.count == 2 else { return true }
             let value = parts[1].lowercased()
-            return (value.hasPrefix("0x") ? Int(value.dropFirst(2), radix: 16) : Int(value)) != 0
+            return (value.hasPrefix("0x") ? Int(value.dropFirst(2), radix: 16) : Int(value)).map { $0 != 0 } ?? false
         }
     }
 

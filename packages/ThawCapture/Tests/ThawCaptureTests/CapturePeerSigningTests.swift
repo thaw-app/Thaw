@@ -30,6 +30,7 @@ struct CapturePeerSigningTests {
         ("amfi_get_out_of_my_way=0", false),
         ("amfi_get_out_of_my_way=0x0", false),
         ("not_amfi_get_out_of_my_way=1", false),
+        ("amfi_get_out_of_my_way=bogus", false),
         ("amfi_get_out_of_my_way=1", true),
         ("-v amfi_get_out_of_my_way=0x1 keepsyms=1", true),
         ("amfi_get_out_of_my_way", true),
