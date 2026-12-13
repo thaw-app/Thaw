@@ -112,8 +112,6 @@ struct PrivacyQuestionsDisclaimer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
-            Label("Privacy questions are welcome", systemImage: "questionmark.bubble")
-                .font(ThawType.heading)
             Text(
                 """
                 Ask us about anything on this page: what \(Constants.displayName) reads, what it \

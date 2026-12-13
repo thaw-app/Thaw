@@ -76,35 +76,28 @@ final class SettingsHotkeysRelay {
         /// Saves a shortcut for an item the app has no hotkey for yet, and makes that hotkey.
         var bindItem: (String, KeyCombination?) -> Void
         var isRegistered: (Hotkey) -> Bool = { $0.isEnabled }
-        /// Claims the hotkey's combination, or releases it.
-        var setRegistered: (Hotkey, Bool) -> Void = { hotkey, isRegistered in
-            if isRegistered {
-                hotkey.enable()
-            } else {
-                hotkey.disable()
-            }
-        }
     }
 
     @ObservationIgnored private let app: App
     private var revision = 0
-    /// The hotkeys released for a recorder in the settings process. They read as registered meanwhile.
-    private var standingDown = Set<Link.Target>()
+    /// The app's own, so a recorder in either process keeps the hotkeys released until the last one stops.
+    @ObservationIgnored private let standDown: HotkeyStandDown
 
-    init(app: App) {
+    init(app: App, standDown: HotkeyStandDown) {
         self.app = app
+        self.standDown = standDown
     }
 
     var bindings: HotkeysSettingsLink.Bindings {
         var bindings = Link.Bindings(revision: revision)
         for hotkey in app.actions() where hotkey.keyCombination != nil {
-            bindings.actions[hotkey.action.rawValue] = binding(of: hotkey, .action, hotkey.action.rawValue)
+            bindings.actions[hotkey.action.rawValue] = binding(of: hotkey)
         }
         for (identifier, hotkey) in app.items() where hotkey.keyCombination != nil {
-            bindings.items[identifier] = binding(of: hotkey, .item, identifier)
+            bindings.items[identifier] = binding(of: hotkey)
         }
         for (id, hotkey) in app.profiles() {
-            bindings.profiles[id.uuidString] = binding(of: hotkey, .profile, id.uuidString)
+            bindings.profiles[id.uuidString] = binding(of: hotkey)
         }
         return bindings
     }
@@ -119,32 +112,21 @@ final class SettingsHotkeysRelay {
         revision += 1
     }
 
-    /// Releases the hotkey while its recorder listens, so the combination being replaced can be typed.
+    /// Releases every hotkey while a recorder listens, so the keys being replaced, and keys another Thaw shortcut
+    /// uses, can be typed.
     func setRecording(_ recording: HotkeysSettingsLink.Recording) {
-        guard let hotkey = hotkey(for: recording.target) else {
-            standingDown.remove(recording.target)
-            return
-        }
-        if recording.isRecording, app.isRegistered(hotkey) {
-            standingDown.insert(recording.target)
-        } else {
-            standingDown.remove(recording.target)
-        }
-        app.setRegistered(hotkey, !recording.isRecording)
+        standDown.recorder(.settings(recording.target), isListening: recording.isRecording)
     }
 
     /// A settings process that ended can't say its recorder stopped, so its hotkeys go back to work here.
     func processEnded() {
-        for hotkey in standingDown.compactMap(hotkey(for:)) {
-            app.setRegistered(hotkey, true)
-        }
-        standingDown = []
+        standDown.settingsProcessEnded()
     }
 
-    private func binding(of hotkey: Hotkey, _ kind: Link.Kind, _ id: String) -> Link.Binding {
+    private func binding(of hotkey: Hotkey) -> Link.Binding {
         Link.Binding(
             combination: hotkey.keyCombination,
-            isRegistered: app.isRegistered(hotkey) || standingDown.contains(Link.Target(kind: kind, id: id))
+            isRegistered: app.isRegistered(hotkey) || standDown.isStandingDown(hotkey)
         )
     }
 
@@ -173,7 +155,7 @@ extension SettingsHotkeysRelay.App {
 
 extension SettingsAppFeature {
     static func hotkeys(_ appState: AppState) -> SettingsAppFeature {
-        hotkeys(relay: SettingsHotkeysRelay(app: .live(appState))) { [weak appState] in
+        hotkeys(relay: SettingsHotkeysRelay(app: .live(appState), standDown: appState.settings.hotkeys.standDown)) { [weak appState] in
             Task { await appState?.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases) }
         }
     }

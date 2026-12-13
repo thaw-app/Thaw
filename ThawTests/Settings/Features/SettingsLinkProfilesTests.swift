@@ -480,9 +480,10 @@ struct SettingsLinkProfilesTests {
             #expect(mirrored.keyCombination == Self.combination && mirrored.isEnabled)
 
             mirrored.setRecording(true)
-            #expect(!hotkey.isEnabled, "the old combination can't fire while a new one is recorded")
+            #expect(hotkey.isStandingDown, "the old combination can't fire while a new one is recorded")
+            #expect(hotkey.isEnabled, "and still reads as registered, since standing down is not a refusal")
             world.wire.endProcess()
-            #expect(hotkey.isEnabled, "a recording the settings process never ended doesn't leave the shortcut off")
+            #expect(hotkey.isEnabled && !hotkey.isStandingDown, "a recording the settings process never ended doesn't leave the shortcut off")
             mirrored.setRecording(true)
             mirrored.setRecording(false)
             #expect(hotkey.isEnabled)

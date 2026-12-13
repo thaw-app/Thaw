@@ -17,7 +17,7 @@ struct HoverReadoutsRow: View {
     @Bindable var settings: VisibilitySettings
 
     var body: some View {
-        ToggleButtonRow("On hover, show") {
+        ToggleButtonRow("Show") {
             Toggle("Name", isOn: $settings.showMenuBarTooltips)
                 .settingsSearchAnchor("general.showMenuBarTooltips")
                 .help("A tooltip with the item's name.")

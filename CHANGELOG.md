@@ -24,6 +24,17 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
+- **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
+- **Layout's notice about apps that may still be hidden points to Troubleshooting, not "Tools".**
+- **Settings and the Layout window no longer repeat a section's heading in the line just under it.**
+- **Recording a shortcut takes the keys you press, even ones another Thaw shortcut uses, instead of running that shortcut.**
+- **The microphone and camera alerts, and Thaw's other confirmations, are no longer cut off at the bottom.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
+- **The microphone alert names the app, not its helper's identifier, when an app records through a helper.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
+- **Recording a shortcut such as ⌃F no longer says macOS already uses it when macOS only uses those keys together with the Globe key.**
+
 ## [3.0.0] - 2026-12-11
 
 **macOS 27 only · Build 132**

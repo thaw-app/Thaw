@@ -76,6 +76,19 @@ struct ThawBarPreviewTests {
         #expect(world.appState.navigationState.settingsNavigationIdentifier == .menuBarLayout)
     }
 
+    @Test("The empty message is drawn in the bar's text colour, not the window's")
+    func emptyMessageInk() throws {
+        let message = ThawBarPreviewEmptyMessage(section: .alwaysHidden)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.black)
+            .environment(\.colorScheme, .light)
+        let pixels = try [UInt8](OffscreenRender(message, size: CGSize(width: 320, height: 80)).pixels())
+        // Four bytes a pixel, the last its alpha: a light pixel is light in the three before it.
+        let hasLightPixel = stride(from: 0, to: pixels.count - 3, by: 4).contains { pixels[$0 ..< $0 + 3].allSatisfy { $0 > 200 } }
+        #expect(hasLightPixel, "white text on the black bar")
+    }
+
     @Test("Hidden items replace the message, and each arrangement draws them its own way")
     func arrangements() async throws {
         let world = World()

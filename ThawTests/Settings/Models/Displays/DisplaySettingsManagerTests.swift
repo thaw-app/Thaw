@@ -190,6 +190,15 @@ struct DisplaySettingsManagerTests {
         #expect(leading)
     }
 
+    @Test("The main display leads the connected ones, whatever its name")
+    func mainDisplayFirst() {
+        let displays = [("B", 2, "Beta"), ("M", 3, "Main"), ("A", 1, "Alpha")].map { id, displayID, name in
+            DisplaySettingsManager.DisplayInfo(id: id, displayID: UInt32(displayID), name: name, hasNotch: false, isConnected: true)
+        }
+        #expect(DisplaySettingsManager.listOrder(displays, mainDisplayID: 3).map(\.id) == ["M", "A", "B"])
+        #expect(DisplaySettingsManager.listOrder(displays, mainDisplayID: 9).map(\.id) == ["A", "B", "M"])
+    }
+
     @Test("The wide display rule turns always-show on somewhere")
     func alwaysShowAnywhere() throws {
         let manager = try makeManager()
