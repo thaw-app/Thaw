@@ -249,9 +249,7 @@ extension SettingsURIHandler.LauncherEnvironment {
             profilesOn: { ProfilesFeature.isOnInDefaults },
             activateItem: { await appState.itemManager.activateItem(withIdentifier: $0) },
             applyProfile: { profileID in
-                let manager = appState.profileManager
-                try await manager.applyProfileAwaitingLayout(id: profileID, to: appState)
-                return !manager.layoutDidNotRun
+                try await !appState.profileManager.applyProfileAwaitingLayout(id: profileID, to: appState).layoutDidNotRun
             },
             moveItems: { await LayoutBatchMoveExecutor(appState: appState, verifiesBar: true).run($0) },
             thawBar: PartnerItemsEnvironment(appState: appState)

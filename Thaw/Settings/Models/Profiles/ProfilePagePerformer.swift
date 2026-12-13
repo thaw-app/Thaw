@@ -101,9 +101,9 @@ struct ProfilePagePerformer {
         try profileManager.switchToProfile(id: id, on: appState, spacingRelaunchApproved: spacingRelaunchApproved)
         var done = Done()
         // This apply's own layout: a later apply replaces the manager's task.
-        done.applying = Task { [profileManager, layout = profileManager.layoutTask] in
+        done.applying = Task { [profileManager, layout = profileManager.layoutTask, generation = profileManager.layoutGeneration] in
             await layout?.value
-            guard profileManager.layoutDidNotRun else { return ProfilePageOutcome() }
+            guard profileManager.layoutDidNotRun(since: generation) else { return ProfilePageOutcome() }
             return ProfilePageOutcome(notice: String(
                 localized: "The profile's settings were applied, but its menu bar arrangement was not: \(Constants.displayName) is not managing the menu bar yet. Apply it again once the menu bar is under \(Constants.displayName)'s control."
             ))

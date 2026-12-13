@@ -66,8 +66,8 @@ struct ApplyProfileIntent: AppIntent {
             throw ThawIntentError.profileNotFound
         }
 
-        let loaded = try await appState.profileManager.applyProfileAwaitingLayout(id: profileID, to: appState)
-        guard !appState.profileManager.layoutDidNotRun else {
+        let applied = try await appState.profileManager.applyProfileAwaitingLayout(id: profileID, to: appState)
+        guard !applied.layoutDidNotRun else {
             throw ThawIntentError.layoutDidNotRun
         }
 
@@ -77,7 +77,7 @@ struct ApplyProfileIntent: AppIntent {
             ThawHUD.show(symbol: "person.crop.rectangle.stack", text: "Profile applied")
         }
 
-        return .result(dialog: IntentDialog("Applied \(loaded.name)."))
+        return .result(dialog: IntentDialog("Applied \(applied.profile.name)."))
     }
 
     /// A cheap key-window check; a false negative costs only a redundant HUD.
