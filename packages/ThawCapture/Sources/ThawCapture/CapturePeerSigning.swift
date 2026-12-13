@@ -62,13 +62,15 @@ public enum CapturePeerSigning {
     }()
 
     static func bootArgumentsTurnEnforcementOff(_ arguments: String) -> Bool {
-        arguments.split(separator: " ").contains { argument in
-            let parts = argument.split(separator: "=", maxSplits: 1)
-            guard parts.first == "amfi_get_out_of_my_way" else { return false }
-            // A bare argument counts as set; a value may be decimal or hexadecimal, and one that is neither proves nothing.
+        arguments.split { $0 == " " || $0 == "\t" }.contains { argument in
+            let parts = argument.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard parts[0] == "amfi_get_out_of_my_way" else { return false }
+            // A bare argument counts as set. A value the kernel would not read as a number proves nothing.
             guard parts.count == 2 else { return true }
             let value = parts[1].lowercased()
-            return (value.hasPrefix("0x") ? Int(value.dropFirst(2), radix: 16) : Int(value)).map { $0 != 0 } ?? false
+            let number = value.hasPrefix("0x") ? Int(value.dropFirst(2), radix: 16)
+                : value.hasPrefix("0b") ? Int(value.dropFirst(2), radix: 2) : Int(value)
+            return number.map { $0 != 0 } ?? false
         }
     }
 
