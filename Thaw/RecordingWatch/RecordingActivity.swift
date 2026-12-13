@@ -22,10 +22,20 @@ nonisolated struct MicrophoneUser: Equatable, Identifiable, Sendable {
     let processIdentifier: pid_t
     let bundleIdentifier: String?
 
-    /// The app's localized name, or a pid … stand-in for a process with no
-    /// NSRunningApplication, a daemon, or one that exited between the list
-    /// read and the lookup.
+    /// The app's localized name. A process with no NSRunningApplication is
+    /// named after the app it ships in, then by bundle identifier, and a
+    /// daemon, or one that exited between the list read and the lookup, by a
+    /// pid … stand-in.
     let name: String
+
+    /// The name of the outermost app bundle an executable sits in, or nil
+    /// outside any app. macOS doesn't list the helpers many apps record
+    /// through as running apps, so a helper takes its app's name.
+    static func containingAppName(executablePath: String) -> String? {
+        executablePath.split(separator: "/")
+            .first { $0.count > 4 && $0.lowercased().hasSuffix(".app") }
+            .map { String($0.dropLast(4)) }
+    }
 }
 
 // MARK: - RecordingActivity

@@ -31,6 +31,7 @@ the items under New and Fixed.
 - **Layout's notice about apps that may still be hidden says Open Troubleshooting, the page's name, instead of Open Tools.**
 - **Settings and the Layout window no longer repeat a section's heading in the line just under it.**
 - **Recording a shortcut takes the keys you press, even ones another Thaw shortcut uses, instead of running that shortcut.**
+- **The microphone alert names the app, not its helper's identifier, when an app records through a helper.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
 
 ## [3.0.0] - 2026-12-11
 
