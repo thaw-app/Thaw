@@ -83,6 +83,18 @@ extension MenuBarItemImageCache {
         diskStore.waitForQueuedSaves()
     }
 
+    /// Saves and returns once the file holds the pictures, for the settings process that reads it.
+    /// A load in flight would hold the save, so each load and the save it owes go first.
+    @MainActor
+    func saveToDiskAndLand() async {
+        while diskLoad.isInFlight, let load = diskLoadTask {
+            await load.value
+            finishDiskLoad(load)
+        }
+        saveToDisk()
+        await diskStore.queuedSavesLanded()
+    }
+
     /// Reads and merges the file on the calling thread, for a save that is about to replace it.
     @MainActor
     private func loadFromDiskNow() {
@@ -291,9 +303,15 @@ extension MenuBarItemImageCache {
         diskLoad.began()
         Task { [weak self] in
             await load.value
-            guard let self, self.diskLoadTask == load, self.diskLoad.finished() else { return }
-            self.saveToDisk()
+            self?.finishDiskLoad(load)
         }
+    }
+
+    /// Runs the save a finished load held, unless a newer load or a reset took its place. Only the first call does anything.
+    @MainActor
+    private func finishDiskLoad(_ load: Task<Void, Never>) {
+        guard diskLoadTask == load, diskLoad.finished() else { return }
+        saveToDisk()
     }
 
     /// Applies a decoded disk snapshot without replacing a live capture.

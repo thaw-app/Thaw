@@ -303,6 +303,44 @@ final class SettingsItemsMirrorTests {
         #expect(MenuBarItemImageCacheDiskStore.savedPictures(at: directory.appending(path: "missing")) == nil)
     }
 
+    @Test("Pictures taken while the app still reads its file are named once the file holds them")
+    func picturesWaitForTheDiskLoad() async throws {
+        let (clock, wifi) = (Fixture.tag("Clock", windowID: 5), Fixture.tag("Wi-Fi"))
+        let store = store
+        let url = try #require(store.cacheFileURL)
+        try store.enqueueSave([clock: MenuBarItemGlyphCapture.sample(width: 20)])
+        queue.sync {}
+        let cache = MenuBarItemImageCache(diskStore: store)
+        try cache.setCapture(MenuBarItemGlyphCapture.sample(width: 40), for: clock)
+        try cache.setCapture(MenuBarItemGlyphCapture.sample(width: 30), for: wifi)
+
+        let appState = AppState()
+        let child = SettingsChildFeature.items(mirror: mirror(appState))
+        var read: [[MenuBarItemTag: Int]] = []
+        let relay = SettingsItemsRelay(
+            app: SettingsItemsRelay.App(
+                itemCache: { MenuBarItemCache(displayID: nil) },
+                captures: { cache.capturesByTag },
+                preparePictures: { cache.prepareForPresentation() },
+                savePictures: {
+                    await cache.saveToDiskAndLand()
+                    // The settings process reads the file as the relay names the pictures.
+                    try? child.statuses[SettingsItemsLink.pictures]?(Fixture.payload(SettingsItemPictures(tags: Array(cache.capturesByTag.keys))))
+                    read.append(appState.imageCache.capturesByTag.mapValues(\.cgImage.width))
+                },
+                releasePictures: {},
+                setCaptureDemand: { _ in },
+                sampleColors: { _ in }
+            ),
+            pace: SettingsItemsRelay.Pace(items: .milliseconds(1), pictures: .milliseconds(1))
+        )
+        relay.listen(Demand(showsPictures: true))
+        #expect(await settingsLinkWait { !read.isEmpty && MenuBarItemImageCacheDiskStore.savedPictures(at: url)?.count == 2 })
+        await mainActorQueueDrained()
+        relay.stop()
+        #expect(read == [[clock: 40, wifi: 30]], "Each picture is read as the app holds it, once")
+    }
+
     @Test("The page shown asks for what the same page in the app would capture")
     func demand() {
         let appState = AppState()

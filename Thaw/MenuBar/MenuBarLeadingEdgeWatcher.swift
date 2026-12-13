@@ -36,6 +36,10 @@ final class MenuBarLeadingEdgeWatcher {
     @ObservationIgnored private let diagLog = DiagLog(category: "MenuBarLeadingEdgeWatcher")
     @ObservationIgnored private let idleGate: IdleGate
     @ObservationIgnored private var idleGateSubscription: AnyCancellable?
+    @ObservationIgnored private let findAnchor: AnchorFinder
+
+    /// Finds the element to poll among pid's status items: the one nearest x on screen.
+    typealias AnchorFinder = @MainActor (_ pid: pid_t, _ x: CGFloat, _ screen: CGRect) async -> LeadingEdgeAnchor?
 
     /// Short enough that a follower is at most half a second behind the bar,
     /// long enough that an idle bar costs two reads a second.
@@ -58,8 +62,9 @@ final class MenuBarLeadingEdgeWatcher {
         return fastPollInterval
     }
 
-    init(idleGate: IdleGate = .shared) {
+    init(idleGate: IdleGate = .shared, findAnchor: @escaping AnchorFinder = MenuBarLeadingEdgeWatcher.nearestAnchor) {
         self.idleGate = idleGate
+        self.findAnchor = findAnchor
         idleGateSubscription = idleGate.subscribe { [weak self] mayRun in
             self?.idleGateChanged(mayRun: mayRun)
         }
@@ -166,7 +171,10 @@ final class MenuBarLeadingEdgeWatcher {
 
     private func poll() async {
         guard let anchor else {
-            refindAnchor()
+            // A search in flight is left to finish: one slower than the poll interval would otherwise never land.
+            if anchorTask == nil {
+                refindAnchor()
+            }
             return
         }
         let edge = anchor.isOwnProcess
@@ -200,6 +208,11 @@ final class MenuBarLeadingEdgeWatcher {
     private func refindAnchor() {
         anchorTask?.cancel()
         anchorTask = nil
+        // Only a poll reads the anchor, so without one it is dropped unsearched; the first poll finds it again.
+        guard isPolling else {
+            anchor = nil
+            return
+        }
         guard let appState else { return }
         let controller = appState.menuBarManager.sectionController
         let visible = appState.itemManager.managedItems.filter { item in
@@ -223,13 +236,11 @@ final class MenuBarLeadingEdgeWatcher {
         let screen = first.screen
         let pid = first.item.sourcePID ?? first.item.ownerPID
         let expected = first.item.bounds.minX
-        anchorTask = Task { [weak self] in
-            // Thaw's own elements are answered in-process by AppKit, which is not thread-safe.
-            let found = AXPrimitives.isOwnProcess(pid)
-                ? Self.findNearestChild(of: pid, to: expected, within: screen)
-                : await Self.nearestChild(of: pid, to: expected, within: screen)
+        anchorTask = Task { [weak self, findAnchor] in
+            let found = await findAnchor(pid, expected, screen)
             guard !Task.isCancelled else { return }
             self?.anchor = found
+            self?.anchorTask = nil
         }
     }
 
@@ -241,6 +252,13 @@ final class MenuBarLeadingEdgeWatcher {
     }
 
     // MARK: Accessibility
+
+    static func nearestAnchor(of pid: pid_t, to x: CGFloat, within screen: CGRect) async -> LeadingEdgeAnchor? {
+        // Thaw's own elements are answered in-process by AppKit, which is not thread-safe.
+        AXPrimitives.isOwnProcess(pid)
+            ? findNearestChild(of: pid, to: x, within: screen)
+            : await nearestChild(of: pid, to: x, within: screen)
+    }
 
     @concurrent
     private static nonisolated func read(_ anchor: LeadingEdgeAnchor) async -> CGFloat? {

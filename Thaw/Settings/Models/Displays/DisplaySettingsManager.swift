@@ -128,7 +128,7 @@ final class DisplaySettingsManager {
     /// Internal access so unit tests in ThawTests can seed and assert it.
     var lastAppliedActiveDisplayUUID: String?
 
-    /// Set while a configuration change must only write spacing: seeding a new display or a display-driven profile.
+    /// Set while a configuration change is not an edit: seeding a new display, a profile apply, or a link that only writes.
     @ObservationIgnored
     var writeOnlyConfigurationsReason: String?
 
@@ -442,7 +442,7 @@ extension DisplaySettingsManager {
                     // associated profile is unchanged, so without this call
                     // the post-settle path would only run cross-section
                     // restore and leave within-section ordering untouched.
-                    host.reapplyActiveProfile()
+                    if Self.reappliesActiveProfile(afterRelaunchFor: reason) { host.reapplyActiveProfile() }
                 } else {
                     host.noteSettling(.spacingWaveEnded(cause: reason, outcome: .noOp))
                 }

@@ -26,6 +26,10 @@ the items under New and Fixed.
 
 ### Fixed
 
+- **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
+- **The Apply Menu Bar Profile action in Shortcuts no longer reports success when the profile's arrangement could not be applied.**
+- **Applying a profile that restarts apps to change spacing now applies it once, so its scripts no longer run twice.**
+- **Settings no longer shows outdated pictures of menu bar items, or app icons in their place, when you open it.**
 - **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
 - **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
 - **Layout's notice about apps that may still be hidden points to Troubleshooting, not "Tools".**
