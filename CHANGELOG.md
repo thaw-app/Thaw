@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
+
 ## [3.0.0] - 2026-12-11
 
 **macOS 27 only · Build 132**

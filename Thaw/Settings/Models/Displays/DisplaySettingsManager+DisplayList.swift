@@ -5,11 +5,12 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Foundation
 
 extension DisplaySettingsManager {
-    /// Connected displays, then saved ones that aren't, each alphabetical. One without
-    /// a remembered name is listed by its UUID, so it can still be reached or forgotten.
+    /// Connected displays, the main one first, then saved ones that aren't, each alphabetical. One
+    /// without a remembered name is listed by its UUID, so it can still be reached or forgotten.
     var displays: [DisplayInfo] {
         let connected = connectedDisplays()
         let connectedIDs = Set(connected.map(\.id))
@@ -25,7 +26,15 @@ extension DisplaySettingsManager {
                 isConnected: false
             )
         }
-        return connected.sorted { $0.name < $1.name } + disconnected.sorted { $0.name < $1.name }
+        return Self.listOrder(connected, mainDisplayID: CGMainDisplayID()) + disconnected.sorted { $0.name < $1.name }
+    }
+
+    /// The main display, then the rest by name: the Displays and Thaw Bar pages open on the first.
+    static func listOrder(_ connected: [DisplayInfo], mainDisplayID: CGDirectDisplayID) -> [DisplayInfo] {
+        connected.sorted { first, second in
+            let firstIsMain = first.displayID == mainDisplayID
+            return firstIsMain != (second.displayID == mainDisplayID) ? firstIsMain : first.name < second.name
+        }
     }
 
     /// A label for a saved display whose name was never captured: the start of its UUID.
