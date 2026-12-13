@@ -74,7 +74,10 @@ final class Hotkey {
     func disable() {
         listener?.invalidate()
         listener = nil
-        isStandingDown = false
+        if isStandingDown {
+            isStandingDown = false
+            appState?.settings.hotkeys.standDown.didDisable(self)
+        }
     }
 
     /// Releases a registered combination for a recorder, which enable() claims again.

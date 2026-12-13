@@ -68,6 +68,11 @@ final class HotkeyStandDown {
         }
     }
 
+    /// A hotkey switched off while it stood down stays off when the recorders stop.
+    func didDisable(_ hotkey: Hotkey) {
+        standingDown.remove(ObjectIdentifier(hotkey))
+    }
+
     private func settle() {
         guard listening.isEmpty else {
             for hotkey in hotkeys.allObjects where isRegistered(hotkey) && !hotkey.isStandingDown {

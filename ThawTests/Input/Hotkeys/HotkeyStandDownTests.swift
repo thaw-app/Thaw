@@ -104,6 +104,19 @@ struct HotkeyStandDownTests {
         #expect(areWorking(hotkeys))
     }
 
+    @Test("A shortcut switched off while a recorder listens stays off when the recorder stops")
+    func disabledWhileListening() throws {
+        let appState = AppState()
+        let hotkeys = try registeredHotkeys(in: appState)
+        defer { hotkeys.forEach { $0.disable() } }
+
+        hotkeys[0].setRecording(true)
+        hotkeys[1].disable()
+        hotkeys[0].setRecording(false)
+        #expect(areWorking([hotkeys[0]]))
+        #expect(!hotkeys[1].isEnabled)
+    }
+
     @Test("Recorders in the app and in the settings process keep the shortcuts released until both have stopped")
     func recordersInBothProcesses() throws {
         let appState = AppState()
