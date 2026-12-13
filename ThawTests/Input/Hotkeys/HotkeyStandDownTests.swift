@@ -21,13 +21,13 @@ struct HotkeyStandDownTests {
         .toggleZenMode: KeyCombination(key: .f19, modifiers: [.command, .option, .control, .shift]),
     ]
 
-    /// Swap and Zen Mode with their combinations claimed. The caller gives them back with disable().
+    /// Swap, then Zen Mode, with their combinations claimed. The caller gives them back with disable().
     private func registeredHotkeys(in appState: AppState) throws -> [Hotkey] {
         let settings = appState.settings.hotkeys
         settings.performSetup(with: appState)
-        let hotkeys = try Self.combinations.map { action, combination in
+        let hotkeys = try [HotkeyAction.toggleSwap, .toggleZenMode].map { action in
             let hotkey = try #require(settings.hotkey(withAction: action))
-            hotkey.keyCombination = combination
+            hotkey.keyCombination = Self.combinations[action]
             return hotkey
         }
         let claimed = hotkeys.allSatisfy(\.isEnabled)

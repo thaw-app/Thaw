@@ -83,8 +83,10 @@ struct ThawBarPreviewTests {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(.black)
             .environment(\.colorScheme, .light)
-        let pixels = try OffscreenRender(message, size: CGSize(width: 320, height: 80)).pixels()
-        #expect(pixels.contains { $0 > 200 && $0 < 255 }, "white text on the black bar")
+        let pixels = try [UInt8](OffscreenRender(message, size: CGSize(width: 320, height: 80)).pixels())
+        // Four bytes a pixel, the last its alpha: a light pixel is light in the three before it.
+        let hasLightPixel = stride(from: 0, to: pixels.count - 3, by: 4).contains { pixels[$0 ..< $0 + 3].allSatisfy { $0 > 200 } }
+        #expect(hasLightPixel, "white text on the black bar")
     }
 
     @Test("Hidden items replace the message, and each arrangement draws them its own way")
