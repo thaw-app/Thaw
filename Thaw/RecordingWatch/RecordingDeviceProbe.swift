@@ -67,6 +67,16 @@ nonisolated enum RecordingDeviceProbe {
         }
     }
 
+    /// The path of a process's executable, or nil once the process has exited.
+    static func executablePath(of pid: pid_t) -> String? {
+        var buffer = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0 else {
+            return nil
+        }
+        return String(bytes: buffer.prefix(Int(length)), encoding: .utf8)
+    }
+
     // MARK: Camera
 
     /// Whether any video device reports itself as running.

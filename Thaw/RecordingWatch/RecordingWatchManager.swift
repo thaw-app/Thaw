@@ -148,10 +148,11 @@ final class RecordingWatchManager {
 
     /// Puts a display name on a raw input.
     ///
-    /// Falls back to bundle ID, then PID: a daemon named badly beats one
-    /// dropped from a security readout.
+    /// Falls back to the app the process ships in, then bundle ID, then PID: a
+    /// daemon named badly beats one dropped from a security readout.
     private static func named(_ input: RecordingDeviceProbe.Input) -> MicrophoneUser {
         let name = NSRunningApplication(processIdentifier: input.processIdentifier)?.localizedName
+            ?? RecordingDeviceProbe.executablePath(of: input.processIdentifier).flatMap(MicrophoneUser.containingAppName(executablePath:))
             ?? input.bundleIdentifier
             ?? String(localized: "pid \(input.processIdentifier)")
 

@@ -66,14 +66,7 @@ struct HidingMethodSection: View {
             if experiment.journalNeedsAttention {
                 unreadableRecordNotice
             } else if experiment.previousSessionRecoveryFailed {
-                SettingsWarningPill(
-                    title: "Some apps may still be hidden",
-                    message: "Some apps hidden in a previous session couldn't be restored. Open Tools to review their recovery records.",
-                    tint: .orange,
-                    actionTitle: "Open Tools"
-                ) {
-                    appState.navigationState.settingsNavigationIdentifier = .tools
-                }
+                PreviousSessionRecoveryNotice()
             }
         }
     }
@@ -128,5 +121,21 @@ struct HidingMethodSection: View {
             journalNeedsAttention: experiment.journalNeedsAttention,
             lastError: experiment.lastError
         )
+    }
+}
+
+/// Sends the person to Troubleshooting when apps hidden in an earlier session couldn't be shown again.
+struct PreviousSessionRecoveryNotice: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        SettingsWarningPill(
+            title: "Some apps may still be hidden",
+            message: "Some apps hidden in a previous session couldn't be restored. Open Troubleshooting to review their recovery records.",
+            tint: .orange,
+            actionTitle: "Open Troubleshooting"
+        ) {
+            appState.navigationState.settingsNavigationIdentifier = .tools
+        }
     }
 }
