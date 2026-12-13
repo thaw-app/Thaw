@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Menu bar item images are captured again on a Mac started with code signing enforcement turned off.**
+
 ## [3.0.0] - 2026-12-11
 
 **macOS 27 only · Build 132**
