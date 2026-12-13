@@ -21,30 +21,42 @@ struct ToolsSettingsPaneTests {
         .resetSettings, .resetMenuBarLayoutPositions, .restartMenuBar, .resetPermissions, .enterReducedMode,
     ]
 
+    /// The English text, whatever language the Mac running the tests uses.
+    private static func english(_ resource: LocalizedStringResource) -> String {
+        var resource = resource
+        resource.locale = Locale(identifier: "en")
+        return String(localized: resource)
+    }
+
+    /// A label as the page draws it, in the language of the Mac running the tests.
+    private static func shown(_ resource: LocalizedStringResource) -> String {
+        String(localized: resource)
+    }
+
     @Test("Each tool asks, confirms and fails in words of its own")
     func wordsOfItsOwn() {
+        // The title is already a String in the Mac's language, so only its presence and difference are checked.
         let titles = Self.actions.map(\.confirmationTitle)
-        let buttons = Self.actions.map { String(localized: $0.confirmationButtonTitle) }
-        let errors = Self.actions.map { String(localized: $0.errorTitle) }
-        let messages = Self.actions.map { String(localized: $0.confirmationMessage) }
+        let buttons = Self.actions.map { Self.english($0.confirmationButtonTitle) }
+        let errors = Self.actions.map { Self.english($0.errorTitle) }
+        let messages = Self.actions.map { Self.english($0.confirmationMessage) }
         for words in [titles, buttons, errors, messages] {
             #expect(words.allSatisfy { !$0.isEmpty })
             #expect(Set(words).count == Self.actions.count, "no two tools share \(words)")
         }
-        #expect(titles.allSatisfy { $0.hasSuffix("?") }, "a confirmation asks")
         #expect(errors.allSatisfy { $0.hasPrefix("Couldn’t") })
     }
 
     @Test("What each confirmation says it keeps or loses")
     func confirmationMessages() {
         func message(_ action: MaintenanceToolAction) -> String {
-            String(localized: action.confirmationMessage)
+            Self.english(action.confirmationMessage)
         }
         #expect(message(.resetMenuBarLayoutPositions).contains("A backup is saved first"))
         #expect(message(.restartMenuBar).contains("Your layout is kept"))
         #expect(message(.resetSettings).contains("can't be undone"))
         #expect(message(.resetPermissions).contains("Accessibility and Screen Recording"))
-        #expect(message(.enterReducedMode).contains(String(localized: ReducedModeOfferButton.consequence)))
+        #expect(message(.enterReducedMode).contains(Self.english(ReducedModeOfferButton.consequence)))
     }
 
     @Test("A tool names itself to the app by its raw value")
@@ -72,7 +84,7 @@ struct ToolsSettingsPaneTests {
     func tabs() {
         #expect(TroubleshootingTab(section: "Layout backups") == nil)
         #expect(TroubleshootingTab(section: "") == nil)
-        let titles = TroubleshootingTab.allCases.map { String(localized: $0.title) }
+        let titles = TroubleshootingTab.allCases.map { Self.english($0.title) }
         #expect(titles == ["Diagnostics", "Repair", "Reset"])
         #expect(Set(TroubleshootingTab.allCases.map(\.systemImage)).count == TroubleshootingTab.allCases.count)
     }
@@ -85,19 +97,28 @@ struct ToolsSettingsPaneTests {
             appState: appState,
             size: CGSize(width: 760, height: 1600)
         )
-        _ = await page.texts(once: "Detailed logging")
+        // Every label is the app's own string in the Mac's language, so the page and the test agree in any language.
+        func pageButton(_ action: MaintenanceToolAction) -> String {
+            Self.shown(action.confirmationButtonTitle) + "…"
+        }
+        func hasButton(_ label: String) -> Bool {
+            !page.elements(role: .button, label: label).isEmpty
+        }
+        let restart = pageButton(.restartMenuBar)
+        let resetAll = Self.shown("Reset \(Constants.displayName)…")
+        _ = await page.texts(once: Self.shown("Detailed logging"))
 
         appState.navigationState.requestedSettingsSection = "Repair"
-        _ = await page.texts(once: "Missing menu bar items")
+        await page.settle { hasButton(restart) }
         for action in [MaintenanceToolAction.restartMenuBar, .resetMenuBarLayoutPositions, .resetPermissions] {
-            let label = String(localized: action.confirmationButtonTitle) + "…"
-            #expect(!page.elements(role: .button, label: label).isEmpty, "Repair has \(label)")
+            #expect(hasButton(pageButton(action)), "Repair has \(pageButton(action))")
         }
-        #expect(!page.elements(role: .button, label: "Restore Missing Items…").isEmpty)
+        #expect(hasButton(Self.shown("Restore Missing Items…")))
+        #expect(!hasButton(resetAll), "Repair shows only its own tools")
 
         appState.navigationState.requestedSettingsSection = "Reset"
-        _ = await page.texts(once: "All settings")
-        #expect(!page.elements(role: .button, label: "Reset \(Constants.displayName)…").isEmpty)
-        #expect(page.elements(role: .button, label: "Restart Menu Bar…").isEmpty, "Reset shows only its own tools")
+        await page.settle { hasButton(resetAll) }
+        #expect(hasButton(resetAll))
+        #expect(!hasButton(restart), "Reset shows only its own tools")
     }
 }
