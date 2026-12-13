@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Check the Sparkle tools each release workflow downloads against what it builds.
 
-Every `sparkle-version` in a release workflow must match the Sparkle pin in each
-lockfile that release builds against: the Package.resolved of every Xcode project
-the workflow names in `project-name`, plus the extra lockfiles listed below. Each
-`sparkle-version` needs its own `sparkle-sha256` of 64 hex characters, and one
-Sparkle version must have the same sha256 wherever it is pinned.
+Every sparkle-version must match each lockfile its release builds against, and one
+version must have the same sparkle-sha256 wherever it is pinned.
 """
 from __future__ import annotations
 
@@ -15,14 +12,12 @@ from pathlib import Path
 import re
 import sys
 
-# Each release workflow, and the lockfiles it must match besides those of the Xcode
-# projects it names in `project-name`.
+# Lockfiles to check besides those of the Xcode projects each workflow names in project-name.
 WORKFLOWS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (".github/workflows/release.yml", ()),
     (".github/workflows/release-punkto.yml", ("packages/Punkto/Package.resolved",)),
 )
 
-# Where Xcode keeps the resolved packages of a project.
 XCODE_LOCKFILE = "project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
 
 SHA256_RE = re.compile(r"[0-9a-fA-F]{64}")
@@ -41,7 +36,7 @@ def _parse_yaml_scalar(raw: str) -> str:
 
 
 def read_workflow_values(path: Path, key: str) -> list[tuple[int, str]]:
-    """Every `key:` line in the workflow, empty values included."""
+    """Empty values are kept, so the caller can report them."""
     if not path.is_file():
         raise ValueError(f"missing workflow file: {path}")
     pattern = re.compile(rf"^\s*{re.escape(key)}:\s*(.*?)\s*$")
@@ -72,7 +67,6 @@ def read_resolved_sparkle_version(path: Path) -> str:
 
 
 def release_lockfiles(root: Path, workflow_rel: str, extra: tuple[str, ...], errors: list[str]) -> list[str]:
-    """The lockfiles of the Xcode projects the workflow builds, then the extra ones."""
     lockfiles: list[str] = []
     for lineno, project in read_workflow_values(root / workflow_rel, "project-name"):
         if not project.endswith(".xcodeproj"):

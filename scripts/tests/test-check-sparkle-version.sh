@@ -37,7 +37,7 @@ def tree(overrides: dict) -> dict:
     files.update(overrides)
     return files
 
-# (name, files to replace or, with None, remove, text of the one expected error or None for a pass)
+# (name, files to replace or None to remove, the one expected error or None for a pass)
 CASES = [
     ("matching pins", {}, None),
     ("release.yml behind its lockfile",
