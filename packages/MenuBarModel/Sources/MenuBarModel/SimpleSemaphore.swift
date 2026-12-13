@@ -92,21 +92,25 @@ public actor SimpleSemaphore {
             defer { group.cancelAll() }
 
             // The first task to finish wins: true means the permit was
-            // acquired, false means the timeout fired.
-            let first = try await group.next()
-            guard first != true else {
+            // acquired, false means the timeout fired, and an error means the
+            // caller was cancelled.
+            let first = await group.nextResult()
+            if case .success(true) = first {
                 return
             }
 
             group.cancelAll()
 
-            // The timeout won. The wait task may have been granted a permit in
-            // the same instant, before cancellation could remove its waiter;
-            // drain and release any acquired permit so it is not leaked.
-            while let acquired = try? await group.next() {
-                if acquired {
+            // The wait task may have been granted a permit in the same instant,
+            // before cancellation could remove its waiter; drain and release
+            // any acquired permit so it is not leaked.
+            while let other = await group.nextResult() {
+                if case .success(true) = other {
                     signal()
                 }
+            }
+            if case let .failure(error) = first {
+                throw error
             }
             throw TimeoutError()
         }
