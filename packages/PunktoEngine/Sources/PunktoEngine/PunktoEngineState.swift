@@ -36,7 +36,7 @@ final class PunktoEngineState {
     @ObservationIgnored let hiddenBundleIDs: () -> Set<String>
     /// Whether Punkto hides with macOS's per-app switch, under which hidden apps publish no items.
     @ObservationIgnored let usesNativeHiding: () -> Bool
-    /// The Visible icon's and the Hidden divider's windows. Nil for now: Punkto has no Hidden divider yet.
+    /// The Visible icon's and the Hidden divider's windows. Either is nil while Punkto's order engine is off.
     @ObservationIgnored let controlWindows: () -> ControlWindows
 
     @ObservationIgnored var onRequestMenuBarAgentPositionRefresh: () -> Bool = { false }
