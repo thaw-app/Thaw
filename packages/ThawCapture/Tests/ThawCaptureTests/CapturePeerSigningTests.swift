@@ -24,6 +24,34 @@ struct CapturePeerSigningTests {
             == .unavailable)
     }
 
+    @Test("Only a boot argument that sets amfi_get_out_of_my_way turns enforcement off", arguments: [
+        ("", false),
+        ("-v keepsyms=1", false),
+        ("amfi_get_out_of_my_way=0", false),
+        ("amfi_get_out_of_my_way=0x0", false),
+        ("not_amfi_get_out_of_my_way=1", false),
+        ("amfi_get_out_of_my_way=bogus", false),
+        ("amfi_get_out_of_my_way=", false),
+        ("amfi_get_out_of_my_way=0b0", false),
+        ("amfi_get_out_of_my_way=0b1", true),
+        ("amfi_get_out_of_my_way=0m", false),
+        ("amfi_get_out_of_my_way=1k", true),
+        ("amfi_get_out_of_my_way=0x1G", true),
+        ("-v\tamfi_get_out_of_my_way=1", true),
+        ("amfi_get_out_of_my_way=1", true),
+        ("-v amfi_get_out_of_my_way=0x1 keepsyms=1", true),
+        ("amfi_get_out_of_my_way", true),
+    ])
+    func enforcement(bootArguments: String, isOff: Bool) {
+        #expect(CapturePeerSigning.bootArgumentsTurnEnforcementOff(bootArguments) == isOff)
+    }
+
+    @Test("A kernel string is read whole, and an unknown one is empty")
+    func kernelString() {
+        #expect(CapturePeerSigning.kernelString("kern.ostype") == "Darwin")
+        #expect(CapturePeerSigning.kernelString("kern.thaw-no-such-name").isEmpty)
+    }
+
     @Test("Each signed app has its own hash")
     func signedHashes() {
         let calculator = URL(fileURLWithPath: "/System/Applications/Calculator.app")

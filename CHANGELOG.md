@@ -38,6 +38,7 @@ the items under New and Fixed.
 - **The microphone and camera alerts, and Thaw's other confirmations, are no longer cut off at the bottom.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
 - **The microphone alert names the app, not its helper's identifier, when an app records through a helper.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
 - **Recording a shortcut such as ⌃F no longer says macOS already uses it when macOS only uses those keys together with the Globe key.**
+- **Menu bar item images are captured again on a Mac started with code signing enforcement turned off.**
 
 ## [3.0.0] - 2026-12-11
 
