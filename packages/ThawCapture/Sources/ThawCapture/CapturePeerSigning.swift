@@ -67,7 +67,9 @@ public enum CapturePeerSigning {
             guard parts[0] == "amfi_get_out_of_my_way" else { return false }
             // A bare argument counts as set. A value the kernel would not read as a number proves nothing.
             guard parts.count == 2 else { return true }
-            let value = parts[1].lowercased()
+            var value = parts[1].lowercased()
+            // The kernel reads a trailing k, m or g as a multiplier, which can't make zero nonzero or the reverse.
+            if let last = value.last, "kmg".contains(last) { value.removeLast() }
             let number = value.hasPrefix("0x") ? Int(value.dropFirst(2), radix: 16)
                 : value.hasPrefix("0b") ? Int(value.dropFirst(2), radix: 2) : Int(value)
             return number.map { $0 != 0 } ?? false
