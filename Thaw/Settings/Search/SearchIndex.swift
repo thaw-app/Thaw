@@ -68,7 +68,7 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
             .layoutOptions
         case "layout.replaceControlCenterItems":
             .layoutAppleItems
-        case "appearance.shapeFill":
+        case "appearance.shapeFill", "appearance.beam":
             .appearanceInsideShape
         case "appearance.background":
             .appearanceBehindShape
@@ -213,7 +213,7 @@ nonisolated enum SearchIndex {
         "advanced.enableSwapBar",
         "general.menuBarSearchPresentation", "general.showSearchShortcutBar", "general.rememberSearchQuery",
         "general.showMenuBarTooltips", "lab.enableMenuBarItemDescenders", "visibility.tooltipDelay",
-        "appearance.roundScreenCorners", "appearance.showLookOnBuiltInDisplayOnly",
+        "appearance.beam", "appearance.roundScreenCorners", "appearance.showLookOnBuiltInDisplayOnly",
         "displays.alwaysShowHiddenItems", "displays.useThawBarForAlwaysHidden", "general.useThawBarOnNotchOverflow",
         "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",
         "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",

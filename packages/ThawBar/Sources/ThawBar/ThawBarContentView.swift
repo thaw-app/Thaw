@@ -29,6 +29,8 @@ struct ThawBarContentView: View {
 
     let screen: NSScreen
     let section: MenuBarSectionName
+    /// False once the bar has closed, so its beam stops with it and eases in again at the next open.
+    var isOpen = true
 
     private var outline: ThawBarOutline {
         host.outline
@@ -138,7 +140,9 @@ struct ThawBarContentView: View {
                     }
                 }
                 .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding),
+                .padding(.vertical, verticalPadding)
+                // On the host's backdrop and under the items.
+                .background { beam(.spill, along: clipShape) },
                 shape: clipShape,
                 on: screen
             )
@@ -155,6 +159,7 @@ struct ThawBarContentView: View {
                 .foregroundStyle(Color(cgColor: border.color))
             }
         }
+        .overlay { beam(.edge, along: clipShape) }
         .padding(Self.floatInset)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
@@ -202,6 +207,13 @@ struct ThawBarContentView: View {
 
     /// The inset around the glass that makes it read as a floating bar.
     static let floatInset: CGFloat = 5
+
+    @ViewBuilder
+    private func beam(_ part: SearchFieldBeamView<ThawBarBorderShape>.Part, along shape: ThawBarBorderShape) -> some View {
+        if isOpen, outline.beam != .off {
+            SearchFieldBeamView(outline: shape, beam: outline.beam, part: part)
+        }
+    }
 
     @ViewBuilder
     private func content(items: [MenuBarItem]) -> some View {

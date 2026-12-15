@@ -38,7 +38,7 @@ struct ThawBarContentViewTests {
             }
         }
 
-        func render(_ section: MenuBarSection.Name, folderMembers: [String]? = nil) -> OffscreenRender<some View> {
+        func render(_ section: MenuBarSection.Name, folderMembers: [String]? = nil, isOpen: Bool = true) -> OffscreenRender<some View> {
             let appState = world.appState
             let view = ThawBarContentView(
                 host: host,
@@ -46,7 +46,8 @@ struct ThawBarContentViewTests {
                 keyboardFocus: focus,
                 panel: nil,
                 screen: screen,
-                section: section
+                section: section,
+                isOpen: isOpen
             )
             return OffscreenRender(view, size: CGSize(width: 400, height: 300))
         }
@@ -142,6 +143,27 @@ struct ThawBarContentViewTests {
         harness.world.appState.appearanceManager.configuration = configuration
         await render.settle(within: .seconds(5)) { (try? render.pixels()) != plain }
         #expect(try render.pixels() != plain, "the border stroke changes the drawing")
+    }
+
+    @Test("A look with a beam runs it around the open bar, glow and edge, and a closed bar runs none")
+    func beamRunsOnlyWhileOpen() async throws {
+        let harness = try Harness()
+        harness.world.seat(["Alpha", "Beta"].map(World.item), in: .visible)
+        var configuration = harness.world.appState.appearanceManager.configuration
+        configuration.shapeKind = .full
+        configuration.isDynamic = false
+        configuration.staticConfiguration.beam = .sunset
+        harness.world.appState.appearanceManager.configuration = configuration
+        #expect(harness.host.outline.beam == .sunset)
+
+        func beams(in view: NSView) -> Int {
+            view.subviews.reduce(String(describing: type(of: view)) == "BeamLayerView" ? 1 : 0) { $0 + beams(in: $1) }
+        }
+        let open = harness.render(.visible)
+        #expect(await open.settle(within: .seconds(5)) { beams(in: open.host) == 2 })
+        let closed = harness.render(.visible, isOpen: false)
+        await closed.settle(within: .seconds(1)) { false }
+        #expect(beams(in: closed.host) == 0)
     }
 
     @Test("A grid with fewer items than columns lays out as one row as wide as its items")

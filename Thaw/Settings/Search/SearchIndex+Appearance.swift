@@ -74,6 +74,15 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "appearance.beam",
+            title: "Beam",
+            descriptionText: String(localized: "Light that circles the \(Constants.displayName) Bar and the search field while they're open, and runs along the menu bar's shape while you show hidden items."),
+            pane: .menuBarAppearance,
+            section: "Shape fill",
+            keywords: ["beam", "light", "glow", "border", "animation", "colorful", "mono", "ocean", "sunset"],
+            property: nil
+        ),
+        SearchEntry(
             id: "appearance.reset",
             title: "Reset Appearance",
             descriptionText: String(localized: "Restore the default menu bar appearance."),

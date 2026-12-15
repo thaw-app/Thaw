@@ -39,9 +39,7 @@ nonisolated struct MenuBarAppearanceConfigurationV2: Hashable {
     /// Dynamic colors track system appearance; otherwise use staticConfiguration.
     @MainActor
     var current: MenuBarAppearancePartialConfiguration {
-        guard isDynamic else {
-            return staticConfiguration
-        }
+        guard isDynamic else { return staticConfiguration }
         return switch SystemAppearance.current {
         case .light: lightModeConfiguration
         case .dark: darkModeConfiguration
@@ -52,16 +50,14 @@ nonisolated struct MenuBarAppearanceConfigurationV2: Hashable {
     @MainActor
     var resolvedThawBarAppearance: ResolvedThawBarAppearance {
         if thawBarAppearance.overridesMenuBar {
-            return ResolvedThawBarAppearance(
-                cornerRoundness: thawBarAppearance.cornerRoundness,
-                fillConfiguration: thawBarAppearance.fillConfiguration
-            )
+            return ResolvedThawBarAppearance(cornerRoundness: thawBarAppearance.cornerRoundness, fillConfiguration: thawBarAppearance.fillConfiguration)
         }
-        // The menu bar strokes its border along its shape, so with no shape
-        // it draws none; the Thaw Bar must not either.
+        // The menu bar strokes its border and runs its beam along its shape, so
+        // with no shape it draws neither; the Thaw Bar must not either.
         var fill = current
         if shapeKind == .noShape {
             fill.hasBorder = false
+            fill.beam = .off
         }
         return ResolvedThawBarAppearance(cornerRoundness: shapeRoundness, fillConfiguration: fill)
     }
@@ -181,6 +177,8 @@ nonisolated struct MenuBarAppearancePartialConfiguration: Hashable {
     /// Whether plain shape-fill glass takes a tint.
     var tintGlassIsTinted = false
     var borderStyle: MenuBarBorderStyle = .solid
+    /// Light along the shape's border, on the Thaw Bar while it is open and on the menu bar while a person shows hidden items.
+    var beam: SearchFieldBeam = .off
 
     var backgroundGlassFinish: MenuBarGlassFinish {
         get { MenuBarGlassFinish(style: backgroundGlassStyle, isTinted: backgroundGlassIsTinted) }
@@ -254,6 +252,7 @@ nonisolated extension MenuBarAppearancePartialConfiguration: Codable {
         case backgroundGlassFollowsSystem
         case tintGlassFollowsSystem
         case borderStyle
+        case beam
     }
 
     init(from decoder: any Decoder) throws {
@@ -286,7 +285,9 @@ nonisolated extension MenuBarAppearancePartialConfiguration: Codable {
             tintUsesAccentColor: stored.value(forKey: .tintUsesAccentColor, or: fallback.tintUsesAccentColor),
             backgroundGlassIsTinted: backgroundGlass.isTinted,
             tintGlassIsTinted: tintGlass.isTinted,
-            borderStyle: stored.value(forKey: .borderStyle, or: fallback.borderStyle)
+            borderStyle: stored.value(forKey: .borderStyle, or: fallback.borderStyle),
+            // A set a later version added reads as no beam, so the rest of the look still loads.
+            beam: (try? stored.decodeIfPresent(SearchFieldBeam.self, forKey: .beam)) ?? fallback.beam
         )
     }
 
@@ -325,6 +326,7 @@ nonisolated extension MenuBarAppearancePartialConfiguration: Codable {
         if includesBorderStyle {
             try values.encode(borderStyle, forKey: .borderStyle)
         }
+        try values.encode(beam, forKey: .beam)
     }
 
     /// This configuration with every accent-following color set to accent.
@@ -438,9 +440,7 @@ nonisolated extension ThawBarAppearance {
 }
 
 nonisolated extension ThawBarAppearance: Codable {
-    private enum CodingKeys: CodingKey {
-        case overridesMenuBar
-    }
+    private enum CodingKeys: CodingKey { case overridesMenuBar }
 
     /// The stored look is one flat dictionary: overridesMenuBar, the corner keys ThawBarCornerRoundness owns,
     /// and the fill keys, which MenuBarAppearancePartialConfiguration reads with its own fallbacks.
