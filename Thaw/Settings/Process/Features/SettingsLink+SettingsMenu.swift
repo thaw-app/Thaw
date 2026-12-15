@@ -24,13 +24,13 @@ enum SettingsMenuLink {
         var isZenModeActive = false
     }
 
-    /// The app's state as the settings process last heard it.
+    /// The app's state as the settings process last heard it. Nil until the app's first status arrives.
     @MainActor
     @Observable
     final class Mirror {
         static let shared = Mirror()
 
-        var state = State()
+        var state: State?
     }
 
     static func app(_ menuBarManager: MenuBarManager) -> SettingsAppFeature {
@@ -69,7 +69,9 @@ enum SettingsMenuLink {
     }
 
     /// What the menu shows: the app's own state in the app, the mirrored one in the settings process.
-    static func state(of menuBarManager: MenuBarManager, remote: SettingsRemote?, mirror: Mirror = .shared) -> State {
+    /// Nil in the settings process until the app has sent its state: the menu keeps both items off
+    /// until then, since a label could name the wrong action.
+    static func state(of menuBarManager: MenuBarManager, remote: SettingsRemote?, mirror: Mirror = .shared) -> State? {
         guard remote != nil else {
             return State(isSwapped: menuBarManager.isSwapped, isZenModeActive: menuBarManager.isZenModeActive)
         }

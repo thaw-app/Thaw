@@ -24,6 +24,7 @@ struct SettingsLinkSettingsMenuTests {
         let mirror = Link.Mirror()
         let child = Link.child(mirror)
         let menuBar = MenuBarManager()
+        #expect(Link.state(of: menuBar, remote: sent.remote, mirror: mirror) == nil, "Before the app's first status, the menu has no state to show")
 
         appSide = Link.State(isSwapped: true, isZenModeActive: true)
         try child.statuses[Link.state]?(#require(app.statuses[Link.state]?()))

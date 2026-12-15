@@ -297,12 +297,14 @@ private struct SettingsOverflowMenu: View {
         let menuBarManager = appState.menuBarManager
         let state = SettingsMenuLink.state(of: menuBarManager, remote: remote)
         Menu {
-            Button(state.isSwapped ? "Swap Back" : "Swap Shown and Hidden Items") {
+            Button(state?.isSwapped == true ? "Swap Back" : "Swap Shown and Hidden Items") {
                 SettingsMenuLink.perform(SettingsMenuLink.toggleSwap, remote: remote) { menuBarManager.toggleSwap() }
             }
-            Button(state.isZenModeActive ? "Leave Zen Mode" : "Zen Mode") {
+            .disabled(state == nil)
+            Button(state?.isZenModeActive == true ? "Leave Zen Mode" : "Zen Mode") {
                 SettingsMenuLink.perform(SettingsMenuLink.toggleZenMode, remote: remote) { menuBarManager.toggleZenMode() }
             }
+            .disabled(state == nil)
             Divider()
             Toggle("Simple Mode", isOn: $generalSettings.simpleMode)
         } label: {
