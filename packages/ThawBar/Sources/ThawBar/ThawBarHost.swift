@@ -8,8 +8,9 @@
 import AppKit
 import MenuBarModel
 import SwiftUI
+import ThawUI
 
-/// Corners, border, notch inset and shadow: the parts of the look the bar lays out itself.
+/// Corners, border, notch inset, shadow and beam: the parts of the look the bar lays out itself.
 public struct ThawBarOutline: Equatable {
     /// The Corners slider, from 0 for square corners to 1 for fully round ends.
     public var cornerRoundness: Double
@@ -21,13 +22,16 @@ public struct ThawBarOutline: Equatable {
     public var border: ThawBarStroke?
     /// Whether the panel casts a shadow.
     public var castsShadow: Bool
+    /// Light that circles the outline while the bar is open; off for none.
+    public var beam: SearchFieldBeam
 
-    public init(cornerRoundness: Double, hasRoundedShape: Bool, notchInset: CGFloat, border: ThawBarStroke?, castsShadow: Bool) {
+    public init(cornerRoundness: Double, hasRoundedShape: Bool, notchInset: CGFloat, border: ThawBarStroke?, castsShadow: Bool, beam: SearchFieldBeam = .off) {
         self.cornerRoundness = cornerRoundness
         self.hasRoundedShape = hasRoundedShape
         self.notchInset = notchInset
         self.border = border
         self.castsShadow = castsShadow
+        self.beam = beam
     }
 }
 

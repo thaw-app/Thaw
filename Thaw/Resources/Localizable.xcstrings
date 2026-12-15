@@ -21600,6 +21600,9 @@
         }
       }
     },
+    "Beam" : {
+      "comment" : "Appearance: the setting for a light that runs along the border of the menu bar's shape and around the Thaw Bar"
+    },
     "Before a display change or spacing edit relaunches your menu bar apps, %@ asks you to confirm." : {
       "localizations" : {
         "cs" : {
@@ -30972,6 +30975,9 @@
           }
         }
       }
+    },
+    "Colorful" : {
+      "comment" : "Appearance, Beam picker: a light along the shape's border in every color."
     },
     "Colors the area inside the shape." : {
       "localizations" : {
@@ -64218,6 +64224,12 @@
     "Light and Dark already look the same." : {
       "comment" : "Tooltip of the Copy menu in Settings > Appearance while the Light Mode and Dark Mode looks match, so there is nothing to copy."
     },
+    "Light that circles the %@ Bar and the search field while they're open, and runs along the menu bar's shape while you show hidden items." : {
+      "comment" : "Appearance, under the Beam setting, and its search result. %@ is the app name."
+    },
+    "Light that circles the %@ Bar while it's open." : {
+      "comment" : "Appearance, Thaw Bar's own look, under the Beam setting. %@ is the app name."
+    },
     "Lightning bolt" : {
       "localizations" : {
         "cs" : {
@@ -69331,6 +69343,9 @@
           }
         }
       }
+    },
+    "Mono" : {
+      "comment" : "Appearance, Beam picker: a light along the shape's border in grays alone."
     },
     "Moon" : {
       "localizations" : {
@@ -77396,8 +77411,11 @@
         }
       }
     },
+    "Ocean" : {
+      "comment" : "Appearance, Beam picker: a light along the shape's border in blues and violets."
+    },
     "Off" : {
-      "comment" : "A label for the icon refresh rate when it is set to 0.",
+      "comment" : "A label for the icon refresh rate when it is set to 0.\nAppearance, Beam picker: no light along the shape's border.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -111288,6 +111306,9 @@
           }
         }
       }
+    },
+    "Sunset" : {
+      "comment" : "Appearance, Beam picker: a light along the shape's border in oranges, pinks and reds."
     },
     "Support %@" : {
       "comment" : "A button that opens a URL to support the app. The system image is a filled circle with a heart.",

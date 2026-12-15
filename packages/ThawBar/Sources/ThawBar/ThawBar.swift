@@ -348,6 +348,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
     private func closeWindow() {
         super.close()
+        (contentView as? ThawBarHostingView)?.barDidClose()
     }
 
     func resizeToContent(on targetScreen: NSScreen? = nil) {

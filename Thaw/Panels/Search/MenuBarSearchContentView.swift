@@ -91,6 +91,7 @@ private struct MenuBarSearchContentView: View {
             alignment: .top
         )
         .modifier(PanelLook(look: look, pieces: pieces))
+        .environment(\.searchFieldBeam, appState.searchFieldBeam)
         .modifier(RefusalShake(refusal: refusal))
         .padding(SearchPanelGeometry.margin)
         // The window is resized a moment before or after the content: the field stays at the top meanwhile.

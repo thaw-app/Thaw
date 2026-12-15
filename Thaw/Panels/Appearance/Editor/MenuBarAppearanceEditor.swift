@@ -64,8 +64,7 @@ struct MenuBarAppearanceEditor: View {
 }
 
 extension MenuBarAppearanceEditor {
-    @ViewBuilder
-    private var editor: some View {
+    @ViewBuilder private var editor: some View {
         if isMenuBarHiddenBySystem {
             hiddenMenuBarNotice
         } else {
@@ -217,8 +216,7 @@ extension MenuBarAppearanceEditor {
     }
 
     /// Switching the current Space's look is at the top of the page; dropping every Space's own look is here.
-    @ViewBuilder
-    private var removeOwnLooksRow: some View {
+    @ViewBuilder private var removeOwnLooksRow: some View {
         let count = appearanceManager.spaceOverrides.count
         if count > 1 {
             LabeledContent("Own looks") {
@@ -307,8 +305,7 @@ extension MenuBarAppearanceEditor {
     }
 
     /// The bottom bar's contents; EditorPanelChrome lays them out.
-    @ViewBuilder
-    private var panelBottomBar: some View {
+    @ViewBuilder private var panelBottomBar: some View {
         Button("Done") {
             if let onDone {
                 onDone()
@@ -349,8 +346,7 @@ extension MenuBarAppearanceEditor {
         }
     }
 
-    @ViewBuilder
-    private var insetToggle: some View {
+    @ViewBuilder private var insetToggle: some View {
         if hasShape {
             Toggle("Inset on notched displays", isOn: edited.isInset)
                 .settingsSearchAnchor("appearance.isInset")
@@ -415,6 +411,7 @@ private struct FillSurfaceFields {
 private struct UnlabeledAppearanceFillEditor: View {
     @Binding var configuration: MenuBarAppearancePartialConfiguration
     let fillKind: AppearanceFillKind
+    var isThawBarLook = false
 
     var body: some View {
         stylePicker
@@ -447,6 +444,9 @@ private struct UnlabeledAppearanceFillEditor: View {
                     Toggle("Border", isOn: binding(fields.hasBorder))
                         .labelsHidden()
                 }
+            }
+            if fillKind == .shapeFill {
+                MenuBarBeamPicker(beam: $configuration.beam, isThawBarLook: isThawBarLook)
             }
         }
     }
@@ -690,7 +690,7 @@ struct ThawBarAppearanceEditor: View {
             ThawSection {
                 Text("Tint")
             } content: {
-                UnlabeledAppearanceFillEditor(configuration: fillConfiguration, fillKind: .shapeFill)
+                UnlabeledAppearanceFillEditor(configuration: fillConfiguration, fillKind: .shapeFill, isThawBarLook: true)
             } footer: {
                 Text("Drawn over the fill.")
             }

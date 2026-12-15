@@ -39,7 +39,8 @@ final class ThawBarAppHost: ThawBarHost {
             hasRoundedShape: appearance.hasRoundedShape,
             notchInset: configuration.shapeKind != .noShape && configuration.isInset ? appState.appearanceManager.menuBarInsetAmount : 0,
             border: appearance.hasBorder ? ThawBarStroke(width: CGFloat(appearance.borderWidth), color: appearance.borderColor) : nil,
-            castsShadow: appearance.hasShadow || appearance.backgroundHasShadow
+            castsShadow: appearance.hasShadow || appearance.backgroundHasShadow,
+            beam: appearance.beam
         )
     }
 
