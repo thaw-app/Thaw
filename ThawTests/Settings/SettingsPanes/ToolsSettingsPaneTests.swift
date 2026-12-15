@@ -97,21 +97,27 @@ struct ToolsSettingsPaneTests {
             appState: appState,
             size: CGSize(width: 760, height: 1600)
         )
-        // Every label is the app's own string in the Mac's language, so the page and the test agree in any language.
-        func pageButton(_ action: MaintenanceToolAction) -> String {
-            Self.shown(action.confirmationButtonTitle) + "…"
+        // The page localizes each label whole, ellipsis included, and some languages word it apart from the
+        // confirmation, so only the English is held to the confirmation's button.
+        let repairButtons: [(MaintenanceToolAction, LocalizedStringResource)] = [
+            (.restartMenuBar, "Restart Menu Bar…"),
+            (.resetMenuBarLayoutPositions, "Rebuild Saved Layout…"),
+            (.resetPermissions, "Reset Permissions…"),
+        ]
+        for (action, label) in repairButtons {
+            #expect(Self.english(label) == Self.english(action.confirmationButtonTitle) + "…")
         }
         func hasButton(_ label: String) -> Bool {
             !page.elements(role: .button, label: label).isEmpty
         }
-        let restart = pageButton(.restartMenuBar)
+        let restart = Self.shown("Restart Menu Bar…")
         let resetAll = Self.shown("Reset \(Constants.displayName)…")
         _ = await page.texts(once: Self.shown("Detailed logging"))
 
         appState.navigationState.requestedSettingsSection = "Repair"
         await page.settle { hasButton(restart) }
-        for action in [MaintenanceToolAction.restartMenuBar, .resetMenuBarLayoutPositions, .resetPermissions] {
-            #expect(hasButton(pageButton(action)), "Repair has \(pageButton(action))")
+        for (_, label) in repairButtons {
+            #expect(hasButton(Self.shown(label)), "Repair has \(Self.shown(label))")
         }
         #expect(hasButton(Self.shown("Restore Missing Items…")))
         #expect(!hasButton(resetAll), "Repair shows only its own tools")
