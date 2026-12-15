@@ -249,6 +249,11 @@ neither side opens the link. Window composites then fall back to capturing
 in the app, while the menu bar strip, hosting window and owner-bar captures
 return no image.
 
+On a Mac started with code signing enforcement off (the
+`amfi_get_out_of_my_way` boot argument), running code carries no team, so the
+same-team check fails on both ends. Thaw reads the boot arguments at launch and
+then captures in the app, as it does with the `CaptureViaXPCService` flag off.
+
 Backdrop composites also run in this helper, even when the legacy
 `CaptureViaXPCService` flag is off. They borrow a one-shot capture ticket so
 closing the panels does not stop the menu-bar backdrop. The helper rechecks
