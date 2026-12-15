@@ -14,7 +14,10 @@ import CoreGraphics
 struct OverflowObservationMemo: Sendable {
     private struct Answer {
         var observation: NativeOverflowObservation
+        /// When the read behind observation began, which orders answers.
         var readAt: ContinuousClock.Instant
+        /// When the last read that looked for every control began, or nil when only the item walk has answered.
+        var fullReadAt: ContinuousClock.Instant?
     }
 
     private var answers: [CGDirectDisplayID: Answer] = [:]
@@ -24,9 +27,10 @@ struct OverflowObservationMemo: Sendable {
         answers[display]?.observation
     }
 
-    /// The last answer for display if it was read after instant.
-    func observation(on display: CGDirectDisplayID, readAfter instant: ContinuousClock.Instant) -> NativeOverflowObservation? {
-        answers[display].flatMap { $0.readAt > instant ? $0.observation : nil }
+    /// The last answer for display if every control was looked for after instant.
+    func observation(on display: CGDirectDisplayID, fullyReadAfter instant: ContinuousClock.Instant) -> NativeOverflowObservation? {
+        guard let answer = answers[display], let fullReadAt = answer.fullReadAt, fullReadAt > instant else { return nil }
+        return answer.observation
     }
 
     /// The control's frames on display, or on every display when none is given.
@@ -38,7 +42,7 @@ struct OverflowObservationMemo: Sendable {
         }
     }
 
-    /// Records the answer of a read that began at readAt, unless a later read already answered.
+    /// Records the answer of a full read that began at readAt, unless a later read already answered.
     ///
     /// - Returns: The answer that stands.
     @discardableResult
@@ -50,15 +54,17 @@ struct OverflowObservationMemo: Sendable {
         if let standing = answers[display], standing.readAt > readAt {
             return standing.observation
         }
-        answers[display] = Answer(observation: observation, readAt: readAt)
+        answers[display] = Answer(observation: observation, readAt: readAt, fullReadAt: readAt)
         return observation
     }
 
     /// Records a control the item walk found at frame. The walk proves only that one control, so an
-    /// answer that already lists it keeps its other frames.
+    /// answer that already lists it keeps its other frames, and the next full read is due when it was.
     mutating func noteControl(at frame: CGRect, readAt: ContinuousClock.Instant, on display: CGDirectDisplayID) {
+        let standing = answers[display]
+        if let standing, standing.readAt > readAt { return }
         let known = frames(on: display)
         let isListed = known.contains { MenuBarItemAXProvider.frame($0, matches: frame) }
-        record(.present(isListed ? known : [frame]), readAt: readAt, on: display)
+        answers[display] = Answer(observation: .present(isListed ? known : [frame]), readAt: readAt, fullReadAt: standing?.fullReadAt)
     }
 }

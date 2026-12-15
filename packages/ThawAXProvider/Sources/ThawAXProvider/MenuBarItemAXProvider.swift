@@ -928,7 +928,7 @@ public nonisolated enum MenuBarItemAXProvider {
     /// Everything else uses nativeOverflowObservationConcurrent(on:).
     public static func nativeOverflowObservation(on display: CGDirectDisplayID) -> NativeOverflowObservation {
         let now = ContinuousClock.now
-        if let recent = overflowObservationMemo.withLock({ $0.observation(on: display, readAfter: now - overflowObservationLifetime) }) {
+        if let recent = overflowObservationMemo.withLock({ $0.observation(on: display, fullyReadAfter: now - overflowObservationLifetime) }) {
             return recent
         }
         let observation = nativeOverflowObservationUncached(on: display)

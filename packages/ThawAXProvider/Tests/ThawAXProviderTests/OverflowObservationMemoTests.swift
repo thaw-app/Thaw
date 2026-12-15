@@ -77,11 +77,26 @@ struct OverflowObservationMemoTests {
         #expect(memo.observation(on: 3) == nil)
     }
 
-    @Test("Only a read after the given moment counts as recent")
+    @Test("A sighting doesn't make the answer recent, so the read that can drop an old frame still runs")
+    mutating func sightingDoesNotCountAsAFullRead() {
+        memo.record(.present([Self.arrow, Self.moved]), readAt: at(0), on: 1)
+        memo.noteControl(at: Self.arrow, readAt: at(300), on: 1)
+        #expect(memo.observation(on: 1, fullyReadAfter: at(50)) == nil)
+
+        memo.noteControl(at: Self.arrow, readAt: at(300), on: 2)
+        #expect(memo.observation(on: 2, fullyReadAfter: at(50)) == nil)
+
+        // Within the window, the answer handed out is the one that stands, sighting included.
+        memo.record(.absent, readAt: at(400), on: 1)
+        memo.noteControl(at: Self.arrow, readAt: at(500), on: 1)
+        #expect(memo.observation(on: 1, fullyReadAfter: at(350)) == .present([Self.arrow]))
+    }
+
+    @Test("Only a full read after the given moment counts as recent")
     mutating func recentAnswers() {
         memo.record(.absent, readAt: at(100), on: 1)
 
-        #expect(memo.observation(on: 1, readAfter: at(50)) == .absent)
-        #expect(memo.observation(on: 1, readAfter: at(100)) == nil)
+        #expect(memo.observation(on: 1, fullyReadAfter: at(50)) == .absent)
+        #expect(memo.observation(on: 1, fullyReadAfter: at(100)) == nil)
     }
 }
