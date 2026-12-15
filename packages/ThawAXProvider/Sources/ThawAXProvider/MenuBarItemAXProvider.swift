@@ -500,6 +500,7 @@ public nonisolated enum MenuBarItemAXProvider {
 
         for (childIndex, child) in children.enumerated() {
             guard !isOutOfTime() else { return (raw, false) }
+            let readAt = ContinuousClock.now
             let attributes = AXHelpers.menuBarChildAttributes(for: child, includingRole: namespace == .menuBarAgent)
             traceCaptureFrames(of: child, attributes: attributes, childIndex: childIndex, runningApp: runningApp, appBundleID: appBundleID)
             guard let frame = Self.itemFrame(attributes.frame, maximumHeight: itemHeightCeiling) else {
@@ -508,7 +509,7 @@ public nonisolated enum MenuBarItemAXProvider {
             // Dormant: the live caller passes no bounds. Don't use it to narrow
             // the inventory; a frame's display is not an item attribute.
             let isOffDisplay = displayBounds.map { !Self.frame(frame, isWithin: $0) } ?? false
-            if isOffDisplay || isNativeOverflowControl(child, frame: frame, role: attributes.role, namespace: namespace, signature: overflowControl) {
+            if isOffDisplay || isNativeOverflowControl(child, frame: frame, role: attributes.role, readAt: readAt, namespace: namespace, signature: overflowControl) {
                 continue
             }
 
@@ -535,13 +536,14 @@ public nonisolated enum MenuBarItemAXProvider {
         _ child: AXElement,
         frame: CGRect,
         role: String?,
+        readAt: ContinuousClock.Instant,
         namespace: MenuBarItemTag.Namespace,
         signature: (elements: [AXElement], frames: [CGRect])
     ) -> Bool {
         let isSeenNow = signature.elements.contains(child)
             || namespace == .menuBarAgent && AXPrimitives.isMenuBarAgentOverflowRole(role)
         if isSeenNow {
-            noteOverflowControl(at: frame)
+            noteOverflowControl(at: frame, readAt: readAt)
         }
         let matches = isSeenNow || signature.frames.contains(where: { Self.frame(frame, matches: $0) })
         if matches {
@@ -909,17 +911,13 @@ public nonisolated enum MenuBarItemAXProvider {
     /// Reached from detached tasks, so a lock rather than actor isolation.
     private static let overflowObservationMemo = OSAllocatedUnfairLock(initialState: OverflowObservationMemo())
 
-    /// Tells the memo of a control the item walk found on display, or on the display under frame when none is given.
-    public static func noteOverflowControl(at frame: CGRect, on display: CGDirectDisplayID? = nil) {
-        guard let display = display ?? self.display(at: frame.center) else { return }
-        overflowObservationMemo.withLock { $0.noteControl(at: frame, readAt: .now, on: display) }
-    }
-
-    private static func display(at point: CGPoint) -> CGDirectDisplayID? {
+    /// Tells the memo of a control the item walk found, for the display its center is on.
+    /// readAt is when the read of its frame began, so a later absence stands.
+    private static func noteOverflowControl(at frame: CGRect, readAt: ContinuousClock.Instant) {
         var display = CGDirectDisplayID()
         var count: UInt32 = 0
-        guard CGGetDisplaysWithPoint(point, 1, &display, &count) == .success, count > 0 else { return nil }
-        return display
+        guard CGGetDisplaysWithPoint(frame.center, 1, &display, &count) == .success, count > 0 else { return }
+        overflowObservationMemo.withLock { [display] memo in memo.noteControl(at: frame, readAt: readAt, on: display) }
     }
 
     /// How long a tree walk's answer is reused; callers ask up to four times

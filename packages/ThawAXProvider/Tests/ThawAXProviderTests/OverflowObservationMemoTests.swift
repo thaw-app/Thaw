@@ -48,6 +48,14 @@ struct OverflowObservationMemoTests {
         #expect(memo.frames(on: 1).isEmpty)
     }
 
+    @Test("A sighting from a read that began before an absence can't bring the arrow back")
+    mutating func earlierSightingArrivingLateIsDropped() {
+        memo.record(.absent, readAt: at(100), on: 1)
+        memo.noteControl(at: Self.arrow, readAt: at(50), on: 1)
+
+        #expect(memo.observation(on: 1) == .absent)
+    }
+
     @Test("Finding a listed arrow again keeps the other frames; an arrow that moved replaces them")
     mutating func sightingOfAKnownArrow() {
         memo.record(.present([Self.arrow, Self.moved]), readAt: at(0), on: 1)

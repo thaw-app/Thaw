@@ -9,7 +9,6 @@ import CoreGraphics
 import MenuBarModel
 import Testing
 @testable import Thaw
-import ThawAXProvider
 
 /// A bar that overflowed while its Space changed: the first three Visible items are folded behind the
 /// arrow at x = 994.5, and the one between the other two in the saved order isn't in the read at all.
@@ -32,36 +31,31 @@ struct OverflowArrowMirrorTests {
     private static let output = item("output", x: 1018, width: 35, windowID: 4)
     private static let saved = [windowManager, unread, input, output].map(\.uniqueIdentifier)
 
-    /// The order saved after a pass reads the bar on display.
-    private static func savedOrder(afterReadingBarOn display: CGDirectDisplayID) -> [String]? {
+    /// The order saved after a pass that knows of these overflow arrows.
+    private static func savedOrder(afterPassKnowing arrows: [CGRect]) -> [String]? {
         let visibleKey = MenuBarSectionName.visible.rawValue
         let manager = MenuBarItemManager()
         manager.savedSectionOrder = [visibleKey: saved]
-        var cache = MenuBarItemCache(displayID: display)
-        cache[.visible] = MenuBarItem.sortByLeadingEdge([windowManager, input, output])
-
-        manager.mirrorSavedSectionOrderIfSettled(
-            from: cache.orderingOverflowStack(savedOrder: manager.savedSectionOrder),
-            displays: displays
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[.visible] = MenuBarItem.orderingOverflowStack(
+            MenuBarItem.sortByLeadingEdge([windowManager, input, output]),
+            overflowBounds: arrows,
+            savedOrder: saved
         )
+
+        manager.mirrorSavedSectionOrderIfSettled(from: cache, displays: displays)
         return manager.savedSectionOrder[visibleKey]
     }
 
-    /// Display IDs no Mac has, so a live bar can't answer for them.
-    private static let displayWithArrow: CGDirectDisplayID = 987_001
-    private static let displayWithoutArrow: CGDirectDisplayID = 987_002
-
-    @Test("Folded items keep their saved order when the read that placed them also found the arrow")
-    func arrowFromTheSameReadKeepsTheSavedOrder() {
-        MenuBarItemAXProvider.noteOverflowControl(at: Self.arrow, on: Self.displayWithArrow)
-
-        #expect(Self.savedOrder(afterReadingBarOn: Self.displayWithArrow) == Self.saved)
+    @Test("Folded items keep their saved order when the arrow is known")
+    func knownArrowKeepsTheSavedOrder() {
+        #expect(Self.savedOrder(afterPassKnowing: [Self.arrow]) == Self.saved)
     }
 
     @Test("Without the arrow the folded items' frames would become the saved order")
     func withoutTheArrowTheFramesWin() {
         let expected = [Self.unread, Self.input, Self.windowManager, Self.output].map(\.uniqueIdentifier)
 
-        #expect(Self.savedOrder(afterReadingBarOn: Self.displayWithoutArrow) == expected)
+        #expect(Self.savedOrder(afterPassKnowing: []) == expected)
     }
 }
