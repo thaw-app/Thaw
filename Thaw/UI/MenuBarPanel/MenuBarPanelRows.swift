@@ -118,7 +118,7 @@ struct PanelToolChrome: ViewModifier {
                 .frame(width: side, height: side)
                 .contentShape(Circle())
                 .background(RowHighlight(isHovered: isHovered, isFocused: isFocused, horizontalInset: 0))
-                .onHover { isHovered = $0 }
+                .modifier(PointerHover(isHovering: $isHovered))
         }
     }
 }
@@ -203,7 +203,7 @@ struct PanelActionRow<Leading: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered, isFocused: isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
     }
 }
 
@@ -230,7 +230,7 @@ struct PanelPageRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered, isFocused: isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
     }
 }
 
@@ -260,7 +260,7 @@ struct PanelBackRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered, isFocused: isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
         .help(help)
         .accessibilityLabel(label)
         .accessibilityHint(title)
@@ -305,7 +305,7 @@ struct PanelSwitchRow<Leading: View>: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered, isFocused: isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
         .accessibilityRepresentation {
             if let subtitle {
                 Toggle(isOn: $isOn) { title }

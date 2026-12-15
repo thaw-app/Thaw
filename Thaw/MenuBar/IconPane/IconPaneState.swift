@@ -24,7 +24,13 @@ final class IconPaneState {
     var frame: PanelFrame?
     private(set) var content = IconPaneContent()
     /// What's typed to filter the apps.
-    private(set) var query = ""
+    private(set) var query = "" {
+        didSet { returnRefusal.clear() }
+    }
+
+    /// Return in the sidebar's search, with nothing to open.
+    let returnRefusal = ReturnRefusal()
+    let pointerRest = PointerRest()
     /// The content as the pane lists it: with a query, only the apps that match. The keys and the selection go by it.
     private(set) var shown = IconPaneContent()
     /// The apps selected in the list, by Layout's rules: ⌘ adds or removes and ⇧ extends; the arrow keys select the

@@ -28,8 +28,12 @@ struct IconPaneColumn: View {
         let content = state.shown
         PanelColumn(room: state.room, focusID: Self.scrollID(of: state.focus)) {
             PanelCard {
+                // The field shakes inside its card: the window's clear room beside the cards is narrower than the
+                // shake, so a shaking card would be cut off at the window's edge.
                 rows.searchField
+                    .modifier(RefusalShake(refusal: state.returnRefusal))
             }
+            .modifier(IconPaneSearchRefusal(refusal: state.returnRefusal))
             if rows.hasNotices(content) {
                 PanelCard {
                     rows.notices(content, divided: false)

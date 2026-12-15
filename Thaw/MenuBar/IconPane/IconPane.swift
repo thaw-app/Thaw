@@ -116,6 +116,7 @@ final class IconPane {
         case .sidebar: window.slide.present(orderIn: orderIn)
         }
         startWatching()
+        state.pointerRest.rest()
         ResponseSignposts.endAtNextFrame(opening)
     }
 
@@ -206,6 +207,7 @@ final class IconPane {
         guard !state.isPinned || event.window === window else { return event }
         state.optionDown = event.modifierFlags.contains(.option)
         guard event.type == .keyDown else { return event }
+        state.pointerRest.rest()
         if state.page == nil, let query = IconPaneFilter.edit(state.query, keyCode: event.keyCode, characters: event.characters, modifiers: event.modifierFlags) {
             state.filter(query)
             return nil
@@ -252,6 +254,8 @@ final class IconPane {
             speak(focus, content: content)
         case .close:
             close()
+        case .refuse:
+            state.returnRefusal.refuse()
         case .pass:
             return false
         }
@@ -286,9 +290,7 @@ final class IconPane {
                 self?.handle(event) ?? event
             },
         ]
-        for monitor in monitors {
-            monitor.start()
-        }
+        monitors.forEach { $0.start() }
         // The pane belongs to the app it opened over and to its Space and display. Pinned, it keeps to its
         // display only, since its place was worked out from it.
         observe(centers.workspace, NSWorkspace.didActivateApplicationNotification, evenPinned: false)
@@ -321,13 +323,9 @@ final class IconPane {
     }
 
     private func stopWatching() {
-        for monitor in monitors {
-            monitor.stop()
-        }
+        monitors.forEach { $0.stop() }
         monitors = []
-        for observer in observers {
-            observer.center.removeObserver(observer.token)
-        }
+        observers.forEach { $0.center.removeObserver($0.token) }
         observers = []
         state.isKey = false
     }
