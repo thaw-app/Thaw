@@ -39,6 +39,7 @@ the items under New and Fixed.
 - **The microphone alert names the app, not its helper's identifier, when an app records through a helper.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
 - **Recording a shortcut such as ⌃F no longer says macOS already uses it when macOS only uses those keys together with the Globe key.**
 - **Menu bar item images are captured again on a Mac started with code signing enforcement turned off.**
+- **Apps that show the Thaw Bar's items through `thaw://get-items` now hear when you rename one,** so they show the new name.
 - **Swap and Zen Mode in the Settings window's More menu now act on the menu bar, and the menu shows whether each is on.**
 
 ## [3.0.0] - 2026-12-11

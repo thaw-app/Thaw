@@ -8,7 +8,7 @@
 import Foundation
 import MenuBarModel
 
-/// Seam: lines 66-142 of Thaw's Utilities/Constants.swift (MenuBarTuning), extended onto the
+/// Seam: lines 66-135 of Thaw's Utilities/Constants.swift (MenuBarTuning), extended onto the
 /// shared Constants so Thaw's other members, which pull in ThawUI and Info.plist, stay out.
 nonisolated extension MenuBarModel.Constants {
     enum MenuBarTuning {

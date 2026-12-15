@@ -282,3 +282,26 @@ struct PanelBackRow: View {
         .accessibilityHint(Text(title, bundle: .module))
     }
 }
+
+#if DEBUG
+    extension PunktoPanelNavigation {
+        /// Navigation already on a page, for previews.
+        static func preview(_ page: PunktoPanelPage) -> PunktoPanelNavigation {
+            let navigation = PunktoPanelNavigation()
+            navigation.page = page
+            return navigation
+        }
+    }
+
+    #Preview("Settings") {
+        PunktoPanel(model: .preview(), navigation: .preview(.settings))
+    }
+
+    #Preview("Privacy") {
+        PunktoPanel(model: .preview(), navigation: .preview(.privacy))
+    }
+
+    #Preview("Links and Shortcuts") {
+        PunktoPanel(model: .preview(), navigation: .preview(.automation))
+    }
+#endif
