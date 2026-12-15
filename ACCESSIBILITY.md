@@ -10,6 +10,7 @@ It describes Thaw 3 on macOS 27. Thaw 2, for macOS 15 and 26, hasn't been checke
 
 - **Menu bar search.** Each result is a button, and the highlighted one is announced as selected. When the arrow keys, Page Up, Page Down, Home, End or Tab move the highlight, VoiceOver reads the new row. It also reads the number of results as they change.
 - **Thaw Bar.** Each item has a name, is announced as a button, and has **Click** and **Right-click** in VoiceOver's actions menu.
+- **The right-click pane.** A right click on Thaw's icon opens it. Each app reads its name and section, and its moves to other sections are in VoiceOver's actions menu. An app macOS keeps in place says why. Section titles are headings, and where a moved app went is read out. As a sidebar, each section's header is a button that says whether its card is open and how many apps it lists, and folds or opens the card. The bar under the cards reads Thaw's name and holds the list switch, **Settings**, **More** and the pin; **More** says when an update is waiting.
 - **Layout window.** Each item row is a button that reads its section, and the selected rows are announced as selected. Typing in the filter field reads how many items match.
 - **Headings.** Section titles in Settings and the section headers in the Layout window are marked as headings, so the VoiceOver rotor can jump between them.
 - **Announcements.** Some results are read out without moving focus: where moved items went, in Settings > Layout and the Layout window, and the outcome of backups, repairs and resets in Settings > Troubleshooting.
@@ -34,6 +35,8 @@ The item list in the Layout window (**Pop Out Editor** in Settings > Layout) wor
 
 Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections. Return with no result to open outlines the search field in red.
 
+In the right-click pane, Up Arrow and Down Arrow move between rows, Left Arrow and Right Arrow move the highlighted app to the section before or after its own, Return or Space runs the row, and Escape goes back from Profiles, then closes the pane. As a sidebar, the arrow keys also stop on each section's header, where Return or Space folds or opens the card, and end on the bar's buttons, where Return or Space on **More** opens its menu. While something is typed there, Return opens the highlighted app's item, or the only match's; among several matches it highlights the first.
+
 ### Display settings
 
 - **Reduce Motion.** Animations are cut, or become a short fade where only opacity changes.
@@ -41,13 +44,17 @@ Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and
 - **Increase Contrast.** Glass surfaces and selections get stronger edges.
 - **Differentiate Without Color.** In the Profiles list, the display picker and the swap bar, a selection also gets a bar or a ring, so it doesn't rely on color alone.
 
+### Text size
+
+**Text size**, in Settings > General, sets Thaw's text to Small, Default, Large or Extra Large in Settings, onboarding, search, the Layout window, the Thaw Bar and Thaw's other panels. Open windows change at once, and the rows and icons around the text grow with it.
+
 ### Time limits
 
 Items you reveal don't have to hide again on a timer. In Settings > Visibility, **Hide items again** can be **Never**, **When I click elsewhere**, **When I switch apps**, or after a delay you set from 1 second to 5 minutes.
 
 ## Known limits
 
-- You can't make Thaw's text larger. Settings used to zoom with Command-Plus and Command-Minus, but a zoomed window ignored clicks ([#1244](https://github.com/thaw-app/Thaw/issues/1244), [#1265](https://github.com/thaw-app/Thaw/issues/1265)), so zoom is off until that is fixed. macOS Zoom, in System Settings > Accessibility > Zoom, still works with Thaw.
+- Text size doesn't reach what macOS draws for Thaw: the menu bar, menus, alerts and the item names shown over the menu bar. The Widgets, Triggers and Scripts windows keep the system's size too. macOS Zoom, in System Settings > Accessibility > Zoom, works with all of them.
 - Voice Control's Show numbers hasn't been tested on Thaw Bar items.
 - Full Keyboard Access hasn't been tested across all of Settings. Some custom controls may not be reachable with Tab.
 - The focus ring can be hard to see on some custom menu bar appearances, because macOS draws the ring and Thaw's appearance settings change the colors behind it.

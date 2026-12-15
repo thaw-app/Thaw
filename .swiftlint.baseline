@@ -290,9 +290,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 774
+    "line": 772
    },
-   "reason": "File should contain 400 lines or less: currently contains 774",
+   "reason": "File should contain 400 lines or less: currently contains 772",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1055,9 +1055,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 1520
+    "line": 1497
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1520",
+   "reason": "File should contain 1000 lines or less: currently contains 1497",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1087,7 +1087,7 @@
     "file": "Thaw/MenuBar/MenuBarManager.swift",
     "line": 21
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 624 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 614 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1130,9 +1130,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 872
+    "line": 862
    },
-   "reason": "File should contain 400 lines or less: currently contains 872",
+   "reason": "File should contain 400 lines or less: currently contains 862",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1145,9 +1145,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/Appearance/Editor/MenuBarAppearanceEditor.swift",
-    "line": 725
+    "line": 699
    },
-   "reason": "File should contain 400 lines or less: currently contains 725",
+   "reason": "File should contain 400 lines or less: currently contains 699",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1700,9 +1700,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/Defaults.swift",
-    "line": 504
+    "line": 502
    },
-   "reason": "File should contain 400 lines or less: currently contains 504",
+   "reason": "File should contain 400 lines or less: currently contains 502",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
