@@ -22,6 +22,8 @@ nonisolated enum ToolsLink {
     /// A task for the app. See ToolsTaskRequest.
     static let perform = "tools.perform"
     static let relaunch = "tools.relaunch"
+    /// What the symptom checks read, which only the app knows. See TroubleshootingFacts.
+    static let checks = "tools.checks"
 }
 
 /// What the Troubleshooting page shows that only the running app knows.
@@ -75,6 +77,8 @@ final class ToolsAppLink {
         /// Posted when a capture sample is written.
         var sampleWritten = CaptureDiagnostics.didWriteSample
         var isLayoutTableUnreadable: () -> Bool
+        /// Nil once the app's state has gone.
+        var checkFacts: () -> TroubleshootingFacts? = { nil }
         var send: (_ topic: String, _ payload: Data) -> Void
     }
 
@@ -107,6 +111,14 @@ final class ToolsAppLink {
                 ToolsLink.refresh: { [self] _ in refresh() },
                 ToolsLink.perform: { [self] in received($0) },
                 ToolsLink.relaunch: { [self] _ in app.relaunch() },
+            ],
+            requests: [
+                ToolsLink.checks: { [self] _ in
+                    guard let facts = app.checkFacts(), let data = SettingsLinkPayload.encode(facts) else {
+                        throw SettingsRequestError.unreadable
+                    }
+                    return data
+                },
             ],
             processEnded: { [self] in
                 sampleWatch?.cancel()
@@ -182,6 +194,7 @@ extension SettingsAppFeature {
                 newestLogFile: { DiagnosticLogger.shared.latestLogFile },
                 sampleDirectory: { CaptureDiagnostics.sampleDirectory },
                 isLayoutTableUnreadable: { RuntimePreferenceStore.positionsDomainAccess() == .denied },
+                checkFacts: { [weak appState] in appState.map { TroubleshootingFacts.live($0) } },
                 send: { [weak appState] in appState?.settingsProcessHost.send(status: $0, payload: $1) }
             )
         ).feature

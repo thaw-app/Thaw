@@ -18,6 +18,7 @@ struct ReducedModeControllerTests {
         var hides: [Set<String>] = []
         var available = true
         var quits = 0
+        var punktoOpens = 0
     }
 
     private func makeController(_ recorder: Recorder) -> (ReducedModeController, NSMenu) {
@@ -27,7 +28,8 @@ struct ReducedModeControllerTests {
             apps: { [ReducedModeApp(bundleID: "com.example.a", name: "A"), ReducedModeApp(bundleID: "com.example.b", name: "B")] },
             loadHidden: { recorder.saved },
             saveHidden: { recorder.saved = $0 },
-            quit: { recorder.quits += 1 }
+            quit: { recorder.quits += 1 },
+            openPunkto: { recorder.punktoOpens += 1 }
         ))
         return (controller, NSMenu())
     }
@@ -48,6 +50,16 @@ struct ReducedModeControllerTests {
         try #require(menu.items[index].target === controller)
         menu.performActionForItem(at: index)
         #expect(recorder.quits == 1)
+    }
+
+    @Test
+    func `Try Punkto opens Punkto's page, with hiding available or not`() throws {
+        let recorder = Recorder()
+        let (controller, menu) = makeController(recorder)
+        try choose(String(localized: "Try Punkto…"), in: menu, of: controller)
+        recorder.available = false
+        try choose(String(localized: "Try Punkto…"), in: menu, of: controller)
+        #expect(recorder.punktoOpens == 2)
     }
 
     @Test

@@ -23,6 +23,14 @@ final class AppNavigationState {
         case appearanceBehindShape
     }
 
+    /// What a page that edits one of several things opens on.
+    nonisolated enum SettingsSelection: Hashable {
+        /// A display, by UUID, on the Thaw Bar page.
+        case display(String)
+        /// A profile on the Profiles page.
+        case profile(UUID)
+    }
+
     var isAppFrontmost = false
     var isSettingsPresented = false {
         didSet {
@@ -45,21 +53,11 @@ final class AppNavigationState {
         didSet { updateCaptureUIState() }
     }
 
-    /// Simple Mode has no sidebar, so its capture state cannot use the full window's last pane.
-    /// Seed from preferences for presentations that begin before view synchronization.
-    var isSimpleModeSettings = Defaults.bool(forKey: .simpleMode) {
-        didSet { updateCaptureUIState() }
-    }
-
     /// Keep capture off for panes such as General and About so they do not light the recording indicator.
     /// This includes Appearance's background sampler; item-glyph demand uses
     /// MenuBarItemImageCache.NavigationStateSnapshot.liveCaptureScope instead.
     private var settingsConsumesCapture: Bool {
-        // Simple Mode opens on the folded bar, which draws real glyphs.
-        if isSimpleModeSettings {
-            return true
-        }
-        return switch settingsNavigationIdentifier {
+        switch settingsNavigationIdentifier {
         case .menuBarLayout, .thawBar, .menuBarAppearance, .hotkeys:
             true
         default:
@@ -132,14 +130,37 @@ final class AppNavigationState {
     /// The search result's row, scrolled to once its page and tab show.
     var requestedSettingsRow: String?
 
+    /// The display or profile the opened page selects, taken by the page once it shows.
+    var requestedSettingsSelection: SettingsSelection?
+
     /// The row flashing after a search scrolled to it.
     var highlightedSettingsRow: String?
+
+    /// The profile the Profiles page picks when it next shows, as a link from another page asks.
+    var requestedProfileID: UUID?
 
     /// AppState selects About after window construction; the pane consumes this upgrade request by presenting the changelog.
     var isWhatsNewRequested = false
 
+    /// Whether this process shows Simple Mode's pages. The settings process answers no: it hands
+    /// each Simple Mode page to the app, which folds it there.
+    @ObservationIgnored
+    var foldsSettingsPages: @MainActor () -> Bool = { false }
+
+    /// In Simple Mode, opening a page shown inside another opens the host page, scrolled to the
+    /// folded page's start or to the row a search asked for.
+    func foldSettingsPage() {
+        let pane = settingsNavigationIdentifier
+        guard foldsSettingsPages(), let page = SettingsSidebarPanes.simpleModeFolds[pane] else { return }
+        if requestedSettingsRow.flatMap(SearchIndex.entry(withID:))?.pane != pane {
+            requestedSettingsRow = SettingsSidebarPanes.simpleModeAnchor(of: pane)
+        }
+        settingsNavigationIdentifier = page
+    }
+
     var settingsNavigationIdentifier: SettingsNavigationIdentifier = .general {
         didSet {
+            foldSettingsPage()
             // A search sets its section after the page, so only a section left from another page is dropped.
             if settingsNavigationIdentifier != oldValue {
                 requestedSettingsSection = nil
@@ -153,7 +174,7 @@ final class AppNavigationState {
 
     init() {
         updateCaptureUIState()
-        // Restore the full window's last pane for returning from Simple Mode; init assignment does not persist via didSet.
+        // Restore the last pane; init assignment does not persist via didSet.
         // Ignore panes no longer in the sidebar so selection and detail stay connected.
         if let rawValue = Defaults.string(forKey: .lastSettingsPane), let pane = SettingsNavigationIdentifier(storedValue: rawValue), SettingsSidebarPanes.all.contains(pane) {
             settingsNavigationIdentifier = pane

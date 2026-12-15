@@ -37017,8 +37017,8 @@
         }
       }
     },
-    "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups in All Settings > Troubleshooting." : {
-
+    "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups in All Settings %@ Troubleshooting." : {
+      "comment" : "Detail of the macOS's saved layout row in Settings > Troubleshooting in Simple Mode, which leaves out Layout backups: where to restore the backup. %@ is an arrow between Settings pages."
     },
     "Delete this backup?" : {
       "localizations" : {
@@ -45541,8 +45541,8 @@
         }
       }
     },
-    "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first; restore it from Layout backups in All Settings > Troubleshooting. %@ relaunches afterward." : {
-
+    "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first; restore it from Layout backups in All Settings %@ Troubleshooting. %@ relaunches afterward." : {
+      "comment" : "Message of the Rebuild Saved Layout confirmation in Simple Mode, which leaves out Layout backups. The first %@ is an arrow between Settings pages, the second the app's name."
     },
     "Every menu bar move is recorded here as the pipeline performs it. These are the same records the diagnostics log writes. Moves happen only when you reorder. Records live in memory only: nothing on this page is saved to disk or sent anywhere." : {
       "localizations" : {
@@ -119714,8 +119714,8 @@
         }
       }
     },
-    "To be asked again, choose Ask before restarting menu bar apps under When spacing changes in All Settings > Displays." : {
-
+    "To be asked again, choose Ask before restarting menu bar apps under When spacing changes in All Settings %@ Displays." : {
+      "comment" : "Second sentence of the Apply menu bar spacing change? alert in Simple Mode, which leaves this setting out: where to turn the alert back on after Don’t ask again. %@ is an arrow between Settings pages."
     },
     "To move it, hold ⌘ Command and drag it in the menu bar, like any other item." : {
       "localizations" : {

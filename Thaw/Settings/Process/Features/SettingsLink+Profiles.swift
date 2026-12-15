@@ -13,6 +13,8 @@ import Foundation
 enum ProfilesLink {
     /// Sent by the app: the profile list.
     static let list = "profiles.list"
+    /// Sent by the app: why the active profile is active, and the Focus filter's profile.
+    static let activation = "profiles.activation"
     /// Asked of the app: one ProfilePageAction, answered with a Performed.
     static let perform = "profiles.perform"
     /// Asked of the app: undo or redo the edit a Performed named, answered with whether the app still had it.
@@ -39,6 +41,10 @@ enum ProfilesLink {
         SettingsChildFeature(statuses: [
             list: { payload in
                 SettingsLinkPayload.decode([ProfileMetadata].self, from: payload).map(profiles.mirror)
+            },
+            activation: { payload in
+                guard let state = SettingsLinkPayload.decode(ProfileActivationState.self, from: payload), profiles.activationState != state else { return }
+                profiles.activationState = state
             },
         ])
     }
@@ -76,7 +82,10 @@ final class ProfilesAppLink {
 
     var feature: SettingsAppFeature {
         SettingsAppFeature(
-            statuses: [ProfilesLink.list: { [profileManager] in SettingsLinkPayload.encode(profileManager.profiles) }],
+            statuses: [
+                ProfilesLink.list: { [profileManager] in SettingsLinkPayload.encode(profileManager.profiles) },
+                ProfilesLink.activation: { [profileManager] in SettingsLinkPayload.encode(profileManager.activationState) },
+            ],
             requests: [
                 ProfilesLink.perform: { [self] in try await perform($0) },
                 ProfilesLink.undo: { [self] in try undo($0) },

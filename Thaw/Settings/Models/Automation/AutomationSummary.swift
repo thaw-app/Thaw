@@ -52,7 +52,7 @@ nonisolated enum AutomationSummary {
         return list(parts, locale: locale) + "."
     }
 
-    private static func list(_ items: [String], locale: Locale) -> String {
+    static func list(_ items: [String], locale: Locale = .current) -> String {
         var shown = items
         if items.count > namedLimit {
             shown = Array(items.prefix(namedLimit - 1))

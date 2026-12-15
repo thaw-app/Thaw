@@ -9,6 +9,7 @@ import SwiftUI
 import ThawUI
 
 /// Share display and template controls; Context selects wording and ExtraControls supplies global-only toggles.
+/// Visibility shows where hidden items appear on a display, so only the template has it here.
 /// Internal access lets the pane's separate files use the same block.
 struct ThawBarConfigurationControls<ExtraControls: View>: View {
     enum Context {
@@ -53,14 +54,20 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     }
 
     var body: some View {
-        Toggle("\(Constants.displayName) Bar", isOn: thawBarSwitch)
-            .settingsSearchAnchor("displays.useThawBar")
-            .annotation { thawBarAnnotation }
+        if context == .globalTemplate {
+            LabeledContent {
+                ThawBarPlacementPicker(usesThawBar: thawBarSwitch)
+            } label: {
+                Text("Where hidden items appear")
+            }
+            .annotation { Text(ThawBarPlacementPicker.note(usesThawBar: useThawBar, on: .newDisplays)) }
+        }
 
         Toggle("Always show hidden items", isOn: alwaysShowSwitch)
             .settingsSearchAnchor("displays.alwaysShowHiddenItems")
             .disabled(isAlwaysShowDisabled)
             .annotation { alwaysShowAnnotation }
+            .fullModeOnly()
 
         extraControls()
 
@@ -130,16 +137,6 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     /// The always-show switch has no effect while the Thaw Bar is on, so it is dimmed then.
     var isAlwaysShowDisabled: Bool {
         useThawBar
-    }
-
-    @ViewBuilder
-    private var thawBarAnnotation: some View {
-        switch context {
-        case .display:
-            Text("When on, hidden items appear in the \(Constants.displayName) Bar below the menu bar on this display.")
-        case .globalTemplate:
-            Text("When on, hidden items appear in the \(Constants.displayName) Bar below the menu bar on new displays.")
-        }
     }
 
     @ViewBuilder

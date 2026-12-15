@@ -164,6 +164,15 @@ struct SpacingApplyModeTests {
         #expect(DisplaySettingsManager().spacingApplyMode == .writeOnly)
     }
 
+    @Test("In Simple Mode the prompt also says where Don't ask again is undone")
+    func simpleModePromptText() {
+        let full = DisplaySettingsManager.spacingRelaunchPromptText(simpleMode: false)
+        let simple = DisplaySettingsManager.spacingRelaunchPromptText(simpleMode: true)
+        #expect(simple.hasPrefix(full))
+        #expect(simple.contains("All Settings"))
+        #expect(!full.contains("All Settings"))
+    }
+
     @Test("An unknown saved value falls back to relaunching apps", .scratchDefaults)
     func unknownSavedValueFallsBack() throws {
         Defaults.set("not-a-real-mode", forKey: .spacingApplyMode)

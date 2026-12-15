@@ -86,8 +86,8 @@ struct ThawBarPreviewFooter: View {
             if useThawBar {
                 return "Preview uses the current hidden section. Open the real \(Constants.displayName) Bar to use it."
             }
-            if appState.settings.thawBar.useThawBarOnNotchOverflow, NSScreen.screen(for: displayID)?.hasNotch == true {
-                return "Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display, but it still opens when items don't fit beside the notch."
+            if appState.settings.thawBar.useThawBarOnNotchOverflow {
+                return "Preview uses the current hidden section. On this display, the \(Constants.displayName) Bar opens only when hidden items don't fit in the menu bar."
             }
             return "Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display."
         }

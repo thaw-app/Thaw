@@ -73,10 +73,9 @@ final class GeneralSettings: SettingsURIHandling {
     /// disables the features themselves or discards their configuration.
     var simpleMode = Defaults.DefaultValue.simpleMode {
         didSet {
-            // Every load too, since a change from the welcome or the settings process reaches no Settings window.
-            appState?.navigationState.isSimpleModeSettings = simpleMode
             guard oldValue != simpleMode else { return }
             Defaults.set(simpleMode, forKey: .simpleMode)
+            appState?.navigationState.foldSettingsPage()
         }
     }
 
@@ -97,15 +96,6 @@ final class GeneralSettings: SettingsURIHandling {
         }
     }
 
-    /// A Boolean value that indicates whether Simple Mode's page shows the
-    /// preview of the Visible, Hidden and Always Hidden sections.
-    var simpleModeShowsPreview = Defaults.DefaultValue.simpleModeShowsPreview {
-        didSet {
-            guard oldValue != simpleModeShowsPreview else { return }
-            Defaults.set(simpleModeShowsPreview, forKey: .simpleModeShowsPreview)
-        }
-    }
-
     /// Whether Settings and the other windows you open put Thaw in the Dock.
     /// Off, Thaw stays out of the Dock and its recent apps.
     var showDockIconWithSettings = Defaults.DefaultValue.showDockIconWithSettings {
@@ -113,6 +103,14 @@ final class GeneralSettings: SettingsURIHandling {
             guard oldValue != showDockIconWithSettings else { return }
             Defaults.set(showDockIconWithSettings, forKey: .showDockIconWithSettings)
             appState?.applyUserWindowActivationPolicy()
+        }
+    }
+
+    /// Where a right click on the Thaw icon opens its pane: under the icon, or as a sidebar.
+    var iconPanePlacement = PanelPlacement.underIcon {
+        didSet {
+            guard oldValue != iconPanePlacement else { return }
+            Defaults.set(iconPanePlacement.rawValue, forKey: .iconPanePlacement)
         }
     }
 
@@ -151,6 +149,9 @@ final class GeneralSettings: SettingsURIHandling {
     /// Performs the initial setup of the model.
     func performSetup(with appState: AppState) {
         self.appState = appState
+        appState.navigationState.foldsSettingsPages = { [weak self] in
+            self?.simpleMode == true && SettingsRemote.current == nil
+        }
         loadInitialState()
         settingsURIChanges = subscribeToSettingsURIChanges()
     }
@@ -162,11 +163,11 @@ final class GeneralSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .simpleMode, assign: &simpleMode)
         Defaults.ifPresent(key: .showSettingDescriptions, assign: &showSettingDescriptions)
         settingsAppearance = SettingsAppearance.stored()
-        Defaults.ifPresent(key: .simpleModeShowsPreview, assign: &simpleModeShowsPreview)
         Defaults.ifPresent(key: .showDockIconWithSettings, assign: &showDockIconWithSettings)
         Defaults.ifPresent(key: .hideApplicationMenus, assign: &hideApplicationMenus)
         Defaults.ifPresent(key: .enableSecondaryContextMenu, assign: &enableSecondaryContextMenu)
         Defaults.ifPresent(key: .enableDesktopMenuHiding, assign: &enableDesktopMenuHiding)
+        iconPanePlacement = IconPaneState.storedPlacement()
         loadStoredThawIcon()
     }
 

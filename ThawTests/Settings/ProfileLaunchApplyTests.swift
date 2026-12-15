@@ -48,10 +48,11 @@ struct ProfileLaunchApplyTests {
     @Test func theManagerKeepsTheProfileActiveAtQuit() async throws {
         let defaults = try #require(suites.make())
         try await ProfileTestDirectory.withProfileActiveAtQuit(defaults: defaults) { manager, id in
-            #expect(manager.keepsLiveLayoutAtLaunch(profileID: id))
+            #expect(manager.keepsLiveLayoutAtLaunch(profileID: id, by: .display(uuid: "DOCK")))
             #expect(manager.activeProfileID == id)
+            #expect(manager.activationState.activation == ProfileActivation(profileID: id, source: .display(uuid: "DOCK"), restoredAtLaunch: true))
             #expect(ProfileSettleReapply.Record(defaults: defaults).lastSettledProfileID == id)
-            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id), "a later switch applies as before")
+            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id, by: .you), "a later switch applies as before")
         }
     }
 
@@ -70,7 +71,7 @@ struct ProfileLaunchApplyTests {
         try await ProfileTestDirectory.withProfileActiveAtQuit(defaults: defaults) { manager, id in
             manager.launchGate.close()
 
-            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id))
+            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id, by: .you))
             #expect(manager.activeProfileID == nil)
         }
     }
@@ -90,7 +91,7 @@ struct ProfileLaunchApplyTests {
         try await ProfileTestDirectory.withProfileActiveAtQuit(defaults: defaults) { manager, id in
             manager.setLayoutBehavior(reappliesAtLaunch: true, forProfileID: id)
 
-            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id))
+            #expect(!manager.keepsLiveLayoutAtLaunch(profileID: id, by: .you))
             #expect(manager.activeProfileID == nil)
         }
     }
