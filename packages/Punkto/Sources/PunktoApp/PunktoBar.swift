@@ -60,17 +60,20 @@ final class PunktoBarHost: ThawBarHost {
     private let opener: PunktoItemOpener
     private let itemWindow: () -> NSWindow?
     private let lookAfterOpening: () async -> Void
+    private let badge: (String) -> String?
 
     init(
         entries: @escaping () -> [PunktoHiddenItem],
         opener: PunktoItemOpener,
         itemWindow: @escaping () -> NSWindow?,
-        lookAfterOpening: @escaping () async -> Void = {}
+        lookAfterOpening: @escaping () async -> Void = {},
+        badge: @escaping (String) -> String? = { _ in nil }
     ) {
         self.entries = entries
         self.opener = opener
         self.itemWindow = itemWindow
         self.lookAfterOpening = lookAfterOpening
+        self.badge = badge
     }
 
     // MARK: Drawing
@@ -136,7 +139,7 @@ final class PunktoBarHost: ThawBarHost {
     // MARK: Lifecycle
 
     func makeSource(for _: MenuBarSectionName, folderMembers _: [String]?) -> (any ThawBarSource)? {
-        PunktoBarSource(entries: entries(), opener: opener, icon: PunktoHiddenItems.icon(for:))
+        PunktoBarSource(entries: entries(), opener: opener, icon: PunktoHiddenItems.icon(for:), badge: badge)
     }
 
     func barWillOpen(section _: MenuBarSectionName) {}

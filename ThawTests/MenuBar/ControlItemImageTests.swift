@@ -142,7 +142,7 @@ struct ControlItemImageTests {
         icon.isTemplate = isTemplate
         let corner = CGPoint(x: 13, y: 13)
 
-        let badged = ControlItemImage.withBadgeDot(icon)
+        let badged = BadgeDot.withBadgeDot(icon)
         let dot = try color(of: badged, at: corner).usingColorSpace(.sRGB)
 
         #expect(try color(of: icon, at: corner).alphaComponent < 0.1)
