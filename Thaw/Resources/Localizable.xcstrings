@@ -6,6 +6,12 @@
     },
     "%@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44,6 +50,12 @@
     },
     "%@ %@ Items" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ Elemente"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -197,6 +209,12 @@
     },
     "%@ %@ relaunches as one icon; switch back from its menu." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ wird als einzelnes Symbol neu gestartet; über das Menü kann man wieder zurückwechseln."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -220,6 +238,12 @@
     "%@ %@ running, but %@ can't see their menu bar items, so it can't hide or arrange them. Relaunching %@ fixes this." : {
       "comment" : "Layout pane warning when running apps' menu bar items are invisible to Thaw's scan. The first argument is a list of app names.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ wird ausgeführt, aber %3$@ kann die Menüpunkte nicht erkennen und kann sie daher weder ausblenden noch anordnen. Ein Neustart von %4$@ behebt dieses Problem."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -254,6 +278,12 @@
     },
     "%@ (%@)" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -312,6 +342,12 @@
     },
     "%@ (2.1.0)" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (2.1.0)"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -340,6 +376,12 @@
     },
     "%@ (not currently in the menu bar)" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (derzeit nicht in der Menüleiste)"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -375,6 +417,12 @@
     "%@ - Simple Mode" : {
       "comment" : "Settings window title while Simple Mode is on; %@ is the app name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ – Einfacher Modus"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -409,6 +457,12 @@
     },
     "%@ 3 is rebuilt for macOS 27: a new settings window, keyboard search across your menu bar, and rules that bring an item back when you need it." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 3 wurde für macOS 27 überarbeitet: ein neues Einstellungsfenster, eine Tastatursuche in der Menüleiste und Regeln, die ein Element wiederherstellen, wenn Sie es benötigen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -557,6 +611,12 @@
     },
     "%@ Bar Background" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Hintergrund der Leiste"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -591,6 +651,12 @@
     },
     "%@ Bar Shape Fill" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Füllung der Leiste"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -898,6 +964,12 @@
     },
     "%@ Is Already Running" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird bereits ausgeführt"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1072,6 +1144,12 @@
     },
     "%@ The menu bar shows it now, but it will be back to the last saved appearance after %@ restarts." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ In der Menüleiste wird dies nun angezeigt, aber nach dem Neustart von %2$@ wird wieder das zuletzt gespeicherte Erscheinungsbild angezeigt."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1106,6 +1184,12 @@
     },
     "%@ The settings below are in effect now, but they will be back to their last saved values after a restart." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Die folgenden Einstellungen sind derzeit aktiv, werden jedoch nach einem Neustart auf die zuletzt gespeicherten Werte zurückgesetzt."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1286,6 +1370,12 @@
     },
     "%@ and its Settings window didn't understand each other." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und sein Einstellungsfenster kamen nicht miteinander klar."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1414,6 +1504,12 @@
     },
     "%@ appeared when its app started" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde beim Start der App angezeigt"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1442,6 +1538,12 @@
     },
     "%@ applies these again when it starts" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wendet diese beim Start erneut an"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1458,6 +1560,12 @@
     },
     "%@ are behind the notch. Move them to Hidden and they open from the %@ Bar instead." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ befinden sich hinter der Notch. Wenn du sie auf „Versteckt“ setzt, lassen sie sich stattdessen über die %2$@-Leiste öffnen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1492,6 +1600,12 @@
     },
     "%@ are running, but %@ can't see their menu bar items, so it can't hide or arrange them. If their icons are missing from the menu bar too, quit and reopen them. Otherwise, relaunch %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird ausgeführt, aber %2$@ kann die Einträge in der Menüleiste nicht erkennen und kann sie daher weder ausblenden noch anordnen. Falls die Symbole auch in der Menüleiste fehlen, beenden Sie das Programm und starten Sie es erneut. Andernfalls starten Sie %3$@ neu."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1514,6 +1628,12 @@
     },
     "%@ are running, but %@ can't see their menu bar items, so it can't hide or arrange them. Relaunching %@ fixes this." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird ausgeführt, aber %2$@ kann die Menüpunkte nicht erkennen und kann sie daher weder ausblenden noch anordnen. Ein Neustart von %3$@ behebt dieses Problem."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1548,6 +1668,12 @@
     },
     "%@ are running." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ laufen gerade."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1564,6 +1690,12 @@
     },
     "%@ asks the first time it has something to tell you." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ fragt dich das erste Mal, wenn es dir etwas mitzuteilen hat."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1580,6 +1712,12 @@
     },
     "%@ can check for updates automatically. You can also check manually from the menu bar or Settings %@ About." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kann automatisch nach Updates suchen. Sie können auch manuell über die Menüleiste oder unter „Einstellungen“ %2$@ „Über“ nach Updates suchen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1614,6 +1752,12 @@
     },
     "%@ can keep Live Activities and the camera indicator on the menu bar while apps are hidden, and stop hidden items from flashing when Notification Center opens. It's still in beta because it has had limited testing, but it's promising. You can change this any time in Settings > Layout, under Hiding method." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sorgt dafür, dass „Live-Aktivitäten“ und die Kameraanzeige in der Menüleiste angezeigt bleiben, auch wenn Apps ausgeblendet sind, und verhindert, dass ausgeblendete Elemente blinken, wenn das Benachrichtigungscenter geöffnet wird. Da es bisher nur in begrenztem Umfang getestet wurde, befindet es sich noch in der Beta-Phase, ist aber vielversprechend. Du kannst diese Einstellung jederzeit unter „Einstellungen“ > „Layout“ im Bereich „Ausblendungsmethode“ ändern."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1642,6 +1786,12 @@
     },
     "%@ can only see clicks that land on the menu bar. An item you open with a keyboard shortcut, or that does its job without ever being clicked, will show up here, and that does not make it unused." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann nur Klicks erkennen, die auf der Menüleiste landen. Ein Element, das Sie über eine Tastenkombination öffnen oder das seine Funktion erfüllt, ohne dass es jemals angeklickt wurde, wird hier angezeigt, was jedoch nicht bedeutet, dass es ungenutzt ist."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1671,6 +1821,12 @@
     "%@ can't arrange items while macOS auto-hides the menu bar. Turn that off in System Settings." : {
       "comment" : "Message of the auto-hide pill; %@ is the app name.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann Elemente nicht anordnen, solange die Menüleiste unter macOS automatisch ausgeblendet ist. Deaktivieren Sie diese Funktion in den Systemeinstellungen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1699,6 +1855,12 @@
     },
     "%@ can't hide Apple's %@ icon. This swaps it for a %@ icon in the same place that does the same things and can be moved to Hidden like any other. The original comes back when you turn this off or quit %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kann das %2$@-Symbol von Apple nicht ausblenden. Stattdessen wird es an derselben Stelle durch ein %3$@-Symbol ersetzt, das dieselben Funktionen erfüllt und wie jedes andere Symbol in den Ordner „Versteckt“ verschoben werden kann. Das ursprüngliche Symbol wird wieder angezeigt, wenn Sie diese Funktion deaktivieren oder %4$@ beenden."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1733,6 +1895,12 @@
     },
     "%@ can't hide or arrange anything until it is switched back on in System Settings %@ Menu Bar." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kann nichts ausblenden oder anordnen, bis es in den Systemeinstellungen %2$@ in der Menüleiste wieder aktiviert wird."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -1755,6 +1923,12 @@
     },
     "%@ can't read its record of the apps it hid" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann seine Aufzeichnung der ausgeblendeten Apps nicht lesen"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1771,6 +1945,12 @@
     },
     "%@ can't tell which Space is showing right now, so these controls are off. Switch to another Space and back to try again." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann nicht erkennen, welcher Space gerade angezeigt wird, daher sind diese Steuerelemente deaktiviert. Wechseln Sie zu einem anderen Space und dann wieder zurück, um es erneut zu versuchen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2037,6 +2217,12 @@
     },
     "%@ can’t change the look of a menu bar that macOS hides automatically." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann das Aussehen einer Menüleiste, die macOS automatisch ausblendet, nicht ändern."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2065,6 +2251,12 @@
     },
     "%@ can’t read this file as an image." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann diese Datei nicht als Bild lesen."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2081,6 +2273,12 @@
     },
     "%@ collects no analytics or usage data. Permission checks stay on your Mac. The only network calls are the ones listed below, and each has a switch." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erfasst keine Analyse- oder Nutzungsdaten. Die Berechtigungsprüfungen finden ausschließlich auf Ihrem Mac statt. Es werden ausschließlich die unten aufgeführten Netzwerkaufrufe getätigt, für die jeweils ein Schalter vorhanden ist."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2109,6 +2307,12 @@
     },
     "%@ could not open a second copy of itself, so it stayed open and nothing changed. Quit and open it again to finish." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte keine zweite Instanz von sich selbst öffnen, daher blieb es geöffnet und es hat sich nichts geändert. Beenden Sie das Programm und öffnen Sie es erneut, um den Vorgang abzuschließen."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2137,6 +2341,12 @@
     },
     "%@ couldn't confirm the items left the menu bar, so it put them back." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht feststellen, ob die Elemente aus der Menüleiste entfernt wurden, und hat sie daher wieder zurückgesetzt."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2165,6 +2375,12 @@
     },
     "%@ couldn't measure where your items sit in the menu bar, so the overlay stayed off." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ konnte nicht ermitteln, wo sich Ihre Elemente in der Menüleiste befinden, daher blieb das Overlay ausgeblendet."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2502,6 +2718,12 @@
     },
     "%@ has no recovery record for these apps. Select only the ones you want to allow in the menu bar." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verfügt über keine Wiederherstellungsdaten für diese Apps. Wählen Sie in der Menüleiste nur diejenigen aus, die Sie zulassen möchten."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2518,6 +2740,12 @@
     },
     "%@ hides the icons you don't need and brings them back with a click on its menu bar icon." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ blendet die Symbole aus, die Sie nicht benötigen, und blendet sie durch einen Klick auf das Symbol in der Menüleiste wieder ein."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2665,6 +2893,12 @@
     },
     "%@ icons replace Focus, AirDrop and others macOS hides." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@-Symbole ersetzen „Fokus“, „AirDrop“ und andere Funktionen, die macOS ausblendet."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2693,6 +2927,12 @@
     },
     "%@ is behind the notch. Move it to Hidden and it opens from the %@ Bar instead." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ befindet sich hinter der Notch. Wenn du es auf „Ausgeblendet“ stellst, wird es stattdessen über die %2$@-Leiste geöffnet."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -2727,6 +2967,12 @@
     },
     "%@ is capturing nothing. Screen Recording permission has not been granted." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird nichts aufgezeichnet. Die Berechtigung zur Bildschirmaufzeichnung wurde nicht erteilt."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2880,6 +3126,12 @@
     },
     "%@ is disconnected. You can still edit its saved configuration; it applies when this display reconnects." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht verbunden. Sie können die gespeicherte Konfiguration dennoch bearbeiten; sie wird übernommen, sobald diese Anzeige wieder verbunden ist."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2908,6 +3160,12 @@
     },
     "%@ is in your menu bar" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ befindet sich in Ihrer Menüleiste"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2930,6 +3188,12 @@
     },
     "%@ is not in the menu bar. macOS hides this app as a whole, and another of its items is hidden. Right-click to move them together." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht in der Menüleiste zu sehen. macOS blendet diese App komplett aus, und ein weiteres Element dieser App ist ebenfalls ausgeblendet. Klicken Sie mit der rechten Maustaste, um beide Elemente gemeinsam zu verschieben."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2958,6 +3222,12 @@
     },
     "%@ is removed from the menu bar while its section is hidden. Reveal the section to show it; it is removed again on conceal." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird aus der Menüleiste ausgeblendet, solange der entsprechende Abschnitt ausgeblendet ist. Blenden Sie den Abschnitt ein, um ihn anzuzeigen; beim erneuten Ausblenden wird er wieder ausgeblendet."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2986,6 +3256,12 @@
     },
     "%@ is running, but %@ can't see its menu bar items, so it can't hide or arrange them. If its icon is missing from the menu bar too, quit and reopen %@. Otherwise, relaunch %@." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird ausgeführt, aber %2$@ kann die Einträge in der Menüleiste nicht erkennen und kann sie daher weder ausblenden noch anordnen. Falls das Symbol ebenfalls nicht in der Menüleiste angezeigt wird, beenden Sie %3$@ und starten Sie es erneut. Andernfalls starten Sie %4$@ erneut."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3008,6 +3284,12 @@
     },
     "%@ is running, but %@ can't see its menu bar items, so it can't hide or arrange them. Relaunching %@ fixes this." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wird ausgeführt, aber %2$@ kann die Menüpunkte nicht erkennen und kann sie daher weder ausblenden noch anordnen. Ein Neustart von %3$@ behebt dieses Problem."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3043,6 +3325,12 @@
     "%@ is trying to place them. If this stays for more than a few seconds, check System Settings %@ Menu Bar for a divider that macOS has hidden." : {
       "comment" : "Layout pane caption while Thaw's own dividers are off the bar. Placement usually completes on its own; System Settings only matters if macOS hid a divider.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ versucht, sie zu platzieren. Wenn dies länger als ein paar Sekunden so bleibt, überprüfe in den Systemeinstellungen unter %2$@ in der Menüleiste, ob dort ein Trennzeichen vorhanden ist, das macOS ausgeblendet hat."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3196,6 +3484,12 @@
     },
     "%@ is watching your menu bar. Items appearing and disappearing will be listed here." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ überwacht Ihre Menüleiste. Hier werden die Elemente aufgelistet, die erscheinen und verschwinden."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3225,6 +3519,12 @@
     "%@ isn’t responding, so it can’t be moved right now." : {
       "comment" : "Tooltip and VoiceOver help on a Layout item whose app is hung",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reagiert nicht, daher kann es derzeit nicht verschoben werden."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3241,6 +3541,12 @@
     },
     "%@ keeps a record of the apps it switches off in System Settings %@ Menu Bar, and that record can't be read. Until you set it aside, %@ won't show or hide apps that way." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ speichert in der %@-Menüleiste unter „Systemeinstellungen“ eine Liste der deaktivierten Apps, die jedoch nicht eingesehen werden kann. Solange Sie diese Liste nicht beiseite legen, wird %@ Apps auf diese Weise weder ein- noch ausblenden."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3257,6 +3563,12 @@
     },
     "%@ keeps the file under a new name and starts a new record. Apps it hid before stay switched off, and you can choose which ones to show afterwards." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ behält die Datei unter einem neuen Namen bei und beginnt einen neuen Datensatz. Apps, die zuvor ausgeblendet wurden, bleiben ausgeblendet, und Sie können anschließend auswählen, welche davon angezeigt werden sollen."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3273,6 +3585,12 @@
     },
     "%@ keeps the file under a new name. Afterwards it can't tell which switched-off apps it hid, so you choose which ones to show and none are selected for you." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ behält die Datei unter einem neuen Namen bei. Danach kann das Programm nicht mehr erkennen, welche deaktivierten Apps es ausgeblendet hat, sodass Sie selbst auswählen müssen, welche angezeigt werden sollen – es wird keine Auswahl für Sie getroffen."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3289,6 +3607,12 @@
     },
     "%@ left the menu bar" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat die Menüleiste verlassen"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3317,6 +3641,12 @@
     },
     "%@ left when its app quit" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verbleiben, wenn die App beendet wird"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3345,6 +3675,12 @@
     },
     "%@ loads these from %@ when it shows you an update. They are part of the update, so they follow the automatic updates setting." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lädt diese aus %2$@, wenn Ihnen ein Update angezeigt wird. Sie sind Teil des Updates und unterliegen daher den Einstellungen für automatische Updates."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3379,6 +3715,12 @@
     },
     "%@ loads these from %@ when it shows you an update. They are part of the update, so they follow the update check's switch." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ lädt diese aus %2$@, wenn Ihnen ein Update angezeigt wird. Sie sind Teil des Updates und unterliegen daher der Einstellung der Update-Option."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -3413,6 +3755,12 @@
     },
     "%@ needs Accessibility to hide and show menu bar items." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt „Bedienungshilfen“, um Menüleistenelemente ein- und auszublenden."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3429,6 +3777,12 @@
     },
     "%@ needs Accessibility to list your menu bar items." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt „Bedienungshilfen“, um Ihre Menüleistenelemente aufzulisten."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3457,6 +3811,12 @@
     },
     "%@ needs Accessibility to see and move your menu bar items. Permission checks stay on your Mac." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt „Bedienungshilfen“, um die Elemente Ihrer Menüleiste anzuzeigen und zu verschieben. Die Berechtigungsprüfungen finden ausschließlich auf Ihrem Mac statt."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3485,6 +3845,12 @@
     },
     "%@ needs Screen Recording permission to capture items." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt die Berechtigung zur Bildschirmaufzeichnung, um Elemente aufzuzeichnen."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3501,6 +3867,12 @@
     },
     "%@ needs the menu bar layout table to reorder items without taking over your cursor. You choose that one file yourself." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt die Tabelle mit dem Layout der Menüleiste, um Elemente neu anzuordnen, ohne den Cursor zu übernehmen. Diese eine Datei wählst du selbst aus."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3529,6 +3901,12 @@
     },
     "%@ needs the required ones to see and arrange your menu bar items. Permission checks stay on your Mac." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt die erforderlichen Berechtigungen, um die Elemente Ihrer Menüleiste anzuzeigen und anzuordnen. Die Berechtigungsprüfungen finden ausschließlich auf Ihrem Mac statt."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3545,6 +3923,12 @@
     },
     "%@ needs these to see and arrange your menu bar items. Permission checks stay on your Mac." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ benötigt diese, um die Elemente Ihrer Menüleiste anzuzeigen und anzuordnen. Die Berechtigungsprüfungen finden ausschließlich auf Ihrem Mac statt."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3595,6 +3979,12 @@
     },
     "%@ read the old positions at launch and does not re-read them while running." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ liest die alten Positionen beim Start ein und liest sie während der Ausführung nicht erneut ein."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3623,6 +4013,12 @@
     },
     "%@ reads a band at the top of the display. Nothing else on screen is captured." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ liest einen Streifen am oberen Rand des Displays an. Sonst wird nichts auf dem Bildschirm erfasst."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3651,6 +4047,12 @@
     },
     "%@ run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. An app that keeps itself there can’t be moved. Choose the Native hiding method to keep their icons in the menu bar." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ werden außerhalb des Ordners „Programme“ ausgeführt, sodass macOS ihre Symbole aus der Menüleiste ausblendet, während andere Elemente verborgen sind. Eine App, die sich dort selbst anzeigt, kann nicht verschoben werden. Wählen Sie die native Ausblendmethode, um ihre Symbole in der Menüleiste anzuzeigen."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3667,6 +4069,12 @@
     },
     "%@ run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. Move the apps into Applications and open them again, or choose the Native hiding method." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ werden außerhalb des Ordners „Programme“ ausgeführt, sodass macOS ihre Symbole nicht in der Menüleiste anzeigt, während andere Elemente ausgeblendet sind. Verschieben Sie die Apps in den Ordner „Programme“ und öffnen Sie sie erneut, oder wählen Sie die native Ausblendungsmethode."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3683,6 +4091,12 @@
     },
     "%@ runs from outside the Applications folder, so macOS leaves its icon off the menu bar while other items are hidden. Move the app into Applications and open it again, or choose the Native hiding method." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird außerhalb des Ordners „Programme“ ausgeführt, daher blendet macOS das Symbol aus der Menüleiste aus, während andere Elemente ausgeblendet sind. Verschieben Sie die App in den Ordner „Programme“ und öffnen Sie sie erneut, oder wählen Sie die native Ausblendungsmethode."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3699,6 +4113,12 @@
     },
     "%@ runs from outside the Applications folder, so macOS leaves its icon off the menu bar while other items are hidden. The app keeps itself there, so it can’t be moved. Choose the Native hiding method to keep its icon in the menu bar." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wird außerhalb des Ordners „Programme“ ausgeführt, daher blendet macOS das Symbol aus der Menüleiste aus, während andere Elemente ausgeblendet sind. Die App bleibt dort jedoch sichtbar und kann daher nicht verschoben werden. Wählen Sie die native Ausblendmethode, um das Symbol in der Menüleiste beizubehalten."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3892,6 +4312,12 @@
     },
     "%@ stays in the menu bar. macOS shows this app as a whole, and another of its items is in Visible. Right-click to move them together." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bleibt in der Menüleiste. macOS zeigt diese App als Ganzes an, und ein weiterer Eintrag dieser App befindet sich unter „Sichtbar“. Klicken Sie mit der rechten Maustaste, um beide gemeinsam zu verschieben."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3920,6 +4346,12 @@
     },
     "%@ tells you when an update is ready and when a shortcut changes a setting." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ informiert Sie darüber, wann ein Update bereitsteht und wann eine Verknüpfung eine Einstellung ändert."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3936,6 +4368,12 @@
     },
     "%@ uses the permissions below to manage your menu bar. Permission checks happen on your Mac." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verwendet die unten aufgeführten Berechtigungen, um Ihre Menüleiste zu verwalten. Die Überprüfung der Berechtigungen erfolgt auf Ihrem Mac."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4028,6 +4466,12 @@
     },
     "%@ will keep the recovery records as backups and continue with Native hiding off. Some apps may remain hidden. Your saved layout and positions will not be changed." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bewahrt die Wiederherstellungsdaten als Sicherungskopien auf und fährt mit deaktivierter nativer Ausblendung fort. Einige Apps bleiben möglicherweise ausgeblendet. Ihr gespeichertes Layout und die Positionen werden nicht verändert."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4044,6 +4488,12 @@
     },
     "%@ will quit normal mode so neither hiding mechanism can interfere. Your saved layout is kept. Native hiding will remain off after recovery." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ beendet den Normalmodus, sodass keiner der beiden Ausblendmechanismen stören kann. Ihr gespeichertes Layout bleibt erhalten. Die native Ausblendfunktion bleibt nach der Wiederherstellung deaktiviert."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4060,6 +4510,12 @@
     },
     "%@ · %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -4101,6 +4557,12 @@
     "%@ · Has the menu bar" : {
       "comment" : "A display in the Space picker that shows the active menu bar.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Verfügt über die Menüleiste"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4118,6 +4580,12 @@
     "%@ · Missing" : {
       "comment" : "A Space that no longer exists.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Fehlt"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4134,6 +4602,12 @@
     },
     "%@'s menu and icon" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Menü und das Symbol von %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4162,6 +4636,12 @@
     },
     "%@'s saved order" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeicherte Reihenfolge von %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4191,6 +4671,12 @@
     "%@, %@" : {
       "comment" : "A Space and the display it is on.\nVoiceOver: a search result and the section it is listed under.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -4213,6 +4699,12 @@
     },
     "%@, opens %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ öffnet %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -4247,6 +4739,12 @@
     },
     "%@, owned by %@" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist im Besitz von %2$@"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -4281,6 +4779,12 @@
     },
     "%@, removed while hidden" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde entfernt, während es ausgeblendet war"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4319,7 +4823,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, ausgewählt"
+            "value" : "%@ ausgewählt"
           }
         },
         "es" : {
@@ -4428,6 +4932,12 @@
     },
     "%@. Move them to Hidden and they open from the %@ Bar instead." : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Verschieben Sie sie in den Ordner „Versteckt“, dann lassen sie sich stattdessen über die %2$@-Leiste öffnen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -10593,6 +11103,12 @@
     },
     "After %lld seconds" : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Après %lld secondes"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12190,7 +12706,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaubte Apps können Einstellungen lesen, Optionen umschalten, numerische Werte festlegen (Timer, Verzögerung), Einstellungen ändern (Strategie für automatisches verstecken, %1$@-Bar Standort) und Konfigurationen pro Anzeige ändern. Dazu gehören automatisches Verstecken, Anzeigen bei Klick/Darüberschweben/Scrollen/Doppelklick, %2$@-Leiste, verstecke Anwendungsmenüs, Aktivieren des Immer-Versteckt Bereichs, Anzeige von Tooltips und Diagnoseprotokollierung."
+            "value" : "Zugelassene Apps können Einstellungen lesen, boolesche Optionen umschalten, numerische Werte festlegen (Timer, Verzögerungen), Enum-Einstellungen ändern (Strategie zum erneuten Ausblenden, Position der %@-Leiste) und die Konfigurationen für einzelne Anzeigen anpassen. Dazu gehören das automatische erneute Ausblenden, das Anzeigen bei Klick/Mauszeigerbewegung/Scrollen/Doppelklick, die %@-Leiste, das Ausblenden von Anwendungsmenüs, das Aktivieren des Bereichs „Immer ausgeblendet“, das Anzeigen von Tooltips und die Diagnoseprotokollierung."
           }
         },
         "es" : {
@@ -13632,6 +14148,12 @@
     },
     "Another Copy of %@ Is Running" : {
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine weitere Instanz von %@ wird ausgeführt"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -49011,6 +49533,12 @@
     },
     "Hide items again" : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cacher à nouveau les items"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55132,6 +55660,12 @@
     },
     "Keep opened items in the menu bar for" : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder les items ouverts dans la barre de menu pendant"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74572,6 +75106,12 @@
             "value" : "Dla każdego wyświetlacza"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por monitor"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -78490,6 +79030,12 @@
             "value" : "Promień"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raio"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79903,6 +80449,12 @@
             "value" : "Uruchom ponownie"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar Agora"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -80090,6 +80642,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
           }
         },
         "ru" : {
@@ -80288,6 +80846,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń wszystkie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover Tudo"
           }
         },
         "ru" : {
@@ -80806,6 +81370,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyjmij ten element dystansowy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover este espaço"
           }
         },
         "ru" : {
@@ -83030,6 +83600,12 @@
             "value" : "Przywróć domyślne ustawienia Centrum sterowania"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir as preferências do Centro de Controlo"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -83086,6 +83662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywrócić domyślne ustawienia Centrum sterowania?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir as preferências do Centro de Controlo?"
           }
         },
         "ru" : {
@@ -83444,6 +84026,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne uprawnienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir Permissões"
           }
         },
         "ru" : {
@@ -84622,6 +85210,12 @@
             "value" : "Przywróć domyślne uprawnienia"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir permissões"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -84684,6 +85278,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywrócić domyślne uprawnienia?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir permissões?"
           }
         },
         "ru" : {
@@ -87711,6 +88311,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zaokrąglone narożniki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cantos arredondados"
           }
         },
         "ru" : {
@@ -92327,7 +92933,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes"
+            "value" : "Configurações"
           }
         },
         "ru" : {
@@ -109482,6 +110088,12 @@
             "value" : "Narzędzia"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -116598,6 +117210,12 @@
     },
     "When I click elsewhere" : {
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand je clique ailleurs"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
