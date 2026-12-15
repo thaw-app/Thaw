@@ -617,16 +617,18 @@ struct MenuBarGeometryRefreshTests {
         #expect(harness.drawnSnapshot?.itemBounds == narrow.itemBounds)
     }
 
-    @Test("If the drawn bar cannot be read, settled owner bounds still paint the pill")
-    func unavailableDrawnBarUsesSettledOwner() async throws {
+    @Test("If the drawn bar cannot be read, settled owner bounds still paint the pill", arguments: [false, true])
+    func unavailableDrawnBarUsesSettledOwner(revealing: Bool) async throws {
         let harness = GeometryRefreshHarness()
         defer { harness.close() }
+        harness.isRevealed = revealing
         var publications = harness.publications.makeAsyncIterator()
         var sleeps = harness.clock.requests.makeAsyncIterator()
         harness.refresh.schedule(.visibilityChanged)
         _ = try #require(await sleeps.next())
         _ = try #require(await sleeps.next())
 
+        #expect(harness.publishedSnapshots.isEmpty)
         harness.refresh.schedule(.immediate)
         #expect(await sleeps.next() == .milliseconds(750), "A refresh cannot take over during a toggle")
         harness.clock.advance(by: .milliseconds(750))

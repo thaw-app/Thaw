@@ -256,8 +256,8 @@ nonisolated enum MenuBarSplitPillGeometry {
         var displayBounds: [CGRect] = BarAxis.liveDisplayBounds()
     }
 
-    /// Keep the last stable trailing pill during item reflow, but don't hold
-    /// back a fresh application menu frame on the leading side.
+    /// While geometry is frozen for reflow, only the application menu may change.
+    /// Once settled, a fresh menu with no status items clears the old trailing pill.
     static func resolveSplitPathBounds(
         _ current: PillBounds,
         stable: PillBounds,

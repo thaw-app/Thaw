@@ -96,33 +96,41 @@ struct ShowOnClickGuardTests {
             press.flags = flags
             return .init(display: 1, frame: frame, agentPID: 113, press: press, menuOwner: 907)
         }
-        #expect(try click(target: 113)?.shouldActivate(at: glyph) == true)
+        #expect(try click(target: 113)?.shouldActivate(at: glyph, managerEnabled: true) == true)
         var misrouted = try #require(try click(target: 907))
-        #expect(misrouted.shouldActivate(at: glyph))
-        #expect(!misrouted.shouldActivate(at: CGPoint(x: frame.minX - 1, y: frame.midY)))
+        #expect(misrouted.shouldActivate(at: glyph, managerEnabled: true))
+        #expect(!misrouted.shouldActivate(at: CGPoint(x: frame.minX - 1, y: frame.midY), managerEnabled: true))
         let recorded = misrouted.gesture.recordDrag(try mouseEvent(.leftMouseDragged, at: glyph, target: 907))
         #expect(recorded)
-        #expect(!misrouted.shouldActivate(at: glyph))
+        #expect(!misrouted.shouldActivate(at: glyph, managerEnabled: true))
         #expect(try click(target: 908) == nil)
         #expect(try click(target: 113, flags: .maskCommand) == nil)
     }
 
+    enum OverflowCancellation {
+        case releasedOutside, draggedBack, paused
+    }
+
     @Test("A cancelled chevron gesture goes back to its original recipient, not the release target", arguments: [
-        (target: 113, dragBack: false, owner: 908, agent: 113, moved: false, replays: true),
-        (target: 907, dragBack: true, owner: 907, agent: 113, moved: false, replays: true),
-        (target: 907, dragBack: false, owner: 908, agent: 113, moved: false, replays: false),
-        (target: 113, dragBack: true, owner: 907, agent: 114, moved: false, replays: false),
-        (target: 113, dragBack: false, owner: 907, agent: 113, moved: true, replays: false),
+        (target: 113, reason: OverflowCancellation.releasedOutside, owner: 908, agent: 113, moved: false, replays: true),
+        (target: 907, reason: .draggedBack, owner: 907, agent: 113, moved: false, replays: true),
+        (target: 907, reason: .releasedOutside, owner: 908, agent: 113, moved: false, replays: false),
+        (target: 113, reason: .draggedBack, owner: 907, agent: 114, moved: false, replays: false),
+        (target: 113, reason: .releasedOutside, owner: 907, agent: 113, moved: true, replays: false),
+        (target: 113, reason: .paused, owner: 908, agent: 113, moved: false, replays: true),
+        (target: 907, reason: .paused, owner: 907, agent: 113, moved: false, replays: true),
+        (target: 907, reason: .paused, owner: 908, agent: 113, moved: false, replays: false),
+        (target: 113, reason: .paused, owner: 907, agent: 113, moved: true, replays: false),
     ])
-    func cancelledOverflowGesture(target: pid_t, dragBack: Bool, owner: pid_t, agent: pid_t, moved: Bool, replays: Bool) throws {
+    func cancelledOverflowGesture(target: pid_t, reason: OverflowCancellation, owner: pid_t, agent: pid_t, moved: Bool, replays: Bool) throws {
         let frame = CGRect(x: 1711, y: 1, width: 18, height: 53)
         let inside = CGPoint(x: frame.midX, y: frame.midY)
         let outside = CGPoint(x: frame.maxX + 8, y: frame.midY)
         let down = try mouseEvent(.leftMouseDown, at: inside, target: target)
-        let up = try mouseEvent(.leftMouseUp, at: dragBack ? inside : outside, target: 909)
+        let up = try mouseEvent(.leftMouseUp, at: reason == .releasedOutside ? outside : inside, target: 909)
         var click = try #require(NativeOverflowClick(display: 1, frame: frame, agentPID: 113, press: down, menuOwner: 907))
         var originals = [down]
-        if dragBack {
+        if reason == .draggedBack {
             let drag = try mouseEvent(.leftMouseDragged, at: outside, target: 909)
             let first = try mouseEvent(.leftMouseDragged, at: inside, target: target)
             let unrelated = try mouseEvent(.leftMouseDragged, at: inside, target: 909)
@@ -134,7 +142,7 @@ struct ShowOnClickGuardTests {
             originals.append(drag)
         }
         originals.append(up)
-        #expect(!click.shouldActivate(at: up.location))
+        #expect(!click.shouldActivate(at: up.location, managerEnabled: reason != .paused))
         var posted: [(event: CGEvent, pid: pid_t)] = []
         click.replayIfNeeded(
             after: nil, release: up, currentAgentPID: agent, menuOwner: owner,
@@ -288,7 +296,7 @@ struct ShowOnClickGuardTests {
         #expect(!title.matches(nil, release: release))
     }
 
-    @Test("Title seams and the Apple menu edge are not blank space, but the space after Help is")
+    @Test("The application menu region includes the Apple menu edge and title seams, but ends at Help")
     func applicationMenuTitleStrip() throws {
         let bar = CGRect(x: 20, y: 100, width: 200, height: 56)
         let titles = [

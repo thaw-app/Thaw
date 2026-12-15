@@ -338,7 +338,9 @@ private extension MenuBarGeometryRefresh {
             guard sampleOnResume || interval != nil else { break }
             let generation = menuGeneration()
             let snapshot = await readCurrentVisibleGeometry()
-            if overflowFollow == .reveal, followsTrailing, isFreshEnoughToDraw(readAt), snapshot?.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) == nil {
+            if overflowFollow == .reveal, followsTrailing, let snapshot, isFreshEnoughToDraw(readAt),
+               snapshot.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) == nil
+            {
                 followsTrailing = await placedEdge.followRevealSlot(snapshot, notch: notch, readAt: readAt, now: now, read: readPlacedFrame) {
                     visibleSlot.isCurrent(ticket) && generation == menuGeneration() && isFreshEnoughToDraw(readAt)
                 }

@@ -83,14 +83,14 @@ final class MenuBarPlacedStatusEdge {
 
     /// During a reveal, don't show a guessed edge and then correct it to the placed slot.
     func followRevealSlot(
-        _ drawn: MenuBarGeometryRefresh.Snapshot?,
+        _ drawn: MenuBarGeometryRefresh.Snapshot,
         notch: CGRect?,
         readAt: ContinuousClock.Instant,
         now: () -> ContinuousClock.Instant,
         read: (@MainActor () async -> CGRect?)?,
         isCurrent: () -> Bool
     ) async -> Bool {
-        guard let notch, let read, let drawn, drawn.hasInkBounds,
+        guard let notch, let read, drawn.hasInkBounds,
               let leading = MenuBarSplitPillGeometry.ItemSpans(drawn.itemBounds, notch: notch).trailing?.lowerBound
         else { return true }
         func containsInk(_ frame: CGRect?) -> Bool {

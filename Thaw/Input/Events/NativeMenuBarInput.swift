@@ -67,13 +67,13 @@ nonisolated struct NativeOverflowClick {
         gesture = NativeMenuBarGesture(press: press)
     }
 
-    func shouldActivate(at point: CGPoint) -> Bool {
-        gesture.drag == nil && frame.contains(point)
+    func shouldActivate(at point: CGPoint, managerEnabled: Bool) -> Bool {
+        managerEnabled && gesture.drag == nil && frame.contains(point)
     }
 
-    /// A cancelled gesture has no AX result. Return it to the original recipient,
-    /// never the app under the release. Only an unreadable click can be redirected
-    /// to MenuBarAgent, and then both halves must still be over the chevron.
+    /// Cancellation, including a pause before release, has no AX result. Return the
+    /// gesture to its original recipient. Only an unreadable lookup allows redirection
+    /// to MenuBarAgent: a live miss overrides the cached chevron position.
     func replayIfNeeded(
         after result: MenuBarAgentWindow.OverflowPressResult?,
         release: CGEvent,
@@ -87,7 +87,7 @@ nonisolated struct NativeOverflowClick {
             guard result == .lookupUnavailable else { return }
             recipient = agentPID
         } else {
-            guard !shouldActivate(at: release.location), targetPID == agentPID || targetPID == menuOwner() else { return }
+            guard targetPID == agentPID || targetPID == menuOwner() else { return }
             recipient = targetPID
         }
         let point = gesture.press.location
@@ -274,8 +274,7 @@ final class NativeMenuBarInput {
         case let .overflow(click):
             guard click.gesture.matches(release) else { return false }
             capturedClick = nil
-            guard manager?.isEnabled == true else { return true }
-            if click.shouldActivate(at: release.location) {
+            if click.shouldActivate(at: release.location, managerEnabled: manager?.isEnabled == true) {
                 activate(click, release: release)
             } else {
                 replay(click, release: release, after: nil)
