@@ -14,6 +14,18 @@ nonisolated extension SearchIndex {
     /// entries route to .visibility. The property: links are unchanged.
     static let revealEntries: [SearchEntry] = [
         SearchEntry(
+            id: "displays.useThawBar",
+            title: "Where hidden items appear",
+            descriptionText: String(localized: "Choose whether hidden items appear in the menu bar or in the \(Constants.displayName) Bar below it."),
+            pane: .visibility,
+            section: "Reveal hidden items",
+            keywords: [
+                "ice bar", "thaw bar", "use thaw bar", "separate bar", "hidden", "turn on", "turn off", "off",
+                "in the menu bar", "inline", "don't fit", "no room",
+            ],
+            property: nil
+        ),
+        SearchEntry(
             id: "visibility.showOnHoverDelay",
             title: "Hover delay",
             descriptionText: String(localized: "How long the pointer rests on the menu bar before hidden items show."),
@@ -32,15 +44,6 @@ nonisolated extension SearchIndex {
             property: .visibility("tooltipDelay")
         ),
         SearchEntry(
-            id: "visibility.swapOnThawIconClick",
-            title: "Click the Thaw icon to swap",
-            descriptionText: String(localized: "A click on the icon swaps your shown and hidden items."),
-            pane: .visibility,
-            section: "Swap shown and hidden",
-            keywords: ["swap", "click", "icon", "trade"],
-            property: .visibility("swapOnThawIconClick")
-        ),
-        SearchEntry(
             id: "visibility.enableRecordingWatch",
             title: "Camera and microphone alerts",
             descriptionText: String(localized: "A short notice when the camera or microphone turns on."),
@@ -57,15 +60,6 @@ nonisolated extension SearchIndex {
             section: "Reveal hidden items",
             keywords: ["click", "show", "hidden"],
             property: .visibility("showOnClick")
-        ),
-        SearchEntry(
-            id: "advanced.showAlwaysHiddenOnIconDoubleClick",
-            title: "Double-click Thaw icon",
-            descriptionText: String(localized: "Double-click the \(Constants.displayName) icon to show Always Hidden items."),
-            pane: .visibility,
-            section: "Reveal hidden items",
-            keywords: ["double-click", "double click", "icon", "always hidden", "reveal"],
-            property: .visibility("showAlwaysHiddenOnIconDoubleClick")
         ),
         SearchEntry(
             id: "advanced.enableSwapBar",

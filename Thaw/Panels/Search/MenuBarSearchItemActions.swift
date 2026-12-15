@@ -24,10 +24,11 @@ enum MenuBarSearchItemActions {
     ///
     /// openSettings is handed in rather than performed here because the
     /// panel has to come down before the settings window comes up, and only
-    /// the panel knows that.
+    /// the panel knows that. So is onRename, for a caller that can rename the item in place.
     static func menu(
         for item: MenuBarItem,
         appState: AppState,
+        onRename: (@MainActor () -> Void)? = nil,
         openSettings: @escaping @MainActor () -> Void
     ) -> NSMenu {
         let menu = NSMenu()
@@ -37,7 +38,8 @@ enum MenuBarSearchItemActions {
             subject: .item(item),
             section: section,
             orderedItems: displayOrderedItems(in: section, appState: appState),
-            appState: appState
+            appState: appState,
+            onRename: onRename
         ) {
             // An NSMenuItem belongs to one menu at a time, so the editor's
             // entries are moved across, front first to keep their order.

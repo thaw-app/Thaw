@@ -22,7 +22,7 @@ nonisolated extension SearchIndex {
         SearchEntry(
             id: "general.simpleMode",
             title: "Simple Mode",
-            descriptionText: String(localized: "Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it."),
+            descriptionText: String(localized: "Shows the core settings and leaves out modules, profiles and extras such as item groups, spacers, Zen Mode and swapping. What it leaves out keeps working as you set it."),
             pane: .general,
             keywords: ["simple", "mode", "basic", "essential", "minimal", "advanced", "hide", "drag"],
             property: .general("simpleMode")
@@ -66,10 +66,19 @@ nonisolated extension SearchIndex {
             property: .general("settingsAppearance")
         ),
         SearchEntry(
+            id: "general.textSize",
+            title: "Text size",
+            descriptionText: String(localized: "Sizes the text in Settings and in \(Constants.displayName)'s panels. The menu bar keeps its own size."),
+            pane: .general,
+            section: "Language and theme",
+            keywords: ["text", "font", "size", "zoom", "bigger", "smaller", "larger", "scale", "readability"],
+            property: nil
+        ),
+        SearchEntry(
             id: "general.showThawIcon",
             titleKey: "Show \(Constants.displayName) icon",
             titleText: "Show \(Constants.displayName) icon",
-            descriptionText: String(localized: "Show the \(Constants.displayName) icon in the menu bar. Click to show hidden items, double-click for always-hidden, and right-click for settings."),
+            descriptionText: String(localized: "Show the \(Constants.displayName) icon in the menu bar, and choose what a click, double-click or right-click on it does."),
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
@@ -84,8 +93,32 @@ nonisolated extension SearchIndex {
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
-            keywords: ["search", "find", "click", "icon"],
+            keywords: ["search", "find", "click", "icon", "gesture"],
             property: .visibility("searchOnThawIconClick")
+        ),
+        SearchEntry(
+            id: "visibility.swapOnThawIconClick",
+            title: "Click the Thaw icon to swap",
+            descriptionText: String(localized: "A click on the icon swaps your shown and hidden items."),
+            pane: .general,
+            keywords: ["swap", "click", "icon", "trade", "gesture"],
+            property: .visibility("swapOnThawIconClick")
+        ),
+        SearchEntry(
+            id: "advanced.showAlwaysHiddenOnIconDoubleClick",
+            title: "Double-click Thaw icon",
+            descriptionText: String(localized: "Double-click the \(Constants.displayName) icon to show Always Hidden items."),
+            pane: .general,
+            keywords: ["double-click", "double click", "icon", "always hidden", "reveal", "gesture", "option-click", "option click"],
+            property: .visibility("showAlwaysHiddenOnIconDoubleClick")
+        ),
+        SearchEntry(
+            id: "general.iconPanePlacement",
+            title: "Right-click pane",
+            descriptionText: String(localized: "A right click on the icon opens the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen."),
+            pane: .general,
+            keywords: ["pane", "sidebar", "right click", "right-click", "control-click", "menu", "panel", "placement", "edge", "gesture"],
+            property: .general("iconPanePlacement")
         ),
         SearchEntry(
             id: "general.thawIcon",
@@ -119,8 +152,7 @@ nonisolated extension SearchIndex {
             title: "Open items the notch pushes out in the Thaw Bar",
             descriptionText: String(localized: "When items don't fit beside the notch, the \(Constants.displayName) Bar shows the ones macOS pushed out."),
             pane: .thawBar,
-            section: "Options for all displays",
-            keywords: ["ice bar", "thaw bar", "notch", "overflow", "fit", "pushed out", "too many items"],
+            keywords: ["ice bar", "thaw bar", "notch", "overflow", "fit", "pushed out", "too many items", "when there isn't room"],
             property: .thawBar("useThawBarOnNotchOverflow")
         ),
     ]

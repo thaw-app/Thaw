@@ -15,6 +15,18 @@ nonisolated extension SearchIndex {
     /// logging toggle is the exception and keeps its property link so the
     /// drift guard covers it.
     static let toolsEntries: [SearchEntry] = [
+        // Above the tabs, so it names no section.
+        SearchEntry(
+            id: "tools.symptoms",
+            title: "What's happening?",
+            descriptionText: String(localized: "Choose what you see, such as a missing icon or items in the wrong order, and \(Constants.displayName) checks the likely causes."),
+            pane: .tools,
+            keywords: [
+                "missing", "icon", "gone", "wrong order", "order", "hidden items", "won't show", "thaw bar",
+                "opens", "looks different", "appearance", "problem", "symptom", "check", "troubleshoot", "help",
+            ],
+            property: nil
+        ),
         SearchEntry(
             id: "advanced.enableDiagnosticLogging",
             title: "Enable diagnostic logging",
