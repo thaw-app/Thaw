@@ -33,6 +33,19 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
         }
     }
 
+    /// The tabs a Layout page offers. Groups and Apple's items need the bars, and
+    /// Simple Mode leaves out groups and spacers.
+    static func offered(canArrangeLayout: Bool, simpleMode: Bool) -> [LayoutDetailTab] {
+        allCases.filter { tab in
+            switch tab {
+            case .options: true
+            case .groups: canArrangeLayout && !simpleMode
+            case .spacers: !simpleMode
+            case .appleItems: canArrangeLayout
+            }
+        }
+    }
+
     /// The tab a search result opens, so the setting it names is on screen.
     static func tab(for disclosure: AppNavigationState.SettingsDisclosure?) -> LayoutDetailTab? {
         switch disclosure {

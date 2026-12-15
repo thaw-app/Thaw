@@ -10,7 +10,7 @@ import ImageIO
 import SwiftUI
 import ThawUI
 
-/// The desktop picture the stage shows, read only where macOS asks no permission for it.
+/// The desktop picture the Layout editor's stage shows, read only where macOS asks no permission for it.
 nonisolated enum DesktopPicture {
     /// Where macOS keeps the pictures it ships and the wallpapers it sets up. A picture anywhere else may be where macOS
     /// asks before an app reads it, such as Desktop, Documents or iCloud Drive, so the stage leaves it unread.
