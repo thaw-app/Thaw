@@ -94150,6 +94150,7 @@
       }
     },
     "Review the feature tour and permission setup again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -94212,6 +94213,9 @@
           }
         }
       }
+    },
+    "Review the feature tour and permission setup again. It's in the … menu on the About page." : {
+      "comment" : "Description of the Show Welcome Screens Again result in Settings search. The … is the button on the About page that opens a menu with Show Welcome Screens Again."
     },
     "Right" : {
       "localizations" : {
