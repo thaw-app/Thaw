@@ -24,6 +24,13 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-15
+
+**macOS 27 only · Build 133**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### Fixed
 
 - **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
@@ -41,6 +48,10 @@ the items under New and Fixed.
 - **Menu bar item images are captured again on a Mac started with code signing enforcement turned off.**
 - **Apps that show the Thaw Bar's items through `thaw://get-items` now hear when you rename one,** so they show the new name.
 - **Swap and Zen Mode in the Settings window's More menu now act on the menu bar, and the menu shows whether each is on.**
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) into Simplified and Traditional Chinese, and by Dahu-l-Arthropode into French.
 
 ## [3.0.0] - 2026-12-11
 

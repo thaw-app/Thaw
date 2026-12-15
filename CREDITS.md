@@ -48,6 +48,7 @@ Listed alphabetically within each language, not by volume.
 - Alox (alox92)
 - baguettepowered
 - Cor (corwrt)
+- Dahu-l-Arthropode
 - fxmallen74
 - Jeyh
 - Mathieu Dubart (MathieuDubart)
