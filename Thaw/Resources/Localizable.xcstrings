@@ -38157,6 +38157,9 @@
         }
       }
     },
+    "Disconnected Displays" : {
+      "comment" : "Title of a menu in the Displays pane that lists the saved displays that aren't connected."
+    },
     "Discord" : {
       "localizations" : {
         "cs" : {
@@ -74358,6 +74361,7 @@
       }
     },
     "Not connected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -99664,6 +99668,9 @@
           }
         }
       }
+    },
+    "See or change the settings of a display that isn't connected" : {
+      "comment" : "Help text for the Disconnected Displays menu in the Displays pane."
     },
     "Select" : {
       "localizations" : {

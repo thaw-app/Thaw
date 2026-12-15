@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **The Displays page lists saved displays that aren't connected in a Disconnected Displays menu beside Identify, instead of the "Not connected" picker.**
+
 ### Fixed
 
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).

@@ -60,35 +60,37 @@ struct DisplaySpatialSelectorTests {
         (element.value(forKey: "accessibilityEnabled") as? Bool) == true
     }
 
-    @Test("Saved displays that are not connected sit in the picker, which shows the one chosen")
-    func disconnectedPicker() async throws {
+    /// The Disconnected Displays menu, found by its help: a menu's title isn't in the off-screen accessibility tree.
+    private func disconnectedMenu(on page: Page) -> [NSObject] {
+        page.elements().filter {
+            OffscreenAccessibility.role(of: $0) == .menuButton
+                && OffscreenAccessibility.string("accessibilityHelp", of: $0) == "See or change the settings of a display that isn't connected"
+        }
+    }
+
+    @Test("Saved displays that are not connected sit in a menu, and only the chosen one is drawn")
+    func disconnectedMenu() async throws {
         let selection = Selection()
         let page = render([Self.studio, Self.office], selection: selection)
         await drawn(page)
-        func pickerValue() -> String? {
-            page.elements(role: .popUpButton, label: "Not connected").first.flatMap {
-                OffscreenAccessibility.string("accessibilityValue", of: $0)
-            }
-        }
-        #expect(pickerValue() == "None")
+        await page.settle { !disconnectedMenu(on: page).isEmpty }
+        #expect(disconnectedMenu(on: page).count == 1)
+        #expect(page.elements(role: .button, label: "Office").isEmpty, "nothing is chosen, so nothing is drawn")
         let identify = try #require(page.elements(role: .button, label: "Identify").first)
         #expect(!isEnabled(identify), "with nothing connected there is nothing to flash")
 
         selection.id = Self.office.id
-        await page.settle { pickerValue() == "Office" }
-        #expect(pickerValue() == "Office", "the chosen saved display is the one shown")
-
-        selection.id = "unknown"
-        await page.settle { pickerValue() == "None" }
-        #expect(pickerValue() == "None", "a choice that is not a saved display shows None")
+        await page.settle { !page.elements(role: .button, label: "Office").isEmpty }
+        #expect(page.elements(role: .button, label: "Office").count == 1, "the chosen saved display is drawn")
+        #expect(page.elements(role: .button, label: "Studio").isEmpty)
     }
 
-    @Test("With every display connected there is no picker for saved ones")
-    func noPickerWithoutSavedDisplays() async throws {
+    @Test("With every display connected there is no menu for saved ones")
+    func noMenuWithoutSavedDisplays() async throws {
         let page = render([], selection: Selection())
         await drawn(page)
         #expect(!page.elements(role: .button, label: "Identify").isEmpty, "the selector is drawn")
-        #expect(page.elements(role: .popUpButton, label: "Not connected").isEmpty)
+        #expect(disconnectedMenu(on: page).isEmpty)
     }
 
     @Test("Each connected display is a button that selects it, numbered as Identify numbers it")
