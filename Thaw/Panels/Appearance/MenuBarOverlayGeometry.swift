@@ -279,10 +279,12 @@ nonisolated enum MenuBarSplitPillGeometry {
         return (current, stable)
     }
 
-    /// Bounds that the split trailing pill should wrap on macOS 27.
+    /// Only real items constrain the margin. `statusBounds` anchors the pill to the
+    /// display even when macOS omits the system modules from the read.
     static func trailingPillBounds(
         from items: [MenuBarItem],
-        context: TrailingPillContext
+        context: TrailingPillContext,
+        mapBounds: (CGRect) -> CGRect = { $0 }
     ) -> [CGRect] {
         let isRevealingHidden = context.revealedSection == .hidden
             || context.revealedSection == .alwaysHidden
@@ -298,32 +300,8 @@ nonisolated enum MenuBarSplitPillGeometry {
             ) else {
                 return nil
             }
-            return item.bounds
+            return mapBounds(item.bounds)
         }
-    }
-
-    /// macOS 27 can omit system-module frames at scaled notched resolutions; a one-point trailing stand-in keeps them filled.
-    /// `statusBounds` clamps the stand-in to the drawable rectangle.
-    static func trailingPillBounds(
-        from items: [MenuBarItem],
-        screenFrame: CGRect,
-        context: TrailingPillContext,
-        mapBounds: (CGRect) -> CGRect = { $0 }
-    ) -> [CGRect] {
-        var bounds = trailingPillBounds(from: items, context: context).map(mapBounds)
-        if !items.isEmpty, !bounds.isEmpty,
-           !items.contains(where: { $0.tag.namespace == .menuBarAgent })
-        {
-            bounds.append(
-                CGRect(
-                    x: screenFrame.maxX - 1,
-                    y: bounds.map(\.minY).min() ?? 0,
-                    width: 1,
-                    height: bounds.map(\.height).max() ?? 0
-                )
-            )
-        }
-        return bounds
     }
 
     /// Whether a live status item should contribute to the split trailing pill.

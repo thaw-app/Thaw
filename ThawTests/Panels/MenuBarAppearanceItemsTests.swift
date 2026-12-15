@@ -311,13 +311,13 @@ struct MenuBarAppearanceItemsTests {
         #expect(result.itemBounds.map(\.minX).sorted() == (revealed ? [-420, -337] : [-337]))
     }
 
-    @Test("The mirrored chevron and trailing stand-in use the destination display", arguments: [false, true], [
+    @Test("The mirrored chevron and pill margin use the destination display", arguments: [false, true], [
         CGRect(x: -2048, y: 0, width: 2048, height: 1152),
         CGRect(x: 1920, y: 0, width: 1280, height: 900),
         CGRect(x: 0, y: 1080, width: 1600, height: 900),
         CGRect(x: 0, y: -1200, width: 1600, height: 1200),
     ])
-    func mirroredChevronAndStandIn(revealed: Bool, secondary: CGRect) {
+    func mirroredChevronAndMargin(revealed: Bool, secondary: CGRect) {
         let primary = CGRect(x: 0, y: 0, width: 1920, height: 1080)
         let chevron = item(1, x: 1720, namespace: .thaw, title: "Thaw.ControlItem.Visible")
         let result = MenuBarAppearanceItems.geometry(
@@ -327,9 +327,12 @@ struct MenuBarAppearanceItemsTests {
         )
         let expectedChevron = CGRect(x: secondary.maxX - 200, y: secondary.minY + 3, width: 24, height: 24)
         #expect(result.chevronFrame == (revealed ? .zero : expectedChevron))
-        #expect(result.itemBounds.map(\.maxX).max() == secondary.maxX)
-        #expect(result.itemBounds.map(\.minX).min() == expectedChevron.minX)
-        #expect(result.itemBounds.allSatisfy { $0.minY == secondary.minY + 3 })
+        #expect(result.itemBounds == [expectedChevron])
+        let pill = MenuBarSplitPillGeometry.statusBounds(
+            itemBounds: result.itemBounds, in: CGRect(x: 0, y: 0, width: secondary.width, height: 30),
+            screenFrame: secondary, leadingOutset: 6, trailingMargin: 6, notch: .none
+        ).trailing
+        #expect(pill.maxX == secondary.width - 6)
     }
 
     @Test("A mirrored pill follows Sound's post-startup leftward movement", arguments: [
@@ -437,6 +440,7 @@ struct MenuBarAppearanceItemsTests {
         #expect(edge(base + [arrow, sharing]) == arrow.frame)
         #expect(edge(base + [sharing]) == sharing.frame)
         #expect(edge(base + [.init(ownerPID: 3, frame: .zero, isDepartingPlaceholder: true)]) == clock.frame)
+        #expect(edge(base + [.init(ownerPID: 3, frame: .zero)]) == nil)
         #expect(edge(base + [.init(ownerPID: 4, frame: .zero, isOverflowIndicator: true)]) == nil)
         let sharingAtNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -452, y: 803, width: 24, height: 24))
         #expect(edge(base + [sharingAtNotch]) == sharingAtNotch.frame)

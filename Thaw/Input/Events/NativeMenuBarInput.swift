@@ -11,13 +11,43 @@ import Combine
 import ThawAXCore
 import ThawAXProvider
 
+/// Keep the latest matching movement so a drag back to the press isn't replayed as a click.
+nonisolated struct NativeMenuBarGesture {
+    let press: CGEvent
+    private(set) var drag: CGEvent?
+
+    func matches(_ event: CGEvent) -> Bool {
+        event.getIntegerValueField(.mouseEventNumber) == press.getIntegerValueField(.mouseEventNumber)
+    }
+
+    mutating func recordDrag(_ event: CGEvent) -> Bool {
+        guard matches(event) else { return false }
+        drag = event
+        return true
+    }
+
+    func replay(release: CGEvent, to recipient: pid_t, post: (CGEvent, pid_t) -> Void) {
+        guard let down = press.copy(), let up = release.copy() else { return }
+        let movement = drag?.copy()
+        guard drag == nil || movement != nil else { return }
+
+        func send(_ event: CGEvent) {
+            MenuBarEventReplay.mark(event)
+            event.setTargetPID(recipient)
+            post(event, recipient)
+        }
+        send(down)
+        if let movement { send(movement) }
+        send(up)
+    }
+}
+
 nonisolated struct NativeOverflowClick {
     let display: CGDirectDisplayID
     let frame: CGRect
     let agentPID: pid_t
-    private let press: CGEvent
     private let targetPID: pid_t
-    var drag: CGEvent?
+    var gesture: NativeMenuBarGesture
 
     init?(
         display: CGDirectDisplayID,
@@ -33,16 +63,12 @@ nonisolated struct NativeOverflowClick {
         self.display = display
         self.frame = frame
         self.agentPID = agentPID
-        self.press = press
         self.targetPID = targetPID
-    }
-
-    func matches(_ event: CGEvent) -> Bool {
-        event.getIntegerValueField(.mouseEventNumber) == press.getIntegerValueField(.mouseEventNumber)
+        gesture = NativeMenuBarGesture(press: press)
     }
 
     func shouldActivate(at point: CGPoint) -> Bool {
-        drag == nil && frame.contains(point)
+        gesture.drag == nil && frame.contains(point)
     }
 
     /// A cancelled gesture has no AX result. Return it to the original recipient,
@@ -64,33 +90,32 @@ nonisolated struct NativeOverflowClick {
             guard !shouldActivate(at: release.location), targetPID == agentPID || targetPID == menuOwner() else { return }
             recipient = targetPID
         }
-        guard let placement = placement(press.location), placement.display == display,
-              placement.frame.contains(press.location), result == nil || placement.frame.contains(release.location),
-              currentAgentPID() == agentPID,
-              let down = press.copy(), let up = release.copy()
+        let point = gesture.press.location
+        guard let placement = placement(point), placement.display == display,
+              placement.frame.contains(point), result == nil || placement.frame.contains(release.location),
+              currentAgentPID() == agentPID
         else { return }
-        let movement = drag?.copy()
-        guard drag == nil || movement != nil else { return }
-
-        func send(_ event: CGEvent) {
-            MenuBarEventReplay.mark(event)
-            event.setTargetPID(recipient)
-            post(event, recipient)
-        }
-        send(down)
-        if let movement { send(movement) }
-        send(up)
+        gesture.replay(release: release, to: recipient, post: post)
     }
 }
 
 /// Keep the pair together so only a complete click can recover a title.
 nonisolated struct NativeApplicationMenuClick {
-    let owner: pid_t
-    private let titleFrame: CGRect
+    struct Title {
+        let owner: pid_t
+        let frame: CGRect
+        let pressLocation: CGPoint
+
+        func matches(_ current: CGRect?, release: CGPoint) -> Bool {
+            guard let current, current.contains(pressLocation), current.contains(release) else { return false }
+            return abs(current.minX - frame.minX) <= 1 && abs(current.minY - frame.minY) <= 1
+                && abs(current.maxX - frame.maxX) <= 1 && abs(current.maxY - frame.maxY) <= 1
+        }
+    }
+
+    let title: Title
     let needsRedirection: Bool
-    private let pressLocation: CGPoint
-    private let number: Int64
-    var dragged = false
+    var gesture: NativeMenuBarGesture
 
     init?(
         press: CGEvent,
@@ -106,25 +131,24 @@ nonisolated struct NativeApplicationMenuClick {
               let frame = titleFrame(), frame.contains(press.location),
               !isTrackingMenu()
         else { return nil }
-        self.owner = owner
-        self.titleFrame = frame
+        title = Title(owner: owner, frame: frame, pressLocation: press.location)
         self.needsRedirection = needsRedirection
-        pressLocation = press.location
-        number = press.getIntegerValueField(.mouseEventNumber)
+        gesture = NativeMenuBarGesture(press: press)
     }
 
-    func matches(_ event: CGEvent) -> Bool {
-        event.getIntegerValueField(.mouseEventNumber) == number
-    }
-
-    func shouldOpen(at point: CGPoint, currentOwner: pid_t?) -> Bool {
-        !dragged && currentOwner == owner && titleFrame.contains(point)
-    }
-
-    func matchesTitle(_ frame: CGRect?, release: CGPoint) -> Bool {
-        guard let frame, frame.contains(pressLocation), frame.contains(release) else { return false }
-        return abs(frame.minX - titleFrame.minX) <= 1 && abs(frame.minY - titleFrame.minY) <= 1
-            && abs(frame.maxX - titleFrame.maxX) <= 1 && abs(frame.maxY - titleFrame.maxY) <= 1
+    /// Return a cancelled gesture only to the app whose press we intercepted.
+    /// The current menu owner and the release target may both be different apps.
+    func finish(
+        release: CGEvent, currentOwner: pid_t?, ownerTerminated: Bool, post: (CGEvent, pid_t) -> Void
+    ) -> Title? {
+        guard !ownerTerminated else { return nil }
+        if gesture.drag == nil, currentOwner == title.owner, title.frame.contains(release.location) {
+            return title
+        }
+        if needsRedirection {
+            gesture.replay(release: release, to: title.owner, post: post)
+        }
+        return nil
     }
 }
 
@@ -134,7 +158,7 @@ nonisolated struct NativeApplicationMenuClick {
 final class NativeMenuBarInput {
     private enum Click {
         case overflow(NativeOverflowClick)
-        case application(NativeApplicationMenuClick)
+        case application(NativeApplicationMenuClick, NSRunningApplication)
     }
 
     private weak var manager: HIDEventManager?
@@ -220,17 +244,12 @@ final class NativeMenuBarInput {
     private func drag(_ event: CGEvent) -> CGEvent? {
         switch capturedClick {
         case var .overflow(click):
-            guard click.matches(event) else { return event }
-            // Keep a real drag so returning to the chevron cannot replay as a plain click.
-            if click.drag == nil {
-                click.drag = event
-                capturedClick = .overflow(click)
-            }
+            guard click.gesture.recordDrag(event) else { return event }
+            capturedClick = .overflow(click)
             return nil
-        case var .application(click):
-            guard click.matches(event) else { return event }
-            click.dragged = true
-            capturedClick = .application(click)
+        case .application(var click, let app):
+            guard click.gesture.recordDrag(event) else { return event }
+            capturedClick = .application(click, app)
             return click.needsRedirection ? nil : event
         case nil:
             return event
@@ -245,7 +264,7 @@ final class NativeMenuBarInput {
         capturedClick = capture(event, manager: manager)
         switch capturedClick {
         case .overflow: return nil
-        case let .application(click): return click.needsRedirection ? nil : event
+        case let .application(click, _): return click.needsRedirection ? nil : event
         case nil: return event
         }
     }
@@ -253,7 +272,7 @@ final class NativeMenuBarInput {
     private func finish(_ click: Click, with release: CGEvent) -> Bool {
         switch click {
         case let .overflow(click):
-            guard click.matches(release) else { return false }
+            guard click.gesture.matches(release) else { return false }
             capturedClick = nil
             guard manager?.isEnabled == true else { return true }
             if click.shouldActivate(at: release.location) {
@@ -261,21 +280,27 @@ final class NativeMenuBarInput {
             } else {
                 replay(click, release: release, after: nil)
             }
-        case let .application(click):
-            guard click.matches(release) else { return false }
+        case let .application(click, app):
+            guard click.gesture.matches(release) else { return false }
             capturedClick = nil
             let point = release.location
-            if manager?.isEnabled == true, click.shouldOpen(at: point, currentOwner: Self.menuOwner) {
+            let redirected = click.needsRedirection
+            if let title = click.finish(
+                release: release,
+                currentOwner: manager?.isEnabled == true ? Self.menuOwner : nil,
+                ownerTerminated: app.isTerminated,
+                post: { event, pid in event.postToPid(pid) }
+            ) {
                 applicationRecovery = Task { [weak self] in
-                    if !click.needsRedirection {
+                    if !redirected {
                         // Let the mouse event reach MenuBarAgent before checking for its popup.
                         try? await Task.sleep(for: .milliseconds(90))
                     }
                     guard self?.manager?.isEnabled == true else { return }
-                    await Self.openApplicationMenu(click, release: point)
+                    await Self.openApplicationMenu(title, release: point)
                 }
             }
-            return click.needsRedirection
+            return redirected
         }
         return true
     }
@@ -294,8 +319,10 @@ final class NativeMenuBarInput {
 
         guard let screen = NSScreen.screen(containingCGPoint: point),
               let notch = screen.frameOfNotch, point.x < notch.minX,
-              let owner = Self.menuOwner, !AXPrimitives.isOwnProcess(owner),
-              let click = NativeApplicationMenuClick(
+              let app = NSWorkspace.shared.menuBarOwningApplication, !AXPrimitives.isOwnProcess(app.processIdentifier)
+        else { return nil }
+        let owner = app.processIdentifier
+        guard let click = NativeApplicationMenuClick(
                   press: press,
                   owner: owner,
                   agentPID: AXPrimitives.menuBarAgentPID(),
@@ -304,7 +331,7 @@ final class NativeMenuBarInput {
               ),
               screen.isSystemMenuBarVisible()
         else { return nil }
-        return .application(click)
+        return .application(click, app)
     }
 
     private static var menuOwner: pid_t? {
@@ -314,12 +341,12 @@ final class NativeMenuBarInput {
     /// Recheck the live title before pressing: an app switch or a changed menu
     /// must not turn the captured click into an action on another title.
     @concurrent
-    private static func openApplicationMenu(_ click: NativeApplicationMenuClick, release: CGPoint) async {
+    private static func openApplicationMenu(_ click: NativeApplicationMenuClick.Title, release: CGPoint) async {
         guard !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
         let app = AXUIElementCreateApplication(click.owner)
         AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
         guard let bar = AXPrimitives.elementAttribute(app, kAXMenuBarAttribute),
-              let title = AXPrimitives.children(of: bar).first(where: { click.matchesTitle(AXPrimitives.frame(of: $0), release: release) }),
+              let title = AXPrimitives.children(of: bar).first(where: { click.matches(AXPrimitives.frame(of: $0), release: release) }),
               await menuOwner == click.owner,
               !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
         else { return }

@@ -45,6 +45,34 @@ struct AXGeometryCatalogTests {
         #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .absent)
     }
 
+    @Test("A cold overflow cache is not a confirmed absence")
+    func coldOverflowCache() {
+        let display = CGDirectDisplayID.max - 47
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .unavailable)
+        _ = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now) { .absent }
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .absent)
+    }
+
+    @Test("Overlapping failed walks preserve the original chevron placement without renewing it")
+    func overlappingFailedWalks() {
+        let display = CGDirectDisplayID.max - 48
+        let start = ContinuousClock.now
+        let frame = CGRect(x: 1816, y: 1, width: 18, height: 53)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let observation = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: start + .milliseconds(300)) {
+            // The window read and an earlier walk finish while this walk is in flight.
+            MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: start)
+            _ = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: start + .milliseconds(260)) { .unavailable }
+            return .unavailable
+        }
+        #expect(observation == .unavailable)
+        let expiry = start + .milliseconds(325)
+        let click = CGPoint(x: frame.midX, y: frame.midY)
+        #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: expiry - .nanoseconds(1)) == [frame])
+        #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: expiry).isEmpty)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: expiry) == nil)
+    }
+
     @Test("A failed walk keeps the click target and masks only until the original window confirmation expires")
     func unavailableWalkPreservesFreshPlacement() {
         let display = CGDirectDisplayID.max - 44

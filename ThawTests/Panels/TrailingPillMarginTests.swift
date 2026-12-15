@@ -1,5 +1,5 @@
 //
-//  TrailingPillSystemStandInTests.swift
+//  TrailingPillMarginTests.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -11,9 +11,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 
-/// The stand-in that keeps the split trailing pill at the display's trailing
-/// edge when the walk came back without any MenuBarAgent-published frame.
-struct TrailingPillSystemStandInTests {
+struct TrailingPillMarginTests {
     private static let screenFrame = CGRect(x: 0, y: 0, width: 2177, height: 1407)
     private let screenFrame = Self.screenFrame
 
@@ -35,23 +33,6 @@ struct TrailingPillSystemStandInTests {
         )
     }
 
-    @Test("A walk with system items adds no stand-in")
-    func systemItemsPresentAddsNothing() {
-        let items = [
-            thirdPartyItem("Alfred", x: 800),
-            thirdPartyItem("Stats", x: 1800),
-            systemItem(title: "com.apple.menuextra.clock", x: 2050),
-        ]
-
-        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
-            from: items,
-            screenFrame: screenFrame,
-            context: context
-        )
-
-        #expect(bounds.count == 3)
-    }
-
     @Test("An item is judged against the context's displays, not the Mac's")
     func itemsAreJudgedAgainstTheContextDisplays() {
         let clock = systemItem(title: "com.apple.menuextra.clock", x: 2050)
@@ -69,30 +50,8 @@ struct TrailingPillSystemStandInTests {
         #expect(!onNarrow.contains(clock.bounds))
     }
 
-    /// At high resolutions macOS 27 drops the system modules from the walk;
-    /// the pill must still reach the trailing edge, not the last third-party icon.
-    @Test("A walk without system items gets a trailing stand-in")
-    func systemItemsMissingAddsStandIn() {
-        let items = [
-            thirdPartyItem("Alfred", x: 800),
-            thirdPartyItem("Stats", x: 1800),
-        ]
-
-        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
-            from: items,
-            screenFrame: screenFrame,
-            context: context
-        )
-
-        #expect(bounds.count == 3)
-        let standIn = bounds.last
-        #expect(standIn?.maxX == screenFrame.maxX)
-        #expect(standIn?.width == 1)
-    }
-
-    @Test("An empty pill gets no stand-in")
+    @Test("No visible items leave the pill empty")
     func emptyPillGetsNothing() {
-        // No visible items means empty base bounds, so there is nothing to extend.
         let items = [thirdPartyItem("Alfred", x: 800)]
         let hiddenContext = MenuBarSplitPillGeometry.TrailingPillContext(
             revealedSection: nil,
@@ -100,36 +59,28 @@ struct TrailingPillSystemStandInTests {
             displayBounds: [screenFrame]
         )
 
-        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
-            from: items,
-            screenFrame: screenFrame,
-            context: hiddenContext
-        )
+        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(from: items, context: hiddenContext)
 
         #expect(bounds.isEmpty)
     }
 
-    /// The stand-in actually moves the pill's right edge to the display's
-    /// trailing boundary once the outset is applied.
-    @Test("The stand-in extends the pill's right edge")
-    func standInExtendsPillRightEdge() {
-        let items = [thirdPartyItem("Stats", x: 1800)]
-
-        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
-            from: items,
-            screenFrame: screenFrame,
-            context: context
-        )
+    @Test("The pill reaches the display margin even when macOS omits system items", arguments: [false, true], [CGFloat(0), 6])
+    func trailingMargin(includesClock: Bool, margin: CGFloat) {
+        var items = [thirdPartyItem("Stats", x: 1800)]
+        if includesClock {
+            items.append(systemItem(title: "com.apple.menuextra.clock", x: 2050))
+        }
+        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(from: items, context: context)
         let pill = MenuBarSplitPillGeometry.statusBounds(
             itemBounds: bounds,
             in: CGRect(x: 0, y: 0, width: 2177, height: 38),
             screenFrame: screenFrame,
             leadingOutset: 6,
-            trailingMargin: 6,
+            trailingMargin: margin,
             notch: .none
         ).trailing
 
-        #expect(pill != .zero)
-        #expect(pill.maxX >= screenFrame.maxX - 6)
+        #expect(pill.minX == 1794)
+        #expect(pill.maxX == screenFrame.maxX - margin)
     }
 }

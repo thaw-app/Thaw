@@ -47,12 +47,7 @@ enum MenuBarAppearanceItems {
         }
         // AX reports one bar's frames even when macOS draws its status items on every display.
         // Apply section/parking policy before translating drawing bounds, not managed item identities.
-        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
-            from: items,
-            screenFrame: screenFrame,
-            context: context,
-            mapBounds: mirroredFrame
-        )
+        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(from: items, context: context, mapBounds: mirroredFrame)
         let sourceScreens = Set(items.compactMap {
             MenuBarItemGeometry.barScreen(holding: $0.bounds, among: displayBounds)
         })

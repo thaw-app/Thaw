@@ -122,8 +122,13 @@ public nonisolated extension MenuBarItemAXProvider {
                 windowReadAt: keepsPlacement ? previous?.windowReadAt : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false
             )
-            if observation == .unavailable, let previous, case let .present(frames) = previous.observation {
-                entry.fallback = (frames, previous.readAt)
+            if observation == .unavailable, let previous {
+                if case let .present(frames) = previous.observation {
+                    entry.fallback = (frames, previous.readAt)
+                } else {
+                    // Overlapping walks can both fail before the original placement expires.
+                    entry.fallback = previous.fallback
+                }
             }
             memo[display] = entry
             return observation
@@ -135,7 +140,7 @@ public nonisolated extension MenuBarItemAXProvider {
     static func nativeOverflowObservationCachedOnly(
         on display: CGDirectDisplayID
     ) -> NativeOverflowObservation {
-        overflowObservationMemo.withLock { $0[display]?.cachedObservation(at: .now) } ?? .absent
+        overflowObservationMemo.withLock { $0[display]?.cachedObservation(at: .now) } ?? .unavailable
     }
 
     /// Frames occupied by the native overflow controls on a display. They are

@@ -100,7 +100,8 @@ struct ShowOnClickGuardTests {
         var misrouted = try #require(try click(target: 907))
         #expect(misrouted.shouldActivate(at: glyph))
         #expect(!misrouted.shouldActivate(at: CGPoint(x: frame.minX - 1, y: frame.midY)))
-        misrouted.drag = try mouseEvent(.leftMouseDragged, at: glyph, target: 907)
+        let recorded = misrouted.gesture.recordDrag(try mouseEvent(.leftMouseDragged, at: glyph, target: 907))
+        #expect(recorded)
         #expect(!misrouted.shouldActivate(at: glyph))
         #expect(try click(target: 908) == nil)
         #expect(try click(target: 113, flags: .maskCommand) == nil)
@@ -123,7 +124,13 @@ struct ShowOnClickGuardTests {
         var originals = [down]
         if dragBack {
             let drag = try mouseEvent(.leftMouseDragged, at: outside, target: 909)
-            click.drag = drag
+            let first = try mouseEvent(.leftMouseDragged, at: inside, target: target)
+            let unrelated = try mouseEvent(.leftMouseDragged, at: inside, target: 909)
+            unrelated.setIntegerValueField(.mouseEventNumber, value: 43)
+            let acceptedFirst = click.gesture.recordDrag(first)
+            let acceptedLatest = click.gesture.recordDrag(drag)
+            let acceptedUnrelated = click.gesture.recordDrag(unrelated)
+            #expect(acceptedFirst && acceptedLatest && !acceptedUnrelated)
             originals.append(drag)
         }
         originals.append(up)
@@ -160,9 +167,9 @@ struct ShowOnClickGuardTests {
         let click = try #require(NativeOverflowClick(display: 1, frame: frame, agentPID: 113, press: down, menuOwner: 907))
         for type in [CGEventType.leftMouseDragged, .leftMouseUp] {
             let event = try mouseEvent(type, at: point, target: 113)
-            #expect(click.matches(event))
+            #expect(click.gesture.matches(event))
             event.setIntegerValueField(.mouseEventNumber, value: 43)
-            #expect(!click.matches(event))
+            #expect(!click.gesture.matches(event))
         }
     }
 
@@ -225,37 +232,60 @@ struct ShowOnClickGuardTests {
         #expect(route(press, frame: frame) == nil)
     }
 
-    @Test("A recovered menu click opens only on its own release in the same title and app")
-    func recoveredApplicationTitleRelease() throws {
+    @Test("A title opens only for a complete click; only intercepted cancellations go back to the original app", arguments: [
+        (target: 907, owner: 907, drag: false, outside: false, terminated: false, opens: true, replays: false),
+        (target: 907, owner: 907, drag: true, outside: false, terminated: false, opens: false, replays: true),
+        (target: 907, owner: 907, drag: false, outside: true, terminated: false, opens: false, replays: true),
+        (target: 907, owner: 908, drag: false, outside: false, terminated: false, opens: false, replays: true),
+        (target: 907, owner: 908, drag: false, outside: false, terminated: true, opens: false, replays: false),
+        (target: 113, owner: 907, drag: true, outside: false, terminated: false, opens: false, replays: false),
+        (target: 113, owner: 907, drag: false, outside: false, terminated: false, opens: true, replays: false),
+    ])
+    func recoveredApplicationTitleRelease(
+        target: pid_t, owner: pid_t, drag: Bool, outside: Bool, terminated: Bool, opens: Bool, replays: Bool
+    ) throws {
         let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
         let point = CGPoint(x: frame.midX, y: frame.midY)
-        let owner: pid_t = 907
-        let down = try mouseEvent(.leftMouseDown, at: point, target: owner)
-        let up = try mouseEvent(.leftMouseUp, at: point, target: owner)
+        let away = CGPoint(x: frame.maxX + 1, y: point.y)
+        let down = try mouseEvent(.leftMouseDown, at: point, target: target)
+        let up = try mouseEvent(.leftMouseUp, at: outside ? away : point, target: 909)
         var click = try #require(
-            NativeApplicationMenuClick(press: down, owner: owner, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
+            NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
         )
-        #expect(click.matches(up) && click.shouldOpen(at: up.location, currentOwner: owner))
         up.setIntegerValueField(.mouseEventNumber, value: 43)
-        #expect(!click.matches(up))
-        #expect(!click.shouldOpen(at: up.location, currentOwner: 908))
-        #expect(!click.shouldOpen(at: CGPoint(x: frame.maxX + 1, y: point.y), currentOwner: owner))
-        click.dragged = true
-        #expect(!click.shouldOpen(at: up.location, currentOwner: owner))
+        #expect(!click.gesture.matches(up))
+        up.setIntegerValueField(.mouseEventNumber, value: 42)
+        #expect(click.gesture.matches(up))
+        if drag {
+            let recorded = click.gesture.recordDrag(try mouseEvent(.leftMouseDragged, at: away, target: 909))
+            #expect(recorded)
+        }
+        var posted: [(event: CGEvent, pid: pid_t)] = []
+        let title = click.finish(release: up, currentOwner: owner, ownerTerminated: terminated, post: { posted.append(($0, $1)) })
+        #expect((title?.owner == 907) == opens)
+        guard replays else {
+            #expect(posted.isEmpty)
+            return
+        }
+        #expect(posted.map(\.event.type) == (drag ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp] : [.leftMouseDown, .leftMouseUp]))
+        #expect(posted.map(\.event.location) == (drag ? [point, away, up.location] : [point, up.location]))
+        #expect(posted.allSatisfy { $0.pid == 907 && MenuBarEventReplay.isReplay($0.event) })
     }
 
     @Test("A live title may round its edges but cannot move away from either half of the click")
     func applicationTitleRounding() throws {
         let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
         let down = try mouseEvent(.leftMouseDown, at: CGPoint(x: 88.5, y: 10), target: 907)
-        let click = try #require(NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false))
+        let title = try #require(
+            NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
+        ).title
         let release = CGPoint(x: 129.5, y: 10)
-        #expect(click.matchesTitle(CGRect(x: 88.25, y: 0.5, width: 42.5, height: 55), release: release))
-        #expect(!click.matchesTitle(frame.offsetBy(dx: 1, dy: 0), release: release))
-        #expect(!click.matchesTitle(frame.offsetBy(dx: -1, dy: 0), release: release))
-        #expect(!click.matchesTitle(frame.offsetBy(dx: 0, dy: 2), release: release))
-        #expect(!click.matchesTitle(CGRect(x: 88, y: 0, width: 45, height: 56), release: release))
-        #expect(!click.matchesTitle(nil, release: release))
+        #expect(title.matches(CGRect(x: 88.25, y: 0.5, width: 42.5, height: 55), release: release))
+        #expect(!title.matches(frame.offsetBy(dx: 1, dy: 0), release: release))
+        #expect(!title.matches(frame.offsetBy(dx: -1, dy: 0), release: release))
+        #expect(!title.matches(frame.offsetBy(dx: 0, dy: 2), release: release))
+        #expect(!title.matches(CGRect(x: 88, y: 0, width: 45, height: 56), release: release))
+        #expect(!title.matches(nil, release: release))
     }
 
     @Test("Title seams and the Apple menu edge are not blank space, but the space after Help is")
