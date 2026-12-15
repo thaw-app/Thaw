@@ -1,5 +1,18 @@
 # Permissions
 
+## What you can switch off
+
+In Thaw 3, these are the first switches under **Privacy** in Settings.
+
+| Switch | What it does |
+|---|---|
+| **Automatic updates** | Off, Check only, or Check and download. |
+| **What's New notes** | Fetches the release notes when you open What's New. |
+| **Show release notes after an update** | Opens What's New the first time Thaw starts after an update. |
+| **Let apps change settings** | Lets apps you approve change Thaw with `thaw://` links. See [Apps that control Thaw](#apps-that-control-thaw). |
+
+You can also refuse [Screen Recording](#screen-recording). [What Thaw sends over the network](NETWORK.md) lists every call Thaw makes.
+
 ## What Thaw asks for
 
 | Permission | Do you need it? | What Thaw does with it |
