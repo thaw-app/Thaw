@@ -550,11 +550,16 @@ struct MenuBarGeometryRefreshTests {
         try #require(await sleeps.next() == .milliseconds(125))
         try #require(await publications.next()?.itemBounds == [overflow, trailing])
 
+        harness.clock.advance(by: .milliseconds(125))
+        try #require(await sleeps.next() == .milliseconds(125))
+        #expect(harness.publishedSnapshots.count == 1, "Unchanged overflow must not redraw")
+
         gateNextCapture = true
         harness.value = .init(itemBounds: [trailing], chevronFrame: CGRect(x: 170, y: 0, width: 16, height: 30))
         let refresh = harness.refresh.schedule(.immediate)
         _ = try #require(await entered.next())
         try #require(await sleeps.next() == .zero)
+        #expect(harness.readRequirements == [nil, nil], "Unchanged overflow must not advance the owner read cutoff")
         drawn.itemBounds = [trailing]
         harness.clock.advance(by: .milliseconds(125))
         let drawnAt = harness.clock.now
@@ -966,11 +971,11 @@ extension MenuBarGeometryRefreshTests {
         #expect(await publications.next()?.itemBounds == [trailing])
     }
 
-    @Test("A native bar click follows both runs whether Thaw's sections are open or closed", arguments: [false, true])
-    func nativeOverflowRevealStartsWithNoOverflow(revealed: Bool) async throws {
+    @Test("A menu bar click follows status items with or without a notch, sections open or closed", arguments: [false, true], [false, true])
+    func nativeOverflowRevealStartsWithNoOverflow(revealed: Bool, notched: Bool) async throws {
         let harness = GeometryRefreshHarness()
         defer { harness.close() }
-        harness.notchFrame = CGRect(x: 90, y: 70, width: 40, height: 30)
+        harness.notchFrame = notched ? CGRect(x: 90, y: 70, width: 40, height: 30) : nil
         harness.isRevealed = revealed
         let trailing = CGRect(x: 150, y: 0, width: 98, height: 30)
         let chevron = CGRect(x: 190, y: 0, width: 16, height: 30)
@@ -980,16 +985,19 @@ extension MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
+        harness.refresh.followNativeOverflowClick(inMenuBar: false)
+        #expect(!harness.refresh.isFollowingVisibility)
         harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        try #require(harness.refresh.isFollowingVisibility)
         try #require(await sleeps.next() == .milliseconds(16))
         harness.refresh.acceptPlacedTrailingFrame(trailing.offsetBy(dx: -5, dy: 0))
         let overflow = CGRect(x: 46, y: 0, width: 24, height: 30)
         let moved = trailing.offsetBy(dx: 4, dy: 0)
-        drawn.itemBounds = [overflow, moved]
+        drawn.itemBounds = notched ? [overflow, moved] : [moved]
         harness.clock.advance(by: .milliseconds(16))
         let redrawn = try #require(await publications.next())
         let spans = MenuBarSplitPillGeometry.ItemSpans(redrawn.itemBounds, notch: harness.notchFrame)
-        #expect(spans.overflow == overflow.minX ... overflow.maxX)
+        #expect(spans.overflow == (notched ? overflow.minX ... overflow.maxX : nil))
         #expect(spans.trailing == moved.minX ... moved.maxX)
         #expect(redrawn.chevronFrame == chevron)
         #expect(harness.drawnSnapshot?.itemBounds == redrawn.itemBounds)

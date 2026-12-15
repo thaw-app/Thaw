@@ -129,7 +129,7 @@ struct MenuBarAgentWindowTests {
     }
 
     private func owner(of child: Node, agent: pid_t = 1) -> pid_t? {
-        MenuBarAgentWindow.ownerPID(of: child, agentPID: agent, pid: { $0.pid }, children: {
+        MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agent, pid: { $0.pid }, children: {
             $0.wasAskedForChildren = true
             return $0.kids
         })
@@ -163,6 +163,15 @@ struct MenuBarAgentWindowTests {
         let child = Node(42, [Node(7)])
         #expect(owner(of: child) == 42)
         #expect(!child.wasAskedForChildren)
+    }
+
+    @Test
+    func `the public lookup returns a process ID and falls back to the agent on a failed read`() {
+        func lookup(_ child: Node) -> pid_t {
+            MenuBarAgentWindow.ownerPID(of: child, agentPID: 1, pid: { $0.pid }, children: { $0.kids ?? [] })
+        }
+        #expect(lookup(Node(1, [Node(42)])) == 42)
+        #expect(lookup(Node(1, [Node(nil, [Node(42)])])) == 1)
     }
 
     @Test

@@ -118,13 +118,23 @@ public enum MenuBarAgentWindow {
         }
     }
 
-    /// The process that owns the item inside one child of the window.
+    /// The process that owns the item inside one child of the window, or the agent if the owner cannot be read.
+    public static func ownerPID<Element>(
+        of child: Element,
+        agentPID: pid_t,
+        pid: (Element) -> pid_t?,
+        children: (Element) -> [Element]
+    ) -> pid_t {
+        resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid) { children($0) } ?? agentPID
+    }
+
+    /// A failed read must not turn a zero-size item into a confirmed departing placeholder.
     ///
     /// The wrappers around an item belong to the agent, and the first element that does not is the
     /// item itself. The descent stops there and asks that element nothing. An item of this app's own
     /// is answered in-process, on the calling thread, and AppKit's accessibility is main-thread only:
     /// asking it for its children from a background walk crashed the app.
-    public static func ownerPID<Element>(
+    static func resolvedOwnerPID<Element>(
         of child: Element,
         agentPID: pid_t,
         pid: (Element) -> pid_t?,
@@ -230,7 +240,7 @@ public extension AXPrimitives {
 
     private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
         children(of: window).map { child in
-            let owner = MenuBarAgentWindow.ownerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
+            let owner = MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
             // Only the agent's own children are asked, so no other app is messaged for it.
             let isOverflowIndicator = (owner == nil || owner == agentPID)
                 && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)

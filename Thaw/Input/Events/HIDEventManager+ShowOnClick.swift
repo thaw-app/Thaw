@@ -134,25 +134,24 @@ extension HIDEventManager {
         // Reveal at once instead of waiting out the double-click interval; a
         // second click still reveals always-hidden on top.
         guard appState.menuBarManager.section(withName: .alwaysHidden)?.isEnabled == true else {
+            cancelPendingMenuBarClick()
             disarmShowOnClickGuard()
             revealSection(.hidden)
             return
         }
 
-        // Arm the guard first, so the tap is live before the second click's
-        // mouse-down can reach the system.
-        armShowOnClickGuard(screen: screen, at: clickLocation)
+        beginMenuBarClickPairing(on: screen.displayID) {
+            armShowOnClickGuard(screen: screen, at: clickLocation)
+        }
         revealSection(.hidden)
-        rememberPendingMenuBarClick(on: screen)
     }
 
-    /// Remembers a first click in empty menu bar space for the length of the
-    /// double-click window, so a second click there can ask for always-hidden.
-    /// The first click has already revealed the hidden section.
-    private func rememberPendingMenuBarClick(on screen: NSScreen) {
+    /// Only pair clicks when the tap can protect newly revealed items from the second press.
+    func beginMenuBarClickPairing(on display: CGDirectDisplayID, armGuard: () -> Bool) {
         cancelPendingMenuBarClick()
+        guard armGuard() else { return }
         let timestamp = ContinuousClock.now
-        pendingMenuBarClick = (timestamp, screen.displayID)
+        pendingMenuBarClick = (timestamp, display)
         pendingMenuBarClickTask = Task { [weak self] in
             do {
                 try await Task.sleep(for: Self.menuBarClickPairingWindow())
@@ -196,10 +195,10 @@ extension HIDEventManager {
         }
     }
 
-    private func armShowOnClickGuard(screen: NSScreen, at clickLocation: CGPoint) {
+    private func armShowOnClickGuard(screen: NSScreen, at clickLocation: CGPoint) -> Bool {
         guard let menuBarHeight = screen.getMenuBarHeight() else {
             disarmShowOnClickGuard()
-            return
+            return false
         }
 
         let protectionWidth = max(44, menuBarHeight * 2)
@@ -218,7 +217,7 @@ extension HIDEventManager {
 
         guard showOnClickGuardTap.ensureRunning() else {
             disarmShowOnClickGuard()
-            return
+            return false
         }
 
         clickTask?.cancel()
@@ -240,6 +239,7 @@ extension HIDEventManager {
             guard self?.clickTaskToken == token else { return }
             self?.expireShowOnClickGuard()
         }
+        return true
     }
 
     private func expireShowOnClickGuard() {

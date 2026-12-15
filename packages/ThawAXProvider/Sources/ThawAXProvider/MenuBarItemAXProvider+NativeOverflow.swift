@@ -14,12 +14,29 @@ import ThawAXCore
 public nonisolated extension MenuBarItemAXProvider {
     /// The most recent answer, ordered by read start time, from either source.
     private struct OverflowObservationMemo {
+        // Allow for the 250 ms placed-edge poll plus timer and AX latency.
+        static let placementLifetime = Duration.milliseconds(325)
+
         let observation: NativeOverflowObservation
         let readAt: ContinuousClock.Instant
-        /// Freshness of the window's confirmation of this specific answer.
+        /// Only the window can confirm a click target. A tree walk must never extend its lifetime.
         let windowReadAt: ContinuousClock.Instant?
         /// Kept even when a tree walk supersedes the window's answer.
         let hasSeenPlacedOverflow: Bool
+        /// On a failed walk, keep the last confirmed frames for masking without claiming a fresh read.
+        var fallback: (frames: [CGRect], readAt: ContinuousClock.Instant)?
+
+        func cachedObservation(at now: ContinuousClock.Instant) -> NativeOverflowObservation {
+            if let fallback, now - fallback.readAt < Self.placementLifetime {
+                return .present(fallback.frames)
+            }
+            return observation
+        }
+
+        func controlFrames(at now: ContinuousClock.Instant) -> [CGRect] {
+            guard case let .present(frames) = cachedObservation(at: now) else { return [] }
+            return frames
+        }
     }
 
     /// Reached from detached tasks, so a lock rather than actor isolation.
@@ -69,9 +86,8 @@ public nonisolated extension MenuBarItemAXProvider {
     ) -> (display: CGDirectDisplayID, frame: CGRect)? {
         overflowObservationMemo.withLock { memo in
             for (display, entry) in memo {
-                // Allow for the 250 ms placed-edge poll plus timer and AX latency.
-                guard let readAt = entry.windowReadAt, now - readAt < .milliseconds(325) else { continue }
-                if case let .present(frames) = entry.observation, let frame = frames.first(where: { $0.contains(point) }) {
+                guard let readAt = entry.windowReadAt, now - readAt < OverflowObservationMemo.placementLifetime else { continue }
+                if let frame = entry.controlFrames(at: now).first(where: { $0.contains(point) }) {
                     return (display, frame)
                 }
             }
@@ -99,48 +115,41 @@ public nonisolated extension MenuBarItemAXProvider {
             if let previous, previous.readAt >= now {
                 return previous.observation
             }
-            memo[display] = .init(
+            let keepsPlacement = observation == .unavailable || observation == previous?.observation
+            var entry = OverflowObservationMemo(
                 observation: observation,
                 readAt: now,
-                windowReadAt: previous.flatMap { $0.observation == observation ? $0.windowReadAt : nil },
+                windowReadAt: keepsPlacement ? previous?.windowReadAt : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false
             )
+            if observation == .unavailable, let previous, case let .present(frames) = previous.observation {
+                entry.fallback = (frames, previous.readAt)
+            }
+            memo[display] = entry
             return observation
         }
     }
 
-    /// Main-thread reader: the last memoized answer, even stale, or .absent
-    /// when cold. Never walks; on main the walk can take seconds and freeze
-    /// the UI. Off-main callers keep the memo warm.
+    /// Main-thread reader: use the last known frames briefly across a failed walk.
+    /// Never walk on main, where the read can take seconds and freeze the UI.
     static func nativeOverflowObservationCachedOnly(
         on display: CGDirectDisplayID
     ) -> NativeOverflowObservation {
-        overflowObservationMemo.withLock { $0[display]?.observation } ?? .absent
+        overflowObservationMemo.withLock { $0[display]?.cachedObservation(at: .now) } ?? .absent
     }
 
     /// Frames occupied by the native overflow controls on a display. They are
     /// excluded from the managed item list, but capture needs their geometry so
     /// stale item bounds cannot crop the chevrons as item thumbnails.
     static func nativeOverflowControlBounds(on display: CGDirectDisplayID) -> [CGRect] {
-        guard case let .present(bounds) = nativeOverflowObservationCachedOnly(on: display) else {
-            return []
-        }
-        return bounds
+        nativeOverflowControlFramesCachedOnly(on: display)
     }
 
     /// Every overflow control frame the memo currently holds for display,
     /// or for all displays when none is given. Memo-only, like
     /// nativeOverflowObservationCachedOnly(on:), and for the same reason.
     static func nativeOverflowControlFramesCachedOnly(on display: CGDirectDisplayID?) -> [CGRect] {
-        if let display {
-            return nativeOverflowControlBounds(on: display)
-        }
-        return overflowObservationMemo.withLock { memo in
-            memo.values.flatMap { entry -> [CGRect] in
-                guard case let .present(frames) = entry.observation else { return [] }
-                return frames
-            }
-        }
+        nativeOverflowControlFramesCachedOnly(on: display, now: .now)
     }
 
     /// Warms the memo nativeOverflowControlBounds(on:) reads, which is cached-only and never walks.
@@ -272,5 +281,16 @@ public nonisolated extension MenuBarItemAXProvider {
             attributeReadFailed,
             attributedControls.count + labeledControls.count
         )
+    }
+}
+
+nonisolated extension MenuBarItemAXProvider {
+    static func nativeOverflowControlFramesCachedOnly(on display: CGDirectDisplayID?, now: ContinuousClock.Instant) -> [CGRect] {
+        overflowObservationMemo.withLock { memo in
+            if let display {
+                return memo[display]?.controlFrames(at: now) ?? []
+            }
+            return memo.values.flatMap { $0.controlFrames(at: now) }
+        }
     }
 }

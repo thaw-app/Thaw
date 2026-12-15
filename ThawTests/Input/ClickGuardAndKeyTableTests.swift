@@ -63,6 +63,17 @@ struct ShowOnClickGuardTests {
         ))
     }
 
+    @MainActor
+    @Test("A failed guard cannot pair a second click on either display", .scratchDefaults)
+    func failedClickGuardDiscardsPendingClick() {
+        let manager = HIDEventManager()
+        manager.beginMenuBarClickPairing(on: 1) { true }
+        #expect(manager.pendingMenuBarClick?.displayID == 1)
+
+        manager.beginMenuBarClickPairing(on: 2) { false }
+        #expect(manager.pendingMenuBarClick == nil)
+    }
+
     @Test("A blank-space reveal waits for its own left-button release")
     func blankSpaceClickCompletesOnPairedRelease() throws {
         func event(_ type: CGEventType, number: Int64) throws -> CGEvent {
@@ -89,10 +100,70 @@ struct ShowOnClickGuardTests {
         var misrouted = try #require(try click(target: 907))
         #expect(misrouted.shouldActivate(at: glyph))
         #expect(!misrouted.shouldActivate(at: CGPoint(x: frame.minX - 1, y: frame.midY)))
-        misrouted.dragged = true
+        misrouted.drag = try mouseEvent(.leftMouseDragged, at: glyph, target: 907)
         #expect(!misrouted.shouldActivate(at: glyph))
         #expect(try click(target: 908) == nil)
         #expect(try click(target: 113, flags: .maskCommand) == nil)
+    }
+
+    @Test("A cancelled chevron gesture goes back to its original recipient, not the release target", arguments: [
+        (target: 113, dragBack: false, owner: 908, agent: 113, moved: false, replays: true),
+        (target: 907, dragBack: true, owner: 907, agent: 113, moved: false, replays: true),
+        (target: 907, dragBack: false, owner: 908, agent: 113, moved: false, replays: false),
+        (target: 113, dragBack: true, owner: 907, agent: 114, moved: false, replays: false),
+        (target: 113, dragBack: false, owner: 907, agent: 113, moved: true, replays: false),
+    ])
+    func cancelledOverflowGesture(target: pid_t, dragBack: Bool, owner: pid_t, agent: pid_t, moved: Bool, replays: Bool) throws {
+        let frame = CGRect(x: 1711, y: 1, width: 18, height: 53)
+        let inside = CGPoint(x: frame.midX, y: frame.midY)
+        let outside = CGPoint(x: frame.maxX + 8, y: frame.midY)
+        let down = try mouseEvent(.leftMouseDown, at: inside, target: target)
+        let up = try mouseEvent(.leftMouseUp, at: dragBack ? inside : outside, target: 909)
+        var click = try #require(NativeOverflowClick(display: 1, frame: frame, agentPID: 113, press: down, menuOwner: 907))
+        var originals = [down]
+        if dragBack {
+            let drag = try mouseEvent(.leftMouseDragged, at: outside, target: 909)
+            click.drag = drag
+            originals.append(drag)
+        }
+        originals.append(up)
+        #expect(!click.shouldActivate(at: up.location))
+        var posted: [(event: CGEvent, pid: pid_t)] = []
+        click.replayIfNeeded(
+            after: nil, release: up, currentAgentPID: agent, menuOwner: owner,
+            placement: { point in
+                #expect(point == inside)
+                return (1, moved ? frame.offsetBy(dx: 20, dy: 0) : frame)
+            },
+            post: { posted.append(($0, $1)) }
+        )
+        guard replays else {
+            #expect(posted.isEmpty)
+            return
+        }
+        #expect(posted.map(\.event.type) == originals.map(\.type))
+        for (copy, original) in zip(posted, originals) {
+            #expect(copy.pid == target)
+            #expect(copy.event.location == original.location)
+            #expect(copy.event.timestamp == original.timestamp)
+            #expect(copy.event.getIntegerValueField(.mouseEventNumber) == 42)
+            #expect(MenuBarEventReplay.isReplay(copy.event))
+            #expect(!MenuBarEventReplay.isReplay(original))
+        }
+    }
+
+    @Test("An unrelated drag or release does not finish a captured chevron press")
+    func overflowGesturePairing() throws {
+        let frame = CGRect(x: 1711, y: 1, width: 18, height: 53)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+        let down = try mouseEvent(.leftMouseDown, at: point, target: 113)
+        let click = try #require(NativeOverflowClick(display: 1, frame: frame, agentPID: 113, press: down, menuOwner: 907))
+        for type in [CGEventType.leftMouseDragged, .leftMouseUp] {
+            let event = try mouseEvent(type, at: point, target: 113)
+            #expect(click.matches(event))
+            event.setIntegerValueField(.mouseEventNumber, value: 43)
+            #expect(!click.matches(event))
+        }
     }
 
     @Test("Only an unreadable but still placed chevron gets the captured click pair", arguments: [
@@ -113,8 +184,8 @@ struct ShowOnClickGuardTests {
         let click = try #require(NativeOverflowClick(display: 1, frame: frame, agentPID: 113, press: down, menuOwner: 907))
         var posted: [(event: CGEvent, pid: pid_t)] = []
         click.replayIfNeeded(
-            after: result, release: up, currentAgentPID: agent,
-            placement: (display, sameSeat ? frame : frame.offsetBy(dx: 7, dy: 0)),
+            after: result, release: up, currentAgentPID: agent, menuOwner: 907,
+            placement: { _ in (display, sameSeat ? frame : frame.offsetBy(dx: 7, dy: 0)) },
             post: { posted.append(($0, $1)) }
         )
         guard replays else {
@@ -171,6 +242,20 @@ struct ShowOnClickGuardTests {
         #expect(!click.shouldOpen(at: CGPoint(x: frame.maxX + 1, y: point.y), currentOwner: owner))
         click.dragged = true
         #expect(!click.shouldOpen(at: up.location, currentOwner: owner))
+    }
+
+    @Test("A live title may round its edges but cannot move away from either half of the click")
+    func applicationTitleRounding() throws {
+        let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
+        let down = try mouseEvent(.leftMouseDown, at: CGPoint(x: 88.5, y: 10), target: 907)
+        let click = try #require(NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false))
+        let release = CGPoint(x: 129.5, y: 10)
+        #expect(click.matchesTitle(CGRect(x: 88.25, y: 0.5, width: 42.5, height: 55), release: release))
+        #expect(!click.matchesTitle(frame.offsetBy(dx: 1, dy: 0), release: release))
+        #expect(!click.matchesTitle(frame.offsetBy(dx: -1, dy: 0), release: release))
+        #expect(!click.matchesTitle(frame.offsetBy(dx: 0, dy: 2), release: release))
+        #expect(!click.matchesTitle(CGRect(x: 88, y: 0, width: 45, height: 56), release: release))
+        #expect(!click.matchesTitle(nil, release: release))
     }
 
     @Test("Title seams and the Apple menu edge are not blank space, but the space after Help is")
