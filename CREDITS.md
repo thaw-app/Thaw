@@ -18,11 +18,14 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇨🇿 Čeština
 
+- Gabriel Ečegi (gabrieleee)
 - Matej Gottwald (wizaard88)
 
 ### 🇩🇪 🇦🇹 Deutsch
 
+- ChartFreak
 - Frerich Kleyboldt (tantefred)
+- gerstemann
 - J0KER2J0KER
 - Leonard Nürnberg (LennyN95)
 - Michael Kalmutzki (Mutzki13)
@@ -64,6 +67,7 @@ Listed alphabetically within each language, not by volume.
 - christophe.sollami (sollami)
 - Gabrysse
 - Gianfranco Schianchi (jeffry)
+- Luca Tronchin (ltronky)
 - Marco Gallas (marcoggg)
 - nisby
 
@@ -89,6 +93,7 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇧🇷 Português (Brasil)
 
+- Alexandre Martins (alexandrmartins)
 - Elton Volponi (EV5150)
 - José Ricardo Fleury Oliveira (josericardo2)
 - Silvio Ferreira (SilvioFerreira)
@@ -103,6 +108,7 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇷🇺 Русский
 
+- abelman
 - airart
 - Evgeny Frolov (efrolovdev)
 - jentor
@@ -136,8 +142,10 @@ Listed alphabetically within each language, not by volume.
 - Asher (looseboy)
 - KodoOjiP
 - Noella (nonocut)
+- Ryuichi Arafune (arafune)
 - Takeshi Nishimura (takeshinishimura)
 - volcbs
+- Yoshizaki Subaru (subaruyoshizaki)
 
 ### 🇰🇷 한국어
 
