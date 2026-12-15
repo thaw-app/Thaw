@@ -37,6 +37,7 @@ the items under New and Fixed.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
 - **Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 
 ## [3.0.1] - 2026-12-15
 
