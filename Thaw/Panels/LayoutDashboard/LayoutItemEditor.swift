@@ -284,7 +284,7 @@ private struct LayoutItemAppSection: View {
     var body: some View {
         ThawSection("App") {
             if details.isPartOfMacOS {
-                LabeledContent("App", value: String(localized: "Part of macOS"))
+                Text("Part of macOS")
             } else if details.isPartOfThaw {
                 LabeledContent {
                     Text(details.isRunning ? "Running" : "Not running")

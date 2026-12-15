@@ -47,13 +47,17 @@ final class MenuBarItemImageCache: @unchecked Sendable {
     /// Whether a capture asked for now would run; false while no Thaw surface is open.
     nonisolated let captureIsAllowed: @Sendable () -> Bool
     nonisolated let boundsCropper: AXBoundsCropper
+    /// The disk half: the cache file, its format and the save queue. The cache owns the policy, this owns the file.
+    let diskStore: MenuBarItemImageCacheDiskStore
 
     init(
         screenIsLocked: @escaping @Sendable () -> Bool = { ScreenLock.isLocked },
-        captureIsAllowed: @escaping @Sendable () -> Bool = { ScreenCapture.acceptsCaptures }
+        captureIsAllowed: @escaping @Sendable () -> Bool = { ScreenCapture.acceptsCaptures },
+        diskStore: MenuBarItemImageCacheDiskStore = MenuBarItemImageCacheDiskStore()
     ) {
         self.screenIsLocked = screenIsLocked
         self.captureIsAllowed = captureIsAllowed
+        self.diskStore = diskStore
         boundsCropper = AXBoundsCropper(screenIsLocked: screenIsLocked, captureIsAllowed: captureIsAllowed)
     }
 
@@ -135,10 +139,6 @@ final class MenuBarItemImageCache: @unchecked Sendable {
     /// Minimum spacing between counted strikes, so one reflow blip that
     /// produces several blank captures cannot blacklist an item on its own.
     static nonisolated let minimumFailureSpacingSeconds: TimeInterval = 0.5
-
-    /// The disk half: the cache file, its format, and the save queue. The
-    /// cache owns the policy, this owns the file.
-    let diskStore = MenuBarItemImageCacheDiskStore()
 
     /// Weak so the cache never keeps the app alive; every method that needs it
     /// bails out quietly when it has gone.

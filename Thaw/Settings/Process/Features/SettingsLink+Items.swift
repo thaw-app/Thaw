@@ -233,11 +233,7 @@ extension SettingsItemsRelay.App {
             itemCache: { [weak appState] in appState?.itemManager.itemCache ?? MenuBarItemCache(displayID: nil) },
             captures: { [weak appState] in appState?.imageCache.capturesByTag ?? [:] },
             preparePictures: { [weak appState] in appState?.imageCache.prepareForPresentation() },
-            savePictures: { [weak appState] in
-                guard let imageCache = appState?.imageCache else { return }
-                imageCache.saveToDisk()
-                await imageCache.diskStore.queuedSavesLanded()
-            },
+            savePictures: { [weak appState] in await appState?.imageCache.saveToDiskAndLand() },
             releasePictures: { [weak appState] in appState?.imageCache.scheduleIdleTrim() },
             setCaptureDemand: { [weak appState] in appState?.navigationState.settingsProcessCapture = $0 },
             sampleColors: { [weak appState] displayID in

@@ -5,8 +5,9 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Combine
-import Foundation
+import MenuBarModel
 import Testing
 @testable import Thaw
 
@@ -181,5 +182,104 @@ struct LeadingEdgeFollowersTests {
         follow.update(watcher, wanted: true)
         follow.update(nil, wanted: true)
         #expect(!watcher.isPolling, "A panel that left its window stops following")
+    }
+}
+
+@MainActor
+@Suite("Leading edge anchor", .scratchDefaults)
+struct LeadingEdgeAnchorTests {
+    @MainActor
+    private final class Searches {
+        var count = 0
+        /// Set to hold every search open until release().
+        var isHeld = false
+        private var held = [CheckedContinuation<Void, Never>]()
+
+        func run() async {
+            count += 1
+            if isHeld {
+                await withCheckedContinuation { held.append($0) }
+            }
+        }
+
+        func release() {
+            isHeld = false
+            held.forEach { $0.resume() }
+            held = []
+        }
+    }
+
+    private let gate = IdleGate(center: NotificationCenter())
+    private let searches = Searches()
+
+    /// A watcher over a bar with one visible item, whose searches for the element to poll find nothing.
+    private func watcher(over appState: AppState) throws -> MenuBarLeadingEdgeWatcher {
+        try place(on: appState, atOffset: 100)
+        let watcher = MenuBarLeadingEdgeWatcher(idleGate: gate) { [searches] _, _, _ in
+            await searches.run()
+            return nil
+        }
+        watcher.performSetup(with: appState)
+        return watcher
+    }
+
+    private func place(on appState: AppState, atOffset offset: CGFloat) throws {
+        let screen = try #require(NSScreen.screens.first).cgFrame
+        var cache = MenuBarItemCache(displayID: CGMainDisplayID())
+        cache[.visible] = [ItemsFixture.item("Alpha", x: screen.minX + offset, y: screen.minY + 3)]
+        appState.itemManager.itemCache = cache
+    }
+
+    /// Moves the item once the watcher has seen the first cache, and waits until it has seen the move.
+    private func moveItem(on appState: AppState, under watcher: MenuBarLeadingEdgeWatcher) async throws {
+        await waitUntil { watcher.fastPollUntil != nil }
+        let seen = watcher.fastPollUntil
+        try place(on: appState, atOffset: 140)
+        await waitUntil { watcher.fastPollUntil != seen }
+    }
+
+    private func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(condition(), sourceLocation: sourceLocation)
+    }
+
+    @Test("Items that change while nobody follows the edge ask no app for it, and the first follower does")
+    func searchWaitsForAFollower() async throws {
+        let appState = AppState()
+        let watcher = try watcher(over: appState)
+        try await moveItem(on: appState, under: watcher)
+        #expect(searches.count == 0)
+        let follow = watcher.follow { _ in }
+        await waitUntil { searches.count > 0 }
+        follow.cancel()
+    }
+
+    @Test("A search slower than the poll interval is left to finish, not started again by each poll")
+    func slowSearchIsNotRestarted() async throws {
+        let appState = AppState()
+        let watcher = try watcher(over: appState)
+        searches.isHeld = true
+        let follow = watcher.follow { _ in }
+        await waitUntil { searches.count == 1 }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(searches.count == 1, "several polls passed while the one search was in flight")
+        searches.release()
+        follow.cancel()
+    }
+
+    @Test("Items that change while the displays sleep ask no app for the edge, and waking does")
+    func searchWaitsForTheDisplays() async throws {
+        gate.note(.displaysSlept)
+        let appState = AppState()
+        let watcher = try watcher(over: appState)
+        let follow = watcher.follow { _ in }
+        try await moveItem(on: appState, under: watcher)
+        #expect(searches.count == 0)
+        gate.note(.displaysWoke)
+        await waitUntil { searches.count > 0 }
+        follow.cancel()
     }
 }

@@ -54,6 +54,23 @@ struct ProfileLayoutVerdictTests {
             // The retry is the user's answer to the warning; it must not open
             // already showing it.
             #expect(!manager.layoutDidNotRun)
+            #expect(manager.layoutDidNotRun(since: first), "A caller still waking from the first apply keeps its answer")
+        }
+    }
+
+    @Test("Each apply keeps its own verdict whatever the applies after it do")
+    func laterAppliesLeaveEarlierVerdicts() throws {
+        try withManager { manager in
+            let ran = manager.beginLayoutApply()
+            let failed = manager.beginLayoutApply()
+            manager.recordLayoutDidNotRun(generation: failed)
+            let failedAgain = manager.beginLayoutApply()
+            manager.recordLayoutDidNotRun(generation: failedAgain)
+            _ = manager.beginLayoutApply()
+
+            #expect(!manager.layoutDidNotRun(since: ran), "A later failure is not this apply's")
+            #expect(manager.layoutDidNotRun(since: failed), "Two later applies have not replaced this failure")
+            #expect(manager.layoutDidNotRun(since: failedAgain))
         }
     }
 

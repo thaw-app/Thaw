@@ -105,8 +105,8 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, and lists the macOS limitations")
-    func hidingMethod() async {
+    @Test("The hiding method explains Standard and Native, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
         layout.enableNativeAppHiding = false
@@ -122,6 +122,16 @@ struct LayoutSettingsPagesRenderTests {
         let list = self.page(PlatformLimitationsList(), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
         #expect(limitations.contains { $0.contains("The Native hiding method") })
+
+        // The notice reads as one button, labelled by its text and its action.
+        let pageName = String(localized: SettingsNavigationIdentifier.tools.localized)
+        let notice = self.page(PreviousSessionRecoveryNotice(), appState: appState)
+        let pill = { notice.elements().first { OffscreenAccessibility.label(of: $0)?.hasSuffix("Open \(pageName)") == true } }
+        await notice.settle { pill() != nil }
+        let button = try #require(pill())
+        #expect(OffscreenAccessibility.label(of: button)?.contains("Open \(pageName) to review") == true)
+        OffscreenAccessibility.press(button)
+        #expect(appState.navigationState.settingsNavigationIdentifier == .tools)
     }
 
     @Test("Apple's items lists each replacement while the switch is on, and its boxes save")

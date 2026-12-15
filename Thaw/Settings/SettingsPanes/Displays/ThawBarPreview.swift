@@ -92,7 +92,7 @@ struct ThawBarPreview: View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             if isAlwaysHiddenOn, !alwaysHiddenOnly {
                 ThawPillPicker(
-                    "Preview",
+                    "Section",
                     selection: $previewSection,
                     values: [MenuBarSection.Name.hidden, .alwaysHidden]
                 ) { $0 == .hidden ? "Hidden" : "Always Hidden" }
@@ -128,13 +128,7 @@ struct ThawBarPreview: View {
         Group {
             if items.isEmpty {
                 VStack(spacing: ThawSpacing.base) {
-                    Text(shownSection == .alwaysHidden
-                        ? "Nothing in Always Hidden to preview. Drag items into Always Hidden in Layout to see them here."
-                        : "Nothing in Hidden to preview. Drag items into Hidden in Layout to see them here.")
-                        .font(ThawType.detail)
-                        .foregroundStyle(ThawInk.supporting)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    ThawBarPreviewEmptyMessage(section: shownSection)
 
                     Button("Open Layout") {
                         SettingsSearchNavigation.selectSidebarPane(

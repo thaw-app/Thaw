@@ -227,7 +227,7 @@ final class AppState {
         diagLog.debug("bootstrap: starting AppState setup sequence")
 
         // Choose helper capture routing once, before any subsystem captures a frame.
-        ScreenCapture.routesThroughCaptureService = Defaults.bool(forKey: .captureViaXPCService)
+        ScreenCapture.routesThroughCaptureService = Defaults.bool(forKey: .captureViaXPCService) && !CapturePeerSigning.enforcementIsOff
         permissions.stopAllChecks()
         diagLog.debug("bootstrap: permissions state = \(String(describing: self.permissions.permissionsState)), accessibility = \(self.permissions.accessibility.hasPermission), screenRecording = \(self.permissions.screenRecording.hasPermission)")
 

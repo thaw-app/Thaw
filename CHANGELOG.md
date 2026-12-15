@@ -24,6 +24,22 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
+- **The Apply Menu Bar Profile action in Shortcuts no longer reports success when the profile's arrangement could not be applied.**
+- **Applying a profile that restarts apps to change spacing now applies it once, so its scripts no longer run twice.**
+- **Settings no longer shows outdated pictures of menu bar items, or app icons in their place, when you open it.**
+- **The Displays and Thaw Bar pages open on your main display instead of the one whose name comes first.**
+- **The Thaw Bar preview's "Nothing to preview" message is readable on a dark bar in a light Settings window.**
+- **Layout's notice about apps that may still be hidden points to Troubleshooting, not "Tools".**
+- **Settings and the Layout window no longer repeat a section's heading in the line just under it.**
+- **Recording a shortcut takes the keys you press, even ones another Thaw shortcut uses, instead of running that shortcut.**
+- **The microphone and camera alerts, and Thaw's other confirmations, are no longer cut off at the bottom.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
+- **The microphone alert names the app, not its helper's identifier, when an app records through a helper.** Reported by @pbayer8 in [#1861](https://github.com/thaw-app/Thaw/issues/1861).
+- **Recording a shortcut such as ⌃F no longer says macOS already uses it when macOS only uses those keys together with the Globe key.**
+- **Menu bar item images are captured again on a Mac started with code signing enforcement turned off.**
+
 ## [3.0.0] - 2026-12-11
 
 **macOS 27 only · Build 132**

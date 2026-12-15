@@ -38,6 +38,9 @@ final class HotkeysSettings {
     @ObservationIgnored
     private(set) weak var appState: AppState?
 
+    /// Stands every hotkey down while a recorder listens, in the app or in the settings process.
+    let standDown = HotkeyStandDown()
+
     /// Performs the initial setup of the model.
     func performSetup(with appState: AppState) {
         self.appState = appState

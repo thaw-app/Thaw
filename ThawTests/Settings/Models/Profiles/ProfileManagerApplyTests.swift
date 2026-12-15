@@ -19,6 +19,13 @@ import ThawUI
 struct ProfileManagerApplyTests {
     private static let combination = KeyCombination(key: KeyCode(rawValue: 0x6A), modifiers: [.command, .option, .control, .shift])
 
+    /// What a stand-in spacing host was asked to do.
+    @MainActor
+    private final class SpacingWave {
+        var relaunches = 0
+        var reapplies = 0
+    }
+
     /// An AppState whose spacing offset already matches the values on disk,
     /// so the apply's spacing step finds nothing to write.
     private static func makeAppState() throws -> AppState {
@@ -106,6 +113,40 @@ struct ProfileManagerApplyTests {
             #expect(manager.layoutTaskProfileID == id)
             await task.value
             #expect(manager.activeProfileID == id)
+        }
+    }
+
+    @Test("A profile whose spacing restarts apps is applied once, not again after that restart")
+    func relaunchingSpacingAppliesOnce() async throws {
+        try await withManager(seeding: ["A"]) { manager, _ in
+            let id = manager.profiles[0].id
+            let appState = try Self.makeAppState()
+            manager.appState = appState
+            manager.activeProfileID = id
+            let wave = SpacingWave()
+            appState.settings.displaySettings.spacingHost = DisplaySpacingApplyHost(
+                spacingManager: MenuBarItemSpacingManager(),
+                applyOffset: { _, relaunchApps in
+                    wave.relaunches += relaunchApps ? 1 : 0
+                    return .init(didRelaunch: relaunchApps, recoveredBundleIDs: [], failedAppNames: [])
+                },
+                noteSettling: { _ in },
+                reapplyActiveProfile: { wave.reapplies += 1 }
+            )
+            var profile = try manager.loadProfile(id: id)
+            profile.displayConfigurations = ["ANOTHER-DISPLAY": .defaultConfiguration]
+            // Any offset but the one in use, whatever this Mac's spacing is.
+            profile.globalDisplayConfiguration = .defaultConfiguration.withItemSpacingOffset(appState.spacingManager.offset == 4 ? 6 : 4)
+
+            manager.applyProfile(profile, to: appState, spacingRelaunchApproved: true)
+            let task = try #require(manager.layoutTask)
+            await task.value
+            for _ in 0 ..< 1000 where wave.relaunches == 0 {
+                await Task.yield()
+            }
+
+            #expect(wave.relaunches == 1)
+            #expect(wave.reapplies == 0, "the apply lays the profile out after its own restart")
         }
     }
 
