@@ -50,62 +50,6 @@
         }
       }
     },
-    "%@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
-    "%@ %@ Items" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ položky %2$@"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@ Elemente"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ Items"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Éléments %1$@ %2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@ элементов"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@ 分组"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ %2$@ 個項目"
-          }
-        }
-      }
-    },
     "%@ %@ Section" : {
       "comment" : "A menu item title that toggles the visibility of a section in the menu bar. The argument is the name of the section.",
       "localizations" : {
@@ -2039,47 +1983,6 @@
     },
     "%@ can read every app's menu bar items." : {
       "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
-    },
-    "%@ can't arrange items while macOS auto-hides the menu bar. Turn that off in System Settings." : {
-      "comment" : "Message of the auto-hide pill; %@ is the app name.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nemůže uspořádat položky, když macOS automaticky skrývá řádek nabídek. Vypněte to v Nastavení systému."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ kann Elemente nicht anordnen, solange die Menüleiste unter macOS automatisch ausgeblendet ist. Deaktivieren Sie diese Funktion in den Systemeinstellungen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ne peut pas organiser les éléments tandis que macOS masque automatiquement la barre des menus. Désactivez cela dans les Réglages Système."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ не может менять расположение элементов, пока macOS автоматически скрывает строку меню. Отключите автоматическое скрытие в системных настройках."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 在 macOS 自动隐藏菜单栏时无法排列项目。请在「系统设置」中关闭该功能。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 在 macOS 自動隱藏選單列時無法排列項目。請在「系統設定」中關閉該功能。"
-          }
-        }
-      }
     },
     "%@ can't hide Apple's %@ icon. This swaps it for a %@ icon in the same place that does the same things and can be moved to Hidden like any other. The original comes back when you turn this off or quit %@." : {
       "localizations" : {
@@ -5778,45 +5681,8 @@
         }
       }
     },
-    "%@: Simple Mode" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: Jednoduchý režim"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ : mode simple"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: Modo simples"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: Простой режим"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@：简洁模式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@：簡易模式"
-          }
-        }
-      }
+    "%@’s own icon stays in the menu bar." : {
+
     },
     "%@’s settings are removed. If it connects again, it starts from the template for new displays." : {
       "localizations" : {
@@ -9044,62 +8910,6 @@
         }
       }
     },
-    "A Space with its own look shows your edits only there. Every other Space keeps the shared look." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plocha s vlastním vzhledem zobrazuje vaše úpravy jen na sobě. Všechny ostatní plochy si ponechají společný vzhled."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拥有独立外观的空间只会在该空间中显示你的修改。其他所有空间都保持共享外观。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擁有專屬外觀的「空間」只會在該處顯示你的編輯。其他每個「空間」都會維持共用的外觀。"
-          }
-        }
-      }
-    },
-    "A backup holds macOS's saved menu bar layout and the per-Mac preference files a positions reset deletes. It does not hold %@'s own settings, profiles, or which section an item is in." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Záloha obsahuje rozložení řádku nabídek uložené v macOS a soubory předvoleb pro tento Mac, které obnovení pozic smaže. Neobsahuje vlastní nastavení %@, profily ani to, ve které sekci položka je."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une sauvegarde contient la disposition de la barre des menus enregistrée de macOS et les fichiers de préférences par Mac supprimés par une réinitialisation des positions. Il ne contient pas les paramètres, les profils ou la section dans laquelle se trouve un élément de %@."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Резервная копия сохраняет расположение элементов в строке меню macOS и файлы настроек конкретного Mac, которые удаляются при сбросе расположения. Она не сохраняет собственные настройки и профили %@, а также сведения о том, в какой категории находится элемент."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "备份中包含 macOS 保存的菜单栏布局，以及「重置位置」会删掉的那些按 Mac 存储的偏好文件。它不包含 %@ 自身的设置、预设，也不包含项目所在的分区。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "備份包含 macOS 儲存的選單列版面配置，以及「重設位置」會刪掉的那些按 Mac 儲存的偏好設定檔案。它不包含 %@ 自身的設定、預設集，也不包含項目所在區段。"
-          }
-        }
-      }
-    },
     "A backup holds only the files where macOS saves menu bar positions. %@'s settings, profiles and the section each item is in aren't part of it, so restoring one leaves them as they are." : {
       "comment" : "Settings > Troubleshooting > Layout backups: first line of the section"
     },
@@ -9244,28 +9054,6 @@
     },
     "A click on the icon opens Search Menu Bar Items instead of showing the hidden items." : {
       "comment" : "Search result description for clicking the Thaw icon to search"
-    },
-    "A click on the icon swaps your shown and hidden items instead of showing the hidden ones." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutí na ikonu prohodí zobrazené a skryté položky, místo aby skryté zobrazilo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击该图标会把你已显示和已隐藏的项目互换，而不是仅显示隐藏的项目。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按圖示會切換你顯示與隱藏的項目，而不是顯示隱藏的項目。"
-          }
-        }
-      }
     },
     "A click on the icon swaps your shown and hidden items." : {
       "localizations" : {
@@ -10891,112 +10679,6 @@
         }
       }
     },
-    "Actual Size" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skutečná velikost"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Originalgröße"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamaño real"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taille réelle"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tényleges méret"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ukuran Asli"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dimensioni reali"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "実際のサイズ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "실제 크기"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wielkość rzeczywista"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tamanho Real"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Фактический размер"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ขนาดจริง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gerçek Boyut"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kích cỡ thực"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实际大小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實際大小"
-          }
-        }
-      }
-    },
     "Adaptive" : {
       "comment" : "Text for the adaptive background option in the menu bar.",
       "localizations" : {
@@ -11329,34 +11011,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Add %1$@ as a Focus filter in System Settings %2$@ Focus and pick this profile. When the Focus ends, the current Space's profile comes back, or else the display's."
-          }
-        }
-      }
-    },
-    "Add %@ as a Focus filter in System Settings %@ Focus and pick this profile. When the Focus ends, the display's profile comes back." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidejte %1$@ jako filtr soustředění v Nastavení systému %2$@ Soustředění a vyberte tento profil. Po skončení režimu soustředění se vrátí profil monitoru."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add %1$@ as a Focus filter in System Settings %2$@ Focus and pick this profile. When the Focus ends, the display's profile comes back."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在系统设置「%2$@ › 专注模式」中把 %1$@ 添加为专注模式筛选，并选择此预设。专注模式结束后，显示器的预设会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「系統設定」%2$@「專注模式」中將 %1$@ 加入為「專注模式」篩選條件，並選擇此預設集。「專注模式」結束後，顯示器的預設集會恢復。"
           }
         }
       }
@@ -12239,50 +11893,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入一個以你目前所在「空間」名稱為名的選單列項目。其選單會列出每個顯示器上的「空間」。"
-          }
-        }
-      }
-    },
-    "Adds a second divider. Icons left of it stay hidden until you double-click %@'s icon." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidá druhý oddělovač. Ikony vlevo od něj zůstanou skryté, dokud dvakrát nekliknete na ikonu %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加第二条分隔线。它左侧的图标会一直保持隐藏，直到你双击 %@ 的图标。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入第二條分隔線。在你連按兩下 %@ 的圖示之前，其左側的圖示會保持隱藏。"
-          }
-        }
-      }
-    },
-    "Adds a second divider. Icons left of it stay hidden when you show hidden items." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přidá druhý oddělovač. Ikony vlevo od něj zůstanou skryté i při zobrazení skrytých položek."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "添加第二条分隔线。显示已隐藏的项目时，它左侧的图标仍会保持隐藏。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入第二條分隔線。當你顯示隱藏項目時，其左側的圖示會保持隱藏。"
           }
         }
       }
@@ -29653,46 +29263,6 @@
     "Click the %@ icon to search" : {
       "comment" : "Search result title for the Thaw icon's Click menu set to search. %@ is the app's name"
     },
-    "Click the %@ icon to swap" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prohodit kliknutím na ikonu %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquez sur l’icône %@ pour échanger"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ アイコンをクリックしてスワップ"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите на значок %@, чтобы поменять местами"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击 %@ 图标即可互换"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按 %@ 圖示即可互換"
-          }
-        }
-      }
-    },
     "Click the Thaw icon to swap" : {
       "localizations" : {
         "cs" : {
@@ -29773,12 +29343,6 @@
         }
       }
     },
-    "Click to search menu bar items and right-click for settings." : {
-
-    },
-    "Click to search menu bar items, double-click for Always Hidden, and right-click for settings." : {
-
-    },
     "Click to show" : {
       "localizations" : {
         "cs" : {
@@ -29819,74 +29383,6 @@
         }
       }
     },
-    "Click to show hidden items and right-click for settings." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutím zobrazíte skryté položky, kliknutím pravým tlačítkem nastavení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquez pour afficher les éléments masqués et cliquez avec le bouton droit pour accéder aux paramètres."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите, чтобы показать скрытые элементы, или щёлкните правой кнопкой мыши, чтобы открыть настройки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击显示隐藏项目，右键点击打开设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按顯示隱藏項目，按右鍵開啟設定。"
-          }
-        }
-      }
-    },
-    "Click to show hidden items, double-click for Always Hidden, and right-click for settings." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutím zobrazíte skryté položky, dvojitým kliknutím sekci „Trvale skryté“ a kliknutím pravým tlačítkem nastavení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquez pour afficher les éléments masqués, double-cliquez pour la section « Toujours masqués » et cliquez avec le bouton droit pour les paramètres."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите, чтобы показать скрытые элементы, дважды щёлкните, чтобы переместить их в «Всегда скрытые», или щёлкните правой кнопкой мыши, чтобы открыть настройки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击显示隐藏项目，双击打开「始终隐藏」，右键点击打开设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按顯示隱藏項目，連按兩下開啟「始終隱藏」，按右鍵開啟設定。"
-          }
-        }
-      }
-    },
     "Click to show hidden items, double-click for always-hidden, and right-click for settings." : {
       "localizations" : {
         "cs" : {
@@ -29917,74 +29413,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點按顯示隱藏項目，連按兩下打開始終隱藏，按右鍵開啟設定。"
-          }
-        }
-      }
-    },
-    "Click to swap shown and hidden items and right-click for settings." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutím prohodíte zobrazené a skryté položky, kliknutím pravým tlačítkem otevřete nastavení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquez pour permuter les éléments affichés et masqués et cliquez avec le bouton droit pour les paramètres."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите, чтобы поменять местами видимые и скрытые элементы, или щёлкните правой кнопкой мыши, чтобы открыть настройки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击互换已显示和已隐藏的项目，右键点击打开设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按互換已顯示和已隱藏的項目，按右鍵開啟設定。"
-          }
-        }
-      }
-    },
-    "Click to swap shown and hidden items, double-click for Always Hidden, and right-click for settings." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutím prohodíte zobrazené a skryté položky, dvojitým kliknutím zobrazíte sekci „Trvale skryté“ a kliknutím pravým tlačítkem nastavení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquez pour permuter les éléments affichés et masqués, double-cliquez pour la section « Toujours masqués » et cliquez avec le bouton droit pour les paramètres."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите, чтобы поменять местами видимые и скрытые элементы, дважды щёлкните, чтобы переместить их в «Всегда скрытые», или щёлкните правой кнопкой мыши, чтобы открыть настройки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击互换已显示和已隐藏的项目，双击打开「始终隐藏」，右键点击打开设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按互換已顯示和已隱藏的項目，連按兩下開啟「始終隱藏」，按右鍵開啟設定。"
           }
         }
       }
@@ -33377,74 +32805,6 @@
     },
     "Copy another display’s settings onto %@" : {
       "comment" : "Help for Copy Settings From; the argument is the selected display's name"
-    },
-    "Copy from Dark" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopírovat z tmavého"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier depuis le mode sombre"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Копировать из тёмного режима"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从深色复制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從深色拷貝"
-          }
-        }
-      }
-    },
-    "Copy from Light" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kopírovat ze světlého"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier depuis le mode clair"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Копировать из светлого режима"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从浅色复制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從淺色拷貝"
-          }
-        }
-      }
     },
     "Copy one mode’s look over the other’s." : {
       "comment" : "Tooltip of the Copy menu in Settings > Appearance, which copies the Light Mode look over the Dark Mode one or the other way."
@@ -40960,40 +40320,6 @@
         }
       }
     },
-    "Double-click the %@ icon to show Always Hidden" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dvojitým kliknutím na ikonu %@ zobrazit „Trvale skryté“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Double-cliquez sur l’icône %@ pour afficher Toujours masqué"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Дважды щёлкните значок %@, чтобы показать раздел «Всегда скрытые»"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双击 %@ 图标显示「永久隐藏」"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連按兩下 %@ 圖示以顯示「一律隱藏」"
-          }
-        }
-      }
-    },
     "Double-click the %@ icon to show Always Hidden items." : {
       "localizations" : {
         "cs" : {
@@ -47499,6 +46825,9 @@
           }
         }
       }
+    },
+    "Extra Large" : {
+
     },
     "Failed to encode profiles for export." : {
       "comment" : "A message displayed when the user fails to export all profiles.",
@@ -59478,28 +58807,6 @@
     "It turns off again when sharing stops or the camera and microphone go idle. Turn Zen Mode off by hand and it stays off until then." : {
       "comment" : "More about the switches that turn on Zen Mode by themselves, in Settings > Visibility."
     },
-    "It turns off again when sharing stops or the camera and microphone go idle. While the camera or microphone is on, turning Zen Mode off by hand puts it back within a second." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když sdílení skončí nebo se kamera a mikrofon přestanou používat, znovu se vypne. Když je kamera nebo mikrofon zapnutý a režim zen ručně vypnete, do sekundy se znovu zapne."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共享停止或摄像头和麦克风闲置后，它会再次关闭。当摄像头或麦克风开启时，手动关闭禅模式会在一秒内重新开启。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當分享停止或相機與麥克風閒置時，它會再次關閉。相機或麥克風開啟期間，若手動關閉禪模式，它會在一秒內重新開啟。"
-          }
-        }
-      }
-    },
     "Item" : {
       "localizations" : {
         "cs" : {
@@ -62029,6 +61336,9 @@
           }
         }
       }
+    },
+    "Large" : {
+
     },
     "Last checked %@" : {
       "localizations" : {
@@ -81552,31 +80862,6 @@
     "Option-click" : {
       "comment" : "Row in General's Thaw icon section: what an Option-click on the Thaw icon does"
     },
-    "Option-click and gestures in empty menu bar space are unchanged." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknutí s klávesou Option a gesta na prázdném místě řádku nabídek se nemění."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单栏空白处的 Option 点击和手势保持不变。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在選單列空白處使用 Option 點按和手勢的行為維持不變。"
-          }
-        }
-      }
-    },
-    "Option-click the %@ icon to show Always Hidden items." : {
-      "comment" : "Settings > Troubleshooting, What's happening?: how to see the items a check found"
-    },
     "Option-click to open Always Hidden" : {
       "localizations" : {
         "cs" : {
@@ -84381,100 +83666,6 @@
         }
       }
     },
-    "Preview" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Náhled"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vorschau"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aperçu"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pratinjau"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anteprima"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プレビュー"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미리보기"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voorvertoning"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Podgląd"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Предпросмотр"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดงตัวอย่าง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önizleme"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Xem trước"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预览"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預覽"
-          }
-        }
-      }
-    },
     "Preview this profile’s saved layout and settings" : {
       "comment" : "Help tooltip on the profile preview button.",
       "localizations" : {
@@ -84698,9 +83889,6 @@
           }
         }
       }
-    },
-    "Preview uses the current hidden section. The %@ Bar is off on this display, but it still opens when items don't fit beside the notch." : {
-      "comment" : "Caption under the Thaw Bar preview in Settings when the Thaw Bar is off for a display with a notch, but the switch to open items the notch pushes out is on. The value is the app's name."
     },
     "Preview uses the current hidden section. The %@ Bar is off on this display." : {
       "localizations" : {
@@ -96862,9 +96050,6 @@
         }
       }
     },
-    "Room for %lld" : {
-      "comment" : "Under the Visible section's item count in Layout, in a narrow column: about how many more items fit in the menu bar. Keep it very short."
-    },
     "Room for about %lld more" : {
       "comment" : "Beside the Visible section's item count in Layout: about how many more items fit in the menu bar"
     },
@@ -101258,28 +100443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "區段"
-          }
-        }
-      }
-    },
-    "Sections preview" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Náhled sekcí"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分区预览"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "區段預覽"
           }
         }
       }
@@ -108252,40 +107415,6 @@
     "Shows hidden items" : {
       "comment" : "What a gesture on the Thaw icon does: shows the hidden menu bar items"
     },
-    "Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazí jen základní nastavení s náhledem sekcí. Vše ostatní funguje dál podle vašeho nastavení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "N'affiche que les réglages essentiels, avec un aperçu de vos sections. Tout le reste fonctionne selon vos réglages."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重要な設定のみ表示。セクションのプレビューも確認できます。それ以外の設定は、これまでの設定のまま引き続き機能します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "仅显示基本设置，并预览你的分区。其他所有内容仍会按你的设置运行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只顯示基本設定，並預覽你的區段。其他所有內容仍會依你的設定運作。"
-          }
-        }
-      }
-    },
     "Shows only the essential settings. All features keep working and keep their configuration." : {
       "comment" : "Annotation under the Simple Mode toggle in General settings.",
       "localizations" : {
@@ -108348,33 +107477,14 @@
     "Shows or hides Always Hidden items" : {
       "comment" : "What a gesture on the Thaw icon does: shows the Always Hidden section, or hides it when shown"
     },
+    "Shows the core settings and leaves out modules, profiles and extras such as item groups, spacers, Zen Mode and swapping. What it leaves out keeps working as you set it." : {
+
+    },
     "Shows the setting" : {
       "comment" : "Tooltip and VoiceOver hint of a rule on the Modules page that is set in Settings"
     },
     "Shows the setting on this page" : {
       "comment" : "VoiceOver hint for a Displays overview row whose setting is on the Displays page"
-    },
-    "Shows your Visible, Hidden and Always Hidden items at the top of this page." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "V horní části této stránky zobrazí zobrazené, skryté a trvale skryté položky."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此页面顶部显示你的「可见」、「隐藏」和「始终隐藏」项目。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此頁面頂端顯示你的「可見」、「隱藏」和「永遠隱藏」項目。"
-          }
-        }
-      }
     },
     "Shrinks the shape slightly so it sits below the notch." : {
       "localizations" : {
@@ -108671,6 +107781,9 @@
         }
       }
     },
+    "Sizes the text in Settings and in %@'s panels. The menu bar keeps its own size." : {
+
+    },
     "Skip Recovery" : {
       "localizations" : {
         "cs" : {
@@ -108842,6 +107955,9 @@
           }
         }
       }
+    },
+    "Small" : {
+
     },
     "Smart" : {
       "comment" : "Localized string key for the \"Smart\" rehide strategy.",
@@ -109130,28 +108246,6 @@
     },
     "Some don’t fit" : {
       "comment" : "Under the Visible section's item count in Layout, in a narrow column: macOS leaves items off the menu bar, or would after the drop. Keep it very short."
-    },
-    "Some hidden items show their app's icon until %@ takes their picture." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Některé skryté položky zobrazují ikonu své aplikace, dokud %@ nepořídí jejich obrázek."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 %@ 拍摄图片之前，部分已隐藏的项目会显示其 App 的图标。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "部分隱藏項目會顯示其 App 圖示，直到 %@ 為其擷取圖片。"
-          }
-        }
-      }
     },
     "Some items couldn’t be moved back" : {
       "comment" : "Title shown when undoing or redoing a move of several Layout items was partly refused",
@@ -113787,6 +112881,9 @@
         }
       }
     },
+    "Text size" : {
+
+    },
     "Thank you to everyone who contributes code, documentation, and translations to Thaw." : {
       "localizations" : {
         "cs" : {
@@ -116640,41 +115737,6 @@
     "The menu bar is full, so macOS has no room for the %@ icon." : {
       "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
-    "The menu bar is set to hide itself" : {
-      "comment" : "Title of the Simple Mode pill shown while macOS auto-hides the menu bar.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Řádek nabídek je nastavený na automatické skrývání"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La barre des menus est configurée pour se cacher"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Строка меню настроена на автоматическое скрытие"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单栏已设置为自动隐藏"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選單列已設為自動隱藏"
-          }
-        }
-      }
-    },
     "The menu bar was full at %@, so %@ showed hidden items in the %@ Bar." : {
       "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time"
     },
@@ -117238,46 +116300,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其中儲存的位置已永久遺失。這不會改變你目前的選單列。"
-          }
-        }
-      }
-    },
-    "The saved positions in this backup replace the ones in use now. %@ backs up the current positions first, so you can restore your way back. The menu bar restarts, and %@ has to relaunch afterward." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pozice uložené v této záloze nahradí ty, které se teď používají. %1$@ nejdřív zálohuje současné pozice, takže se k nim můžete vrátit. Řádek nabídek se restartuje a %2$@ se potom musí znovu spustit."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The saved positions in this backup replace the ones in use now. %1$@ backs up the current positions first, so you can restore your way back. The menu bar restarts, and %2$@ has to relaunch afterward."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les positions enregistrées dans cette sauvegarde remplacent celles actuellement utilisées. %1$@ sauvegarde d’abord les positions actuelles, afin que vous puissiez restaurer votre chemin retour. La barre des menus redémarre et %2$@ doit ensuite être relancé."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сохранённые позиции из этой резервной копии заменят текущие. Сначала %1$@ сохранит текущие позиции, чтобы вы могли восстановить их при необходимости. Строка меню перезапустится, после чего необходимо повторно запустить %2$@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此备份中保存的位置会替换当前使用的位置。%1$@ 会先备份当前的位置，因此你可以再恢复回来。菜单栏会重新启动，之后 %2$@ 需要重新启动。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此備份中儲存的位置會取代目前使用的位置。%1$@ 會先備份目前的位置，因此你可以再還原回來。選單列會重新啟動，之後 %2$@ 需要重新啟動。"
           }
         }
       }
@@ -121266,9 +120288,6 @@
         }
       }
     },
-    "Too full" : {
-      "comment" : "Under the Visible section's item count in Layout, in a narrow column: macOS leaves items off the menu bar, or would after the drop. Keep it very short."
-    },
     "Took %lld ms" : {
       "localizations" : {
         "cs" : {
@@ -122596,9 +121615,6 @@
         }
       }
     },
-    "Turn Off" : {
-      "comment" : "Button in the Zen Mode notice in Settings > Visibility, while the person turned Zen Mode on: turns it off."
-    },
     "Turn Off Swap Bar" : {
       "localizations" : {
         "cs" : {
@@ -122993,40 +122009,6 @@
     },
     "Turn on Always Hidden in Layout to show it with a double-click or an Option-click." : {
       "comment" : "Under the Open Layout button in General's Thaw icon section while the Always Hidden section is off"
-    },
-    "Turn on Always Hidden in Layout to use it." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chcete-li sekci „Trvale skryté“ používat, zapněte ji v Rozložení."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activez Toujours masqué dans la disposition pour l’utiliser."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Включите раздел Always Hidden в редакторе расположения, чтобы использовать его."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在布局中启用「始终隐藏」才能使用它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在版面配置中啟用「始終隱藏」才能使用它。"
-          }
-        }
-      }
     },
     "Turn on Hidden to swap" : {
       "localizations" : {
@@ -129782,96 +128764,8 @@
         }
       }
     },
-    "When items don't fit beside the notch, the %@ Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Když se položky nevejdou vedle výřezu, lišta %@ zobrazí ty, které macOS vytlačil. Po vypnutí se položky odkrývají jen v řádku; vytlačené zůstanou skryté, dokud se neuvolní místo."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当项目在刘海旁放不下时，%@ 栏会显示被 macOS 挤出的项目。关闭后仅显示内联的项目；被挤出的项目会一直隐藏，直到有足够空间。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "當項目無法容納於瀏海旁時，%@ 列會顯示 macOS 排出的項目。關閉後僅顯示內嵌項目；排出的項目會保持隱藏，直到有足夠空間。"
-          }
-        }
-      }
-    },
     "When items don't fit beside the notch, the %@ Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room. This applies on every display." : {
       "comment" : "Note under the notch switch on the Thaw Bar page"
-    },
-    "When on, hidden items appear in the %@ Bar below the menu bar on new displays." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po zapnutí se skryté položky na nových monitorech zobrazují na liště %@ pod řádkem nabídek."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启后，已隐藏的项目会在新显示器的菜单栏下方显示于 %@ 栏中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟後，隱藏項目會出現在新顯示器選單列下方的 %@ 列。"
-          }
-        }
-      }
-    },
-    "When on, hidden items appear in the %@ Bar below the menu bar on this display." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po zapnutí se skryté položky na tomto monitoru zobrazují na liště %@ pod řádkem nabídek."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启后，已隐藏的项目会在此显示器的菜单栏下方显示于 %@ 栏中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟後，隱藏項目會出現在此顯示器選單列下方的 %@ 列。"
-          }
-        }
-      }
-    },
-    "When on, hidden items appear in the %@ Bar below the menu bar." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Po zapnutí se skryté položky zobrazují na liště %@ pod řádkem nabídek."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启后，已隐藏的项目会显示在菜单栏下方的 %@ 栏中。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟後，隱藏項目會出現在選單列下方的 %@ 列。"
-          }
-        }
-      }
     },
     "When opened by a shortcut" : {
       "localizations" : {
@@ -132272,40 +131166,6 @@
         }
       }
     },
-    "Your menu bar’s shape, colors and border go back to the defaults. This can’t be undone." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tvar, barvy a okraj řádku nabídek se vrátí na výchozí hodnoty. Tuto akci nelze vrátit zpět."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La forme, les couleurs et la bordure de votre barre des menus reviennent aux valeurs par défaut. Cela ne peut pas être annulé."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Форма, цвета и граница строки меню будут восстановлены по умолчанию. Это действие нельзя отменить."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单栏的形状、颜色和边框会恢复默认值。此操作无法撤销。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選單列的形狀、顏色和邊框會回復預設值。此操作無法復原。"
-          }
-        }
-      }
-    },
     "Your menu bar’s shape, colors and border go back to the defaults. You can undo this with Command-Z." : {
       "comment" : "Message of the Reset Appearance alert in Settings > Appearance."
     },
@@ -133095,236 +131955,6 @@
         }
       }
     },
-    "Zoom In" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zvětšit"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vergrößern"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ampliar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoomer"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Felnagyítás"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perbesar"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingrandisci"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拡大"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "확대"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom in"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Powiększ"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ampliar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Увеличить масштаб"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซูมเข้า"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Büyüt"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Наблизити"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phóng to"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放大"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放大"
-          }
-        }
-      }
-    },
-    "Zoom Out" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zmenšit"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verkleinern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom arrière"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lekicsinyítés"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perkecil"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riduci"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮小"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "축소"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom uit"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pomniejsz"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reduzir"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Уменьшить масштаб"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ซูมออก"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Küçült"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Віддалити"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thu nhỏ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缩小"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮小"
-          }
-        }
-      }
-    },
     "Zoom joined" : {
       "localizations" : {
         "cs" : {
@@ -133355,40 +131985,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoom 已加入"
-          }
-        }
-      }
-    },
-    "Zoom: %lld%%" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zvětšení: %lld%%"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zoom : %lld%%"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Масштаб: %lld%%"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "缩放：%lld%%"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "縮放：%lld%%"
           }
         }
       }
