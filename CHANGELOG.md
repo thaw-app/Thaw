@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-15
+
+**macOS 27 only · Build 133**
+
 ### Fixed
 
 - **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
