@@ -28,6 +28,9 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 133**
 
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### Fixed
 
 - **Opening a menu bar item through Thaw no longer keeps timing out after one attempt was interrupted.**
