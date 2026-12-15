@@ -36,6 +36,8 @@ the items under New and Fixed.
 - **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
+- **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
+- **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
 
 ## [3.0.1] - 2026-12-15
 

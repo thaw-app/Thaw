@@ -26,6 +26,7 @@ struct PermissionRequestTests {
         summary: String? = nil,
         isRequired: Bool = true,
         asyncCheck: Bool = false,
+        pendingHint: (() -> String?)? = nil,
         reply: (granted: Bool, prompted: Bool) = (false, true)
     ) -> Permission {
         let permission = Permission(
@@ -34,6 +35,7 @@ struct PermissionRequestTests {
             iconColor: .orange,
             details: ["Long detail"],
             summary: summary,
+            pendingHint: pendingHint,
             isRequired: isRequired,
             // Nil, so a request that falls back to System Settings opens nothing.
             settingsURL: nil,
@@ -48,6 +50,22 @@ struct PermissionRequestTests {
         )
         permission.onChange = { stub.changes += 1 }
         return permission
+    }
+
+    @Test("A pending hint replaces the summary while it applies, before any decline")
+    func pendingHint() {
+        let stub = Stub()
+        var hint: String? = "Widen the grant"
+        let permission = makePermission(stub: stub, pendingHint: { hint })
+        defer { permission.stopCheck() }
+        #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
+        hint = nil
+        permission.handlePollTick()
+        #expect(permission.subtitle(grantedWhileShown: false) == permission.summary)
+        hint = "Widen the grant"
+        stub.granted = true
+        permission.handlePollTick()
+        #expect(permission.subtitle(grantedWhileShown: false) == permission.summary, "a grant clears the hint")
     }
 
     @Test("Waiting for a grant ends when the poll gives up")

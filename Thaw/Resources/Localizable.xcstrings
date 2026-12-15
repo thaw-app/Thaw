@@ -1912,6 +1912,9 @@
         }
       }
     },
+    "%@ can control only some apps. In %@, click ⓘ next to %@ and turn on %@." : {
+      "comment" : "Shown under Accessibility in the permissions window when the app was allowed to control only chosen apps, on macOS 27.3 and later. The values are the app's name, the System Settings list (Privacy & Security → System & App Protection Override), the app's name, and the switch macOS shows (Control Your Entire Mac and All Apps). macOS supplies its own words for the list and the switch."
+    },
     "%@ can keep Live Activities and the camera indicator on the menu bar while apps are hidden, and stop hidden items from flashing when Notification Center opens. It's still in beta because it has had limited testing, but it's promising. You can change this any time in Settings > Layout, under Hiding method." : {
       "localizations" : {
         "cs" : {
@@ -13400,6 +13403,9 @@
           }
         }
       }
+    },
+    "Allow System & App Protection Override" : {
+      "comment" : "The last button of the warning macOS shows when an app asks to override system protections, on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "Allow access" : {
       "localizations" : {
@@ -32504,6 +32510,9 @@
           }
         }
       }
+    },
+    "Control Your Entire Mac and All Apps" : {
+      "comment" : "The switch in System & App Protection Override that lets an app control every app, on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "Control it from other apps" : {
       "localizations" : {
@@ -57435,6 +57444,9 @@
         }
       }
     },
+    "In macOS's warning, click OK on each item, then %@. If you closed it, click + in %@, choose %@, then %@. %@ uses this only for your menu bar." : {
+      "comment" : "Shown under Accessibility in the permissions window after a decline, on macOS 27.3 and later. The values are the warning's last button (Allow System & App Protection Override), the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), and the app's name. macOS supplies its own words for the button, the list and the option. OK is the button on each item of macOS's warning."
+    },
     "In this Space" : {
       "localizations" : {
         "cs" : {
@@ -80877,6 +80889,9 @@
         }
       }
     },
+    "Override System Protections" : {
+      "comment" : "The option macOS offers after clicking + in System & App Protection Override, as macOS names it. Used only when the app can't read the name from macOS."
+    },
     "Own look" : {
       "localizations" : {
         "cs" : {
@@ -83494,6 +83509,9 @@
           }
         }
       }
+    },
+    "Privacy & Security" : {
+      "comment" : "The Privacy & Security section of System Settings, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "Privacy questions are welcome" : {
       "localizations" : {
@@ -111621,6 +111639,9 @@
         }
       }
     },
+    "System & App Protection Override" : {
+      "comment" : "The list in System Settings → Privacy & Security that holds the Accessibility grant on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
+    },
     "System Default" : {
       "comment" : "Picker option: follow the system language, no per-app override.",
       "localizations" : {
@@ -121065,7 +121086,11 @@
         }
       }
     },
+    "Turn on %@ in %@." : {
+      "comment" : "Shown under Accessibility in the permissions window after a decline. The first value is the app's name; the second is the System Settings list in macOS's own words, such as Privacy & Security → Accessibility."
+    },
     "Turn on %@ in Privacy & Security %@ Accessibility." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
