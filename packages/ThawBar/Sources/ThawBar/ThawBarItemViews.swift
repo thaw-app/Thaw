@@ -95,6 +95,7 @@ struct ThawBarItemView: View {
     }
 
     var body: some View {
+        let badge = source.badge(for: entry)
         if let image = displayImage {
             // Colour icons keep their own colours so they stay recognizable;
             // single-ink captures take the bar's ink, since the bar they were
@@ -120,6 +121,12 @@ struct ThawBarItemView: View {
             // springs it; arrow keys move the highlight at once, and a press shows at once.
             .scaleEffect(glyphScale)
             .thawAnimation(ThawMotion.interactive, value: isHovered)
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    ThawBarItemBadge(label: badge)
+                        .offset(x: 4, y: -4)
+                }
+            }
             .onChange(of: activationRequest) {
                 if isKeyboardFocused {
                     leftClickAction()
@@ -145,11 +152,37 @@ struct ThawBarItemView: View {
             // The source caches names: an app's name mints an NSRunningApplication
             // per call, faster than the autorelease pool drains here.
             .accessibilityLabel(source.name(for: entry))
+            .accessibilityValue(badge ?? "")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, leftClickAction)
             .accessibilityAction(named: "Click", leftClickAction)
             .accessibilityAction(named: "Right-click", rightClickAction)
         }
+    }
+}
+
+// MARK: - ThawBarItemBadge
+
+/// An app's badge, drawn as the Dock draws it: white text on a red capsule.
+public struct ThawBarItemBadge: View {
+    let label: String
+
+    public init(label: String) {
+        self.label = label
+    }
+
+    public var body: some View {
+        Text(label)
+            .font(ThawType.micro)
+            .fontWeight(.semibold)
+            .monospacedDigit()
+            .lineLimit(1)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 3)
+            .frame(minWidth: 13, minHeight: 13)
+            .background(Capsule().fill(.red))
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 }
 

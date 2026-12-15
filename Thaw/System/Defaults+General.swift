@@ -9,6 +9,7 @@ import Foundation
 
 nonisolated extension Defaults.DefaultValue {
     static let showThawIcon = true
+    static let showHiddenAppBadges = true
     static let thawIcon = ControlItemImageSet.defaultThawIcon
     static let customThawIconIsTemplate = false
     static let simpleMode = false

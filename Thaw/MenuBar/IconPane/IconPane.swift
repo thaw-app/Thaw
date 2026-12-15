@@ -21,6 +21,8 @@ struct IconPaneSource {
     var picture: (MenuBarItem, CGSize?) -> AnyView
     /// The picture's own size, which sets the cells it takes in a sidebar's icon grid.
     var pictureSize: (MenuBarItem) -> CGSize? = { _ in nil }
+    /// The badge on the item's app, such as an unread count. Read while the pane draws, like a picture.
+    var badge: (MenuBarItem) -> String? = { _ in nil }
     /// Runs the pane's moves and returns the ones that landed.
     var move: @MainActor ([LayoutBatchMove], [String: String]) async -> [LayoutBatchMove] = { _, _ in [] }
     /// Puts moved items back.

@@ -55,6 +55,7 @@ extension AppSettings {
         textSizeDefaults.removeObject(forKey: ThawTextSize.defaultsKey)
         textSizeDefaults.removeObject(forKey: Self.removedZoomKey)
         general.showThawIcon = Defaults.DefaultValue.showThawIcon
+        general.showHiddenAppBadges = Defaults.DefaultValue.showHiddenAppBadges
         general.thawIcon = Defaults.DefaultValue.thawIcon
         general.lastCustomThawIcon = nil
         general.customThawIconIsTemplate = Defaults.DefaultValue.customThawIconIsTemplate

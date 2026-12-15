@@ -103,6 +103,8 @@ struct SettingsSidebarPaneListTests {
         #expect(Set(found()).isDisjoint(with: SearchIndex.fullModeOnlyIDs))
         searchModel.searchText = "spacing"
         #expect(found().contains("displays.itemSpacing"), "a row Simple Mode keeps still shows")
+        searchModel.searchText = "unread"
+        #expect(found().contains("general.showHiddenAppBadges"), "the badges are on by default, so Simple Mode can turn them off")
     }
 
     @Test("In Simple Mode a folded page's result is listed under the page that shows it")

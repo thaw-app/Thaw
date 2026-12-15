@@ -30,14 +30,21 @@ final class ThawIconMotion {
 
     /// What the button shows, and the final image a change in progress ends on.
     private struct Showing {
-        var plan: Plan.Showing<ControlItemImageSet>
+        var plan: Plan.Showing<Look>
         var image: NSImage?
         weak var button: NSButton?
     }
 
+    /// An icon with or without the badge dot. The dot coming or going puts the image up at once, so
+    /// frames are only ever drawn between two images that agree on it.
+    private nonisolated struct Look: Hashable {
+        let icon: ControlItemImageSet
+        let isBadged: Bool
+    }
+
     /// What one change's frames were drawn from. Images of another size or template flag draw them again.
     private struct DrawnKey: Hashable {
-        let icon: ControlItemImageSet
+        let look: Look
         let isRevealed: Bool
         let fromSize: CGSize
         let toSize: CGSize
@@ -53,16 +60,17 @@ final class ThawIconMotion {
         self.environment = environment
     }
 
-    /// Puts image on button. For the Thaw icon pass its icon: when only its state changed, the image
-    /// arrives at the end of a short change from the one before. Any other image goes up at once.
-    func display(_ image: NSImage?, on button: NSButton, state: ControlItem.HidingState, icon: ControlItemImageSet?) {
+    /// Puts image on button. For the Thaw icon pass its icon, and isBadged when image carries the badge dot:
+    /// when only its state changed, the image arrives at the end of a short change from the one before.
+    /// Any other image goes up at once.
+    func display(_ image: NSImage?, on button: NSButton, state: ControlItem.HidingState, icon: ControlItemImageSet?, isBadged: Bool = false) {
         guard let icon else {
             button.image = image
             return
         }
-        let target = Plan.Showing(icon: icon, isRevealed: state == .showSection)
+        let target = Plan.Showing(icon: Look(icon: icon, isBadged: isBadged), isRevealed: state == .showSection)
         let current = showing?.button === button ? showing?.plan : nil
-        switch Plan.step(showing: current, icon: icon, isRevealed: target.isRevealed, isAllowed: environment.isAllowed()) {
+        switch Plan.step(showing: current, icon: target.icon, isRevealed: target.isRevealed, isAllowed: environment.isAllowed()) {
         case .finish:
             finish(on: button, at: target, with: image)
         case .carryOn:
@@ -86,14 +94,14 @@ final class ThawIconMotion {
         showing = nil
     }
 
-    private func finish(on button: NSButton, at target: Plan.Showing<ControlItemImageSet>, with image: NSImage?) {
+    private func finish(on button: NSButton, at target: Plan.Showing<Look>, with image: NSImage?) {
         playing.cancel()
         showing = Showing(plan: target, image: image, button: button)
         button.image = image
     }
 
-    private func play(from previous: NSImage, to image: NSImage, at target: Plan.Showing<ControlItemImageSet>, startingAt first: Int, on button: NSButton) {
-        let frames = frames(from: previous, to: image, icon: target.icon, isRevealed: target.isRevealed)
+    private func play(from previous: NSImage, to image: NSImage, at target: Plan.Showing<Look>, startingAt first: Int, on button: NSButton) {
+        let frames = frames(from: previous, to: image, look: target.icon, isRevealed: target.isRevealed)
         var plan = target
         plan.frame = first
         showing = Showing(plan: plan, image: image, button: button)
@@ -118,13 +126,13 @@ final class ThawIconMotion {
     }
 
     /// The frames between two images, drawn once and kept while the icon stays the same.
-    private func frames(from previous: NSImage, to image: NSImage, icon: ControlItemImageSet, isRevealed: Bool) -> [NSImage] {
-        let key = DrawnKey(icon: icon, isRevealed: isRevealed, fromSize: previous.size, toSize: image.size, isTemplate: image.isTemplate)
+    private func frames(from previous: NSImage, to image: NSImage, look: Look, isRevealed: Bool) -> [NSImage] {
+        let key = DrawnKey(look: look, isRevealed: isRevealed, fromSize: previous.size, toSize: image.size, isTemplate: image.isTemplate)
         if let frames = drawn[key] {
             return frames
         }
         let frames = (1 ..< Plan.frameCount).map { environment.draw(previous, image, Plan.frame($0)) }
-        drawn = drawn.filter { $0.key.icon == icon }
+        drawn = drawn.filter { $0.key.look.icon == look.icon }
         drawn[key] = frames
         return frames
     }

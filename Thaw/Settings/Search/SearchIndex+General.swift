@@ -86,6 +86,17 @@ nonisolated extension SearchIndex {
             property: .general("showThawIcon")
         ),
         SearchEntry(
+            id: "general.showHiddenAppBadges",
+            titleKey: "Show badges from hidden apps",
+            titleText: "Show badges from hidden apps",
+            descriptionText: String(localized: "When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the \(Constants.displayName) icon and the \(Constants.displayName) Bar and the right-click pane show the badge."),
+            pane: .general,
+            sectionKey: nil,
+            sectionText: nil,
+            keywords: ["badge", "notification", "unread", "dock", "dot", "count", "hidden"],
+            property: .general("showHiddenAppBadges")
+        ),
+        SearchEntry(
             id: "general.searchOnThawIconClick",
             titleKey: "Click the \(Constants.displayName) icon to search",
             titleText: "Click the \(Constants.displayName) icon to search",

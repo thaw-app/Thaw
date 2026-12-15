@@ -73,4 +73,13 @@ public protocol ThawBarSource: AnyObject {
 
     /// The link on the failure row, for what most often makes loading fail. Nil shows the message alone.
     var failureAction: ThawBarAction? { get }
+
+    /// The badge on the item's app, such as an unread count. Read while the bar draws, like entries(on:).
+    func badge(for entry: ThawBarEntry) -> String?
+}
+
+public extension ThawBarSource {
+    func badge(for _: ThawBarEntry) -> String? {
+        nil
+    }
 }

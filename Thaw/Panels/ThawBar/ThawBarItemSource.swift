@@ -83,6 +83,10 @@ final class ThawBarItemSource: ThawBarSource {
         MenuBarItemDisplayName.displayName(for: entry.item)
     }
 
+    func badge(for entry: ThawBarEntry) -> String? {
+        appState.hiddenAppBadges.label(for: entry.item)
+    }
+
     /// Hidden and Always Hidden say they're empty and offer Layout; other sections wait for items.
     var emptyState: ThawBarEmptyState? {
         guard section == .hidden || section == .alwaysHidden else {

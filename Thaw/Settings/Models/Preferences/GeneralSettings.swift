@@ -26,6 +26,14 @@ final class GeneralSettings: SettingsURIHandling {
         }
     }
 
+    /// Whether hidden apps' Dock badges show on the Thaw icon, in the Thaw Bar and in the right-click pane.
+    var showHiddenAppBadges = Defaults.DefaultValue.showHiddenAppBadges {
+        didSet {
+            guard oldValue != showHiddenAppBadges else { return }
+            Defaults.set(showHiddenAppBadges, forKey: .showHiddenAppBadges)
+        }
+    }
+
     /// An icon to show in the menu bar, with a different image
     /// for when items are visible or hidden.
     var thawIcon = Defaults.DefaultValue.thawIcon {
@@ -159,6 +167,7 @@ final class GeneralSettings: SettingsURIHandling {
     /// Loads the model's initial state.
     func loadInitialState() {
         Defaults.ifPresent(key: .showThawIcon, assign: &showThawIcon)
+        Defaults.ifPresent(key: .showHiddenAppBadges, assign: &showHiddenAppBadges)
         Defaults.ifPresent(key: .customThawIconIsTemplate, assign: &customThawIconIsTemplate)
         Defaults.ifPresent(key: .simpleMode, assign: &simpleMode)
         Defaults.ifPresent(key: .showSettingDescriptions, assign: &showSettingDescriptions)
@@ -186,6 +195,7 @@ final class GeneralSettings: SettingsURIHandling {
     /// The thaw:// keys of this page's Bool settings.
     private static let uriBoolKeys: [String: ReferenceWritableKeyPath<GeneralSettings, Bool>] = [
         "showThawIcon": \.showThawIcon,
+        "showHiddenAppBadges": \.showHiddenAppBadges,
         "customThawIconIsTemplate": \.customThawIconIsTemplate,
         "simpleMode": \.simpleMode,
         "showSettingDescriptions": \.showSettingDescriptions,

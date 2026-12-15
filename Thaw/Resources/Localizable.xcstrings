@@ -105031,6 +105031,9 @@
         }
       }
     },
+    "Show badges from hidden apps" : {
+      "comment" : "Toggle in General's Thaw icon section, also a Settings search result: shows the badges, such as unread counts, of apps whose menu bar items are hidden"
+    },
     "Show crop regions" : {
       "localizations" : {
         "cs" : {
@@ -129027,6 +129030,9 @@
           }
         }
       }
+    },
+    "When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the %@ icon and the %@ Bar and the right-click pane show the badge." : {
+      "comment" : "Under the Show badges from hidden apps toggle in General, and the description of its Settings search result. Both values are the app's name"
     },
     "When a profile is active and this is off, a spacing change saves to that profile only." : {
       "localizations" : {

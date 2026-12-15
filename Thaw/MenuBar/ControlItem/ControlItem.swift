@@ -789,12 +789,12 @@ extension ControlItem {
                 }
             }
 
-            // The template flag changes how a custom icon renders, so it counts
-            // as part of the icon.
+            // The template flag changes how a custom icon renders, and the badge dot
+            // is drawn into it, so both count as part of the icon.
             thawIconObservationTask?.cancel()
-            thawIconObservationTask = Task { @MainActor [weak self] in
+            thawIconObservationTask = Task { @MainActor [weak self, hiddenAppBadges = appState.hiddenAppBadges] in
                 let changes = Observations {
-                    (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate)
+                    (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate, hiddenAppBadges.isEmpty)
                 }
                 for await _ in changes {
                     guard let self else { return }
@@ -913,16 +913,16 @@ extension ControlItem {
         ControlItemDefaults.restoreVisibilityIfNeeded(autosaveName: identifier.rawValue)
         addToMenuBar()
         button.isHighlighted = false
-        show(iconImage(appState: appState), in: button)
+        show(iconImage(appState: appState), in: button, badged: !appState.hiddenAppBadges.isEmpty)
     }
 
-    /// Sizes the item to its content and draws image in an enabled button, through the motion for the Thaw icon.
-    private func show(_ image: NSImage?, in button: NSStatusBarButton) {
+    /// Sizes the item to its content and draws image, with the badge dot when badged, in an enabled button, through the motion for the Thaw icon.
+    private func show(_ image: NSImage?, in button: NSStatusBarButton, badged: Bool = false) {
         expandStatusItem()
         button.isEnabled = true
         button.alphaValue = 1
         button.appearsDisabled = false
-        iconMotion.display(OwnStatusItemSpacing.padded(image), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon)
+        iconMotion.display(OwnStatusItemSpacing.padded(ControlItemImage.badged(image, showsDot: badged)), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: badged)
     }
 
     /// The icon image for the current hiding state.
