@@ -58,8 +58,9 @@ are private; taking the lane is what keeps it from writing after Punkto shows ev
 `onRequestMenuBarAgentPositionRefresh` takes the nudge that makes MenuBarAgent read each write of the order
 table; Punkto answers it with its own status item, as Thaw does with its Visible icon. `noteRestrictionChange`,
 `noteRevealHideTransition(active:)` and `refreshLayoutAfterReveal` take what the kit tells Punkto's section
-context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. Only the restriction change is
-passed on so far.
+context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. Punkto's section context passes on the
+restriction change and the reveal and hide transition, but not the layout refresh: nothing calls
+`refreshLayoutAfterReveal` yet.
 
 `PunktoRunningApps`, in the same file, hands Punkto's hider the vendored `RunningApplicationsWatch`, so it
 hears apps without a Dock icon start and quit the way Thaw does. It needs no engine and runs with it off.
@@ -69,11 +70,11 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | Seam file | Replaces / stands in for | Why |
 |---|---|---|
 | `SeamAppState.swift` | `typealias AppState = PunktoEngineState` (Punkto's own state, `PunktoEngineState.swift`), `MenuBarManager` (its agent nudge keeps Thaw's hold check; `setRevealHideTransitionActive` and `revealedSectionChanges` verbatim, less the Thaw Bar), `ControlItem`, `HIDEventManager`, `ImageCache`, `MenuBarSpacerManager`, `GroupFolders`, `MenuBarItemGroupManager`, `AppNavigationState`, `ProfileManager`, `NativeAppHidingExperiment`, `LayoutBarArrangedView`, `LayoutBarFeedbackCenter`, `OverflowFallbackIcon`, `SingleInstanceRule`, `ProfileSettleReapply`, `MenuBarItemImageCache` (3 members, 2 verbatim), `AXCropRules` (1 function, verbatim), `Duration.milliseconds` (verbatim), the `MenuBarGroupMoveRefusal` init (verbatim from MenuBarManager.swift) | The item manager reaches these through `appState`; the stub keeps its 100+ call sites unedited. `SingleInstanceRule` answers that every launch is the restart already taken, so the engine never asks Punkto to restart when apps refuse its Accessibility reads: Punkto can't mark a launch it started, so a restart could repeat. |
-| `SeamMenuBarEngineConfiguration.swift` | `Thaw/MenuBar/MenuBarEngineConfiguration.swift` | Upstream protocol has 30 settings and extends `AppSettings`; only 7 are read. `PunktoEngineSettings`: no Always Hidden, Automatic, overflow experiments off. Hiding Apple's items is on when native hiding is off, as Thaw derives it. |
+| `SeamMenuBarEngineConfiguration.swift` | `Thaw/MenuBar/MenuBarEngineConfiguration.swift` | Upstream protocol has 29 settings and extends `AppSettings`; only 7 are read. `PunktoEngineSettings`: no Always Hidden, Automatic, overflow experiments off. Hiding Apple's items is on when native hiding is off, as Thaw derives it. |
 | `SeamMenuBarArrangementMode.swift` | `Settings/Models/MenuBarArrangementMode.swift` | Upstream pulls SwiftUI strings. |
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
-| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 10 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
-| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-142 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
+| `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 11 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
+| `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-135 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |
 | `SeamMenuBarItem.swift` | `Items/Model/MenuBarItem.swift` lines 13 and 74-end, verbatim | `displayName`, `isUserActionable`, `customName` need spacers/folders/Defaults. |
 | `SeamMenuBarSection.swift` | `MenuBarSection` (UI class): only the `Name` alias, plus `typealias Constants` | |
 | `SeamEventHelpers.swift` | `MenuBarItemManager+EventHelpers.swift` lines 21-154 (`EventError`), 217-234 (`waitForMoveOperationBuffer`), 249-294 (`getCurrentBounds`, `currentBounds`, `nearestSameOwnerMatch`), verbatim; plus stubs for `waitForUserToPauseInput`, `groupPolicySet`, `rebalanceOverflowIfNeeded`, `applySavedLayout`, `recordVisibleControlObservation`, and a `MenuBarItem.displayName` | Synthetic-event posting, taps and `MouseHelpers` are unused by store-write moves. The stubs answer "nothing to do". |
@@ -85,7 +86,7 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 ## Cut (not copied)
 
 `RuntimeSectionContextAdapter` (29 AppState uses, a template for Punkto's own context), `+Clicking`, `+ConcealedClick`,
-`+LayoutReset` (913 lines: group policy, overflow rebalance, `applySavedLayout`, stubbed in `SeamEventHelpers.swift`),
+`+LayoutReset` (892 lines: group policy, overflow rebalance, `applySavedLayout`, stubbed in `SeamEventHelpers.swift`),
 `+AlphabeticalOrder`, `+ExternalActivation`, `+OpenMethods`, `+VisibleControlDiagnostics`, `SystemExtraStandIns`,
 `NativeAppHidingExperiment`, `MenuBarItemGroupManager`, Capture/image cache, Spacers, Spacing, `EventTap`, `MouseHelpers`,
 `HiddenAppsRestoreOffer`, `ItemOwnerLookup`, `UserSwitchedOffApps`, `PartnerItemsNotifier` (so `App/AppState+ItemManager+Live.swift`
