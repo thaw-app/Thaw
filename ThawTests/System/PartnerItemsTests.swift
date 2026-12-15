@@ -216,4 +216,24 @@ struct PartnerItemsNotifierTests {
         last = snapshot()
         #expect(snapshot(iconChoices: 1) != last)
     }
+
+    @Test("Renaming an item changes the snapshot and arms the next one, since get-items sends the name", .scratchDefaults)
+    func renameChangesTheSnapshot() {
+        final class Flag: @unchecked Sendable {
+            var isSet = false
+        }
+        var alpha = LayoutEditorWorld.item("Alpha")
+        let hidden = FakeThawBarSource([alpha])
+        let last = PartnerItemsNotifier.snapshot(of: [hidden], on: 1)
+        let changed = Flag()
+        withObservationTracking {
+            _ = PartnerItemsNotifier.snapshot(of: [hidden], on: 1)
+        } onChange: {
+            changed.isSet = true
+        }
+
+        alpha.customName = "Renamed"
+        #expect(changed.isSet, "custom names live in user defaults, which Observations can't see")
+        #expect(PartnerItemsNotifier.snapshot(of: [hidden], on: 1) != last)
+    }
 }

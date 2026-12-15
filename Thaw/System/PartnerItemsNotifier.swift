@@ -20,10 +20,11 @@ final class PartnerItemsNotifier {
 
     /// What a partner can see, one entry per section so an item moving between sections changes it.
     /// Stand-in icons are made again on each read, so only whether an item has a picture and its
-    /// capture are compared, along with which icons people picked.
+    /// capture are compared, along with the names get-items sends and which icons people picked.
     nonisolated struct Snapshot: Equatable, Sendable {
         var hasFoundItems: [Bool] = []
         var ids: [[String]] = []
+        var names: [[String]] = []
         var hasPicture: [[Bool]] = []
         var captures: [[MenuBarItemGlyphCapture?]] = []
         var iconChoices = 0
@@ -52,13 +53,17 @@ final class PartnerItemsNotifier {
         task = nil
     }
 
-    /// Reads sources while Observations tracks it, so a change to their entries or pictures arms the next snapshot.
+    /// Reads sources while Observations tracks it, so a change to their entries, pictures or names arms the next snapshot.
     static func snapshot(of sources: [any ThawBarSource], on display: CGDirectDisplayID, iconChoices: Int = 0) -> Snapshot {
-        sources.reduce(into: Snapshot(iconChoices: iconChoices)) { snapshot, source in
+        // Custom names live in user defaults, which Observations can't see; the revision counts their changes.
+        _ = MenuBarItemCustomNamesRevision.shared.value
+        let customNames = MenuBarItemDisplayName.customNames()
+        return sources.reduce(into: Snapshot(iconChoices: iconChoices)) { snapshot, source in
             let entries = source.entries(on: display)
             let pictures = entries.map { source.picture(for: $0) }
             snapshot.hasFoundItems.append(source.hasFoundItems)
             snapshot.ids.append(entries.map(\.id))
+            snapshot.names.append(entries.map { MenuBarItemDisplayName.displayName(for: $0.item, customNames: customNames) })
             snapshot.hasPicture.append(pictures.map { $0 != nil })
             snapshot.captures.append(pictures.map { picture in
                 if case let .capture(capture) = picture { capture as? MenuBarItemGlyphCapture } else { nil }
