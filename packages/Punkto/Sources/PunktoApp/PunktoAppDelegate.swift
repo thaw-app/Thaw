@@ -50,9 +50,10 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         model.refresh()
         self.model = model
         startClockBridge(hider: hider, model: model)
-        let statusItem = StatusItemController(model: model)
+        let badges = PunktoHiddenAppBadges { [weak model] in model?.badgedApps ?? [] }
+        let statusItem = StatusItemController(model: model, badges: badges)
         let opener = PunktoItemOpener(environment: .live(full: hider, native: nativeHider))
-        statusItem.bar = Self.makeBar(hider: hider, opener: opener, itemWindow: { [weak statusItem] in statusItem?.itemWindow })
+        statusItem.bar = Self.makeBar(hider: hider, opener: opener, badges: badges, itemWindow: { [weak statusItem] in statusItem?.itemWindow })
         let itemLinks = PunktoItemLinkHandler(environment: .init(
             entries: { [weak model] in model?.canToggle == true ? Self.barEntries(hider: hider) : [] },
             isHiding: { [weak model] in model?.isHidingSomething == true },
@@ -306,12 +307,18 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
 extension PunktoAppDelegate {
     /// The bar opens items through the same hiders the model hides with, and lists what Full last read.
-    private static func makeBar(hider: PunktoHider, opener: PunktoItemOpener, itemWindow: @escaping () -> NSWindow?) -> PunktoBar {
+    private static func makeBar(
+        hider: PunktoHider,
+        opener: PunktoItemOpener,
+        badges: PunktoHiddenAppBadges,
+        itemWindow: @escaping () -> NSWindow?
+    ) -> PunktoBar {
         let host = PunktoBarHost(
             entries: { barEntries(hider: hider) },
             opener: opener,
             itemWindow: itemWindow,
-            lookAfterOpening: { await hider.lookAfterBarOpens() }
+            lookAfterOpening: { await hider.lookAfterBarOpens() },
+            badge: { badges.label(forBundleID: $0) }
         )
         return PunktoBar(host: host)
     }

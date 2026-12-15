@@ -7,6 +7,7 @@
 
 import AppKit
 import Observation
+import PunktoEngine
 
 /// Punkto's one status item. The panel opens in a macOS 27 expanded interface session, so the bar
 /// lights the item while it's open; the panel itself runs in PunktoPanelProcess, never loaded here.
@@ -17,6 +18,8 @@ final class StatusItemController: NSObject {
     private static let sessionTimeout = Duration.milliseconds(300)
 
     private let model: PunktoModel
+    /// The hidden apps' Dock badges, which put a dot on the icon.
+    private let badges: PunktoHiddenAppBadges?
     private let statusItem: NSStatusItem
     /// The Hidden divider, present only while the order engine is on.
     private let divider: PunktoDividerItem?
@@ -55,8 +58,9 @@ final class StatusItemController: NSObject {
         set { divider?.onWindowsChange = newValue }
     }
 
-    init(model: PunktoModel, defaults: UserDefaults = .standard) {
+    init(model: PunktoModel, badges: PunktoHiddenAppBadges? = nil, defaults: UserDefaults = .standard) {
         self.model = model
+        self.badges = badges
         let usesEngine = PunktoSettings.usesOrderEngine(in: defaults)
         if usesEngine { PunktoDividerItem.prepareDefaults(in: defaults) }
         let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -266,7 +270,7 @@ final class StatusItemController: NSObject {
     /// A filled dot while apps are hidden, an empty one while everything is on the bar.
     private func trackIcon() {
         withObservationTracking {
-            _ = (model.iconStyle, model.iconRevision, model.isHidingSomething)
+            _ = (model.iconStyle, model.iconRevision, model.isHidingSomething, badges?.isEmpty)
         } onChange: { [weak self] in
             Task { @MainActor in self?.trackIcon() }
         }
@@ -296,7 +300,7 @@ final class StatusItemController: NSObject {
         // A copy each time, so the menu bar draws it again rather than keeping the old rendering.
         let fresh = style == .none ? nil : image?.copy() as? NSImage
         fresh?.isTemplate = true
-        statusItem.button?.image = fresh
+        statusItem.button?.image = BadgeDot.badged(fresh, showsDot: badges?.isEmpty == false)
     }
 }
 

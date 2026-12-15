@@ -72,6 +72,7 @@ nonisolated enum DockBadgeReader {
 // MARK: - HiddenAppBadges
 
 /// The badges that hidden apps put on their Dock icons, for the Thaw icon, the Thaw Bar and the right-click pane.
+/// Punkto's engine links this file for the same badges on Punkto's icon, bar and panel.
 ///
 /// The Dock posts nothing when a badge changes, so this polls, and only while the setting is on,
 /// a hidden app has a Dock icon and the displays are awake. Most hidden apps live only in the menu bar.
@@ -101,9 +102,10 @@ final class HiddenAppBadges {
     /// The running apps that can have a Dock icon, keyed by bundle path.
     @ObservationIgnored private let runningBundleIDsByPath: @MainActor () -> [String: String]
     @ObservationIgnored private let idleGate: IdleGate
-    @ObservationIgnored private var hiddenBundleIDs: @MainActor () -> Set<String> = { [] }
+    /// The apps whose badges count.
+    @ObservationIgnored var hiddenBundleIDs: @MainActor () -> Set<String> = { [] }
     @ObservationIgnored private var isEnabled = false
-    @ObservationIgnored private var settingTask: Task<Void, Never>?
+    @ObservationIgnored var settingTask: Task<Void, Never>?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var idleGateSubscription: AnyCancellable?
     @ObservationIgnored private var dockAppsWatch: DockAppsWatch?
@@ -130,18 +132,6 @@ final class HiddenAppBadges {
     isolated deinit {
         settingTask?.cancel()
         pollTask?.cancel()
-    }
-
-    /// Follows general's setting from now on, for the apps hidden in itemManager.
-    func performSetup(general: GeneralSettings, itemManager: MenuBarItemManager) {
-        hiddenBundleIDs = { [weak itemManager] in itemManager.map(Self.hiddenBundleIDs(in:)) ?? [] }
-        setEnabled(general.showHiddenAppBadges)
-        settingTask = Task { @MainActor [weak self, general] in
-            for await isOn in Observations({ general.showHiddenAppBadges }) {
-                guard let self else { return }
-                setEnabled(isOn)
-            }
-        }
     }
 
     func setEnabled(_ isOn: Bool) {

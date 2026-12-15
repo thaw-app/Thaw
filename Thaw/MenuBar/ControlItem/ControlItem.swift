@@ -922,7 +922,7 @@ extension ControlItem {
         button.isEnabled = true
         button.alphaValue = 1
         button.appearsDisabled = false
-        iconMotion.display(OwnStatusItemSpacing.padded(ControlItemImage.badged(image, showsDot: badged)), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: badged)
+        iconMotion.display(OwnStatusItemSpacing.padded(BadgeDot.badged(image, showsDot: badged)), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: badged)
     }
 
     /// The icon image for the current hiding state.

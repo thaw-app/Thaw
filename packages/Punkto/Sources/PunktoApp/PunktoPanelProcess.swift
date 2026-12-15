@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import PunktoEngine
 import SwiftUI
 
 /// The panel runs as its own process, started on a right click and quit on close, so SwiftUI and all
@@ -114,6 +115,8 @@ private final class PanelProcessController {
     }
 
     private let model = PunktoModel(environment: .panel())
+    /// Read again here: the panel's process shares nothing with the menu bar process.
+    private lazy var badges = PunktoHiddenAppBadges { [model] in model.badgedApps }
     private let navigation = PunktoPanelNavigation()
     private let anchor: NSRect
     private var window: PunktoPanelWindow?
@@ -152,7 +155,8 @@ private final class PanelProcessController {
                 exit(0)
             },
             room: frame.room,
-            pinChanged: { [weak self] in self?.pinChanged($0) }
+            pinChanged: { [weak self] in self?.pinChanged($0) },
+            badge: { [badges] in badges.label(forBundleID: $0) }
         )
         .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
             self?.window?.fit(size)

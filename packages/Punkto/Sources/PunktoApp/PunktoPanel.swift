@@ -24,6 +24,8 @@ struct PunktoPanel: View {
     var room: CGFloat?
     /// The pin was switched; the panel's process keeps it open or closes it.
     var pinChanged: (Bool) -> Void = { _ in }
+    /// The Dock badge of the app with a bundle identifier.
+    var badge: (String) -> String? = { _ in nil }
 
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12

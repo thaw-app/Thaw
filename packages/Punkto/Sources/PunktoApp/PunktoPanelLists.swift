@@ -134,6 +134,7 @@ extension PunktoPanel {
             moving: moving,
             moveTitle: title,
             lockReason: hides ? model.lockReason(for: app.bundleID) : nil,
+            badge: badge(app.bundleID),
             select: { model.select(app, kind: $0) },
             move: { model.setHidden(hides, for: moving) },
             // A Visible app's action hides, so a drop on it keeps the apps in that list, and the reverse.
