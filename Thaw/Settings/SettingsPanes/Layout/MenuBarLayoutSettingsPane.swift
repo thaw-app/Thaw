@@ -12,7 +12,10 @@ import ThawUI
 
 struct MenuBarLayoutSettingsPane: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let itemManager: MenuBarItemManager
+    /// The cards, or the workshop while the hidden enableLayoutWorkshop flag is on. The quick-edit panel keeps the cards.
+    var editor = LayoutEditorChoice.current
     @State private var isHidingAvailable = true
     @State private var warnings = LayoutWarningState()
     /// Refresh hidden occupancy from tags, not geometry, to avoid jitter; see MenuBarLayoutGroupsSection.
@@ -26,8 +29,14 @@ struct MenuBarLayoutSettingsPane: View {
         FirstRunHintStore.shared.isPending(.hideByDrag) && isNothingHidden
     }
 
+    /// Each editor hides an app its own way.
     private var hideByDragHint: LocalizedStringResource {
-        "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
+        switch editor {
+        case .bars:
+            "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
+        case .workshop:
+            "Drag an app down off the menu bar in the picture below to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
+        }
     }
 
     private func syncHiddenSectionOccupancy() {
@@ -50,6 +59,9 @@ struct MenuBarLayoutSettingsPane: View {
 
         // Full width on purpose: the item rows are the pane.
         ThawForm(readingWidth: .full) {
+            if isSimpleMode {
+                SimpleModeLayoutIntro()
+            }
             if !canArrangeLayout {
                 CannotArrangeLayoutView()
             } else {
@@ -64,7 +76,12 @@ struct MenuBarLayoutSettingsPane: View {
                         }
                     }
                 }
-                LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom)
+                switch editor {
+                case .bars:
+                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom)
+                case .workshop:
+                    LayoutWorkshopSection(itemManager: itemManager)
+                }
             }
 
             LayoutDetailTabs(

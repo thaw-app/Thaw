@@ -26,6 +26,7 @@ enum ItemIconPicker {
             onDone: { window?.close() }
         )
         .environment(appState)
+        .thawTextSize()
 
         let panel = window ?? makeWindow()
         panel.title = String(localized: "Icon for \(MenuBarItemDisplayName.displayName(for: item))")

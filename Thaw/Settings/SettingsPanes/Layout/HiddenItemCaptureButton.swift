@@ -9,7 +9,7 @@ import AppKit
 import SwiftUI
 import ThawUI
 
-/// A line of text with Capture Hidden Items at its end, under the Layout page's bars and Simple Mode's preview.
+/// A line of text with Capture Hidden Items at its end, under the Layout page's bars.
 struct HiddenItemCaptureFooter<Trailing: View>: View {
     let text: Text
     /// Where Settings search lands for the button, on the page that has one.
@@ -33,12 +33,6 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
         }
         // A section footer inks its content grey, which made these working buttons read as disabled.
         .foregroundStyle(.primary)
-    }
-}
-
-extension HiddenItemCaptureFooter where Trailing == EmptyView {
-    init(text: Text) {
-        self.init(text: text, searchAnchor: nil) { EmptyView() }
     }
 }
 
