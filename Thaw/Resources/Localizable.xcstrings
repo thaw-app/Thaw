@@ -767,6 +767,21 @@
         }
       }
     },
+    "%@ Bar arrangement" : {
+      "comment" : "Compare Displays: the setting for how the Thaw Bar arranges its items"
+    },
+    "%@ Bar grid columns" : {
+      "comment" : "Compare Displays: the setting for how many items a row of the Thaw Bar grid holds"
+    },
+    "%@ Bar item size" : {
+      "comment" : "Compare Displays: the setting for the size of items in the Thaw Bar"
+    },
+    "%@ Bar item spacing" : {
+      "comment" : "Compare Displays: the setting for the space between items in the Thaw Bar"
+    },
+    "%@ Bar location" : {
+      "comment" : "Compare Displays: the setting for where the Thaw Bar opens"
+    },
     "%@ Bar off" : {
       "comment" : "Profile preview summary fragment: the Thaw Bar is disabled. %@ is the app name.",
       "localizations" : {
@@ -1856,6 +1871,9 @@
         }
       }
     },
+    "%@ are switched off in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a list of apps, the second an arrow between System Settings pages"
+    },
     "%@ asks the first time it has something to tell you." : {
       "localizations" : {
         "cs" : {
@@ -1883,6 +1901,12 @@
           }
         }
       }
+    },
+    "%@ became the active display" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: this display (%@) became the active one"
+    },
+    "%@ becomes active" : {
+      "comment" : "On the Modules page, in What runs on its own: scripts that run when this profile (%@) becomes active"
     },
     "%@ can check for updates automatically. You can also check manually from the menu bar or Settings %@ About." : {
       "localizations" : {
@@ -2012,6 +2036,9 @@
           }
         }
       }
+    },
+    "%@ can read every app's menu bar items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
     },
     "%@ can't arrange items while macOS auto-hides the menu bar. Turn that off in System Settings." : {
       "comment" : "Message of the auto-hide pill; %@ is the app name.",
@@ -2161,6 +2188,12 @@
           }
         }
       }
+    },
+    "%@ can't read which apps are switched off in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the second value is an arrow between System Settings pages"
+    },
+    "%@ can't see the items of %@, so it can't hide or arrange them." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is the app's name, the second a list of other apps"
     },
     "%@ can't tell which Space is showing right now, so these controls are off. Switch to another Space and back to try again." : {
       "localizations" : {
@@ -2880,6 +2913,12 @@
         }
       }
     },
+    "%@ doesn't see any menu bar items yet." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
+    "%@ draws its own look over the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
     "%@ failed with exit status %d." : {
       "localizations" : {
         "de" : {
@@ -3230,6 +3269,9 @@
         }
       }
     },
+    "%@ icon to try gestures on" : {
+      "comment" : "VoiceOver label of the Thaw icon tile in General. %@ is the app's name"
+    },
     "%@ icons replace Focus, AirDrop and others macOS hides." : {
       "localizations" : {
         "cs" : {
@@ -3269,6 +3311,9 @@
           }
         }
       }
+    },
+    "%@ is active" : {
+      "comment" : "Title of the card at the top of Settings > Profiles while something switches profiles by itself. The argument is the active profile's name."
     },
     "%@ is behind the notch. Move it to Hidden and it opens from the %@ Bar instead." : {
       "localizations" : {
@@ -3635,6 +3680,9 @@
         }
       }
     },
+    "%@ is running" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: this app (%@) runs, so its trigger showed items"
+    },
     "%@ is running, but %@ can't see its menu bar items, so it can't hide or arrange them. If its icon is missing from the menu bar too, quit and reopen %@. Otherwise, relaunch %@." : {
       "localizations" : {
         "cs" : {
@@ -3714,6 +3762,21 @@
           }
         }
       }
+    },
+    "%@ is set to show Always Hidden items in the %@ Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a display's name, the second the app's name"
+    },
+    "%@ is set to show hidden items in the %@ Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a display's name, the second the app's name"
+    },
+    "%@ is set to use the menu bar, but the %@ Bar opened there." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a display's name, the second the app's name"
+    },
+    "%@ is switched off in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is one app, the second an arrow between System Settings pages"
+    },
+    "%@ is the active display" : {
+      "comment" : "On the Modules page, in What runs on its own: the display (%@) a profile is assigned to becomes the active one"
     },
     "%@ is trying to place them. If this stays for more than a few seconds, check System Settings %@ Menu Bar for a divider that macOS has hidden." : {
       "comment" : "Layout pane caption while Thaw's own dividers are off the bar. Placement usually completes on its own; System Settings only matters if macOS hid a divider.",
@@ -4033,6 +4096,9 @@
           }
         }
       }
+    },
+    "%@ leaves the menu bar's look to macOS." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
     },
     "%@ left the menu bar" : {
       "localizations" : {
@@ -4620,6 +4686,15 @@
         }
       }
     },
+    "%@ run from outside the Applications folder, so macOS leaves them off the menu bar while other items are hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a list of menu bar items"
+    },
+    "%@ runs" : {
+      "comment" : "On the Modules page, in What runs on its own: a trigger for this app (%@) while it runs"
+    },
+    "%@ runs from outside the Applications folder, so macOS leaves it off the menu bar while other items are hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is one menu bar item"
+    },
     "%@ runs from outside the Applications folder, so macOS leaves its icon off the menu bar while other items are hidden. Move the app into Applications and open it again, or choose the Native hiding method." : {
       "localizations" : {
         "cs" : {
@@ -4797,6 +4872,9 @@
     "%@ section" : {
       "comment" : "VoiceOver name of the menu bar divider that shows or hides a section. The argument is the section's name."
     },
+    "%@ shows hidden items in the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a display's name"
+    },
     "%@ spacer" : {
       "comment" : "Tooltip on a spacer item in the menu bar. %@ is the app name.",
       "localizations" : {
@@ -4963,6 +5041,9 @@
           }
         }
       }
+    },
+    "%@ will" : {
+      "comment" : "On the Modules page, in What runs on its own: the column naming what the app (%@) does then"
     },
     "%@ will delete its cache folder and quit. Launch the app again afterward." : {
       "localizations" : {
@@ -5308,6 +5389,12 @@
           }
         }
       }
+    },
+    "%@, collapsed" : {
+      "comment" : "VoiceOver name of a folded card in the Thaw icon's sidebar."
+    },
+    "%@, expanded" : {
+      "comment" : "VoiceOver name of an open card in the Thaw icon's sidebar."
     },
     "%@, opens %@" : {
       "localizations" : {
@@ -6184,6 +6271,29 @@
         }
       }
     },
+    "%lld Apps" : {
+      "comment" : "Shown while several apps are dragged in the Thaw icon's pane: how many apps the drag carries. %lld is always more than one.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Items Selected" : {
       "comment" : "Header of the menu for several selected Layout items",
       "localizations" : {
@@ -6327,6 +6437,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld MB"
+          }
+        }
+      }
+    },
+    "%lld apps" : {
+      "comment" : "VoiceOver value of a section's header in the Thaw icon's sidebar: how many apps the section lists.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld apps always hidden" : {
+      "comment" : "In the Layout settings page's editor, between the menu bar picture and the list of apps while no app is selected: how many apps are in the Always Hidden section.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app always hidden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps always hidden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld apps hidden" : {
+      "comment" : "In the Layout settings page's editor, between the menu bar picture and the list of apps while no app is selected: how many apps are in the Hidden section.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app hidden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps hidden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld apps selected" : {
+      "comment" : "In the Layout settings page's editor, beside the Visibility choice that applies to every selected app: how many apps are selected.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld apps stay in place" : {
+      "comment" : "Under the menu bar picture in the Layout settings page's editor while a section's edge is dragged across apps that macOS keeps where they are: letting go moves none of them.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app stays in place"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps stay in place"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld apps visible" : {
+      "comment" : "In the Layout settings page's editor, between the menu bar picture and the list of apps while no app is selected: how many apps show in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app visible"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps visible"
+                }
+              }
+            }
           }
         }
       }
@@ -8760,6 +9008,9 @@
         }
       }
     },
+    "A Space applied the profile %@, which brings its own layout and look." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a profile's name"
+    },
     "A Space takes priority over a display, and a Focus filter over both." : {
       "localizations" : {
         "cs" : {
@@ -8838,6 +9089,9 @@
         }
       }
     },
+    "A backup holds only the files where macOS saves menu bar positions. %@'s settings, profiles and the section each item is in aren't part of it, so restoring one leaves them as they are." : {
+      "comment" : "Settings > Troubleshooting > Layout backups: first line of the section"
+    },
     "A backup holds the system's saved item positions: the table the menu bar host reads, and the per-Mac preference files a layout reset deletes. It does not hold %@'s own settings, profiles, or which section an item is in." : {
       "localizations" : {
         "cs" : {
@@ -8871,6 +9125,9 @@
           }
         }
       }
+    },
+    "A chosen item's icon changes" : {
+      "comment" : "On the Modules page, in What runs on its own: items chosen to show when their icon changes"
     },
     "A click on the %@ icon trades your shown and hidden items instead of revealing the hidden ones. Click again to swap back. Option-click and right-click keep their usual actions." : {
       "localizations" : {
@@ -8975,7 +9232,7 @@
       }
     },
     "A click on the icon opens Search Menu Bar Items instead of showing the hidden items." : {
-
+      "comment" : "Search result description for clicking the Thaw icon to search"
     },
     "A click on the icon swaps your shown and hidden items instead of showing the hidden ones." : {
       "localizations" : {
@@ -9054,6 +9311,12 @@
           }
         }
       }
+    },
+    "A display applied the profile %@, which brings its own layout and look." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a profile's name"
+    },
+    "A double-click counts as two clicks." : {
+      "comment" : "Under the Thaw icon's Double-click menu while it is set to Nothing"
     },
     "A menu bar icon that opens a small %@ Bar with just the items macOS won't show in the menu bar." : {
       "localizations" : {
@@ -9229,6 +9492,12 @@
           }
         }
       }
+    },
+    "A right click on the icon opens the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen." : {
+
+    },
+    "A second click hides them again." : {
+      "comment" : "Under the Thaw icon's Click menu while a click shows hidden items"
     },
     "A short notice under the menu bar names the app using the microphone. macOS doesn't say which app uses the camera." : {
       "localizations" : {
@@ -10061,6 +10330,12 @@
           }
         }
       }
+    },
+    "Accessibility is off, so %@ can't read or move menu bar items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
+    "Accessibility is on for %@." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
     },
     "Accessibility is required to continue." : {
       "localizations" : {
@@ -11023,6 +11298,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "加入 %@（測試）"
+          }
+        }
+      }
+    },
+    "Add %@ as a Focus filter in System Settings %@ Focus and pick this profile. When the Focus ends, the current Space's profile comes back, or else the display's." : {
+      "comment" : "Detail of the With a Focus row in Settings > Profiles. The first argument is the app's name, the second the menu path arrow.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Add %1$@ as a Focus filter in System Settings %2$@ Focus and pick this profile. When the Focus ends, the current Space's profile comes back, or else the display's."
           }
         }
       }
@@ -12822,6 +13108,29 @@
         }
       }
     },
+    "All %lld" : {
+      "comment" : "Filter pill in the Layout settings page's app library: shows every app. %lld is how many apps it shows with the filter text typed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "All %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "All %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "All Actions…" : {
       "comment" : "Button that opens the full item menu from the layout editor's item inspector popover.",
       "localizations" : {
@@ -13055,6 +13364,9 @@
           }
         }
       }
+    },
+    "All Symptoms" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the back button from one symptom's checks to the list"
     },
     "All displays" : {
       "localizations" : {
@@ -14366,6 +14678,9 @@
         }
       }
     },
+    "Also used by %@" : {
+      "comment" : "Under a shortcut on the Shortcuts page whose keys other Thaw shortcuts use too; names them"
+    },
     "Always Hidden" : {
       "localizations" : {
         "cs" : {
@@ -14484,6 +14799,32 @@
         }
       }
     },
+    "Always Hidden %lld" : {
+      "comment" : "Filter pill in the Layout settings page's app library: shows the apps in Always Hidden. %lld is how many apps it shows with the filter text typed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Always Hidden %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Always Hidden %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Always Hidden holds %@." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a list of menu bar items"
+    },
     "Always Hidden is off" : {
       "localizations" : {
         "cs" : {
@@ -14557,6 +14898,9 @@
           }
         }
       }
+    },
+    "Always in the menu bar" : {
+      "comment" : "Displays overview: hidden items stay in the menu bar on this display all the time"
     },
     "Always lists your items under the search field." : {
       "localizations" : {
@@ -15445,6 +15789,9 @@
         }
       }
     },
+    "An icon is missing" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick"
+    },
     "An item has quit or changed since the move, so it stayed where it is." : {
       "comment" : "Explanation shown when undoing or redoing a move of several Layout items was partly refused",
       "localizations" : {
@@ -15607,6 +15954,9 @@
           }
         }
       }
+    },
+    "Any profile becomes active" : {
+      "comment" : "On the Modules page, in What runs on its own: scripts that run on every profile switch"
     },
     "App" : {
       "comment" : "Section header on the Simple Mode page grouping app-level rows such as launch at login.",
@@ -16129,6 +16479,9 @@
         }
       }
     },
+    "Applied %@" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own: it applied this profile (%@)"
+    },
     "Applied %@." : {
       "localizations" : {
         "cs" : {
@@ -16162,6 +16515,21 @@
           }
         }
       }
+    },
+    "Applied by another Space." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: a desktop Space switched to it, but the menu bar is on another Space now."
+    },
+    "Applied by another display." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: a display switched to it, but the menu bar is on another display now."
+    },
+    "Applied by this Space." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: the current desktop Space switched to it."
+    },
+    "Applied by this display." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: the display with the menu bar switched to it."
+    },
+    "Applied by your Focus." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: a Focus filter applied it."
     },
     "Applies to" : {
       "localizations" : {
@@ -16371,6 +16739,9 @@
           }
         }
       }
+    },
+    "Apply %@" : {
+      "comment" : "On the Modules page, in What runs on its own: what happens, applying this profile (%@)"
     },
     "Apply Menu Bar Profile" : {
       "localizations" : {
@@ -19265,6 +19636,9 @@
           }
         }
       }
+    },
+    "Assigned" : {
+      "comment" : "Filter on the Shortcuts page: only shortcuts that have keys"
     },
     "Assigns a profile to the Space you are currently on. Spaces have no system name, so each assignment is labeled by its Mission Control position at the time you made it. A Space assignment takes precedence over a display assignment; a Focus Filter still overrides both." : {
       "comment" : "Footer for the \"Per-Space Profiles\" section in the profile settings pane.",
@@ -24435,6 +24809,9 @@
         }
       }
     },
+    "Change Appearance" : {
+      "comment" : "Name of an undo step in Settings > Appearance, shown in the Edit menu as Undo Change Appearance: a change to the menu bar's look."
+    },
     "Change Icon" : {
       "comment" : "Undo menu action name for choosing a menu bar item's icon",
       "localizations" : {
@@ -25636,6 +26013,12 @@
         }
       }
     },
+    "Check that %@ is switched on in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check; the second value is an arrow between System Settings pages"
+    },
+    "Check there that the app is switched on." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
+    },
     "Checking asks %@ whether a newer version exists. Downloading also fetches it in the background; without it, the download starts only after you accept an update." : {
       "localizations" : {
         "cs" : {
@@ -25944,6 +26327,15 @@
           }
         }
       }
+    },
+    "Checking the modules…" : {
+      "comment" : "On the Modules page, in What runs on its own, while Settings waits to hear which modules are installed"
+    },
+    "Checking…" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: while the checks run"
+    },
+    "Checks finished." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: announced by VoiceOver when the checks are done"
     },
     "Chevron" : {
       "comment" : "Localized string key representation of the \"Chevron\" case in the `SectionDividerStyle` enum.",
@@ -27314,6 +27706,12 @@
         }
       }
     },
+    "Choose what you see and %@ checks the likely causes. Checking changes nothing." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: under the heading, above the symptoms"
+    },
+    "Choose what you see, such as a missing icon or items in the wrong order, and %@ checks the likely causes." : {
+      "comment" : "Settings search result for the What's happening? section in Troubleshooting"
+    },
     "Choose when hidden items you showed go away again: never, when you click elsewhere, when you switch apps, or after a delay." : {
       "localizations" : {
         "cs" : {
@@ -27497,6 +27895,9 @@
           }
         }
       }
+    },
+    "Choose whether hidden items appear in the menu bar or in the %@ Bar below it." : {
+      "comment" : "Settings search: description of Where hidden items appear on the Thaw Bar page"
     },
     "Choose whether hidden items appear on click, in the %@ Bar below the menu bar, or stay in the menu bar." : {
       "localizations" : {
@@ -27994,6 +28395,9 @@
           }
         }
       }
+    },
+    "Chosen by you." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: the person applied or saved it."
     },
     "Chosen display" : {
       "localizations" : {
@@ -28930,125 +29334,6 @@
         }
       }
     },
-    "Click Item" : {
-      "comment" : "A button label that appears when the item is currently being displayed.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknout na ikonu"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eintrag anklicken"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clic en el elemento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquer sur l'élément"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kattintás az elemre"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klik item"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fare clic sull'elemento"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "項目をクリック"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "항목 클릭"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klik op item"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknij element"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clique no Item"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажатие на элемент"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "รายการคลิก"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öğeye Tıkla"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Натиснути об'єкт"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bấm vào mục"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "点击项目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按項目"
-          }
-        }
-      }
-    },
     "Click an empty area of the menu bar to show hidden menu bar items." : {
       "comment" : "Toggle that allows the user to enable or disable the feature of showing hidden menu bar items by clicking on an empty area of the menu bar.",
       "localizations" : {
@@ -29331,7 +29616,7 @@
       }
     },
     "Click the %@ icon to search" : {
-
+      "comment" : "Search result title for the Thaw icon's Click menu set to search. %@ is the app's name"
     },
     "Click the %@ icon to swap" : {
       "localizations" : {
@@ -29669,6 +29954,9 @@
         }
       }
     },
+    "Click, double-click, Option-click or right-click the icon. Nothing changes in the menu bar." : {
+      "comment" : "Under Try it, beside the Thaw icon tile in General that names what each gesture does"
+    },
     "Click, hover, scroll or a hotkey" : {
       "localizations" : {
         "cs" : {
@@ -29771,6 +30059,15 @@
         }
       }
     },
+    "Clicking the %@ icon opens search instead of showing hidden items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
+    "Clicking the %@ icon shows hidden items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "Clicking the %@ icon swaps shown and hidden items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
     "Clicking the desktop puts the Finder's menus in the bar. This covers them until you switch to something else. The Apple menu stays, and Finder windows keep their menus.\n\nThe cover is a capture of what sits behind the bar, so it matches your wallpaper. Without Screen Recording it falls back to a flat patch of the bar's average color, which can show against the wallpaper." : {
       "localizations" : {
         "cs" : {
@@ -29804,6 +30101,9 @@
           }
         }
       }
+    },
+    "Clicking, hovering and scrolling in the menu bar are all off." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "Clock, Control Center, Siri, Weather, Battery and the rest will not respond to dragging while this is off. Turn it on to move them, and expect the occasional item that refuses or returns on its own." : {
       "localizations" : {
@@ -31177,6 +31477,15 @@
           }
         }
       }
+    },
+    "Compare Displays" : {
+      "comment" : "Title of the sheet that compares the settings of two displays"
+    },
+    "Compared with" : {
+      "comment" : "Compare Displays: picker for the second display"
+    },
+    "Compare…" : {
+      "comment" : "Displays overview: opens a sheet comparing the settings of two displays"
     },
     "Complete" : {
       "localizations" : {
@@ -32963,6 +33272,9 @@
         }
       }
     },
+    "Copy Dark to Light" : {
+      "comment" : "Item of the Copy menu in Settings > Appearance: makes the Light Mode look of the menu bar the same as the Dark Mode one."
+    },
     "Copy Info" : {
       "localizations" : {
         "cs" : {
@@ -32996,6 +33308,15 @@
           }
         }
       }
+    },
+    "Copy Light to Dark" : {
+      "comment" : "Item of the Copy menu in Settings > Appearance: makes the Dark Mode look of the menu bar the same as the Light Mode one."
+    },
+    "Copy Settings From" : {
+      "comment" : "Displays overview: menu of other displays whose settings can be copied onto this one"
+    },
+    "Copy another display’s settings onto %@" : {
+      "comment" : "Help for Copy Settings From; the argument is the selected display's name"
     },
     "Copy from Dark" : {
       "localizations" : {
@@ -33064,6 +33385,9 @@
           }
         }
       }
+    },
+    "Copy one mode’s look over the other’s." : {
+      "comment" : "Tooltip of the Copy menu in Settings > Appearance, which copies the Light Mode look over the Dark Mode one or the other way."
     },
     "Copy the global template’s settings onto this display" : {
       "comment" : "Help text for the Use Template button in the Displays pane.",
@@ -33528,6 +33852,9 @@
           }
         }
       }
+    },
+    "Couldn't read your triggers" : {
+      "comment" : "On the Modules page, in What runs on its own: the Triggers module's saved rules can't be read"
     },
     "Couldn't start. Switch it off and on to try again." : {
       "localizations" : {
@@ -34467,6 +34794,9 @@
           }
         }
       }
+    },
+    "Counts as two clicks" : {
+      "comment" : "What a double-click on the Thaw icon does when it has no action of its own"
     },
     "Covers Clock, Control Center, Siri, Weather, Battery, Wi-Fi, Sound and the rest of macOS's built-in items. Third-party items are unaffected and can always be hidden." : {
       "localizations" : {
@@ -36686,6 +37016,9 @@
           }
         }
       }
+    },
+    "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups in All Settings > Troubleshooting." : {
+
     },
     "Delete this backup?" : {
       "localizations" : {
@@ -39150,6 +39483,9 @@
         }
       }
     },
+    "Does nothing" : {
+      "comment" : "What a gesture on the Thaw icon does: nothing"
+    },
     "Done" : {
       "comment" : "A button that dismisses the current view.",
       "localizations" : {
@@ -40752,6 +41088,15 @@
         }
       }
     },
+    "Drag an app along the menu bar to move it, down off the bar to hide it, or from below onto the bar to show it. Click %@’s icon in the picture to see your hidden apps." : {
+      "comment" : "Under the Layout settings page's editor while it shows one menu bar. %@ is the app's name."
+    },
+    "Drag an app down off the menu bar in the picture below to tuck it away. Click %@'s icon in the menu bar to bring it back." : {
+      "comment" : "First-run hint on the Layout settings page above the one-bar editor, shown while nothing is hidden. %@ is the app's name."
+    },
+    "Drag an app up onto the menu bar to show it, or down into the tray under it to hide it." : {
+      "comment" : "Under the Layout settings page's editor while it shows the Pocket: the menu bar, with the hidden apps in a tray hanging from it."
+    },
     "Drag an icon into Hidden to tuck it away. Click %@'s icon in the menu bar to bring it back." : {
       "localizations" : {
         "cs" : {
@@ -40785,6 +41130,18 @@
           }
         }
       }
+    },
+    "Drag apps here" : {
+      "comment" : "In an empty part of the tray of hidden apps, or an empty list of them, in the Layout settings page's Pocket editor."
+    },
+    "Drag apps here to always hide their menu bar items." : {
+
+    },
+    "Drag apps here to hide their menu bar items." : {
+
+    },
+    "Drag apps here to show their menu bar items." : {
+
     },
     "Drag icons between Visible and Hidden. Hidden icons come back with a click on %@'s icon." : {
       "localizations" : {
@@ -40918,6 +41275,12 @@
     },
     "Drag items here to show them." : {
       "comment" : "In an empty Visible section of the Layout bars."
+    },
+    "Drag to move apps between Always Hidden and Hidden" : {
+      "comment" : "Help for the handle in the Layout settings page's menu bar picture where Always Hidden ends and Hidden begins."
+    },
+    "Drag to move apps between Hidden and Visible" : {
+      "comment" : "Help for the handle in the Layout settings page's menu bar picture where Hidden ends and Visible begins."
     },
     "Drag to move items. ⌘- or ⇧-click selects several." : {
       "localizations" : {
@@ -41237,6 +41600,9 @@
           }
         }
       }
+    },
+    "Drop here to hide %@" : {
+      "comment" : "In the Layout settings page's editor, on the desktop under the menu bar picture while an app is dragged off the bar: letting go there hides the app. %@ is the app's name."
     },
     "Drops every override %@ set for this Space and returns it to the system default behavior." : {
       "localizations" : {
@@ -41738,6 +42104,9 @@
         }
       }
     },
+    "Each action says what that gesture does. Nothing changes in the menu bar." : {
+      "comment" : "VoiceOver hint of the Thaw icon tile in General"
+    },
     "Each display and Space" : {
       "localizations" : {
         "cs" : {
@@ -42036,6 +42405,12 @@
           }
         }
       }
+    },
+    "Edge between Always Hidden and Hidden" : {
+      "comment" : "VoiceOver label for the handle in the Layout settings page's menu bar picture where Always Hidden ends and Hidden begins. Adjusting it moves one app across."
+    },
+    "Edge between Hidden and Visible" : {
+      "comment" : "VoiceOver label for the handle in the Layout settings page's menu bar picture where Hidden ends and Visible begins. Adjusting it moves one app across."
     },
     "Edit" : {
       "localizations" : {
@@ -42905,6 +43280,18 @@
           }
         }
       }
+    },
+    "Editing the look of %@" : {
+      "comment" : "At the top of Settings > Appearance: the controls change the current Space's own look. The argument is the Space's name as Mission Control shows it, such as Desktop 2."
+    },
+    "Editing the shared look" : {
+      "comment" : "At the top of Settings > Appearance: the controls change the look every Space without its own look uses."
+    },
+    "Editing this Space’s own look" : {
+      "comment" : "At the top of Settings > Appearance, when the current Space's name isn't known yet: the controls change this Space's own look."
+    },
+    "Editor style" : {
+      "comment" : "VoiceOver name of the switch at the top of the Layout settings page's editor, between Sections and Pocket."
     },
     "Edits the template applied to displays the next time they connect. Existing displays keep their current settings." : {
       "localizations" : {
@@ -45064,6 +45451,18 @@
         }
       }
     },
+    "Every Space goes back to the shared look." : {
+      "comment" : "Note under the button that removes every Space's own menu bar look in Settings > Appearance."
+    },
+    "Every Space has the same menu bar look." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "Every Space uses it." : {
+      "comment" : "Under Editing the shared look in Settings > Appearance, when no Space has a look of its own."
+    },
+    "Every Space without a look of its own uses it." : {
+      "comment" : "Under Editing the shared look in Settings > Appearance, when some Spaces have a look of their own."
+    },
     "Every menu bar item Thaw can see. Samples are the pictures it captured." : {
       "localizations" : {
         "cs" : {
@@ -45142,6 +45541,9 @@
         }
       }
     },
+    "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first; restore it from Layout backups in All Settings > Troubleshooting. %@ relaunches afterward." : {
+
+    },
     "Every menu bar move is recorded here as the pipeline performs it. These are the same records the diagnostics log writes. Moves happen only when you reorder. Records live in memory only: nothing on this page is saved to disk or sent anywhere." : {
       "localizations" : {
         "cs" : {
@@ -45211,6 +45613,9 @@
         }
       }
     },
+    "Every rule that makes %@ act on its own, and what it did recently." : {
+      "comment" : "Settings search description of What runs on its own on the Modules page; %@ is the app's name"
+    },
     "Every setting goes back to its default, and Thaw forgets the apps allowed to change settings, the welcome and What's New, dismissed tips and item pictures. Your menu bar layout and saved profiles stay. This can't be undone." : {
       "localizations" : {
         "cs" : {
@@ -45232,6 +45637,9 @@
           }
         }
       }
+    },
+    "Every shortcut is assigned" : {
+      "comment" : "The Shortcuts page filtered to unassigned shortcuts, and every one has keys"
     },
     "Every status item's saved position will be deleted and the system's menu bar host will restart, so your whole menu bar arrangement is rebuilt from scratch. A timestamped backup is saved first, and Layout Backups below can put it back." : {
       "localizations" : {
@@ -48037,6 +48445,9 @@
         }
       }
     },
+    "Filter shortcuts" : {
+      "comment" : "Placeholder in the filter field at the top of Settings › Shortcuts"
+    },
     "Find" : {
       "localizations" : {
         "cs" : {
@@ -49324,6 +49735,9 @@
           }
         }
       }
+    },
+    "From Appearance" : {
+      "comment" : "Displays overview: this display draws the menu bar look set on the Appearance page"
     },
     "Full" : {
       "comment" : "Localized string key for the menu bar shape kind that takes up the full menu bar.",
@@ -51712,6 +52126,9 @@
         }
       }
     },
+    "Groups, Spacers and Modules" : {
+      "comment" : "Button under the one-bar editor on the Layout settings page: opens the menu bar editor window, where groups, spacers and modules are arranged."
+    },
     "Hang a small readout below a menu bar item while the pointer rests on it, showing what the item is already reporting in the space the menu bar has no room for. Items that report nothing useful stay as they are." : {
       "localizations" : {
         "cs" : {
@@ -52066,6 +52483,32 @@
         }
       }
     },
+    "Hidden %lld" : {
+      "comment" : "Filter pill in the Layout settings page's app library: shows the apps in Hidden. %lld is how many apps it shows with the filter text typed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hidden %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hidden %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hidden Items" : {
+      "comment" : "Title of the list of hidden apps in the Layout settings page's Pocket editor, shown when the hidden apps are shown as a list."
+    },
     "Hidden Menu Bar Items" : {
       "localizations" : {
         "cs" : {
@@ -52224,6 +52667,9 @@
         }
       }
     },
+    "Hidden items also show from an empty part of the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
     "Hidden items appear in a separate bar below the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -52323,6 +52769,12 @@
           }
         }
       }
+    },
+    "Hidden items didn't fit beside the notch at %@, so %@ showed them in the %@ Bar." : {
+      "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time"
+    },
+    "Hidden items didn't fit in the menu bar at %@, so %@ showed them in the %@ Bar." : {
+      "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time"
     },
     "Hidden items go away after you switch to another app." : {
       "localizations" : {
@@ -52612,6 +53064,9 @@
         }
       }
     },
+    "Hidden items won't show" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick"
+    },
     "Hidden this way, apps leave the camera and microphone indicators and Notification Center to macOS. Choosing the file gives %@ access to it alone." : {
       "localizations" : {
         "cs" : {
@@ -52794,6 +53249,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隱藏"
+          }
+        }
+      }
+    },
+    "Hide %lld Apps" : {
+      "comment" : "Context menu item and VoiceOver action on an app in the Thaw icon's pane while several apps are selected: moves them from Visible to Hidden. %lld is how many apps move, always more than one.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld Apps"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld Apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hide %lld apps" : {
+      "comment" : "Under the menu bar picture in the Layout settings page's editor while a section's edge is dragged: letting go moves this many apps from Visible into Hidden.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Hide %lld apps"
+                }
+              }
+            }
           }
         }
       }
@@ -53205,6 +53706,9 @@
           }
         }
       }
+    },
+    "Hide Visible Items" : {
+
     },
     "Hide after" : {
       "localizations" : {
@@ -57695,6 +58199,9 @@
         }
       }
     },
+    "In effect" : {
+      "comment" : "VoiceOver value of a rule on the Modules page whose result is on now"
+    },
     "In every Space" : {
       "localizations" : {
         "cs" : {
@@ -57719,6 +58226,12 @@
     },
     "In macOS's warning, click OK on each item, then %@. If you closed it, click + in %@, choose %@, then %@. %@ uses this only for your menu bar." : {
       "comment" : "Shown under Accessibility in the permissions window after a decline, on macOS 27.3 and later. The values are the warning's last button (Allow System & App Protection Override), the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), and the app's name. macOS supplies its own words for the button, the list and the option. OK is the button on each item of macOS's warning."
+    },
+    "In the %@ Bar" : {
+      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the Thaw Bar"
+    },
+    "In the menu bar" : {
+      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the menu bar"
     },
     "In this Space" : {
       "localizations" : {
@@ -58833,6 +59346,9 @@
         }
       }
     },
+    "It turns off again when sharing stops or the camera and microphone go idle. Turn Zen Mode off by hand and it stays off until then." : {
+      "comment" : "More about the switches that turn on Zen Mode by themselves, in Settings > Visibility."
+    },
     "It turns off again when sharing stops or the camera and microphone go idle. While the camera or microphone is on, turning Zen Mode off by hand puts it back within a second." : {
       "localizations" : {
         "cs" : {
@@ -58974,6 +59490,12 @@
           }
         }
       }
+    },
+    "Item arrangement is Automatic, so %@ keeps items in your Layout order." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "Item arrangement is Manual, so %@ moves an item only when you arrange it in Layout." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "Item arrangement is set to Manual, so %@ only hides and shows items. To reorder from here, switch it to Automatic in Settings %@ Layout, or ⌘-drag items in the menu bar yourself." : {
       "comment" : "Explanation shown when a layout-editor reorder is refused because arrangement mode is Manual",
@@ -59490,6 +60012,9 @@
           }
         }
       }
+    },
+    "Items are in the wrong order" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick"
     },
     "Items are moved by updating macOS's saved menu bar layout" : {
       "localizations" : {
@@ -60069,6 +60594,9 @@
         }
       }
     },
+    "Its display is the active display" : {
+      "comment" : "On the Modules page, in What runs on its own: a profile's display becomes active, when the display has no saved name"
+    },
     "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %@ asks it not to. Choose Full under Hiding method in Settings %@ Layout to move it." : {
       "comment" : "Explanation shown when an Apple item was refused because system item hiding is off",
       "localizations" : {
@@ -60473,6 +61001,9 @@
           }
         }
       }
+    },
+    "Keep Open" : {
+
     },
     "Keep layout changes in this profile" : {
       "localizations" : {
@@ -63684,6 +64215,9 @@
         }
       }
     },
+    "Light and Dark already look the same." : {
+      "comment" : "Tooltip of the Copy menu in Settings > Appearance while the Light Mode and Dark Mode looks match, so there is nothing to copy."
+    },
     "Lightning bolt" : {
       "localizations" : {
         "cs" : {
@@ -66378,6 +66912,12 @@
         }
       }
     },
+    "Menu Bar Layout Access is granted." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "Menu Bar Layout Access isn't granted, so %@ can't put items in their sections and order." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
     "Menu Bar Management" : {
       "comment" : "Title of the menu bar management onboarding slide.",
       "localizations" : {
@@ -66496,6 +67036,9 @@
           }
         }
       }
+    },
+    "Menu Bar Order" : {
+      "comment" : "Choice in the sort menu of the Layout settings page's app library: the apps in the order they sit in the menu bar, Always Hidden first, then Hidden, then Visible."
     },
     "Menu Bar Overlay" : {
       "comment" : "Title of the menu bar overlay panel.",
@@ -67938,6 +68481,9 @@
         }
       }
     },
+    "Menu bar look" : {
+      "comment" : "Displays overview row: whether this display draws the menu bar look from Appearance"
+    },
     "Menu bar magnifier" : {
       "localizations" : {
         "cs" : {
@@ -68418,6 +68964,9 @@
           }
         }
       }
+    },
+    "Mirroring stopped" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
     },
     "Missing menu bar items" : {
       "localizations" : {
@@ -69385,6 +69934,9 @@
         }
       }
     },
+    "More, update available" : {
+      "comment" : "The More button in the Thaw icon's sidebar while an update waits to be installed."
+    },
     "Mouse pointer" : {
       "comment" : "Localized string key for the \"Mouse pointer\" option in the Ice Bar location picker.",
       "localizations" : {
@@ -69686,6 +70238,52 @@
         }
       }
     },
+    "Move %lld apps to Always Hidden" : {
+      "comment" : "Under the menu bar picture in the Layout settings page's editor while a section's edge is dragged: letting go moves this many apps into Always Hidden.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld app to Always Hidden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld apps to Always Hidden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Move %lld apps to Hidden" : {
+      "comment" : "Under the menu bar picture in the Layout settings page's editor while a section's edge is dragged: letting go moves this many apps from Always Hidden into Hidden.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld app to Hidden"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Move %lld apps to Hidden"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Move All" : {
 
     },
@@ -69729,6 +70327,9 @@
         }
       }
     },
+    "Move Down" : {
+
+    },
     "Move Group" : {
       "localizations" : {
         "cs" : {
@@ -69756,6 +70357,15 @@
           }
         }
       }
+    },
+    "Move Left" : {
+
+    },
+    "Move Right" : {
+
+    },
+    "Move Up" : {
+
     },
     "Move down" : {
       "comment" : "Accessibility label for the down-chevron button that reorders a row to a lower position in a list.",
@@ -70350,6 +70960,9 @@
           }
         }
       }
+    },
+    "Move some items to Hidden to make room." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
     },
     "Move the items to %@ first, then drop them on the group again." : {
       "comment" : "Explanation shown when items from another section are dropped on a Layout group",
@@ -71101,6 +71714,9 @@
         }
       }
     },
+    "My menu bar looks different" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick"
+    },
     "Name" : {
       "comment" : "Label above the rename field in the layout editor's item inspector popover.",
       "localizations" : {
@@ -71490,6 +72106,9 @@
           }
         }
       }
+    },
+    "Needs a look" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: read by VoiceOver before a check that found a likely cause"
     },
     "Needs a newer version of %@." : {
       "localizations" : {
@@ -72647,6 +73266,9 @@
         }
       }
     },
+    "No apps match" : {
+
+    },
     "No backups yet. %@ saves one before it resets saved item positions, and again before it restores one." : {
       "localizations" : {
         "cs" : {
@@ -73278,6 +73900,9 @@
           }
         }
       }
+    },
+    "No menu bar app is switched off in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed; the value is an arrow between System Settings pages"
     },
     "No menu bar items available" : {
       "comment" : "Text shown in the per-item hotkeys list when there are no menu bar items to assign a hotkey to.",
@@ -74088,6 +74713,12 @@
         }
       }
     },
+    "No shortcuts are assigned" : {
+      "comment" : "The Shortcuts page filtered to assigned shortcuts, and none has keys"
+    },
+    "No shortcuts match “%@”" : {
+      "comment" : "The Shortcuts page's filter found nothing; quotes what was typed"
+    },
     "None" : {
       "comment" : "Title for the menu bar shape kind option that does not use a custom shape.",
       "localizations" : {
@@ -74206,6 +74837,9 @@
           }
         }
       }
+    },
+    "None of these checks found a cause." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: under the checks when all of them passed"
     },
     "Normal hiding is stopped in this window. Recovery changes app visibility only, not your saved layout or positions." : {
       "localizations" : {
@@ -74863,6 +75497,9 @@
           }
         }
       }
+    },
+    "Not connected. Its settings apply when it connects again." : {
+      "comment" : "Displays overview: the selected display is saved but not connected"
     },
     "Not enough room to show “%@”" : {
       "comment" : "Title of an alert that appears when there is not enough room to show a menu bar item.",
@@ -75684,6 +76321,9 @@
         }
       }
     },
+    "Nothing" : {
+      "comment" : "Choice in the Thaw icon's Double-click menu: a double-click has no action of its own"
+    },
     "Nothing could be written back. Grant Full Disk Access on the Privacy page and try again." : {
       "localizations" : {
         "cs" : {
@@ -76058,6 +76698,12 @@
         }
       }
     },
+    "Nothing is in Always Hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "Nothing is in Hidden, so there's nothing to show." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
     "Nothing leaves this Mac" : {
       "localizations" : {
         "cs" : {
@@ -76125,6 +76771,9 @@
           }
         }
       }
+    },
+    "Nothing runs on its own yet." : {
+      "comment" : "On the Modules page, in What runs on its own, when no rule is switched on"
     },
     "Nothing to swap" : {
       "localizations" : {
@@ -77339,6 +77988,21 @@
           }
         }
       }
+    },
+    "On while the camera and microphone are in use." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: apps are using the camera and the microphone."
+    },
+    "On while the camera is in use." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: an app is using the camera."
+    },
+    "On while the microphone is in use." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: an app is using the microphone."
+    },
+    "On while your screen is mirrored." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: a display mirrors the screen, as a projector does."
+    },
+    "On while your screen is shared." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: someone is viewing or controlling the screen through screen sharing."
     },
     "Onboarding" : {
       "localizations" : {
@@ -78594,6 +79258,9 @@
         }
       }
     },
+    "Open Appearance" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: button that opens the Appearance page"
+    },
     "Open Focus Settings" : {
       "comment" : "A button that opens the Focus settings app.",
       "localizations" : {
@@ -78830,6 +79497,12 @@
           }
         }
       }
+    },
+    "Open General" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: button that opens the General page"
+    },
+    "Open Item Spacing" : {
+      "comment" : "Button in a Thaw Bar page notice: opens the menu bar's item spacing in Displays"
     },
     "Open Layout" : {
       "localizations" : {
@@ -79254,6 +79927,9 @@
           }
         }
       }
+    },
+    "Open Profiles" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: button that opens the Profiles page"
     },
     "Open Settings" : {
       "localizations" : {
@@ -79686,6 +80362,9 @@
     },
     "Open Troubleshooting" : {
 
+    },
+    "Open Visibility" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: button that opens the Visibility page"
     },
     "Open a menu bar item's menu, revealing it first if it is hidden." : {
       "localizations" : {
@@ -80234,6 +80913,12 @@
         }
       }
     },
+    "Open the pane as a sidebar" : {
+      "comment" : "Choice in the Thaw icon's Right-click menu"
+    },
+    "Open the pane under the icon" : {
+      "comment" : "Choice in the Thaw icon's Right-click menu"
+    },
     "Open the search panel where you left it, centered like Spotlight, or at the pointer in large type." : {
       "localizations" : {
         "cs" : {
@@ -80289,6 +80974,18 @@
           }
         }
       }
+    },
+    "Opened because hidden items don't fit in the menu bar" : {
+      "comment" : "VoiceOver, after the Thaw Bar's name as it opens: why it opened"
+    },
+    "Opened because items don't fit beside the notch" : {
+      "comment" : "VoiceOver, after the Thaw Bar's name as it opens: why it opened"
+    },
+    "Opened because the menu bar is full" : {
+      "comment" : "VoiceOver, after the Thaw Bar's name as it opens: why it opened"
+    },
+    "Opens %@" : {
+      "comment" : "VoiceOver hint for a Displays overview row; the argument is the name of the settings page it opens"
     },
     "Opens Layout in a window that stays on this menu bar while you work." : {
       "localizations" : {
@@ -80414,6 +81111,9 @@
         }
       }
     },
+    "Opens the Scripts module" : {
+      "comment" : "Tooltip and VoiceOver hint of a script's rule on the Modules page"
+    },
     "Opens the Scripts module, where you edit the scripts that run when a profile switches." : {
       "localizations" : {
         "cs" : {
@@ -80435,6 +81135,24 @@
           }
         }
       }
+    },
+    "Opens the Triggers module" : {
+      "comment" : "Tooltip and VoiceOver hint of a trigger's rule on the Modules page"
+    },
+    "Opens the Widgets module" : {
+      "comment" : "Tooltip and VoiceOver hint of a Widgets rule on the Modules page"
+    },
+    "Opens the menu bar editor in a window, where you arrange groups, spacers and modules." : {
+      "comment" : "Help for the Groups, Spacers and Modules button under the one-bar editor on the Layout settings page."
+    },
+    "Opens the pane as a sidebar" : {
+      "comment" : "What a right click on the Thaw icon does: opens the pane of menu bar apps as a sidebar down the screen edge"
+    },
+    "Opens the pane under the icon" : {
+      "comment" : "What a right click on the Thaw icon does: opens the pane of menu bar apps under the icon"
+    },
+    "Opens the profile in Profiles" : {
+      "comment" : "Tooltip and VoiceOver hint of a profile's rule on the Modules page"
     },
     "Opens the window that Pop Out Editor opens, or closes it when it is in front." : {
 
@@ -80639,6 +81357,9 @@
         }
       }
     },
+    "Option-click" : {
+      "comment" : "Row in General's Thaw icon section: what an Option-click on the Thaw icon does"
+    },
     "Option-click and gestures in empty menu bar space are unchanged." : {
       "localizations" : {
         "cs" : {
@@ -80660,6 +81381,9 @@
           }
         }
       }
+    },
+    "Option-click the %@ icon to show Always Hidden items." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to see the items a check found"
     },
     "Option-click to open Always Hidden" : {
       "localizations" : {
@@ -81224,6 +81948,12 @@
         }
       }
     },
+    "Other Spaces have their own menu bar look, so it changes as you switch Spaces." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
+    "Other Spaces keep the shared look." : {
+      "comment" : "Under the line that says the current Space's own look is being edited, in Settings > Appearance."
+    },
     "Other built-in items are managed separately, and third-party items can always be hidden.\n\nWhile the Thaw Bar is off, hidden Clock, Control Center and Siri stay pinned to the right side of the layout. You can still switch them between visible and hidden." : {
       "localizations" : {
         "cs" : {
@@ -81450,6 +82180,9 @@
         }
       }
     },
+    "Own looks" : {
+      "comment" : "Row label in Settings > Appearance > Advanced, beside a button that removes the menu bar look of every Space that has its own."
+    },
     "Panel instead of the status menu" : {
       "localizations" : {
         "cs" : {
@@ -81655,6 +82388,9 @@
           }
         }
       }
+    },
+    "Passed" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: read by VoiceOver before a check that found nothing wrong"
     },
     "Pause" : {
       "localizations" : {
@@ -82463,6 +83199,9 @@
         }
       }
     },
+    "Permissions, logs and resets" : {
+
+    },
     "Pick a connected display to open the %@ Bar." : {
       "localizations" : {
         "cs" : {
@@ -82714,6 +83453,9 @@
     },
     "Plenty of room" : {
       "comment" : "With the Visible section's item count in Layout: many more items fit in the menu bar"
+    },
+    "Pocket" : {
+      "comment" : "Option of the switch at the top of the Layout settings page's editor: each app shown once, the Visible ones on the menu bar and the hidden ones in collections under it."
     },
     "Point at an icon to see what it is" : {
       "localizations" : {
@@ -83716,6 +84458,9 @@
           }
         }
       }
+    },
+    "Preview uses the current hidden section. On this display, the %@ Bar opens only when hidden items don't fit in the menu bar." : {
+      "comment" : "Under the Thaw Bar preview, when the display shows hidden items in the menu bar"
     },
     "Preview uses the current hidden section. Open the real %@ Bar to use it." : {
       "localizations" : {
@@ -85604,6 +86349,9 @@
         }
       }
     },
+    "Quit a few menu bar apps to make room." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
+    },
     "Quit and Clear Cache" : {
       "localizations" : {
         "cs" : {
@@ -85907,6 +86655,9 @@
           }
         }
       }
+    },
+    "Quit and reopen the app, or relaunch %@ from Layout." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
     },
     "Quit other copies of %@ and any other menu bar manager before continuing. Recovery records have been kept." : {
       "comment" : "Error in menu bar visibility recovery while another copy of the app or another menu bar manager is still running. %@ is the app name."
@@ -86556,6 +87307,9 @@
           }
         }
       }
+    },
+    "Recently" : {
+      "comment" : "Heading on the Modules page over the last things Thaw did on its own since it started"
     },
     "Reconnect this display to open the %@ Bar." : {
       "localizations" : {
@@ -88169,6 +88923,9 @@
           }
         }
       }
+    },
+    "Remove Own Looks" : {
+      "comment" : "Name of an undo step in Settings > Appearance, shown in the Edit menu: every Space's own menu bar look was removed."
     },
     "Remove Spacer" : {
       "comment" : "Undo menu action name for removing a menu bar spacer",
@@ -93970,6 +94727,9 @@
         }
       }
     },
+    "Restored when %@ started." : {
+      "comment" : "Why the active profile is active, under its name at the top of Settings > Profiles: it was active when the app quit and stayed active when it started again. The argument is the app's name."
+    },
     "Restore…" : {
       "localizations" : {
         "cs" : {
@@ -95794,6 +96554,9 @@
         }
       }
     },
+    "Right-click pane" : {
+
+    },
     "Right-click the menu bar for the %@ menu" : {
       "localizations" : {
         "cs" : {
@@ -95861,6 +96624,9 @@
           }
         }
       }
+    },
+    "Room for %lld" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: about how many more items fit in the menu bar. Keep it very short."
     },
     "Room for about %lld more" : {
       "comment" : "Beside the Visible section's item count in Layout: about how many more items fit in the menu bar"
@@ -96283,6 +97049,9 @@
           }
         }
       }
+    },
+    "Run ^[%lld script](inflect: true)" : {
+      "comment" : "On the Modules page, in What runs on its own: what happens, running this many scripts"
     },
     "Run a shell or AppleScript file before or after a profile switch. Hooks fire on every apply path: manual button, hotkey, display auto-switch, and Focus Filter." : {
       "comment" : "A description of the purpose of the hooks.",
@@ -98531,6 +99300,9 @@
         }
       }
     },
+    "Screen sharing stopped" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
+    },
     "Screen with pointer" : {
       "localizations" : {
         "cs" : {
@@ -99255,6 +100027,9 @@
         }
       }
     },
+    "Search Menu Bar Items opens instead of the hidden items." : {
+      "comment" : "Under the Thaw icon's Click menu while a click opens Search Menu Bar Items"
+    },
     "Search Menu Bar Items…" : {
       "localizations" : {
         "cs" : {
@@ -99866,6 +100641,9 @@
         }
       }
     },
+    "Searches menu bar items" : {
+      "comment" : "What a gesture on the Thaw icon does: opens Search Menu Bar Items"
+    },
     "Section" : {
       "comment" : "Fact label showing which menu bar section an item is in, in the layout editor's item inspector popover.",
       "localizations" : {
@@ -100284,6 +101062,9 @@
     },
     "See or change the settings of a display that isn't connected" : {
       "comment" : "Help text for the Disconnected Displays menu in the Displays pane."
+    },
+    "See which settings differ between two displays" : {
+      "comment" : "Help for the Compare button on Displays"
     },
     "Select" : {
       "localizations" : {
@@ -101416,6 +102197,9 @@
         }
       }
     },
+    "Settings that differ" : {
+      "comment" : "Compare Displays: heading over the settings the two displays have set differently"
+    },
     "Settings theme" : {
       "localizations" : {
         "cs" : {
@@ -102335,6 +103119,9 @@
         }
       }
     },
+    "Show %@" : {
+      "comment" : "On the Modules page, in What runs on its own: what happens, showing these menu bar items (%@, a list of names)"
+    },
     "Show %@ icon" : {
       "comment" : "A toggle that lets the user decide whether to show the \\(Constants.displayName) icon in the menu bar. The argument is the name of the \\(Constants.displayName) icon.",
       "localizations" : {
@@ -102476,6 +103263,52 @@
         }
       }
     },
+    "Show %lld Apps" : {
+      "comment" : "Context menu item and VoiceOver action on an app in the Thaw icon's pane while several apps are selected: moves them into Visible. %lld is how many apps move, always more than one.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Apps"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld Apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Show %lld apps" : {
+      "comment" : "Under the menu bar picture in the Layout settings page's editor while a section's edge is dragged: letting go moves this many apps into Visible.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Show Again" : {
       "localizations" : {
         "cs" : {
@@ -102509,6 +103342,9 @@
           }
         }
       }
+    },
+    "Show Always Hidden" : {
+      "comment" : "Choice in the Thaw icon's Double-click menu: a double-click shows the Always Hidden section"
     },
     "Show Always Hidden Items" : {
       "localizations" : {
@@ -103108,125 +103944,6 @@
         }
       }
     },
-    "Show Item" : {
-      "comment" : "A button label that shows the user how to display an item.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit ikonu"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eintrag anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar elemento"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher l'élément"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elem megjelenítése"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tampilkan Item"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra elemento"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "項目を表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "항목 표시"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toon item"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż element"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar Item"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать элемент"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดงรายการ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öğeyi Göster"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показати об'єкт"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiển thị các mục"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示项目"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示項目"
-          }
-        }
-      }
-    },
     "Show Layout" : {
       "localizations" : {
         "cs" : {
@@ -103494,6 +104211,9 @@
     "Show Name and Details on Hover" : {
 
     },
+    "Show Notch Setting" : {
+      "comment" : "Button in a Thaw Bar page notice: scrolls to the setting that made the Thaw Bar open"
+    },
     "Show Samples" : {
       "localizations" : {
         "cs" : {
@@ -103697,6 +104417,9 @@
           }
         }
       }
+    },
+    "Show Visible Items" : {
+
     },
     "Show Welcome Screens Again" : {
       "localizations" : {
@@ -104149,6 +104872,12 @@
         }
       }
     },
+    "Show as Icons" : {
+
+    },
+    "Show as List" : {
+
+    },
     "Show at mouse pointer from a keyboard shortcut" : {
       "localizations" : {
         "cs" : {
@@ -104515,6 +105244,9 @@
           }
         }
       }
+    },
+    "Show hidden items" : {
+      "comment" : "Choice in the Thaw icon's Click menu: a click shows the hidden menu bar items"
     },
     "Show hidden items on" : {
       "comment" : "Label for the multi-select control choosing which gestures reveal hidden items in an empty menu bar area.",
@@ -106455,124 +107187,11 @@
         }
       }
     },
-    "Show the %@ icon in the menu bar. Click to show hidden items, double-click for always-hidden, and right-click for settings." : {
-      "comment" : "Toggle that lets the user decide whether to show the \\(Constants.displayName) icon in the menu bar.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazit ikonu %@ v řádku nabídek. Kliknutím zobrazíte skryté položky, dvojitým kliknutím trvale skryté položky a kliknutím pravým tlačítkem myši otevřete nastavení."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeige das %@-Symbol in der Menüleiste. Klicken um versteckte Einträge anzuzeigen, doppelklicken um immer versteckte Einträge und rechtsklicken um die Einstellungen anzuzeigen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar el ícono de %@ en la barra de menús. Haz clic para mostrar los elementos ocultos, doble clic para los siempre ocultos, y clic derecho para los ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche l'icône %@ dans la barre des menus. Cliquez une fois pour afficher les éléments masqués, double-cliquez pour afficher les éléments toujours cachés, et faites un clic droit pour accéder aux réglages."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A %@ ikon megjelenítése a menüsávban. Kattintás a rejtett elemek megjelenítéséhez, dupla kattintás a mindig rejtett elemekhez, jobb kattintás a beállításokhoz."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tampilkan ikon %@ di bar menu. Klik untuk menampilkan item tersembunyi, klik dua kali untuk item selalu-tersembunyi, dan klik kanan untuk membuka pengaturan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra l'icona %@ nella barra dei menu. Fai clic per mostrare gli elementi nascosti, fai doppio clic per renderli sempre nascosti e fai clic con il pulsante destro del mouse per le impostazioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メニューバーに %@ アイコンを表示します。クリックで非表示項目を表示、ダブルクリックで常に非表示の項目を表示、右クリックで設定を開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메뉴 막대에 %@ 아이콘을 표시합니다. 클릭하면 숨겨진 항목이 표시되고, 더블 클릭하면 항상 숨겨진 항목이 표시되며, 오른쪽 클릭하면 설정이 열립니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geef het %@-pictogram weer in de menubalk. Klik erop om verborgen items weer te geven, dubbelklik om ze permanent te verbergen en klik met de rechtermuisknop voor instellingen."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokaż ikonę %@ na pasku menu. Kliknij, by wyświetlić ukryte ikony; kliknij dwukrotnie dla stale ukrytych; kliknij prawym przyciskiem, by otworzyć ustawienia."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar o ícone %@ na barra de menus. Clique para mostrar itens ocultos, clique duas vezes para Sempre Ocultos e clique com o botão direito para acessar as configurações."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывать значок %@ в строке меню. Нажмите, чтобы показать скрытые элементы, дважды нажмите для всегда скрытых, правый клик для настроек."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดงไอคอน %@ ในแถบเมนู คลิกเพื่อแสดงรายการที่ซ่อนไว้ ดับเบิลคลิกสำหรับซ่อนไว้เสมอ และคลิกขวาเพื่อตั้งค่า"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menü çubuğunda %@ simgesini göster. Gizli öğeleri göstermek için tıklayın, her zaman gizli için çift tıklayın, ayarlar için sağ tıklayın."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показувати значок %@ у рядку меню. Натискання показує приховані об'єкти, подвійне натискання — завжди приховані, а праве натискання відкриває налаштування."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiển thị biểu tượng %@ trên thanh menu. Nhấp để hiển thị các mục bị ẩn, nhấp đúp để luôn ẩn và nhấp chuột phải để cài đặt."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单栏显示 %@ 图标。单击显示隐藏项目，双击显示永久隐藏的项目，右键单击打开设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在選單列中顯示 %@ 圖示。按一下以顯示隱藏項目，按兩下以顯示永久隱藏項目，按右鍵以開啟設定。"
-          }
-        }
-      }
+    "Show that item" : {
+      "comment" : "On the Modules page, in What runs on its own: what happens when a chosen item's icon changes"
+    },
+    "Show the %@ icon in the menu bar, and choose what a click, double-click or right-click on it does." : {
+      "comment" : "Search result description for Show Thaw icon. %@ is the app's name"
     },
     "Show the current Space in the menu bar" : {
       "localizations" : {
@@ -106840,6 +107459,9 @@
         }
       }
     },
+    "Show what switches to %@" : {
+      "comment" : "Tooltip of a rule at the top of Settings > Profiles. Clicking it shows the profile's switches. The argument is the profile's name."
+    },
     "Show when its icon changes" : {
       "localizations" : {
         "cs" : {
@@ -106898,6 +107520,9 @@
           }
         }
       }
+    },
+    "Showed ^[%lld item](inflect: true)" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own: a trigger showed this many menu bar items"
     },
     "Showing app icons" : {
       "localizations" : {
@@ -107201,6 +107826,9 @@
         }
       }
     },
+    "Shows Always Hidden items" : {
+      "comment" : "What a gesture on the Thaw icon does: shows the Always Hidden section"
+    },
     "Shows a banner when an app starts using your microphone, naming the app, and another when a camera turns on. macOS doesn't tell anyone which app is using a camera, so that one says only that it's in use. While either is on, %@'s menu lists what's using it." : {
       "localizations" : {
         "cs" : {
@@ -107335,6 +107963,9 @@
         }
       }
     },
+    "Shows hidden items" : {
+      "comment" : "What a gesture on the Thaw icon does: shows the hidden menu bar items"
+    },
     "Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it." : {
       "localizations" : {
         "cs" : {
@@ -107427,6 +108058,15 @@
           }
         }
       }
+    },
+    "Shows or hides Always Hidden items" : {
+      "comment" : "What a gesture on the Thaw icon does: shows the Always Hidden section, or hides it when shown"
+    },
+    "Shows the setting" : {
+      "comment" : "Tooltip and VoiceOver hint of a rule on the Modules page that is set in Settings"
+    },
+    "Shows the setting on this page" : {
+      "comment" : "VoiceOver hint for a Displays overview row whose setting is on the Displays page"
     },
     "Shows your Visible, Hidden and Always Hidden items at the top of this page." : {
       "localizations" : {
@@ -108479,6 +109119,9 @@
         }
       }
     },
+    "Sort By" : {
+      "comment" : "Label of the sort choice in the Layout settings page's app library, which offers Name and Menu Bar Order."
+    },
     "Sort Z–A" : {
       "localizations" : {
         "cs" : {
@@ -108512,6 +109155,9 @@
           }
         }
       }
+    },
+    "Sort the apps by name or by where they sit in the menu bar" : {
+      "comment" : "Help for the sort menu in the Layout settings page's app library."
     },
     "Sort this section by name. Groups stay together." : {
       "localizations" : {
@@ -109217,6 +109863,9 @@
           }
         }
       }
+    },
+    "Spaces with their own settings" : {
+      "comment" : "Displays overview row: how many Spaces on this display have their own menu bar settings"
     },
     "Spacing" : {
       "localizations" : {
@@ -109926,6 +110575,9 @@
         }
       }
     },
+    "Standard menu bar" : {
+      "comment" : "Displays overview: this display draws the system menu bar, without the look from Appearance"
+    },
     "Start a new file" : {
       "localizations" : {
         "cs" : {
@@ -110005,6 +110657,9 @@
       }
     },
     "Starting with macOS 27.4, the Full hiding method isn't available and will be removed." : {
+
+    },
+    "Startup, icon, hidden items and spacing" : {
 
     },
     "Startup, language and icon" : {
@@ -111819,6 +112474,9 @@
         }
       }
     },
+    "Swaps shown and hidden items" : {
+      "comment" : "What a gesture on the Thaw icon does: shown and hidden menu bar items trade places"
+    },
     "Switch" : {
       "localizations" : {
         "cs" : {
@@ -111904,6 +112562,9 @@
           }
         }
       }
+    },
+    "Switch it back on in System Settings %@ Menu Bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check; the value is an arrow between System Settings pages"
     },
     "Switch layouts by display, Space or Focus" : {
       "localizations" : {
@@ -112082,6 +112743,9 @@
           }
         }
       }
+    },
+    "Switches to profile" : {
+      "comment" : "Displays overview and Compare Displays: the profile that switches on when this display has the menu bar"
     },
     "Switches when the menu bar moves to it." : {
       "localizations" : {
@@ -114169,6 +114833,9 @@
         }
       }
     },
+    "The %@ Bar opens unexpectedly" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick; the value is the app's name"
+    },
     "The %@ Bar settings and spacing new displays start with, and a button that applies them to every display." : {
       "localizations" : {
         "cs" : {
@@ -114345,6 +115012,12 @@
         }
       }
     },
+    "The %@ icon is in the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
+    "The %@ icon is turned off in General." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
     "The %@ icon isn't in the menu bar" : {
       "localizations" : {
         "cs" : {
@@ -114366,6 +115039,9 @@
           }
         }
       }
+    },
+    "The %@ icon isn't in the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "The %@ icon must always remain in the visible section." : {
       "comment" : "The message text in an alert that appears when the user tries to drag the \\(Constants.displayName) icon out of the visible section.",
@@ -114579,6 +115255,12 @@
           }
         }
       }
+    },
+    "The active display changed" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: a display with no saved name became active"
+    },
+    "The active profile, %@, carried over when %@ started." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a profile's name, the second the app's name"
     },
     "The agent's layout table is protected. Grant Full Disk Access above to compare it against Thaw's saved layout." : {
       "localizations" : {
@@ -114995,6 +115677,24 @@
         }
       }
     },
+    "The camera and microphone turned off" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
+    },
+    "The camera and microphone turned on" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
+    },
+    "The camera or microphone turns on" : {
+      "comment" : "On the Modules page, in What runs on its own: automatic Zen Mode while the camera or microphone is in use"
+    },
+    "The camera turned off" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
+    },
+    "The camera turned on" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
+    },
+    "The checks didn't run" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: title of the notice when the app didn't answer"
+    },
     "The custom status icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn the custom status icon off." : {
       "localizations" : {
         "cs" : {
@@ -115196,6 +115896,9 @@
           }
         }
       }
+    },
+    "The first of the two clicks does what a click does." : {
+      "comment" : "Under the Thaw icon's Double-click menu while a double-click shows Always Hidden"
     },
     "The full-screen menu bar appearance could not be applied." : {
       "comment" : "Failure message shown when applying the full-screen menu bar appearance fails, in the Spaces settings pane.",
@@ -115614,6 +116317,12 @@
         }
       }
     },
+    "The menu bar has no room for every item, so macOS is hiding some, including %@." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a list of menu bar items"
+    },
+    "The menu bar has no room for every item, so macOS is hiding some." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
     "The menu bar is full" : {
 
     },
@@ -115638,6 +116347,9 @@
           }
         }
       }
+    },
+    "The menu bar is full, so macOS has no room for the %@ icon." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "The menu bar is set to hide itself" : {
       "comment" : "Title of the Simple Mode pill shown while macOS auto-hides the menu bar.",
@@ -115673,6 +116385,9 @@
           }
         }
       }
+    },
+    "The menu bar was full at %@, so %@ showed hidden items in the %@ Bar." : {
+      "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time"
     },
     "The menu bar was restarted. Relaunching…" : {
       "localizations" : {
@@ -115741,6 +116456,12 @@
           }
         }
       }
+    },
+    "The microphone turned off" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
+    },
+    "The microphone turned on" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
     },
     "The move didn’t go through. Try again, or move it in Settings %@ Layout." : {
       "localizations" : {
@@ -115853,6 +116574,9 @@
           }
         }
       }
+    },
+    "The pane holds your menu bar's apps by section. A Control-click opens it too." : {
+      "comment" : "Under the Thaw icon's Right-click menu"
     },
     "The panel opens in the middle of the screen, the way Spotlight does, showing the items you used recently until you start typing." : {
       "localizations" : {
@@ -116306,6 +117030,9 @@
         }
       }
     },
+    "The saved positions in this backup replace the ones in use now. Nothing else changes: %@'s settings, profiles and the section each item is in stay as they are. %@ backs up the current positions first, so you can restore your way back. The menu bar restarts, and %@ has to relaunch afterward." : {
+      "comment" : "Settings > Troubleshooting > Layout backups: message of the dialog before a backup is restored"
+    },
     "The section dividers are not on the menu bar yet" : {
       "localizations" : {
         "cs" : {
@@ -116534,6 +117261,9 @@
         }
       }
     },
+    "The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details." : {
+
+    },
     "The widget preview reads connection type from macOS locally. It does not contact a server or send network details. Monitoring runs only while the widget item is enabled in Widgets." : {
       "localizations" : {
         "cs" : {
@@ -116685,6 +117415,9 @@
           }
         }
       }
+    },
+    "There are items in Hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
     },
     "There is no %@ release of %@ 3 yet." : {
       "localizations" : {
@@ -116838,6 +117571,9 @@
           }
         }
       }
+    },
+    "These displays have the same settings." : {
+      "comment" : "Compare Displays: shown when nothing differs between the two displays"
     },
     "These hooks run only when this profile is applied, after the global pre-hook and before the global post-hook." : {
       "comment" : "A description of the hooks that run only when a profile is applied.",
@@ -117014,6 +117750,9 @@
           }
         }
       }
+    },
+    "This Space has its own menu bar look." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "This Space uses a saved override." : {
       "comment" : "Status line: the active Space renders its own saved appearance.",
@@ -117421,6 +118160,9 @@
           }
         }
       }
+    },
+    "This display" : {
+      "comment" : "A rule at the top of Settings > Profiles: the profile the display with the menu bar switches to follows it."
     },
     "This display’s settings differ from the global template" : {
       "comment" : "Help text for the Customized badge in the Displays pane.",
@@ -118972,6 +119714,9 @@
         }
       }
     },
+    "To be asked again, choose Ask before restarting menu bar apps under When spacing changes in All Settings > Displays." : {
+
+    },
     "To move it, hold ⌘ Command and drag it in the menu bar, like any other item." : {
       "localizations" : {
         "cs" : {
@@ -119005,6 +119750,9 @@
           }
         }
       }
+    },
+    "To show items while an app runs, turn on Triggers." : {
+      "comment" : "Under Reveal hidden items in Settings › Visibility while the Triggers module is off, next to its Turn On Triggers button"
     },
     "To switch profiles with Focus modes, add %@ as a Focus Filter in System Settings %@ Focus %@ [Mode] %@ Focus Filters. When a Focus mode deactivates, the display profile is automatically restored." : {
       "comment" : "A description of how to use Focus Filters to switch profiles.",
@@ -120209,6 +120957,9 @@
         }
       }
     },
+    "Too full" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: macOS leaves items off the menu bar, or would after the drop. Keep it very short."
+    },
     "Took %lld ms" : {
       "localizations" : {
         "cs" : {
@@ -121286,6 +122037,12 @@
         }
       }
     },
+    "Try Again" : {
+      "comment" : "Settings > Troubleshooting, What's happening?: runs the checks again after the app didn't answer"
+    },
+    "Try Punkto…" : {
+
+    },
     "Try a shorter or broader term." : {
       "localizations" : {
         "cs" : {
@@ -121319,6 +122076,9 @@
           }
         }
       }
+    },
+    "Try it" : {
+      "comment" : "Heading of the Thaw icon tile in General, before a gesture was tried on it"
     },
     "Try it for me" : {
       "localizations" : {
@@ -121524,6 +122284,9 @@
         }
       }
     },
+    "Turn Off" : {
+      "comment" : "Button in the Zen Mode notice in Settings > Visibility, while the person turned Zen Mode on: turns it off."
+    },
     "Turn Off Swap Bar" : {
       "localizations" : {
         "cs" : {
@@ -121545,6 +122308,9 @@
           }
         }
       }
+    },
+    "Turn Off for Now" : {
+      "comment" : "Button in the Zen Mode notice in Settings > Visibility, while screen sharing, mirroring, the camera or the microphone turned Zen Mode on. Zen Mode stays off until that ends."
     },
     "Turn On" : {
       "localizations" : {
@@ -121707,6 +122473,21 @@
           }
         }
       }
+    },
+    "Turn On Profiles" : {
+      "comment" : "Settings search result that turns Profiles on and opens its page, shown when the search matches a Profiles setting while Profiles is off"
+    },
+    "Turn On Scripts" : {
+      "comment" : "Settings search result that turns the Scripts module on and opens its page, shown when the search matches a Scripts setting while it is off"
+    },
+    "Turn On Triggers" : {
+      "comment" : "Settings search result, and a button under Settings › Visibility, that turns the Triggers module on and opens its page"
+    },
+    "Turn On Widgets" : {
+      "comment" : "Settings search result that turns the Widgets module on and opens its page, shown when the search matches a Widgets setting while it is off"
+    },
+    "Turn it on in System Settings %@ Privacy & Security %@ Accessibility." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check; the values after the app name are arrows between System Settings pages"
     },
     "Turn it on to see an item's name when you hover over it." : {
       "localizations" : {
@@ -121897,6 +122678,9 @@
           }
         }
       }
+    },
+    "Turn on Always Hidden in Layout to show it with a double-click or an Option-click." : {
+      "comment" : "Under the Open Layout button in General's Thaw icon section while the Always Hidden section is off"
     },
     "Turn on Always Hidden in Layout to use it." : {
       "localizations" : {
@@ -122350,6 +123134,15 @@
           }
         }
       }
+    },
+    "Turned off Zen Mode" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own"
+    },
+    "Turned on Zen Mode" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own"
+    },
+    "Turned on by you." : {
+      "comment" : "Why Zen Mode is on, under its switch in the Thaw icon's pane and in Settings > Visibility: the person turned it on."
     },
     "Turning on “Allow hiding macOS system items” in Layout settings may let this item move; macOS may still refuse it." : {
       "comment" : "Recovery suggestion for the move refusal that the experimental system-item-hiding gate unblocks; deliberately does not promise success.",
@@ -122821,6 +123614,9 @@
         }
       }
     },
+    "Unassigned" : {
+      "comment" : "Filter on the Shortcuts page: only shortcuts with no keys yet"
+    },
     "Under the %@ icon" : {
       "localizations" : {
         "cs" : {
@@ -123277,6 +124073,9 @@
           }
         }
       }
+    },
+    "Unpin and Close" : {
+
     },
     "Untitled" : {
       "comment" : "Name of an unnamed profile.",
@@ -126806,6 +127605,29 @@
         }
       }
     },
+    "Visible %lld" : {
+      "comment" : "Filter pill in the Layout settings page's app library: shows the apps in Visible. %lld is how many apps it shows with the filter text typed.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Visible %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Visible %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Visible, Hidden and Always Hidden" : {
       "localizations" : {
         "cs" : {
@@ -127685,6 +128507,9 @@
         }
       }
     },
+    "What runs on its own" : {
+      "comment" : "Heading on the Modules page over the rules that make Thaw act without being asked, and its settings search title"
+    },
     "What switches to this profile" : {
       "localizations" : {
         "cs" : {
@@ -127740,6 +128565,9 @@
           }
         }
       }
+    },
+    "What's happening?" : {
+      "comment" : "Heading of the first section in Settings > Troubleshooting, which lists problems the person may see"
     },
     "What’s New" : {
       "comment" : "About pane button and title of the release-notes sheet.",
@@ -128057,6 +128885,9 @@
           }
         }
       }
+    },
+    "When" : {
+      "comment" : "On the Modules page, in What runs on its own: the column naming what sets a rule off"
     },
     "When I click elsewhere" : {
       "localizations" : {
@@ -128557,6 +129388,9 @@
         }
       }
     },
+    "When hidden items don't fit in the menu bar, %@ shows them in the %@ Bar instead, so none are lost." : {
+      "comment" : "Thaw Bar page, under When there isn't room"
+    },
     "When hidden items open on the menu bar, items kept to the %@ Bar appear in a small %@ Bar under it." : {
       "localizations" : {
         "cs" : {
@@ -128640,6 +129474,9 @@
           }
         }
       }
+    },
+    "When items don't fit beside the notch, the %@ Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room. This applies on every display." : {
+      "comment" : "Note under the notch switch on the Thaw Bar page"
     },
     "When on, hidden items appear in the %@ Bar below the menu bar on new displays." : {
       "localizations" : {
@@ -128751,6 +129588,9 @@
         }
       }
     },
+    "When showing items, macOS requires %@ to show itself in the Dock while the menus are hidden." : {
+
+    },
     "When showing items, macOS requires %@ to show itself in the Dock while the menus are hidden. On the desktop, Finder windows keep their menus, and the cover is a capture of what sits behind the bar so it matches your wallpaper. Without Screen Recording it falls back to a flat patch of the bar's average color, which can show against the wallpaper." : {
       "localizations" : {
         "cs" : {
@@ -128851,6 +129691,35 @@
         }
       }
     },
+    "When there isn't room" : {
+      "comment" : "Section heading on the Thaw Bar page"
+    },
+    "When you reveal them, hidden items appear in the %@ Bar below the menu bar on %@." : {
+      "comment" : "Note under Where hidden items appear on Visibility. The first argument is the app name, the second the name of the display it sets.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When you reveal them, hidden items appear in the %1$@ Bar below the menu bar on %2$@."
+          }
+        }
+      }
+    },
+    "When you reveal them, hidden items appear in the %@ Bar below the menu bar on new displays." : {
+      "comment" : "Note under Where hidden items appear in the template for new displays"
+    },
+    "When you reveal them, hidden items appear in the %@ Bar below the menu bar on this display." : {
+      "comment" : "Note under Where hidden items appear on Visibility, for the display Settings is on"
+    },
+    "When you reveal them, hidden items appear in the menu bar on %@." : {
+      "comment" : "Note under Where hidden items appear on Visibility. The argument is the name of the display it sets."
+    },
+    "When you reveal them, hidden items appear in the menu bar on new displays." : {
+      "comment" : "Note under Where hidden items appear in the template for new displays"
+    },
+    "When you reveal them, hidden items appear in the menu bar on this display." : {
+      "comment" : "Note under Where hidden items appear on Visibility, for the display Settings is on"
+    },
     "When you show hidden items, the items kept in the %@ Bar appear in a small %@ Bar below the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -128890,6 +129759,9 @@
           }
         }
       }
+    },
+    "Where hidden items appear" : {
+      "comment" : "Thaw Bar page heading, and the choice between the menu bar and the Thaw Bar"
     },
     "Where the %@ Bar opens: under the pointer, under the %@ icon, or at the left or right edge of the display." : {
       "localizations" : {
@@ -129350,6 +130222,9 @@
           }
         }
       }
+    },
+    "Why the %@ Bar opened" : {
+      "comment" : "Title of the Thaw Bar page notice that says why the Thaw Bar opened although the display shows hidden items in the menu bar"
     },
     "Wi-Fi" : {
       "localizations" : {
@@ -130231,6 +131106,9 @@
         }
       }
     },
+    "Writes a detailed log to ~/Library/Logs/Thaw/ for troubleshooting. Turn it off when you are done to avoid needless disk writes. Short crash reports are saved even when this is off." : {
+
+    },
     "Writes detailed debug logs to a file for troubleshooting. Log files are saved to ~/Library/Logs/Thaw/." : {
       "localizations" : {
         "cs" : {
@@ -130623,6 +131501,9 @@
         }
       }
     },
+    "You chose the active profile, %@." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a profile's name"
+    },
     "You haven't clicked %@ in 30 days. Moving it to Hidden frees room in your menu bar." : {
       "localizations" : {
         "cs" : {
@@ -130713,6 +131594,9 @@
         }
       }
     },
+    "You mirrored your screen" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
+    },
     "You set the order yourself by ⌘-dragging items in the menu bar. Thaw still hides and shows items, but never moves them or changes the order macOS has saved." : {
       "localizations" : {
         "cs" : {
@@ -130768,6 +131652,30 @@
           }
         }
       }
+    },
+    "You share or mirror your screen" : {
+      "comment" : "On the Modules page, in What runs on its own: automatic Zen Mode while sharing the screen"
+    },
+    "You shared your screen" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
+    },
+    "You switch to %@" : {
+      "comment" : "On the Modules page, in What runs on its own: the Space (%@, such as Desktop 2) a profile is assigned to becomes current"
+    },
+    "You switch to its Space" : {
+      "comment" : "On the Modules page, in What runs on its own: a profile's Space becomes current, when the Space has no saved name"
+    },
+    "You switched Spaces" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: a Space with no saved name became current"
+    },
+    "You switched to %@" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: this Space (%@) became current"
+    },
+    "You turned it off" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned off"
+    },
+    "You turned it on" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why Zen Mode turned on"
     },
     "You're All Set" : {
       "localizations" : {
@@ -130915,6 +131823,18 @@
         }
       }
     },
+    "Your Focus" : {
+      "comment" : "A rule at the top of Settings > Profiles: the profile the current Focus filter switches to follows it."
+    },
+    "Your Focus applied the profile %@, which brings its own layout and look." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a profile's name"
+    },
+    "Your Focus turned on" : {
+      "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: a Focus filter picked the profile"
+    },
+    "Your current Focus is on" : {
+      "comment" : "On the Modules page, in What runs on its own: a Focus filter of the Focus that is on now picks a profile"
+    },
     "Your design is saved automatically. The menu bar preview does not change Apple's icons." : {
       "localizations" : {
         "cs" : {
@@ -131051,6 +131971,9 @@
         }
       }
     },
+    "Your menu bar’s shape, colors and border go back to the defaults. You can undo this with Command-Z." : {
+      "comment" : "Message of the Reset Appearance alert in Settings > Appearance."
+    },
     "Your pointer never moves: the saved layout is updated and the menu bar re-sorts itself." : {
       "localizations" : {
         "cs" : {
@@ -131084,6 +132007,9 @@
           }
         }
       }
+    },
+    "Your shown and hidden items trade places until you click again." : {
+      "comment" : "Under the Thaw icon's Click menu while a click swaps shown and hidden items"
     },
     "Zen" : {
       "localizations" : {
@@ -131247,6 +132173,9 @@
         }
       }
     },
+    "Zen Mode is off." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
     "Zen Mode is on" : {
       "localizations" : {
         "cs" : {
@@ -131310,6 +132239,9 @@
           }
         }
       }
+    },
+    "Zen Mode is on, so hidden items stay hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
     },
     "Zen Mode keeps hidden items out of sight, so a cluttered bar stays out of a call or a shared screen." : {
       "localizations" : {
@@ -131480,6 +132412,9 @@
           }
         }
       }
+    },
+    "Zen Mode, %@" : {
+      "comment" : "VoiceOver name of the Zen Mode switch in the Thaw icon's pane while it is on: the switch and why it is on."
     },
     "Zen mode" : {
       "localizations" : {
@@ -133675,6 +134610,9 @@
         }
       }
     },
+    "macOS is drawing every item in Visible." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that passed"
+    },
     "macOS is hiding items it has no room for on this display, including %@. Move some items to Hidden to make room." : {
       "localizations" : {
         "cs" : {
@@ -133740,6 +134678,12 @@
           }
         }
       }
+    },
+    "macOS isn't allowing %@ in the menu bar." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: a check that found a likely cause"
+    },
+    "macOS isn't drawing %@, and %@ can't tell why." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the first value is a list of menu bar items, the second the app's name"
     },
     "macOS isn’t showing some items" : {
       "localizations" : {
@@ -133964,6 +134908,9 @@
           }
         }
       }
+    },
+    "macOS leaves %@ off the menu bar while other items are hidden." : {
+      "comment" : "Settings > Troubleshooting, What's happening?: the value is a list of menu bar items"
     },
     "macOS may be blocking it. Check that %@ is switched on in System Settings %@ Menu Bar." : {
       "localizations" : {
