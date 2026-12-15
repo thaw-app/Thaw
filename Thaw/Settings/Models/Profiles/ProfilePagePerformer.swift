@@ -92,9 +92,10 @@ struct ProfilePagePerformer {
     }
 
     private func create(name: String) throws -> Done {
+        let previousActiveID = profileManager.activeProfileID
         let id = try profileManager.saveProfile(name: name, from: appState)
         profileManager.activeProfileID = id
-        return Done(undo: .delete(id: id), named: String(localized: "Create Profile"))
+        return Done(undo: .delete(id: id, previousActiveID: previousActiveID), named: String(localized: "Create Profile"))
     }
 
     private func apply(id: UUID, spacingRelaunchApproved: Bool) throws -> Done {
