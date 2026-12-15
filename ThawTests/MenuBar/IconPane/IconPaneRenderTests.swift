@@ -39,20 +39,23 @@ struct IconPaneRenderTests {
 
     private func render(
         state: IconPaneState = IconPaneState(),
+        content: IconPaneContent = Self.content,
         refusal: LayoutBarFeedbackCenter.Refusal? = nil,
         run: @escaping (IconPaneCommand) -> Void = { _ in /* Nothing runs. */ },
-        reads: (() -> Void)? = nil
+        reads: (() -> Void)? = nil,
+        badge: @escaping (MenuBarItem) -> String? = { _ in nil }
     ) -> OffscreenRender<IconPaneView> {
         let source = IconPaneSource(
             content: {
                 reads?()
-                return Self.content
+                return content
             },
             refusal: { refusal },
             perform: { _ in /* The view hands commands to run. */ },
-            picture: { _, _ in AnyView(Image(systemName: "app")) }
+            picture: { _, _ in AnyView(Image(systemName: "app")) },
+            badge: badge
         )
-        state.show(Self.content)
+        state.show(content)
         return OffscreenRender(IconPaneView(source: source, state: state, run: run), size: CGSize(width: PanelMetrics.width, height: 1000))
     }
 
@@ -137,6 +140,24 @@ struct IconPaneRenderTests {
         let alpha = try #require(Self.element("Alpha", in: render))
         #expect(Self.actionNames(of: alpha).contains(String(localized: "Move to Always Hidden")))
         #expect(render.texts().contains(String(localized: "Show as List")))
+    }
+
+    @Test("A hidden app's Dock badge shows on its row and its icon once the Dock shows it, and VoiceOver reads it as the value")
+    func dockBadge() async {
+        let world = LayoutEditorWorld()
+        let (badges, _) = HiddenAppBadgesTests.monitor(HiddenAppBadgesTests.Dock(), in: world)
+        let state = IconPaneState()
+        let content = IconPaneFixture.content([.visible: [ItemsFixture.item("Mail")], .hidden: [ItemsFixture.item("Telegram")]])
+        let render = render(state: state, content: content, badge: badges.label(for:))
+        let value = { (name: String) in Self.element(name, in: render).flatMap { OffscreenAccessibility.string("accessibilityValue", of: $0) } }
+        await render.settle { Self.element("Telegram", in: render) != nil }
+        await badges.refresh()
+        for (layout, toggle) in [(PanelAppListLayout.list, "Show as Icons"), (.icons, "Show as List")] {
+            state.chooseAppListLayout(layout)
+            await render.settle { render.texts().contains(String(localized: String.LocalizationValue(toggle))) && value("Telegram") != nil }
+            #expect(value("Telegram") == "3", "as \(layout)")
+            #expect(value("Mail") == nil, "as \(layout)")
+        }
     }
 
     @Test("The view never reads the content source: focus, Option and the selection redraw from what the pane already holds")

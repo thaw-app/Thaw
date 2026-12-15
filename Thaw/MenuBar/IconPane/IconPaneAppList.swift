@@ -196,6 +196,7 @@ struct IconPaneSectionApps: View {
             moving: moving.map(\.id),
             moveTitle: IconPaneAppList.mainTitle(to: app.mainTarget, count: moving.count { $0.canGo(to: app.mainTarget) }),
             lockReason: app.lockReason,
+            badge: source.badge(app.item),
             otherMoves: IconPaneArrange.otherTargets(of: app, in: content).map { target in
                 PanelAppMove(title: IconPaneAppList.title(to: target)) { perform(IconPaneArrange.send(moving, to: target)) }
             },

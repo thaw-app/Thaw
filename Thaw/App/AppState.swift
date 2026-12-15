@@ -95,6 +95,8 @@ final class AppState {
 
     /// Reveals concealed items temporarily when their icon changes.
     let alertRevealWatcher = MenuBarItemAlertRevealWatcher()
+    /// Dock badges of hidden apps, for the Thaw icon, the Thaw Bar and the right-click pane.
+    let hiddenAppBadges = HiddenAppBadges()
     let presentationMonitor = PresentationMonitor()
 
     /// Owner of the user's menu bar spacer items.
@@ -255,6 +257,7 @@ final class AppState {
         diagLog.debug("bootstrap: starting imageCache setup")
         imageCache.activate(with: self)
         alertRevealWatcher.performSetup(with: self)
+        hiddenAppBadges.performSetup(general: settings.general, itemManager: itemManager)
         presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing, log: .shared) }
         spacerManager.performSetup(with: self)
         screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
@@ -262,11 +265,7 @@ final class AppState {
         groupFolders.performSetup(with: self)
         diagLog.debug("bootstrap: imageCache setup complete")
         updatesManager.performSetup(with: self)
-        if UpdatesManager.startsAtLaunch(
-            supportsSparkle: Constants.supportsSparkleUpdates,
-            hasSeenConsent: Defaults.bool(forKey: .hasSeenUpdateConsent),
-            isSettingsProcess: SettingsProcessApp.isRequested
-        ) {
+        if UpdatesManager.startsAtLaunch(supportsSparkle: Constants.supportsSparkleUpdates, hasSeenConsent: Defaults.bool(forKey: .hasSeenUpdateConsent), isSettingsProcess: SettingsProcessApp.isRequested) {
             startUpdaterIfNeeded()
         }
         userNotificationManager.performSetup(checkForUpdates: { [weak self] in self?.updatesManager.checkForUpdates() })

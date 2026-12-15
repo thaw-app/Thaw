@@ -119,4 +119,36 @@ struct ControlItemImageTests {
         #expect(abs(fitted.size.height - ControlItemImage.maximumSize.height) < 0.5)
         #expect(abs(fitted.size.width - 5) < 0.5)
     }
+
+    /// The colour of image at point, in image points from the bottom-leading corner, drawn at 2x.
+    private func color(of image: NSImage, at point: CGPoint) throws -> NSColor {
+        let width = Int(image.size.width * 2)
+        let height = Int(image.size.height * 2)
+        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
+        NSGraphicsContext.restoreGraphicsState()
+        return try #require(bitmap.colorAt(x: Int(point.x * 2), y: height - Int(point.y * 2)))
+    }
+
+    @Test("The badge dot inks the top-trailing corner, keeps the icon, and red only on a colour icon", arguments: [true, false])
+    func badgeDot(isTemplate: Bool) throws {
+        let icon = NSImage(size: CGSize(width: 16, height: 16), flipped: false) { bounds in
+            NSColor.black.setFill()
+            CGRect(x: 0, y: 0, width: bounds.width / 2, height: bounds.height / 2).fill()
+            return true
+        }
+        icon.isTemplate = isTemplate
+        let corner = CGPoint(x: 13, y: 13)
+
+        let badged = ControlItemImage.withBadgeDot(icon)
+        let dot = try color(of: badged, at: corner).usingColorSpace(.sRGB)
+
+        #expect(try color(of: icon, at: corner).alphaComponent < 0.1)
+        #expect((dot?.alphaComponent ?? 0) > 0.9)
+        #expect(try color(of: badged, at: CGPoint(x: 4, y: 4)).alphaComponent > 0.9)
+        #expect(badged.isTemplate == isTemplate)
+        #expect(((dot?.redComponent ?? 0) > 0.5) == !isTemplate)
+    }
 }

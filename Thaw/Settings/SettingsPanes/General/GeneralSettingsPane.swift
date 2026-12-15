@@ -138,8 +138,12 @@ struct GeneralSettingsPane: View {
 
     // MARK: Thaw Icon Options
 
+    @ViewBuilder
     private var thawIconOptions: some View {
         ShowThawIconRow(settings: settings)
+        Toggle("Show badges from hidden apps", isOn: $settings.showHiddenAppBadges)
+            .settingsSearchAnchor("general.showHiddenAppBadges")
+            .annotation("When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the \(Constants.displayName) icon and the \(Constants.displayName) Bar and the right-click pane show the badge.")
     }
 }
 

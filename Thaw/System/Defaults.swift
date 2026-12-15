@@ -114,6 +114,7 @@ nonisolated enum Defaults {
         [
             // General Settings
             .showThawIcon: DefaultValue.showThawIcon,
+            .showHiddenAppBadges: DefaultValue.showHiddenAppBadges,
             .showDockIconWithSettings: DefaultValue.showDockIconWithSettings,
             .customThawIconIsTemplate: DefaultValue.customThawIconIsTemplate,
             .simpleMode: DefaultValue.simpleMode,
@@ -220,6 +221,7 @@ extension Defaults {
         // MARK: General Settings
 
         case showThawIcon = "ShowIceIcon"
+        case showHiddenAppBadges = "ShowHiddenAppBadges"
         /// Thaw 2's key, so a migrated choice carries over.
         case showDockIconWithSettings = "ShowDockIconWithSettings"
         case thawIcon = "IceIcon"
@@ -340,8 +342,7 @@ extension Defaults {
         /// and stops without relaunching.
         case enableRecordingWatch = "EnableRecordingWatch"
         case enableNativeAppHiding = "EnableNativeAppHiding"
-        /// Per-extra stand-ins. Read live so flipping one reconciles only the
-        /// extra it names.
+        /// Per-extra stand-ins. Read live so flipping one reconciles only the extra it names.
         case enableModuleStandIns = "EnableModuleStandIns"
         case skippedModuleStandIns = "SkippedModuleStandIns"
         case enableTimeMachineTakeover = "EnableTimeMachineTakeover"
@@ -460,8 +461,7 @@ extension Defaults {
 
         // MARK: Native Hiding
 
-        /// The user answered the one-time offer to show apps an older
-        /// version may have left switched off in System Settings.
+        /// The user answered the one-time offer to show apps an older version may have left switched off in System Settings.
         case hasAnsweredHiddenAppsRestoreOffer
 
         // MARK: Onboarding

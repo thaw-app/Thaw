@@ -122,6 +122,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `enableDiagnosticLogging`                 | Bool | Enable debug logging                         |
 | `customThawIconIsTemplate`                | Bool | Custom icon renders as template              |
 | `showThawIcon`                            | Bool | Show the Thaw icon in menu bar               |
+| `showHiddenAppBadges`                     | Bool | Show hidden apps' Dock badges as a dot on the Thaw icon, and in the Thaw Bar and the right-click pane (default: true) |
 | `simpleMode`                              | Bool | Show only the essential settings in Settings |
 | `showSettingDescriptions`                 | Bool | Explain each setting beneath it in Settings (default: true) |
 | `showDockIconWithSettings`                | Bool | Show the Dock icon while Settings is open (default: true) |

@@ -36,6 +36,9 @@ extension IconPane {
             pictureSize: { [weak appState] item in
                 appState.flatMap { MenuBarItemRowImage.pictureSize(of: item, appState: $0) }
             },
+            badge: { [weak appState] item in
+                appState?.hiddenAppBadges.label(for: item)
+            },
             move: { [weak appState] moves, names in
                 guard let appState else { return [] }
                 return await IconPaneMove.run(moves, names: names, feedback: appState.layoutFeedback) {

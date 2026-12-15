@@ -97,8 +97,8 @@ private final class IconWorld {
 
     lazy var motion = makeMotion()
 
-    func display(_ image: NSImage, _ state: ControlItem.HidingState, icon: ControlItemImageSet? = .defaultThawIcon) {
-        motion.display(image, on: button, state: state, icon: icon)
+    func display(_ image: NSImage, _ state: ControlItem.HidingState, icon: ControlItemImageSet? = .defaultThawIcon, isBadged: Bool = false) {
+        motion.display(image, on: button, state: state, icon: icon, isBadged: isBadged)
     }
 
     private func makeMotion() -> ThawIconMotion {
@@ -246,7 +246,7 @@ struct ThawIconMotionTests {
         #expect(world.drawn.count == inBetween)
     }
 
-    @Test("Each direction is drawn once and kept, and drawn again for an image of another size or another icon")
+    @Test("Each direction is drawn once and kept, and drawn again for an image of another size, another icon or the badge dot")
     func framesAreKept() async {
         let world = IconWorld()
         world.display(hidden, .hideSection)
@@ -264,6 +264,11 @@ struct ThawIconMotionTests {
         world.display(hidden, .hideSection, icon: other)
         world.display(shown, .showSection, icon: other)
         #expect(world.drawn.count == 4 * inBetween)
+
+        world.display(hidden, .hideSection, icon: other, isBadged: true)
+        #expect(world.button.image === hidden && world.drawn.count == 4 * inBetween, "the dot coming puts the image up at once")
+        world.display(shown, .showSection, icon: other, isBadged: true)
+        #expect(world.drawn.count == 5 * inBetween)
     }
 
     @Test("The disableIconMotion flag turns the live motion off", .scratchDefaults)

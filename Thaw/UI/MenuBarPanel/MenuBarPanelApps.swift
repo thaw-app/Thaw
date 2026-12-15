@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import SwiftUI
+import ThawBar
 import ThawUI
 
 // The app lists Thaw's icon pane and Punkto's panel share: lists that take drops, and apps as rows or icons
@@ -58,6 +59,8 @@ struct PanelAppActions {
     let moveTitle: String
     /// Why the app can't take its main move, or nil when it can.
     let lockReason: String?
+    /// The badge on the app's Dock icon, such as an unread count.
+    var badge: String?
     /// Moves to other lists, after the main one. Punkto has two lists, so none.
     var otherMoves: [PanelAppMove] = []
     let select: (LayoutSelection.Click) -> Void
@@ -170,6 +173,7 @@ struct PanelAppRow<Icon: View, Accessory: View>: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: ThawSpacing.base)
+            actions.badge.map(ThawBarItemBadge.init(label:))
             accessory()
         }
         .foregroundStyle(PanelAppStyle.text(actions))
@@ -207,7 +211,7 @@ struct PanelAppRow<Icon: View, Accessory: View>: View {
 }
 
 /// An app in the icon layout: its icon, with its name on hover. It selects, drags, takes drops and moves the
-/// same way a row does. Badge sits on the icon's lower corner. A PanelIconGridView draws the hover.
+/// same way a row does. Badge sits on the icon's lower corner, the app's Dock badge on its upper one. A PanelIconGridView draws the hover.
 struct PanelAppIcon<Icon: View, Badge: View>: View {
     let name: String
     let actions: PanelAppActions
@@ -225,6 +229,9 @@ struct PanelAppIcon<Icon: View, Badge: View>: View {
             .frame(width: grid.width(of: span), height: grid.side)
             .overlay(alignment: .bottomTrailing) {
                 badge()
+            }
+            .overlay(alignment: .topTrailing) {
+                actions.badge.map(ThawBarItemBadge.init(label:))
             }
             .background(RowHighlight(isSelected: actions.isSelected, isFocused: actions.isFocused, horizontalInset: 0))
             .contentShape(Rectangle())
@@ -341,6 +348,7 @@ private struct PanelAppAccessibility: ViewModifier {
         // VoiceOver lists the action added last first.
         let described = content
             .accessibilityHint(Text(verbatim: actions.lockReason ?? ""))
+            .accessibilityValue(Text(verbatim: actions.badge ?? ""), isEnabled: actions.badge != nil)
             .accessibilityAddTraits(actions.isSelected ? .isSelected : [])
             .accessibilityActions {
                 ForEach(actions.otherMoves) { move in
