@@ -17,6 +17,11 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 ### New
 
 - **Punkto can hide the System & App Protection Override indicator with Native hiding.**
+- **The panel can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.**
+
+### Changed
+
+- **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
 
 ### Fixed
 

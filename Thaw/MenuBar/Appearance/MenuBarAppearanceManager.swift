@@ -64,6 +64,9 @@ final class MenuBarAppearanceManager {
     /// The active Space's key as the app sees it, in the settings process, which lists no Spaces itself.
     private var mirroredSpaceKey: String?
 
+    /// The active Space's name as the app reads it, for the settings process.
+    private var mirroredSpaceName: String?
+
     /// Runs after the look was saved. The settings process hands the app the look here, since the app draws it.
     @ObservationIgnored var onLookSaved: (() -> Void)?
 
@@ -148,16 +151,6 @@ final class MenuBarAppearanceManager {
     }
 
     // MARK: Per-Space Overrides
-
-    /// Resolves the configuration for a Space. Pure so it is unit-testable.
-    static nonisolated func effectiveConfiguration(
-        base: MenuBarAppearanceConfigurationV2,
-        overrides: [String: MenuBarAppearanceConfigurationV2],
-        activeSpaceID: CGSSpaceID,
-        activeSpaceKey: String? = nil
-    ) -> MenuBarAppearanceConfigurationV2 {
-        activeSpaceKey.flatMap { overrides[$0] } ?? overrides[String(activeSpaceID)] ?? base
-    }
 
     var activeSpaceHasOverride: Bool {
         activeSpaceKey.flatMap { spaceOverrides[$0] } != nil || spaceOverrides[String(activeSpaceID)] != nil
@@ -304,7 +297,7 @@ final class MenuBarAppearanceManager {
     }
 
     /// These effects are not system-painted; without them the menu bar needs no overlay.
-    private func needsOverlayPanels(for configuration: MenuBarAppearanceConfigurationV2) -> Bool {
+    func needsOverlayPanels(for configuration: MenuBarAppearanceConfigurationV2) -> Bool {
         let current = configuration.current
         return current.hasShadow
             || current.hasBorder
@@ -359,11 +352,18 @@ extension MenuBarAppearanceManager {
         appState?.spaceDirectory.spaces.first { $0.spaceID == activeSpaceID }?.persistentKey ?? mirroredSpaceKey
     }
 
+    /// The active Space's name as Mission Control shows it, nil until the window server lists it.
+    var activeSpaceName: String? {
+        guard let appState else { return mirroredSpaceName }
+        return SpaceLabels.label(ofSpaceID: activeSpaceID, in: appState.spaceDirectory.spaces, ownerName: SpaceLabels.liveOwnerName)
+    }
+
     /// The active Space as the app follows it, for the settings process, which follows none.
-    func mirrorActiveSpace(id: CGSSpaceID, key: String?) {
-        guard id != activeSpaceID || key != mirroredSpaceKey else { return }
+    func mirrorActiveSpace(id: CGSSpaceID, key: String?, name: String? = nil) {
+        guard id != activeSpaceID || key != mirroredSpaceKey || name != mirroredSpaceName else { return }
         activeSpaceID = id
         mirroredSpaceKey = key
+        mirroredSpaceName = name
     }
 
     /// Takes over a look the other process saved, without saving it again. Only what differs is
@@ -381,20 +381,9 @@ extension MenuBarAppearanceManager {
         }
     }
 
-    /// overrides with the Space's entry set or removed, dropping its raw-ID entry once a key exists.
-    static nonisolated func overrides(
-        _ overrides: [String: MenuBarAppearanceConfigurationV2],
-        setting configuration: MenuBarAppearanceConfigurationV2?,
-        spaceID: CGSSpaceID,
-        key: String?
-    ) -> [String: MenuBarAppearanceConfigurationV2] {
-        var result = overrides
-        if let key {
-            result[String(spaceID)] = nil
-            result[key] = configuration
-        } else {
-            result[String(spaceID)] = configuration
-        }
-        return result
+    /// Puts back a look saved earlier, as undo and redo do, and saves it, so the app draws it too.
+    func restore(_ look: AppearanceSettingsLink.Look) {
+        configuration = look.configuration
+        spaceOverrides = look.spaceOverrides
     }
 }

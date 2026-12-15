@@ -126,14 +126,6 @@ extension ThawBarPanel {
             return origin
         }
 
-        let concrete = Self.concreteLocation(
-            for: location,
-            pointerInEmptyMenuBarSpace: location == .dynamic
-                && pointerInEmptyMenuBarSpace(on: screen),
-            hasPointerLocation: pointerLocation() != nil,
-            showsThawIcon: host.showsAnchorIcon
-        )
-
         let rightEdgeX = screen.frame.maxX - frame.width
         guard let xRange = fittableXRange(on: screen) else {
             return CGPoint(x: rightEdgeX, y: y)
@@ -147,6 +139,15 @@ extension ThawBarPanel {
             return CGPoint(x: (openingPointerX - frame.width / 2).clamped(to: xRange), y: y)
         }
 
+        // Only after the opening overrides: asking about empty menu bar space can take an Accessibility
+        // read, and a bar that opened at its icon or the pointer would ask on every layout pass.
+        let concrete = Self.concreteLocation(
+            for: location,
+            pointerInEmptyMenuBarSpace: location == .dynamic
+                && pointerInEmptyMenuBarSpace(on: screen),
+            hasPointerLocation: pointerLocation() != nil,
+            showsThawIcon: host.showsAnchorIcon
+        )
         // A disabled icon falls back silently; logging normal behavior would repeat every layout pass.
         guard let resolved = concrete else {
             return CGPoint(x: rightEdgeX, y: y)
@@ -173,5 +174,21 @@ extension ThawBarPanel {
         let origin = floatingOrigin(for: host.location(on: screen.thawBarDisplayID), on: screen, host: host)
         guard origin != frame.origin else { return }
         setFrameOrigin(origin)
+    }
+
+    /// The bar's glass: the panel less the inset that floats it.
+    var glassFrame: CGRect {
+        frame.insetBy(dx: ThawBarContentView.floatInset, dy: ThawBarContentView.floatInset)
+    }
+
+    /// The point the bar's glass eases in from: the menu bar's lower edge under the icon or pointer that opened it,
+    /// or the Thaw icon it sits under, or else its own middle. Nil when a shortcut centred it on the pointer: it grows
+    /// in place.
+    func morphOrigin(on screen: NSScreen, host: any ThawBarHost) -> CGRect? {
+        guard !hotkeyLocationOverride else { return nil }
+        let underIcon = [.thawIcon, .dynamic].contains(host.location(on: screen.thawBarDisplayID)) && host.showsAnchorIcon
+        let iconX = underIcon ? desiredX(for: .thawIcon, on: screen, host: host).map { $0 + frame.width / 2 } : nil
+        let x = openingIconFrame?.midX ?? openingPointerX ?? iconX ?? glassFrame.midX
+        return CGRect(x: x, y: glassFrame.maxY, width: 0, height: 0)
     }
 }

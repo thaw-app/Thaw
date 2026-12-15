@@ -147,7 +147,8 @@ public protocol ThawBarHost: AnyObject {
     func hideSection(_ section: MenuBarSectionName, closing panel: ThawBarPanel?)
     /// An outside press closes the bar: note it if needed, then call panel.hide().
     func dismissBar(_ panel: ThawBarPanel, onOutsidePress event: NSEvent)
-    /// After the window closed. owningSection is the closed section in section presentation, nil for folders.
+    /// After the bar let go of its section. Its glass may still be closing on screen, taking no input.
+    /// owningSection is the closed section in section presentation, nil for folders.
     func barDidClose(owningSection: MenuBarSectionName?)
 }
 

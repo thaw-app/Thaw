@@ -88,7 +88,7 @@ struct DisplayProfileSwitchTests {
             profiles.activeProfileID = laptop.id
             settled.lastSettledProfileID = laptop.id
 
-            profiles.switchAutomatically(to: docked, on: AppState(), trigger: "a test display")
+            profiles.switchAutomatically(to: docked, on: AppState(), by: .display(uuid: "DOCK"))
             // Stop the apply before it reaches the settings, spacing or layout; it has only been scheduled.
             profiles.layoutTask?.cancel()
 
@@ -131,7 +131,7 @@ private final class RecordingTarget: DisplayProfileTarget {
         return meta.id
     }
 
-    func applyResolvedDisplayProfile(id: UUID) {
+    func applyResolvedDisplayProfile(id: UUID, display _: String) {
         applied.append(id)
         activeProfileID = id
     }

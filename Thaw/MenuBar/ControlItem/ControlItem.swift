@@ -70,7 +70,8 @@ final class ControlItem: NSObject {
     /// while it is seated or still being recovered.
     @Published private(set) var placementBlock: PlacementBlock?
 
-    private var menuController: ControlItemMenuController?
+    /// What a right click opens, in place of a menu.
+    private(set) var iconPane: IconPane?
 
     private var nudge = MenuBarAgentNudge()
 
@@ -80,6 +81,8 @@ final class ControlItem: NSObject {
     private var lastAppliedThawIconDisplayed: Bool?
 
     private let appearanceUpdates = StateAppearanceUpdates()
+    /// Turns the Thaw icon into its other image when the section is shown or hidden; dividers never animate.
+    private let iconMotion = ThawIconMotion.live()
     private var primaryActivationSequence = PrimaryActivationSequence()
 
     /// Modifier flags from the mouse-down behind the activation MenuBarAgent is
@@ -138,7 +141,7 @@ final class ControlItem: NSObject {
     func performSetup(with appState: AppState, displayInvalidations: some Publisher<Void, Never>) {
         self.appState = appState
         configuration = appState.settings
-        menuController = ControlItemMenuController(appState: appState)
+        iconPane = .live(appState: appState)
         beginObserving()
         observeDisplayInvalidations(displayInvalidations)
     }
@@ -905,10 +908,7 @@ extension ControlItem {
 
     /// Draws the Thaw icon.
     private func applyIconAppearance(to button: NSStatusBarButton, appState: AppState) {
-        guard configuration.showThawIcon else {
-            collapseStatusItem()
-            return
-        }
+        guard configuration.showThawIcon else { return collapseStatusItem() }
 
         ControlItemDefaults.restoreVisibilityIfNeeded(autosaveName: identifier.rawValue)
         addToMenuBar()
@@ -916,13 +916,13 @@ extension ControlItem {
         show(iconImage(appState: appState), in: button)
     }
 
-    /// Sizes the item to its content and draws image in an enabled button.
+    /// Sizes the item to its content and draws image in an enabled button, through the motion for the Thaw icon.
     private func show(_ image: NSImage?, in button: NSStatusBarButton) {
         expandStatusItem()
         button.isEnabled = true
         button.alphaValue = 1
         button.appearsDisabled = false
-        button.image = OwnStatusItemSpacing.padded(image)
+        iconMotion.display(OwnStatusItemSpacing.padded(image), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon)
     }
 
     /// The icon image for the current hiding state.
@@ -1012,6 +1012,7 @@ extension ControlItem {
     /// instead: the button's constraint is deactivated, the item's length is
     /// pinned, and the hosting window is shrunk to match.
     private func collapseStatusItem(toWidth width: CGFloat = 0) {
+        iconMotion.stop()
         constraint?.isActive = false
         // Writing an unchanged length still costs a MenuBarAgent reflow, and
         // updateStatusItem() runs from several triggers that often agree on
@@ -1434,30 +1435,6 @@ extension ControlItem {
         diagLog.debug(
             "performPrimaryAction: \(intent), section found=\(section != nil), isEnabled=\(section?.isEnabled ?? false)"
         )
-    }
-}
-
-// MARK: - Menu
-
-extension ControlItem {
-    /// Presents the control item's menu beneath the status item.
-    private func showMenu() {
-        guard let menu = menuController?.makeMenu() else {
-            return
-        }
-        statusItem.showMenu(menu)
-    }
-
-    /// Presents the control item's menu at a screen location.
-    ///
-    /// Used because MenuBarAgent does not forward the secondary-click gesture
-    /// through the remotely hosted status button, so the menu has to be raised
-    /// at the point the HID event reported.
-    func showContextMenu(at point: CGPoint) {
-        guard let menu = menuController?.makeMenu() else {
-            return
-        }
-        menu.popUp(positioning: nil, at: point, in: nil)
     }
 }
 
