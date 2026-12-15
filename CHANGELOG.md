@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **A profile's right-click and ⋯ menus have Update with Current Setup.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
+
 ### Fixed
 
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
