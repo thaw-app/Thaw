@@ -1,5 +1,5 @@
 {
-  "originHash" : "f02d8dbf1e6e1b6af4df8de3ff3546bb7c1a753ea63685105dcb5b19f17f7c25",
+  "originHash" : "2e64787a683add976cb2d1fef6166b77261ec87f50711ff2f6393559e798aaf6",
   "pins" : [
     {
       "identity" : "ifrit",
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "21e10c2f32c35fabe79cdf34d88b7b17c4fc7493",
-        "version" : "2.2.3"
+        "revision" : "1f8301c9281184acc1aeee10c8798512334d891b",
+        "version" : "2.3.2"
       }
     }
   ],
