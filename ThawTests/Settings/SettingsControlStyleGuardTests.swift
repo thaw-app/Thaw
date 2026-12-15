@@ -15,11 +15,12 @@ struct SettingsControlStyleGuardTests {
     private static let scannedDirectory = "Thaw/Settings/SettingsPanes"
 
     /// Containers whose buttons the system draws: menus, dialogs, toolbars,
-    /// and the hidden shortcut buttons parked in a background.
+    /// and the hidden shortcut buttons parked in a background. VoiceOver's
+    /// actions are never drawn at all.
     private static let systemDrawnContainers: Set<String> = [
         "Menu", "ThawMenu", "MoreActionsMenu", "contextMenu", "ControlGroup",
         "alert", "confirmationDialog", "toolbar", "ToolbarItem", "ToolbarItemGroup",
-        "background", "Picker", "commands", "CommandGroup",
+        "background", "Picker", "commands", "CommandGroup", "accessibilityActions",
     ]
 
     /// Styles that set a Settings page apart from the rest.

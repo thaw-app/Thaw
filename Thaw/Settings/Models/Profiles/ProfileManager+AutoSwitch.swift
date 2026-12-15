@@ -9,9 +9,9 @@ import Foundation
 
 extension ProfileManager {
     /// Applies the profile a settled display change resolved to. See DisplayProfileSwitch.
-    func applyResolvedDisplayProfile(id: UUID) {
+    func applyResolvedDisplayProfile(id: UUID, display: String) {
         guard let appState, let meta = profiles.first(where: { $0.id == id }) else { return }
-        switchAutomatically(to: meta, on: appState, trigger: "the settled display change", relaunchesApps: false)
+        switchAutomatically(to: meta, on: appState, by: .display(uuid: display), relaunchesApps: false)
     }
 
     /// Makes an automatic switch's profile active and starts applying it, unless the launch gate keeps
@@ -19,13 +19,13 @@ extension ProfileManager {
     /// finds it pending instead of applying the profile again.
     /// A display-driven switch writes the profile's spacing without relaunching apps, so docking never restarts them.
     /// Every automatic path ends here, so this is where Profiles being off stops them.
-    func switchAutomatically(to meta: ProfileMetadata, on appState: AppState, trigger: String, relaunchesApps: Bool = true) {
-        guard ProfilesFeature.isOnInDefaults, !keepsLiveLayoutAtLaunch(meta) else { return }
-        diagLog.info("Auto-switching to profile \(meta.name) for \(trigger)")
+    func switchAutomatically(to meta: ProfileMetadata, on appState: AppState, by source: ProfileActivation.Source, relaunchesApps: Bool = true) {
+        guard ProfilesFeature.isOnInDefaults, !keepsLiveLayoutAtLaunch(meta, by: source) else { return }
+        diagLog.info("Auto-switching to profile \(meta.name) for \(source)")
         do {
-            try switchToProfile(id: meta.id, on: appState, relaunchesApps: relaunchesApps)
+            try switchToProfile(id: meta.id, on: appState, relaunchesApps: relaunchesApps, by: source)
         } catch {
-            diagLog.error("Auto-switch for \(trigger) failed: \(error)")
+            diagLog.error("Auto-switch for \(source) failed: \(error)")
         }
     }
 

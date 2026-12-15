@@ -119,7 +119,6 @@ nonisolated enum Defaults {
             .simpleMode: DefaultValue.simpleMode,
             .showSettingDescriptions: DefaultValue.showSettingDescriptions,
             // .settingsAppearance: unregistered, so its first read can tell it is unset and migrate.
-            .simpleModeShowsPreview: DefaultValue.simpleModeShowsPreview,
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
@@ -230,7 +229,6 @@ extension Defaults {
         case showSettingDescriptions = "ShowSettingDescriptions"
         case blackSettingsBackground = "BlackSettingsBackground"
         case settingsAppearance = "SettingsAppearance"
-        case simpleModeShowsPreview = "SimpleModeShowsPreview"
         case lastSettingsPane = "LastSettingsPane"
         case hiddenSidebarPanes = "HiddenSidebarPanes"
         case settingsInOwnProcess = "SettingsInOwnProcess"
@@ -325,11 +323,9 @@ extension Defaults {
         case swapOnThawIconClick = "SwapOnThawIconClick"
         case searchOnThawIconClick = "SearchOnThawIconClick"
         case showAlwaysHiddenOnIconDoubleClick = "ShowAlwaysHiddenOnIconDoubleClick"
-        /// The Swap bar's key while it was the Lab "transport bar". Read once
-        /// at launch so a tester who had it on keeps it; never written.
+        /// The Swap bar's key while it was the Lab "transport bar". Read once at launch so a tester who had it on keeps it; never written.
         case legacyEnableTransportBar = "EnableTransportBar"
-        /// Whether the last swap left the groups traded; persisted because the
-        /// swap itself outlives the process.
+        /// Whether the last swap left the groups traded; persisted because the swap itself outlives the process.
         case swapActive = "SwapActive"
         /// Whether What's New may fetch the latest notes from the repository.
         /// Off, it shows the notes that shipped with the build. A Privacy
@@ -361,8 +357,7 @@ extension Defaults {
         /// announcements appear. Stored as the placement's raw value.
         case recordingWatchPlacement = "RecordingWatchPlacement"
         case enableDesktopMenuHiding = "EnableDesktopMenuHiding"
-        /// Persisted per-item volatility records. JSON blob
-        /// keyed by tagIdentifier; see MenuBarItemVolatilityIndex.
+        /// Persisted per-item volatility records. JSON blob keyed by tagIdentifier; see MenuBarItemVolatilityIndex.
         case menuBarItemVolatilityIndex = "MenuBarItemVolatilityIndex"
         /// Width in points of the debug overflow spacer status item
         /// (chevron-herding experiment). 0 or absent = no spacer. See
@@ -374,9 +369,12 @@ extension Defaults {
         case rememberSearchQuery = "RememberSearchQuery"
         case showSearchShortcutBar = "ShowSearchShortcutBar"
         case menuBarSearchRecents = "MenuBarSearchRecents"
-        /// The search layout's raw value; old styles migrate in
-        /// SearchPresentation(storedValue:).
+        /// The search layout's raw value; old styles migrate in SearchPresentation(storedValue:).
         case menuBarSearchPresentation = "MenuBarSearchPresentation"
+        case iconPaneAppListLayout = "IconPaneAppListLayout"
+        case iconPanePlacement = "IconPanePlacement"
+        case iconPanePinned = "IconPanePinned"
+        case iconPaneFoldedCards = "IconPaneFoldedCards"
 
         // MARK: Internal
 
@@ -434,9 +432,9 @@ extension Defaults {
         /// Hidden escape hatch; not exposed in Settings. Default: 50.
         case inputPauseThresholdMs
 
-        /// Hidden diagnostic: turns off the bridge that lets the Clock and the
-        /// system shortcut open Notification Center while items are hidden.
-        case disableNotificationCenterBridge
+        /// Hidden switches: off for the Clock's Notification Center bridge and the motion on the bar and the Thaw icon; on
+        /// for the Layout workshop. Last, the workshop's WorkshopStyle.
+        case disableNotificationCenterBridge, disableRevealMotion, disableIconMotion, enableLayoutWorkshop, layoutWorkshopStyle
 
         // MARK: Appearance Settings
 

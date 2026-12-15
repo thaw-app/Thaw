@@ -255,7 +255,7 @@ final class AppState {
         diagLog.debug("bootstrap: starting imageCache setup")
         imageCache.activate(with: self)
         alertRevealWatcher.performSetup(with: self)
-        presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing) }
+        presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing, log: .shared) }
         spacerManager.performSetup(with: self)
         screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
         itemHints.performSetup(itemManager: itemManager) { [weak self] in self?.menuBarManager.sectionController }
@@ -277,7 +277,7 @@ final class AppState {
         controlCommandObserver.performSetup(with: self)
         controlStatePublisher.performSetup(with: self)
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
-        recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording) }
+        recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording, log: .shared) }
         applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
         moduleHost.startObservingTerminations()
         Task { await moduleHost.startAll() }

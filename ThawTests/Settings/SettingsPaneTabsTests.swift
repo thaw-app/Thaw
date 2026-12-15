@@ -34,14 +34,15 @@ struct SettingsPaneTabsTests {
     func thawBarOptions() {
         #expect(ThawBarTab(section: "Options for all displays") == .allDisplays)
         #expect(ThawBarTab(section: "Preview") == nil)
-        for id in ["general.lockThawBarPosition", "general.useThawBarOnNotchOverflow"] {
-            let section = SearchIndex.entries.first { $0.id == id }?.sectionText
-            #expect(section.flatMap(ThawBarTab.init(section:)) == .allDisplays, "\(id) opens All Displays")
+        let lock = SearchIndex.entries.first { $0.id == "general.lockThawBarPosition" }?.sectionText
+        #expect(lock.flatMap(ThawBarTab.init(section:)) == .allDisplays, "the position lock opens All Displays")
+        // The shortcut choice sits beside Location, and the notch switch under what happens when there isn't
+        // room, both on the Display tab, which a result opens by default.
+        for id in ["general.thawBarLocationOnHotkey", "general.useThawBarOnNotchOverflow"] {
+            let entry = SearchIndex.entries.first { $0.id == id }
+            #expect(entry?.pane == .thawBar)
+            #expect(entry?.sectionText == nil, "\(id) opens the Display tab")
         }
-        // The shortcut choice sits beside Location on the Display tab, which a result opens by default.
-        let shortcut = SearchIndex.entries.first { $0.id == "general.thawBarLocationOnHotkey" }
-        #expect(shortcut?.pane == .thawBar)
-        #expect(shortcut?.sectionText == nil)
     }
 
     @Test("The template for new displays is searched on the Displays Template tab")
@@ -100,6 +101,17 @@ struct SettingsPaneTabsTests {
     @Test("Layout's tabs run Options, Groups, Spacers, then Apple's items")
     func layoutTabOrder() {
         #expect(LayoutDetailTab.allCases == [.options, .groups, .spacers, .appleItems])
+    }
+
+    @Test("Groups and Apple's items need the bars, and Simple Mode leaves out groups, spacers, the Layout and Profiles shortcuts and all of Displays but spacing")
+    func simpleModeTabs() {
+        #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: false) == LayoutDetailTab.allCases)
+        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: false) == [.options, .spacers])
+        #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: true) == [.options, .appleItems])
+        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: true) == [.options])
+        #expect(DisplaysTab.offered(simpleMode: false) == DisplaysTab.allCases)
+        #expect(DisplaysTab.offered(simpleMode: true) == [.spacing])
+        #expect(ShortcutsTab.offered(hasProfiles: true, profilesOn: true, simpleMode: true) == [.visibility, .menuBarItems, .thawBar])
     }
 
     @Test("Each page's tabs have their own icons")

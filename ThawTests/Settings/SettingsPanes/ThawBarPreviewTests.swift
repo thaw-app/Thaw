@@ -193,7 +193,9 @@ struct ThawBarPreviewTests {
         _ = try await drawn(off)
         #expect(!off.elements(role: .button, label: "Turn On & Open").isEmpty)
         #expect(off.elements(role: .button, label: "Open \(Constants.displayName) Bar").isEmpty)
-        #expect(off.texts().contains("Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display."))
+        #expect(off.texts().contains(
+            "Preview uses the current hidden section. On this display, the \(Constants.displayName) Bar opens only when hidden items don't fit in the menu bar."
+        ))
     }
 
     /// Presses a button with the settings process's link set to one that keeps what it is asked to send,

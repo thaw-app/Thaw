@@ -125,7 +125,7 @@ struct PrivacyQuestionsDisclaimer: View {
             Button {
                 openURL(Constants.discordURL)
             } label: {
-                Label("Ask on Discord", systemImage: "bubble.left")
+                Text("Ask on Discord")
             }
             .buttonStyle(.settingsGlass)
         }

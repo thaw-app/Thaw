@@ -15,8 +15,8 @@ import ThawUI
 /// A one-colour picture takes the row's ink, so a white glyph stays readable.
 struct MenuBarItemRowImage: View {
     @Environment(AppState.self) private var appState
-    /// Grows with Larger Text. Menu bar pictures don't: scaling them up blurs them.
-    @ScaledMetric(relativeTo: .body) private var iconBox = PanelRow.iconBox
+    /// Grows with the text size. Menu bar pictures don't: scaling them up blurs them.
+    @ThawScaledMetric private var iconBox = PanelRow.iconBox
 
     /// A menu bar glyph's height, so pictures sit in the row as on the bar.
     static let defaultGlyphHeight: CGFloat = 18
@@ -27,28 +27,41 @@ struct MenuBarItemRowImage: View {
     /// A fixed column the picture is centred in and scaled down to fit, so names line up.
     var columnWidth: CGFloat?
     var glyphHeight: CGFloat = Self.defaultGlyphHeight
+    /// Leaves out a capture's transparent sides, as pictureSize measures it.
+    var trimsPadding = false
 
     /// The glyph's height-fitted size, scaled down whole when it is wider than limit.
-    static func drawnSize(of image: MenuBarItemDisplayImage, height: CGFloat, limit: CGFloat) -> CGSize {
-        let size = image.targetSize(fittingHeight: height)
+    static func drawnSize(of image: MenuBarItemDisplayImage, height: CGFloat, limit: CGFloat, trimsPadding: Bool = false) -> CGSize {
+        let size = image.targetSize(fittingHeight: height, trimsCapturePadding: trimsPadding)
         guard size.width > limit else { return size }
         return CGSize(width: limit, height: size.height * limit / size.width)
     }
 
-    var body: some View {
-        let image = OverflowFallbackIcon.resolvedImage(
+    private static func image(for item: MenuBarItem, appState: AppState) -> MenuBarItemDisplayImage? {
+        OverflowFallbackIcon.resolvedImage(
             for: item,
             section: appState.menuBarManager.sectionController.section(for: item),
             appState: appState,
             capturedImage: appState.imageCache.image(for: item.tag)
         )
+    }
+
+    /// The picture's size before any fitting: a capture at the menu bar's size without its transparent sides, an
+    /// icon at its own. Nil when the row falls back to the app's icon box.
+    static func pictureSize(of item: MenuBarItem, appState: AppState) -> CGSize? {
+        image(for: item, appState: appState)?.targetSize(fittingHeight: nil, trimsCapturePadding: true)
+    }
+
+    var body: some View {
+        let image = Self.image(for: item, appState: appState)
         Group {
             if let image {
                 MenuBarItemGlyph(
                     image: image,
                     fittingHeight: glyphHeight,
                     reinksCaptures: true,
-                    drawnSize: Self.drawnSize(of: image, height: glyphHeight, limit: columnWidth ?? Self.maxWidth)
+                    trimsCapturePadding: trimsPadding,
+                    drawnSize: Self.drawnSize(of: image, height: glyphHeight, limit: columnWidth ?? Self.maxWidth, trimsPadding: trimsPadding)
                 )
                 .foregroundStyle(.primary)
             } else {

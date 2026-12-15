@@ -28,11 +28,21 @@ final class OffscreenRender<Content: View> {
 
     /// The view's pixels as they are drawn now.
     func pixels() throws -> Data {
+        let bitmap = try drawn()
+        let bytes = try #require(bitmap.bitmapData)
+        return Data(bytes: bytes, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+    }
+
+    /// The view as drawn now, as a PNG a test can attach for a reviewer to look at.
+    func png() throws -> Data {
+        try #require(drawn().representation(using: .png, properties: [:]))
+    }
+
+    private func drawn() throws -> NSBitmapImageRep {
         host.layoutSubtreeIfNeeded()
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: bitmap)
-        let bytes = try #require(bitmap.bitmapData)
-        return Data(bytes: bytes, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+        return bitmap
     }
 
     /// Lets SwiftUI apply pending updates until condition holds, or until
