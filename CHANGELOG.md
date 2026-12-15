@@ -24,6 +24,18 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- **Layout's sections show how many items they hold and accept drops on their name, and an empty section says what dropping there does.**
+- **Layout's Visible section shows roughly how many more items fit in the menu bar, including the one you're dragging there, or that some don't fit.**
+- **Clicking an item in Layout's bars opens its details with Visible, Hidden and Always Hidden at the top and, outside Simple Mode, its shortcut, and says why when macOS keeps the item where it is.**
+- **With several items selected in Settings › Layout, a toolbar under the sections says how many and shows, hides, groups or deselects them all at once.**
+
+### Changed
+
+- **Settings › Layout shows its sections on one surface, and a long section wraps onto more rows instead of scrolling sideways.**
+- **Every Layout drag taps the trackpad the same way, with a different tap where a drop can't go.**
+
 ### Fixed
 
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
@@ -36,6 +48,8 @@ the items under New and Fixed.
 - **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
+- **Layout no longer flashes a warning while the menu bar is full for a moment.**
+- **Layout no longer says Focus is hidden when the Native hiding method leaves it in the menu bar.**
 
 ## [3.0.1] - 2026-12-15
 

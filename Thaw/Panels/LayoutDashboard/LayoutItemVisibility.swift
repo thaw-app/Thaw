@@ -51,6 +51,11 @@ enum LayoutItemVisibility {
         onMoved: @escaping @MainActor ([String]) -> Void = { _ in /* Nothing more to do by default. */ }
     ) {
         LayoutSelectionActions(selection: selection, appState: appState)
-            .move(to: section, placement: section == .visible ? .start : .end, keepsSelection: keepsSelection, onMoved: onMoved)
+            .move(to: section, placement: placement(for: section), keepsSelection: keepsSelection, onMoved: onMoved)
+    }
+
+    /// Beside section's divider: the left end of Visible, the right end of the others.
+    nonisolated static func placement(for section: MenuBarSectionName) -> LayoutBatchMove.Placement {
+        section == .visible ? .start : .end
     }
 }

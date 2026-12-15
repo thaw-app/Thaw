@@ -32,8 +32,9 @@ struct LayoutBarItemInspector: View {
 
     let appState: AppState
 
-    /// Open the full item menu rather than flattening its submenus into this popover.
-    let onShowAllActions: () -> Void
+    /// Closes the popover, then opens the full item menu when asked rather than flattening its submenus into this
+    /// popover. A move to another section closes it too, so the bars show where the item went.
+    let onClose: (_ showsAllActions: Bool) -> Void
 
     /// Commit on submit and dismissal so clicking away does not lose a rename.
     @State private var draftName: String
@@ -48,13 +49,13 @@ struct LayoutBarItemInspector: View {
         section: MenuBarSection.Name,
         orderedItems: [MenuBarItem],
         appState: AppState,
-        onShowAllActions: @escaping () -> Void
+        onClose: @escaping (_ showsAllActions: Bool) -> Void
     ) {
         self.item = item
         self.section = section
         self.orderedItems = orderedItems
         self.appState = appState
-        self.onShowAllActions = onShowAllActions
+        self.onClose = onClose
         _draftName = State(initialValue: item.customName ?? "")
         _revealsOnIconChange = State(
             initialValue: MenuBarItemAlertReveals.contains(item.tag.tagIdentifier)
@@ -62,17 +63,19 @@ struct LayoutBarItemInspector: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThawSpacing.inset) {
-            header
-            Divider()
-            nameField
-            Divider()
-            facts
-            Divider()
-            actions
+        AtLeastWidth(Metrics.width) {
+            VStack(alignment: .leading, spacing: ThawSpacing.inset) {
+                header
+                visibility
+                Divider()
+                nameField
+                Divider()
+                facts
+                Divider()
+                actions
+            }
+            .padding(14)
         }
-        .padding(14)
-        .frame(width: Metrics.width)
         .onDisappear(perform: commitName)
     }
 
@@ -107,6 +110,32 @@ struct LayoutBarItemInspector: View {
             }
 
             Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: Visibility
+
+    /// Visible, Hidden or Always Hidden, through the move the item's menu makes.
+    private var visibility: some View {
+        let choices = LayoutVisibilityChoices(item: item, section: section, appState: appState)
+        return VStack(alignment: .leading, spacing: 5) {
+            ThawPillPicker(
+                selection: Binding(get: { section }, set: { target in
+                    guard choices.allows(target) else { return }
+                    MenuBarSearchItemActions.move(item, to: target, appState: appState, recordsUndo: true)
+                    onClose(false)
+                }),
+                options: choices.options.map { ThawPillPicker.Option($0.section, title: $0.section.localized) }
+            )
+            .accessibilityLabel(Text("Visibility"))
+            // Pills can't be turned off one at a time; an item that can go nowhere else turns them all off.
+            .disabled(!choices.canMove)
+            if let note = choices.note {
+                Text(note)
+                    .font(ThawType.caption)
+                    .foregroundStyle(ThawInk.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -149,10 +178,10 @@ struct LayoutBarItemInspector: View {
 
     // MARK: Facts
 
-    /// Show section, position, and width on the item; the strip alone cannot expose these layout costs.
+    /// Show position and width on the item; the strip alone cannot expose these layout costs. The choice above
+    /// names the section.
     private var facts: some View {
         VStack(alignment: .leading, spacing: 5) {
-            fact("Section", section.localizedName)
             if let position = LayoutItemFacts.position(of: item, in: orderedItems) {
                 fact("Position", position)
             }
@@ -183,6 +212,7 @@ struct LayoutBarItemInspector: View {
     /// Share the menu's alert-reveal setter; other actions remain in the full menu.
     private var actions: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
+            shortcut
             Toggle("Show when its icon changes", isOn: $revealsOnIconChange)
                 .font(ThawType.body)
                 .onChange(of: revealsOnIconChange) { _, isOn in
@@ -194,7 +224,9 @@ struct LayoutBarItemInspector: View {
             Divider()
 
             // Offset hover padding to keep the title aligned with the toggle.
-            Button(action: onShowAllActions) {
+            Button {
+                onClose(true)
+            } label: {
                 Text("All Actions…")
                     .padding(.horizontal, ThawSpacing.tight)
                     .padding(.vertical, ThawSpacing.hairline)
@@ -206,6 +238,19 @@ struct LayoutBarItemInspector: View {
         }
         .buttonStyle(.plain)
         .font(ThawType.body)
+    }
+
+    /// The recorder Settings › Shortcuts lists for the item. Item shortcuts are Full Mode's, and an item that opens
+    /// nothing, such as a spacer, has none. The popover has no Settings environment, so the mode is read here.
+    @ViewBuilder
+    private var shortcut: some View {
+        if !appState.settings.general.simpleMode, let hotkey = appState.menuBarManager.itemHotkeys[item.uniqueIdentifier] {
+            HStack(spacing: ThawSpacing.base) {
+                Text("Shortcut")
+                Spacer(minLength: 0)
+                HotkeyRecorder(hotkey: hotkey) { EmptyView() }
+            }
+        }
     }
 
     // MARK: Derived values
@@ -236,6 +281,80 @@ struct LayoutBarItemInspector: View {
         let trimmed = draftName.trimmingCharacters(in: .whitespaces)
         // Empty or whitespace-only names remove the entry, matching the revert button.
         LayoutEditUndo.rename(item, to: trimmed.isEmpty ? nil : trimmed, undoManager: appState.layoutUndo)
+    }
+}
+
+// MARK: - AtLeastWidth
+
+/// Lays its content out at width, or wider when part of it can't shrink that far, such as the section picker,
+/// whose segments are as wide as its longest title. A fixed frame centers such content and cuts it off at both sides.
+nonisolated struct AtLeastWidth: Layout {
+    let width: CGFloat
+
+    init(_ width: CGFloat) {
+        self.width = width
+    }
+
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let fitted = max(width, content.sizeThatFits(ProposedViewSize(width: width, height: nil)).width)
+        return CGSize(width: fitted, height: content.sizeThatFits(ProposedViewSize(width: fitted, height: nil)).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+// MARK: - LayoutVisibilityChoices
+
+/// The inspector's Visible, Hidden and Always Hidden: the sections the person has on, each with why macOS keeps
+/// the item out of it, said before anyone tries.
+@MainActor
+struct LayoutVisibilityChoices {
+    struct Option: Equatable {
+        let section: MenuBarSection.Name
+        /// Why the item can't go there, or nil when it can or is there.
+        let reason: String?
+    }
+
+    let section: MenuBarSection.Name
+    let options: [Option]
+
+    init(item: MenuBarItem, section: MenuBarSection.Name, appState: AppState) {
+        let experimental = appState.settings.layout.enableExperimentalSystemItemHiding
+        self.section = section
+        options = MenuBarSearchItemActions.moveDestinations(appState: appState).compactMap(\.self).map { target in
+            Option(section: target, reason: target == section ? nil : Self.reason(moving: item, to: target, experimentalSystemItemHiding: experimental))
+        }
+    }
+
+    /// Whether another section takes the item.
+    var canMove: Bool {
+        options.contains { $0.section != section && $0.reason == nil }
+    }
+
+    /// The line under the choice while a section is off limits.
+    var note: String? {
+        options.lazy.compactMap(\.reason).first
+    }
+
+    func allows(_ target: MenuBarSection.Name) -> Bool {
+        target != section && options.contains { $0.section == target && $0.reason == nil }
+    }
+
+    /// The refusal's own words, as a drag or the item's menu would post them.
+    static func reason(moving item: MenuBarItem, to target: MenuBarSection.Name, experimentalSystemItemHiding: Bool) -> String? {
+        if item.tag.matchesVisibleControlItem {
+            return target == .visible ? nil : String(
+                localized: "The \(Constants.displayName) icon has to stay in Visible.",
+                comment: "Explanation shown when the Thaw control icon is dropped outside the Visible section"
+            )
+        }
+        guard !MenuBarBackendProvider.current.canAssign(item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
+            return nil
+        }
+        return MenuBarSearchItemActions.assignmentRefusal(for: item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding).message
     }
 }
 

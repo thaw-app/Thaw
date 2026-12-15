@@ -124,6 +124,73 @@ struct LayoutBarPaddingViewTests {
         #expect(refusal.title.contains(MenuBarSection.Name.visible.localizedName))
     }
 
+    @Test("A drag over a section's header or empty space lands at the section's left end")
+    func headerDrop() throws {
+        let bars = try Bars(["A", "B"].map(World.item), sections: [.visible, .hidden])
+        let content = try #require(bars.window.contentView)
+        let zones = Dictionary(uniqueKeysWithValues: [MenuBarSection.Name.visible, .hidden, .alwaysHidden].map { section in
+            let zone = LayoutSectionDropZoneView(section: section)
+            content.addSubview(zone, positioned: .below, relativeTo: nil)
+            return (section, zone)
+        })
+        let views = try bars.itemViews()
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.clearContents()
+
+        let reorder = TestDrag(source: views[1], pasteboard: pasteboard)
+        #expect(zones[.visible]?.draggingEntered(reorder) == .move)
+        #expect(try bars.container().arrangedViews.first === views[1])
+        zones[.visible]?.draggingExited(reorder)
+        zones[.visible]?.draggingEnded(reorder)
+        #expect(try bars.container().acceptsViewUpdates)
+
+        let toHidden = try TestDrag(source: bars.itemViews()[0], pasteboard: pasteboard)
+        #expect(zones[.hidden]?.draggingEntered(toHidden) == .move)
+        #expect(zones[.hidden]?.draggingUpdated(toHidden) == .move)
+        #expect(try bars.container(.hidden).arrangedViews.first === toHidden.draggingSource as? NSView)
+        zones[.hidden]?.draggingExited(toHidden)
+        #expect(try !bars.container(.hidden).arrangedViews.contains { $0 === toHidden.draggingSource as? NSView }, "the item leaves with the pointer")
+        zones[.hidden]?.draggingEnded(toHidden)
+        #expect(try bars.container(.hidden).acceptsViewUpdates)
+
+        #expect(zones[.alwaysHidden]?.draggingEntered(toHidden) == [], "a section without a bar takes nothing")
+        #expect(zones[.alwaysHidden]?.performDragOperation(toHidden) == false)
+    }
+
+    @Test("A block from another section adds its items' width to the bar it heads for")
+    func incomingWidth() throws {
+        let pair = World.pair()
+        let bars = try Bars(pair + [World.item("Alpha")], sections: [.visible, .hidden])
+        let views = try bars.itemViews()
+        let hidden = try bars.container(.hidden)
+        #expect(try bars.container().incomingWidth(of: views[2]) == 0, "a block from this section adds nothing")
+        #expect(hidden.incomingWidth(of: views[2]) == views[2].item.bounds.width)
+        #expect(hidden.incomingWidth(of: nil) == 0)
+        let member = try #require(views.first { $0.item.tag == pair[0].tag })
+        member.dragStartSectionOrder = try bars.container().orderedItemsForMenu()
+        #expect(hidden.incomingWidth(of: member) == pair.map(\.bounds.width).reduce(0, +), "a group brings every member")
+    }
+
+    @Test("A relayed drag is the real one, read at the bar's place")
+    func relayedDrag() {
+        let drag = TestDrag(source: "source", location: NSPoint(x: 5, y: 5))
+        let relay = LayoutDropRelay(drag, at: NSPoint(x: 40, y: 8))
+        relay.draggingFormation = .list
+        relay.animatesToDestination = true
+        relay.numberOfValidItemsForDrop = 3
+        #expect(relay.draggingLocation == NSPoint(x: 40, y: 8))
+        #expect(relay.draggingSource as? String == "source")
+        #expect(relay.draggingPasteboard === drag.draggingPasteboard)
+        #expect(relay.draggingFormation == .list && drag.animatesToDestination && relay.numberOfValidItemsForDrop == 3)
+        #expect(relay.draggedImageLocation == drag.draggedImageLocation && relay.draggedImage == nil)
+        #expect(relay.draggingDestinationWindow == nil && relay.draggingSourceOperationMask == .move)
+        #expect(relay.draggingSequenceNumber == drag.draggingSequenceNumber && relay.springLoadingHighlight == .none)
+        relay.slideDraggedImage(to: .zero)
+        relay.enumerateDraggingItems(for: nil, classes: []) { _, _, _ in }
+        relay.resetSpringLoading()
+        #expect(drag.calls == ["slideDraggedImage", "enumerateDraggingItems", "resetSpringLoading"])
+    }
+
     @Test("A group shows a handle that offers a drop within its own bar")
     func groupHandleDropPreview() throws {
         let alpha = World.item("Alpha")

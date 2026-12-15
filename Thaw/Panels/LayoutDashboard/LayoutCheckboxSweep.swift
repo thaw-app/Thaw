@@ -26,6 +26,8 @@ nonisolated struct LayoutCheckboxSweep: Equatable {
     /// Checked or unchecked: the opposite of where the first row started.
     let target: Bool
     private(set) var covered: [String]
+    /// Every row the sweep has covered so far, so coming back over one doesn't tap again.
+    private var reached: Set<String>
 
     /// A sweep starting on startID, or nil when that row can't change.
     init?(startingAt startID: String, rows: [Row]) {
@@ -33,6 +35,7 @@ nonisolated struct LayoutCheckboxSweep: Equatable {
         self.startID = startID
         target = !start.isShown
         covered = [startID]
+        reached = [startID]
     }
 
     /// Covers every row from the first one to the one under the pointer, both ends included.
@@ -40,6 +43,7 @@ nonisolated struct LayoutCheckboxSweep: Equatable {
     mutating func extend(to currentY: CGFloat, rows: [Row]) {
         guard let start = rows.firstIndex(where: { $0.id == startID }), let end = Self.index(nearest: currentY, in: rows) else { return }
         covered = rows[min(start, end) ... max(start, end)].map(\.id)
+        reached.formUnion(covered)
     }
 
     /// The laid-out row under y, or the closest one when y is past the rows.
@@ -75,25 +79,26 @@ nonisolated struct LayoutCheckboxSweep: Equatable {
         let didStart: Bool
         /// The sweep differs from before, so the rows redraw. A mouse move that changes nothing doesn't.
         let didChange: Bool
-        /// The move covered more rows than before, which the caller marks with a tap of haptics.
-        let didGrow: Bool
+        /// The move first reached a row the sweep changes, which the caller marks with a snap.
+        let reachedRow: Bool
     }
 
     /// Applies the pointer at y to current, starting a sweep on startID first when none is under way.
     static func step(current: LayoutCheckboxSweep?, startingAt startID: String, to y: CGFloat, rows: [Row]) -> Step {
         let started = current == nil ? LayoutCheckboxSweep(startingAt: startID, rows: rows) : nil
         guard let before = current ?? started else {
-            return Step(sweep: nil, didStart: false, didChange: false, didGrow: false)
+            return Step(sweep: nil, didStart: false, didChange: false, reachedRow: false)
         }
         var sweep = before
         sweep.extend(to: y, rows: rows)
         let moved = sweep != before
+        let changing = Set(sweep.changes(in: rows))
         // A sweep that has just started counts as changed even when the pointer hasn't left its first row.
         return Step(
             sweep: sweep,
             didStart: started != nil,
             didChange: moved || started != nil,
-            didGrow: moved && sweep.covered.count > before.covered.count
+            reachedRow: sweep.covered.contains { changing.contains($0) && !before.reached.contains($0) }
         )
     }
 

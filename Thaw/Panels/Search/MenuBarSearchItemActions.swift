@@ -238,6 +238,15 @@ enum MenuBarSearchItemActions {
         experimentalSystemItemHiding: Bool,
         appState: AppState
     ) {
+        appState.layoutFeedback.post(assignmentRefusal(for: item, to: section, experimentalSystemItemHiding: experimentalSystemItemHiding))
+    }
+
+    /// The refusal postAssignmentRefusal posts, for a caller that says it before anyone tries.
+    static func assignmentRefusal(
+        for item: MenuBarItem,
+        to section: MenuBarSection.Name,
+        experimentalSystemItemHiding: Bool
+    ) -> LayoutBarFeedbackCenter.Refusal {
         let wouldBeAllowedWithSystemItemHiding = !experimentalSystemItemHiding
             && MenuBarBackendProvider.current.canAssign(
                 item,
@@ -245,17 +254,15 @@ enum MenuBarSearchItemActions {
                 experimentalSystemItemHiding: true
             )
 
-        appState.layoutFeedback.post(
-            wouldBeAllowedWithSystemItemHiding
-                ? LayoutBarFeedbackCenter.systemItemHidingDisabled(
-                    itemName: item.displayName,
-                    section: section
-                )
-                : LayoutBarFeedbackCenter.itemCannotMove(
-                    itemName: item.displayName,
-                    section: section
-                )
-        )
+        return wouldBeAllowedWithSystemItemHiding
+            ? LayoutBarFeedbackCenter.systemItemHidingDisabled(
+                itemName: item.displayName,
+                section: section
+            )
+            : LayoutBarFeedbackCenter.itemCannotMove(
+                itemName: item.displayName,
+                section: section
+            )
     }
 
     /// The items that travel with item across a section boundary, or nil

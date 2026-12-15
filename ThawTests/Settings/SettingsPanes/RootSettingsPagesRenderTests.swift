@@ -272,13 +272,15 @@ struct RootSettingsPagesRenderTests {
         appState.itemManager.itemCache[.alwaysHidden] = [MenuBarItem.fixture("Always", x: 100)]
     }
 
-    @Test("The folded bar names each section, with a sort menu, and marks the one a drag hovers")
+    @Test("The folded bar names each section with its count, with a sort menu, and marks the one a drag hovers")
     func foldedMenuBar() async throws {
         let appState = AppState()
         seedItems(appState)
         let page = page(FoldedMenuBar(itemManager: appState.itemManager), appState: appState)
-        await page.settle { page.texts().contains { $0 == "Hidden" } }
-        #expect(page.texts().contains { $0 == "Visible" } && page.texts().contains { $0 == "Hidden" })
+        // The seeded items' apps aren't running, so the bars list none of them.
+        let heading = { (name: String) in page.texts().contains { $0.hasPrefix(name) && $0.contains("0 items") } }
+        await page.settle { heading("Hidden") }
+        #expect(heading("Visible") && heading("Hidden"))
         let sortMenus = page.elements().filter { [.menuButton, .popUpButton].contains(OffscreenAccessibility.role(of: $0)) }
         #expect(sortMenus.count >= 2, "each section has a sort menu")
 
@@ -303,7 +305,7 @@ struct RootSettingsPagesRenderTests {
             appState: appState
         )
         let texts = await page.texts(once: "Item arrangement")
-        let showsBars = texts.contains { $0 == "Visible" }
+        let showsBars = texts.contains { $0.hasPrefix("Visible") }
         let showsAutoHideWarning = texts.contains { $0.contains("set to hide itself") }
         #expect(showsBars || showsAutoHideWarning, "the preview, or why there is none")
     }

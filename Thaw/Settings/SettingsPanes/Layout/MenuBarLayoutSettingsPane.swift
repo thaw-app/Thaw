@@ -26,6 +26,10 @@ struct MenuBarLayoutSettingsPane: View {
         FirstRunHintStore.shared.isPending(.hideByDrag) && isNothingHidden
     }
 
+    private var hideByDragHint: LocalizedStringResource {
+        "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
+    }
+
     private func syncHiddenSectionOccupancy() {
         isNothingHidden = itemManager.managedItems(for: .hidden).isEmpty
             && itemManager.managedItems(for: .alwaysHidden).isEmpty
@@ -55,15 +59,12 @@ struct MenuBarLayoutSettingsPane: View {
                     LayoutMultiSelectTipView()
                     LayoutSuggestionCards(itemManager: itemManager)
                     if showsHideByDragHint {
-                        ThawFirstRunHint(
-                            systemImage: "hand.draw",
-                            "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
-                        ) {
+                        ThawFirstRunHint(systemImage: "hand.draw", hideByDragHint) {
                             FirstRunHintStore.shared.dismiss(.hideByDrag)
                         }
                     }
                 }
-                LayoutBarsSection(itemManager: itemManager)
+                LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom)
             }
 
             LayoutDetailTabs(

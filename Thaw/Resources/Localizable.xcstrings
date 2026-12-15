@@ -9594,6 +9594,9 @@
         }
       }
     },
+    "About %lld more" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: about how many more items fit in the menu bar. Keep it very short."
+    },
     "Accent" : {
       "localizations" : {
         "cs" : {
@@ -36952,6 +36955,9 @@
         }
       }
     },
+    "Deselect All" : {
+      "comment" : "The button that clears the selection of items, in the toolbar under the Layout bars in Settings."
+    },
     "Desktop %lld" : {
       "comment" : "A desktop Space, numbered as Mission Control numbers it.",
       "localizations" : {
@@ -40714,6 +40720,15 @@
           }
         }
       }
+    },
+    "Drag items here to always hide them." : {
+      "comment" : "In an empty Always Hidden section of the Layout bars."
+    },
+    "Drag items here to hide them." : {
+      "comment" : "In an empty Hidden section of the Layout bars."
+    },
+    "Drag items here to show them." : {
+      "comment" : "In an empty Visible section of the Layout bars."
     },
     "Drag to move items. ⌘- or ⇧-click selects several." : {
       "localizations" : {
@@ -66749,6 +66764,9 @@
         }
       }
     },
+    "Menu bar full" : {
+      "comment" : "Beside the Visible section's item count in Layout: no more items fit in the menu bar"
+    },
     "Menu bar groups weren’t saved." : {
       "localizations" : {
         "cs" : {
@@ -70109,6 +70127,9 @@
           }
         }
       }
+    },
+    "Move to Always Hidden" : {
+      "comment" : "Button in the toolbar under the Layout bars: moves the selected items to Always Hidden."
     },
     "Move to Hidden" : {
       "localizations" : {
@@ -82172,6 +82193,9 @@
           }
         }
       }
+    },
+    "Plenty of room" : {
+      "comment" : "With the Visible section's item count in Layout: many more items fit in the menu bar"
     },
     "Point at an icon to see what it is" : {
       "localizations" : {
@@ -95293,6 +95317,9 @@
         }
       }
     },
+    "Room for about %lld more" : {
+      "comment" : "Beside the Visible section's item count in Layout: about how many more items fit in the menu bar"
+    },
     "Round" : {
       "comment" : "Corners slider at its round end",
       "localizations" : {
@@ -107513,6 +107540,9 @@
         }
       }
     },
+    "Some don’t fit" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: macOS leaves items off the menu bar, or would after the drop. Keep it very short."
+    },
     "Some hidden items show their app's icon until %@ takes their picture." : {
       "localizations" : {
         "cs" : {
@@ -107557,6 +107587,9 @@
           }
         }
       }
+    },
+    "Some items don’t fit" : {
+      "comment" : "Beside the Visible section's item count in Layout: macOS leaves items off the menu bar, or would after the drop"
     },
     "Some items don’t fit in the menu bar" : {
       "localizations" : {
@@ -131319,7 +131352,7 @@
       }
     },
     "^[%lld item](inflect: true)" : {
-      "comment" : "How many items the Layout list shows\nLabel on several Layout list rows being dragged",
+      "comment" : "How many items the Layout list shows\nLabel on several Layout list rows being dragged\nHow many items a Layout section holds, beside its name",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -91,7 +91,7 @@ struct LayoutCheckboxSweepTests {
         let step = LayoutCheckboxSweep.step(current: nil, startingAt: "a", to: 10, rows: rows)
         #expect(step.didStart)
         #expect(step.didChange)
-        #expect(!step.didGrow)
+        #expect(!step.reachedRow)
         #expect(try #require(step.sweep).covered == ["a"])
     }
 
@@ -101,7 +101,7 @@ struct LayoutCheckboxSweepTests {
         #expect(step.sweep == nil)
         #expect(!step.didStart)
         #expect(!step.didChange)
-        #expect(!step.didGrow)
+        #expect(!step.reachedRow)
     }
 
     @Test("A first move already past the first row starts the sweep and grows it")
@@ -109,7 +109,7 @@ struct LayoutCheckboxSweepTests {
         let step = LayoutCheckboxSweep.step(current: nil, startingAt: "a", to: 100, rows: rows)
         #expect(step.didStart)
         #expect(step.didChange)
-        #expect(step.didGrow)
+        #expect(step.reachedRow)
         #expect(try #require(step.sweep).covered == ["a", "b", "c"])
     }
 
@@ -119,13 +119,13 @@ struct LayoutCheckboxSweepTests {
         let grown = LayoutCheckboxSweep.step(current: start, startingAt: "a", to: 100, rows: rows)
         #expect(!grown.didStart)
         #expect(grown.didChange)
-        #expect(grown.didGrow)
+        #expect(grown.reachedRow)
         #expect(try #require(grown.sweep).covered == ["a", "b", "c"])
 
         let same = LayoutCheckboxSweep.step(current: grown.sweep, startingAt: "a", to: 95, rows: rows)
         #expect(same.sweep == grown.sweep)
         #expect(!same.didChange)
-        #expect(!same.didGrow)
+        #expect(!same.reachedRow)
     }
 
     @Test("Extending up grows the sweep the same way")
@@ -133,7 +133,7 @@ struct LayoutCheckboxSweepTests {
         let start = try #require(LayoutCheckboxSweep(startingAt: "d", rows: rows))
         let step = LayoutCheckboxSweep.step(current: start, startingAt: "d", to: 50, rows: rows)
         #expect(step.didChange)
-        #expect(step.didGrow)
+        #expect(step.reachedRow)
         #expect(try #require(step.sweep).covered == ["b", "c", "d"])
     }
 
@@ -142,13 +142,26 @@ struct LayoutCheckboxSweepTests {
         let down = LayoutCheckboxSweep.step(current: nil, startingAt: "b", to: 150, rows: rows)
         let back = LayoutCheckboxSweep.step(current: down.sweep, startingAt: "b", to: 60, rows: rows)
         #expect(back.didChange)
-        #expect(!back.didGrow)
+        #expect(!back.reachedRow)
         #expect(try #require(back.sweep).covered == ["b"])
 
-        // Crossing over the first row swaps the side the sweep covers; two rows are fewer than three.
+        // Crossing over the first row swaps the side the sweep covers and reaches a, which it hasn't changed yet.
         let up = LayoutCheckboxSweep.step(current: down.sweep, startingAt: "b", to: 10, rows: rows)
-        #expect(!up.didGrow)
+        #expect(up.reachedRow)
         #expect(try #require(up.sweep).covered == ["a", "b"])
+    }
+
+    @Test("A sweep taps once for each row it changes: not for rows it can't change, nor again when it comes back over one")
+    func reachedRowsTapOnce() throws {
+        var sweep = try #require(LayoutCheckboxSweep(startingAt: "a", rows: rows))
+        let pointer: [CGFloat] = [60, 10, 60, 150, 200]
+        let taps = pointer.map { y in
+            let step = LayoutCheckboxSweep.step(current: sweep, startingAt: "a", to: y, rows: rows)
+            sweep = step.sweep ?? sweep
+            return step.reachedRow
+        }
+        // b changes; back on a and over b again stay quiet; d changes while c is shown already; e is locked.
+        #expect(taps == [true, false, false, true, false])
     }
 
     // MARK: Release

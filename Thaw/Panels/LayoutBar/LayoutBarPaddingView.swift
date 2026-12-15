@@ -83,13 +83,13 @@ final class LayoutBarPaddingView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !isStabilizing else { return [] }
+        guard !isStabilizing else { return container.noteDragEntered([]) }
         if let handle = sender.draggingSource as? LayoutBarGroupHandleView {
             // The whole-group drop mutates order/assignment on drop rather than
             // reordering arranged views mid-drag, so there is nothing to
             // preview, but the drop can still be refused, and discovering that
             // only on release means the drag just springs back with no cue.
-            return groupDropOperation(for: handle, at: sender.draggingLocation)
+            return container.noteDragEntered(groupDropOperation(for: handle, at: sender.draggingLocation))
         }
         // Freeze the destination's arrangedViews so that the cache refresh
         // triggered while the system move is in flight cannot overwrite the
@@ -204,7 +204,7 @@ final class LayoutBarPaddingView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         // A drop is the user arranging in Layout, the one move Manual allows.
-        ThawHaptics.landing(ExplicitLayoutEdit.perform { performLayoutDrop(sender) })
+        LayoutDragHaptics.dropping(ExplicitLayoutEdit.perform { performLayoutDrop(sender) })
     }
 
     private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {
