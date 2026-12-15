@@ -60,6 +60,9 @@ struct OverflowObservationMemo: Sendable {
 
     /// Records a control the item walk found at frame. The walk proves only that one control, so an
     /// answer that already lists it keeps its other frames, and the next full read is due when it was.
+    ///
+    /// A bar has one control, so a frame the answer doesn't list is where it moved to. Keeping the old frame
+    /// would make items now drawn there look folded.
     mutating func noteControl(at frame: CGRect, readAt: ContinuousClock.Instant, on display: CGDirectDisplayID) {
         let standing = answers[display]
         if let standing, standing.readAt > readAt { return }
