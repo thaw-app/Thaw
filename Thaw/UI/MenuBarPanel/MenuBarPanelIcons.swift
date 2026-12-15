@@ -195,13 +195,15 @@ struct PanelIconGridLayout: Layout {
 }
 
 /// Apps on a grid, as PanelAppIcons, under one hover highlight that slides from app to app. While a drag of apps
-/// is over one, the apps on either side move apart. Under Reduce Motion nothing slides or moves apart.
+/// is over one, the apps on either side move apart. Under Reduce Motion nothing slides or moves apart. As with
+/// PointerHover, an app the keys or a new list slide under a resting pointer isn't highlighted.
 struct PanelIconGridView<Content: View>: View {
     let grid: PanelIconGrid
     /// Each app's cells, in the order content lists the apps.
     let spans: [Int]
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pointerRest) private var rest
     /// The app under the pointer, or the last one while the highlight fades.
     @State private var hovered: Int?
     @State private var isHovering = false
@@ -217,8 +219,8 @@ struct PanelIconGridView<Content: View>: View {
         }
         .onContinuousHover { phase in
             switch phase {
-            case let .active(point): hover(grid.index(at: point, spans: spans))
-            case .ended: hover(nil)
+            case let .active(point) where rest?.hasMoved() ?? true: hover(grid.index(at: point, spans: spans))
+            case .active, .ended: hover(nil)
             }
         }
     }

@@ -31,6 +31,7 @@ struct IconPaneView: View {
             }
         }
         .buttonBorderShape(.capsule)
+        .environment(\.pointerRest, state.pointerRest)
     }
 
     private func sheet(_ rows: IconPaneRows) -> some View {

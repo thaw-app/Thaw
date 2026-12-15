@@ -63,7 +63,7 @@ struct IconPaneCardsTests {
         IconPaneKeys.result(for: key, focus: focus, content: content, page: nil, optionDown: false, folded: folded, query: query)
     }
 
-    @Test("With something typed, Return opens the focused app's item or the only match's; among several it chooses the first")
+    @Test("With something typed, Return opens the focused app's item or the only match's; among several it chooses the first, and with none it is refused")
     func returnOpens() throws {
         let pair = try Fixture.app("One+Two", in: Self.content)
         let other = try Fixture.app("Other", in: Self.content)
@@ -75,7 +75,7 @@ struct IconPaneCardsTests {
         }
         #expect(Self.press(.enter, on: .search, query: "o") == .focus(.app(pair.id)), "the next Return opens it")
         #expect(Self.press(.enter, on: .search, query: "o", folded: [.visible]) == .perform(.openItem(other.item)), "a folded card's apps are out of sight")
-        #expect(Self.press(.enter, on: .search, query: "zzz", content: IconPaneContent()) == .focus(.search), "with no match nothing opens")
+        #expect(Self.press(.enter, on: .search, query: "zzz", content: IconPaneContent()) == .refuse, "with no match Return is refused")
     }
 
     @Test("With nothing typed, Return and Space on the search field do nothing; Return opens an app's item in both placements, Space flips it, and both run any other row")

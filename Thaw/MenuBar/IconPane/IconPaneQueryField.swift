@@ -99,6 +99,20 @@ struct IconPaneQueryField: View {
     }
 }
 
+/// Outlines the sidebar's search card, which is its field, in red while Return has found nothing to open, as Search
+/// outlines its field.
+struct IconPaneSearchRefusal: ViewModifier {
+    @ObservedObject var refusal: ReturnRefusal
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if refusal.isShown {
+                PanelMetrics.cardShape.strokeBorder(Color(nsColor: .systemRed), lineWidth: 1.5)
+            }
+        }
+    }
+}
+
 /// The insertion point where typing goes, blinking as a text field's does and steady under Reduce Motion.
 private struct IconPaneCaret: View {
     static let width: CGFloat = 2

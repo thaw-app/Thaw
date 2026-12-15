@@ -209,7 +209,7 @@ struct PanelCardHeader<Icon: View, Trailing: View>: View {
         }
         .panelRowPadding()
         .background(RowHighlight(isHovered: isHovered && fold != nil, isFocused: isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
     }
 
     private var name: some View {

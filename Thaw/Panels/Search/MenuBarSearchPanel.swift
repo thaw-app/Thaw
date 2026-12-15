@@ -335,6 +335,7 @@ final class MenuBarSearchPanel: NSPanel, MorphingPanel {
         pictureRefresh?.cancel()
         pictureRefresh = nil
         model.renameSession = nil
+        model.returnRefusal.clear()
         layoutEdits?.reset()
         morph.dismiss(glass: SearchPanelGeometry.glass(in: frame)) { [self] in closeWindow() }
         // Hosting view retained deliberately; show() repoints it.

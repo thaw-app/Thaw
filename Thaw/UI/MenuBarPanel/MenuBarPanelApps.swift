@@ -180,7 +180,7 @@ struct PanelAppRow<Icon: View, Accessory: View>: View {
         .panelRowPadding()
         .contentShape(Rectangle())
         .background(RowHighlight(isHovered: isHovered, isSelected: actions.isSelected, isFocused: actions.isFocused))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
         .onTapGesture {
             actions.select(PanelAppStyle.click())
         }

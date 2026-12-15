@@ -45,6 +45,8 @@ nonisolated enum IconPaneKeyResult: Equatable {
     case page(IconPanePage?, focus: IconPaneTarget?)
     case clearSelection
     case close
+    /// Return in the sidebar's search, with no match to open.
+    case refuse
     /// Not the pane's key: it goes on to whichever control has focus.
     case pass
 }
@@ -213,7 +215,7 @@ nonisolated enum IconPaneKeys {
         if case let .app(id)? = focus {
             return content.apps.first { $0.id == id }.map { .perform(.openItem($0.item)) } ?? .focus(focus)
         }
-        if let folded, let searched = sidebarReturn(focus: focus, content: content, folded: folded, query: query) {
+        if let folded, let searched = sidebarReturn(content: content, folded: folded, query: query) {
             return searched
         }
         guard focus != nil else { return .pass }
@@ -221,15 +223,13 @@ nonisolated enum IconPaneKeys {
     }
 
     /// Return off an app in the sidebar, where the typing goes to its search field: once something is typed it opens
-    /// the only match's item. Nil where Return presses the row.
-    private static func sidebarReturn(focus: IconPaneTarget?, content: IconPaneContent, folded: Set<IconPaneCard>, query: String) -> IconPaneKeyResult? {
+    /// the only match's item, and with no match it is refused. Nil where Return presses the row.
+    private static func sidebarReturn(content: IconPaneContent, folded: Set<IconPaneCard>, query: String) -> IconPaneKeyResult? {
         guard !query.isEmpty else { return nil }
         let matches = content.apps.filter { !folded.contains(IconPaneCard($0.section)) }
-        if matches.count == 1, let match = matches.first {
-            return .perform(.openItem(match.item))
-        }
+        guard let first = matches.first else { return .refuse }
         // Among several, the first is chosen, and the next Return opens it.
-        return .focus(matches.first.map { .app($0.id) } ?? focus)
+        return matches.count == 1 ? .perform(.openItem(first.item)) : .focus(.app(first.id))
     }
 
     /// What the rows whose command depends on the pane read: Option for Quit, the layout, the pin and the placement.

@@ -40,7 +40,7 @@ struct IconPaneProfilesRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PanelRowButtonStyle(isHovered: isHovered, isFocused: state.focus == .profiles))
-        .onHover { isHovered = $0 }
+        .modifier(PointerHover(isHovering: $isHovered))
         .background(IconPaneMenuAnchor { state.profilesAnchor = $0 })
         .accessibilityLabel(Text("Profiles"))
         .accessibilityValue(Text(verbatim: active ?? ""))
