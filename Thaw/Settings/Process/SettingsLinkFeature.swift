@@ -159,6 +159,7 @@ enum SettingsLinkFeatures {
             .hotkeys(appState),
             ProfilesLink.app(appState),
             OnboardingLink.app(appState),
+            SettingsMenuLink.app(appState.menuBarManager),
         ]
     }
 
@@ -174,6 +175,7 @@ enum SettingsLinkFeatures {
             .hotkeys(appState),
             .triggers(appState),
             ProfilesLink.child(profiles: appState.profileManager),
+            SettingsMenuLink.child(),
         ]
     }
 }
