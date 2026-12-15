@@ -133288,6 +133288,21 @@
         }
       }
     },
+    "about, version, update, credits, license" : {
+      "comment" : "Words that find the About page in Settings search, separated by commas."
+    },
+    "accessibility, permission, grant, access, privacy, required" : {
+      "comment" : "Words that find the Accessibility setting in Settings search, separated by commas."
+    },
+    "always hidden, always-hidden, section, enable, enable the always-hidden section" : {
+      "comment" : "Words that find the Always Hidden setting in Settings search, separated by commas."
+    },
+    "always hidden, ice bar, thaw bar, only, section" : {
+      "comment" : "Words that find the Open Always Hidden in the Thaw Bar setting in Settings search, separated by commas."
+    },
+    "always, show, hidden, visible, always shown, menu bar, inline" : {
+      "comment" : "Words that find the Always show hidden items setting in Settings search, separated by commas."
+    },
     "and %lld more" : {
       "localizations" : {
         "cs" : {
@@ -133355,6 +133370,18 @@
           }
         }
       }
+    },
+    "app icon, live preview, screenshot, capture, overflow, notch, advanced layout controls" : {
+      "comment" : "Words that find the Use app icons instead of live previews setting in Settings search, separated by commas."
+    },
+    "app menus, hide, application, menu bar" : {
+      "comment" : "Words that find the Hide app menus when showing items setting in Settings search, separated by commas."
+    },
+    "appearance, theme, system, match, macos, automatic, light, dark, dark mode, black, oled, background" : {
+      "comment" : "Words that find the Settings theme setting in Settings search, separated by commas."
+    },
+    "appearance, tint, color, shadow, border, shape, background, dark mode, fill, glass" : {
+      "comment" : "Words that find the Appearance page in Settings search, separated by commas."
     },
     "apps %lld" : {
       "comment" : "Shows the number of allowed apps",
@@ -133727,6 +133754,69 @@
         }
       }
     },
+    "arrangement, arrange, manual, automatic, who, order, layout" : {
+      "comment" : "Words that find the Item arrangement setting in Settings search, separated by commas."
+    },
+    "automatic, automation, rules, overview, recently, focus, space, display, zen mode, triggers, scripts" : {
+      "comment" : "Words that find the What runs on its own setting in Settings search, separated by commas."
+    },
+    "background, style, solid, gradient, glass, adaptive, opacity, shadow, border" : {
+      "comment" : "Words that find the Background setting in Settings search, separated by commas."
+    },
+    "badge, notification, unread, dock, dot, count, hidden" : {
+      "comment" : "Words that find the Show badges from hidden apps setting in Settings search, separated by commas."
+    },
+    "beam, light, glow, border, animation, colorful, mono, ocean, sunset" : {
+      "comment" : "Words that find the Beam setting in Settings search, separated by commas."
+    },
+    "built-in, display, external, monitor, screen, MacBook, notch" : {
+      "comment" : "Words that find the Built-in display only setting in Settings search, separated by commas."
+    },
+    "camera, microphone, alert, notice, recording, call" : {
+      "comment" : "Words that find the Camera and microphone alerts setting in Settings search, separated by commas."
+    },
+    "capture, crop, inspector, privacy, screen, screen recording, band, pixels, sees" : {
+      "comment" : "Words that find the What Thaw sees setting in Settings search, separated by commas."
+    },
+    "capture, screenshot, picture, sync, images, hidden, always hidden, icons, app icon" : {
+      "comment" : "Words that find the Capture hidden items setting in Settings search, separated by commas."
+    },
+    "click, show, hidden" : {
+      "comment" : "Words that find the Show on click setting in Settings search, separated by commas."
+    },
+    "context menu, right click, right-click, secondary, secondary context menu" : {
+      "comment" : "Words that find the Right-click the menu bar for the Thaw menu setting in Settings search, separated by commas."
+    },
+    "corners, rounded, radius, screen, display" : {
+      "comment" : "Words that find the Round screen corners setting in Settings search, separated by commas."
+    },
+    "descriptions, captions, details, help, annotations, explanations" : {
+      "comment" : "Words that find the Show setting descriptions setting in Settings search, separated by commas."
+    },
+    "diagnostic, logging, debug, logs, troubleshoot, tools" : {
+      "comment" : "Words that find the Enable diagnostic logging setting in Settings search, separated by commas."
+    },
+    "display, monitor, screen, notch, spacing, ice bar, thaw bar, arrangement" : {
+      "comment" : "Words that find the Displays page in Settings search, separated by commas."
+    },
+    "divider, style, chevron, line, dot, slash, custom, image, separator, section" : {
+      "comment" : "Words that find the Section divider style setting in Settings search, separated by commas."
+    },
+    "dock, icon, recent apps, app switcher" : {
+      "comment" : "Words that find the Show Dock icon while Settings is open setting in Settings search, separated by commas."
+    },
+    "double-click, double click, icon, always hidden, reveal, gesture, option-click, option click" : {
+      "comment" : "Words that find the Double-click Thaw icon setting in Settings search, separated by commas."
+    },
+    "drag, command, sections, drop, move" : {
+      "comment" : "Words that find the Show every section while dragging setting in Settings search, separated by commas."
+    },
+    "dynamic, light, dark, appearance, mode" : {
+      "comment" : "Words that find the Separate looks for Light and Dark Mode setting in Settings search, separated by commas."
+    },
+    "enable, toggle, turn on, turn off, ice bar, thaw bar, hotkey, shortcut, keyboard shortcut" : {
+      "comment" : "Words that find the Turn Thaw Bar on or off setting in Settings search, separated by commas."
+    },
     "esc to close" : {
       "comment" : "Hint in the bottom bar of the quick-edit layout editor panel.",
       "localizations" : {
@@ -133761,6 +133851,99 @@
           }
         }
       }
+    },
+    "export, logs, zip, bug report, attach, capture samples, diagnostics" : {
+      "comment" : "Words that find the Export logs setting in Settings search, separated by commas."
+    },
+    "extras, module, modules, extension, add-on, plugin, automation, scripts, optional" : {
+      "comment" : "Words that find the Modules page in Settings search, separated by commas."
+    },
+    "finder, desktop, menus, menu titles, hide, app menus, cover, clean" : {
+      "comment" : "Words that find the Hide app menus on the desktop setting in Settings search, separated by commas."
+    },
+    "focus, do not disturb, dnd, moon, airdrop, now playing, music, user, fast user switching, time machine, backup, input menu, text input, keyboard, input source, language, menu extra, system item, replace, replacement, stand-in" : {
+      "comment" : "Words that find the Replace Control Center items setting in Settings search, separated by commas."
+    },
+    "fullscreen, appearance, everywhere, spaces" : {
+      "comment" : "Words that find the Use the full-screen menu bar appearance everywhere setting in Settings search, separated by commas."
+    },
+    "general, launch, startup, login, icon, reveal, show, hide, hover, click, scroll, rehide, gesture" : {
+      "comment" : "Words that find the General page in Settings search, separated by commas."
+    },
+    "hide, space, menu bar, per-space, desktop, global, every space, everywhere" : {
+      "comment" : "Words that find the Hide the menu bar setting in Settings search, separated by commas."
+    },
+    "hotkey, shortcut, keyboard, toggle, search" : {
+      "comment" : "Words that find the Shortcuts page in Settings search, separated by commas."
+    },
+    "hover, delay, wait, pointer" : {
+      "comment" : "Words that find the Hover delay setting in Settings search, separated by commas."
+    },
+    "hover, details, readout, descender, notch, tooltip, weather" : {
+      "comment" : "Words that find the Show item details on hover setting in Settings search, separated by commas."
+    },
+    "hover, reveal, auto show, space, top edge" : {
+      "comment" : "Words that find the Disable hover reveal in this Space setting in Settings search, separated by commas."
+    },
+    "hover, show, hidden, mouse" : {
+      "comment" : "Words that find the Show on hover setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, hidden, separate bar, layout, horizontal, vertical, grid, placement, location, dedicated bar" : {
+      "comment" : "Words that find the Thaw Bar page in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, item size, icon size, scale, smaller, compact, zoom" : {
+      "comment" : "Words that find the Thaw Bar item size setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, layout, arrangement, horizontal, vertical, grid, columns" : {
+      "comment" : "Words that find the Thaw Bar arrangement setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, location, mouse, pointer, aligned, edge, dynamic, icon" : {
+      "comment" : "Words that find the Thaw Bar location setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, mouse, pointer, hotkey, shortcut, keyboard, location, show at mouse pointer" : {
+      "comment" : "Words that find the When opened by a shortcut setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, notch, overflow, fit, pushed out, too many items, when there isn't room" : {
+      "comment" : "Words that find the Open items the notch pushes out in the Thaw Bar setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, spacing, gap, padding, space between items" : {
+      "comment" : "Words that find the Thaw Bar item spacing setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, trim, margins, even, spacing, gap" : {
+      "comment" : "Words that find the Thaw Bar trim space around items setting in Settings search, separated by commas."
+    },
+    "ice bar, thaw bar, use thaw bar, separate bar, hidden, turn on, turn off, off, in the menu bar, inline, don't fit, no room" : {
+      "comment" : "Words that find the Where hidden items appear setting in Settings search, separated by commas."
+    },
+    "icon, picker, custom, image" : {
+      "comment" : "Words that find the Thaw icon setting in Settings search, separated by commas."
+    },
+    "icon, show, menu bar, status item" : {
+      "comment" : "Words that find the Show Thaw icon setting in Settings search, separated by commas."
+    },
+    "inset, notch, shape" : {
+      "comment" : "Words that find the Inset on notched displays setting in Settings search, separated by commas."
+    },
+    "item list, dump, items, menu bar items, bug report, diagnostics" : {
+      "comment" : "Words that find the Save item list setting in Settings search, separated by commas."
+    },
+    "language, locale, translation, localization, override" : {
+      "comment" : "Words that find the App language setting in Settings search, separated by commas."
+    },
+    "launch, login, startup, auto, start" : {
+      "comment" : "Words that find the Launch at Login setting in Settings search, separated by commas."
+    },
+    "layout, arrange, drag, reorder, sections, reset, overflow, system items, always hidden, divider" : {
+      "comment" : "Words that find the Layout page in Settings search, separated by commas."
+    },
+    "layout, positions, reset, backup, restore, rebuild, menu bar host, tools" : {
+      "comment" : "Words that find the Rebuild macOS's saved menu bar layout setting in Settings search, separated by commas."
+    },
+    "layout, show, open, settings, hotkey, shortcut" : {
+      "comment" : "Words that find the Show Layout setting in Settings search, separated by commas."
+    },
+    "layout, window, pop out, editor, show, open, hotkey, shortcut" : {
+      "comment" : "Words that find the Show Layout in a window setting in Settings search, separated by commas."
     },
     "left click" : {
       "comment" : "The accessibility action name for a left click on an ice bar item.",
@@ -133880,6 +134063,21 @@
           }
         }
       }
+    },
+    "live activities, camera, microphone, indicator, native, full, standard, everything, hiding, method, notification center, clock, control center, siri" : {
+      "comment" : "Words that find the Hiding method setting in Settings search, separated by commas."
+    },
+    "lock, drag, move, pin, bar, position" : {
+      "comment" : "Words that find the Lock Thaw Bar position setting in Settings search, separated by commas."
+    },
+    "log, retention, days, keep, delete, diagnostics" : {
+      "comment" : "Words that find the Delete logs after setting in Settings search, separated by commas."
+    },
+    "log, rotate, rotation, hourly, daily, diagnostics" : {
+      "comment" : "Words that find the Start a new file setting in Settings search, separated by commas."
+    },
+    "log, size, megabytes, rotate, rotation, diagnostics" : {
+      "comment" : "Words that find the Maximum file size setting in Settings search, separated by commas."
     },
     "macOS 27 currently prevents Thaw from hiding some system items. Support is still a work in progress, and future macOS updates may change this behavior before Thaw can provide a complete solution. This limitation is already known, so no bug report is needed." : {
       "localizations" : {
@@ -135479,6 +135677,12 @@
         }
       }
     },
+    "missing, icon, gone, wrong order, order, hidden items, won't show, thaw bar, opens, looks different, appearance, problem, symptom, check, troubleshoot, help" : {
+      "comment" : "Words that find the What's happening? setting in Settings search, separated by commas."
+    },
+    "missing, icons, visibility, recovery, native, hidden, control center" : {
+      "comment" : "Words that find the Restore missing menu bar items setting in Settings search, separated by commas."
+    },
     "moved" : {
       "localizations" : {
         "cs" : {
@@ -135512,6 +135716,12 @@
           }
         }
       }
+    },
+    "network, release notes, whats new, what's new, fetch, changelog, privacy, offline" : {
+      "comment" : "Words that find the What’s New notes setting in Settings search, separated by commas."
+    },
+    "network, update, check, download, automatic, internet, privacy, sparkle, server, offline" : {
+      "comment" : "Words that find the Automatic updates setting in Settings search, separated by commas."
     },
     "never" : {
       "localizations" : {
@@ -135722,6 +135932,12 @@
           }
         }
       }
+    },
+    "notifications, alerts, permission, banner, update, optional" : {
+      "comment" : "Words that find the Notifications setting in Settings search, separated by commas."
+    },
+    "onboarding, replay, tour, welcome, setup, permissions, intro" : {
+      "comment" : "Words that find the Show welcome screens again setting in Settings search, separated by commas."
     },
     "onboarding.mockup.management.hide" : {
       "extractionState" : "manual",
@@ -136723,6 +136939,21 @@
         }
       }
     },
+    "open, letter, hint, hints, keyboard, hotkey, shortcut" : {
+      "comment" : "Words that find the Open an item by letter setting in Settings search, separated by commas."
+    },
+    "open, menu bar items, hotkey, per item" : {
+      "comment" : "Words that find the Open menu bar items setting in Settings search, separated by commas."
+    },
+    "overflow, notch, fit, visible, hidden, advanced layout controls" : {
+      "comment" : "Words that find the Move items that don’t fit into Hidden setting in Settings search, separated by commas."
+    },
+    "pane, sidebar, right click, right-click, control-click, menu, panel, placement, edge, gesture" : {
+      "comment" : "Words that find the Right-click pane setting in Settings search, separated by commas."
+    },
+    "permissions, accessibility, screen recording, tccutil, tools" : {
+      "comment" : "Words that find the Reset permissions setting in Settings search, separated by commas."
+    },
     "pid %d" : {
       "localizations" : {
         "cs" : {
@@ -136756,6 +136987,48 @@
           }
         }
       }
+    },
+    "presenter, presentation, recording, screen, capture, zen, collapse, hide, camera, microphone, call, meeting, clean" : {
+      "comment" : "Words that find the Zen Mode while the camera or microphone is on setting in Settings search, separated by commas."
+    },
+    "privacy, permissions, accessibility, screen recording, network, what thaw sees, data, tracking, analytics" : {
+      "comment" : "Words that find the Privacy page in Settings search, separated by commas."
+    },
+    "profile, preset, layout, snapshot" : {
+      "comment" : "Words that find the Profiles page in Settings search, separated by commas."
+    },
+    "profile, shortcut, hotkey, keyboard, apply, switch" : {
+      "comment" : "Words that find the Profile shortcuts setting in Settings search, separated by commas."
+    },
+    "profiles, module, layouts, switch, on, off" : {
+      "comment" : "Words that find the Profiles setting in Settings search, separated by commas."
+    },
+    "rehide, auto, automatic, automatically rehide, hide, never, click elsewhere, switch apps, focus, timed, delay, seconds, minute, strategy, interval" : {
+      "comment" : "Words that find the Hide items again setting in Settings search, separated by commas."
+    },
+    "release notes, whats new, what's new, update, changelog, window, after update" : {
+      "comment" : "Words that find the Show release notes after an update setting in Settings search, separated by commas."
+    },
+    "reset, appearance, default" : {
+      "comment" : "Words that find the Reset Appearance setting in Settings search, separated by commas."
+    },
+    "reset, defaults, settings, tools" : {
+      "comment" : "Words that find the Reset all settings setting in Settings search, separated by commas."
+    },
+    "reset, layout, fresh, visible, hidden, arrange" : {
+      "comment" : "Words that find the Reset menu bar layout setting in Settings search, separated by commas."
+    },
+    "restart, menu bar, stuck, full screen, fullscreen, killall, MenuBarAgent, tools" : {
+      "comment" : "Words that find the Restart the menu bar setting in Settings search, separated by commas."
+    },
+    "reveal, alert, icon, change, badge, notification, hidden, temporarily" : {
+      "comment" : "Words that find the Show an item when its icon changes setting in Settings search, separated by commas."
+    },
+    "reveal, show, menu bar, auto-hide, hotkey, shortcut" : {
+      "comment" : "Words that find the Reveal the menu bar setting in Settings search, separated by commas."
+    },
+    "reveal, strip, height, edge, hidden, autohide" : {
+      "comment" : "Words that find the Reveal strip height setting in Settings search, separated by commas."
     },
     "right click" : {
       "comment" : "A named accessibility action for a right click on an ice bar item.",
@@ -136995,6 +137268,42 @@
         }
       }
     },
+    "screen recording, permission, grant, capture, privacy, optional, images" : {
+      "comment" : "Words that find the Screen Recording setting in Settings search, separated by commas."
+    },
+    "scripts, before, after, profile switch, hook, shell, applescript, edit" : {
+      "comment" : "Words that find the Before and after a profile switches setting in Settings search, separated by commas."
+    },
+    "scripts, module, automation, on, off" : {
+      "comment" : "Words that find the Scripts setting in Settings search, separated by commas."
+    },
+    "scripts, scripting, shell, applescript, hook, automation, profile switch" : {
+      "comment" : "Words that find the Scripts page in Settings search, separated by commas."
+    },
+    "scroll, swipe, show, hidden, gesture" : {
+      "comment" : "Words that find the Show on scroll setting in Settings search, separated by commas."
+    },
+    "search, find, click, icon, gesture" : {
+      "comment" : "Words that find the Click the Thaw icon to search setting in Settings search, separated by commas."
+    },
+    "search, menu bar items, hotkey, shortcut, panel" : {
+      "comment" : "Words that find the Search menu bar items setting in Settings search, separated by commas."
+    },
+    "search, panel, layout, style, launcher, spotlight, floe, compact, extended, list, collapse" : {
+      "comment" : "Words that find the Search panel layout setting in Settings search, separated by commas."
+    },
+    "search, panel, shortcut, bar, bottom, footer, hints, keys, rename, actions, hide, minimal" : {
+      "comment" : "Words that find the Show shortcut bar setting in Settings search, separated by commas."
+    },
+    "search, query, remember, last, keep, text, restore" : {
+      "comment" : "Words that find the Remember last search setting in Settings search, separated by commas."
+    },
+    "shape, full, split, notch, corners, round, square, margin, inset" : {
+      "comment" : "Words that find the Shape setting in Settings search, separated by commas."
+    },
+    "simple, mode, basic, essential, minimal, advanced, hide, drag" : {
+      "comment" : "Words that find the Simple Mode setting in Settings search, separated by commas."
+    },
     "since %@" : {
       "localizations" : {
         "cs" : {
@@ -137028,6 +137337,45 @@
           }
         }
       }
+    },
+    "space, desktop, indicator, current space, mission control, number" : {
+      "comment" : "Words that find the Show the current Space in the menu bar setting in Settings search, separated by commas."
+    },
+    "spacer, gap, space, separator, width" : {
+      "comment" : "Words that find the Spacers setting in Settings search, separated by commas."
+    },
+    "spaces, space, per-space, desktop, desktops, fullscreen, mission control, hide, reveal, strip" : {
+      "comment" : "Words that find the Spaces tab of the Displays page in Settings search, separated by commas."
+    },
+    "spacing, confirm, relaunch, restart, apps, without, immediate, next restart, when applying spacing" : {
+      "comment" : "Words that find the When spacing changes setting in Settings search, separated by commas."
+    },
+    "spacing, padding, menu bar, items, gap" : {
+      "comment" : "Words that find the Menu bar item spacing setting in Settings search, separated by commas."
+    },
+    "swap, click, icon, trade, gesture" : {
+      "comment" : "Words that find the Click the Thaw icon to swap setting in Settings search, separated by commas."
+    },
+    "swap, switch, exchange, groups, shown, hidden, bar, strip, floating, controls, profile, zen, toggle, top, menu bar, right-click, transport" : {
+      "comment" : "Words that find the Show Swap Bar setting in Settings search, separated by commas."
+    },
+    "swap, switch, exchange, shown, hidden, hotkey, shortcut" : {
+      "comment" : "Words that find the Swap shown and hidden items setting in Settings search, separated by commas."
+    },
+    "switch, automatic, display, space, focus, focus filter, profile switching" : {
+      "comment" : "Words that find the Switch profiles by display, Space or Focus setting in Settings search, separated by commas."
+    },
+    "temp, temporary, temporarily shown, show, delay, seconds, hide again" : {
+      "comment" : "Words that find the Keep opened items in the menu bar for setting in Settings search, separated by commas."
+    },
+    "template, global, new displays, all displays, apply to all, default, customized, use template" : {
+      "comment" : "Words that find the Template for new displays setting in Settings search, separated by commas."
+    },
+    "template, monochrome, dark mode, custom icon" : {
+      "comment" : "Words that find the Custom icon uses dynamic appearance setting in Settings search, separated by commas."
+    },
+    "text, font, size, zoom, bigger, smaller, larger, scale, readability" : {
+      "comment" : "Words that find the Text size setting in Settings search, separated by commas."
     },
     "the repository" : {
       "localizations" : {
@@ -137097,6 +137445,21 @@
         }
       }
     },
+    "tint, fill, style, solid, gradient, glass, adaptive, opacity, shadow, border" : {
+      "comment" : "Words that find the Shape fill setting in Settings search, separated by commas."
+    },
+    "toggle, always hidden, section, hotkey, shortcut" : {
+      "comment" : "Words that find the Show or hide Always Hidden items setting in Settings search, separated by commas."
+    },
+    "toggle, application menus, app menus, hotkey, shortcut" : {
+      "comment" : "Words that find the Hide or show app menus setting in Settings search, separated by commas."
+    },
+    "toggle, auto rehide, automatically rehide, hide items again, rehide, hotkey, shortcut" : {
+      "comment" : "Words that find the Turn “Hide items again” on or off setting in Settings search, separated by commas."
+    },
+    "toggle, hidden, section, hotkey, shortcut" : {
+      "comment" : "Words that find the Show or hide hidden items setting in Settings search, separated by commas."
+    },
     "took %lld ms" : {
       "localizations" : {
         "cs" : {
@@ -137130,6 +137493,42 @@
           }
         }
       }
+    },
+    "tools, diagnostics, logging, logs, reset, cache, permissions, control center, troubleshoot" : {
+      "comment" : "Words that find the Troubleshooting page in Settings search, separated by commas."
+    },
+    "tooltip, hover, menu bar" : {
+      "comment" : "Words that find the Show item names on hover setting in Settings search, separated by commas."
+    },
+    "tooltip, name, delay, hover" : {
+      "comment" : "Words that find the Name delay setting in Settings search, separated by commas."
+    },
+    "trigger, app running, launch, quit, conditional, show, reveal, rules, automation" : {
+      "comment" : "Words that find the Triggers page in Settings search, separated by commas."
+    },
+    "triggers, module, app running, icon changes, on, off" : {
+      "comment" : "Words that find the Triggers setting in Settings search, separated by commas."
+    },
+    "update, channel, beta, alpha, nightly, automatic, check, download" : {
+      "comment" : "Words that find the Update channel setting in Settings search, separated by commas."
+    },
+    "url, scheme, thaw://, other apps, allow, approve, xpc" : {
+      "comment" : "Words that find the Apps that change settings setting in Settings search, separated by commas."
+    },
+    "wide, large, big, external, monitor, screen size, width, show all, every item" : {
+      "comment" : "Words that find the Show every item on wide displays setting in Settings search, separated by commas."
+    },
+    "widgets, module, battery, wi-fi, status icon, on, off" : {
+      "comment" : "Words that find the Widgets setting in Settings search, separated by commas."
+    },
+    "widgets, widget, glance, custom icon, combined icon, battery, wi-fi, panel, status menu" : {
+      "comment" : "Words that find the Widgets page in Settings search, separated by commas."
+    },
+    "zen, presenting, present, share, sharing, mirror, screen, projector, meeting" : {
+      "comment" : "Words that find the Zen Mode while sharing your screen setting in Settings search, separated by commas."
+    },
+    "zen, zen mode, empty, focus, toggle, hotkey, shortcut" : {
+      "comment" : "Words that find the Toggle Zen Mode setting in Settings search, separated by commas."
     },
     "“%@” can’t be grouped" : {
       "localizations" : {
