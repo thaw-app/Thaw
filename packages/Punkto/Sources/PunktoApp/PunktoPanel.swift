@@ -236,7 +236,9 @@ extension PunktoPanel {
             }
             var saved = hidden
             var loginItem = false
-            var rehide = 15
+            var rehide = 10
+            var method = PunktoHidingMethod.full
+            var showsBar = false
             var icon = PunktoIconStyle.dot
             let model = PunktoModel(environment: .init(
                 hidingIsAvailable: { status != .hidingUnavailable },
@@ -249,8 +251,10 @@ extension PunktoPanel {
                 narrowList: {},
                 loadHidden: { saved },
                 saveHidden: { saved = $0 },
-                hidingMethod: { .full },
-                setHidingMethod: { _ in },
+                hidingMethod: { method },
+                setHidingMethod: { method = $0 },
+                showsBar: { showsBar },
+                setShowsBar: { showsBar = $0 },
                 iconStyle: { icon },
                 setIconStyle: { icon = $0 },
                 hasAccessibility: { true },

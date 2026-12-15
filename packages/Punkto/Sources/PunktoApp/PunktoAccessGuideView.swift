@@ -93,3 +93,36 @@ struct PunktoAccessGuideView: View {
         .help(Text("Drag to the list in System Settings", bundle: .module))
     }
 }
+
+#if DEBUG
+    extension PunktoAccessGuide.State {
+        /// A guide on one System Settings pane, for previews.
+        static func preview(
+            _ pane: PunktoAccessibility.Pane,
+            limited: Bool = false,
+            isDone: Bool = false
+        ) -> PunktoAccessGuide.State {
+            let state = PunktoAccessGuide.State()
+            state.pane = pane
+            state.steps = PunktoAccessGuide.steps(for: pane, limited: limited)
+            state.isDone = isDone
+            return state
+        }
+    }
+
+    #Preview("Accessibility") {
+        PunktoAccessGuideView(state: .preview(.accessibility), close: {})
+    }
+
+    #Preview("Protection Override") {
+        PunktoAccessGuideView(state: .preview(.protectionOverride), close: {})
+    }
+
+    #Preview("Protection Override, limited") {
+        PunktoAccessGuideView(state: .preview(.protectionOverride, limited: true), close: {})
+    }
+
+    #Preview("Done") {
+        PunktoAccessGuideView(state: .preview(.accessibility, isDone: true), close: {})
+    }
+#endif

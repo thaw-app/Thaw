@@ -37,6 +37,8 @@ Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs 
 
 Open `Thaw.xcodeproj`, select the Thaw scheme with the Debug configuration, and open a file containing `#Preview`. Show Xcode's Canvas and resume the preview. Use the canvas appearance controls to check both light and dark mode. A preview builds the view without installing or launching Thaw Debug through `devrun.sh`.
 
+Similarly, to preview Punkto, open `packages/Punkto/Package.swift`, select the Punkto scheme, and open a file containing `#Preview`.
+
 ### Views to start with
 
 The rows in [Visibility](../Thaw/Settings/SettingsPanes/Visibility) can render without a live menu bar:
