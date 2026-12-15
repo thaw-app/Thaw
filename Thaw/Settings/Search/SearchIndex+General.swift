@@ -16,7 +16,10 @@ nonisolated extension SearchIndex {
             title: "Launch at Login",
             descriptionText: nil,
             pane: .general,
-            keywords: ["launch", "login", "startup", "auto", "start"],
+            keywords: String(
+                localized: "launch, login, startup, auto, start",
+                comment: "Words that find the Launch at Login setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -24,7 +27,10 @@ nonisolated extension SearchIndex {
             title: "Simple Mode",
             descriptionText: String(localized: "Shows the core settings and leaves out modules, profiles and extras such as item groups, spacers, Zen Mode and swapping. What it leaves out keeps working as you set it."),
             pane: .general,
-            keywords: ["simple", "mode", "basic", "essential", "minimal", "advanced", "hide", "drag"],
+            keywords: String(
+                localized: "simple, mode, basic, essential, minimal, advanced, hide, drag",
+                comment: "Words that find the Simple Mode setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("simpleMode")
         ),
         SearchEntry(
@@ -35,7 +41,10 @@ nonisolated extension SearchIndex {
             pane: .thawBar,
             sectionKey: "Options for all displays",
             sectionText: "Options for all displays",
-            keywords: ["lock", "drag", "move", "pin", "bar", "position"],
+            keywords: String(
+                localized: "lock, drag, move, pin, bar, position",
+                comment: "Words that find the Lock Thaw Bar position setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .thawBar("lockThawBarPosition")
         ),
         SearchEntry(
@@ -44,7 +53,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Off, Thaw stays out of the Dock and its recent apps."),
             pane: .general,
             section: "App",
-            keywords: ["dock", "icon", "recent apps", "app switcher"],
+            keywords: String(
+                localized: "dock, icon, recent apps, app switcher",
+                comment: "Words that find the Show Dock icon while Settings is open setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("showDockIconWithSettings")
         ),
         SearchEntry(
@@ -53,7 +65,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Explains what a setting does directly beneath it."),
             pane: .general,
             section: "Language and theme",
-            keywords: ["descriptions", "captions", "details", "help", "annotations", "explanations"],
+            keywords: String(
+                localized: "descriptions, captions, details, help, annotations, explanations",
+                comment: "Words that find the Show setting descriptions setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("showSettingDescriptions")
         ),
         SearchEntry(
@@ -62,7 +77,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Applies to Settings and onboarding. Black suits OLED displays."),
             pane: .general,
             section: "Language and theme",
-            keywords: ["appearance", "theme", "system", "match", "macos", "automatic", "light", "dark", "dark mode", "black", "oled", "background"],
+            keywords: String(
+                localized: "appearance, theme, system, match, macos, automatic, light, dark, dark mode, black, oled, background",
+                comment: "Words that find the Settings theme setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("settingsAppearance")
         ),
         SearchEntry(
@@ -71,7 +89,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Sizes the text in Settings and in \(Constants.displayName)'s panels. The menu bar keeps its own size."),
             pane: .general,
             section: "Language and theme",
-            keywords: ["text", "font", "size", "zoom", "bigger", "smaller", "larger", "scale", "readability"],
+            keywords: String(
+                localized: "text, font, size, zoom, bigger, smaller, larger, scale, readability",
+                comment: "Words that find the Text size setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -82,7 +103,10 @@ nonisolated extension SearchIndex {
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
-            keywords: ["icon", "show", "menu bar", "status item"],
+            keywords: String(
+                localized: "icon, show, menu bar, status item",
+                comment: "Words that find the Show Thaw icon setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("showThawIcon")
         ),
         SearchEntry(
@@ -93,7 +117,10 @@ nonisolated extension SearchIndex {
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
-            keywords: ["badge", "notification", "unread", "dock", "dot", "count", "hidden"],
+            keywords: String(
+                localized: "badge, notification, unread, dock, dot, count, hidden",
+                comment: "Words that find the Show badges from hidden apps setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("showHiddenAppBadges")
         ),
         SearchEntry(
@@ -104,7 +131,10 @@ nonisolated extension SearchIndex {
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
-            keywords: ["search", "find", "click", "icon", "gesture"],
+            keywords: String(
+                localized: "search, find, click, icon, gesture",
+                comment: "Words that find the Click the Thaw icon to search setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .visibility("searchOnThawIconClick")
         ),
         SearchEntry(
@@ -112,7 +142,10 @@ nonisolated extension SearchIndex {
             title: "Click the Thaw icon to swap",
             descriptionText: String(localized: "A click on the icon swaps your shown and hidden items."),
             pane: .general,
-            keywords: ["swap", "click", "icon", "trade", "gesture"],
+            keywords: String(
+                localized: "swap, click, icon, trade, gesture",
+                comment: "Words that find the Click the Thaw icon to swap setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .visibility("swapOnThawIconClick")
         ),
         SearchEntry(
@@ -120,7 +153,10 @@ nonisolated extension SearchIndex {
             title: "Double-click Thaw icon",
             descriptionText: String(localized: "Double-click the \(Constants.displayName) icon to show Always Hidden items."),
             pane: .general,
-            keywords: ["double-click", "double click", "icon", "always hidden", "reveal", "gesture", "option-click", "option click"],
+            keywords: String(
+                localized: "double-click, double click, icon, always hidden, reveal, gesture, option-click, option click",
+                comment: "Words that find the Double-click Thaw icon setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .visibility("showAlwaysHiddenOnIconDoubleClick")
         ),
         SearchEntry(
@@ -128,7 +164,10 @@ nonisolated extension SearchIndex {
             title: "Right-click pane",
             descriptionText: String(localized: "A right click on the icon opens the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen."),
             pane: .general,
-            keywords: ["pane", "sidebar", "right click", "right-click", "control-click", "menu", "panel", "placement", "edge", "gesture"],
+            keywords: String(
+                localized: "pane, sidebar, right click, right-click, control-click, menu, panel, placement, edge, gesture",
+                comment: "Words that find the Right-click pane setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("iconPanePlacement")
         ),
         SearchEntry(
@@ -139,7 +178,10 @@ nonisolated extension SearchIndex {
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
-            keywords: ["icon", "picker", "custom", "image"],
+            keywords: String(
+                localized: "icon, picker, custom, image",
+                comment: "Words that find the Thaw icon setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("thawIcon")
         ),
         SearchEntry(
@@ -147,7 +189,10 @@ nonisolated extension SearchIndex {
             title: "Custom icon uses dynamic appearance",
             descriptionText: String(localized: "Display the icon as a monochrome image that dynamically adjusts to match the menu bar's appearance."),
             pane: .general,
-            keywords: ["template", "monochrome", "dark mode", "custom icon"],
+            keywords: String(
+                localized: "template, monochrome, dark mode, custom icon",
+                comment: "Words that find the Custom icon uses dynamic appearance setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .general("customThawIconIsTemplate")
         ),
         SearchEntry(
@@ -155,7 +200,10 @@ nonisolated extension SearchIndex {
             title: "When opened by a shortcut",
             descriptionText: String(localized: "Choose whether a shortcut opens the \(Constants.displayName) Bar where Location says or centered on the pointer."),
             pane: .thawBar,
-            keywords: ["ice bar", "thaw bar", "mouse", "pointer", "hotkey", "shortcut", "keyboard", "location", "show at mouse pointer"],
+            keywords: String(
+                localized: "ice bar, thaw bar, mouse, pointer, hotkey, shortcut, keyboard, location, show at mouse pointer",
+                comment: "Words that find the When opened by a shortcut setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .thawBar("thawBarLocationOnHotkey")
         ),
         SearchEntry(
@@ -163,7 +211,10 @@ nonisolated extension SearchIndex {
             title: "Open items the notch pushes out in the Thaw Bar",
             descriptionText: String(localized: "When items don't fit beside the notch, the \(Constants.displayName) Bar shows the ones macOS pushed out."),
             pane: .thawBar,
-            keywords: ["ice bar", "thaw bar", "notch", "overflow", "fit", "pushed out", "too many items", "when there isn't room"],
+            keywords: String(
+                localized: "ice bar, thaw bar, notch, overflow, fit, pushed out, too many items, when there isn't room",
+                comment: "Words that find the Open items the notch pushes out in the Thaw Bar setting in Settings search, separated by commas."
+            ).searchTerms,
             property: .thawBar("useThawBarOnNotchOverflow")
         ),
     ]
