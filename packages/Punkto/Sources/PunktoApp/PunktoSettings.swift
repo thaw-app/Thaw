@@ -21,6 +21,10 @@ nonisolated enum PunktoSettings {
     static let iconStyleKey = "IconStyle"
     /// How the panel lists the apps. One per row unless set.
     static let appListLayoutKey = "AppListLayout"
+    /// Where the panel opens: under Punkto's item unless set to the sidebar.
+    static let panelPlacementKey = "PanelPlacement"
+    /// Whether the panel stays open through clicks elsewhere, as its pin was last left.
+    static let panelPinnedKey = "PanelPinned"
     /// A click on Punkto's item opens the Punkto Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.
@@ -73,8 +77,16 @@ nonisolated enum PunktoSettings {
         defaults.bool(forKey: useOrderEngineKey)
     }
 
-    static func appListLayout(in defaults: UserDefaults) -> PunktoAppListLayout {
-        defaults.string(forKey: appListLayoutKey).flatMap(PunktoAppListLayout.init(rawValue:)) ?? .list
+    static func appListLayout(in defaults: UserDefaults) -> PanelAppListLayout {
+        defaults.string(forKey: appListLayoutKey).flatMap(PanelAppListLayout.init(rawValue:)) ?? .list
+    }
+
+    static func panelPlacement(in defaults: UserDefaults) -> PanelPlacement {
+        defaults.string(forKey: panelPlacementKey).flatMap(PanelPlacement.init(rawValue:)) ?? .underIcon
+    }
+
+    static func panelPinned(in defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: panelPinnedKey)
     }
 
     static func iconStyle(in defaults: UserDefaults) -> PunktoIconStyle {
@@ -104,14 +116,6 @@ nonisolated enum PunktoSettings {
     static func thawSuiteName(forOwnBundleID own: String?) -> String {
         own?.hasSuffix(".debug") == true ? "com.stonerl.Thaw.debug" : "com.stonerl.Thaw"
     }
-}
-
-/// How Punkto's own item looks on the bar.
-nonisolated enum PunktoAppListLayout: String, CaseIterable, Equatable {
-    /// One app per row, with its name.
-    case list
-    /// Icons left to right in menu bar order, wrapping, with the name on hover.
-    case icons
 }
 
 nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {

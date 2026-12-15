@@ -421,8 +421,7 @@ extension MenuBarItemImageCache {
                 isAppFrontmost: false,
                 isSettingsPresented: false,
                 settingsNavigationIdentifier: nil,
-                isItemHotkeyListExpanded: false,
-                isSimpleModeSettings: false
+                isItemHotkeyListExpanded: false
             )
         }
         return NavigationStateSnapshot(
@@ -431,8 +430,7 @@ extension MenuBarItemImageCache {
             isAppFrontmost: appState.navigationState.isAppFrontmost,
             isSettingsPresented: appState.navigationState.isSettingsPresented,
             settingsNavigationIdentifier: appState.navigationState.settingsNavigationIdentifier,
-            isItemHotkeyListExpanded: isItemHotkeyListExpanded,
-            isSimpleModeSettings: appState.navigationState.isSimpleModeSettings
+            isItemHotkeyListExpanded: isItemHotkeyListExpanded
         ).including(appState.navigationState.settingsProcessCapture)
     }
 
@@ -502,7 +500,7 @@ extension MenuBarItemImageCache {
                 await MainActor.run { self.loadFromDiskIfNeeded() }
                 guard self.liveRefreshTask == nil else { return }
                 MenuBarItemImageCache.diagLog.debug(
-                    "Starting live refresh (scope=\(nav.liveCaptureScope), simpleMode=\(nav.isSimpleModeSettings), thawBar=\(nav.isThawBarPresented), search=\(nav.isSearchPresented), settings=\(nav.isSettingsPresented))"
+                    "Starting live refresh (scope=\(nav.liveCaptureScope), thawBar=\(nav.isThawBarPresented), search=\(nav.isSearchPresented), settings=\(nav.isSettingsPresented))"
                 )
                 self.liveRefreshTask = Task { [weak self] in
                     guard let self else { return }

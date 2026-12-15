@@ -25,6 +25,8 @@ final class StatusItemController: NSObject {
     /// Set while the panel's file picker is open: the picker can end the session, and the panel
     /// process must outlive that.
     private var panelIsPickingFile = false
+    /// Set while the panel is pinned: a click elsewhere ends the session but leaves the panel open.
+    private var panelIsPinned = false
     private var rightClickMonitor: Any?
     private var observers: [any NSObjectProtocol] = []
     private var appearanceObservation: NSKeyValueObservation?
@@ -188,6 +190,7 @@ final class StatusItemController: NSObject {
         do {
             try panel.run()
             self.panel = panel
+            panelIsPinned = PunktoSettings.panelPinned(in: .standard)
         } catch {
             PunktoModel.log.error("panel didn't start: \(error.localizedDescription, privacy: .public)")
             statusItem.expandedInterfaceSession?.cancel()
@@ -205,22 +208,24 @@ final class StatusItemController: NSObject {
         panelIsPickingFile = false
     }
 
+    /// The panel's pin was switched. Unpinned, the panel closes itself.
+    func panelPinned(_ isPinned: Bool) {
+        panelIsPinned = isPinned
+    }
+
     private func panelEnded(_ ended: Process) {
         guard panel === ended else { return }
         panel = nil
         panelIsPickingFile = false
+        panelIsPinned = false
         openedBeforeSession = false
         statusItem.expandedInterfaceSession?.cancel()
     }
 
-    /// Ends the session when there is one, which closes the panel through
-    /// statusItemDidEndExpandedInterfaceSession.
+    /// The item's own click: closes the panel, pinned or not, and ends the session when there is one.
     private func dismiss() {
-        if let session = statusItem.expandedInterfaceSession {
-            session.cancel()
-        } else {
-            closePanel()
-        }
+        closePanel()
+        statusItem.expandedInterfaceSession?.cancel()
     }
 
     private func closePanel() {
@@ -297,10 +302,12 @@ final class StatusItemController: NSObject {
 
 extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate {
     func statusItem(_: NSStatusItem, didBegin _: NSStatusItemExpandedInterfaceSession) {
-        if openedBeforeSession, panel != nil {
+        if panel != nil {
+            let late = openedBeforeSession
             openedBeforeSession = false
-            // A late session for the panel already open stays with it; a left click closes the panel.
-            if [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) {
+            // A late session for the panel already open stays with it, and a left click closes the panel. A
+            // pinned panel outlives its session, so a new one is a click on the item, which closes it.
+            if !late || [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) {
                 dismiss()
             }
             return
@@ -320,7 +327,9 @@ extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate
         }
     }
 
+    /// macOS ends the session on a click elsewhere, which a pinned panel stays open through.
     func statusItemDidEndExpandedInterfaceSession(_: NSStatusItem, animated _: Bool) {
+        guard !panelIsPinned else { return }
         closePanel()
     }
 }

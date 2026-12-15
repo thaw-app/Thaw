@@ -20,8 +20,9 @@ final class PunktoBar {
         self.host = host
     }
 
+    /// A bar still closing on screen counts as closed, so a click opens it again.
     var isOpen: Bool {
-        panel?.isVisible == true
+        panel?.currentSection != nil
     }
 
     /// Opens the bar under Punkto's item, or closes it when it is open.

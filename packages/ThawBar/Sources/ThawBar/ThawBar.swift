@@ -12,8 +12,11 @@ import ThawUI
 
 /// The Thaw Bar: a panel under the menu bar that shows a section's items, or a folder's.
 /// Its host supplies the items, settings, look and lifecycle hooks.
-public final class ThawBarPanel: NSPanel {
+public final class ThawBarPanel: NSPanel, MorphingPanel {
     let diagLog = DiagLog(category: "ThawBarPanel")
+
+    /// Eases the bar in from where it opens, and back out.
+    public internal(set) lazy var morph = PanelMorphAnimator(window: self)
 
     /// The app's settings, look and hooks, set by performSetup(host:spaceOrDisplayChanges:).
     public private(set) var host: (any ThawBarHost)?
@@ -196,13 +199,16 @@ public final class ThawBarPanel: NSPanel {
             .store(in: &cancellables)
     }
 
+    /// openingNote is one short sentence, without a closing period, that VoiceOver reads after the bar's
+    /// name as it opens, such as why the host opened the bar.
     public func show(
         section: MenuBarSectionName,
         on screen: NSScreen,
         triggeredByHotkey: Bool = false,
         presentation: Presentation = .section,
         folderMembers: [String]? = nil,
-        openedFrom iconFrame: CGRect? = nil
+        openedFrom iconFrame: CGRect? = nil,
+        openingNote: String? = nil
     ) {
         guard let host,
               let source = host.makeSource(for: section, folderMembers: presentation == .folder ? folderMembers : nil)
@@ -245,7 +251,7 @@ public final class ThawBarPanel: NSPanel {
         host.barWillAppear(self, on: screen)
 
         // Keep the frontmost app's focus; keyboard-triggered opens take key focus separately.
-        PanelEntrance.present(self)
+        morph.present(from: morphOrigin(on: screen, host: host), glass: glassFrame) { orderFrontRegardless() }
 
         // Shortcut opens highlight the first item and take key focus without activating Thaw.
         // VoiceOver's press on the icon arrives as a click, so under VoiceOver click opens take focus too.
@@ -254,7 +260,7 @@ public final class ThawBarPanel: NSPanel {
             makeKey()
             keyboardFocus.onLateHighlight = { [weak self] in self?.announceHighlight() }
             keyboardFocus.begin()
-            announceHighlight(openingWith: title)
+            announceHighlight(openingWith: [title, openingNote].compactMap(\.self).joined(separator: ". "))
         }
 
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.
@@ -317,6 +323,9 @@ public final class ThawBarPanel: NSPanel {
     }
 
     public override func close() {
+        // Still visible while its glass closes, so a caller that checks isVisible may close it again; that close
+        // does nothing.
+        guard !morph.isClosing else { return }
         let closingSection = currentSection
         CustomTooltipPanel.shared.dismiss()
         cacheTask?.cancel()
@@ -333,9 +342,12 @@ public final class ThawBarPanel: NSPanel {
         let ownedSection = presentation == .section
         presentation = .section
         host?.barPresentedDidChange(false)
-        PanelEntrance.dismiss(self)
-        super.close()
+        morph.dismiss(glass: glassFrame) { [self] in closeWindow() }
         host?.barDidClose(owningSection: ownedSection ? closingSection : nil)
+    }
+
+    private func closeWindow() {
+        super.close()
     }
 
     func resizeToContent(on targetScreen: NSScreen? = nil) {

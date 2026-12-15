@@ -65,7 +65,7 @@ enum PunktoPanelProcess {
     }
 }
 
-/// Shows the panel and quits on the first click elsewhere or on Escape.
+/// Shows the panel and quits on the first click elsewhere or on Escape, unless it is pinned.
 private final class PanelProcessController {
     private enum Key {
         static let escape: UInt16 = 53
@@ -79,7 +79,7 @@ private final class PanelProcessController {
     }
 
     /// The panel's keys. Returns whether the key was used.
-    private static func handle(_ event: NSEvent, in model: PunktoModel, navigation: PunktoPanelNavigation) -> Bool {
+    private func handle(_ event: NSEvent) -> Bool {
         // On a page, Escape goes back to the lists and the other keys stay with its controls.
         if navigation.page != nil {
             guard event.keyCode == Key.escape else { return false }
@@ -88,12 +88,15 @@ private final class PanelProcessController {
         }
         switch event.keyCode {
         case Key.escape:
-            guard model.hasKeyboardTarget else { exit(0) }
+            guard model.hasKeyboardTarget else {
+                close()
+                return true
+            }
             model.clearSelection()
         case Key.down, Key.up:
             let down = event.keyCode == Key.down
             let step = PunktoSettings.appListLayout(in: .standard) == .icons
-                ? model.iconRowStep(down: down)
+                ? model.iconRowStep(down: down, grid: PanelIconGrid.placed(PunktoSettings.panelPlacement(in: .standard)))
                 : down ? 1 : -1
             model.moveFocus(by: step, extending: event.modifierFlags.contains(.shift))
         case Key.left, Key.right:
@@ -112,14 +115,21 @@ private final class PanelProcessController {
 
     private let model = PunktoModel(environment: .panel())
     private let navigation = PunktoPanelNavigation()
+    private let anchor: NSRect
     private var window: PunktoPanelWindow?
+    private var host: NSView?
     private var monitors: [Any] = []
+    private var placementObserver: (any NSObjectProtocol)?
+    /// Set once a quit from the menu bar process waits for the sidebar to slide out.
+    private var terminations: (any DispatchSourceSignal)?
 
     init(anchor: NSPoint) {
+        self.anchor = NSRect(origin: anchor, size: .zero)
         model.refresh()
         let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: anchor.x, y: anchor.y - 1)) }
             ?? NSScreen.main
         guard let screen else { exit(1) }
+        let frame = panelFrame(PunktoSettings.panelPlacement(in: .standard), in: screen.visibleFrame)
         let content = PunktoPanel(
             model: model,
             navigation: navigation,
@@ -141,7 +151,8 @@ private final class PanelProcessController {
                 PunktoPanelProcess.quitPunkto()
                 exit(0)
             },
-            room: PunktoPanelWindow.room(under: anchor.y, in: screen.visibleFrame)
+            room: frame.room,
+            pinChanged: { [weak self] in self?.pinChanged($0) }
         )
         .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
             self?.window?.fit(size)
@@ -149,23 +160,78 @@ private final class PanelProcessController {
         let host = NSHostingView(rootView: content)
         let window = PunktoPanelWindow(content: host)
         self.window = window
-        window.show(under: NSRect(origin: anchor, size: .zero), on: screen, size: host.fittingSize)
+        self.host = host
+        window.isPinned = PunktoSettings.panelPinned(in: .standard)
+        window.show(frame, size: host.fittingSize)
+        if frame.placement == .sidebar {
+            slideOutOnTermination()
+        }
 
         // After the window is up: reading the bar takes a moment, and the panel shouldn't wait for it.
         Task { await model.refreshPanel() }
+        watch()
+    }
 
+    private func watch() {
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: clicks, handler: { _ in
-            guard !PunktoPanelProcess.isPickingFile else { return }
-            exit(0)
+        if let monitor = NSEvent.addGlobalMonitorForEvents(matching: clicks, handler: { [weak self] _ in
+            guard !PunktoPanelProcess.isPickingFile, !PunktoSettings.panelPinned(in: .standard) else { return }
+            self?.close()
         }) {
             monitors.append(monitor)
         }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             guard let self, !PunktoPanelProcess.isPickingFile else { return event }
-            return Self.handle(event, in: model, navigation: navigation) ? nil : event
+            return handle(event) ? nil : event
         }) {
             monitors.append(monitor)
         }
+        // The settings page changes the placement while the panel is open; it moves there at once.
+        placementObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.placementMayHaveChanged() }
+        }
+    }
+
+    private func panelFrame(_ placement: PanelPlacement, in visibleFrame: NSRect) -> PanelFrame {
+        PanelFrame(placement, under: anchor, in: visibleFrame, width: PanelMetrics.width(for: placement), rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft)
+    }
+
+    private func placementMayHaveChanged() {
+        let placement = PunktoSettings.panelPlacement(in: .standard)
+        guard let window, let host, let frame = window.panelFrame, frame.placement != placement else { return }
+        window.place(panelFrame(placement, in: frame.visibleFrame), size: host.fittingSize)
+        if placement == .sidebar {
+            slideOutOnTermination()
+        }
+    }
+
+    /// Pinned, the panel stays open through clicks elsewhere and through the end of the menu bar item's session;
+    /// the signal posted here tells the menu bar process. Unpinning closes it.
+    private func pinChanged(_ isPinned: Bool) {
+        window?.isPinned = isPinned
+        (isPinned ? PunktoSignal.pinned : PunktoSignal.unpinned).post()
+        if !isPinned {
+            close()
+        }
+    }
+
+    /// Closes the panel, its process with it.
+    private func close() {
+        guard let window else { exit(0) }
+        window.dismiss { exit(0) }
+    }
+
+    /// The menu bar process ends the panel with SIGTERM. A sidebar slides out first; the process exits after a
+    /// second even if the slide hasn't finished.
+    private func slideOutOnTermination() {
+        guard terminations == nil else { return }
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler { [weak self] in
+            DispatchQueue.global().asyncAfter(deadline: .now() + 1) { exit(0) }
+            self?.close()
+        }
+        source.resume()
+        terminations = source
     }
 }

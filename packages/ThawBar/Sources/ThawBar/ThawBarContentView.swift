@@ -155,8 +155,7 @@ struct ThawBarContentView: View {
                 .foregroundStyle(Color(cgColor: border.color))
             }
         }
-        // The 5pt inset is what makes this read as a floating bar.
-        .padding(5)
+        .padding(Self.floatInset)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
         .onChange(of: outline.castsShadow) { _, castsShadow in
@@ -200,6 +199,9 @@ struct ThawBarContentView: View {
     }
 
     static let diagLog = DiagLog(category: "ThawBar.Content")
+
+    /// The inset around the glass that makes it read as a floating bar.
+    static let floatInset: CGFloat = 5
 
     @ViewBuilder
     private func content(items: [MenuBarItem]) -> some View {

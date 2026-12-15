@@ -82,6 +82,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         self.orderKeeper = orderKeeper
         observeThaw()
         observePanel()
+        observePanelPin()
         PunktoRequests.handle { [weak self] in self?.perform($0) }
         quitOnTerminationSignal()
         updates.start()
@@ -218,6 +219,17 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
                 self?.updates.checkNow()
             }
         })
+    }
+
+    /// The panel's pin keeps it open through the end of the menu bar item's session.
+    private func observePanelPin() {
+        for (signal, isPinned) in [(PunktoSignal.pinned, true), (.unpinned, false)] {
+            observers.append(DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.statusItem?.panelPinned(isPinned)
+                }
+            })
+        }
     }
 
     /// The panel saved a new order. Both consumers place only the items a fresh read finds on the bar.

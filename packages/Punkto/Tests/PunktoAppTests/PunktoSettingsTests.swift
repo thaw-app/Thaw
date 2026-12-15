@@ -114,6 +114,19 @@ struct PunktoSettingsTests {
     }
 
     @Test
+    func `the panel opens under the item and unpinned until chosen, and an unknown placement reads as under the item`() throws {
+        let scratch = try Scratch()
+        #expect(PunktoSettings.panelPlacement(in: scratch.defaults) == .underIcon)
+        #expect(!PunktoSettings.panelPinned(in: scratch.defaults))
+        scratch.defaults.set("sidebar", forKey: PunktoSettings.panelPlacementKey)
+        scratch.defaults.set(true, forKey: PunktoSettings.panelPinnedKey)
+        #expect(PunktoSettings.panelPlacement(in: scratch.defaults) == .sidebar)
+        #expect(PunktoSettings.panelPinned(in: scratch.defaults))
+        scratch.defaults.set("floating", forKey: PunktoSettings.panelPlacementKey)
+        #expect(PunktoSettings.panelPlacement(in: scratch.defaults) == .underIcon)
+    }
+
+    @Test
     func `Punkto Debug reads Thaw Debug's settings, and Punkto reads Thaw's`() {
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: "org.thaw.punkto.debug") == "com.stonerl.Thaw.debug")
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: "org.thaw.punkto") == "com.stonerl.Thaw")

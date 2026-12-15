@@ -72,7 +72,7 @@ final class MenuBarManager {
     private(set) weak var appState: AppState?
 
     /// Engine-facing settings, assigned at setup with shared defaults beforehand; see MenuBarEngineConfiguration.
-    private var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     /// Replaced wholesale when observers are rebuilt.
     @ObservationIgnored
@@ -81,6 +81,9 @@ final class MenuBarManager {
     /// Built at setup; owns the rehides that focus changes and outside clicks arm.
     @ObservationIgnored
     private(set) var rehideController: RehideController?
+
+    /// Built at setup; draws the thaw-in over a section's items as they appear and go.
+    @ObservationIgnored private(set) var revealMotion: RevealMotion?
 
     /// Menu-opening hotkeys keyed by uniqueIdentifier, mirroring ProfileManager's per-profile bindings.
     var itemHotkeys: [String: Hotkey] = [:]
@@ -117,6 +120,8 @@ final class MenuBarManager {
     }
 
     let nativeAppHidingExperiment = NativeAppHidingExperiment()
+    /// Why each display last opened the Thaw Bar without its setting, for the Thaw Bar page.
+    let thawBarFallbacks = ThawBarFallbacks()
 
     /// Per-extra opt-in stand-ins for Apple extras removed in hidden sections; see SystemExtraTakeoverCoordinator.
     let systemExtraTakeover = SystemExtraTakeoverCoordinator()
@@ -183,17 +188,6 @@ final class MenuBarManager {
         sections.contains { !$0.isHidden }
     }
 
-    /// A notched display can use native overflow in place; the section checks whether it has room.
-    func shouldUseThawBar(for displayID: CGDirectDisplayID, section: MenuBarSection.Name = .hidden) -> Bool {
-        return appState?.settings.displaySettings.useThawBar(for: displayID, section: section) == true
-            || (sectionController.isNativeOverflowActive(on: displayID) && NSScreen.screens.first { $0.displayID == displayID }?.hasNotch != true)
-            || MenuBarSection.forcesThawBarForNotchOverflow(
-                overflowEnabled: configuration.enableMenuBarItemOverflow,
-                useThawBarOnOverflow: appState?.settings.thawBar.useThawBarOnNotchOverflow ?? true,
-                hasEjectedItems: !sectionController.overflowHiddenIdentifiers.isEmpty
-            )
-    }
-
     // MARK: - Setup
 
     func performSetup(with appState: AppState, activeDisplayWatcher: ActiveMenuBarDisplayWatcher, displays: DisplayEnvironment) {
@@ -203,6 +197,7 @@ final class MenuBarManager {
         self.activeDisplayWatcher = activeDisplayWatcher
         configuration = appState.settings
         rehideController = RehideController(environment: .live(appState: appState))
+        revealMotion = .live(appState: appState, displayInvalidations: displays.invalidations)
         installObservers()
         thawBarPanelIfCreated?.performSetup(with: appState, displayInvalidations: displays.invalidations, displaySettlements: displays.settlements)
         searchPanelIfCreated?.performSetup(with: appState, displayInvalidations: displays.invalidations)
@@ -261,9 +256,7 @@ final class MenuBarManager {
         NSApp.publisher(for: \.currentSystemPresentationOptions)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] options in
-                guard let self else {
-                    return
-                }
+                guard let self else { return }
                 let hidden = options.contains(.hideMenuBar) || options.contains(.autoHideMenuBar)
                 if hidden != isMenuBarHiddenBySystem {
                     barSettling.note(.nativeBarChanged)
@@ -281,9 +274,7 @@ final class MenuBarManager {
             .prepend(())
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
-                guard let self else {
-                    return
-                }
+                guard let self else { return }
                 isMenuBarHiddenBySystemUserDefaults = Defaults.globalDomain["_HIHideMenuBar"] as? Bool ?? false
             }
             .store(in: &bag)
@@ -353,7 +344,6 @@ final class MenuBarManager {
         let menu = NSMenu(title: "\(Constants.displayName)")
 
         // Reserve symbols for common actions, file locations, or devices; both editors qualify.
-        // ControlItemMenuController uses the same rule for left-click menus.
         let editAppearanceItem = contextMenuItem(
             title: String(localized: "Edit Appearance…"),
             action: #selector(showAppearanceEditorPanel),
@@ -513,7 +503,7 @@ final class MenuBarManager {
     /// - Returns: Whether the toggle applied.
     @discardableResult
     func toggleZenMode() -> Bool {
-        automaticZenRequests.takeManualOwnership()
+        automaticZenRequests.takeManualOwnership(turningOn: !isZenModeActive)
         if isZenModeActive {
             deactivateZenMode()
         } else {
@@ -524,11 +514,11 @@ final class MenuBarManager {
 
     typealias AutomaticZenReason = AutomaticZenRequests.Reason
 
-    private var automaticZenRequests = AutomaticZenRequests()
+    let automaticZenRequests = AutomaticZenRequests()
 
-    /// Idempotent because sources reevaluate signals rather than track edges.
-    func setAutomaticZenMode(_ isActive: Bool, reason: AutomaticZenReason) {
-        switch automaticZenRequests.set(isActive, reason: reason, isZenModeActive: isZenModeActive) {
+    /// Idempotent because sources reevaluate signals rather than track edges. A nil cause means the source stopped asking.
+    func setAutomaticZenMode(_ cause: ZenModeCause?, reason: AutomaticZenReason) {
+        switch automaticZenRequests.set(cause, from: reason, isZenModeActive: isZenModeActive) {
         case .engage: activateZenMode()
         case .withdraw: deactivateZenMode()
         case .none: break
