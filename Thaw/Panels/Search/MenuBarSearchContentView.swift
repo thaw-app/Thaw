@@ -30,6 +30,7 @@ struct MenuBarSearchRootView: View {
             .environment(model)
             .environment(\.menuBarSearchPanel, panel)
             .environment(\.pointerRest, model.pointerRest)
+            .thawTextSize()
     }
 }
 
@@ -55,6 +56,7 @@ private struct MenuBarSearchContentView: View {
     /// Bumped to give the search field the keyboard.
     @State private var focusToken = 0
     @State private var focusTask: Task<Void, Never>?
+    @Environment(\.thawTextSize) private var textSize
 
     @ObservedObject var refusal: ReturnRefusal
     let panel: MenuBarSearchPanel
@@ -72,7 +74,7 @@ private struct MenuBarSearchContentView: View {
         let pieces = PanelPieces(
             look: look,
             corners: .rounded,
-            heights: SearchPanelGeometry.pieceHeights(isCollapsed: isCollapsed)
+            heights: SearchPanelGeometry.pieceHeights(isCollapsed: isCollapsed, textSize: textSize)
         )
         GlassEffectContainer {
             PanelSections(showsContent: !isCollapsed) {
@@ -84,8 +86,8 @@ private struct MenuBarSearchContentView: View {
             }
         }
         .frame(
-            width: SearchPanelGeometry.fullSize.width,
-            height: SearchPanelGeometry.contentSize(isCollapsed: isCollapsed).height,
+            width: SearchPanelGeometry.fullSize(textSize).width,
+            height: SearchPanelGeometry.contentSize(isCollapsed: isCollapsed, textSize: textSize).height,
             alignment: .top
         )
         .modifier(PanelLook(look: look, pieces: pieces))
@@ -120,6 +122,9 @@ private struct MenuBarSearchContentView: View {
             refresh()
         }
         .onChange(of: isCollapsed) { _, isCollapsed in
+            panel.fitFrame(isCollapsed: isCollapsed)
+        }
+        .onChange(of: textSize) {
             panel.fitFrame(isCollapsed: isCollapsed)
         }
     }

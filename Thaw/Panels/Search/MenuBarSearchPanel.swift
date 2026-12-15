@@ -10,6 +10,7 @@ import Combine
 import MenuBarModel
 import Observation
 import SwiftUI
+import ThawBar
 import ThawCapture
 import ThawUI
 
@@ -19,8 +20,11 @@ extension EnvironmentValues {
 
 /// The menu bar search, drawn as Floe's launcher. Closes on losing key, an
 /// outside click, or a space or display change.
-final class MenuBarSearchPanel: NSPanel {
+final class MenuBarSearchPanel: NSPanel, MorphingPanel {
     private static nonisolated let diagLog = DiagLog(category: "MenuBarSearchPanel")
+
+    /// Eases the panel in from the Thaw icon's side, and back out.
+    lazy var morph = PanelMorphAnimator(window: self)
 
     /// The layout of this showing, adopted in show(on:). Keyboard tests set it
     /// to exercise the compact faces without showing the panel.
@@ -48,6 +52,9 @@ final class MenuBarSearchPanel: NSPanel {
     /// While the actions menu tracks, outside clicks and losing key must not
     /// dismiss the panel from under it.
     private var isPresentingItemActions = false
+
+    /// ⌘Z's history: the layout edits made while the panel is open.
+    private(set) var layoutEdits: MenuBarSearchUndo?
 
     /// Every face has the action bar, so its "Remember last search" applies to all.
     private var keepsQuery: Bool {
@@ -81,7 +88,7 @@ final class MenuBarSearchPanel: NSPanel {
     var placesQueryCaretAtEnd = false
 
     override var canBecomeKey: Bool {
-        true
+        !morph.isClosing
     }
 
     init() {
@@ -139,6 +146,9 @@ final class MenuBarSearchPanel: NSPanel {
         DisplayEnvironment.spaceOrDisplayChanges(merging: displayInvalidations)
             .sink { [weak self] in self?.close() }
             .store(in: &cancellables)
+        layoutEdits = MenuBarSearchUndo(history: appState.layoutUndo) { [weak appState] in
+            appState?.navigationState.isSearchPresented == true
+        }
     }
 
     /// By window when the row knew one, otherwise by tag.
@@ -165,22 +175,6 @@ final class MenuBarSearchPanel: NSPanel {
             return nil
         }
         return cachedItem(for: selection)
-    }
-
-    /// A menu, not buttons, because group destinations have unknown length;
-    /// it also matches the layout editor's right-click menu.
-    func presentItemActions() {
-        guard let appState, let anchor = itemActionsAnchor, let item = selectedItem else {
-            return
-        }
-
-        let menu = MenuBarSearchItemActions.menu(for: item, appState: appState) { [weak self] in
-            guard let self else { return }
-            close()
-            MenuBarSearchItemActions.openSettings(appState: appState)
-        }
-        menu.delegate = self
-        menu.popUp(positioning: nil, at: CGPoint(x: 0, y: anchor.bounds.maxY), in: anchor)
     }
 
     /// ⌘1 to ⌘3. A disabled section's number does nothing rather than
@@ -260,6 +254,7 @@ final class MenuBarSearchPanel: NSPanel {
             Self.diagLog.error("Missing screen for the search panel")
             return
         }
+        let opening = ResponseSignposts.begin(.searchOpen)
         presentation = appState.settings.visibility.menuBarSearchPresentation
         displayID = screen.displayID
 
@@ -277,7 +272,9 @@ final class MenuBarSearchPanel: NSPanel {
             contentView = MenuBarSearchHostingView(rootView: rootView)
         }
         setFrame(frame(isCollapsed: presentation.isCollapsed(query: model.searchText), on: screen), display: false)
-        makeKeyAndOrderFront(nil)
+        let icon = appState.settings.general.showThawIcon ? appState.menuBarManager.section(withName: .visible)?.controlItem.window?.frame : nil
+        morph.present(from: SearchPanelGeometry.growthOrigin(icon: icon, on: screen.frame), glass: SearchPanelGeometry.glass(in: frame)) { makeKeyAndOrderFront(nil) }
+        ResponseSignposts.endAtNextFrame(opening)
 
         model.pointerRest.rest()
         outsideClickMonitor.start()
@@ -311,11 +308,12 @@ final class MenuBarSearchPanel: NSPanel {
     }
 
     private func frame(isCollapsed: Bool, on screen: NSScreen) -> CGRect {
-        SearchPanelGeometry.frame(isCollapsed: isCollapsed, in: screen.visibleFrame)
+        SearchPanelGeometry.frame(isCollapsed: isCollapsed, textSize: .stored(), in: screen.visibleFrame)
     }
 
+    /// A panel still closing on screen opens again.
     func toggle() {
-        if isVisible {
+        if isVisible, !morph.isClosing {
             close()
         } else {
             show()
@@ -326,7 +324,7 @@ final class MenuBarSearchPanel: NSPanel {
     /// open panel from outside before the icon's action runs, so that action
     /// must not open it again.
     func toggleForThawIconClick() {
-        if isVisible {
+        if isVisible, !morph.isClosing {
             close()
         } else if !MousePressLedger.shared.currentPressClosedSearch {
             show()
@@ -336,16 +334,21 @@ final class MenuBarSearchPanel: NSPanel {
     override func close() {
         pictureRefresh?.cancel()
         pictureRefresh = nil
-        if !keepsQuery {
-            model.searchText = ""
-        }
         model.renameSession = nil
-        super.close()
+        layoutEdits?.reset()
+        morph.dismiss(glass: SearchPanelGeometry.glass(in: frame)) { [self] in closeWindow() }
         // Hosting view retained deliberately; show() repoints it.
         outsideClickMonitor.stop()
         shortcutMonitor.stop()
         appState?.navigationState.isSearchPresented = false
         MemoryReclaimer.scheduleRelief(reason: "search panel closed")
+    }
+
+    /// The query is cleared once the panel is out of sight: clearing it can collapse the panel to its field,
+    /// which would resize the window while its glass closes.
+    private func closeWindow() {
+        if !keepsQuery { model.searchText = "" }
+        super.close()
     }
 
     /// Escape backs out one layer at a time: rename, then query, then panel.

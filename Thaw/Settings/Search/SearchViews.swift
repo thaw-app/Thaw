@@ -10,6 +10,7 @@ import ThawUI
 
 /// Scrollable, grouped search results for the settings sidebar.
 struct SearchResultsList: View {
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let groups: [SearchGroup]
     let onSelect: (SearchEntry) -> Void
 
@@ -18,7 +19,7 @@ struct SearchResultsList: View {
             groups: groups,
             entries: \.entries,
             onSelect: onSelect,
-            groupTitle: { Text($0.pane.localized) },
+            groupTitle: { Text($0.pane.title(simpleMode: isSimpleMode)) },
             result: { entry in
                 SettingsSearchResultText(
                     title: Text(entry.titleKey),
@@ -27,7 +28,7 @@ struct SearchResultsList: View {
                 )
             },
             // The same glyph the sidebar row shows, so a result group names its pane the way the sidebar does.
-            groupIcon: { $0.pane.iconResource.image }
+            groupIcon: { $0.pane.iconResource(simpleMode: isSimpleMode).image }
         )
     }
 }

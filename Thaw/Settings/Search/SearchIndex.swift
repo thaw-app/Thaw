@@ -202,6 +202,29 @@ nonisolated enum SearchIndex {
     /// Resolved once, since search reads it per keystroke.
     static let entries: [SearchEntry] = sharedEntries + platformEntries
 
+    /// Rows Simple Mode hides on the pages it keeps, page by page in sidebar order: settings
+    /// added since Thaw 1.0.0 that macOS 27 doesn't need, their shortcuts, and every Displays
+    /// tab but spacing.
+    static let fullModeOnlyIDs: Set<String> = [
+        "general.showDockIconWithSettings", "general.showSettingDescriptions", "lab.enableDesktopMenuHiding",
+        "visibility.swapOnThawIconClick", "advanced.showAlwaysHiddenOnIconDoubleClick",
+        "layout.spacers", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
+        "advanced.autoZenWhileSharingScreen", "lab.zenModeWhileRecording", "visibility.enableRecordingWatch",
+        "advanced.enableSwapBar",
+        "general.menuBarSearchPresentation", "general.showSearchShortcutBar", "general.rememberSearchQuery",
+        "general.showMenuBarTooltips", "lab.enableMenuBarItemDescenders", "visibility.tooltipDelay",
+        "appearance.roundScreenCorners", "appearance.showLookOnBuiltInDisplayOnly",
+        "displays.alwaysShowHiddenItems", "displays.useThawBarForAlwaysHidden", "general.useThawBarOnNotchOverflow",
+        "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",
+        "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",
+        "spaces.showSpaceIndicator", "spaces.fullScreenAppearanceEverywhere",
+        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.openMenuBarItems",
+        "hotkeys.revealSystemMenuBar", "hotkeys.toggleAutoRehide", "hotkeys.toggleLayoutEditor", "hotkeys.toggleLayoutWindow",
+        "privacy.otherApps",
+        "tools.diagnosticLogMaxSizeMB", "tools.diagnosticLogRetentionDays", "tools.diagnosticLogRotationInterval",
+        "tools.saveItemList",
+    ]
+
     static func entry(withID id: String) -> SearchEntry? {
         entries.first { $0.id == id }
     }
@@ -218,8 +241,6 @@ nonisolated enum SearchIndex {
         .general("thawIconPersistenceError"),
         // The radius slider shows only under Round screen corners.
         .appearance("screenCornerRadius"),
-        // Its switch is on Simple Mode's one page, which has no search.
-        .general("simpleModeShowsPreview"),
         // Shown under Section divider style only while Custom is chosen; search finds that.
         .layout("customSectionDividerImage"),
         .layout("customSectionDividerIsTemplate"),

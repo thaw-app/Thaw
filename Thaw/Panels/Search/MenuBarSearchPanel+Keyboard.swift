@@ -95,7 +95,8 @@ extension MenuBarSearchPanel {
     }
 
     /// ⌘, opens Settings, ⌘E renames, ⌘K opens the actions menu, ⌘1 to ⌘3
-    /// move the item between sections, ⌘L opens its layout pane.
+    /// move the item between sections, ⌘L opens its layout pane, ⌘Z undoes
+    /// a layout edit made in the panel.
     private func handleCommandShortcut(_ event: NSEvent) -> NSEvent? {
         guard event.window === self, Modifiers(nsEventFlags: event.modifierFlags) == .command else {
             return event
@@ -105,6 +106,10 @@ extension MenuBarSearchPanel {
             close()
             appState?.activate(withPolicy: appState?.userWindowActivationPolicy)
             appState?.openWindow(.settings)
+            return nil
+        }
+        if keyCode == .z, model.renameSession == nil {
+            layoutEdits?.undo()
             return nil
         }
         // With the panel collapsed to its field, no row shows to act on.

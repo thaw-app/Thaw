@@ -45,7 +45,8 @@ struct MenuBarSearchFooter: View {
                 .foregroundStyle(.secondary)
                 .padding(ThawSpacing.hairline)
         }
-        .help("Open Settings")
+        // Named with its shortcut, as the icon pane's Settings button is.
+        .help(Text(verbatim: "\(String(localized: "Settings")) ⌘,"))
         .accessibilityLabel("Open Settings")
 
         Toggle("Remember last search", isOn: $rememberSearchQuery)
@@ -91,11 +92,8 @@ struct MenuBarSearchFooter: View {
         // The actions menu hangs off this button, so an AppKit anchor sits
         // behind it and takes its frame.
         .background { ItemActionsMenuAnchor(panel: panel) }
-        ShortcutHintButton(
-            title: isEffectivelyVisible(item)
-                ? String(localized: "Click Item")
-                : String(localized: "Show Item")
-        ) {
+        // Open, as the icon pane names the same command, hidden item or not.
+        ShortcutHintButton(title: String(localized: "Open")) {
             panel.activate(item)
         } hint: {
             KeyCapView(systemImage: "return")
@@ -116,18 +114,6 @@ struct MenuBarSearchFooter: View {
             KeyCapView(systemImage: "return")
         }
         .keyboardShortcut(.defaultAction)
-    }
-
-    /// "Click Item" or "Show Item", mirroring MenuBarItemManager.clickConcealedItem.
-    /// The window list can't tell: macOS 27 items have synthetic window IDs.
-    private func isEffectivelyVisible(_ item: MenuBarItem) -> Bool {
-        let controller = appState.menuBarManager.sectionController
-        guard controller.section(for: item) == .visible else {
-            return false
-        }
-        // A visible-authored item can still be concealed by the automatic
-        // overflow assertion, which the menu bar overlay also drives.
-        return !controller.isEffectivelyConcealed(item)
     }
 }
 

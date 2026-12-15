@@ -153,6 +153,14 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "modules.automation",
+            title: "What runs on its own",
+            descriptionText: String(localized: "Every rule that makes \(Constants.displayName) act on its own, and what it did recently."),
+            pane: .modules,
+            keywords: ["automatic", "automation", "rules", "overview", "recently", "focus", "space", "display", "zen mode", "triggers", "scripts"],
+            property: nil
+        ),
+        SearchEntry(
             id: "modules.profiles",
             title: "Profiles",
             descriptionText: String(localized: "Turn saved layouts that switch by display, Space, Focus or shortcut on or off."),
