@@ -47,4 +47,63 @@ struct DisplayConfigurationBindingTests {
         #expect(manager.configuration(for: target).gridColumns == 7)
         #expect(manager.globalConfiguration.gridColumns == DisplayThawBarConfiguration.defaultConfiguration.gridColumns)
     }
+
+    @Test("The Thaw Bar controls' bindings each write their own field of the display they were made for")
+    func thawBarBindingsWriteTheirFields() throws {
+        let manager = try makeManager()
+        let target = DisplaySettingsManager.ConfigurationTarget.display(Self.uuid)
+        let bindings = manager.thawBarBindings(for: target)
+
+        bindings.alwaysShowHiddenItems.wrappedValue = true
+        bindings.useThawBar.wrappedValue = true
+        bindings.location.wrappedValue = .leftAligned
+        bindings.layout.wrappedValue = .grid
+        bindings.gridColumns.wrappedValue = 6
+        bindings.itemScale.wrappedValue = ThawBarItemSize.minimumScale
+        bindings.itemSpacing.wrappedValue = 4
+        bindings.trimsItemMargins.wrappedValue = true
+
+        let expected = DisplayThawBarConfiguration.defaultConfiguration
+            .withAlwaysShowHiddenItems(true)
+            .withUseThawBar(true)
+            .withThawBarLocation(.leftAligned)
+            .withThawBarLayout(.grid)
+            .withGridColumns(6)
+            .withThawBarItemScale(ThawBarItemSize.minimumScale)
+            .withThawBarItemSpacing(4)
+            .withThawBarTrimsItemMargins(true)
+        #expect(manager.configuration(forUUID: Self.uuid) == expected)
+        #expect(manager.globalConfiguration == .defaultConfiguration)
+        #expect(bindings.gridColumns.wrappedValue == 6)
+    }
+
+    @Test("The template's Thaw Bar bindings leave every display alone")
+    func templateThawBarBindingsLeaveDisplays() throws {
+        let manager = try makeManager()
+        let bindings = manager.thawBarBindings(for: .template)
+
+        bindings.useThawBar.wrappedValue = true
+        bindings.trimsItemMargins.wrappedValue = true
+
+        #expect(manager.globalConfiguration.useThawBar)
+        #expect(manager.globalConfiguration.thawBarTrimsItemMargins)
+        #expect(manager.configuration(forUUID: Self.uuid) == .defaultConfiguration)
+    }
+
+    @Test("Constant bindings read the configuration they were made from and ignore writes")
+    func constantBindings() {
+        let configuration = DisplayThawBarConfiguration.defaultConfiguration
+            .withUseThawBar(true)
+            .withThawBarLayout(.vertical)
+            .withGridColumns(3)
+        let bindings = ThawBarConfigurationBindings.constant(configuration)
+
+        bindings.useThawBar.wrappedValue = false
+
+        #expect(bindings.useThawBar.wrappedValue)
+        #expect(bindings.layout.wrappedValue == .vertical)
+        #expect(bindings.gridColumns.wrappedValue == 3)
+        #expect(bindings.location.wrappedValue == configuration.thawBarLocation)
+        #expect(bindings.trimsItemMargins.wrappedValue == configuration.thawBarTrimsItemMargins)
+    }
 }
