@@ -17427,6 +17427,9 @@
         }
       }
     },
+    "Apply to Menu Bar" : {
+      "comment" : "Button in a profile's row in Settings > Profiles: puts the profile's saved layout and settings on the menu bar."
+    },
     "Applying briefly relaunches apps with menu bar items so they pick up the new spacing." : {
       "comment" : "Annotation under the spacing slider in the Global section of the Displays pane.",
       "localizations" : {
@@ -96865,6 +96868,9 @@
         }
       }
     },
+    "Save the menu bar's current layout and settings into this profile" : {
+      "comment" : "Tooltip of the Update from Menu Bar button in Settings > Profiles."
+    },
     "Save the new spacing to the active profile “%@”, or save it to every profile." : {
       "comment" : "Alert message variant shown when applying a spacing change for a non-active display while a profile is active. %@ is the active profile name.",
       "localizations" : {
@@ -123681,6 +123687,9 @@
         }
       }
     },
+    "Update from Menu Bar" : {
+      "comment" : "Button in Settings > Profiles: saves the menu bar's current layout and settings into the selected profile."
+    },
     "Update release notes" : {
       "localizations" : {
         "cs" : {
@@ -123716,6 +123725,7 @@
       }
     },
     "Update this profile with the current layout and settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -123857,6 +123867,7 @@
       }
     },
     "Update with Current Setup" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -251,7 +251,7 @@ struct ProfileSettingsPaneActionTests {
         }
     }
 
-    @Test("Update with Current Setup saves into the selected profile only, whole or in part, and undoes")
+    @Test("Update from Menu Bar saves into the selected profile only, whole or in part, and undoes")
     func updatesSelectedProfile() async throws {
         try await withPage(seeding: ["Work", "Home"], prepare: { manager, _ in
             manager.setAssociatedDisplay(uuid: "DISPLAY", displayName: "Studio", forProfileID: manager.profiles[1].id)
@@ -272,7 +272,7 @@ struct ProfileSettingsPaneActionTests {
             #expect(popUpValues(in: page).contains("Studio · Disconnected"), "picking a row shows that profile's details")
             appState.settings.visibility.showOnHover = !original
 
-            try page.press("Update with Current Setup")
+            try page.press("Update from Menu Bar")
             #expect(try saved(home) == !original)
             #expect(try saved(work) == original, "the profile that is not selected stays as it was")
             #expect(undo.undoActionName == "Save Profile")
@@ -376,7 +376,7 @@ struct ProfileSettingsPaneActionTests {
             appState.settings.visibility.showOnHover = !original
 
             supersedeNextLayoutReport()
-            try page.press("Apply", at: 1)
+            try page.press("Apply to Menu Bar", at: 1)
             await page.settle { manager.activeProfileID == home && appState.settings.visibility.showOnHover == original }
             await manager.layoutTask?.value
 
@@ -384,8 +384,8 @@ struct ProfileSettingsPaneActionTests {
             #expect(appState.settings.visibility.showOnHover == original, "the profile's saved setting is back")
             #expect(appState.settings.displaySettings.spacingApplyMode == .writeOnly)
             // The row keeps its spinner until the apply reports back, then says Active.
-            await page.settle { page.texts().contains("Active") && page.elements(role: .button, label: "Apply").count == 1 }
-            #expect(page.elements(role: .button, label: "Apply").count == 1, "the active profile's row has no Apply button")
+            await page.settle { page.texts().contains("Active") && page.elements(role: .button, label: "Apply to Menu Bar").count == 1 }
+            #expect(page.elements(role: .button, label: "Apply to Menu Bar").count == 1, "the active profile's row has no Apply to Menu Bar button")
             #expect(page.texts().contains("Active"))
         }
     }

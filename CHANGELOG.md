@@ -26,7 +26,8 @@ the items under New and Fixed.
 
 ### Changed
 
-- **A profile's right-click and ⋯ menus have Update with Current Setup.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
+- **In Settings › Profiles, Apply is now Apply to Menu Bar, and Update with Current Setup is Update from Menu Bar.**
+- **A profile's right-click and ⋯ menus have Update from Menu Bar.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
 
 ### Fixed
 
