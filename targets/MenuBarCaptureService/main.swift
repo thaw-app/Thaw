@@ -22,9 +22,8 @@ import XPC
 /// capture outlives its budget so a wedged call cannot pin the listener
 /// queue. XPC relaunches the service on the next call.
 ///
-/// The typed XPCListener handler is synchronous, so the async capture is
-/// bridged with a semaphore. Requests serialize on the listener queue, which
-/// matches the client's drop-not-queue policy.
+/// The typed XPC handler bridges async capture with a semaphore. Each
+/// session handles one request at a time, independently of other sessions.
 enum MenuBarCaptureServiceMain {
     static let diagLog = DiagLog(category: "MenuBarCaptureService")
 
@@ -146,15 +145,15 @@ enum MenuBarCaptureServiceMain {
         CaptureServiceReply(frame: nil, generation: lifecycle.captureCount, failure: failure)
     }
 
-    /// A capture that produced no image: permission denial when TCC says
-    /// so (the runtime answer to the helper-attribution question), plain
-    /// failure otherwise.
+    /// Missing Screen Recording permission can be attributed to the helper rather than the app.
+    private static func capturePermissionDeniedReply() -> CaptureServiceReply? {
+        guard !CGPreflightScreenCaptureAccess() else { return nil }
+        diagLog.error("Capture failed and CGPreflightScreenCaptureAccess() is false — TCC attributes the helper separately")
+        return failureReply(.permissionDenied)
+    }
+
     static func captureFailureReply() -> CaptureServiceReply {
-        guard CGPreflightScreenCaptureAccess() else {
-            diagLog.error("Capture failed and CGPreflightScreenCaptureAccess() is false — TCC attributes the helper separately")
-            return failureReply(.permissionDenied)
-        }
-        return failureReply(.captureFailed)
+        capturePermissionDeniedReply() ?? failureReply(.captureFailed)
     }
 
     static func successReply(image: CGImage, windowFrame: CGRect, scale: Double) -> CaptureServiceReply {
@@ -187,6 +186,8 @@ enum MenuBarCaptureServiceMain {
                 return captureFailureReply()
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+        case let .menuBarVisibleItemBounds(displayID, menuEnd, notch):
+            return await visibleItemBoundsReply(displayID: displayID, menuEnd: menuEnd, notch: notch)
         case let .menuBarDisplayStrip(displayID):
             guard let capture = await ScreenCapture.captureMenuBarDisplayStripAsync(displayID: displayID) else {
                 return captureFailureReply()
@@ -200,6 +201,14 @@ enum MenuBarCaptureServiceMain {
             }
             return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
         }
+    }
+
+    private static func visibleItemBoundsReply(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> CaptureServiceReply {
+        guard let sample = await ScreenCapture.sampleVisibleMenuBarItemsForService(displayID: displayID, menuEnd: menuEnd, notch: notch) else {
+            // A missed host or skipped lookup is expected; the app falls back to Accessibility.
+            return capturePermissionDeniedReply() ?? CaptureServiceReply(frame: nil, generation: lifecycle.captureCount, failure: nil)
+        }
+        return CaptureServiceReply(frame: nil, visibleItemBounds: sample.bounds, generation: lifecycle.recordSuccess(), failure: nil)
     }
 
     private static func windowsReply(
@@ -260,9 +269,9 @@ enum MenuBarCaptureServiceMain {
         )
     }
 
-    /// Bridges the async capture into the synchronous typed message
-    /// handler. Blocking the listener queue serializes captures, which
-    /// matches the client's drop-not-queue policy.
+    /// Bridges the async capture into a synchronous typed message handler.
+    /// A session handles one capture at a time; independent sessions can run
+    /// in parallel so the pill edge need not wait for a thumbnail stream.
     static func handle(_ request: CaptureServiceRequest) -> CaptureServiceReply {
         let captureID = lifecycle.requestStarted()
         armCaptureWatchdog(for: captureID)
@@ -342,7 +351,9 @@ enum MenuBarCaptureServiceMain {
             exit(1)
         }
         do {
-            listener = try XPCListener(service: serviceName, requirement: requirement) { acceptSession($0) }
+            listener = try XPCListener(service: serviceName, targetQueue: .global(qos: .userInitiated), requirement: requirement) {
+                acceptSession($0)
+            }
         } catch {
             diagLog.error("Failed to create XPCListener for \(serviceName): \(error)")
             exit(1)

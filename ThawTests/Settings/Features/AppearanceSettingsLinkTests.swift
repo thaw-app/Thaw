@@ -219,6 +219,10 @@ struct AppearanceSettingsLinkTests {
         childAppearance.editedConfiguration = customLook
         #expect(appAppearance.effectiveConfiguration == customLook)
 
+        let newTint = CGColor(srgbRed: 0.6, green: 0.2, blue: 0.1, alpha: 1)
+        #expect(redraws(appAppearance) { childAppearance.editedConfiguration.staticConfiguration.tintColor = newTint })
+        #expect(appAppearance.effectiveConfiguration.staticConfiguration.tintColor == newTint)
+
         childAppearance.saveOverrideForActiveSpace()
         #expect(appAppearance.spaceOverrides == childAppearance.spaceOverrides)
 

@@ -113,7 +113,7 @@ public final class PunktoClockBridge {
     }
 
     func handle(_ event: CGEvent) -> CGEvent? {
-        guard !NotificationCenterEventReplay.isReplay(event) else { return event }
+        guard !MenuBarEventReplay.isReplay(event) else { return event }
 
         if event.type == .leftMouseDragged, input.hasClockPress {
             input.dragClockPress(to: event.location)
@@ -156,7 +156,7 @@ public final class PunktoClockBridge {
     private func perform(_ request: NotificationCenterActivation.Request) async {
         // Punkto bridges only the Clock; Thaw also bridges the system shortcut.
         guard case let .clock(point) = request else { return }
-        let events = NotificationCenterEventReplay.clockClick(at: point)
+        let events = MenuBarEventReplay.clockClick(at: point)
         guard !events.isEmpty else { return }
         await activation.replay(
             begin: { [restriction] in

@@ -47,7 +47,7 @@ struct TaskSlotTests {
         let first = Gate()
         var writes: [String] = []
 
-        slot.replace { ticket in
+        let obsolete = slot.replace { ticket in
             await first.wait()
             if slot.isCurrent(ticket) {
                 writes.append("first")
@@ -61,6 +61,7 @@ struct TaskSlotTests {
             }
         }
         first.open()
+        await obsolete.value
         await slot.waitUntilFinished()
 
         #expect(writes == ["second"])
@@ -72,7 +73,7 @@ struct TaskSlotTests {
         let gate = Gate()
         var ticket: TaskSlot.Ticket?
 
-        slot.replace { current in
+        let operation = slot.replace { current in
             ticket = current
             await gate.wait()
         }
@@ -84,7 +85,7 @@ struct TaskSlotTests {
         #expect(try !slot.isCurrent(#require(ticket)))
 
         gate.open()
-        await Task.yield()
+        await operation.value
     }
 
     @Test("A superseded operation finishing does not clear the newer slot")
@@ -92,13 +93,12 @@ struct TaskSlotTests {
         let slot = TaskSlot()
         let first = Gate()
         let current = Gate()
-        let (supersededFinished, supersededFinishedContinuation) = AsyncStream<Void>.makeStream()
         var currentTicket: TaskSlot.Ticket?
 
-        slot.replace { _ in
+        let obsolete = slot.replace { _ in
             await first.wait()
-            supersededFinishedContinuation.yield(())
         }
+        await first.waitUntilEntered()
         slot.replace { ticket in
             currentTicket = ticket
             await current.wait()
@@ -106,9 +106,7 @@ struct TaskSlotTests {
         await current.waitUntilEntered()
 
         first.open()
-        var finished = supersededFinished.makeAsyncIterator()
-        _ = await finished.next()
-        await Task.yield()
+        await obsolete.value
 
         #expect(slot.isRunning)
         #expect(try slot.isCurrent(#require(currentTicket)))
