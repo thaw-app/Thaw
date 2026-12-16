@@ -125,4 +125,67 @@ struct LearnedOpenMethodsTests {
         #expect(learned == nil)
         #expect(ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned) == [[.pressInPlace], [.revealAndPress, .revealAndClick]])
     }
+
+    // MARK: Shown items
+
+    @Test("a shown item is pressed alone only after two quiet openings in a row")
+    func twoQuietOpeningsTeachThePress() throws {
+        let store = try makeStore()
+        store.learn(.quietOpening, for: identity)
+        #expect(store.method(for: identity) == nil)
+        store.learn(.quietOpening, for: identity)
+        #expect(store.method(for: identity) == .pressInPlace)
+    }
+
+    @Test("one quiet opening keeps the method learned so far")
+    func oneQuietOpeningKeepsTheMethod() throws {
+        let store = try makeStore()
+        store.record(.revealAndPress, for: identity, clickedWith: .left)
+        store.learn(.quietOpening, for: identity)
+        #expect(store.method(for: identity) == .revealAndPress)
+    }
+
+    @Test("an opening seen working between two quiet ones ends their run")
+    func seenOpeningEndsTheQuietRun() throws {
+        let store = try makeStore()
+        store.learn(.quietOpening, for: identity)
+        store.learn(.endsRuns, for: identity)
+        store.learn(.quietOpening, for: identity)
+        #expect(store.method(for: identity) == nil)
+
+        store.learn(.neededRealClick, for: identity)
+        store.learn(.quietOpening, for: identity)
+        #expect(store.method(for: identity) == nil)
+    }
+
+    @Test("a shown item's press that worked between two real clicks ends their run")
+    func workingPressEndsTheRealClickRun() throws {
+        let store = try makeStore()
+        store.learn(.neededRealClick, for: identity)
+        store.learn(.endsRuns, for: identity)
+        store.learn(.neededRealClick, for: identity)
+        #expect(store.method(for: identity) == nil)
+        store.learn(.neededRealClick, for: identity)
+        #expect(store.method(for: identity) == .revealAndClick)
+    }
+
+    @Test("a quiet opening between two real clicks ends their run")
+    func quietOpeningEndsTheRealClickRun() throws {
+        let store = try makeStore()
+        store.learn(.neededRealClick, for: identity)
+        store.learn(.quietOpening, for: identity)
+        store.learn(.neededRealClick, for: identity)
+        #expect(store.method(for: identity) == nil)
+    }
+
+    @Test("ending a run keeps the method learned so far, and leaves nothing for an unknown item")
+    func endingARunKeepsTheMethod() throws {
+        let store = try makeStore()
+        store.learn(.endsRuns, for: identity)
+        #expect(LearnedOpenMethods.entry(afterQuietOpening: false, current: nil, appVersion: identity.appVersion) == nil)
+        store.learn(.neededRealClick, for: identity)
+        store.learn(.neededRealClick, for: identity)
+        store.learn(.endsRuns, for: identity)
+        #expect(store.method(for: identity) == .revealAndClick)
+    }
 }

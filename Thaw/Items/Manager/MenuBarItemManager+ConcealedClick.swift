@@ -91,32 +91,68 @@ extension MenuBarItemManager {
         // Taken before the press, so a window it opens late still counts when the click is judged.
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         var pressReacted: Bool?
-        if opening != .clickOnly, let press = await MenuBarItemDirectPresser.press(item: item) {
-            if press.didReact {
-                failureLedger.recordSuccess(for: item)
+        if opening != .clickOnly {
+            switch await pressShownItem(item, against: snapshot, waitsForLateOpen: opening != .pressOnly) {
+            case .reacted:
+                LearnedOpenMethods.standard.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: true, clickReacted: nil), for: identity)
                 return .completed(reactionObserved: true)
-            }
-            if opening == .pressOnly {
+            case .quiet where opening == .pressOnly:
                 return .completed(reactionObserved: false)
+            case .quiet:
+                pressReacted = false
+            case .missed:
+                break
             }
-            // A menu built slowly would be closed again by the click.
-            if await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact {
-                return .completed(reactionObserved: true)
+        }
+        var clickReacted: Bool?
+        if let reaction = try? await click(item: item, with: .left, pressFirst: false) {
+            clickReacted = reaction.didReact
+            if !reaction.didReact, await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact {
+                clickReacted = true
+                failureLedger.recordSuccess(for: item)
             }
-            pressReacted = false
-            MenuBarItemManager.diagLog.debug("\(item.logString) took the press but was not seen reacting; clicking it")
         }
-        guard let reaction = try? await click(item: item, with: .left, pressFirst: false) else {
-            return .activationFailed
-        }
-        var clickReacted = reaction.didReact
-        if !clickReacted {
-            clickReacted = await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact
-        }
-        if let learned = ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: pressReacted, clickReacted: clickReacted) {
-            LearnedOpenMethods.standard.record(learned, for: identity, clickedWith: .left)
-        }
+        LearnedOpenMethods.standard.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: pressReacted, clickReacted: clickReacted), for: identity)
+        guard let clickReacted else { return .activationFailed }
         return .completed(reactionObserved: clickReacted)
+    }
+
+    /// What pressing a shown item came to.
+    private enum ShownItemPress {
+        /// The owner was seen reacting, or the press closed one of its windows.
+        case reacted
+        /// The press landed and nothing was seen.
+        case quiet
+        /// The press did not land.
+        case missed
+    }
+
+    /// Presses a shown item. waitsForLateOpen gives a quiet press the late budget before it counts
+    /// as quiet, so the click that follows can't close a menu that was slow to open.
+    @MainActor
+    private func pressShownItem(
+        _ item: MenuBarItem,
+        against snapshot: ClickReactionVerifier.Snapshot,
+        waitsForLateOpen: Bool
+    ) async -> ShownItemPress {
+        let windowsBefore = ownerWindowIDs(item)
+        guard let press = await MenuBarItemDirectPresser.press(item: item) else {
+            return .missed
+        }
+        if press.didReact || ClickAttemptPolicy.pressClosedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
+            failureLedger.recordSuccess(for: item)
+            return .reacted
+        }
+        guard waitsForLateOpen else {
+            return .quiet
+        }
+        let lateReaction = await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget)
+        if lateReaction.didReact || ClickAttemptPolicy.pressClosedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
+            failureLedger.recordSuccess(for: item)
+            return .reacted
+        }
+        MenuBarItemManager.diagLog.debug("\(item.logString) took the press but was not seen reacting; clicking it")
+        return .quiet
     }
 
     @MainActor
@@ -166,11 +202,16 @@ extension MenuBarItemManager {
     /// The owner's windows on screen at pop-up menu level. Not the status bar
     /// level, which also holds the owner's own icons.
     private func ownerMenuWindowIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
+        ownerWindowIDs(item) { WindowLevelPredicates.isPopUpMenu(layer: $0.layer) }
+    }
+
+    /// The owner's windows on screen that pass include, at any level when it is left out.
+    private func ownerWindowIDs(_ item: MenuBarItem, where include: (WindowInfo) -> Bool = { _ in true }) -> Set<CGWindowID> {
         let pids = item.reactionPIDs
         let windowIDs = Bridging.getWindowList(option: .onScreen)
         let windows = autoreleasepool {
             WindowInfo.createWindows(from: windowIDs).filter { window in
-                pids.contains(window.ownerPID) && WindowLevelPredicates.isPopUpMenu(layer: window.layer)
+                pids.contains(window.ownerPID) && include(window)
             }
         }
         return Set(windows.map(\.windowID))

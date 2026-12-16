@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Foundation
 
 /// The decisions behind one menu bar item click: how many synthetic attempts the owner gets,
@@ -68,21 +69,29 @@ enum ClickAttemptPolicy {
         }
     }
 
-    /// What a real click on a shown item teaches for its next opening, or nil to keep what was
-    /// learned.
+    /// What a left click on a shown item teaches for its next opening.
     ///
     /// - Parameters:
-    ///   - pressReacted: Whether the press before the click was seen working; nil when there
-    ///     was no press, or it did not land.
-    ///   - clickReacted: Whether the click was seen working.
-    /// - Returns: The real click when it opened the item. The press when the press landed and
-    ///   neither it nor the click opened anything: the item acts without opening a window, so
-    ///   the click only undid what the press did, and later openings press it alone.
-    static func learnedAfterShownItemClick(pressReacted: Bool?, clickReacted: Bool) -> ConcealedItemOpenMethod? {
-        if clickReacted {
-            return .revealAndClick
+    ///   - pressReacted: Whether the press was seen working, which includes closing one of the
+    ///     owner's windows; nil when there was no press, or it did not land.
+    ///   - clickReacted: Whether the real click was seen working; nil when no click was posted, or
+    ///     posting it failed.
+    /// - Returns: The real click when it opened the item. A quiet opening when the press landed and
+    ///   neither it nor the click opened anything: the item may act without opening a window, so
+    ///   the click only undid what the press did. LearnedOpenMethods presses such an item alone
+    ///   only after a second quiet opening in a row. Anything else ends a run of either kind.
+    static func shownItemLesson(pressReacted: Bool?, clickReacted: Bool?) -> ShownItemLesson {
+        if clickReacted == true {
+            return .neededRealClick
         }
-        return pressReacted == false ? .pressInPlace : nil
+        return pressReacted == false && clickReacted == false ? .quietOpening : .endsRuns
+    }
+
+    /// Whether a press closed one of the owner's windows: one on screen before it is gone after.
+    /// Closing an open menu puts up no new window, so the reaction check reads it as nothing,
+    /// and a real click after it would open the menu again.
+    static func pressClosedAWindow(before: Set<CGWindowID>, after: Set<CGWindowID>) -> Bool {
+        !before.isSubset(of: after)
     }
 
     /// Why a click attempt failed, as far as the retry decision cares.
