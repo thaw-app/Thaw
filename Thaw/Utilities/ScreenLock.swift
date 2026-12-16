@@ -25,13 +25,28 @@ nonisolated enum ScreenLock {
     }
 }
 
-/// Tracks transitions so timer-driven refusal paths log each lock and unlock only once.
+/// Tracks transitions so timer-driven refusal paths log each lock and unlock only once,
+/// and a repair put off by the lock runs once after it.
 nonisolated struct ScreenLockTransitions {
     private(set) var isLocked = false
+    /// Whether a repair waits for the unlock.
+    private(set) var owesRepair = false
 
     /// Records locked and returns whether it changed, so the caller logs it.
     mutating func update(_ locked: Bool) -> Bool {
         defer { isLocked = locked }
         return locked != isLocked
+    }
+
+    /// Notes a repair that has to wait for the unlock.
+    mutating func putOffRepair() {
+        owesRepair = true
+    }
+
+    /// Whether a repair was put off and may run now. True once per unlock.
+    mutating func takeOwedRepair() -> Bool {
+        guard owesRepair, !isLocked else { return false }
+        owesRepair = false
+        return true
     }
 }

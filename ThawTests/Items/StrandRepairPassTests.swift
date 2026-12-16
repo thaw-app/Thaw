@@ -18,6 +18,7 @@ private final class FakeStrandBar: StrandRepairEnvironment {
 
     var arrangementIsManual = false
     var isBarBusy = false
+    var isScreenLocked = false
     var agentIgnoresPreferredPositions = false
     var displayBounds = [CGRect(x: 0, y: 0, width: 1920, height: 1080)]
     var wrappedMenuDisplay: CGDirectDisplayID?
@@ -31,6 +32,7 @@ private final class FakeStrandBar: StrandRepairEnvironment {
     var hiddenBySystem = Set<String>()
     var dragError: (any Error)?
     var onRead: () -> Void = {}
+    var onWait: () -> Void = {}
     private(set) var calls: [String] = []
     private(set) var recordedStrands: [String] = []
 
@@ -44,6 +46,10 @@ private final class FakeStrandBar: StrandRepairEnvironment {
             bar = repairedBar
         }
         return writesSucceed
+    }
+
+    func mustWaitForUnlock() -> Bool {
+        isScreenLocked
     }
 
     func displayWhereApplicationMenuWrapsPastNotch() -> CGDirectDisplayID? {
@@ -90,6 +96,7 @@ private final class FakeStrandBar: StrandRepairEnvironment {
 
     func waitForUserToPauseInput(timeout _: Duration) async -> Bool {
         calls.append("wait")
+        onWait()
         return false
     }
 
@@ -117,6 +124,17 @@ private final class FakeStrandBar: StrandRepairEnvironment {
 @Suite("Strand repair pass")
 struct StrandRepairPassTests {
     private static let divider = StrandSelectionTests.hiddenDivider(x: 300)
+    private static let clock = MenuBarItem(
+        tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
+        windowID: 20,
+        ownerPID: 400,
+        sourcePID: 400,
+        bounds: CGRect(x: 1840, y: 3, width: 56, height: 24),
+        title: "com.apple.menuextra.clock",
+        isOnScreen: true
+    )
+    /// What every bar here has right of the divider.
+    private static let trailing = [StrandSelectionTests.visibleControl, clock]
     private let stranded = StrandSelectionTests.app("Stranded", x: 200, windowID: 1)
     private let controller = RecordingSectionController()
     private let memory = BoundaryRepairMemory()
@@ -126,7 +144,7 @@ struct StrandRepairPassTests {
     }
 
     private func bar(_ items: MenuBarItem...) -> [MenuBarItem] {
-        items + [Self.divider, StrandSelectionTests.visibleControl]
+        items + [Self.divider] + Self.trailing
     }
 
     /// A bar with the strand authored and shown as Visible, seated left of the Hidden divider.
@@ -278,6 +296,56 @@ struct StrandRepairPassTests {
         #expect(outcome.strandsRemaining)
     }
 
+    /// 2026-12-16: a repair on the lock screen, where the bar is read without Apple's items, moved
+    /// iStat Menus past the battery.
+    @Test("On the lock screen nothing is written and the strand is not held against the item")
+    func lockedScreenWritesNothing() async {
+        let fake = strandedBar()
+        fake.isScreenLocked = true
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(outcome.aborted)
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
+    @Test("A screen that locks during a pass stops it before the next strand")
+    func lockDuringAPassStopsIt() async {
+        let fake = strandedBar()
+        let second = StrandSelectionTests.app("Second", x: 230, windowID: 2)
+        controller.authoredSections[second.uniqueIdentifier] = .visible
+        controller.itemSections[second.uniqueIdentifier] = .visible
+        fake.bar = bar(stranded, second)
+        fake.repairingCall = "store"
+        fake.repairedBar = bar(second, StrandSelectionTests.app("Stranded", x: 350, windowID: 1))
+        fake.onRead = { fake.isScreenLocked = true }
+        let outcome = await run(fake)
+        #expect(fake.calls == ["store", "commit", "read"])
+        #expect(outcome.aborted)
+    }
+
+    @Test("A screen that locks while the pass waits for the hand stops the drag and keeps the seat owed")
+    func lockDuringTheInputWaitKeepsTheSeat() async {
+        let fake = strandedBar()
+        memory.pendingPhysicalSeatIDs.insert(stranded.uniqueIdentifier)
+        fake.onWait = { fake.isScreenLocked = true }
+        let outcome = await run(fake)
+        #expect(!fake.calls.contains("move"))
+        #expect(outcome.aborted)
+        #expect(memory.pendingPhysicalSeatIDs.contains(stranded.uniqueIdentifier))
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
+    /// The first read after an unlock can still lack Apple's items.
+    @Test("A read without any of Apple's items writes nothing and asks for a retry")
+    func readWithoutAppleItemsAsksForARetry() async {
+        let fake = strandedBar()
+        fake.bar = [stranded, Self.divider, StrandSelectionTests.visibleControl]
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted && outcome.strandsRemaining)
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
     @Test("Cancellation after a write aborts the pass without asking for another")
     func cancellationAborts() async {
         let fake = strandedBar()
@@ -343,7 +411,7 @@ struct StrandRepairPassTests {
             controller.authoredSections[strand.uniqueIdentifier] = .visible
             controller.itemSections[strand.uniqueIdentifier] = .visible
         }
-        let fake = FakeStrandBar(bar: strands + [Self.divider, StrandSelectionTests.visibleControl])
+        let fake = FakeStrandBar(bar: strands + [Self.divider] + Self.trailing)
         fake.agentIgnoresPreferredPositions = true
         fake.writesSucceed = false
         let outcome = await run(fake)
@@ -370,9 +438,9 @@ struct StrandRepairPassTests {
             controller.authoredSections[item.uniqueIdentifier] = .visible
             controller.itemSections[item.uniqueIdentifier] = .visible
         }
-        let fake = FakeStrandBar(bar: hidden + [stranded, Self.divider, StrandSelectionTests.visibleControl])
+        let fake = FakeStrandBar(bar: hidden + [stranded, Self.divider] + Self.trailing)
         fake.hiddenBySystem = Set(hidden.map(\.uniqueIdentifier))
-        fake.barAfterDrag = hidden + [StrandSelectionTests.app("Stranded", x: 250, windowID: 1), Self.divider, StrandSelectionTests.visibleControl]
+        fake.barAfterDrag = hidden + [StrandSelectionTests.app("Stranded", x: 250, windowID: 1), Self.divider] + Self.trailing
         fake.agentIgnoresPreferredPositions = true
         fake.writesSucceed = false
         let outcome = await run(fake)
@@ -387,7 +455,7 @@ struct StrandRepairPassTests {
         let blocked = await run(busy)
         #expect(blocked.aborted && !blocked.strandsRemaining)
 
-        let noDivider = FakeStrandBar(bar: [stranded])
+        let noDivider = FakeStrandBar(bar: [stranded, Self.clock])
         let missing = await run(noDivider)
         #expect(!missing.aborted && !missing.strandsRemaining)
 
@@ -405,17 +473,8 @@ struct StrandRepairPassTests {
 
     @Test("A Hidden divider read right of the Clock skips the pass and asks for a retry")
     func misplacedDividerAsksForARetry() async {
-        let clock = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
-            windowID: 20,
-            ownerPID: 400,
-            sourcePID: 400,
-            bounds: CGRect(x: 1840, y: 3, width: 56, height: 24),
-            title: "com.apple.menuextra.clock",
-            isOnScreen: true
-        )
         controller.authoredSections[stranded.uniqueIdentifier] = .visible
-        let fake = FakeStrandBar(bar: [stranded, clock, StrandSelectionTests.hiddenDivider(x: 1860)])
+        let fake = FakeStrandBar(bar: [stranded, Self.clock, StrandSelectionTests.hiddenDivider(x: 1860)])
         let outcome = await run(fake)
         #expect(fake.calls.isEmpty)
         #expect(!outcome.aborted && outcome.strandsRemaining)

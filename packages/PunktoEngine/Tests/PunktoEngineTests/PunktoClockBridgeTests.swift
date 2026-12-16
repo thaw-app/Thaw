@@ -99,7 +99,7 @@ struct PunktoClockBridgeTests {
 
     @Test("The bridge's own replayed click passes through")
     func replayPassesThrough() throws {
-        let replay = try #require(NotificationCenterEventReplay.clockClick(at: Self.onClock).first)
+        let replay = try #require(MenuBarEventReplay.clockClick(at: Self.onClock).first)
         #expect(try bridge().handle(replay) != nil)
     }
 }

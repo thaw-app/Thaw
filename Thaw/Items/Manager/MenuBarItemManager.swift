@@ -248,8 +248,7 @@ final class MenuBarItemManager {
     var pendingPreferredPositionMoves = 0
     var layoutPublication = MenuBarLayoutPublicationState()
 
-    /// The lock state the last move refusal check saw. See
-    /// refuseMenuBarMutationWhileScreenLocked(_:).
+    /// The lock state the last check saw, and whether a repair waits for the unlock.
     @ObservationIgnored var screenLockTransitions = ScreenLockTransitions()
 
     /// Owners whose moves were refused as unresponsive, so a hung app is logged

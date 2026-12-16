@@ -91,6 +91,22 @@ struct MenuBarLeadingEdgeGeometryTests {
         #expect(updated.stableTrailingBounds == stable)
     }
 
+    @Test("An edge crossing the notch cannot move both status groups", arguments: [false, true])
+    func singleEdgeCannotPlaceBothStatusGroups(leavingOverflow: Bool) {
+        let right = CGRect(x: 620, y: 3, width: 100, height: 24)
+        let left = CGRect(x: 400, y: 3, width: 40, height: 24)
+        let prior = leavingOverflow ? [left, right] : [right]
+        let pill = CGRect(x: 614, y: 0, width: 380, height: 30)
+        let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
+            .init(x: leavingOverflow ? 620 : 400, screenFrame: screen),
+            itemBounds: prior, stableTrailingBounds: pill, screenFrame: screen, revealedSection: nil,
+            notch: CGRect(x: 450, y: 770, width: 100, height: 30)
+        )
+        #expect(updated.needsSeparateRead)
+        #expect(updated.itemBounds == prior)
+        #expect(updated.stableTrailingBounds == pill)
+    }
+
     @Test(arguments: [CGFloat(80), CGFloat(210)])
     func concealedPillStillFollowsItsOwnVisibleEdge(edge: CGFloat) {
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(

@@ -196,6 +196,59 @@ struct ThawBarPreviewTests {
         #expect(off.texts().contains("Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display."))
     }
 
+    /// Presses a button with the settings process's link set to one that keeps what it is asked to send,
+    /// so the app is asked to open the bar and nothing opens here. The link is put back before anything
+    /// suspends, so no other suite's page sees it.
+    private func pressWithLink(_ label: String, on page: Page) throws -> [ThawBarSettingsLink.Open] {
+        var sent = [SettingsLinkMessage]()
+        let previous = SettingsRemote.current
+        SettingsRemote.current = SettingsRemote { sent.append($0) }
+        defer { SettingsRemote.current = previous }
+        try page.press(label)
+        return sent.compactMap { message in
+            guard case let .command(name: ThawBarSettingsLink.open, payload) = message else { return nil }
+            return SettingsLinkPayload.decode(ThawBarSettingsLink.Open.self, from: payload)
+        }
+    }
+
+    @Test("Open Thaw Bar asks the app to open the section the preview shows, on the preview's display")
+    func openBar() async throws {
+        try requireDisplay()
+        let world = World()
+        let displayID = try #require(NSScreen.screens.first?.displayID)
+        let hidden = render(ThawBarPreviewFooter(useThawBar: true, displayID: displayID), appState: world.appState)
+        _ = try await drawn(hidden)
+        let opened = try pressWithLink("Open \(Constants.displayName) Bar", on: hidden)
+        #expect(opened.map(\.section) == [.hidden])
+        #expect(opened.map(\.displayID) == [displayID])
+
+        let alwaysHidden = render(
+            ThawBarPreviewFooter(useThawBar: false, displayID: displayID, alwaysHiddenOnly: true),
+            appState: world.appState
+        )
+        _ = try await drawn(alwaysHidden)
+        #expect(alwaysHidden.texts().contains { $0.contains("current Always Hidden section") })
+        let openedAlwaysHidden = try pressWithLink("Open \(Constants.displayName) Bar", on: alwaysHidden)
+        #expect(openedAlwaysHidden.map(\.section) == [.alwaysHidden], "Always Hidden opens without the bar being on for Hidden")
+    }
+
+    @Test("Turn On & Open turns the bar on for the display, then asks the app to open it")
+    func turnOnAndOpen() async throws {
+        try requireDisplay()
+        let world = World()
+        let settings = world.appState.settings.displaySettings
+        let displayID = try #require(NSScreen.screens.first?.displayID)
+        let uuid = try #require(Bridging.getDisplayUUIDString(for: displayID))
+        settings.updateConfiguration(forDisplayUUID: uuid) { $0.withUseThawBar(false) }
+        let page = render(ThawBarPreviewFooter(useThawBar: false, displayID: displayID), appState: world.appState)
+        _ = try await drawn(page)
+
+        let opened = try pressWithLink("Turn On & Open", on: page)
+        #expect(settings.configuration(forUUID: uuid).useThawBar)
+        #expect(opened.map(\.section) == [.hidden])
+        #expect(opened.first?.settings == settings.snapshot, "the app opens the bar with the setting just turned on")
+    }
+
     @Test("The stage draws a plain backdrop when the display has no colour sample")
     func stageWithoutSample() async throws {
         let world = World()

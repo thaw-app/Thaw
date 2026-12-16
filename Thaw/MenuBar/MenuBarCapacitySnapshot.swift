@@ -111,6 +111,21 @@ nonisolated struct MenuBarCapacitySnapshot: Equatable, Sendable {
         }
     }
 
+    /// Revealing can also use the space left of the notch through MenuBarAgent's chevron.
+    /// Keep the right-only budget for layout repair, which must not put visible items behind it.
+    func inlineRevealWidth(applicationMenus: ApplicationMenus) -> CGFloat? {
+        guard let rightWidth = availableWidth(applicationMenus: applicationMenus) else { return nil }
+        guard let notchFrame else { return rightWidth }
+        let menuEnd = applicationMenus == .hidden ? displayBounds.minX : applicationMenuFrame?.maxX ?? displayBounds.minX
+        let leftStart = max(menuEnd, displayBounds.minX)
+        let leftEnd = notchFrame.minX - Self.notchGap
+        guard leftStart < leftEnd else { return rightWidth }
+        let reservations = overflowControlBounds.filter { displayBounds.contains($0.center) }
+        let combinedWidth = rightWidth + leftEnd - leftStart
+        let overflowWidth = reservations.isEmpty ? Self.notchGap : reservedWidth(in: leftStart ..< leftEnd, reservations: reservations)
+        return max(rightWidth, combinedWidth - overflowWidth)
+    }
+
     /// The status-item lane nearest Control Center. Beside a notch macOS never lays status items
     /// left of it, however short the menus: what does not fit right of the notch goes behind ».
     private func lanes(applicationMenus: ApplicationMenus) -> [Range<CGFloat>]? {
