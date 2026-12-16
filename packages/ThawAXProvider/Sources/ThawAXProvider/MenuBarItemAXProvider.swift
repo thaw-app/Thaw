@@ -526,31 +526,6 @@ public nonisolated enum MenuBarItemAXProvider {
         return (RetitledItemIdentities.resolve(raw), true)
     }
 
-    /// The native overflow chevron, by AXOverflowButton, by its AXButton role
-    /// (not its localized title), or by the memo's last-seen frames.
-    ///
-    /// A control found by its element or role is on the bar now, so the memo learns of it. Items folded behind
-    /// the control are put in order by the memo, which must not be older than the frames read with it.
-    private static func isNativeOverflowControl(
-        _ child: AXElement,
-        frame: CGRect,
-        role: String?,
-        readAt: ContinuousClock.Instant,
-        namespace: MenuBarItemTag.Namespace,
-        signature: (elements: [AXElement], frames: [CGRect])
-    ) -> Bool {
-        let isSeenNow = signature.elements.contains(child)
-            || namespace == .menuBarAgent && AXPrimitives.isMenuBarAgentOverflowRole(role)
-        if isSeenNow {
-            recordWalkedNativeOverflow(at: frame, readAt: readAt)
-        }
-        let matches = isSeenNow || signature.frames.contains(where: { Self.frame(frame, matches: $0) })
-        if matches {
-            diagLog.debug("menuBarItems: skipping native overflow control (structural) frame=\(frame)")
-        }
-        return matches
-    }
-
     private static func traceCaptureFrames(
         of child: AXElement,
         attributes: AXHelpers.MenuBarChildAttributes,
