@@ -42,6 +42,7 @@ the items under New and Fixed.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
 - **Layout's sort buttons no longer stay black on a dark menu bar.**
 - **Settings search now says where to find Show Welcome Screens Again: the … menu on the About page.**
+- **A menu bar shape with a glass tint no longer shows a dark triangle at its ends next to the screen's edges.**
 
 ## [3.0.1] - 2026-12-15
 
