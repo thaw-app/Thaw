@@ -18,6 +18,7 @@ private final class FakeStrandBar: StrandRepairEnvironment {
 
     var arrangementIsManual = false
     var isBarBusy = false
+    var isScreenLocked = false
     var agentIgnoresPreferredPositions = false
     var displayBounds = [CGRect(x: 0, y: 0, width: 1920, height: 1080)]
     var wrappedMenuDisplay: CGDirectDisplayID?
@@ -44,6 +45,10 @@ private final class FakeStrandBar: StrandRepairEnvironment {
             bar = repairedBar
         }
         return writesSucceed
+    }
+
+    func mustWaitForUnlock() -> Bool {
+        isScreenLocked
     }
 
     func displayWhereApplicationMenuWrapsPastNotch() -> CGDirectDisplayID? {
@@ -276,6 +281,33 @@ struct StrandRepairPassTests {
         #expect(!fake.calls.contains("move"))
         #expect(!fake.calls.contains("wait"))
         #expect(outcome.strandsRemaining)
+    }
+
+    /// 2026-12-16: a repair on the lock screen, where the bar is read without Apple's items, moved
+    /// iStat Menus past the battery.
+    @Test("On the lock screen nothing is written and the strand is not held against the item")
+    func lockedScreenWritesNothing() async {
+        let fake = strandedBar()
+        fake.isScreenLocked = true
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(outcome.aborted)
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
+    @Test("A screen that locks during a pass stops it before the next strand")
+    func lockDuringAPassStopsIt() async {
+        let fake = strandedBar()
+        let second = StrandSelectionTests.app("Second", x: 230, windowID: 2)
+        controller.authoredSections[second.uniqueIdentifier] = .visible
+        controller.itemSections[second.uniqueIdentifier] = .visible
+        fake.bar = bar(stranded, second)
+        fake.repairingCall = "store"
+        fake.repairedBar = bar(second, StrandSelectionTests.app("Stranded", x: 350, windowID: 1))
+        fake.onRead = { fake.isScreenLocked = true }
+        let outcome = await run(fake)
+        #expect(fake.calls == ["store", "commit", "read"])
+        #expect(outcome.aborted)
     }
 
     @Test("Cancellation after a write aborts the pass without asking for another")

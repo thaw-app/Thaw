@@ -79,7 +79,7 @@ struct StrandRepairPass {
     }
 
     mutating func run(liveItems: [MenuBarItem], permit: borrowing StoreWritePermit) async -> Outcome {
-        guard !environment.arrangementIsManual, !environment.isBarBusy, !Task.isCancelled else {
+        guard !environment.arrangementIsManual, !environment.isBarBusy, !Task.isCancelled, !environment.mustWaitForUnlock() else {
             return (liveItems, true, false)
         }
         self.liveItems = liveItems
@@ -152,7 +152,7 @@ struct StrandRepairPass {
     }
 
     private mutating func take(_ strand: MenuBarItem, controlItems: ControlItemPair, permit: borrowing StoreWritePermit) async -> Step {
-        guard !isInterrupted else { return .finish((liveItems, true, false)) }
+        guard !isInterrupted, !environment.mustWaitForUnlock() else { return .finish((liveItems, true, false)) }
         if let reveal = revealedSection {
             guard !Task.isCancelled, controller.revealedSection == reveal else { return .finish((liveItems, true, true)) }
         } else {

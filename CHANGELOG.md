@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
+- **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 
 ## [3.0.1] - 2026-12-15
 
