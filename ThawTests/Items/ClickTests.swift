@@ -66,6 +66,42 @@ struct ClickAttemptPolicyTests {
         )
     }
 
+    // MARK: Shown item opening
+
+    @Test("A shown item with nothing learned is pressed, then clicked for real if the press opens nothing")
+    func shownItemWithNothingLearnedFallsBackToTheClick() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: nil) == .pressThenClick)
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .revealAndPress) == .pressThenClick)
+        // A right click's method says nothing about a left click.
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .showMenuInPlace) == .pressThenClick)
+    }
+
+    @Test("A shown item that needed the real click is clicked without a press first")
+    func shownItemThatNeededTheClickSkipsThePress() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .revealAndClick) == .clickOnly)
+    }
+
+    @Test("A shown item whose press is enough is pressed alone, so it is not toggled twice")
+    func shownItemWhosePressIsEnoughIsOnlyPressed() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .pressInPlace) == .pressOnly)
+    }
+
+    @Test("A real click that opened a shown item is learned, whatever the press did")
+    func openingClickIsLearned() {
+        #expect(ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: false, clickReacted: true) == .revealAndClick)
+        #expect(ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: nil, clickReacted: true) == .revealAndClick)
+    }
+
+    @Test("A landed press followed by a click that opened nothing teaches the press alone")
+    func silentPressAndClickTeachThePress() {
+        #expect(ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: false, clickReacted: false) == .pressInPlace)
+    }
+
+    @Test("A click that opened nothing without a landed press keeps what was learned")
+    func silentClickWithoutAPressTeachesNothing() {
+        #expect(ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: nil, clickReacted: false) == nil)
+    }
+
     // MARK: After a failed attempt
 
     @Test("An attempt that is not the last is retried, whatever the failure was")

@@ -49,6 +49,9 @@ extension MenuBarItemManager {
                 // The press landed; nothing here watches what the owner did with it.
                 return .completed(reactionObserved: false)
             }
+            if mouseButton == .left {
+                return await openShownItem(item)
+            }
             guard let reaction = try? await click(item: item, with: mouseButton) else {
                 return .activationFailed
             }
@@ -76,6 +79,44 @@ extension MenuBarItemManager {
             menusBefore: menusBefore,
             controller: controller
         )
+    }
+
+    /// Opens an item macOS draws in the bar with a left click. The press needs no pointer move, so
+    /// it goes first; an app that takes it without opening anything gets a real click, and what
+    /// worked is remembered as for a concealed item. See ClickAttemptPolicy.shownItemOpening(learned:).
+    @MainActor
+    private func openShownItem(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
+        let identity = openMethodIdentity(for: item)
+        let opening = ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
+        // Taken before the press, so a window it opens late still counts when the click is judged.
+        let snapshot = ClickReactionVerifier.snapshot(for: item)
+        var pressReacted: Bool?
+        if opening != .clickOnly, let press = await MenuBarItemDirectPresser.press(item: item) {
+            if press.didReact {
+                failureLedger.recordSuccess(for: item)
+                return .completed(reactionObserved: true)
+            }
+            if opening == .pressOnly {
+                return .completed(reactionObserved: false)
+            }
+            // A menu built slowly would be closed again by the click.
+            if await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact {
+                return .completed(reactionObserved: true)
+            }
+            pressReacted = false
+            MenuBarItemManager.diagLog.debug("\(item.logString) took the press but was not seen reacting; clicking it")
+        }
+        guard let reaction = try? await click(item: item, with: .left, pressFirst: false) else {
+            return .activationFailed
+        }
+        var clickReacted = reaction.didReact
+        if !clickReacted {
+            clickReacted = await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact
+        }
+        if let learned = ClickAttemptPolicy.learnedAfterShownItemClick(pressReacted: pressReacted, clickReacted: clickReacted) {
+            LearnedOpenMethods.standard.record(learned, for: identity, clickedWith: .left)
+        }
+        return .completed(reactionObserved: clickReacted)
     }
 
     @MainActor

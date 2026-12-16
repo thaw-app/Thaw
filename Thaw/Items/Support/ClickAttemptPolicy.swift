@@ -44,6 +44,47 @@ enum ClickAttemptPolicy {
         return requireObservedReaction ? .postRealClick : .acceptWithoutReaction
     }
 
+    /// How to open an item that macOS draws in the menu bar with a left click.
+    enum ShownItemOpening: Equatable {
+        /// Press it and accept the press, also when nothing is seen opening.
+        case pressOnly
+        /// Press it, and click it for real when nothing is seen opening.
+        case pressThenClick
+        /// Click it for real without pressing it first.
+        case clickOnly
+    }
+
+    /// Chooses how to open a shown item from the method learned for it.
+    ///
+    /// Some apps take an Accessibility press and open nothing, such as one whose status item
+    /// button has no action and opens its window from a mouse-down monitor. Only a real click
+    /// opens those, so a press nobody saw working is followed by one, unless the item has shown
+    /// that it never opens anything.
+    static func shownItemOpening(learned: ConcealedItemOpenMethod?) -> ShownItemOpening {
+        switch learned {
+        case .pressInPlace: .pressOnly
+        case .revealAndClick: .clickOnly
+        case .revealAndPress, .showMenuInPlace, nil: .pressThenClick
+        }
+    }
+
+    /// What a real click on a shown item teaches for its next opening, or nil to keep what was
+    /// learned.
+    ///
+    /// - Parameters:
+    ///   - pressReacted: Whether the press before the click was seen working; nil when there
+    ///     was no press, or it did not land.
+    ///   - clickReacted: Whether the click was seen working.
+    /// - Returns: The real click when it opened the item. The press when the press landed and
+    ///   neither it nor the click opened anything: the item acts without opening a window, so
+    ///   the click only undid what the press did, and later openings press it alone.
+    static func learnedAfterShownItemClick(pressReacted: Bool?, clickReacted: Bool) -> ConcealedItemOpenMethod? {
+        if clickReacted {
+            return .revealAndClick
+        }
+        return pressReacted == false ? .pressInPlace : nil
+    }
+
     /// Why a click attempt failed, as far as the retry decision cares.
     enum AttemptFailure: Equatable {
         /// The failure was thrown by the event path.

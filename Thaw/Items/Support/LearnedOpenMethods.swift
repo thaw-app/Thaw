@@ -14,7 +14,8 @@ nonisolated struct OpenMethodIdentity: Equatable {
     let appVersion: String
 }
 
-/// The concealed-click method that last opened each item, kept in defaults.
+/// The concealed-click method that last opened each item, kept in defaults. A shown item's left
+/// click reads and teaches the same entry: see ClickAttemptPolicy.shownItemOpening(learned:).
 ///
 /// The real click moves the pointer, so it is learned only when it was needed for two opens of
 /// the item in a row: a menu that opened from a press but wasn't seen, or one closed right away,
