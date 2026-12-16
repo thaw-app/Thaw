@@ -7,96 +7,147 @@
 
 import CoreGraphics
 import Testing
+import ThawAXCore
 @testable import ThawAXProvider
 
-/// Two overlapping reads answer whether a bar overflows. The later one must stand, whichever arrives last.
+/// The full read and the item walk overlap while they answer whether a bar overflows.
+/// The answer whose read began last must stand, whichever arrives last.
 @Suite("Overflow observation memo")
 struct OverflowObservationMemoTests {
     private static let arrow = CGRect(x: 994.5, y: 1, width: 18, height: 30)
     private static let moved = CGRect(x: 937.5, y: 1, width: 18, height: 30)
     private let start = ContinuousClock.now
-    private var memo = OverflowObservationMemo()
 
     private func at(_ milliseconds: Int) -> ContinuousClock.Instant {
         start + .milliseconds(milliseconds)
     }
 
+    /// A full read that began at milliseconds and found observation; returns the answer that stands.
+    @discardableResult
+    private func fullRead(
+        _ observation: NativeOverflowObservation, at milliseconds: Int, on display: CGDirectDisplayID
+    ) -> NativeOverflowObservation {
+        MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: at(milliseconds)) { observation }
+    }
+
+    private func sighting(_ frame: CGRect, at milliseconds: Int, on display: CGDirectDisplayID) {
+        MenuBarItemAXProvider.recordWalkedNativeOverflow(at: frame, readAt: at(milliseconds), on: display)
+    }
+
+    private func frames(on display: CGDirectDisplayID?, at milliseconds: Int) -> [CGRect] {
+        MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: at(milliseconds))
+    }
+
     /// 2026-12-15: a read taken while the Space changed found no arrow, and the item walk saw it 137 ms later.
     @Test("An arrow the item walk finds replaces an earlier absence")
-    mutating func sightingReplacesAbsence() {
-        memo.record(.absent, readAt: at(0), on: 1)
-        memo.noteControl(at: Self.arrow, readAt: at(137), on: 1)
+    func sightingReplacesAbsence() {
+        let display = CGDirectDisplayID.max - 60
+        fullRead(.absent, at: 0, on: display)
+        sighting(Self.arrow, at: 137, on: display)
 
-        #expect(memo.frames(on: 1) == [Self.arrow])
+        #expect(frames(on: display, at: 137) == [Self.arrow])
     }
 
     @Test("A read that began before the sighting can't take it back, and reports the sighting")
-    mutating func earlierReadArrivingLateIsDropped() {
-        memo.noteControl(at: Self.arrow, readAt: at(100), on: 1)
-        let standing = memo.record(.absent, readAt: at(50), on: 1)
+    func earlierReadArrivingLateIsDropped() {
+        let display = CGDirectDisplayID.max - 61
+        sighting(Self.arrow, at: 100, on: display)
 
-        #expect(standing == .present([Self.arrow]))
-        #expect(memo.observation(on: 1) == .present([Self.arrow]))
+        #expect(fullRead(.absent, at: 50, on: display) == .present([Self.arrow]))
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .present([Self.arrow]))
     }
 
     @Test("A read that began after the sighting retires the arrow")
-    mutating func laterAbsenceStands() {
-        memo.noteControl(at: Self.arrow, readAt: at(100), on: 1)
-        memo.record(.absent, readAt: at(200), on: 1)
+    func laterAbsenceStands() {
+        let display = CGDirectDisplayID.max - 62
+        sighting(Self.arrow, at: 100, on: display)
+        fullRead(.absent, at: 200, on: display)
 
-        #expect(memo.observation(on: 1) == .absent)
-        #expect(memo.frames(on: 1).isEmpty)
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .absent)
+        #expect(frames(on: display, at: 200).isEmpty)
     }
 
     @Test("A sighting from a read that began before an absence can't bring the arrow back")
-    mutating func earlierSightingArrivingLateIsDropped() {
-        memo.record(.absent, readAt: at(100), on: 1)
-        memo.noteControl(at: Self.arrow, readAt: at(50), on: 1)
+    func earlierSightingArrivingLateIsDropped() {
+        let display = CGDirectDisplayID.max - 63
+        fullRead(.absent, at: 100, on: display)
+        sighting(Self.arrow, at: 50, on: display)
 
-        #expect(memo.observation(on: 1) == .absent)
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .absent)
     }
 
     @Test("Finding a listed arrow again keeps the other frames; an arrow that moved replaces them")
-    mutating func sightingOfAKnownArrow() {
-        memo.record(.present([Self.arrow, Self.moved]), readAt: at(0), on: 1)
-        memo.noteControl(at: Self.arrow.offsetBy(dx: 0.2, dy: 0), readAt: at(10), on: 1)
-        #expect(memo.frames(on: 1) == [Self.arrow, Self.moved])
+    func sightingOfAKnownArrow() {
+        let display = CGDirectDisplayID.max - 64
+        fullRead(.present([Self.arrow, Self.moved]), at: 0, on: display)
+        sighting(Self.arrow.offsetBy(dx: 0.2, dy: 0), at: 10, on: display)
+        #expect(frames(on: display, at: 10) == [Self.arrow, Self.moved])
 
-        memo.record(.present([Self.arrow]), readAt: at(20), on: 1)
-        memo.noteControl(at: Self.moved, readAt: at(30), on: 1)
-        #expect(memo.frames(on: 1) == [Self.moved])
+        fullRead(.present([Self.arrow]), at: 300, on: display)
+        sighting(Self.moved, at: 310, on: display)
+        #expect(frames(on: display, at: 310) == [Self.moved])
     }
 
     @Test("Displays answer for themselves, and together when none is named")
-    mutating func displaysAreSeparate() {
-        memo.noteControl(at: Self.arrow, readAt: at(0), on: 1)
-        memo.record(.absent, readAt: at(0), on: 2)
+    func displaysAreSeparate() {
+        let sighted = CGDirectDisplayID.max - 65
+        let empty = CGDirectDisplayID.max - 66
+        let frame = Self.arrow.offsetBy(dx: 300, dy: 0)
+        sighting(frame, at: 0, on: sighted)
+        fullRead(.absent, at: 0, on: empty)
 
-        #expect(memo.frames(on: 2).isEmpty)
-        #expect(memo.frames(on: nil) == [Self.arrow])
-        #expect(memo.observation(on: 3) == nil)
+        #expect(frames(on: empty, at: 0).isEmpty)
+        #expect(frames(on: nil, at: 0).contains(frame))
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: CGDirectDisplayID.max - 67) == .unavailable)
     }
 
     @Test("A sighting doesn't make the answer recent, so the read that can drop an old frame still runs")
-    mutating func sightingDoesNotCountAsAFullRead() {
-        memo.record(.present([Self.arrow, Self.moved]), readAt: at(0), on: 1)
-        memo.noteControl(at: Self.arrow, readAt: at(300), on: 1)
-        #expect(memo.observation(on: 1, fullyReadAfter: at(50)) == nil)
+    func sightingDoesNotCountAsAFullRead() {
+        let display = CGDirectDisplayID.max - 68
+        fullRead(.present([Self.arrow, Self.moved]), at: 0, on: display)
+        sighting(Self.arrow, at: 100, on: display)
+        var didRead = false
+        let answer = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: at(300)) {
+            didRead = true
+            return .present([Self.arrow])
+        }
+        #expect(didRead)
+        #expect(answer == .present([Self.arrow]))
 
-        memo.noteControl(at: Self.arrow, readAt: at(300), on: 2)
-        #expect(memo.observation(on: 2, fullyReadAfter: at(50)) == nil)
+        let sightedOnly = CGDirectDisplayID.max - 69
+        sighting(Self.arrow, at: 0, on: sightedOnly)
+        didRead = false
+        _ = MenuBarItemAXProvider.nativeOverflowObservation(on: sightedOnly, now: at(10)) {
+            didRead = true
+            return .present([Self.arrow])
+        }
+        #expect(didRead)
 
-        // Within the window, the answer handed out is the one that stands, sighting included.
-        memo.record(.absent, readAt: at(400), on: 1)
-        memo.noteControl(at: Self.arrow, readAt: at(500), on: 1)
-        #expect(memo.observation(on: 1, fullyReadAfter: at(350)) == .present([Self.arrow]))
+        // Within a full read's lifetime, the answer handed out is the one that stands, sighting included.
+        fullRead(.absent, at: 700, on: display)
+        sighting(Self.arrow, at: 800, on: display)
+        let reused = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: at(900)) {
+            Issue.record("The full read ran again within its lifetime")
+            return .absent
+        }
+        #expect(reused == .present([Self.arrow]))
     }
 
-    @Test("Only a full read after the given moment counts as recent")
-    mutating func recentAnswers() {
-        memo.record(.absent, readAt: at(100), on: 1)
+    @Test("A sighting never confirms a click target or renews the window's")
+    func sightingDoesNotConfirmAClick() {
+        let display = CGDirectDisplayID.max - 70
+        let frame = CGRect(x: 2216, y: 1, width: 18, height: 53)
+        let click = CGPoint(x: frame.midX, y: frame.midY)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: at(0))
+        sighting(frame, at: 100, on: display)
 
-        #expect(memo.observation(on: 1, fullyReadAfter: at(50)) == .absent)
-        #expect(memo.observation(on: 1, fullyReadAfter: at(100)) == nil)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(324))?.frame == frame)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(325)) == nil)
+
+        let sightedOnly = CGDirectDisplayID.max - 71
+        let elsewhere = frame.offsetBy(dx: 300, dy: 0)
+        sighting(elsewhere, at: 0, on: sightedOnly)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: elsewhere.midX, y: elsewhere.midY), now: at(10)) == nil)
     }
 }

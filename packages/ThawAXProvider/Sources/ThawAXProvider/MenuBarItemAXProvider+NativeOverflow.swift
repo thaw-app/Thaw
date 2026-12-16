@@ -12,7 +12,7 @@ import os.lock
 import ThawAXCore
 
 public nonisolated extension MenuBarItemAXProvider {
-    /// The most recent answer, ordered by read start time, from either source.
+    /// The most recent answer, ordered by read start time, from the window, the full read or the item walk.
     private struct OverflowObservationMemo {
         // Allow for the 250 ms placed-edge poll plus timer and AX latency.
         static let placementLifetime = Duration.milliseconds(325)
@@ -23,6 +23,9 @@ public nonisolated extension MenuBarItemAXProvider {
         let windowReadAt: ContinuousClock.Instant?
         /// Kept even when a tree walk supersedes the window's answer.
         let hasSeenPlacedOverflow: Bool
+        /// When the last read that looked for every control began. The item walk proves only the control it
+        /// came across, so its sighting keeps this, and the read that can drop an old frame is due when it was.
+        let fullReadAt: ContinuousClock.Instant?
         /// On a failed walk, keep the last confirmed frames for masking without claiming a fresh read.
         var fallback: (frames: [CGRect], readAt: ContinuousClock.Instant)?
 
@@ -66,7 +69,39 @@ public nonisolated extension MenuBarItemAXProvider {
                 // Even a repeated absence must outrank older window reads still in flight.
                 observation = .absent
             }
-            memo[display] = .init(observation: observation, readAt: readAt, windowReadAt: readAt, hasSeenPlacedOverflow: true)
+            memo[display] = .init(
+                observation: observation, readAt: readAt, windowReadAt: readAt, hasSeenPlacedOverflow: true, fullReadAt: readAt
+            )
+        }
+    }
+
+    /// Tells the memo of an overflow control the item walk came across, for the display its center is on.
+    /// readAt is when the read of its frame began.
+    static func recordWalkedNativeOverflow(at frame: CGRect, readAt: ContinuousClock.Instant) {
+        var display = CGDirectDisplayID()
+        var count: UInt32 = 0
+        guard CGGetDisplaysWithPoint(frame.center, 1, &display, &count) == .success, count > 0 else { return }
+        recordWalkedNativeOverflow(at: frame, readAt: readAt, on: display)
+    }
+
+    /// Records a control the item walk came across, so the items folded behind it are put in saved order
+    /// with an answer no older than their frames. A read that began later still replaces it.
+    ///
+    /// A bar has one control, so a frame the answer doesn't list is where it moved to. Keeping the old frame
+    /// would make items now drawn there look folded. A sighting never confirms a click target.
+    static func recordWalkedNativeOverflow(at frame: CGRect, readAt: ContinuousClock.Instant, on display: CGDirectDisplayID) {
+        overflowObservationMemo.withLock { memo in
+            let previous = memo[display]
+            guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
+            let known = previous?.controlFrames(at: readAt) ?? []
+            let isListed = known.contains { Self.frame($0, matches: frame) }
+            memo[display] = .init(
+                observation: .present(isListed ? known : [frame]),
+                readAt: readAt,
+                windowReadAt: isListed ? previous?.windowReadAt : nil,
+                hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
+                fullReadAt: previous?.fullReadAt
+            )
         }
     }
 
@@ -105,7 +140,7 @@ public nonisolated extension MenuBarItemAXProvider {
         on display: CGDirectDisplayID, now: ContinuousClock.Instant, read: () -> NativeOverflowObservation
     ) -> NativeOverflowObservation {
         if let memo = overflowObservationMemo.withLock({ $0[display] }),
-           now - memo.readAt < overflowObservationLifetime
+           let fullReadAt = memo.fullReadAt, now - fullReadAt < overflowObservationLifetime
         {
             return memo.observation
         }
@@ -120,7 +155,8 @@ public nonisolated extension MenuBarItemAXProvider {
                 observation: observation,
                 readAt: now,
                 windowReadAt: keepsPlacement ? previous?.windowReadAt : nil,
-                hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false
+                hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
+                fullReadAt: now
             )
             if observation == .unavailable, let previous {
                 if case let .present(frames) = previous.observation {
