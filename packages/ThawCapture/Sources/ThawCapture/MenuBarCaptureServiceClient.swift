@@ -29,6 +29,9 @@ public actor MenuBarCaptureServiceClient {
     /// bundle.
     public static let shared = MenuBarCaptureServiceClient()
 
+    /// Keeps pill geometry samples off the session that can be waiting for a thumbnail stream.
+    public static let liveGeometry = MenuBarCaptureServiceClient()
+
     /// The XPC service name to connect to.
     private let serviceName: String
 
@@ -98,7 +101,19 @@ public actor MenuBarCaptureServiceClient {
         displayID: CGDirectDisplayID,
         visibilityGeneration: UInt64? = nil
     ) async -> ScreenCapture.MenuBarHostingCapture? {
-        await performCapture(.menuBarHostingWindow(displayID: displayID), visibilityGeneration: visibilityGeneration)?.makeHostingCapture()
+        await performCapture(
+            .menuBarHostingWindow(displayID: displayID),
+            visibilityGeneration: visibilityGeneration
+        )?.frame?.makeHostingCapture()
+    }
+
+    func captureVisibleItemBounds(
+        displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?, visibilityGeneration: UInt64
+    ) async -> [CGRect]? {
+        await performCapture(
+            .menuBarVisibleItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch),
+            visibilityGeneration: visibilityGeneration
+        )?.visibleItemBounds
     }
 
     /// Captures the on-screen menu bar strip out of process. Mirrors
@@ -107,7 +122,7 @@ public actor MenuBarCaptureServiceClient {
         displayID: CGDirectDisplayID,
         visibilityGeneration: UInt64? = nil
     ) async -> ScreenCapture.MenuBarHostingCapture? {
-        await performCapture(.menuBarDisplayStrip(displayID: displayID), visibilityGeneration: visibilityGeneration)?.makeHostingCapture()
+        await performCapture(.menuBarDisplayStrip(displayID: displayID), visibilityGeneration: visibilityGeneration)?.frame?.makeHostingCapture()
     }
 
     /// Captures one app's own menu bar window out of process. Mirrors
@@ -116,7 +131,7 @@ public actor MenuBarCaptureServiceClient {
         windowID: CGWindowID,
         visibilityGeneration: UInt64? = nil
     ) async -> ScreenCapture.MenuBarHostingCapture? {
-        await performCapture(.ownerBarWindow(windowID: windowID), visibilityGeneration: visibilityGeneration)?.makeHostingCapture()
+        await performCapture(.ownerBarWindow(windowID: windowID), visibilityGeneration: visibilityGeneration)?.frame?.makeHostingCapture()
     }
 
     /// Captures a composite of specific windows out of process. Mirrors
@@ -135,7 +150,7 @@ public actor MenuBarCaptureServiceClient {
             imageOptionRawValue: option.rawValue,
             scale: 0
         )
-        return await performCapture(request, visibilityGeneration: visibilityGeneration)?.makeImage()
+        return await performCapture(request, visibilityGeneration: visibilityGeneration)?.frame?.makeImage()
     }
 
     /// One-shot backdrop capture, using the caller's lease even with all panels closed.
@@ -149,7 +164,7 @@ public actor MenuBarCaptureServiceClient {
             screenBounds: screenBounds,
             imageOptionRawValue: options.rawValue
         )
-        return await performCapture(request, visibilityGeneration: nil)?.makeImage()
+        return await performCapture(request, visibilityGeneration: nil)?.frame?.makeImage()
     }
 
     // MARK: Session Management
@@ -163,7 +178,7 @@ public actor MenuBarCaptureServiceClient {
     /// the capture filling it, and retrying would drop a good session to
     /// fetch a frame nobody wants. A cancelled request gives up and leaves
     /// the session for the next caller.
-    private func performCapture(_ request: CaptureServiceRequest, visibilityGeneration: UInt64?) async -> CaptureServiceFrame? {
+    private func performCapture(_ request: CaptureServiceRequest, visibilityGeneration: UInt64?) async -> CaptureServiceReply? {
         guard let ticket = visibilityGeneration ?? ScreenCapture.captureUITicket(), ScreenCapture.isCaptureUITicketCurrent(ticket) else { return nil }
         inFlightCaptureCount += 1
         defer {
@@ -226,10 +241,10 @@ public actor MenuBarCaptureServiceClient {
         )
     }
 
-    private func handle(_ reply: CaptureServiceReply) -> CaptureServiceFrame? {
+    private func handle(_ reply: CaptureServiceReply) -> CaptureServiceReply? {
         switch reply.failure {
         case .none:
-            return reply.frame
+            return reply
         case .permissionDenied:
             // TCC attribution of the embedded helper can only be proven
             // at runtime. If macOS attributes Screen Recording to the

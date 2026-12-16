@@ -65,11 +65,9 @@ nonisolated enum Constants {
     /// single operating-system compatibility policy.
     enum MenuBarTuning {
         static let imageCaptureObserverDebounceMilliseconds = 200
-        /// Inner (leading) breathing room for the split trailing pill on
-        /// macOS 27. The AX item frame starts the rounded cap flush with the
-        /// glyph border, so without this the leftmost icons are clipped by the
-        /// curve; it must clear the cap radius (~half the bar height).
-        static let trailingPillLeadingInnerMargin: CGFloat = 7
+        /// Gives the first status icon room inside a rounded split pill
+        /// and balances it against the outer space after the last icon.
+        static let trailingPillLeadingInnerMargin: CGFloat = 10
 
         // MARK: Startup
 
