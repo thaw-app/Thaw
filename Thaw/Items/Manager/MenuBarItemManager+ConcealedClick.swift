@@ -49,6 +49,9 @@ extension MenuBarItemManager {
                 // The press landed; nothing here watches what the owner did with it.
                 return .completed(reactionObserved: false)
             }
+            if mouseButton == .left {
+                return await openShownItem(item)
+            }
             guard let reaction = try? await click(item: item, with: mouseButton) else {
                 return .activationFailed
             }
@@ -76,6 +79,96 @@ extension MenuBarItemManager {
             menusBefore: menusBefore,
             controller: controller
         )
+    }
+
+    /// Opens an item macOS draws in the bar with a left click. The press needs no pointer move, so
+    /// it goes first; an app that takes it without opening anything gets a real click, and what
+    /// worked is remembered as for a concealed item. See ClickAttemptPolicy.shownItemOpening(learned:).
+    @MainActor
+    private func openShownItem(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
+        let identity = openMethodIdentity(for: item)
+        let opening = ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
+        // Taken before the press, so a window it opens or closes late still counts when the click is judged.
+        let snapshot = ClickReactionVerifier.snapshot(for: item)
+        let windowsBefore = ownerWindowIDs(item)
+        var pressReacted: Bool?
+        if opening != .clickOnly {
+            switch await pressShownItem(item, against: snapshot, windowsBefore: windowsBefore, waitsForLateOpen: opening != .pressOnly) {
+            case .reacted:
+                LearnedOpenMethods.standard.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: true, clickReacted: nil), for: identity)
+                return .completed(reactionObserved: true)
+            case .quiet where opening == .pressOnly:
+                LearnedOpenMethods.standard.learn(.endsRuns, for: identity)
+                return .completed(reactionObserved: false)
+            case .quiet:
+                pressReacted = false
+            case .missed:
+                break
+            }
+        }
+        var clickReacted: Bool?
+        if let reaction = try? await click(item: item, with: .left, pressFirst: false) {
+            clickReacted = reaction.didReact
+            if !reaction.didReact, await reactedLate(item, against: snapshot, windowsBefore: windowsBefore) {
+                clickReacted = true
+                failureLedger.recordSuccess(for: item)
+            }
+        }
+        LearnedOpenMethods.standard.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: pressReacted, clickReacted: clickReacted), for: identity)
+        guard let clickReacted else { return .activationFailed }
+        return .completed(reactionObserved: clickReacted)
+    }
+
+    /// What pressing a shown item came to.
+    private enum ShownItemPress {
+        /// The owner was seen reacting, or the press closed one of its windows.
+        case reacted
+        /// The press landed and nothing was seen.
+        case quiet
+        /// The press did not land.
+        case missed
+    }
+
+    /// Presses a shown item. waitsForLateOpen gives a quiet press the late budget before it counts
+    /// as quiet, so the click that follows can't close a menu that was slow to open.
+    @MainActor
+    private func pressShownItem(
+        _ item: MenuBarItem,
+        against snapshot: ClickReactionVerifier.Snapshot,
+        windowsBefore: Set<CGWindowID>,
+        waitsForLateOpen: Bool
+    ) async -> ShownItemPress {
+        guard let press = await MenuBarItemDirectPresser.press(item: item) else {
+            return .missed
+        }
+        if press.didReact || ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
+            failureLedger.recordSuccess(for: item)
+            return .reacted
+        }
+        guard waitsForLateOpen else {
+            return .quiet
+        }
+        if await reactedLate(item, against: snapshot, windowsBefore: windowsBefore) {
+            failureLedger.recordSuccess(for: item)
+            return .reacted
+        }
+        MenuBarItemManager.diagLog.debug("\(item.logString) took the press but was not seen reacting; clicking it")
+        return .quiet
+    }
+
+    /// Whether a shown item reacted within the late budget: one of the owner's windows closed, or
+    /// it put up a new one. A closed window is checked first: only a new one ends the wait early.
+    @MainActor
+    private func reactedLate(
+        _ item: MenuBarItem,
+        against snapshot: ClickReactionVerifier.Snapshot,
+        windowsBefore: Set<CGWindowID>
+    ) async -> Bool {
+        let closedAWindow = { ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: self.ownerWindowIDs(item)) }
+        if closedAWindow() {
+            return true
+        }
+        return await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact || closedAWindow()
     }
 
     @MainActor
@@ -125,11 +218,16 @@ extension MenuBarItemManager {
     /// The owner's windows on screen at pop-up menu level. Not the status bar
     /// level, which also holds the owner's own icons.
     private func ownerMenuWindowIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
+        ownerWindowIDs(item) { WindowLevelPredicates.isPopUpMenu(layer: $0.layer) }
+    }
+
+    /// The owner's windows on screen that pass include, at any level when it is left out.
+    private func ownerWindowIDs(_ item: MenuBarItem, where include: (WindowInfo) -> Bool = { _ in true }) -> Set<CGWindowID> {
         let pids = item.reactionPIDs
         let windowIDs = Bridging.getWindowList(option: .onScreen)
         let windows = autoreleasepool {
             WindowInfo.createWindows(from: windowIDs).filter { window in
-                pids.contains(window.ownerPID) && WindowLevelPredicates.isPopUpMenu(layer: window.layer)
+                pids.contains(window.ownerPID) && include(window)
             }
         }
         return Set(windows.map(\.windowID))

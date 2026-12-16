@@ -66,6 +66,58 @@ struct ClickAttemptPolicyTests {
         )
     }
 
+    // MARK: Shown item opening
+
+    @Test("A shown item with nothing learned is pressed, then clicked for real if the press opens nothing")
+    func shownItemWithNothingLearnedFallsBackToTheClick() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: nil) == .pressThenClick)
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .revealAndPress) == .pressThenClick)
+        // A right click's method says nothing about a left click.
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .showMenuInPlace) == .pressThenClick)
+    }
+
+    @Test("A shown item that needed the real click is clicked without a press first")
+    func shownItemThatNeededTheClickSkipsThePress() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .revealAndClick) == .clickOnly)
+    }
+
+    @Test("A shown item whose press is enough is pressed alone, so it is not toggled twice")
+    func shownItemWhosePressIsEnoughIsOnlyPressed() {
+        #expect(ClickAttemptPolicy.shownItemOpening(learned: .pressInPlace) == .pressOnly)
+    }
+
+    @Test("A real click that opened a shown item is learned, whatever the press did")
+    func openingClickIsLearned() {
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: false, clickReacted: true) == .neededRealClick)
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: nil, clickReacted: true) == .neededRealClick)
+    }
+
+    @Test("A landed press followed by a click that opened nothing is a quiet opening")
+    func silentPressAndClickAreAQuietOpening() {
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: false, clickReacted: false) == .quietOpening)
+    }
+
+    @Test("A press that worked, a click without a landed press, or a failed click ends any run")
+    func otherOpeningsEndRuns() {
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: true, clickReacted: nil) == .endsRuns)
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: nil, clickReacted: false) == .endsRuns)
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: false, clickReacted: nil) == .endsRuns)
+        #expect(ClickAttemptPolicy.shownItemLesson(pressReacted: nil, clickReacted: nil) == .endsRuns)
+    }
+
+    @Test("A press or click that took one of the owner's windows away closed it")
+    func removingAWindowClosedIt() {
+        #expect(ClickAttemptPolicy.closedAWindow(before: [10, 11], after: [11]))
+        #expect(ClickAttemptPolicy.closedAWindow(before: [10], after: [12]))
+    }
+
+    @Test("A press or click that left the owner's windows in place, or only added some, closed nothing")
+    func keepingTheWindowsClosedNothing() {
+        #expect(!ClickAttemptPolicy.closedAWindow(before: [10, 11], after: [10, 11]))
+        #expect(!ClickAttemptPolicy.closedAWindow(before: [10], after: [10, 12]))
+        #expect(!ClickAttemptPolicy.closedAWindow(before: [], after: [12]))
+    }
+
     // MARK: After a failed attempt
 
     @Test("An attempt that is not the last is retried, whatever the failure was")

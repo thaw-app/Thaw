@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Foundation
 
 /// The decisions behind one menu bar item click: how many synthetic attempts the owner gets,
@@ -42,6 +43,56 @@ enum ClickAttemptPolicy {
             return .opened
         }
         return requireObservedReaction ? .postRealClick : .acceptWithoutReaction
+    }
+
+    /// How to open an item that macOS draws in the menu bar with a left click.
+    enum ShownItemOpening: Equatable {
+        /// Press it and accept the press, also when nothing is seen opening.
+        case pressOnly
+        /// Press it, and click it for real when nothing is seen opening.
+        case pressThenClick
+        /// Click it for real without pressing it first.
+        case clickOnly
+    }
+
+    /// Chooses how to open a shown item from the method learned for it.
+    ///
+    /// Some apps take an Accessibility press and open nothing, such as one whose status item
+    /// button has no action and opens its window from a mouse-down monitor. Only a real click
+    /// opens those, so a press nobody saw working is followed by one, unless the item has shown
+    /// that it never opens anything.
+    static func shownItemOpening(learned: ConcealedItemOpenMethod?) -> ShownItemOpening {
+        switch learned {
+        case .pressInPlace: .pressOnly
+        case .revealAndClick: .clickOnly
+        case .revealAndPress, .showMenuInPlace, nil: .pressThenClick
+        }
+    }
+
+    /// What a left click on a shown item teaches for its next opening.
+    ///
+    /// - Parameters:
+    ///   - pressReacted: Whether the press was seen working, which includes closing one of the
+    ///     owner's windows; nil when there was no press, or it did not land.
+    ///   - clickReacted: Whether the real click was seen working; nil when no click was posted, or
+    ///     posting it failed.
+    /// - Returns: The real click when it opened the item. A quiet opening when the press landed and
+    ///   neither it nor the click opened anything: the item may act without opening a window, so
+    ///   the click only undid what the press did. LearnedOpenMethods presses such an item alone
+    ///   only after a second quiet opening in a row. Anything else ends a run of either kind.
+    static func shownItemLesson(pressReacted: Bool?, clickReacted: Bool?) -> ShownItemLesson {
+        if clickReacted == true {
+            return .neededRealClick
+        }
+        return pressReacted == false && clickReacted == false ? .quietOpening : .endsRuns
+    }
+
+    /// Whether a press or click closed one of the owner's windows: one on screen before it is gone
+    /// after. Closing an open menu puts up no new window, so the reaction check reads it as
+    /// nothing: a real click after such a press would open the menu again, and such a click would
+    /// count as a quiet opening.
+    static func closedAWindow(before: Set<CGWindowID>, after: Set<CGWindowID>) -> Bool {
+        !before.isSubset(of: after)
     }
 
     /// Why a click attempt failed, as far as the retry decision cares.

@@ -14,11 +14,23 @@ nonisolated struct OpenMethodIdentity: Equatable {
     let appVersion: String
 }
 
-/// The concealed-click method that last opened each item, kept in defaults.
+/// What one left click on a shown item teaches LearnedOpenMethods.
+nonisolated enum ShownItemLesson: Equatable {
+    /// The real click opened the item.
+    case neededRealClick
+    /// The press landed, and neither it nor the real click after it was seen opening anything.
+    case quietOpening
+    /// Anything else: a run of either kind ends there.
+    case endsRuns
+}
+
+/// The concealed-click method that last opened each item, kept in defaults. A shown item's left
+/// click reads and teaches the same entry: see ClickAttemptPolicy.shownItemOpening(learned:).
 ///
 /// The real click moves the pointer, so it is learned only when it was needed for two opens of
 /// the item in a row: a menu that opened from a press but wasn't seen, or one closed right away,
-/// can't send the item to it.
+/// can't send the item to it. Pressing a shown item alone is learned the same way, after two
+/// quiet openings in a row, so one missed menu can't stop the item from being clicked.
 nonisolated struct LearnedOpenMethods {
     static let defaultsKey = "MenuBarItemManager.learnedOpenMethods"
     static var standard: LearnedOpenMethods {
@@ -42,15 +54,16 @@ nonisolated struct LearnedOpenMethods {
         fromAnotherDisplay: Bool = false
     ) {
         guard button != .right, !fromAnotherDisplay else { return }
-        var stored = stored()
-        let current = stored[identity.key].flatMap { $0["version"] == identity.appVersion ? $0 : nil }
-        if let entry = Self.entry(after: opened, current: current, appVersion: identity.appVersion) {
-            guard stored[identity.key] != entry else { return }
-            stored[identity.key] = entry
-        } else {
-            guard stored.removeValue(forKey: identity.key) != nil else { return }
+        update(identity) { Self.entry(after: opened, current: $0, appVersion: identity.appVersion) }
+    }
+
+    /// Learns from a left click on a shown item.
+    func learn(_ lesson: ShownItemLesson, for identity: OpenMethodIdentity) {
+        guard lesson != .neededRealClick else {
+            record(.revealAndClick, for: identity, clickedWith: .left)
+            return
         }
-        defaults.set(stored, forKey: Self.defaultsKey)
+        update(identity) { Self.entry(afterQuietOpening: lesson == .quietOpening, current: $0, appVersion: identity.appVersion) }
     }
 
     /// The entry to keep after a left click: the method that opened the item, the real click only
@@ -76,8 +89,45 @@ nonisolated struct LearnedOpenMethods {
         return entry
     }
 
+    /// The entry to keep after a shown item's quiet opening, or after anything else that ends a
+    /// run: the press alone on the second quiet opening in a row. Otherwise the learned method
+    /// stays, a run of real clicks ends, and a quiet opening starts a run of its own.
+    static func entry(
+        afterQuietOpening quiet: Bool,
+        current: [String: String]?,
+        appVersion: String
+    ) -> [String: String]? {
+        if quiet, current?[quietOpeningKey] != nil {
+            return ["version": appVersion, "method": ConcealedItemOpenMethod.pressInPlace.rawValue]
+        }
+        var entry = ["version": appVersion]
+        entry["method"] = current?["method"]
+        if quiet {
+            entry[quietOpeningKey] = "1"
+        }
+        // Nothing learned and no run under way: there is nothing to keep.
+        return entry.count > 1 ? entry : nil
+    }
+
     /// Marks an entry whose last open needed the real click.
     private static let realClickKey = "neededRealClick"
+
+    /// Marks an entry whose last shown opening was quiet.
+    private static let quietOpeningKey = "quietOpening"
+
+    /// Replaces the item's entry for this app version with what makeEntry returns for it, or
+    /// removes the entry when that is nil.
+    private func update(_ identity: OpenMethodIdentity, to makeEntry: ([String: String]?) -> [String: String]?) {
+        var stored = stored()
+        let current = stored[identity.key].flatMap { $0["version"] == identity.appVersion ? $0 : nil }
+        if let entry = makeEntry(current) {
+            guard stored[identity.key] != entry else { return }
+            stored[identity.key] = entry
+        } else {
+            guard stored.removeValue(forKey: identity.key) != nil else { return }
+        }
+        defaults.set(stored, forKey: Self.defaultsKey)
+    }
 
     private func stored() -> [String: [String: String]] {
         defaults.dictionary(forKey: Self.defaultsKey) as? [String: [String: String]] ?? [:]
