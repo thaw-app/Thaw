@@ -36,7 +36,13 @@ extension MenuBarItemManager {
         return true
     }
 
-    func runRepairOwedAtUnlock() {
+    /// Called on the periodic tick, which otherwise returns before any lock check while the bar is unchanged.
+    func noticeUnlockIfRepairIsOwed() {
+        guard screenLockTransitions.owesRepair else { return }
+        _ = refuseMenuBarMutationWhileScreenLocked("owed repair")
+    }
+
+    private func runRepairOwedAtUnlock() {
         guard screenLockTransitions.takeOwedRepair() else { return }
         schedulePostRestrictionRepair(cause: .rearmed)
     }

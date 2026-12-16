@@ -75,14 +75,21 @@ struct StrandRepairPass {
     }
 
     private var isInterrupted: Bool {
-        environment.arrangementIsManual || Task.isCancelled
+        environment.arrangementIsManual || Task.isCancelled || environment.mustWaitForUnlock()
     }
 
     mutating func run(liveItems: [MenuBarItem], permit: borrowing StoreWritePermit) async -> Outcome {
-        guard !environment.arrangementIsManual, !environment.isBarBusy, !Task.isCancelled, !environment.mustWaitForUnlock() else {
+        guard !environment.isBarBusy, !isInterrupted else {
             return (liveItems, true, false)
         }
         self.liveItems = liveItems
+
+        // Around a lock the bar is read without Apple's items. Making room for a strand then moves others
+        // past the clock, Wi-Fi or battery. Reported as remaining, so the bounded retry reads the bar again.
+        guard liveItems.contains(where: { $0.tag.namespace == .menuBarAgent }) else {
+            MenuBarItemManager.diagLog.debug("boundary repair: the read has none of Apple's items; skipping the pass")
+            return (liveItems, false, true)
+        }
 
         var itemsForControlDiscovery = liveItems
         guard let controlItems = ControlItemPair(
@@ -152,7 +159,7 @@ struct StrandRepairPass {
     }
 
     private mutating func take(_ strand: MenuBarItem, controlItems: ControlItemPair, permit: borrowing StoreWritePermit) async -> Step {
-        guard !isInterrupted, !environment.mustWaitForUnlock() else { return .finish((liveItems, true, false)) }
+        guard !isInterrupted else { return .finish((liveItems, true, false)) }
         if let reveal = revealedSection {
             guard !Task.isCancelled, controller.revealedSection == reveal else { return .finish((liveItems, true, true)) }
         } else {

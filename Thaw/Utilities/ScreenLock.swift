@@ -29,7 +29,8 @@ nonisolated enum ScreenLock {
 /// and a repair put off by the lock runs once after it.
 nonisolated struct ScreenLockTransitions {
     private(set) var isLocked = false
-    private var owesRepair = false
+    /// Whether a repair waits for the unlock.
+    private(set) var owesRepair = false
 
     /// Records locked and returns whether it changed, so the caller logs it.
     mutating func update(_ locked: Bool) -> Bool {

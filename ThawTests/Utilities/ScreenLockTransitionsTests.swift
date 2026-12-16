@@ -19,6 +19,7 @@ struct ScreenLockTransitionsTests {
         transitions.putOffRepair()
         let whileLocked = transitions.takeOwedRepair()
         #expect(!whileLocked)
+        #expect(transitions.owesRepair, "the periodic tick asks this to notice the unlock")
 
         let unlocked = transitions.update(false)
         #expect(unlocked)
@@ -26,6 +27,7 @@ struct ScreenLockTransitionsTests {
         let second = transitions.takeOwedRepair()
         #expect(first)
         #expect(!second)
+        #expect(!transitions.owesRepair)
     }
 
     @Test("An unlock with nothing put off owes nothing")

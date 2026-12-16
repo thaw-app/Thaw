@@ -365,9 +365,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 915
+    "line": 914
    },
-   "reason": "File should contain 400 lines or less: currently contains 915",
+   "reason": "File should contain 400 lines or less: currently contains 914",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -920,9 +920,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
-    "line": 1493
+    "line": 1492
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1493",
+   "reason": "File should contain 1000 lines or less: currently contains 1492",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
