@@ -87,10 +87,11 @@ enum ClickAttemptPolicy {
         return pressReacted == false && clickReacted == false ? .quietOpening : .endsRuns
     }
 
-    /// Whether a press closed one of the owner's windows: one on screen before it is gone after.
-    /// Closing an open menu puts up no new window, so the reaction check reads it as nothing,
-    /// and a real click after it would open the menu again.
-    static func pressClosedAWindow(before: Set<CGWindowID>, after: Set<CGWindowID>) -> Bool {
+    /// Whether a press or click closed one of the owner's windows: one on screen before it is gone
+    /// after. Closing an open menu puts up no new window, so the reaction check reads it as
+    /// nothing: a real click after such a press would open the menu again, and such a click would
+    /// count as a quiet opening.
+    static func closedAWindow(before: Set<CGWindowID>, after: Set<CGWindowID>) -> Bool {
         !before.isSubset(of: after)
     }
 

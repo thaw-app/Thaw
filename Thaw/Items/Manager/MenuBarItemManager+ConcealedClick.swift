@@ -88,15 +88,17 @@ extension MenuBarItemManager {
     private func openShownItem(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
         let identity = openMethodIdentity(for: item)
         let opening = ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
-        // Taken before the press, so a window it opens late still counts when the click is judged.
+        // Taken before the press, so a window it opens or closes late still counts when the click is judged.
         let snapshot = ClickReactionVerifier.snapshot(for: item)
+        let windowsBefore = ownerWindowIDs(item)
         var pressReacted: Bool?
         if opening != .clickOnly {
-            switch await pressShownItem(item, against: snapshot, waitsForLateOpen: opening != .pressOnly) {
+            switch await pressShownItem(item, against: snapshot, windowsBefore: windowsBefore, waitsForLateOpen: opening != .pressOnly) {
             case .reacted:
                 LearnedOpenMethods.standard.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: true, clickReacted: nil), for: identity)
                 return .completed(reactionObserved: true)
             case .quiet where opening == .pressOnly:
+                LearnedOpenMethods.standard.learn(.endsRuns, for: identity)
                 return .completed(reactionObserved: false)
             case .quiet:
                 pressReacted = false
@@ -107,7 +109,7 @@ extension MenuBarItemManager {
         var clickReacted: Bool?
         if let reaction = try? await click(item: item, with: .left, pressFirst: false) {
             clickReacted = reaction.didReact
-            if !reaction.didReact, await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact {
+            if !reaction.didReact, await reactedLate(item, against: snapshot, windowsBefore: windowsBefore) {
                 clickReacted = true
                 failureLedger.recordSuccess(for: item)
             }
@@ -133,26 +135,40 @@ extension MenuBarItemManager {
     private func pressShownItem(
         _ item: MenuBarItem,
         against snapshot: ClickReactionVerifier.Snapshot,
+        windowsBefore: Set<CGWindowID>,
         waitsForLateOpen: Bool
     ) async -> ShownItemPress {
-        let windowsBefore = ownerWindowIDs(item)
         guard let press = await MenuBarItemDirectPresser.press(item: item) else {
             return .missed
         }
-        if press.didReact || ClickAttemptPolicy.pressClosedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
+        if press.didReact || ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
             failureLedger.recordSuccess(for: item)
             return .reacted
         }
         guard waitsForLateOpen else {
             return .quiet
         }
-        let lateReaction = await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget)
-        if lateReaction.didReact || ClickAttemptPolicy.pressClosedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
+        if await reactedLate(item, against: snapshot, windowsBefore: windowsBefore) {
             failureLedger.recordSuccess(for: item)
             return .reacted
         }
         MenuBarItemManager.diagLog.debug("\(item.logString) took the press but was not seen reacting; clicking it")
         return .quiet
+    }
+
+    /// Whether a shown item reacted within the late budget: one of the owner's windows closed, or
+    /// it put up a new one. A closed window is checked first: only a new one ends the wait early.
+    @MainActor
+    private func reactedLate(
+        _ item: MenuBarItem,
+        against snapshot: ClickReactionVerifier.Snapshot,
+        windowsBefore: Set<CGWindowID>
+    ) async -> Bool {
+        let closedAWindow = { ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: self.ownerWindowIDs(item)) }
+        if closedAWindow() {
+            return true
+        }
+        return await ClickReactionVerifier.verify(against: snapshot, budget: ClickReactionVerifier.lateBudget).didReact || closedAWindow()
     }
 
     @MainActor
