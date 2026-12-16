@@ -187,5 +187,9 @@ struct LearnedOpenMethodsTests {
         store.learn(.neededRealClick, for: identity)
         store.learn(.endsRuns, for: identity)
         #expect(store.method(for: identity) == .revealAndClick)
+        store.learn(.quietOpening, for: identity)
+        store.learn(.quietOpening, for: identity)
+        store.learn(.endsRuns, for: identity)
+        #expect(store.method(for: identity) == .pressInPlace)
     }
 }
