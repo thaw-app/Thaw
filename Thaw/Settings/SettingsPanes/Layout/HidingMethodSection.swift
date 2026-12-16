@@ -13,6 +13,7 @@ import ThawUI
 /// Native rewrites another app's settings, so it stays opt-in.
 struct HidingMethodSection: View {
     @Bindable var settings: LayoutSettings
+    var isFullAvailable = HidingMethod.isFullAvailable
     @Environment(AppState.self) private var appState
     @State private var confirmsSetAside = false
     @State private var setAsideError: String?
@@ -42,24 +43,11 @@ struct HidingMethodSection: View {
         ThawSection {
             Text("Hiding")
         } content: {
-            ThawPillPicker("Hiding method", selection: methodBinding, values: HidingMethod.allCases, title: \.localized)
-                .settingsSearchAnchor("advanced.enableNativeAppHiding")
-                .disabled(!NativeHidingStart.allowsMethodChange(journalNeedsAttention: experiment.journalNeedsAttention))
-                .annotation {
-                    VStack(alignment: .leading, spacing: ThawSpacing.tight) {
-                        Text(method.explanation)
-                        if experiment.journalNeedsAttention {
-                            Text("The hiding method can change again once the unreadable record is set aside.")
-                                .foregroundStyle(.orange)
-                        }
-                        if method == .native {
-                            nativeStatus
-                        } else if let notice = experiment.failedStartNotice {
-                            Text(notice)
-                                .foregroundStyle(.orange)
-                        }
-                    }
-                }
+            if isFullAvailable {
+                methodPicker
+            } else {
+                nativeOnly
+            }
 
             PlatformLimitationsNotice()
 
@@ -67,6 +55,46 @@ struct HidingMethodSection: View {
                 unreadableRecordNotice
             } else if experiment.previousSessionRecoveryFailed {
                 PreviousSessionRecoveryNotice()
+            }
+        }
+    }
+
+    private var methodPicker: some View {
+        ThawPillPicker("Hiding method", selection: methodBinding, values: HidingMethod.allCases, title: \.localized)
+            .settingsSearchAnchor("advanced.enableNativeAppHiding")
+            .disabled(!NativeHidingStart.allowsMethodChange(journalNeedsAttention: experiment.journalNeedsAttention))
+            .annotation {
+                VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+                    Text(method.explanation)
+                    if experiment.journalNeedsAttention {
+                        Text("The hiding method can change again once the unreadable record is set aside.")
+                            .foregroundStyle(.orange)
+                    }
+                    if method == .native {
+                        nativeStatus
+                    } else if let notice = experiment.failedStartNotice {
+                        Text(notice)
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
+    }
+
+    /// From macOS 27.4 Native is the only method, so there is nothing to choose.
+    private var nativeOnly: some View {
+        LabeledContent("Hiding method") {
+            Text(HidingMethod.native.localized)
+        }
+        .settingsSearchAnchor("advanced.enableNativeAppHiding")
+        .annotation {
+            VStack(alignment: .leading, spacing: ThawSpacing.tight) {
+                Text(HidingMethod.native.explanation)
+                Text("Starting with macOS 27.4, the Full hiding method isn't available and will be removed.")
+                // A failed start keeps Native chosen here, so the reason is all that tells it isn't running.
+                if let fallbackReason {
+                    Text("Native didn't start: \(fallbackReason) Quit and reopen \(Constants.displayName) to try again.")
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }
@@ -113,7 +141,7 @@ struct HidingMethodSection: View {
         }
     }
 
-    /// Why this session went back to Standard while Native stays chosen, or nil when Native is running.
+    /// Why Native isn't running while it stays chosen, or nil when it is.
     private var fallbackReason: String? {
         NativeHidingStart.fallbackReason(
             nativeChosen: settings.enableNativeAppHiding,

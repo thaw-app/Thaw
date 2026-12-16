@@ -105,19 +105,26 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    @Test("The hiding method explains Standard and Native, shows only Native without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
     func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
         layout.enableNativeAppHiding = false
-        let page = page(ThawForm { HidingMethodSection(settings: layout) }, appState: appState)
+        let page = page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: true) }, appState: appState)
         let standard = await page.texts(once: "Known macOS 27 limitations")
         #expect(standard.contains { $0.contains("Hiding method") })
+        let full = String(localized: HidingMethod.standard.localized)
+        #expect(!page.elements(role: .radioButton, label: full).isEmpty)
 
         let before = page.texts()
         layout.enableNativeAppHiding = true
         await page.settle { page.texts() != before }
         #expect(page.texts() != before, "choosing Native swaps in its own explanation")
+
+        let nativeOnly = self.page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: false) }, appState: appState)
+        let withoutFull = await nativeOnly.texts(once: "the Full hiding method isn't available")
+        #expect(withoutFull.contains { $0.contains(String(localized: HidingMethod.native.explanation)) })
+        #expect(nativeOnly.elements(role: .radioButton, label: full).isEmpty, "no picker offers Full")
 
         let list = self.page(PlatformLimitationsList(), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
