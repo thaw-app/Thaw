@@ -33,6 +33,8 @@ the items under New and Fixed.
 - **Inline reveals can use the macOS overflow chevrons on notched displays.** Thaw Bar still opens when the menu bar does not have enough room on either side.
 - **Status icons respond more reliably after you reveal hidden items by clicking blank space to the left of the notch.** If Thaw can’t protect the second click from hitting a newly revealed icon, it no longer treats that click as a request to show always-hidden items.
 - **Menu titles on the left of a notched display respond when macOS sends the click to the wrong place.** Clicking a title’s edges no longer triggers Thaw’s blank-space gesture. If you drag away or switch apps before releasing, Thaw returns the gesture to the original app.
+- **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
+- **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 
 ## [3.0.1] - 2026-12-15
 

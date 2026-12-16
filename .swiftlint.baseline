@@ -365,9 +365,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 915
+    "line": 914
    },
-   "reason": "File should contain 400 lines or less: currently contains 915",
+   "reason": "File should contain 400 lines or less: currently contains 914",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -785,9 +785,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2164
+    "line": 2149
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2164",
+   "reason": "File should contain 1000 lines or less: currently contains 2149",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -920,9 +920,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
-    "line": 1493
+    "line": 1492
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1493",
+   "reason": "File should contain 1000 lines or less: currently contains 1492",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1912,7 +1912,7 @@
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
     "line": 26
    },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 869 lines",
+   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 855 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1955,9 +1955,9 @@
    "location": {
     "character": 1,
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
-    "line": 1197
+    "line": 1180
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1197",
+   "reason": "File should contain 1000 lines or less: currently contains 1180",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

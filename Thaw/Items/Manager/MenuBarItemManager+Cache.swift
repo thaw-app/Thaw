@@ -877,13 +877,12 @@ extension MenuBarItemManager {
 
     /// Gate expensive AX walks with a cheap window-list comparison, then require a stable identity difference before rebuilding.
     func cacheItemsIfNeeded() async {
+        noticeUnlockIfRepairIsOwed()
         // Window-list changes cover additions, removals, moves, reveals, and hides without an AX signature walk.
         // Use the unfiltered superset to avoid per-window IPC; off-space changes merely cost an extra walk.
         let rawWindowIDs = Bridging.getMenuBarWindowList(option: [])
         let cloneIDs = cacheCycleState.cachedCloneWindowIDs
-        let cheap = cloneIDs.isEmpty
-            ? rawWindowIDs
-            : rawWindowIDs.filter { !cloneIDs.contains($0) }
+        let cheap = rawWindowIDs.filter { !cloneIDs.contains($0) }
         if let last = periodicWindowListSignature, last == cheap {
             return
         }

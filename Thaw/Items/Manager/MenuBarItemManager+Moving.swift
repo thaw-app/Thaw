@@ -478,21 +478,6 @@ extension MenuBarItemManager {
         return false
     }
 
-    /// Called every cache tick while locked, so only transitions are logged.
-    func refuseMenuBarMutationWhileScreenLocked(_ refused: String) -> Bool {
-        let locked = ScreenLock.isLocked
-        if screenLockTransitions.update(locked) {
-            if locked {
-                MenuBarItemManager.diagLog.info(
-                    "Screen is locked; refusing \(refused) and every menu bar move until it unlocks"
-                )
-            } else {
-                MenuBarItemManager.diagLog.info("Screen unlocked; menu bar moves resume")
-            }
-        }
-        return locked
-    }
-
     /// Re-runs the structural weight write once activity settles. Only it sees
     /// every section, so it pins the settled order as contiguous bands (the
     /// agent never persists ⌘-drags as weights). Idempotent once in sync.

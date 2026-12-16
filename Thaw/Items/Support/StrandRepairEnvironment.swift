@@ -18,6 +18,8 @@ protocol StrandRepairEnvironment {
     var agentIgnoresPreferredPositions: Bool { get }
     var displayBounds: [CGRect] { get }
 
+    /// Whether the screen is locked, which puts the repair off until it unlocks.
+    func mustWaitForUnlock() -> Bool
     /// The display whose application menu wraps past the notch, if any.
     func displayWhereApplicationMenuWrapsPastNotch() -> CGDirectDisplayID?
     func readBar() async -> [MenuBarItem]
@@ -75,6 +77,10 @@ struct ItemManagerStrandRepairEnvironment: StrandRepairEnvironment {
 
     var displayBounds: [CGRect] {
         BarAxis.liveDisplayBounds()
+    }
+
+    func mustWaitForUnlock() -> Bool {
+        manager.putOffRepairWhileScreenLocked("boundary repair")
     }
 
     func displayWhereApplicationMenuWrapsPastNotch() -> CGDirectDisplayID? {

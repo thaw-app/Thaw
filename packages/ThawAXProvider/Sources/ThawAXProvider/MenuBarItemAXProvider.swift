@@ -499,6 +499,7 @@ public nonisolated enum MenuBarItemAXProvider {
 
         for (childIndex, child) in children.enumerated() {
             guard !isOutOfTime() else { return (raw, false) }
+            let readAt = ContinuousClock.now
             let attributes = AXHelpers.menuBarChildAttributes(for: child, includingRole: namespace == .menuBarAgent)
             traceCaptureFrames(of: child, attributes: attributes, childIndex: childIndex, runningApp: runningApp, appBundleID: appBundleID)
             guard let frame = Self.itemFrame(attributes.frame, maximumHeight: itemHeightCeiling) else {
@@ -507,7 +508,7 @@ public nonisolated enum MenuBarItemAXProvider {
             // Dormant: the live caller passes no bounds. Don't use it to narrow
             // the inventory; a frame's display is not an item attribute.
             let isOffDisplay = displayBounds.map { !Self.frame(frame, isWithin: $0) } ?? false
-            if isOffDisplay || isNativeOverflowControl(child, frame: frame, role: attributes.role, namespace: namespace, signature: overflowControl) {
+            if isOffDisplay || isNativeOverflowControl(child, frame: frame, role: attributes.role, readAt: readAt, namespace: namespace, signature: overflowControl) {
                 continue
             }
 
@@ -523,24 +524,6 @@ public nonisolated enum MenuBarItemAXProvider {
             raw.append(item)
         }
         return (RetitledItemIdentities.resolve(raw), true)
-    }
-
-    /// The native overflow chevron, by AXOverflowButton, by its AXButton role
-    /// (not its localized title), or by the memo's last-seen frames.
-    private static func isNativeOverflowControl(
-        _ child: AXElement,
-        frame: CGRect,
-        role: String?,
-        namespace: MenuBarItemTag.Namespace,
-        signature: (elements: [AXElement], frames: [CGRect])
-    ) -> Bool {
-        let matches = signature.elements.contains(child)
-            || namespace == .menuBarAgent && AXPrimitives.isMenuBarAgentOverflowRole(role)
-            || signature.frames.contains(where: { Self.frame(frame, matches: $0) })
-        if matches {
-            diagLog.debug("menuBarItems: skipping native overflow control (structural) frame=\(frame)")
-        }
-        return matches
     }
 
     private static func traceCaptureFrames(

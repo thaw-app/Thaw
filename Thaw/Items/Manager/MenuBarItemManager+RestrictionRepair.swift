@@ -50,7 +50,8 @@ extension MenuBarItemManager {
         let read: () async -> PostRestrictionReading? = {
             // A pass that will return at once must not take a picture first.
             guard !self.arrangementIsManual, !self.barSettling.isSettling, !self.isNotificationCenterLayoutSuspended,
-                  self.barSettling.hold(for: .barMutation) == nil
+                  self.barSettling.hold(for: .barMutation) == nil,
+                  !self.putOffRepairWhileScreenLocked("post-restriction repair")
             else { return nil }
             let displayID = Bridging.activeMenuBarDisplayID
             let items = await MenuBarItem.getMenuBarItems()
@@ -72,7 +73,7 @@ extension MenuBarItemManager {
         writing: RepairTurn.Writing
     ) async -> Bool {
         guard !arrangementIsManual, !barSettling.isSettling, !Task.isCancelled,
-              !isNotificationCenterLayoutSuspended
+              !isNotificationCenterLayoutSuspended, !putOffRepairWhileScreenLocked("post-restriction repair")
         else { return false }
         if barSettling.hold(for: .barMutation) != nil {
             MenuBarItemManager.diagLog.debug(
