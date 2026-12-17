@@ -509,7 +509,7 @@ extension MenuBarItemManager {
             return (discoveredControlItems, items)
         }
 
-        if MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items) {
+        if CacheDividers.standInsAllowed(byBackend: MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items), thawIconTurnedOff: (configuration as? any ThawIconSetting)?.showThawIcon == false, walked: items) {
             // macOS 27 exposes no AX element or window for zero-length dividers, so no live pair is known any more.
             lastKnownControlItems = nil
             let controlItems = cacheDividers(on: displayID)
