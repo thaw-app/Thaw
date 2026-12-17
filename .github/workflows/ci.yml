@@ -224,6 +224,12 @@ jobs:
           bash scripts/tests/test-check-sparkle-version.sh
           python3 scripts/check-sparkle-version.py
 
+      - name: Check the Sonar project version
+        if: needs.changes.outputs.code == 'true'
+        run: |
+          bash scripts/tests/test-check-sonar-version.sh
+          python3 scripts/check-sonar-version.py
+
   build:
     if: github.repository == 'thaw-app/Thaw'
     # A skip runs on Linux so it doesn't wait for, or hold, a macOS runner.

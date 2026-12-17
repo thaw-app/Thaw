@@ -145,6 +145,12 @@ Anything the script does can be done by hand from the Actions tab or with
 script only removes the chance of dispatching a tag that does not exist. A `3.0.0-beta.1` tag selects the
 beta channel automatically.
 
+When you raise `MARKETING_VERSION` in `Thaw.xcodeproj` for a release, set
+`sonar.projectVersion` in `sonar-project.properties` to the same value in the
+same commit. CI's `static_analysis` job runs
+[`scripts/check-sonar-version.py`](../scripts/check-sonar-version.py) and fails
+until the two match.
+
 ### Xcode selection
 
 Release and DMG builds use `setup-xcode` with `xcode-version: latest` on the
