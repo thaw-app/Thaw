@@ -87,6 +87,21 @@ enum ClickAttemptPolicy {
         return pressReacted == false && clickReacted == false ? .quietOpening : .endsRuns
     }
 
+    /// How soon after a press an app quitting is put down to the press. PixelSnap 2 was gone 45 ms
+    /// after one.
+    static let pressEndedAppWindow: Duration = .seconds(2)
+
+    /// Whether an app that quit was ended by Thaw's last press: it ran the pressed item and quit
+    /// within pressEndedAppWindow of the press.
+    static func pressEndedApp(
+        pressedPID: pid_t,
+        pressedAt: ContinuousClock.Instant,
+        quitPID: pid_t,
+        now: ContinuousClock.Instant = .now
+    ) -> Bool {
+        pressedPID == quitPID && pressedAt.duration(to: now) <= pressEndedAppWindow
+    }
+
     /// Whether a press or click closed one of the owner's windows: one on screen before it is gone
     /// after. Closing an open menu puts up no new window, so the reaction check reads it as
     /// nothing: a real click after such a press would open the menu again, and such a click would

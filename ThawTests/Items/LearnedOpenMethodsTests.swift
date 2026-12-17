@@ -192,4 +192,27 @@ struct LearnedOpenMethodsTests {
         store.learn(.endsRuns, for: identity)
         #expect(store.method(for: identity) == .pressInPlace)
     }
+
+    // MARK: A press that ends the app
+
+    @Test("an app a press ended is remembered for that version, also after nothing opened the item")
+    func pressEndedAppIsRemembered() throws {
+        let store = try makeStore()
+        #expect(!store.pressEndsApp(identity))
+        store.recordPressEndedApp(identity)
+        store.record(nil, for: identity, clickedWith: .left)
+        #expect(store.pressEndsApp(identity))
+        #expect(!store.pressEndsApp(OpenMethodIdentity(key: identity.key, appVersion: "13")))
+    }
+
+    @Test("only the pressed item's app quitting within the window after the press counts")
+    func onlyAQuickQuitOfThePressedAppCounts() throws {
+        let store = try makeStore()
+        #expect(ItemPressWatch.begin(pid: 4242, identity: identity, store: store))
+        ItemPressWatch.noteQuit(pid: 4243, store: store)
+        ItemPressWatch.noteQuit(pid: 4242, store: store, now: .now + ClickAttemptPolicy.pressEndedAppWindow + .milliseconds(1))
+        #expect(ItemPressWatch.begin(pid: 4242, identity: identity, store: store))
+        ItemPressWatch.noteQuit(pid: 4242, store: store)
+        #expect(!ItemPressWatch.begin(pid: 4242, identity: identity, store: store))
+    }
 }

@@ -273,7 +273,7 @@ extension MenuBarItemManager {
         // An owner marked unresponsive is deliberately not skipped here: the
         // mark records that it drops synthetic events, which is the case this
         // path is most likely to succeed at.
-        if pressFirst, mouseButton == .left, let reaction = await MenuBarItemDirectPresser.press(item: item) {
+        if pressFirst, mouseButton == .left, beginPress(on: item), let reaction = await MenuBarItemDirectPresser.press(item: item) {
             // Some owners accept the press and open nothing. Callers that
             // need a reaction post a real click; a second activation would re-toggle the rest.
             let outcome = ClickAttemptPolicy.pressOutcome(
@@ -382,7 +382,7 @@ extension MenuBarItemManager {
         }
 
         var opened: ConcealedItemOpenMethod?
-        if methods.contains(.revealAndPress), mouseButton == .left, let pressTarget,
+        if methods.contains(.revealAndPress), mouseButton == .left, let pressTarget, beginPress(on: pressTarget),
            await MenuBarItemDirectPresser.press(item: pressTarget)?.didReact == true
         {
             MenuBarItemManager.diagLog.debug("Opened \(item.logString) without synthesizing events")
