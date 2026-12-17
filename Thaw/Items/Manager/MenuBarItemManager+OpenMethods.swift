@@ -18,4 +18,9 @@ extension MenuBarItemManager {
             appVersion: version
         )
     }
+
+    /// Whether item may take an Accessibility press now. See ItemPressWatch.
+    func beginPress(on item: MenuBarItem) -> Bool {
+        ItemPressWatch.begin(pid: resolvedPID(for: item), identity: openMethodIdentity(for: item))
+    }
 }

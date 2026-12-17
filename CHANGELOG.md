@@ -58,6 +58,7 @@ the items under New and Fixed.
 - **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
+- **An app that quits when Thaw presses its menu bar item, such as PixelSnap 2, gets a real click from then on.** Reported by @QuietTail in [#1877](https://github.com/thaw-app/Thaw/issues/1877).
 - **Thaw hides apps again on macOS 27.4, which no longer allows the Full hiding method: Thaw uses Native there, and Full will be removed in a later version.** Reported by @gregmichael in [#1888](https://github.com/thaw-app/Thaw/issues/1888).
 - **Layout no longer flashes a warning while the menu bar is full for a moment.**
 - **Layout no longer says Focus is hidden when the Native hiding method leaves it in the menu bar.**

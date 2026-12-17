@@ -109,6 +109,27 @@ nonisolated struct LearnedOpenMethods {
         return entry.count > 1 ? entry : nil
     }
 
+    /// Items whose app quit right after Thaw pressed them, with that app's version. Kept apart from
+    /// the methods, which forget an item when nothing opens it, as nothing does once its app quits.
+    static let pressEndedAppKey = "MenuBarItemManager.pressEndedApp"
+
+    /// Whether the item's app, in this version, quit right after a press: it gets only real clicks.
+    func pressEndsApp(_ identity: OpenMethodIdentity) -> Bool {
+        pressEndedApps()[identity.key] == identity.appVersion
+    }
+
+    /// Remembers that the item's app quit right after a press.
+    func recordPressEndedApp(_ identity: OpenMethodIdentity) {
+        var apps = pressEndedApps()
+        guard apps[identity.key] != identity.appVersion else { return }
+        apps[identity.key] = identity.appVersion
+        defaults.set(apps, forKey: Self.pressEndedAppKey)
+    }
+
+    private func pressEndedApps() -> [String: String] {
+        defaults.dictionary(forKey: Self.pressEndedAppKey) as? [String: String] ?? [:]
+    }
+
     /// Marks an entry whose last open needed the real click.
     private static let realClickKey = "neededRealClick"
 
