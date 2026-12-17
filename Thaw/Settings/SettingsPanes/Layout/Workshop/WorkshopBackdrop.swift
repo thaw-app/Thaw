@@ -84,6 +84,7 @@ struct WorkshopBackdrop: View {
             .accessibilityHidden(true)
             .task(id: displayID) {
                 let loaded = await DesktopPicture.load(for: displayID)
+                guard !Task.isCancelled else { return }
                 withThawAnimation(ThawMotion.settle, reduced: .fade) {
                     picture = loaded
                 }
