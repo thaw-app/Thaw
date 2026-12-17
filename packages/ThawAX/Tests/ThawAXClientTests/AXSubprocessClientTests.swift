@@ -11,6 +11,17 @@ import Testing
 import ThawAXCore
 
 struct AXSubprocessClientTests {
+    @Test func standardErrorTextKeepsReadableTails() {
+        #expect(AXSubprocessClient.standardErrorText(Data("boom".utf8)) == "boom")
+        #expect(AXSubprocessClient.standardErrorText(Data()) == "")
+    }
+
+    @Test func standardErrorTextSkipsACharacterCutInTwo() {
+        // "é" is 0xC3 0xA9; a tail that starts at 0xA9 lost its first byte.
+        let cut = Data([0xA9] + Array(" failed".utf8))
+        #expect(AXSubprocessClient.standardErrorText(cut) == " failed")
+    }
+
     /// A helper that notes each launch in a log and never replies, so every
     /// request to it times out. It keeps its output open, as a wedged helper
     /// does; a closed output would read as the helper exiting.
