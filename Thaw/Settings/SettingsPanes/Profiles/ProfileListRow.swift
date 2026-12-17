@@ -49,7 +49,7 @@ struct ProfileListRow<Actions: View>: View {
                         .foregroundStyle(ThawInk.supporting)
                 } else {
                     // The spinner takes the button's place without moving the menu beside it.
-                    Button("Apply", action: apply)
+                    Button("Apply to Menu Bar", action: apply)
                         .buttonStyle(.settingsGlass)
                         .disabled(isApplying)
                         .opacity(showsApplyProgress ? 0 : 1)

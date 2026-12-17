@@ -8,7 +8,7 @@ Thaw has no analytics and no tracking. It goes online for two things: updates, a
 
 1. Right-click Thaw's icon in the menu bar and choose **Settings…**.
 2. Choose **Privacy**.
-3. Under **Network access**, click **Turn Everything Off**.
+3. Under **Network access**, set **Automatic updates** to **Off** and turn off **What's New notes**.
 
 **Thaw 2**
 
