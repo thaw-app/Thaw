@@ -279,6 +279,7 @@ final class MenuBarSearchPanel: NSPanel {
         setFrame(frame(isCollapsed: presentation.isCollapsed(query: model.searchText), on: screen), display: false)
         makeKeyAndOrderFront(nil)
 
+        model.pointerRest.rest()
         outsideClickMonitor.start()
         shortcutMonitor.start()
 
