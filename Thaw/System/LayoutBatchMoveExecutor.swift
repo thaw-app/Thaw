@@ -101,20 +101,26 @@ extension LayoutBatchMoveExecutor {
         }
     }
 
-    private static func editorItems(appState: AppState) -> [MenuBarSectionName: [MenuBarItem]] {
+    /// Each enabled section's items as the Layout pane lists them, from one read of the bar.
+    static func editorItems(appState: AppState) -> [MenuBarSectionName: [MenuBarItem]] {
         let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let inventory = DisplayedItemInventory.cache(appState: appState, runningApplications: running)
         let enabled = MenuBarSectionName.allCases.filter {
             appState.menuBarManager.section(withName: $0)?.isEnabled == true
         }
         return Dictionary(uniqueKeysWithValues: enabled.map {
-            ($0, LayoutDisplayedItems.editorItems(in: $0, appState: appState, runningApplications: running))
+            ($0, LayoutDisplayedItems.editorItems(in: $0, from: inventory, appState: appState))
         })
     }
 
     static func snapshot(appState: AppState) -> LayoutBatchMoveSnapshot {
+        snapshot(of: editorItems(appState: appState), appState: appState)
+    }
+
+    /// The snapshot of sections read already, for a caller that needs the items too.
+    static func snapshot(of sections: [MenuBarSectionName: [MenuBarItem]], appState: AppState) -> LayoutBatchMoveSnapshot {
         let systemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
         let reorderable = systemItemHiding && LayoutBarPaddingView.allowsAnchoredSystemItemReordering(appState: appState)
-        let sections = editorItems(appState: appState)
         return LayoutBatchMoveSnapshot(sections: Dictionary(uniqueKeysWithValues: sections.map { section, items in
             var groupAtIndex = [Int: String]()
             for group in appState.itemGroupManager.resolvedGroups(for: items) where group.memberIndices.count > 1 {

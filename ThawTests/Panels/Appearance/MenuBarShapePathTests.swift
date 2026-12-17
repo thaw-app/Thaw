@@ -189,6 +189,16 @@ struct GlassCornerRadiusTests {
     }
 }
 
+@Suite("A glass tint's sheet overhangs the bar")
+struct MenuBarGlassSheetTests {
+    @Test("A shape's mask moves right by the sheet's overhang")
+    func maskMovesIntoSheet() {
+        let shape = CGPath(rect: CGRect(x: 0, y: 0, width: 300, height: 24), transform: nil)
+        let mask = MenuBarGlassSheet.mask(shape)
+        #expect(mask.boundingBox == CGRect(x: MenuBarGlassSheet.overhang, y: 0, width: 300, height: 24))
+    }
+}
+
 @MainActor
 struct CornersSliderTests {
     @Test("The Corners slider reads Square and Round at its ends and a percentage between")

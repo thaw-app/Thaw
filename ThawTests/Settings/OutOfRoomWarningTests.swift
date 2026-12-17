@@ -56,9 +56,8 @@ struct OutOfRoomWarningTests {
         OutOfRoomWarning.moveNotDrawnItemsToHidden(appState: appState)
     }
 
-    @Test("The watcher reports overflow on the bars' display, with the names, and clears when it ends")
-    func watcherFollowsOverflow() async {
-        let display = CGMainDisplayID()
+    /// A manager with one Visible item, Alpha, that macOS is not drawing on the main display.
+    private func managerWithUndrawnItem() -> MenuBarItemManager {
         let item = MenuBarItem(
             tag: MenuBarItemTag(namespace: .string("com.example.Alpha"), title: "Alpha", instanceIndex: 0),
             windowID: 1,
@@ -68,11 +67,52 @@ struct OutOfRoomWarningTests {
             title: "Alpha",
             isOnScreen: true
         )
-        var cache = MenuBarItemCache(displayID: display)
+        var cache = MenuBarItemCache(displayID: CGMainDisplayID())
         cache[.visible] = [item]
         let manager = MenuBarItemManager()
         manager.itemCache = cache
         manager.itemsNotShownOnBarTags = [item.tag]
+        return manager
+    }
+
+    @Test("The wait is the settle less the time the arrow has stayed, zero after that, and nothing without an arrow")
+    func settleWait() {
+        let now = ContinuousClock.now
+        let settle = BarShortfall.outOfRoomSettle
+        #expect(BarShortfall.outOfRoomWait(since: nil, now: now) == nil)
+        #expect(BarShortfall.outOfRoomWait(since: now, now: now) == settle)
+        #expect(BarShortfall.outOfRoomWait(since: now - .seconds(1), now: now) == settle - .seconds(1))
+        #expect(BarShortfall.outOfRoomWait(since: now - settle, now: now) == .zero)
+        #expect(BarShortfall.outOfRoomWait(since: now - .seconds(600), now: now) == .zero)
+    }
+
+    @Test("A new overflow counts only once it has stayed, and blames nothing on macOS meanwhile")
+    func freshOverflowWaits() async {
+        let manager = managerWithUndrawnItem()
+        let presence = NativeOverflowPresence()
+        var reported = BarShortfall()
+        let render = OffscreenRender(
+            Color.clear.modifier(OutOfRoomSync(itemManager: manager, presence: presence) { reported = $0 }),
+            size: Self.size
+        )
+        await render.settle { !reported.hiddenByMacOS.isEmpty }
+
+        // Stamped ahead, so the settle can't run out while a busy machine catches up.
+        let display = CGMainDisplayID()
+        presence.refresh(displays: [display], now: .now + .seconds(3600)) { _ in true }
+        await render.settle { reported.hiddenByMacOS.isEmpty }
+        #expect(reported == BarShortfall(), "settling: neither out of room nor left off by macOS")
+
+        presence.refresh(displays: [display]) { _ in false }
+        presence.refresh(displays: [display], now: .now - BarShortfall.outOfRoomSettle + .milliseconds(100)) { _ in true }
+        await render.settle { reported.isOutOfRoom }
+        #expect(reported.namesNotDrawn == ["Alpha"], "once settled the warning names what macOS has no room for")
+    }
+
+    @Test("The watcher reports overflow on the bars' display, with the names, and clears when it ends")
+    func watcherFollowsOverflow() async {
+        let display = CGMainDisplayID()
+        let manager = managerWithUndrawnItem()
         let presence = NativeOverflowPresence()
 
         var reported = BarShortfall(isOutOfRoom: true, namesNotDrawn: ["stale"])
@@ -85,7 +125,8 @@ struct OutOfRoomWarningTests {
         #expect(reported.namesNotDrawn.isEmpty)
         #expect(reported.hiddenByMacOS == [.init(name: "Alpha", place: .ordinary)])
 
-        presence.refresh(displays: [display]) { _ in true }
+        // An arrow that has been there a while counts at once, as when the pane opens on a full bar.
+        presence.refresh(displays: [display], now: .now - .seconds(60)) { _ in true }
         await render.settle { reported.isOutOfRoom }
         #expect(reported.namesNotDrawn == ["Alpha"])
         #expect(reported.hiddenByMacOS.isEmpty)

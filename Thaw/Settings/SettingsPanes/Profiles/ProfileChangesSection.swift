@@ -40,10 +40,10 @@ struct ProfileChangesSection: View {
                     Button("Update Settings in Every Profile", action: updateAll)
                 },
                 title: {
-                    Text("Update with Current Setup")
+                    Label("Update from Menu Bar", systemImage: "menubar.arrow.down.rectangle")
                 }
             )
-            .help("Update this profile with the current layout and settings")
+            .help("Save the menu bar's current layout and settings into this profile")
         }
         .onChange(of: profile?.id, initial: true) {
             liveImages = ProfilePreviewModel.liveImages(in: appState)

@@ -54,6 +54,18 @@ struct LayoutBarRowFlowTests {
         #expect(flow.wrappedPosition(atSweep: 0) == nil)
     }
 
+    @Test("Kept rows stay empty under the items, and a point there reads as the end of the bar")
+    func keptRows() {
+        let natural = Self.flow(rowWidth: 100)
+        let leads: [CGFloat] = (0 ..< 10).map { $0 == 3 ? 15 : 0 }
+        let kept = LayoutBarRowFlow(widths: Array(repeating: 24, count: 10), leads: leads, rowHeight: 24, rowWidth: 100, minimumRowCount: 5)
+        #expect(kept.rowCount == 5)
+        #expect(kept.row == natural.row)
+        #expect(kept.band(ofRow: 0, width: 100).maxY == kept.height, "the items stay at the top")
+        #expect(kept.sweepPosition(at: CGPoint(x: 10, y: kept.band(ofRow: 4, width: 100).midY)) > kept.sweepX[9] + 12)
+        #expect(LayoutBarRowFlow(widths: [24], leads: [0], rowHeight: 24, rowWidth: 100, minimumRowCount: 0).rowCount == 1)
+    }
+
     @Test("The first row is the top band, as AppKit's origin is at the bottom")
     func bands() {
         let flow = Self.flow(rowWidth: 100)

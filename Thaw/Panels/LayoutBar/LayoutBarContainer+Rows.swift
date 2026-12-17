@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 
 /// Drag and drop on a bar that wraps: positions are read along the single-row sweep,
 /// and the marker is drawn back on the row it belongs to.
@@ -46,9 +47,37 @@ extension LayoutBarContainer {
             .map { ($0, flow.band(ofRow: line, width: bounds.width)) }
     }
 
+    /// Lays views of these widths on rows of rowWidth. It keeps the bar's current rows while a drag or the inspector
+    /// holds it, so the bars below don't jump under the pointer.
+    func rowFlow(widths: [CGFloat], leads: [CGFloat], rowHeight: CGFloat, rowWidth: CGFloat?) -> LayoutBarRowFlow {
+        let kept = acceptsViewUpdates ? 1 : flow.rowCount
+        return LayoutBarRowFlow(widths: widths, leads: leads, rowHeight: rowHeight, rowWidth: rowWidth, minimumRowCount: kept)
+    }
+
     /// The bar's height at a row width, before it lays out at that width.
     func wrappedHeight(rowWidth: CGFloat) -> CGFloat {
-        LayoutBarRowFlow(widths: flow.widths, leads: flow.leads, rowHeight: flow.rowHeight, rowWidth: rowWidth).height
+        rowFlow(widths: flow.widths, leads: flow.leads, rowHeight: flow.rowHeight, rowWidth: rowWidth).height
+    }
+
+    /// Where a drop away from every item lands, in window coordinates: on the first item, so the dropped one
+    /// takes the section's left end, as a drop beside a one-row bar's items does. An empty bar takes it anywhere.
+    var leadingDropLocation: NSPoint {
+        let first = arrangedViews.first { !$0.isNewItemsBadge }?.frame ?? bounds
+        return convert(NSPoint(x: first.minX + 1, y: first.midY), to: nil)
+    }
+
+    /// The menu bar width the block dragged by view adds here once it lands: its items, as their section held
+    /// them when the drag began, unless the block comes from this section.
+    func incomingWidth(of view: LayoutBarArrangedView?) -> CGFloat {
+        guard let view, case let .item(item) = view.kind, let appState,
+              (view.oldContainerInfo?.container ?? view.superview as? LayoutBarContainer)?.section != section
+        else { return 0 }
+        let order = view.dragStartSectionOrder ?? [item]
+        guard let index = order.firstIndex(where: { $0.uniqueIdentifier == item.uniqueIdentifier }) else { return item.bounds.width }
+        let groups = MenuBarItemGroupResolver.resolve(tags: order.map(\.tag), groupSet: appState.itemGroupManager.groupSet)
+        return MenuBarItemGroupResolver.dragUnitIndices(forIndex: index, in: groups).reduce(0) { total, member in
+            total + (order.indices.contains(member) ? order[member].bounds.width : 0)
+        }
     }
 
     /// Points the group marker at the slot a handle drop at windowLocation would take.

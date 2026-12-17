@@ -9,8 +9,8 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// macOS 27 hides Focus while any item is hidden. When Control Center is set to show it and Thaw isn't
-/// standing in for it, Layout says so and offers the stand-in.
+/// Under the Full hiding method macOS 27 hides Focus while any item is hidden. When Control Center is set
+/// to show it and Thaw isn't standing in for it, Layout says so and offers the stand-in.
 struct FocusStandInNotice: View {
     @Bindable var settings: LayoutSettings
     /// Read by the caller, so tests don't depend on this Mac's Control Center settings.
@@ -19,7 +19,8 @@ struct FocusStandInNotice: View {
     var body: some View {
         if Self.shows(
             focusShownInControlCenter: focusShownInControlCenter,
-            focusReplaced: settings.controlCenterReplacements.isReplaced(.focus)
+            focusReplaced: settings.controlCenterReplacements.isReplaced(.focus),
+            method: HidingMethod(nativeAppHidingEnabled: settings.enableNativeAppHiding)
         ) {
             SettingsWarningPill(
                 title: "Focus is hidden",
@@ -32,8 +33,9 @@ struct FocusStandInNotice: View {
         }
     }
 
-    static func shows(focusShownInControlCenter: Bool, focusReplaced: Bool) -> Bool {
-        focusShownInControlCenter && !focusReplaced
+    /// The Native method leaves Apple's items on the bar, so Focus is only hidden under Full.
+    static func shows(focusShownInControlCenter: Bool, focusReplaced: Bool, method: HidingMethod) -> Bool {
+        method.hidesAppleItems && focusShownInControlCenter && !focusReplaced
     }
 
     /// Replaces Focus alone; the other modules stay as they were.

@@ -24,6 +24,25 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- **Layout's sections show how many items they hold and accept drops on their name, and an empty section says what dropping there does.**
+- **Layout's Visible section shows roughly how many more items fit in the menu bar, including the one you're dragging there, or that some don't fit.**
+- **Clicking an item in Layout's bars opens its details with Visible, Hidden and Always Hidden at the top and, outside Simple Mode, its shortcut, and says why when macOS keeps the item where it is.**
+- **With several items selected in Settings › Layout, a toolbar under the sections says how many and shows, hides, groups or deselects them all at once.**
+
+### Changed
+
+- **Settings › Layout shows its sections on one surface, and a long section wraps onto more rows instead of scrolling sideways.**
+- **Every Layout drag taps the trackpad the same way, with a different tap where a drop can't go.**
+### Changed
+
+- **Pressing Return in menu bar search when nothing matches shakes the panel and outlines the field in red.**
+- **The Displays page lists saved displays that aren't connected in a Disconnected Displays menu beside Identify, instead of the "Not connected" picker.**
+- **In Settings › Profiles, Apply is now Apply to Menu Bar, and Update with Current Setup is Update from Menu Bar.**
+- **A profile's right-click and ⋯ menus have Update from Menu Bar.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
+- **The Privacy page shows its switches first: network access, then apps that change settings.**
+
 ### Fixed
 
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
@@ -37,6 +56,17 @@ the items under New and Fixed.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
 - **Thaw hides apps again on macOS 27.4, which no longer allows the Full hiding method: Thaw uses Native there, and Full will be removed in a later version.** Reported by @gregmichael in [#1888](https://github.com/thaw-app/Thaw/issues/1888).
+- **Layout no longer flashes a warning while the menu bar is full for a moment.**
+- **Layout no longer says Focus is hidden when the Native hiding method leaves it in the menu bar.**
+- **Search no longer highlights what's under a pointer you haven't moved while you type or use the arrow keys.**
+- **Layout's sort buttons no longer stay black on a dark menu bar.**
+- **Settings search now says where to find Show Welcome Screens Again: the … menu on the About page.**
+- **A menu bar shape with a glass tint no longer shows a dark triangle at its ends next to the screen's edges.**
+- **Undoing Create Profile makes the earlier profile active again instead of leaving no profile active.**
+- **Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
+- **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
 
 ## [3.0.1] - 2026-12-15
 

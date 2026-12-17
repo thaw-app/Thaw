@@ -78,7 +78,8 @@ struct LayoutDashboardView: View {
                         if barsContentHeight != height {
                             barsContentHeight = height
                         }
-                    }
+                    },
+                    isOutOfRoom: warnings.shortfall.isOutOfRoom
                 )
             }
             .frame(height: LayoutDashboardMetrics.barsHeight(

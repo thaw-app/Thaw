@@ -74,6 +74,23 @@ final class NativeAppHidingExperiment {
     /// Apps the user switched off in System Settings, as of the last refresh.
     private(set) var userSwitchedOffBundleIDs: Set<String> = []
 
+    /// A watchable copy of isActive, set at each start and stop; the controller itself isn't observable.
+    private(set) var isRunning = false
+
+    /// What the app last sent about whether Native hiding runs; set only in the settings process.
+    private var mirroredIsRunning: Bool?
+
+    /// Whether Native hiding runs in the app process; the settings process answers from what the app last sent.
+    var isRunningInApp: Bool {
+        mirroredIsRunning ?? isActive
+    }
+
+    func mirrorIsRunning(_ running: Bool) {
+        if mirroredIsRunning != running {
+            mirroredIsRunning = running
+        }
+    }
+
     /// Reads which of these items' apps are switched off in System Settings without being in
     /// Thaw's record. Named explicitly, so the read works with either hiding method; one that
     /// fails, as without access to the system list, keeps the last answer.
@@ -168,6 +185,7 @@ final class NativeAppHidingExperiment {
                 } else {
                     controller.disable()
                 }
+                isRunning = controller.isActive
             }
         }
     }
@@ -180,6 +198,7 @@ final class NativeAppHidingExperiment {
         restoreOffer.offerAfterSettingRecordAside()
         guard let settings, settings.enableNativeAppHiding, !controller.isActive else { return }
         enable(settings: settings, isLaunch: false)
+        isRunning = controller.isActive
     }
 
     private func enable(settings: LayoutSettings, isLaunch: Bool) {

@@ -87,7 +87,7 @@
                         page: { DisplaySettingsPane(displaySettings: $0.settings.displaySettings) }
                     )
                 }
-                try await expectShows(["Spacing", "Template", "Spaces", "Wide Displays", "Not connected"], on: displays, named: "displays", scheme: scheme)
+                try await expectShows(["Spacing", "Template", "Spaces", "Wide Displays"], on: displays, named: "displays", scheme: scheme)
 
                 let thawBar = render(scheme: scheme) {
                     SettingsPagePreview(

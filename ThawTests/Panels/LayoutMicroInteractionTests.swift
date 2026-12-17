@@ -14,23 +14,62 @@ import Testing
 
 @MainActor
 struct LayoutMicroInteractionTests {
-    @Test("A drag taps on entering another section, not on re-entering its own or on its first entry")
+    @Test("A drag snaps into a section that takes it and refuses one that won't, never within its own or on its first entry")
     func sectionCrossing() {
-        var crossing = SectionCrossing(startingIn: .visible)
-        let entries = [.visible, .hidden, .hidden, .visible].map { crossing.enter($0) }
-        #expect(entries == [false, true, false, true])
+        let start = ContinuousClock.now
+        var drag = LayoutDragTaps(startingIn: .visible)
+        let entries: [(MenuBarSectionName, Bool)] = [(.visible, true), (.hidden, true), (.hidden, true), (.alwaysHidden, false), (.visible, true)]
+        let taps = entries.enumerated().map { step, entry in
+            drag.enter(entry.0, accepts: entry.1, at: start + .seconds(step))
+        }
+        #expect(taps == [nil, .snap, nil, .refuse, .snap])
 
-        var fromOutside = SectionCrossing()
-        let outside = [.hidden, .alwaysHidden].map { fromOutside.enter($0) }
-        #expect(outside == [false, true])
+        var fromOutside = LayoutDragTaps()
+        #expect([.hidden, .alwaysHidden].map { fromOutside.enter($0, accepts: true, at: start) } == [nil, .snap])
     }
 
-    @Test("A slider taps when it lands on its detent, and not again while it stays there")
+    @Test("A pointer trembling on a boundary taps once, and crossing again after it settles taps again")
+    func trembleOnBoundary() {
+        let start = ContinuousClock.now
+        var drag = LayoutDragTaps(startingIn: .visible)
+        let trembles = [MenuBarSectionName.hidden, .visible, .hidden, .visible].enumerated().map { step, section in
+            drag.enter(section, accepts: true, at: start + .milliseconds(60 * step))
+        }
+        #expect(trembles == [.snap, nil, nil, nil])
+        #expect(drag.enter(.hidden, accepts: true, at: start + .milliseconds(180) + TapRepeatGuard<Int>.settle) == .snap)
+        #expect(drag.enter(.alwaysHidden, accepts: true, at: start + .seconds(1)) == .snap, "another boundary isn't the tremble")
+    }
+
+    @Test("A drop taps once however many views report it", arguments: [(true, ThawTap.land), (false, .refuse)])
+    func dropTapsOnce(accepted: Bool, tap: ThawTap) {
+        var drag = LayoutDragTaps(startingIn: .visible)
+        #expect(drag.release(accepted: accepted) == tap)
+        #expect(drag.release(accepted: accepted) == nil)
+    }
+
+    @Test("Drop haptics pass the drop's answer through, and each tap feels different")
+    func dropAnswersPassThrough() {
+        LayoutDragHaptics.begin(in: .visible)
+        LayoutDragHaptics.enter(.hidden, accepts: true)
+        #expect(!LayoutDragHaptics.dropping(false))
+        #expect(LayoutDragHaptics.landing(true))
+        #expect(!LayoutDragHaptics.landing(false))
+        #expect(Set([ThawTap.snap, .land, .refuse].map(\.pattern)).count == 3)
+    }
+
+    @Test("A slider snaps onto its default only under the finger, and not again while a trembling pointer stays there")
     func sliderDetent() {
         #expect(SliderDetent.reached(0, from: -2, to: 0, tolerance: 0.0001))
         #expect(!SliderDetent.reached(0, from: 0, to: 0, tolerance: 0.0001))
         #expect(!SliderDetent.reached(0, from: 0, to: 2, tolerance: 0.0001))
         #expect(SliderDetent.reached(1, from: 0.9, to: 0.999_999, tolerance: 0.05))
+
+        let start = ContinuousClock.now
+        var detent = SliderDetent(0, tolerance: 0.0001)
+        #expect(detent.move(from: -2, to: 0, pointerDown: false, at: start) == nil, "the keyboard or a profile moved it")
+        #expect(detent.move(from: -2, to: 0, pointerDown: true, at: start) == .snap)
+        #expect(detent.move(from: -2, to: 0, pointerDown: true, at: start + .milliseconds(100)) == nil)
+        #expect(detent.move(from: 2, to: 0, pointerDown: true, at: start + .seconds(1)) == .snap)
     }
 
     @Test("The list scrolls only near its edges, faster the deeper the pointer is")
