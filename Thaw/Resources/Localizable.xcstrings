@@ -40545,6 +40545,9 @@
         }
       }
     },
+    "Download Stable" : {
+      "comment" : "About, button beside the note above when Stable is chosen: opens the latest stable release page."
+    },
     "Download and install updates automatically" : {
       "localizations" : {
         "cs" : {
@@ -112850,6 +112853,9 @@
           }
         }
       }
+    },
+    "Thaw stays on %@ until %@ has a newer version." : {
+      "comment" : "About, under the update channel when the running build is newer than anything the chosen channel installs. The first %@ is the running version, such as 3.0.2-beta; the second is the chosen channel, such as Stable."
     },
     "Thaw still needs to restore these apps: %@. Recovery information has been kept." : {
       "localizations" : {

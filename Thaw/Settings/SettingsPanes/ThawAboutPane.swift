@@ -44,7 +44,8 @@ struct ThawAboutPane: View {
             updates: AboutUpdateControls(
                 model: updatesManager,
                 channels: UpdateChannel.selectable,
-                strings: .thaw
+                strings: .thaw,
+                stableReleaseURL: Constants.releasesURL.appendingPathComponent("latest")
             ),
             copyright: Text(Constants.copyrightString),
             strings: .thaw,
