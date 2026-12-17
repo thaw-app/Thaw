@@ -1912,6 +1912,9 @@
         }
       }
     },
+    "%@ can control only some apps. In %@, click ⓘ next to %@ and turn on %@." : {
+      "comment" : "Shown under Accessibility in the permissions window when the app was allowed to control only chosen apps, on macOS 27.3 and later. The values are the app's name, the System Settings list (Privacy & Security → System & App Protection Override), the app's name, and the switch macOS shows (Control Your Entire Mac and All Apps). macOS supplies its own words for the list and the switch."
+    },
     "%@ can keep Live Activities and the camera indicator on the menu bar while apps are hidden, and stop hidden items from flashing when Notification Center opens. It's still in beta because it has had limited testing, but it's promising. You can change this any time in Settings > Layout, under Hiding method." : {
       "localizations" : {
         "cs" : {
@@ -9595,6 +9598,9 @@
         }
       }
     },
+    "About %lld more" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: about how many more items fit in the menu bar. Keep it very short."
+    },
     "Accent" : {
       "localizations" : {
         "cs" : {
@@ -13401,6 +13407,9 @@
           }
         }
       }
+    },
+    "Allow System & App Protection Override" : {
+      "comment" : "The last button of the warning macOS shows when an app asks to override system protections, on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "Allow access" : {
       "localizations" : {
@@ -17427,6 +17436,9 @@
           }
         }
       }
+    },
+    "Apply to Menu Bar" : {
+      "comment" : "Button in a profile's row in Settings > Profiles: puts the profile's saved layout and settings on the menu bar."
     },
     "Applying briefly relaunches apps with menu bar items so they pick up the new spacing." : {
       "comment" : "Annotation under the spacing slider in the Global section of the Displays pane.",
@@ -32506,6 +32518,9 @@
         }
       }
     },
+    "Control Your Entire Mac and All Apps" : {
+      "comment" : "The switch in System & App Protection Override that lets an app control every app, on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
+    },
     "Control it from other apps" : {
       "localizations" : {
         "cs" : {
@@ -36953,6 +36968,9 @@
         }
       }
     },
+    "Deselect All" : {
+      "comment" : "The button that clears the selection of items, in the toolbar under the Layout bars in Settings."
+    },
     "Desktop %lld" : {
       "comment" : "A desktop Space, numbered as Mission Control numbers it.",
       "localizations" : {
@@ -38157,6 +38175,9 @@
           }
         }
       }
+    },
+    "Disconnected Displays" : {
+      "comment" : "Title of a menu in the Displays pane that lists the saved displays that aren't connected."
     },
     "Discord" : {
       "localizations" : {
@@ -40715,6 +40736,15 @@
           }
         }
       }
+    },
+    "Drag items here to always hide them." : {
+      "comment" : "In an empty Always Hidden section of the Layout bars."
+    },
+    "Drag items here to hide them." : {
+      "comment" : "In an empty Hidden section of the Layout bars."
+    },
+    "Drag items here to show them." : {
+      "comment" : "In an empty Visible section of the Layout bars."
     },
     "Drag to move items. ⌘- or ⇧-click selects several." : {
       "localizations" : {
@@ -57436,6 +57466,9 @@
         }
       }
     },
+    "In macOS's warning, click OK on each item, then %@. If you closed it, click + in %@, choose %@, then %@. %@ uses this only for your menu bar." : {
+      "comment" : "Shown under Accessibility in the permissions window after a decline, on macOS 27.3 and later. The values are the warning's last button (Allow System & App Protection Override), the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), and the app's name. macOS supplies its own words for the button, the list and the option. OK is the button on each item of macOS's warning."
+    },
     "In this Space" : {
       "localizations" : {
         "cs" : {
@@ -66750,6 +66783,9 @@
         }
       }
     },
+    "Menu bar full" : {
+      "comment" : "Beside the Visible section's item count in Layout: no more items fit in the menu bar"
+    },
     "Menu bar groups weren’t saved." : {
       "localizations" : {
         "cs" : {
@@ -70110,6 +70146,9 @@
           }
         }
       }
+    },
+    "Move to Always Hidden" : {
+      "comment" : "Button in the toolbar under the Layout bars: moves the selected items to Always Hidden."
     },
     "Move to Hidden" : {
       "localizations" : {
@@ -74359,6 +74398,7 @@
       }
     },
     "Not connected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -80878,6 +80918,9 @@
         }
       }
     },
+    "Override System Protections" : {
+      "comment" : "The option macOS offers after clicking + in System & App Protection Override, as macOS names it. Used only when the app can't read the name from macOS."
+    },
     "Own look" : {
       "localizations" : {
         "cs" : {
@@ -82174,6 +82217,9 @@
         }
       }
     },
+    "Plenty of room" : {
+      "comment" : "With the Visible section's item count in Layout: many more items fit in the menu bar"
+    },
     "Point at an icon to see what it is" : {
       "localizations" : {
         "cs" : {
@@ -83210,6 +83256,9 @@
         }
       }
     },
+    "Preview uses the current hidden section. The %@ Bar is off on this display, but it still opens when items don't fit beside the notch." : {
+      "comment" : "Caption under the Thaw Bar preview in Settings when the Thaw Bar is off for a display with a notch, but the switch to open items the notch pushes out is on. The value is the app's name."
+    },
     "Preview uses the current hidden section. The %@ Bar is off on this display." : {
       "localizations" : {
         "cs" : {
@@ -83495,6 +83544,9 @@
           }
         }
       }
+    },
+    "Privacy & Security" : {
+      "comment" : "The Privacy & Security section of System Settings, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "Privacy questions are welcome" : {
       "localizations" : {
@@ -94147,6 +94199,7 @@
       }
     },
     "Review the feature tour and permission setup again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -94209,6 +94262,9 @@
           }
         }
       }
+    },
+    "Review the feature tour and permission setup again. It's in the … menu on the About page." : {
+      "comment" : "Description of the Show Welcome Screens Again result in Settings search. The … is the button on the About page that opens a menu with Show Welcome Screens Again."
     },
     "Right" : {
       "localizations" : {
@@ -95293,6 +95349,9 @@
           }
         }
       }
+    },
+    "Room for about %lld more" : {
+      "comment" : "Beside the Visible section's item count in Layout: about how many more items fit in the menu bar"
     },
     "Round" : {
       "comment" : "Corners slider at its round end",
@@ -96865,6 +96924,9 @@
           }
         }
       }
+    },
+    "Save the menu bar's current layout and settings into this profile" : {
+      "comment" : "Tooltip of the Update from Menu Bar button in Settings > Profiles."
     },
     "Save the new spacing to the active profile “%@”, or save it to every profile." : {
       "comment" : "Alert message variant shown when applying a spacing change for a non-active display while a profile is active. %@ is the active profile name.",
@@ -99665,6 +99727,9 @@
           }
         }
       }
+    },
+    "See or change the settings of a display that isn't connected" : {
+      "comment" : "Help text for the Disconnected Displays menu in the Displays pane."
     },
     "Select" : {
       "localizations" : {
@@ -107514,6 +107579,9 @@
         }
       }
     },
+    "Some don’t fit" : {
+      "comment" : "Under the Visible section's item count in Layout, in a narrow column: macOS leaves items off the menu bar, or would after the drop. Keep it very short."
+    },
     "Some hidden items show their app's icon until %@ takes their picture." : {
       "localizations" : {
         "cs" : {
@@ -107558,6 +107626,9 @@
           }
         }
       }
+    },
+    "Some items don’t fit" : {
+      "comment" : "Beside the Visible section's item count in Layout: macOS leaves items off the menu bar, or would after the drop"
     },
     "Some items don’t fit in the menu bar" : {
       "localizations" : {
@@ -111621,6 +111692,9 @@
           }
         }
       }
+    },
+    "System & App Protection Override" : {
+      "comment" : "The list in System Settings → Privacy & Security that holds the Accessibility grant on macOS 27.3 and later, as macOS names it. Used only when the app can't read the name from macOS."
     },
     "System Default" : {
       "comment" : "Picker option: follow the system language, no per-app override.",
@@ -121066,7 +121140,11 @@
         }
       }
     },
+    "Turn on %@ in %@." : {
+      "comment" : "Shown under Accessibility in the permissions window after a decline. The first value is the app's name; the second is the System Settings list in macOS's own words, such as Privacy & Security → Accessibility."
+    },
     "Turn on %@ in Privacy & Security %@ Accessibility." : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -123682,6 +123760,9 @@
         }
       }
     },
+    "Update from Menu Bar" : {
+      "comment" : "Button in Settings > Profiles: saves the menu bar's current layout and settings into the selected profile."
+    },
     "Update release notes" : {
       "localizations" : {
         "cs" : {
@@ -123717,6 +123798,7 @@
       }
     },
     "Update this profile with the current layout and settings" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -123858,6 +123940,7 @@
       }
     },
     "Update with Current Setup" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -131320,7 +131403,7 @@
       }
     },
     "^[%lld item](inflect: true)" : {
-      "comment" : "How many items the Layout list shows\nLabel on several Layout list rows being dragged",
+      "comment" : "How many items the Layout list shows\nLabel on several Layout list rows being dragged\nHow many items a Layout section holds, beside its name",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

@@ -1,13 +1,13 @@
 {
-  "originHash" : "348474add2a21bc91fb94fc61ef775fc0994f70f8ab825444c51630bb2b3ac17",
+  "originHash" : "3c35af7d1707dd8f919f214156c7a2822ff249635822dfff9825d94ac666816d",
   "pins" : [
     {
       "identity" : "prk-bin",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/prk-bin",
       "state" : {
-        "revision" : "a1d08334060b91540569d5757279a18084636223",
-        "version" : "1.2.23"
+        "revision" : "43b3931de3166ec22d130296a45647f0ae202c07",
+        "version" : "1.2.24"
       }
     },
     {
@@ -40,10 +40,10 @@
     {
       "identity" : "swift-collections",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/apple/swift-collections.git",
+      "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "88754449ab766a739610b660e117762115fabc9c",
-        "version" : "1.7.6"
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
       }
     },
     {

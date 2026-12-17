@@ -25,6 +25,12 @@ struct PrivacySettingsPane: View {
                 message: "\(Constants.displayName) collects no analytics or usage data. Permission checks stay on your Mac. The only network calls are the ones listed below, and each has a switch."
             )
 
+            ThawSection("Network access") {
+                networkAccess
+            }
+
+            OtherAppsSection(settings: appState.settings.privacy)
+
             ThawSection("Questions about privacy?") {
                 PrivacyQuestionsDisclaimer()
             }
@@ -38,8 +44,6 @@ struct PrivacySettingsPane: View {
                     .settingsSearchAnchor("privacy.notifications")
             }
 
-            OtherAppsSection(settings: appState.settings.privacy)
-
             CaptureInspectorSection()
 
             // Only while the status icon is on: with it off nothing reads the
@@ -49,10 +53,6 @@ struct PrivacySettingsPane: View {
                     Text("The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn Widgets off in Modules.")
                         .foregroundStyle(ThawInk.supporting)
                 }
-            }
-
-            ThawSection("Network access") {
-                networkAccess
             }
         }
     }

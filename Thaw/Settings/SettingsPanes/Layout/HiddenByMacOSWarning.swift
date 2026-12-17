@@ -17,7 +17,7 @@ import ThawUI
 /// macOS 27.3. Thaw has the item in Visible and cannot make macOS draw it. Native hiding has no such limit.
 struct HiddenByMacOSWarning: View {
     /// Where an undrawn item's app runs from, which is the one cause Thaw can name.
-    enum Place: Equatable {
+    nonisolated enum Place: Equatable, Codable, Sendable {
         /// In Applications, in a system folder, or somewhere Thaw could not read.
         case ordinary
         /// Outside Applications, where the person put it and can move it.
@@ -28,7 +28,7 @@ struct HiddenByMacOSWarning: View {
     }
 
     /// A Visible item macOS is not drawing.
-    struct Item: Equatable {
+    nonisolated struct Item: Equatable, Codable, Sendable {
         let name: String
         let place: Place
     }

@@ -54,12 +54,23 @@ struct OutOfRoomWarning: View {
 
 /// What macOS leaves off the bar the Layout pane shows.
 struct BarShortfall: Equatable {
-    /// macOS's overflow arrows are on the display: it has no room for every item.
+    /// macOS's overflow arrows have been on the display for outOfRoomSettle: it has no room for every item.
     var isOutOfRoom = false
     /// The Visible items macOS is not drawing for lack of room, by name.
     var namesNotDrawn: [String] = []
     /// The Visible items macOS leaves off a bar that has room, under the Standard hiding method.
     var hiddenByMacOS: [HiddenByMacOSWarning.Item] = []
+
+    /// How long the overflow arrow has to stay before Layout warns about it. Showing hidden items fills the bar
+    /// for a moment, whether the person does it or Thaw does to take their pictures.
+    static let outOfRoomSettle: Duration = .seconds(3)
+
+    /// How much longer to wait before warning about an overflow that appeared at since: zero once it has stayed
+    /// for outOfRoomSettle, nil while there is none.
+    static func outOfRoomWait(since: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Duration? {
+        guard let since else { return nil }
+        return max(.zero, outOfRoomSettle - since.duration(to: now))
+    }
 }
 
 /// Watches macOS's overflow for the display the bars show, so cache walks do not re-diff the whole pane.
@@ -71,28 +82,49 @@ struct OutOfRoomSync: ViewModifier {
     let sync: (BarShortfall) -> Void
 
     func body(content: Content) -> some View {
-        let isOutOfRoom = presence.isPresent(on: itemManager.itemDisplayID)
-        content.onChange(of: isOutOfRoom, initial: true) {
-            report(isOutOfRoom)
+        let since = presence.since(on: itemManager.itemDisplayID)
+        content.onChange(of: since, initial: true) {
+            report(since)
         }
         .onChange(of: itemManager.itemsNotShownOnBarTags) {
-            report(isOutOfRoom)
+            report(since)
         }
         .onChange(of: usesNativeHiding) {
-            report(isOutOfRoom)
+            report(since)
+        }
+        .task(id: since) {
+            guard let wait = BarShortfall.outOfRoomWait(since: since, now: .now), wait > .zero else { return }
+            try? await Task.sleep(for: wait)
+            if !Task.isCancelled {
+                report(since)
+            }
         }
     }
 
-    private func report(_ isOutOfRoom: Bool) {
+    private func report(_ since: ContinuousClock.Instant?) {
+        sync(BarShortfall.current(since: since, itemManager: itemManager, usesNativeHiding: usesNativeHiding))
+    }
+}
+
+extension BarShortfall {
+    /// What macOS leaves off the bar now, for an overflow that appeared at since. While the overflow is settling
+    /// nothing is reported: an item it leaves off is not one macOS hides.
+    static func current(
+        since: ContinuousClock.Instant?,
+        itemManager: MenuBarItemManager,
+        usesNativeHiding: Bool,
+        now: ContinuousClock.Instant = .now
+    ) -> BarShortfall {
+        let isOutOfRoom = outOfRoomWait(since: since, now: now) == .zero
         let visible = itemManager.managedItems(for: .visible)
         let tags = itemManager.itemsNotShownOnBarTags
-        let hiddenByMacOS = isOutOfRoom || usesNativeHiding
+        let hiddenByMacOS = since != nil || usesNativeHiding
             ? []
             : HiddenByMacOSWarning.items(for: LayoutBanner.itemsNotDrawn(visibleItems: visible, notDrawnTags: tags))
-        sync(BarShortfall(
+        return BarShortfall(
             isOutOfRoom: isOutOfRoom,
             namesNotDrawn: isOutOfRoom ? LayoutBanner.namesNotDrawn(visibleItems: visible, notDrawnTags: tags) : [],
             hiddenByMacOS: hiddenByMacOS
-        ))
+        )
     }
 }
