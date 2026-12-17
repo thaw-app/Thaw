@@ -32,7 +32,7 @@ The item list in the Layout window (**Pop Out Editor** in Settings > Layout) wor
 | Command-Z, Shift-Command-Z | Undo or redo a move. |
 | Escape | Clear the filter, then close the window. |
 
-Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections.
+Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections. Return with no result to open outlines the search field in red.
 
 ### Display settings
 

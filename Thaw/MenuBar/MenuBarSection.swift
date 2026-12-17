@@ -76,6 +76,14 @@ final class MenuBarSection {
         return totalItemsWidth > width
     }
 
+    private func opensThawBarWhenItemsDoNotFit(usesThawBar: Bool, on screen: NSScreen?) -> Bool {
+        Self.opensThawBarWhenItemsDoNotFit(
+            usesThawBar: usesThawBar,
+            useThawBarOnOverflow: appState?.settings.thawBar.useThawBarOnNotchOverflow ?? true,
+            overflowsInline: { screen.map { overflowsInline(on: $0) } ?? false }
+        )
+    }
+
     /// Use the Thaw Bar only when even a native overflow reveal cannot fit.
     func overflowsInline(on screen: NSScreen) -> Bool {
         guard let appState else { return false }
@@ -250,10 +258,10 @@ final class MenuBarSection {
         menuBarManager.rehideController?.revealed()
 
         // ThawBarPanel captures glyphs during a brief reveal and forwards clicks through revealClickAndConceal.
-        // Use it when requested or when the menu bar cannot fit the reveal.
+        // Use it when requested, or when the menu bar cannot fit the reveal and the notch switch is on.
         let revealScreen = eventScreen ?? screenForThawBar
         let useThawBar = usesThawBar(on: revealScreen)
-        let overflowsInline = !useThawBar && (revealScreen.map { overflowsInline(on: $0) } ?? false)
+        let overflowsInline = opensThawBarWhenItemsDoNotFit(usesThawBar: useThawBar, on: revealScreen)
         if overflowsInline {
             diagLog.info("show(\(name.logString)): the items do not fit inline; using the Thaw Bar")
         }

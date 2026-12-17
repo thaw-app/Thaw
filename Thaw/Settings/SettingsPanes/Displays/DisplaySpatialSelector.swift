@@ -73,6 +73,8 @@ struct DisplaySpatialSelector: View {
     private static let canvasHeight: CGFloat = 66
     /// Width budget; a wide arrangement scales down rather than overflowing.
     private static let canvasMaxWidth: CGFloat = 320
+    /// A disconnected display has no frame to scale, so its outline takes a 16:10 shape at the canvas height.
+    private static let disconnectedSize = CGSize(width: canvasHeight * 1.6, height: canvasHeight)
 
     private var connected: [DisplaySettingsManager.DisplayInfo] {
         displays.filter(\.isConnected)
@@ -81,6 +83,10 @@ struct DisplaySpatialSelector: View {
     /// Saved displays that aren't connected; they have no place on the desk to draw.
     private var disconnected: [DisplaySettingsManager.DisplayInfo] {
         displays.filter { !$0.isConnected }
+    }
+
+    private var selectedDisconnected: DisplaySettingsManager.DisplayInfo? {
+        disconnected.first { $0.id == selectedDisplayID }
     }
 
     /// Screen frames for the connected displays, resolved through
@@ -105,39 +111,39 @@ struct DisplaySpatialSelector: View {
     var body: some View {
         let numbers = DisplayIdentifyOverlay.displayNumbers()
 
-        return VStack(alignment: .leading, spacing: ThawSpacing.base) {
-            HStack(alignment: .center, spacing: 14) {
-                arrangement(numbers: numbers)
-
-                Spacer(minLength: 8)
-
-                Button("Identify") {
-                    DisplayIdentifyOverlay.flash()
-                }
-                .buttonStyle(.settingsGlass)
-                .help(Text("Briefly flash each connected display's name on that display"))
-                .disabled(connected.isEmpty)
+        return HStack(alignment: .center, spacing: 14) {
+            arrangement(numbers: numbers)
+            if let display = selectedDisconnected {
+                thumbnail(for: display, size: Self.disconnectedSize, numbers: numbers)
+                    .frame(width: Self.disconnectedSize.width, height: Self.disconnectedSize.height)
             }
+
+            Spacer(minLength: 8)
+
             if !disconnected.isEmpty {
-                ThawPicker("Not connected", selection: disconnectedSelection) {
-                    Text("None").tag(String?.none)
+                ThawMenu {
                     ForEach(disconnected) { display in
-                        Text(display.name).tag(String?.some(display.id))
+                        Toggle(display.name, isOn: Binding(
+                            get: { selectedDisplayID == display.id },
+                            set: { if $0 { selectedDisplayID = display.id } }
+                        ))
                     }
+                } title: {
+                    Text("Disconnected Displays")
                 }
+                .help(Text("See or change the settings of a display that isn't connected"))
             }
+
+            Button("Identify") {
+                DisplayIdentifyOverlay.flash()
+            }
+            .buttonStyle(.settingsGlass)
+            .help(Text("Briefly flash each connected display's name on that display"))
+            .disabled(connected.isEmpty)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Display"))
-    }
-
-    /// The selection when it is a disconnected display, otherwise None.
-    private var disconnectedSelection: Binding<String?> {
-        Binding(
-            get: { disconnected.contains { $0.id == selectedDisplayID } ? selectedDisplayID : nil },
-            set: { selectedDisplayID = $0 ?? connected.first?.id }
-        )
     }
 
     @ViewBuilder

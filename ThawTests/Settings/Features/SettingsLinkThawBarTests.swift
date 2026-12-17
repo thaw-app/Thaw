@@ -107,6 +107,17 @@ struct SettingsLinkThawBarTests {
         #expect((0 ..< 20).allSatisfy { _ in status() == first })
     }
 
+    @Test("The settings process mirrors whether Native hiding runs in the app, without running it")
+    func nativeHidingRunsIsMirrored() throws {
+        let sent = try #require(appFeature().statuses[Link.nativeHidingRuns]?())
+        #expect(SettingsLinkPayload.decode(Bool.self, from: sent) == false)
+        #expect(!childHiding.isRunningInApp)
+
+        Link.child(hiding: childHiding).statuses[Link.nativeHidingRuns]?(try payload(true))
+        #expect(childHiding.isRunningInApp)
+        #expect(!childHiding.isActive, "the settings process still doesn't run it")
+    }
+
     @Test("The app names Apple's items its stand-ins replace, and the settings process takes them as its own")
     func replacedOriginalsAreMirrored() throws {
         let app = Link.app(displaySettings: appDisplays, hiding: appHiding, replacedOriginals: { ["b:B", "a:A"] }) { _, _ in

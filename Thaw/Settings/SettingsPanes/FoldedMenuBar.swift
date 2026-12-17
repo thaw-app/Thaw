@@ -125,6 +125,15 @@ struct FoldedMenuBar: View {
         .onReceive(NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged), perform: noteIncomingWidth)
     }
 
+    private var barInk: ColorScheme {
+        let prefersDarkInk = MenuBarStyleTint.prefersDarkInk(
+            appState.menuBarManager.averageColorInfo,
+            tintedBy: appState.appearanceManager.configuration.current,
+            screen: nil
+        )
+        return prefersDarkInk ? .light : .dark
+    }
+
     private var foldLine: some View {
         Rectangle()
             .fill(.separator.opacity(0.5))
@@ -139,6 +148,8 @@ struct FoldedMenuBar: View {
             LayoutBar(imageCache: appState.imageCache, section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
             sortMenu(section)
                 .padding(.horizontal, ThawSpacing.row)
+                // A borderless menu draws in its color scheme's ink and ignores foregroundStyle, so it takes the bar's scheme.
+                .environment(\.colorScheme, barInk)
         }
         .background(LayoutSectionDropZone(section: section))
         .onReceive(

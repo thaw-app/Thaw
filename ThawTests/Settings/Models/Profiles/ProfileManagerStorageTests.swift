@@ -369,6 +369,35 @@ struct ProfileManagerStorageTests {
         }
     }
 
+    @Test("Undoing Create Profile makes the earlier profile active again, after a redo too, or none once it is deleted")
+    func undoCreateRestoresActive() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A", "B"]) { manager, _ in
+            let (previous, created) = (manager.profiles[0].id, manager.profiles[1].id)
+            manager.activeProfileID = created
+            let appState = AppState()
+            manager.appState = appState
+            appState.itemManager.rearmActiveProfileLayout(
+                pinnedHidden: [], pinnedAlwaysHidden: [], sectionOrder: [:], itemSectionMap: [:], itemOrder: [:]
+            )
+
+            var step = ProfileUndoStep.delete(id: created, previousActiveID: previous)
+            step = try step.apply(to: manager)
+            #expect(manager.activeProfileID == previous)
+            #expect(appState.itemManager.activeProfileLayout != nil, "the earlier profile's layout stays held")
+
+            step = try step.apply(to: manager)
+            #expect(manager.activeProfileID == created, "redo")
+            step = try step.apply(to: manager)
+            #expect(manager.activeProfileID == previous, "undo after a redo")
+
+            step = try step.apply(to: manager)
+            try manager.deleteProfile(id: previous)
+            _ = try step.apply(to: manager)
+            #expect(manager.activeProfileID == nil, "the earlier profile is gone")
+            #expect(appState.itemManager.activeProfileLayout == nil)
+        }
+    }
+
     @Test("Undoing creation keeps a different profile active")
     func undoCreationPreservesCurrentProfile() throws {
         try ProfileTestDirectory.withManager(seeding: ["Created", "Current"]) { manager, _ in

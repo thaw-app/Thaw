@@ -56,13 +56,18 @@ final class MenuBarSearchModel {
     }
 
     /// Text currently typed into the search field.
-    var searchText = ""
+    var searchText = "" {
+        didSet { returnRefusal.clear() }
+    }
 
     /// What the list shows for searchText.
     var results = [MenuBarSearchResult]()
 
     /// The highlighted row, if there is one.
     var selection: ItemID?
+
+    let pointerRest = PointerRest()
+    let returnRefusal = ReturnRefusal()
 
     /// An inline rename in progress. Bundling the target and the draft into
     /// one value means a draft can never outlive the row it belongs to.
