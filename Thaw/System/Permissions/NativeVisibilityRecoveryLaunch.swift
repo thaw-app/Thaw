@@ -20,45 +20,24 @@ enum NativeVisibilityRecoveryLaunch {
         arguments.contains(argument)
     }
 
-    /// One running app, reduced to what the conflict rule reads.
-    struct RunningApplication {
-        var processIdentifier: pid_t
-        var isTerminated: Bool
-        var bundleIdentifier: String?
-        var localizedName: String?
-    }
-
     private(set) static var isHandingOff = false
-    private static let bartenderBundleIdentifier = "com.surteesstudios.Bartender"
 
     static func conflictingApplications() -> [String] {
         conflictingApplications(
-            among: NSWorkspace.shared.runningApplications.map { app in
-                RunningApplication(
-                    processIdentifier: app.processIdentifier,
-                    isTerminated: app.isTerminated,
-                    bundleIdentifier: app.bundleIdentifier,
-                    localizedName: app.localizedName
-                )
-            },
+            among: RunningAppRules.running(),
             ownProcessIdentifier: ProcessInfo.processInfo.processIdentifier,
             ownBundleIdentifier: Bundle.main.bundleIdentifier
         )
     }
 
-    /// Other live copies of Thaw, including this build's own bundle, and Bartender.
+    /// Other live copies of Thaw, including this build's own bundle, and the apps the kit says must quit first.
     static func conflictingApplications(
-        among applications: [RunningApplication],
+        among applications: [RunningAppRules.App],
         ownProcessIdentifier: pid_t,
         ownBundleIdentifier: String?
     ) -> [String] {
-        applications.compactMap { app in
-            guard app.processIdentifier != ownProcessIdentifier, !app.isTerminated,
-                  let bundle = app.bundleIdentifier,
-                  bundle == bartenderBundleIdentifier
-                  || SingleInstanceRule.isThawApp(bundleIdentifier: bundle, ownBundleIdentifier: ownBundleIdentifier)
-            else { return nil }
-            return app.localizedName ?? bundle
+        RunningAppRules.recoveryBlockers(among: applications, ownProcessIdentifier: ownProcessIdentifier) {
+            SingleInstanceRule.isThawApp(bundleIdentifier: $0, ownBundleIdentifier: ownBundleIdentifier)
         }
     }
 

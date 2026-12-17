@@ -85413,27 +85413,8 @@
         }
       }
     },
-    "Quit other copies of %@ and Bartender before continuing. Recovery records have been kept." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Než budete pokračovat, ukončete ostatní kopie %@ a Bartender. Záznamy pro obnovení zůstaly zachované."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续前请退出其他 %@ 和 Bartender 副本。恢复记录已保留。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "繼續前請結束其他 %@ 副本與 Bartender。復原記錄已保留。"
-          }
-        }
-      }
+    "Quit other copies of %@ and any other menu bar manager before continuing. Recovery records have been kept." : {
+      "comment" : "Error in menu bar visibility recovery while another copy of the app or another menu bar manager is still running. %@ is the app name."
     },
     "Quit this copy, or quit %@ and continue opening this one." : {
       "localizations" : {
