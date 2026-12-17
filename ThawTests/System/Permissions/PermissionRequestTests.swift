@@ -62,6 +62,8 @@ struct PermissionRequestTests {
         defer { permission.stopCheck() }
         #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
         permission.performRequest()
+        #expect(permission.requestState == .awaitingAnswer(afterDecline: false))
+        #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
         permission.handlePollTick()
         #expect(permission.wasDeclined)
         #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
