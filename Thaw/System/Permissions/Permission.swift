@@ -140,7 +140,7 @@ class Permission: Identifiable {
     ///   - details: Descriptive details for the permission.
     ///   - summary: The line under the title in the permissions window.
     ///   - declinedHint: The line that replaces the summary after a decline.
-    ///   - pendingHint: Reads a line that replaces the summary whenever it returns one, checked on each poll.
+    ///   - pendingHint: Reads a line that replaces the summary whenever it returns one, checked with the grant.
     ///   - requestOpensFilePanel: Whether the request opens a file panel instead of a prompt.
     ///   - isRequired: A Boolean value that indicates if the app can work without this permission.
     ///   - settingsURL: The URL of the settings pane to open.
@@ -191,7 +191,6 @@ class Permission: Identifiable {
         self.activationCenter = activationCenter
         self.openURL = stub == nil ? openURL : { _ in /* A stub opens nothing. */ }
         self.hasPermission = self.check()
-        self.pendingHint = readPendingHint?()
         configureCancellables()
     }
 
@@ -212,10 +211,6 @@ class Permission: Identifiable {
     func handlePollTick() {
         let granted = check()
         setHasPermissionIfChanged(granted)
-        let hint = granted ? nil : readPendingHint?()
-        if hint != pendingHint {
-            pendingHint = hint
-        }
         if granted {
             stopCheck()
             return
@@ -244,9 +239,15 @@ class Permission: Identifiable {
     }
 
     /// Observable notifies on every assignment; skip unchanged values to avoid rerendering permission views on every tick.
+    /// Every status path comes through here, so the pending hint never outlives the grant it describes.
     private func setHasPermissionIfChanged(_ granted: Bool) {
-        guard granted != hasPermission else { return }
-        hasPermission = granted
+        if granted != hasPermission {
+            hasPermission = granted
+        }
+        let hint = granted ? nil : readPendingHint?()
+        if hint != pendingHint {
+            pendingHint = hint
+        }
     }
 
     /// Open Settings automatically only when no prompt appeared; respect decline until the user requests again or chooses Settings.

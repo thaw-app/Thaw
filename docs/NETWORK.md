@@ -16,7 +16,7 @@ Thaw has no analytics and no tracking. It goes online for two things: updates, a
 2. Choose **About**.
 3. Turn off **Automatically check for updates**.
 
-With these off, Thaw makes no network calls. You then update by hand, with Homebrew or from the [releases](https://github.com/thaw-app/Thaw/releases) page.
+With these off, Thaw makes no network calls on its own. Choosing a different **Update channel** on Thaw 3's About page still checks for updates once. You then update by hand, with Homebrew or from the [releases](https://github.com/thaw-app/Thaw/releases) page.
 
 ## What each call is
 
