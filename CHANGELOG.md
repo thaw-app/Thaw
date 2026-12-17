@@ -24,6 +24,9 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **Profiles shows the selected profile's menu bar over your desktop picture, or its colors where Thaw can't read it, with the items now on the bar at their real size and the sections named under them.**
 ### New
 
 - **Layout's sections show how many items they hold and accept drops on their name, and an empty section says what dropping there does.**

@@ -66,8 +66,8 @@ nonisolated enum ProfilePreviewModel {
 // MARK: - ProfilePreviewView
 
 /// The popover shown from a profile row: what applying it would change about
-/// the bar as it stands, then the saved item order per section rendered as app
-/// icons, plus the profile's key behavior settings.
+/// the bar as it stands, then the profile's menu bar drawn on the desktop
+/// picture, plus the profile's key behavior settings.
 ///
 /// The change list comes first because it is the question asked in front of an
 /// Apply button. The saved contents stayed below it: they are what a user
@@ -88,8 +88,8 @@ struct ProfilePreviewView: View {
     /// preview leaves out the name and takes the page's width.
     var isInline = false
 
-    /// How many icons a section row shows before collapsing into "+N".
-    private let maxIconsPerSection = 12
+    /// The display whose bar and desktop the profile's bar is drawn on, or nil for the one with the active menu bar.
+    var display: WorkshopDisplay?
 
     /// How many changed items are listed before the rest become a count.
     private let maxListedChanges = 6
@@ -110,9 +110,7 @@ struct ProfilePreviewView: View {
                 Divider()
             }
 
-            ForEach(sections, id: \.key) { section in
-                sectionRow(section)
-            }
+            ProfileMenuBarStage(sections: sections, liveImages: liveImages, display: display)
 
             Divider()
 
@@ -196,35 +194,6 @@ struct ProfilePreviewView: View {
             Text("and \(diff.moves.count - maxListedChanges) more moves")
                 .font(ThawType.caption)
                 .foregroundStyle(ThawInk.supporting)
-        }
-    }
-
-    private func sectionRow(_ section: ProfilePreviewModel.Section) -> some View {
-        VStack(alignment: .leading, spacing: ThawSpacing.tight) {
-            Text(sectionTitle(for: section.key))
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(ThawInk.supporting)
-
-            if section.items.isEmpty {
-                Text("No items")
-                    .font(ThawType.caption)
-                    .foregroundStyle(ThawInk.supporting)
-            } else {
-                HStack(spacing: ThawSpacing.tight) {
-                    ForEach(section.items.prefix(maxIconsPerSection)) { item in
-                        ItemIcon(identifier: item.id, liveImages: liveImages)
-                            .help(item.title)
-                    }
-                    if section.items.count > maxIconsPerSection {
-                        Text("+\(section.items.count - maxIconsPerSection)")
-                            .font(.caption2.weight(.medium).monospacedDigit())
-                            .foregroundStyle(ThawInk.supporting)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, ThawSpacing.hairline)
-                            .background(Capsule().fill(.quaternary))
-                    }
-                }
-            }
         }
     }
 

@@ -18,6 +18,8 @@ struct ProfileRowAndPreviewTests {
     private static let previewSize = CGSize(width: 420, height: 600)
     private static let itemNamespace = "com.example.thawtests.preview"
     private static let itemIdentifier = "\(itemNamespace):Wide"
+    /// No desktop picture to load, so every drawing of the bar is the same.
+    private static let display = WorkshopDisplay(id: nil, barHeight: 24)
 
     /// Draws the view and returns its pixels once it has put something on screen.
     private func drawn(_ render: OffscreenRender<some View>) async throws -> Data {
@@ -48,16 +50,15 @@ struct ProfileRowAndPreviewTests {
     }
 
     private func preview(
+        order: [String: [String]] = ["visible": [Self.itemIdentifier]],
         diff: ProfileLayoutDiff? = nil,
-        liveImages: [String: MenuBarItemDisplayImage] = [:]
-    ) throws -> OffscreenRender<some View> {
+        liveImages: [String: MenuBarItemDisplayImage] = [:],
+        appState: AppState = AppState()
+    ) throws -> OffscreenRender<AnyView> {
         var profile = try JSONDecoder().decode(Profile.self, from: Data(#"{"name": "Preview"}"#.utf8))
-        profile.menuBarLayout.itemOrder = ["visible": [Self.itemIdentifier]]
-        let view = ProfilePreviewView(profile: profile, diff: diff, liveImages: liveImages, isInline: true)
-        return OffscreenRender(
-            view.frame(width: Self.previewSize.width, height: Self.previewSize.height),
-            size: Self.previewSize
-        )
+        profile.menuBarLayout.itemOrder = order
+        let view = ProfilePreviewView(profile: profile, diff: diff, liveImages: liveImages, isInline: true, display: Self.display)
+        return OffscreenRender(settingsPage: view, appState: appState, size: Self.previewSize)
     }
 
     /// A solid icon as wide as asked and, unless told otherwise, as tall as a menu bar glyph.
@@ -79,14 +80,62 @@ struct ProfileRowAndPreviewTests {
         #expect(active != editing)
     }
 
-    @Test("A saved item with a live picture draws it, and a wide picture is held to the width limit")
+    @Test("The profile's bar draws its items on the bar now, each as wide as its picture, in the sections holding any")
+    func stageBar() {
+        let item = { (id: String) in ProfilePreviewModel.Item(id: id, bundleID: Self.itemNamespace, title: id) }
+        let clock = "\(Self.itemNamespace):Clock", gone = "\(Self.itemNamespace):Gone"
+        let sections = [
+            ProfilePreviewModel.Section(key: "visible", items: [item(clock)]),
+            ProfilePreviewModel.Section(key: "hidden", items: [item(Self.itemIdentifier), item(gone)]),
+            ProfilePreviewModel.Section(key: "alwaysHidden", items: []),
+        ]
+        let images: [String: MenuBarItemDisplayImage] = [
+            MenuBarItemTag.canonicalPersistentIdentifier(clock): .icon(Self.solidIcon(width: 40)),
+            MenuBarItemTag.canonicalPersistentIdentifier(Self.itemIdentifier): .icon(Self.solidIcon(width: 600)),
+        ]
+        let bar = ProfileMenuBarStage.bar(for: sections, liveImages: images, barHeight: 24, stageWidth: 400)
+        #expect(bar.sections == [.hidden, .visible], "an empty Always Hidden isn't drawn")
+        #expect(bar.entries.map(\.id) == [Self.itemIdentifier, clock], "an item not on the bar now isn't drawn")
+        #expect(bar.entries.map(\.width) == [WorkshopBar.widestItem, 40])
+
+        let noneOnBar = ProfileMenuBarStage.bar(for: [sections[1]], liveImages: [:], barHeight: 24, stageWidth: 400)
+        #expect(noneOnBar.sections.isEmpty, "a hidden section none of whose items are on the bar isn't drawn")
+    }
+
+    @Test("The profile's bar names the sections that hold items, and each item")
+    func stageNamesSectionsAndItems() async throws {
+        let clock = "\(Self.itemNamespace):Clock"
+        let images: [String: MenuBarItemDisplayImage] = Dictionary(uniqueKeysWithValues: [clock, Self.itemIdentifier].map {
+            (MenuBarItemTag.canonicalPersistentIdentifier($0), .icon(Self.solidIcon(width: 18)))
+        })
+        let page = try preview(order: ["visible": [clock], "hidden": [Self.itemIdentifier]], liveImages: images)
+        let texts = await page.texts(once: "Hidden")
+        #expect(texts.contains("Visible") && texts.contains("Hidden"))
+        #expect(!texts.contains("Always Hidden"))
+        #expect(texts.contains { $0.contains("Clock") } && texts.contains { $0.contains("Wide") })
+    }
+
+    @Test("A profile with none of its items on the bar now says so")
+    func stageWithNothingOnTheBar() async throws {
+        let texts = await (try preview()).texts(once: "No items")
+        #expect(texts.contains("No items"))
+    }
+
+    @Test("A change shows the item's live picture, and a wide picture is held to the width limit")
     func livePicturesDraw() async throws {
         let key = MenuBarItemTag.canonicalPersistentIdentifier(Self.itemIdentifier)
-        let none = try await drawn(preview())
-        let wide = try await drawn(preview(liveImages: [key: .icon(Self.solidIcon(width: 300))]))
-        let narrow = try await drawn(preview(liveImages: [key: .icon(Self.solidIcon(width: 16))]))
+        var moved = ProfileLayoutDiff()
+        moved.moves = [ProfileLayoutDiff.Move(item: .init(id: Self.itemIdentifier, bundleID: Self.itemNamespace, title: "Wide"), from: "visible", to: "hidden")]
+        let appState = AppState()
+        // The bar holds nothing, so only the change draws the picture.
+        let change = { (images: [String: MenuBarItemDisplayImage]) in
+            try self.preview(order: [:], diff: moved, liveImages: images, appState: appState)
+        }
+        let none = try await drawn(change([:]))
+        let wide = try await drawn(change([key: .icon(Self.solidIcon(width: 300))]))
+        let narrow = try await drawn(change([key: .icon(Self.solidIcon(width: 16))]))
         // A 300 by 18 picture is held to 40 points wide, which scales its height to 2.4.
-        let atTheLimit = try await drawn(preview(liveImages: [key: .icon(Self.solidIcon(width: 40, height: 2.4))]))
+        let atTheLimit = try await drawn(change([key: .icon(Self.solidIcon(width: 40, height: 2.4))]))
         #expect(wide != none, "a live picture replaces the placeholder")
         #expect(narrow != none)
         #expect(wide == atTheLimit, "the wide picture is drawn at the width limit, no wider")

@@ -29,7 +29,7 @@ struct MenuBarItemRowImage: View {
     var glyphHeight: CGFloat = Self.defaultGlyphHeight
 
     /// The glyph's height-fitted size, scaled down whole when it is wider than limit.
-    private static func drawnSize(of image: MenuBarItemDisplayImage, height: CGFloat, limit: CGFloat) -> CGSize {
+    static func drawnSize(of image: MenuBarItemDisplayImage, height: CGFloat, limit: CGFloat) -> CGSize {
         let size = image.targetSize(fittingHeight: height)
         guard size.width > limit else { return size }
         return CGSize(width: limit, height: size.height * limit / size.width)

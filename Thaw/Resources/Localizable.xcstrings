@@ -8236,6 +8236,7 @@
       }
     },
     "+%lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -72607,7 +72608,7 @@
       }
     },
     "No items" : {
-      "comment" : "Placeholder in the profile preview for a section with no saved items.",
+      "comment" : "Placeholder in a profile's menu bar preview when none of its items are on the menu bar now.",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
