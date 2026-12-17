@@ -146,11 +146,74 @@ struct DrawnOnlyItemsTests {
         #expect(resolution.answers == [silentPID: .record([expected])])
         #expect(resolution.newlyConfirmed == [silentPID])
         #expect(ledger.confirmedOwners(now: now) == [silentPID])
+        #expect(ledger.confirmedSnapshot(now: now) == .init(matured: [], immediateOnly: [silentPID]))
         #expect(DrawnOnlyItems.confirmedItems(
-            confirmed: [silentPID],
+            confirmed: [],
+            immediateOnly: [silentPID],
             read: [folded, overflow],
             pass: overflowPass
         ) == [expected])
+        // Helper sees unfolding before the next in-process pass: immediate-only owner is not synthesized.
+        let unfolded = entry(silentPID, x: 1101, width: 84)
+        #expect(DrawnOnlyItems.confirmedItems(
+            confirmed: [],
+            immediateOnly: [silentPID],
+            read: [unfolded, overflow],
+            pass: overflowPass
+        ).isEmpty)
+    }
+
+    @Test
+    func `unfolding removes immediate eligibility without backdating real silence or repeating confirmation logs`() {
+        let ledger = DrawnOnlyOwnerLedger()
+        let start = ContinuousClock.now
+
+        // Folded at t=0: confirmed immediately, real silentSince stays at t=0.
+        let foldedAt0 = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [silentPID], now: start)
+        #expect(foldedAt0 == .init(confirmed: [silentPID], newlyConfirmed: [silentPID]))
+
+        // Unfolded at t=0.2s while still silent: waits for genuine 2s threshold.
+        let unfoldedEarly = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [], now: start + .milliseconds(200))
+        #expect(unfoldedEarly == .init(confirmed: [], newlyConfirmed: []))
+        #expect(ledger.confirmedOwners(now: start + .milliseconds(200)).isEmpty)
+
+        // Refolded at t=0.5s: confirmed again without repeating newlyConfirmed.
+        let refolded = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [silentPID], now: start + .milliseconds(500))
+        #expect(refolded == .init(confirmed: [silentPID], newlyConfirmed: []))
+
+        // Partial walk that did not ask silentPID preserves its state.
+        _ = ledger.confirm(silent: [], answered: [], running: [silentPID], immediatelyConfirmed: [], now: start + .milliseconds(600))
+        #expect(ledger.confirmedSnapshot(now: start + .milliseconds(600)) == .init(matured: [], immediateOnly: [silentPID]))
+
+        // Unfolded at t=2.0s: genuine elapsed silence matures, still without repeating newlyConfirmed.
+        let matured = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [], now: start + .seconds(2))
+        #expect(matured == .init(confirmed: [silentPID], newlyConfirmed: []))
+        #expect(ledger.confirmedSnapshot(now: start + .seconds(2)) == .init(matured: [silentPID], immediateOnly: []))
+
+        // Answering via AX (including when pending is empty) clears eligibility and logging history.
+        _ = ledger.confirm(silent: [], answered: [silentPID], running: [silentPID], now: start + .seconds(3))
+        #expect(ledger.owners.isEmpty)
+        #expect(ledger.confirmedOwners(now: start + .seconds(3)).isEmpty)
+        let afterReturn = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [silentPID], now: start + .seconds(4))
+        #expect(afterReturn == .init(confirmed: [silentPID], newlyConfirmed: [silentPID]))
+
+        // Process termination also clears eligibility and logging history.
+        _ = ledger.confirm(silent: [], answered: [], running: [], now: start + .seconds(5))
+        #expect(ledger.owners.isEmpty)
+        #expect(ledger.confirmedOwners(now: start + .seconds(5)).isEmpty)
+    }
+
+    @Test
+    func `ordinary confirmed owner stays confirmed across fold and unfold`() {
+        let ledger = DrawnOnlyOwnerLedger()
+        let start = ContinuousClock.now
+        _ = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], now: start)
+        let matured = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], now: start + .seconds(2))
+        #expect(matured == .init(confirmed: [silentPID], newlyConfirmed: [silentPID]))
+        let folded = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [silentPID], now: start + .seconds(3))
+        #expect(folded == .init(confirmed: [silentPID], newlyConfirmed: []))
+        let unfolded = ledger.confirm(silent: [silentPID], answered: [silentPID], running: [silentPID], immediatelyConfirmed: [], now: start + .milliseconds(3200))
+        #expect(unfolded == .init(confirmed: [silentPID], newlyConfirmed: []))
     }
 
     @Test

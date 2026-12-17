@@ -64,13 +64,8 @@ extension MenuBarItemManager {
             readGeneration: readGeneration,
             requiredConfirmations: NotShownOnBar.notShownStreakThreshold
         )
-        logParkedDeficitChange(
-            parked: parked,
-            parkedCount: partition.parkedItems.count,
-            isNativeOverflowActive: context.isNativeOverflowActive
-        )
         let groupPolicy = Self.groupPolicySet(for: context.visibleLive, groupSet: host.groupSet())
-        let (budget, result) = resolveOverflowPlan(
+        let (budget, result, accepted) = resolveOverflowPlan(
             context: context,
             candidate: candidate,
             occlusion: occlusion,
@@ -82,6 +77,13 @@ extension MenuBarItemManager {
             groupPolicy: groupPolicy,
             controller: controller
         )
+        if accepted {
+            logParkedDeficitChange(
+                parked: parked,
+                parkedCount: partition.parkedItems.count,
+                isNativeOverflowActive: context.isNativeOverflowActive
+            )
+        }
         logOverflowBudget(context: context, partition: partition, occlusion: occlusion, parked: parked, budget: budget)
         return result
     }
@@ -148,7 +150,7 @@ extension MenuBarItemManager {
         parkedUIDs: Set<String>,
         groupPolicy: MenuBarItemGroupPolicy.GroupSet,
         controller: any MenuBarSectionControlling
-    ) -> (CGFloat, LayoutSolver.NotchOverflowResult) {
+    ) -> (CGFloat, LayoutSolver.NotchOverflowResult, Bool) {
         let initial = runNotchOverflowPlan(
             context: context,
             parkedDeficit: parked.width,
@@ -160,6 +162,7 @@ extension MenuBarItemManager {
             seatedUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0))
         }
         let resolved: (CGFloat, LayoutSolver.NotchOverflowResult)
+        let accepted: Bool
         if (parked.width ?? 0) > (carriedAfterPrune ?? 0), !ejectedSeated.isEmpty {
             MenuBarItemManager.diagLog.warning(
                 "macOS 27 overflow: rejecting newly learned parked deficit \(parked.width ?? 0) pt because saved order would eject seated item(s): \(ejectedSeated.joined(separator: ", "))"
@@ -177,9 +180,11 @@ extension MenuBarItemManager {
                 isPendingConfirmation: false,
                 groupPolicy: groupPolicy
             )
+            accepted = false
         } else {
             overflowDeficits = candidate
             resolved = initial
+            accepted = true
         }
         let protected = Self.protectingSeatedItems(
             in: resolved.1,
@@ -194,7 +199,7 @@ extension MenuBarItemManager {
                 "macOS 27 overflow: sparing confirmed-seated item(s) \(protected.sparedSeated.joined(separator: ", ")) while parked item(s) remain unconcealed"
             )
         }
-        return (resolved.0, protected.result)
+        return (resolved.0, protected.result, accepted)
     }
 
     private func runNotchOverflowPlan(
