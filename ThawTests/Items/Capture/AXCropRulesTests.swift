@@ -54,6 +54,20 @@ struct AXCropRulesTests {
         #expect(try verdict(for: item, rules: rules(concealed: [item.uniqueIdentifier])).rejection == .keepPrior)
         #expect(try verdict(for: item, rules: rules(overflow: [item.bounds])).rejection == .invalidate)
         #expect(try verdict(for: wide, rules: rules(captureTimeBounds: neighbour)).rejection == .invalidateUnconditionally)
+
+        // A folded item keeps its settled glyph even when overflow geometry was unavailable (empty overflow bounds).
+        let folded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Folded", windowID: 55, instanceIndex: 0),
+            windowID: 55,
+            ownerPID: 100,
+            sourcePID: 100,
+            bounds: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            title: "Folded",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        #expect(AXCropRules.hasUnusableCaptureGeometry(folded, among: [folded], screens: [Self.display]))
+        #expect(try verdict(for: folded, rules: rules(overflow: [])).rejection == .keepPrior)
     }
 
     @Test("A re-read position costs the capture only when it disagrees or the catalog says the item moved")

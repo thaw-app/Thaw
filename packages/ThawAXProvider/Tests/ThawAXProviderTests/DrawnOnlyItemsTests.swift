@@ -147,6 +147,28 @@ struct DrawnOnlyItemsTests {
         #expect(resolution.answers == [silentPID: .record([expected])])
         #expect(expected.isFoldedBehindNativeOverflow)
         #expect(MenuBarItemAXProvider.assemble([expected]).first?.isFoldedBehindNativeOverflow == true)
+
+        // Folded synthetic origins must not deduplicate an unrelated MenuBarAgent item sharing the same origin,
+        // while non-folded direct items still deduplicate true MenuBarAgent re-vends.
+        let agentAtSameOrigin = RawItem(
+            namespace: .menuBarAgent,
+            identityTitle: "live-activity-pill",
+            displayTitle: "pill",
+            bounds: CGRect(x: 904, y: 4, width: 50.5, height: 24),
+            ownerPID: 678
+        )
+        let assembledFolded = MenuBarItemAXProvider.assemble([expected, agentAtSameOrigin])
+        #expect(assembledFolded.count == 2)
+
+        let directCopy = RawItem(
+            namespace: expected.namespace,
+            identityTitle: expected.identityTitle,
+            displayTitle: expected.displayTitle,
+            bounds: CGRect(x: 904, y: 4, width: 84, height: 22),
+            ownerPID: silentPID
+        )
+        let assembledDirect = MenuBarItemAXProvider.assemble([directCopy, agentAtSameOrigin])
+        #expect(assembledDirect.count == 1)
         #expect(resolution.newlyConfirmed == [silentPID])
         #expect(ledger.confirmedOwners(now: now) == [silentPID])
         #expect(ledger.confirmedSnapshot(now: now) == .init(matured: [], immediateOnly: [silentPID]))

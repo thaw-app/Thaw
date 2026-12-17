@@ -1132,7 +1132,7 @@ public nonisolated enum MenuBarItemAXProvider {
     /// sorted must be ordered by bounds.minX.
     public static func dropDuplicateMenuBarAgentRevends(_ sorted: [RawItem]) -> [RawItem] {
         let directOrigins = sorted
-            .filter { $0.namespace != .menuBarAgent }
+            .filter { $0.namespace != .menuBarAgent && !$0.isFoldedBehindNativeOverflow }
             .map { CGPoint(x: $0.bounds.minX, y: $0.bounds.minY) }
         guard !directOrigins.isEmpty else { return sorted }
 
