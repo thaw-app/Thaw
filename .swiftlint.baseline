@@ -1372,7 +1372,7 @@
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
     "line": 17
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 754 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 753 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1415,9 +1415,9 @@
    "location": {
     "character": 12,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 732
+    "line": 730
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 56 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 54 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",

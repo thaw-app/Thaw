@@ -153,6 +153,8 @@ struct ThawBarItemViewsTests {
         let small = ThawBarItemSize(fittingHeight: barHeight, scale: 0.6, displayScale: 2)
         // 60% of 24 pt is 14.4 pt, which lands on 29 pixels at 2x: 14.5 pt.
         #expect(small.glyphSize(for: .icon(icon)) == CGSize(width: 14.5, height: 14.5))
+        let large = ThawBarItemSize(fittingHeight: barHeight, scale: 2, displayScale: 2)
+        #expect(large.glyphSize(for: .icon(icon)) == CGSize(width: 48, height: 48))
     }
 
     @Test("An app icon never grows past a shorter row")
@@ -161,30 +163,84 @@ struct ThawBarItemViewsTests {
         #expect(ThawBarItemSize(fittingHeight: 20).glyphSize(for: .icon(icon)) == CGSize(width: 20, height: 20))
     }
 
+    /// Alpha's item view in a hidden-section bar.
+    private func itemView(
+        in world: World,
+        _ displayImage: MenuBarItemDisplayImage?,
+        sizing: ThawBarItemSize = ThawBarItemSize(fittingHeight: 22),
+        focused: Bool = false
+    ) -> ThawBarItemView {
+        ThawBarItemView(
+            source: ThawBarItemSource(appState: world.appState, section: .hidden),
+            host: ThawBarAppHost(appState: world.appState),
+            entry: ThawBarEntry(item: World.item("Alpha")),
+            section: .hidden,
+            displayID: CGMainDisplayID(),
+            sizing: sizing,
+            tooltipDelay: 60,
+            displayImage: displayImage,
+            isKeyboardFocused: focused
+        )
+    }
+
+    /// A 32 pt app icon with a 64 and a 256 pixel version, as app icons ship several.
+    private func appIcon() throws -> NSImage {
+        let icon = NSImage(size: NSSize(width: 32, height: 32))
+        for pixels in [64, 256] {
+            let bitmap = try #require(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            ))
+            bitmap.size = icon.size
+            icon.addRepresentation(bitmap)
+        }
+        return icon
+    }
+
+    private func subviews<T: NSView>(of type: T.Type, in view: NSView) -> [T] {
+        view.subviews.flatMap { ($0 as? T).map { [$0] } ?? subviews(of: type, in: $0) }
+    }
+
+    /// The points wide each bitmap SwiftUI handed Core Animation for a layer of the given size can cover at full sharpness.
+    private func bitmapWidths(in layer: CALayer, drawnAt size: CGSize) -> [CGFloat] {
+        var widths = [CGFloat]()
+        if layer.bounds.size == size, let contents = layer.contents, CFGetTypeID(contents as CFTypeRef) == CGImage.typeID {
+            widths.append(CGFloat(unsafeDowncast(contents as AnyObject, to: CGImage.self).width) / layer.contentsScale)
+        }
+        return widths + (layer.sublayers ?? []).flatMap { bitmapWidths(in: $0, drawnAt: size) }
+    }
+
+    @Test("An item's click surface grows with its icon", arguments: [(0.6, 14.5), (1.0, 24.0), (1.5, 36.0), (2.0, 48.0)])
+    func clickSurfaceFollowsSize(scale: Double, side: CGFloat) throws {
+        let sizing = ThawBarItemSize(fittingHeight: 37, scale: scale, displayScale: 2)
+        let view = itemView(in: World(), .icon(NSImage(size: NSSize(width: 32, height: 32))), sizing: sizing)
+        let render = OffscreenRender(view.frame(width: 60, height: 60), size: CGSize(width: 60, height: 60))
+        let surface = try #require(subviews(of: ThawBarItemClickView.Represented.self, in: render.host).first)
+        #expect(surface.bounds.size == CGSize(width: side, height: side))
+    }
+
+    @Test("At 200% an app icon is drawn from a version with the pixels for its size, not an enlarged small one")
+    func largeIconStaysSharp() async throws {
+        let side: CGFloat = 48
+        let view = itemView(in: World(), .icon(try appIcon()), sizing: ThawBarItemSize(fittingHeight: 37, scale: 2, displayScale: 2))
+        let render = OffscreenRender(view.frame(width: 60, height: 60), size: CGSize(width: 60, height: 60))
+        let size = CGSize(width: side, height: side)
+        await render.settle(within: .seconds(10)) { render.host.layer.map { !bitmapWidths(in: $0, drawnAt: size).isEmpty } ?? false }
+        let widths = try bitmapWidths(in: #require(render.host.layer), drawnAt: size)
+        #expect(!widths.isEmpty)
+        #expect(widths.allSatisfy { $0 >= side })
+    }
+
     @Test("The glyph view draws an item with an image and nothing without one")
     func glyphDraws() throws {
         let world = World()
-        let host = ThawBarAppHost(appState: world.appState)
-        let source = ThawBarItemSource(appState: world.appState, section: .hidden)
-        let alpha = ThawBarEntry(item: World.item("Alpha"))
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
             NSColor.systemRed.setFill()
             rect.fill()
             return true
         }
         func view(_ displayImage: MenuBarItemDisplayImage?, focused: Bool) -> some View {
-            ThawBarItemView(
-                source: source,
-                host: host,
-                entry: alpha,
-                section: .hidden,
-                displayID: CGMainDisplayID(),
-                sizing: ThawBarItemSize(fittingHeight: 22),
-                tooltipDelay: 60,
-                displayImage: displayImage,
-                isKeyboardFocused: focused
-            )
-            .frame(width: 40, height: 30)
+            itemView(in: world, displayImage, focused: focused).frame(width: 40, height: 30)
         }
         let size = CGSize(width: 40, height: 30)
         let drawn = try OffscreenRender(view(.icon(image), focused: false), size: size).pixels()
