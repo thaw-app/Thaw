@@ -9504,6 +9504,9 @@
         }
       }
     },
+    "A right click on the %@ icon can open a pane with your menu bar's apps, under the icon or as a sidebar. Simple Mode now uses the settings window's sidebar, with fewer pages and options." : {
+      "comment" : "Text of the card above the notes of 3.1 releases in What's New. %@ is the app's name"
+    },
     "A right click on the icon opens the %@ menu, or the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen." : {
       "comment" : "Settings search description of the Thaw icon's Right-click setting. %@ is the app's name"
     },
@@ -72638,6 +72641,9 @@
         }
       }
     },
+    "New features and a redesigned Simple Mode" : {
+      "comment" : "Title of the card above the notes of 3.1 releases in What's New"
+    },
     "New profile name" : {
       "comment" : "A text field for entering a new profile name.",
       "localizations" : {
@@ -122241,6 +122247,9 @@
     },
     "Try Punkto…" : {
 
+    },
+    "Try Simple Mode" : {
+      "comment" : "Button on the What's New card: turns on Simple Mode and opens Settings"
     },
     "Try a shorter or broader term." : {
       "localizations" : {
