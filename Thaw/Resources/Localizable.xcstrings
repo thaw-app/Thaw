@@ -24,6 +24,12 @@
             "value" : "%@"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1054,6 +1060,12 @@
             "value" : "%@ wird bereits ausgeführt"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は既に実行中です"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1336,6 +1348,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ Les espaceurs ci-dessous sont désormais dans la barre des menus, mais ils ne reviendront pas après un redémarrage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 以下のスペーサーはメニューバーに表示されていますが、再起動後は復元されません。"
           }
         },
         "ru" : {
@@ -4376,6 +4394,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ benötigt die erforderlichen Berechtigungen, um die Elemente Ihrer Menüleiste anzuzeigen und anzuordnen. Die Berechtigungsprüfungen finden ausschließlich auf Ihrem Mac statt."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ необходимы разрешения для просмотра и упорядочивания элементов строки меню. Проверка разрешений выполняется локально на вашем Mac."
           }
         },
         "zh-Hans" : {
@@ -16037,6 +16061,12 @@
             "value" : "Položky Applu"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple の項目"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16057,6 +16087,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Položky Applu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple の項目"
           }
         },
         "zh-Hans" : {
@@ -17111,6 +17147,12 @@
             "value" : "Appliquer le modèle à tous les affichages"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのディスプレイにテンプレートを適用"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17143,6 +17185,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appliquer le modèle à tous les affichages ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのディスプレイにテンプレートを適用しますか？"
           }
         },
         "ru" : {
@@ -22982,6 +23030,12 @@
             "value" : "Caméra et micro"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラとマイク"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23418,6 +23472,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le fonctionnement de la caméra ou du micro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラまたはマイク"
           }
         },
         "zh-Hans" : {
@@ -24358,6 +24418,12 @@
             "value" : "Změna ikony"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコンを変更"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24401,6 +24467,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Změna šířky mezery"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペーサーの幅を変更"
           }
         },
         "zh-Hans" : {
@@ -26103,6 +26175,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択"
           }
         },
         "ko" : {
@@ -27905,6 +27983,12 @@
             "value" : "Affichage choisi"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択されたディスプレイ"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -28480,6 +28564,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vymazat filtr"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить фильтр"
           }
         },
         "zh-Hans" : {
@@ -31027,6 +31117,12 @@
             "value" : "Compacto"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Компактно"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31967,6 +32063,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pokračovat bez Zpřístupnění"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить без доступа к универсальному доступу"
           }
         },
         "zh-Hans" : {
@@ -33253,7 +33355,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隅"
+            "value" : "角"
           }
         },
         "ko" : {
@@ -36564,6 +36666,12 @@
             "value" : "Supprimer cette sauvegarde ?"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバックアップを削除しますか？"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37118,6 +37226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Detalhes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробности"
           }
         },
         "th" : {
@@ -38377,6 +38491,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zavřít tip"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть подсказку"
           }
         },
         "zh-Hans" : {
@@ -39785,6 +39905,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dvojité kliknutí na ikonu Thaw"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw アイコンをダブルクリック"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Двойное нажатие по иконке Thaw"
           }
         },
         "zh-Hans" : {
@@ -41926,6 +42058,12 @@
             "value" : "Editar"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изменить"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42469,6 +42607,12 @@
             "value" : "Upravit tento"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редактировать этот элемент"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42699,6 +42843,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upravuje se aktuální rozložení"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Редактирование текущего расположения"
           }
         },
         "zh-Hans" : {
@@ -45506,7 +45656,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@を拡げる"
+            "value" : "%@ を展開"
           }
         },
         "ko" : {
@@ -45577,6 +45727,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Développez « %@ »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” を展開"
           }
         },
         "ru" : {
@@ -46072,7 +46228,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログを書き出す"
+            "value" : "ログをエクスポート"
           }
         },
         "ko" : {
@@ -46427,7 +46583,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログを書き出す"
+            "value" : "ログをエクスポート"
           }
         },
         "ko" : {
@@ -47533,6 +47689,12 @@
             "value" : "Soubory pro hlášení chyby"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы для баг-репорта"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48175,6 +48337,12 @@
     "Floe" : {
       "localizations" : {
         "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Floe"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Floe"
@@ -52744,6 +52912,12 @@
             "value" : "Skrýt vybrané aplikace"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть выбранное приложение"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52985,6 +53159,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skrýt po"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть после"
           }
         },
         "zh-Hans" : {
@@ -53692,6 +53872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skrýt řádek nabídek"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть строку меню"
           }
         },
         "zh-Hans" : {
@@ -54453,6 +54639,12 @@
             "value" : "Ikony skryjete tak, že je se stisknutou klávesou ⌘ přetáhnete vlevo od oddělovače v řádku nabídek."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ を押しながら、メニューバーの仕切りの左側にアイコンをドラッグすると、隠すことができます。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -55042,6 +55234,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prodleva při najetí"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Задержка наведения"
           }
         },
         "zh-Hans" : {
@@ -58698,6 +58896,12 @@
             "value" : "Disposition des éléments"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目の並べ方"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58870,6 +59074,12 @@
             "value" : "Názvy položek"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目名"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58914,6 +59124,12 @@
             "value" : "Velikost položek"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目のサイズ"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58934,6 +59150,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rozestupy položek"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目の間隔"
           }
         },
         "zh-Hans" : {
@@ -59911,6 +60133,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rejoignez le Discord %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Discordに参加する"
           }
         },
         "ru" : {
@@ -60984,6 +61212,12 @@
             "value" : "Limitations connues du macOS 27"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27 の既知の制限"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61050,6 +61284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue et thème"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語とテーマ"
           }
         },
         "zh-Hans" : {
@@ -64211,6 +64451,12 @@
             "value" : "Verrouillage %@ Position de la barre"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ バーの位置を固定"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64391,6 +64637,12 @@
             "value" : "Regarder"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見た目"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64536,6 +64788,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vytvořit složku"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать папку"
           }
         },
         "zh-Hans" : {
@@ -64880,6 +65138,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gérer les profils…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイルを管理…"
           }
         },
         "ru" : {
@@ -67963,6 +68227,12 @@
             "value" : "Taille de la barre des menus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーのサイズ"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -68427,6 +68697,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moduly"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Модули"
           }
         },
         "zh-Hans" : {
@@ -69392,6 +69668,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Přesunout skupinu"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переместить группу"
           }
         },
         "zh-Hans" : {
@@ -70865,6 +71147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Název a ikona"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Имя и иконка"
           }
         },
         "zh-Hans" : {
@@ -74454,6 +74742,12 @@
             "value" : "Não conectado"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не подключено"
+          }
+        },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76806,6 +77100,18 @@
             "value" : "Po kliknutí"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックしたとき"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При нажатии"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76828,6 +77134,18 @@
             "value" : "Při najetí"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホバーしたとき"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При наведении"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76848,6 +77166,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Při najetí zobrazit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホバーしたときに表示"
           }
         },
         "zh-Hans" : {
@@ -76878,6 +77202,12 @@
             "value" : "Sur le bureau"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На рабочий стол"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76898,6 +77228,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Na tomto monitoru"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом дисплее"
           }
         },
         "zh-Hans" : {
@@ -77791,6 +78127,12 @@
             "value" : "Apri %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を開く"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -77847,6 +78189,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la barre %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ バーを開く"
           }
         },
         "ru" : {
@@ -78000,6 +78348,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir les paramètres d’accessibilité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ設定を開く"
           }
         },
         "ru" : {
@@ -78401,6 +78755,12 @@
             "value" : "Ouvrir la disposition"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウトを開く"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -78507,6 +78867,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otevřít Little Snitch"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Little Snitch を開く"
           }
         },
         "zh-Hans" : {
@@ -79056,6 +79422,12 @@
             "value" : "Ouvrez les Réglages Système, accédez à Confidentialité et sécurité Accessibilité %1$@ et activez %2$@."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定を開き、プライバシーとセキュリティ %1$@ アクセシビリティに行き、%2$@ をオンにしてください。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79200,6 +79572,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otevřít Nástroje"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть панель"
           }
         },
         "zh-Hans" : {
@@ -79737,6 +80115,12 @@
             "value" : "Ouvrez l’éditeur de disposition"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウトエディタを開く"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79909,6 +80293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvre le Discord %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Discordを開く"
           }
         },
         "ru" : {
@@ -80933,6 +81323,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Propre look"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "独自の見た目"
           }
         },
         "ru" : {
@@ -86171,6 +86567,12 @@
             "value" : "Gravar"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записать"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -87445,6 +87847,12 @@
             "value" : "Remover %@"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить %@"
+          }
+        },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -87689,6 +88097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Odebrání mezery"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペーサーを削除"
           }
         },
         "zh-Hans" : {
@@ -91055,6 +91469,12 @@
             "value" : "Réinitialiser les positions"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置をリセット"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -91087,6 +91507,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les positions…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置をリセット…"
           }
         },
         "ru" : {
@@ -91122,6 +91548,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser cet espace"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペースをリセット"
           }
         },
         "ru" : {
@@ -95380,6 +95812,12 @@
             "value" : "Kerek"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角丸"
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -95991,6 +96429,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Běží"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Работает"
           }
         },
         "zh-Hans" : {
@@ -98665,6 +99109,12 @@
             "value" : "Rechercher des éléments"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目を検索"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -98697,6 +99147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher des éléments…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目を検索…"
           }
         },
         "ru" : {
@@ -98849,6 +99305,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechercher des éléments…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目を検索…"
           }
         },
         "ru" : {
@@ -99264,6 +99726,12 @@
             "value" : "Paramètres de recherche…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を検索…"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -99431,6 +99899,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sekce a skupina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セクションとグループ"
           }
         },
         "zh-Hans" : {
@@ -102185,6 +102659,12 @@
             "value" : "Afficher les descriptions"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "説明を表示"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102936,6 +103416,12 @@
             "value" : "Zobrazit ukázky"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サンプルを表示"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102956,6 +103442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zobrazit vybrané"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать выбранные"
           }
         },
         "zh-Hans" : {
@@ -104208,7 +104700,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finderに表示"
+            "value" : "Finder に表示"
           }
         },
         "ko" : {
@@ -104569,6 +105061,12 @@
             "value" : "Afficher les détails de l’élément au survol"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホバーしたときに項目の詳細を表示"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -104595,6 +105093,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Při najetí zobrazit názvy položek"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホバーしたときに項目名を表示"
           }
         },
         "zh-Hans" : {
@@ -105755,6 +106259,12 @@
             "value" : "Po aktualizaci zobrazit poznámky k verzi"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデート後にリリースノートを表示"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -105834,6 +106344,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zobrazit lištu zkratek"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットバーを表示"
           }
         },
         "zh-Hans" : {
@@ -106741,6 +107257,12 @@
             "value" : "N'affiche que les réglages essentiels, avec un aperçu de vos sections. Tout le reste fonctionne selon vos réglages."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重要な設定のみ表示。セクションのプレビューも確認できます。それ以外の設定は、これまでの設定のまま引き続き機能します。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -107239,6 +107761,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Barra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スラッシュ"
           }
         },
         "nl" : {
@@ -108921,6 +109449,12 @@
             "value" : "Persegi"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直角"
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109257,6 +109791,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Padrão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стандартный"
           }
         },
         "th" : {
@@ -111711,6 +112251,12 @@
             "value" : "Réglage du système"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムのデフォルト"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112198,6 +112744,12 @@
             "value" : "Děkujeme všem, kdo do Thaw přispívají kódem, dokumentací a překlady."
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спасибо всем, кто участвует в разработке Thaw, создании документации и переводу."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112468,6 +113020,12 @@
             "value" : "Lišta Thaw pro nové monitory"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw для новых дисплеев"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112488,6 +113046,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lišta Thaw na každém monitoru"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw на каждом дисплее"
           }
         },
         "zh-Hans" : {
@@ -116315,6 +116879,12 @@
             "value" : "Cet espace"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペース"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -116973,6 +117543,12 @@
             "value" : "Cette séance"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッション"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -117523,6 +118099,12 @@
     "Time Machine" : {
       "localizations" : {
         "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Machine"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Time Machine"
@@ -121322,6 +121904,12 @@
             "value" : "Activer le mode Zen pendant"
           }
         },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включать режим Zen во время"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -124630,6 +125218,12 @@
             "value" : "Utiliser le modèle"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テンプレートを使用"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -126150,6 +126744,12 @@
             "value" : "Hangerő"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -126212,6 +126812,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Volume : %@ (manuel)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量： %@ （手動）"
           }
         },
         "ru" : {
@@ -126731,6 +127337,12 @@
             "value" : "Écrans de bienvenue"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ようこそ画面"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -126765,6 +127377,12 @@
             "value" : "Bienvenue dans le nouveau %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい %@ へようこそ"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -126797,6 +127415,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bienvenue dans votre barre des menus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたのメニューバーへようこそ"
           }
         },
         "ru" : {
@@ -126871,6 +127495,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que Thaw voit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw が見ているもの"
           }
         },
         "pl" : {
@@ -127040,6 +127670,12 @@
             "value" : "Novità"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新情報"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -127122,6 +127758,12 @@
             "value" : "Notes de mise à jour"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新情報ノート"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -127184,6 +127826,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Novità…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新情報…"
           }
         },
         "ko" : {
@@ -127266,6 +127914,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quoi de neuf dans %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の更新情報"
           }
         },
         "ru" : {
@@ -128723,6 +129377,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ikona widgetu"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Иконка виджета"
           }
         },
         "zh-Hans" : {
@@ -130384,7 +131044,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zenモード"
+            "value" : "Zen モード"
           }
         },
         "ru" : {
@@ -130425,6 +131085,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le mode Zen est désactivé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モードはオフです"
           }
         },
         "ko" : {
@@ -130483,6 +131149,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le mode Zen est activé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モードはオンです"
           }
         },
         "ko" : {
@@ -130565,6 +131237,12 @@
             "value" : "Mode Zen désactivé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モードオフ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -130615,6 +131293,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode Zen activé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モードオン"
           }
         },
         "ru" : {
@@ -130698,7 +131382,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zenモード"
+            "value" : "Zen モード"
           }
         },
         "ru" : {
@@ -133893,6 +134577,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "à l’arrêt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中ではありません"
           }
         },
         "ko" : {
