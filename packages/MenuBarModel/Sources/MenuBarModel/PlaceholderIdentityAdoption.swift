@@ -25,7 +25,7 @@ public enum PlaceholderIdentityAdoption {
     }
 
     /// Sections as they sit on the bar, left to right, which is the order saved titles are handed out in.
-    static let barOrder: [MenuBarSectionName] = [.alwaysHidden, .hidden, .visible]
+    public static let barOrder: [MenuBarSectionName] = [.alwaysHidden, .hidden, .visible]
 
     /// Whether a title names no account of a multiline-status app: the bare app name OneDrive
     /// answers with before the account loads, or an unnamed Item-N.
