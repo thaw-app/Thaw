@@ -16,8 +16,18 @@ nonisolated enum NativeHidingStart {
     /// nothing to cause, such as a grant that did not resume after an update, and switching the choice
     /// off silently loses it. The session falls back to the usual hiding and Settings says why.
     /// A start the user just asked for goes back to off, so the switch shows what is running.
-    static func keepsChoice(afterFailedStartAtLaunch isLaunch: Bool) -> Bool {
-        isLaunch
+    /// Without Full there is nothing to go back to, so every failed start keeps it.
+    static func keepsChoice(afterFailedStartAtLaunch isLaunch: Bool, fullAvailable: Bool = HidingMethod.isFullAvailable) -> Bool {
+        isLaunch || !fullAvailable
+    }
+
+    /// Without Full, Native runs whatever an older version, a link or a reset stored.
+    /// True when it stored Native over that choice.
+    @MainActor
+    static func storesNative(in settings: LayoutSettings, fullAvailable: Bool = HidingMethod.isFullAvailable) -> Bool {
+        guard !settings.enableNativeAppHiding, !fullAvailable else { return false }
+        settings.enableNativeAppHiding = true
+        return true
     }
 
     /// What Settings says after a start the user asked for fails. The choice going back to Standard
@@ -168,6 +178,7 @@ final class NativeAppHidingExperiment {
             var isLaunch = true
             for await enabled in Observations({ settings.enableNativeAppHiding }) {
                 guard !Task.isCancelled, let self else { return }
+                if NativeHidingStart.storesNative(in: settings) { continue }
                 defer { isLaunch = false }
                 if enabled {
                     enable(settings: settings, isLaunch: isLaunch)

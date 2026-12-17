@@ -142,15 +142,15 @@ final class PunktoModel {
         } else {
             status = environment.thawIsRunning() ? .thawIsRunning : .ready
         }
-        applyHiding()
+        // Native hides none of Apple's own items, so the ones chosen under Full are let go.
+        let letsGo = hidingMethod == .native && hidden.contains { $0.hasPrefix(PunktoInventory.systemPrefix) }
+        if letsGo { choose(hidden) } else { applyHiding() }
     }
 
     /// Hides the chosen apps the other way. What the old method hid comes back first.
     func setHidingMethod(_ method: PunktoHidingMethod) {
         environment.setHidingMethod(method)
         refresh()
-        // Native hides none of Apple's own items, so the ones chosen under Full are let go.
-        choose(hidden)
     }
 
     /// Choosing the picture style asks for a picture first, when there is none yet.

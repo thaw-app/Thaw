@@ -40,13 +40,13 @@ struct PunktoAboutDetailsTests {
     }
 
     @Test
-    func `a fresh install reads as Full with nothing hidden`() throws {
+    func `a fresh install reads as the default method with nothing hidden`() throws {
         let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
         let settings = try #require(UserDefaults(suiteName: suite))
         defer { settings.removePersistentDomain(forName: suite) }
         let details = PunktoAboutDetails.read(info: [:], defaults: settings, accessibilityGranted: true, macOS: "x")
 
-        #expect(details.hidingMethod == .full)
+        #expect(details.hidingMethod == (PunktoHidingMethod.isFullAvailable ? .full : .native))
         #expect(details.hiddenCount == 0)
         #expect(details.text.hasPrefix("Punkto ? (?)"))
     }

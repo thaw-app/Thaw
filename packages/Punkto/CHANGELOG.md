@@ -12,6 +12,12 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
+## [Unreleased]
+
+### Fixed
+
+- **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**
+
 ## [punkto-0.1.2] - 2026-12-11
 
 ### New

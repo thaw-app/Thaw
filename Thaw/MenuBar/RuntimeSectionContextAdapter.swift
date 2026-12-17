@@ -18,7 +18,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
-    private var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
     private let diagLog = DiagLog(category: "RuntimeSectionController")
 
     /// Captured at init so the PRK-facing context can answer menu-open queries
@@ -27,16 +27,15 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     private let onScreenItems: OnScreenItemSnapshot
     private let revealAttribution: RevealAttribution
 
+    /// False from macOS 27.4, where the engine runs Native from its first pass whatever was stored.
+    var isFullAvailable = HidingMethod.isFullAvailable
+
     init(appState: AppState, revealAttribution: RevealAttribution) {
         self.appState = appState
         self.revealAttribution = revealAttribution
         configuration = appState.settings
         menuOpenMonitor = appState.itemManager.menuOpenMonitor
         onScreenItems = appState.itemManager.onScreenItemSnapshot
-    }
-
-    var experimentalSystemItemHiding: Bool {
-        configuration.enableExperimentalSystemItemHiding
     }
 
     var enableExperimentalOverflowPrevention: Bool {
