@@ -59,6 +59,38 @@ struct ClickSafetyTests {
         #expect(ClickTargetCheck.rejection(for: CGRect(x: 1400, y: 0, width: 24, height: 30), barWidth: 1512, displays: Self.screens) == nil)
     }
 
+    @Test("A frame folded behind the native overflow arrow is refused")
+    func foldedBehindOverflowIsRefused() {
+        let overflow = [CGRect(x: 971, y: 1, width: 18, height: 30)]
+        #expect(ClickTargetCheck.rejection(
+            for: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            barWidth: 1512,
+            displays: Self.screens,
+            overflowBounds: overflow
+        ) == .foldedBehindOverflow)
+        #expect(ClickTargetCheck.rejection(
+            for: CGRect(x: 1101, y: 4.5, width: 68, height: 24),
+            barWidth: 1512,
+            displays: Self.screens,
+            overflowBounds: overflow
+        ) == nil)
+    }
+
+    @MainActor
+    @Test("ClickAim.safeClickPoint refuses a frame whose destination display overflows over it")
+    func safeClickPointChecksDestinationOverflow() {
+        let frame = CGRect(x: 904, y: 4.5, width: 84, height: 24)
+        let expectedDestination = ClickAim.targetFrame(for: frame)
+        var observedDestination: CGRect?
+        let blockedPoint = ClickAim.safeClickPoint(for: frame, overflowBoundsProvider: { dest in
+            observedDestination = dest
+            return [CGRect(x: dest.maxX - 17, y: dest.minY, width: 18, height: 30)]
+        })
+        #expect(observedDestination == expectedDestination)
+        #expect(blockedPoint == nil)
+        #expect(ClickAim.safeClickPoint(for: frame, overflowBoundsProvider: { _ in [] }) == expectedDestination.center)
+    }
+
     @Test
     func `parked, off-bar, empty and too-wide frames are refused`() {
         #expect(ClickTargetCheck.rejection(for: CGRect(x: -1, y: 0, width: 24, height: 30), barWidth: 1512, displays: Self.screens) == .parked)

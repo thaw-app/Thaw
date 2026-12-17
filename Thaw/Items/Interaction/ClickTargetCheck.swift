@@ -5,8 +5,10 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Cocoa
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 /// Whether a freshly read frame is safe to click: mid-reflow a re-read can return a parked or phantom
 /// frame, and clicking it hits whatever sits there.
@@ -20,6 +22,8 @@ nonisolated enum ClickTargetCheck {
         /// Wider than half the bar, so it is a host window spanning the bar rather than a status item.
         /// Items with text can be far wider than an icon, so the limit follows the bar, not an icon's size.
         case tooWide
+        /// Folded behind macOS's native overflow control (`»`), where clicking hits a neighbour.
+        case foldedBehindOverflow
     }
 
     /// The width of the bar bounds sits on: the widest display its centre falls on, or the widest
@@ -51,7 +55,12 @@ nonisolated enum ClickTargetCheck {
     }
 
     /// - Parameter barWidth: The width of the bar the frame sits on; zero skips the width check.
-    static func rejection(for bounds: CGRect, barWidth: CGFloat, displays: [CGRect]) -> Rejection? {
+    static func rejection(
+        for bounds: CGRect,
+        barWidth: CGFloat,
+        displays: [CGRect],
+        overflowBounds: [CGRect] = []
+    ) -> Rejection? {
         guard !bounds.isNull, bounds.width.isFinite, bounds.height.isFinite,
               bounds.width > 0, bounds.height > 0
         else { return .empty }
@@ -59,7 +68,19 @@ nonisolated enum ClickTargetCheck {
         if MenuBarItemGeometry.barScreen(holding: bounds, among: displays) == nil {
             return .offBar
         }
+        if !overflowBounds.isEmpty,
+           MenuBarItemGeometry.isFoldedBehindNativeOverflow(bounds, overflowBounds: overflowBounds)
+        {
+            return .foldedBehindOverflow
+        }
         if barWidth > 0, bounds.width > barWidth / 2 { return .tooWide }
         return nil
+    }
+
+    @MainActor
+    static func liveOverflowBounds(for bounds: CGRect) -> [CGRect] {
+        NSScreen.screens
+            .first { $0.cgFrame.contains(bounds.center) }
+            .map { MenuBarItemAXProvider.nativeOverflowControlBounds(on: $0.displayID) } ?? []
     }
 }

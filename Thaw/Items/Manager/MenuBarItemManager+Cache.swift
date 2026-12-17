@@ -157,12 +157,7 @@ extension MenuBarItemManager {
             }
 
             guard itemCache != context.cache else {
-                if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
-                    MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
-                    finishPublishedCache(context, running: running)
-                } else {
-                    MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
-                }
+                handleUnchangedCache(context, running: running, observationOnly: observationOnly)
                 return true
             }
 
@@ -419,11 +414,7 @@ extension MenuBarItemManager {
                 // Cancelled tasks leave merged intent for their replacements.
                 guard !Task.isCancelled else { return }
                 self.overflowRebalance.fulfil(turn)
-                if didRebalance {
-                    try? await Task.sleep(for: .milliseconds(200))
-                    guard !Task.isCancelled else { return }
-                    await self.cacheItemsRegardless(skipRecentMoveCheck: true)
-                }
+                await self.runOverflowRebalanceFollowUp(didRebalance: didRebalance)
             }
         }
     }
@@ -618,7 +609,7 @@ extension MenuBarItemManager {
             return
         }
         onScreenItemSnapshot.update(inventory.freshItems.filter(\.isOnScreen), fromCompleteWalk: inventory.completed)
-        thisRead = BarReadRecord.Read(hasFreshKnownInventory: inventory.knownInventory.isFresh, hasSteadyKnownInventory: inventory.knownInventory.isSteady)
+        var readCandidate = BarReadRecord.Read(hasFreshKnownInventory: inventory.knownInventory.isFresh, hasSteadyKnownInventory: inventory.knownInventory.isSteady)
 
         MenuBarItemManager.diagLog.debug("cacheItemsRegardless: getMenuBarItems returned \(items.count) items")
 
@@ -727,13 +718,11 @@ extension MenuBarItemManager {
             previousCachedItems: itemCache.managedItems
         )
         if isPartialMerge {
-            thisRead?.mergedWithOlderItems = true
+            readCandidate.markMerged(freshCanonicalUIDs: Set(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }))
             guard await recoverPartialCacheSnapshot(&items, itemWindowIDs: itemWindowIDs) else { return }
         }
 
-        await MainActor.run {
-            self.clickTimeouts.prune(keeping: Set(items.map(\.tag)))
-        }
+        clickTimeouts.prune(keeping: Set(items.map(\.tag)))
 
         // Use ControlItem window IDs when macOS 26+ tag and title lookups fail.
         let controlItemWindowIDs = liveControlItemWindowIDs()
@@ -767,7 +756,7 @@ extension MenuBarItemManager {
         // authorize boundary repairs or replace saved order with retained geometry.
         lastKnownControlItems = CacheDividers.live(controlItems)
         if isPartialMerge || !inventory.knownInventory.isFresh {
-            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, observationOnly: true) ? thisRead : nil
+            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, observationOnly: true) ? readCandidate : nil
             return
         }
 
@@ -800,7 +789,7 @@ extension MenuBarItemManager {
 
         // Defer restore until the final settling-end cache pass to avoid cascading moves during login or rapid app restarts.
         guard !barSettling.isSettling else {
-            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
+            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? readCandidate : nil
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: startup settling active, skipping restore")
             return
         }
@@ -819,7 +808,7 @@ extension MenuBarItemManager {
             }
         }
 
-        thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
+        thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? readCandidate : nil
 
         // Keep resolved PIDs as the next cycle's error baseline; resolveSourcePID=false fast restores must not overwrite it.
         if resolveSourcePID {

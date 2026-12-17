@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
-import MenuBarModel
 
 extension MenuBarItemManager {
     /// What a complete scan does once the cache it read is published: the saved-order mirror, unseen
@@ -49,5 +48,33 @@ extension MenuBarItemManager {
     /// Whether a complete scan that finds the published cache unchanged still owes the work a partial scan left it.
     static nonisolated func unchangedCacheOwesDeferredWork(observationOnly: Bool, awaitsFullScan: Bool) -> Bool {
         !observationOnly && awaitsFullScan
+    }
+
+    /// Advances not-shown observation streaks on an accepted unchanged read and completes any
+    /// deferred publication work left by an earlier partial scan.
+    func handleUnchangedCache(
+        _ context: CacheContext,
+        running: RunningApplicationSnapshot,
+        observationOnly: Bool
+    ) {
+        refreshItemsNotShownOnBar()
+        if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
+            MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
+            finishPublishedCache(context, running: running)
+        } else {
+            MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
+        }
+    }
+
+    /// Refreshes the cache after an overflow rebalance, and continues bounded multi-read confirmation
+    /// across distinct reads even when the cache snapshot does not change or ran observation-only.
+    func runOverflowRebalanceFollowUp(didRebalance: Bool) async {
+        let shouldConfirm = overflowDeficits.hasPendingConfirmation && overflowDeficits.consumeConfirmationFollowUp()
+        guard didRebalance || shouldConfirm else { return }
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled else { return }
+        await cacheItemsRegardless(skipRecentMoveCheck: true)
+        guard shouldConfirm, !Task.isCancelled, overflowDeficits.hasPendingConfirmation else { return }
+        scheduleOverflowRebalance(cause: .cachePublished, reason: .externalChange, immediate: true)
     }
 }

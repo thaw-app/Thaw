@@ -186,6 +186,8 @@ struct BarReadRecordTests {
         record.note(.init(hasFreshKnownInventory: true, mergedWithOlderItems: true))
 
         #expect(record.generation == 1)
+        #expect(record.hasFreshKnownInventory)
         #expect(!record.isComplete)
+        #expect(!record.isSteady)
     }
 }

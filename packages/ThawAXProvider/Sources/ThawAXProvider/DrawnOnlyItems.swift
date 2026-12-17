@@ -36,6 +36,12 @@ public nonisolated enum DrawnOnlyItems {
         public let owners: [pid_t: Entry]
         /// Owners left out because they have more than one drawn entry.
         public let multiEntryOwners: Set<pid_t>
+        /// Selected owners whose drawn entry is parked behind macOS's native overflow indicator.
+        public let foldedBehindOverflow: Set<pid_t>
+
+        public init(owners: [pid_t: Entry], multiEntryOwners: Set<pid_t>, foldedBehindOverflow: Set<pid_t> = []) {
+            self.owners = owners; self.multiEntryOwners = multiEntryOwners; self.foldedBehindOverflow = foldedBehindOverflow
+        }
     }
 
     /// How a pass records an owner whose empty answer waited on the drawn read.
@@ -75,6 +81,8 @@ public nonisolated enum DrawnOnlyItems {
     /// An owner qualifies when it answered empty this pass (not skipped, timed out or cooling down),
     /// is not excluded, is a running app with a bundle id outside this app's and MenuBarAgent's
     /// namespaces, and its entry is not mostly covered by an AX item read this pass.
+    /// Entries folded behind macOS's native overflow control share the overflow stack's coordinates
+    /// with neighbouring AX items, so overlap with another app's AX item does not mean they were read.
     public static func silentDrawnOwners(
         entries: [Entry],
         answeredEmpty: Set<pid_t>,
@@ -82,22 +90,26 @@ public nonisolated enum DrawnOnlyItems {
         apps: [pid_t: App],
         axItems: [RawItem]
     ) -> Selection {
+        let overflowFrames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
         let grouped = Dictionary(grouping: entries.filter { entry in
             answeredEmpty.contains(entry.ownerPID) && !excluded.contains(entry.ownerPID)
                 && apps[entry.ownerPID].map(ownsStatusItems) == true
         }, by: \.ownerPID)
         var owners: [pid_t: Entry] = [:]
         var multiEntryOwners = Set<pid_t>()
+        var foldedBehindOverflow = Set<pid_t>()
         for (owner, ownerEntries) in grouped {
             guard ownerEntries.count == 1, let entry = ownerEntries.first else {
                 multiEntryOwners.insert(owner)
                 continue
             }
-            if !axItems.contains(where: { covers($0.bounds, entry.frame) }) {
+            let isFolded = MenuBarItemGeometry.isFoldedBehindNativeOverflow(entry.frame, overflowBounds: overflowFrames, minimumCoverage: overlapThreshold)
+            if isFolded || !axItems.contains(where: { covers($0.bounds, entry.frame) }) {
                 owners[owner] = entry
+                if isFolded { foldedBehindOverflow.insert(owner) }
             }
         }
-        return Selection(owners: owners, multiEntryOwners: multiEntryOwners)
+        return Selection(owners: owners, multiEntryOwners: multiEntryOwners, foldedBehindOverflow: foldedBehindOverflow)
     }
 
     private static func ownsStatusItems(_ app: App) -> Bool {
@@ -185,6 +197,7 @@ public nonisolated enum DrawnOnlyItems {
             silent: Set(selection.owners.keys),
             answered: pending.union(pass.axItems.map(\.ownerPID)),
             running: Set(pass.apps.keys),
+            immediatelyConfirmed: selection.foldedBehindOverflow,
             now: now
         )
         var answers: [pid_t: Answer] = [:]
@@ -269,22 +282,16 @@ public nonisolated final class DrawnOnlyOwnerLedger: Sendable {
 
     /// Records one pass and returns the owners silent for at least the confirmation delay.
     ///
-    /// - Parameters:
-    ///   - silent: Owners drawn and silent this pass.
-    ///   - answered: Owners that answered this pass. Those not silent leave.
-    ///   - running: The running pids. Every other owner is dropped.
-    public func confirm(
-        silent: Set<pid_t>,
-        answered: Set<pid_t>,
-        running: Set<pid_t>,
-        now: ContinuousClock.Instant = .now
-    ) -> Confirmation {
+    /// Records one pass; owners in `immediatelyConfirmed` bypass the delay (overflow-folded items).
+    public func confirm(silent: Set<pid_t>, answered: Set<pid_t>, running: Set<pid_t>, immediatelyConfirmed: Set<pid_t> = [], now: ContinuousClock.Instant = .now) -> Confirmation {
         state.withLock { state in
             let leaving = answered.subtracting(silent)
             state.silentSince = state.silentSince.filter { running.contains($0.key) && !leaving.contains($0.key) }
             state.skipped.formIntersection(running)
-            for owner in silent where state.silentSince[owner] == nil {
-                state.silentSince[owner] = now
+            let immediateStart = now - Self.confirmationDelay
+            for owner in silent {
+                let start = immediatelyConfirmed.contains(owner) ? immediateStart : now
+                state.silentSince[owner] = state.silentSince[owner].map { min($0, start) } ?? start
             }
             let confirmed = Set(silent.filter { Self.hasStayedSilent(since: state.silentSince[$0], now: now) })
             let newlyConfirmed = confirmed.subtracting(state.confirmed)

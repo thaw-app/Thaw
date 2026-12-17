@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Items dragged back to Visible no longer immediately return to Hidden after a wide menu bar item fails to fit beside the notch, and running items folded behind macOS's overflow arrow stay visible in Layout instead of disappearing.
+
 ## [3.0.2-beta] - 2026-12-17
 
 **macOS 27 only · Build 134**

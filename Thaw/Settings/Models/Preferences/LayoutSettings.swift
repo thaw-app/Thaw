@@ -96,6 +96,9 @@ final class LayoutSettings: SettingsURIHandling {
                 if didRebalance || aftermath.needsCachePass {
                     await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
                 }
+                if itemManager.overflowDeficits.hasPendingConfirmation {
+                    await itemManager.runOverflowRebalanceFollowUp(didRebalance: false)
+                }
             }
         }
     }

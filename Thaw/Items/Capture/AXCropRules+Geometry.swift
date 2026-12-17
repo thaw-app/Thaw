@@ -70,10 +70,11 @@ nonisolated extension AXCropRules {
         overflowBounds: [CGRect],
         minimumOverflowCoverage: CGFloat = nativeOverflowCoverageFraction
     ) -> Bool {
-        overflowBounds.contains { overflow in
-            let overlap = bounds.intersection(overflow).width
-            return overlap >= overflow.width * minimumOverflowCoverage
-        }
+        MenuBarItemGeometry.isFoldedBehindNativeOverflow(
+            bounds,
+            overflowBounds: overflowBounds,
+            minimumCoverage: minimumOverflowCoverage
+        )
     }
 
     /// The native overflow controls seen by the reads of one capture source.

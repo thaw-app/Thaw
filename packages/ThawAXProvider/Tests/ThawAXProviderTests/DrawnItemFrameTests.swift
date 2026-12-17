@@ -202,4 +202,39 @@ struct DrawnItemFrameTests {
         #expect(!DrawnItemFrame.isPhantom(onUpperBar, ownerPID: Self.driveDx, sourcePID: nil, in: lowerBar, displays: displays))
         #expect(DrawnItemFrame.clickFrame(for: onUpperBar, ownerPID: Self.driveDx, sourcePID: nil, in: lowerBar, displays: displays) == onUpperBar)
     }
+
+    @Test("An item folded behind the native overflow arrow returns no click frame so clicks never hit a neighbour")
+    func foldedItemRefusesClickFrame() {
+        let foldedPID: pid_t = 100
+        let overflow = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 971, y: 1, width: 18, height: 30),
+            isOverflowIndicator: true
+        )
+        let foldedEntry = MenuBarAgentWindow.Entry(
+            ownerPID: foldedPID,
+            frame: CGRect(x: 904, y: 0, width: 84, height: 33)
+        )
+        let pill = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 905.5, y: 4.5, width: 50.5, height: 24)
+        )
+        let foldedBar = [foldedEntry, pill, overflow]
+        let synthesizedBounds = CGRect(x: 904, y: 4.5, width: 84, height: 24)
+
+        #expect(DrawnItemFrame.clickFrame(
+            for: synthesizedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: foldedBar
+        ) == nil)
+
+        // Even without a unique drawn entry (e.g., multi-entry owner), an AX frame spanning the arrow is rejected.
+        #expect(DrawnItemFrame.clickFrame(
+            for: synthesizedBounds,
+            ownerPID: 99999,
+            sourcePID: nil,
+            in: foldedBar
+        ) == nil)
+    }
 }

@@ -14,12 +14,21 @@ extension MenuBarItemManager {
     /// items that have looked unshown long enough.
     func refreshItemsNotShownOnBar() {
         let visible = itemCache.managedItems(for: .visible)
-        // Visible peers only: concealed items report parked frames on the
-        // Thaw icon's seat. The Thaw icon itself is a visible item.
-        let peers = visible
         let screens = BarAxis.liveDisplayBounds()
+        let overflowBounds = itemCache.displayID.map(MenuBarItemAXProvider.nativeOverflowControlBounds(on:)) ?? []
+        // Seated visible peers only: exclude items folded behind the native overflow arrow or
+        // parked at x == -1 so a wide folded item cannot mark a seated neighbour as unshown.
+        let peers = visible.filter { item in
+            item.bounds.minX != MenuBarItemGeometry.transientSentinelX
+                && !MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowBounds)
+        }
         var streaks = [MenuBarItemTag: Int]()
-        for item in visible where NotShownOnBar.looksNotShown(item, among: peers, screens: screens) {
+        for item in visible where NotShownOnBar.looksNotShown(
+            item,
+            among: peers,
+            screens: screens,
+            overflowControlBounds: overflowBounds
+        ) {
             streaks[item.tag] = (notShownStreaks[item.tag] ?? 0) + 1
         }
         notShownStreaks = streaks

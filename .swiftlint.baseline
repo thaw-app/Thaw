@@ -307,10 +307,10 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
     "line": 114
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 92 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
+   "reason": "Function should have complexity 10 or less; currently complexity is 13",
+   "ruleDescription": "Complexity of function bodies should be limited.",
+   "ruleIdentifier": "cyclomatic_complexity",
+   "ruleName": "Cyclomatic Complexity",
    "severity": "warning"
   }
  },
@@ -320,12 +320,12 @@
    "location": {
     "character": 13,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 134
+    "line": 114
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 87 lines",
+   "ruleDescription": "Function bodies should not span too many lines",
+   "ruleIdentifier": "function_body_length",
+   "ruleName": "Function Body Length",
    "severity": "warning"
   }
  },
@@ -335,9 +335,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 560
+    "line": 556
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 210 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 208 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -365,9 +365,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 914
+    "line": 903
    },
-   "reason": "File should contain 400 lines or less: currently contains 914",
+   "reason": "File should contain 400 lines or less: currently contains 903",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -382,7 +382,7 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+Clicking.swift",
     "line": 62
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 76 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 73 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -425,9 +425,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Clicking.swift",
-    "line": 419
+    "line": 416
    },
-   "reason": "File should contain 400 lines or less: currently contains 419",
+   "reason": "File should contain 400 lines or less: currently contains 416",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -515,9 +515,9 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
-    "line": 100
+    "line": 98
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 27",
+   "reason": "Function should have complexity 10 or less; currently complexity is 22",
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
@@ -530,9 +530,9 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
-    "line": 100
+    "line": 98
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 237 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 215 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -560,9 +560,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
-    "line": 892
+    "line": 866
    },
-   "reason": "File should contain 400 lines or less: currently contains 892",
+   "reason": "File should contain 400 lines or less: currently contains 866",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

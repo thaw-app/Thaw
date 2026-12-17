@@ -13,16 +13,39 @@ import MenuBarModel
 /// MenuBarAgent can record an item's position and still lay it out under
 /// another item or off the bar. Decided from geometry alone.
 nonisolated enum NotShownOnBar {
+    /// Distinguishes definite parking from symmetric overlap between two normal-width items.
+    enum ParkingEvidence: Equatable, Sendable {
+        /// Seated on its own frame on the active display's bar.
+        case none
+        /// Definitely not drawn: parked at x == -1, zero/invalid size, off every bar,
+        /// or covered by macOS's native overflow indicator.
+        case definite
+        /// On-bar with valid dimensions, but overlapping a visible peer's frame.
+        case overlap
+        /// Seated on a different display's menu bar, so not evidence for the active display.
+        case otherDisplay
+    }
+
     /// Consecutive cache passes an item has to look unshown before it counts.
     /// A reflow puts items briefly on top of each other; a stuck one stays.
     static let notShownStreakThreshold = 3
 
     /// Whether item, assigned to Visible, sits where nothing can see it:
     /// on a seat another item already occupies, or off the bar.
-    static func looksNotShown(_ item: MenuBarItem, among peers: [MenuBarItem], screens: [CGRect]) -> Bool {
+    static func looksNotShown(
+        _ item: MenuBarItem,
+        among peers: [MenuBarItem],
+        screens: [CGRect],
+        overflowControlBounds: [CGRect] = []
+    ) -> Bool {
         guard !item.isControlItem, !item.isSystemClone else { return false }
         guard item.bounds.width > 0, item.bounds.height > 0 else { return true }
         if MenuBarItemGeometry.barScreen(holding: item.bounds, among: screens) == nil {
+            return true
+        }
+        if !overflowControlBounds.isEmpty,
+           MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
+        {
             return true
         }
         return item.hasPhantomFrame(among: peers)
@@ -32,5 +55,140 @@ nonisolated enum NotShownOnBar {
     /// item at x == -1, and 27.0.1 also lays it on another item's seat behind its overflow arrow.
     static func isLeftOffTheBar(_ item: MenuBarItem, among peers: [MenuBarItem], screens: [CGRect]) -> Bool {
         item.bounds.minX == MenuBarItemGeometry.transientSentinelX || looksNotShown(item, among: peers, screens: screens)
+    }
+
+    /// Classifies whether a Visible item is definitely parked off-bar or only overlapping a peer.
+    ///
+    /// Symmetric overlap between two normal-width items is ambiguous and can occur briefly during
+    /// reflows, so persistent deficit learning acts only on `.definite` evidence.
+    static func parkingEvidence(
+        _ item: MenuBarItem,
+        among peers: [MenuBarItem],
+        screens: [CGRect],
+        activeDisplayBounds: CGRect? = nil,
+        overflowControlBounds: [CGRect] = []
+    ) -> ParkingEvidence {
+        guard !item.isControlItem, !item.isSystemClone else { return .none }
+        if item.bounds.minX == MenuBarItemGeometry.transientSentinelX {
+            return .definite
+        }
+        guard item.bounds.width > 0, item.bounds.height > 0 else {
+            return .definite
+        }
+        guard let holdingScreen = MenuBarItemGeometry.barScreen(holding: item.bounds, among: screens) else {
+            return .definite
+        }
+        if let activeDisplayBounds, holdingScreen != activeDisplayBounds {
+            return .otherDisplay
+        }
+        if !overflowControlBounds.isEmpty,
+           MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
+        {
+            return .definite
+        }
+        return item.hasPhantomFrame(among: peers) ? .overlap : .none
+    }
+
+    /// Builds the on-bar peer list for overlap checks on a single display: visible, non-concealed
+    /// items (including fixed system items and Thaw's visible control), excluding hidden/stale frames.
+    static func visibleOnBarPeers(
+        in items: [MenuBarItem],
+        on displayBounds: CGRect,
+        overflowControlBounds: [CGRect] = [],
+        includeVisibleControl: Bool = true,
+        freshCanonicalUIDs: Set<String>? = nil,
+        isVisibleAndUnconcealed: (MenuBarItem) -> Bool
+    ) -> [MenuBarItem] {
+        items.filter { item in
+            guard !item.isSystemClone, !item.isNativeOverflowControl else { return false }
+            guard item.bounds.width > 0, item.bounds.height > 0 else { return false }
+            guard item.bounds.minX != MenuBarItemGeometry.transientSentinelX else { return false }
+            guard displayBounds.contains(item.bounds.center) else { return false }
+            if !overflowControlBounds.isEmpty,
+               MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
+            {
+                return false
+            }
+            if item.tag == .visibleControlItem {
+                return includeVisibleControl
+            }
+            if let freshCanonicalUIDs,
+               !freshCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier))
+            {
+                return false
+            }
+            return !item.isControlItem && isVisibleAndUnconcealed(item)
+        }
+    }
+
+    /// Partition of authored-visible profile items into confirmed parked, confirmed seated, and concealed sets.
+    struct VisibleLanePartition: Equatable, Sendable {
+        let parkedItems: [OverflowDeficits.ParkedItem]
+        let seatedCanonicalUIDs: Set<String>
+        let seatedWidth: CGFloat
+        let concealedCount: Int
+    }
+
+    /// Classifies authored-visible items into parked, seated, and already-concealed buckets
+    /// using only on-bar, visible, unconcealed peers on the active display.
+    static func partitionVisibleLane(
+        visibleLive: [MenuBarItem],
+        allItems: [MenuBarItem],
+        visibleControlWidth: CGFloat,
+        uidWidths: [String: CGFloat],
+        displayBounds: CGRect,
+        screens: [CGRect],
+        overflowControlBounds: [CGRect],
+        isBarSettled: Bool,
+        includeVisibleControlPeer: Bool = true,
+        freshCanonicalUIDs: Set<String>? = nil,
+        isAuthoredVisible: (MenuBarItem) -> Bool,
+        isConcealed: (MenuBarItem) -> Bool
+    ) -> VisibleLanePartition {
+        let peers = visibleOnBarPeers(
+            in: allItems,
+            on: displayBounds,
+            overflowControlBounds: overflowControlBounds,
+            includeVisibleControl: includeVisibleControlPeer,
+            freshCanonicalUIDs: freshCanonicalUIDs
+        ) { item in
+            isAuthoredVisible(item) && !isConcealed(item)
+        }
+        var parkedItems = [OverflowDeficits.ParkedItem]()
+        var seatedUIDs = Set<String>()
+        var seatedWidth = visibleControlWidth
+        var concealedCount = 0
+        for item in visibleLive {
+            if isConcealed(item) {
+                concealedCount += 1
+                continue
+            }
+            let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+            if let freshCanonicalUIDs, !freshCanonicalUIDs.contains(canonicalUID) {
+                continue
+            }
+            let evidence = parkingEvidence(
+                item,
+                among: peers,
+                screens: screens,
+                activeDisplayBounds: displayBounds,
+                overflowControlBounds: overflowControlBounds
+            )
+            switch evidence {
+            case .definite where isBarSettled:
+                parkedItems.append(.init(canonicalUID: canonicalUID, measuredWidth: item.bounds.width))
+            case .definite, .overlap, .otherDisplay:
+                break
+            case .none:
+                seatedUIDs.insert(canonicalUID)
+                seatedWidth += uidWidths[item.uniqueIdentifier] ?? 0
+            }
+        }
+        return VisibleLanePartition(
+            parkedItems: parkedItems,
+            seatedCanonicalUIDs: seatedUIDs,
+            seatedWidth: seatedWidth,
+            concealedCount: concealedCount
+        )
     }
 }

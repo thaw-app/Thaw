@@ -69,8 +69,17 @@ public nonisolated enum DrawnItemFrame {
         in entries: [MenuBarAgentWindow.Entry]?,
         displays: [CGRect] = []
     ) -> CGRect? {
+        let overflowBounds = entries
+            .flatMap(MenuBarAgentWindow.settled)
+            .map { MenuBarAgentWindow.overflowIndicatorFrames(in: onDisplay(of: axFrame, $0, displays: displays)) } ?? []
         if let drawn = drawnFrame(for: axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) {
+            guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(drawn, overflowBounds: overflowBounds) else {
+                return nil
+            }
             return drawn
+        }
+        guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(axFrame, overflowBounds: overflowBounds) else {
+            return nil
         }
         return isPhantom(axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) ? nil : axFrame
     }

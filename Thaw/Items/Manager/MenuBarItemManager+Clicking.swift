@@ -88,11 +88,8 @@ extension MenuBarItemManager {
         let resolvedBounds = try await ClickBoundsRead.current(for: item)
         // The re-read can still land on a parked or phantom frame mid-reflow.
         let displays = BarAxis.liveDisplayBounds()
-        if let rejection = ClickTargetCheck.rejection(
-            for: resolvedBounds,
-            barWidth: ClickTargetCheck.barWidth(for: resolvedBounds, displays: displays),
-            displays: displays
-        ) {
+        let overflowBounds = ClickTargetCheck.liveOverflowBounds(for: resolvedBounds)
+        if let rejection = ClickTargetCheck.rejection(for: resolvedBounds, barWidth: ClickTargetCheck.barWidth(for: resolvedBounds, displays: displays), displays: displays, overflowBounds: overflowBounds) {
             MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolvedBounds) is \(rejection.rawValue); not clicking")
             throw EventError.missingItemBounds(item)
         }
@@ -102,11 +99,11 @@ extension MenuBarItemManager {
             throw EventError.missingItemBounds(item)
         }
         MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolvedBounds), aiming at \(aimedBounds)")
+        guard let clickPoint = ClickAim.safeClickPoint(for: aimedBounds) else { throw EventError.missingItemBounds(item) }
         guard SyntheticClickBudgetStore.shared.take() else {
             MenuBarItemManager.diagLog.error("postClickEvents: synthetic click budget spent; not clicking \(item.logString)")
             throw EventError.cannotComplete
         }
-        let clickPoint = ClickAim.point(for: aimedBounds)
         let restoreLocation = try getMouseLocation()
         let source = try getEventSource()
 

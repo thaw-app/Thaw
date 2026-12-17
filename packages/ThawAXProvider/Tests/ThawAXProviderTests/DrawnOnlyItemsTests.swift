@@ -24,6 +24,10 @@ struct DrawnOnlyItemsTests {
         MenuBarAgentWindow.Entry(ownerPID: pid, frame: CGRect(x: x, y: 0, width: width, height: 30))
     }
 
+    private func overflowEntry(x: CGFloat, width: CGFloat = 18) -> MenuBarAgentWindow.Entry {
+        MenuBarAgentWindow.Entry(ownerPID: 678, frame: CGRect(x: x, y: 1, width: width, height: 30), isOverflowIndicator: true)
+    }
+
     private func axItem(_ pid: pid_t, x: CGFloat, namespace: MenuBarItemTag.Namespace = .string("com.example.other")) -> RawItem {
         RawItem(namespace: namespace, identityTitle: "Item-0", displayTitle: "Item-0", bounds: CGRect(x: x, y: 4, width: 24, height: 22), ownerPID: pid)
     }
@@ -84,6 +88,77 @@ struct DrawnOnlyItemsTests {
         #expect(covered.owners.isEmpty)
         let neighbour = select([entry(silentPID, x: 1200)], answeredEmpty: [silentPID], axItems: [axItem(7, x: 1222)])
         #expect(neighbour.owners.keys.sorted() == [silentPID])
+    }
+
+    @Test
+    func `keeps an entry folded behind native overflow even when another AX item overlaps it`() {
+        let overflow = overflowEntry(x: 971, width: 18)
+        let folded = entry(silentPID, x: 904, width: 84)
+        let pill = RawItem(
+            namespace: .menuBarAgent,
+            identityTitle: "live-activity-pill",
+            displayTitle: "pill",
+            bounds: CGRect(x: 905.5, y: 4.5, width: 50.5, height: 24),
+            ownerPID: 678
+        )
+        let selection = select([folded, overflow], answeredEmpty: [silentPID], axItems: [pill])
+        #expect(selection.owners == [silentPID: folded])
+        #expect(selection.foldedBehindOverflow == [silentPID])
+
+        let narrowFolded = entry(silentPID, x: 980, width: 8)
+        let coveringAX = axItem(7, x: 972).withBounds(CGRect(x: 972, y: 4, width: 24, height: 22))
+        let narrowSelection = select([narrowFolded, overflow], answeredEmpty: [silentPID], axItems: [coveringAX])
+        #expect(narrowSelection.owners == [silentPID: narrowFolded])
+        #expect(narrowSelection.foldedBehindOverflow == [silentPID])
+    }
+
+    @Test
+    func `confirms an entry folded behind native overflow immediately on a settled read`() throws {
+        let overflow = overflowEntry(x: 971, width: 18)
+        let folded = entry(silentPID, x: 904, width: 84)
+        let pill = RawItem(
+            namespace: .menuBarAgent,
+            identityTitle: "live-activity-pill",
+            displayTitle: "pill",
+            bounds: CGRect(x: 905.5, y: 4.5, width: 50.5, height: 24),
+            ownerPID: 678
+        )
+        let overflowPass = DrawnOnlyItems.Pass(
+            apps: [silentPID: app],
+            excluded: [],
+            axItems: [axItem(7, x: 1184), pill],
+            ceiling: 40
+        )
+        let ledger = DrawnOnlyOwnerLedger()
+        let now = ContinuousClock.now
+        let resolution = DrawnOnlyItems.resolve(
+            pending: [silentPID],
+            read: [folded, overflow],
+            pass: overflowPass,
+            ledger: ledger,
+            now: now
+        )
+        let expected = try #require(DrawnOnlyItems.rawItem(
+            ownerPID: silentPID,
+            app: app,
+            frame: CGRect(x: 904, y: 4, width: 84, height: 22)
+        ))
+        #expect(resolution.answers == [silentPID: .record([expected])])
+        #expect(resolution.newlyConfirmed == [silentPID])
+        #expect(ledger.confirmedOwners(now: now) == [silentPID])
+        #expect(DrawnOnlyItems.confirmedItems(
+            confirmed: [silentPID],
+            read: [folded, overflow],
+            pass: overflowPass
+        ) == [expected])
+    }
+
+    @Test
+    func `still leaves out a covered non-folded entry seated beside native overflow`() {
+        let overflow = overflowEntry(x: 971, width: 18)
+        let seated = entry(silentPID, x: 1101, width: 30)
+        let coveringAX = axItem(7, x: 1103)
+        #expect(select([seated, overflow], answeredEmpty: [silentPID], axItems: [coveringAX]).owners.isEmpty)
     }
 
     @Test

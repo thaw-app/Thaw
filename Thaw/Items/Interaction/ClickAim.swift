@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Cocoa
+import MenuBarModel
 
 /// Where a synthetic click on a menu bar item lands.
 enum ClickAim {
@@ -23,25 +24,45 @@ enum ClickAim {
     /// bar leaves the frame alone, which keeps hotkey and search activation
     /// targeting the item's own bar.
     static func point(for bounds: CGRect) -> CGPoint {
+        targetFrame(for: bounds).center
+    }
+
+    /// The destination-bar frame a synthetic click on bounds aims at after cross-display rebasing.
+    static func targetFrame(for bounds: CGRect) -> CGRect {
         let displays = NSScreen.allDisplayBoundsCG
         if let barDisplay,
-           let point = ClickTargetCheck.clickPoint(for: bounds, onBarOf: CGDisplayBounds(barDisplay), displays: displays)
+           displays.contains(CGDisplayBounds(barDisplay))
         {
-            return point
+            return MirroredBarGeometry.frame(bounds, on: CGDisplayBounds(barDisplay), displayBounds: displays)
         }
         guard
             let pointer = MouseHelpers.locationCoreGraphics,
             let screen = NSScreen.screen(containingCGPoint: pointer),
-            let menuBarHeight = screen.getMenuBarHeight()
+            let menuBarHeight = screen.getMenuBarHeight(),
+            MenuBarItemGeometry.contains(pointer, inTopBandOf: CGDisplayBounds(screen.displayID), height: menuBarHeight)
         else {
-            return bounds.center
+            return bounds
         }
-        return ClickTargetCheck.clickPoint(
-            for: bounds,
-            pointer: pointer,
-            display: CGDisplayBounds(screen.displayID),
-            menuBarHeight: menuBarHeight,
-            displays: displays
+        return MirroredBarGeometry.frame(
+            bounds,
+            on: CGDisplayBounds(screen.displayID),
+            displayBounds: displays
         )
+    }
+
+    /// The destination click point, or nil if the rebased destination frame sits behind that
+    /// display's native overflow control (`»`).
+    static func safeClickPoint(
+        for bounds: CGRect,
+        overflowBoundsProvider: @MainActor (CGRect) -> [CGRect] = ClickTargetCheck.liveOverflowBounds(for:)
+    ) -> CGPoint? {
+        let destination = targetFrame(for: bounds)
+        guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(
+            destination,
+            overflowBounds: overflowBoundsProvider(destination)
+        ) else {
+            return nil
+        }
+        return destination.center
     }
 }
