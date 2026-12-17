@@ -269,7 +269,7 @@ struct MenuBarSearchPanelTests {
         #expect(panel.model.renameSession != nil)
     }
 
-    @Test("Return refreshes a changed query before opening a row", arguments: [
+    @Test("Return refreshes a changed query before opening a row, or refusing with none", arguments: [
         ("Clock", "Battery", true),
         ("Clock", "zzzzzzzzzz", false),
         ("zzzzzzzzzz", "Battery", true),
@@ -288,8 +288,20 @@ struct MenuBarSearchPanelTests {
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
             context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(KeyCode.returnKey.rawValue)
         ))
-        #expect((panel.handleKeyDown(event) == nil) == expectsMatch)
+        #expect(panel.handleKeyDown(event) == nil)
         #expect(panel.model.selectedResult?.id == (expectsMatch ? MenuBarSearchModel.ItemID(battery) : nil))
+        #expect(panel.model.returnRefusal.isShown == !expectsMatch, "with no match Return is refused")
+    }
+
+    @Test("Each key rests the pointer, so a row slid under it isn't marked as hovered until it moves")
+    func keysRestThePointer() throws {
+        let panel = MenuBarSearchPanel()
+        let key = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+            context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0
+        ))
+        #expect(panel.handleKeyDown(key) === key)
+        #expect(!panel.model.pointerRest.hasMoved(to: NSEvent.mouseLocation))
     }
 
     @Test("Collapsed to the field alone, the arrows and Tab leave the hidden selection where it is")

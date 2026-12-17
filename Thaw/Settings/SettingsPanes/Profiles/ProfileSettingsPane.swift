@@ -134,6 +134,12 @@ struct ProfileSettingsPane: View {
     /// The row's secondary actions, shared by its ⋯ menu and its context menu.
     @ViewBuilder
     private func profileActions(for profile: ProfileMetadata) -> some View {
+        Button("Update from Menu Bar") {
+            updateProfile(id: profile.id)
+        }
+
+        Divider()
+
         Button("Rename") {
             editingProfileID = profile.id
             editingName = profile.name

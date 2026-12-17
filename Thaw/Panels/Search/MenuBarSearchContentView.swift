@@ -24,11 +24,12 @@ struct MenuBarSearchRootView: View {
     let presentation: SearchPresentation
 
     var body: some View {
-        MenuBarSearchContentView(panel: panel, presentation: presentation)
+        MenuBarSearchContentView(refusal: model.returnRefusal, panel: panel, presentation: presentation)
             .environment(appState)
             .environment(appState.itemManager)
             .environment(model)
             .environment(\.menuBarSearchPanel, panel)
+            .environment(\.pointerRest, model.pointerRest)
     }
 }
 
@@ -55,6 +56,7 @@ private struct MenuBarSearchContentView: View {
     @State private var focusToken = 0
     @State private var focusTask: Task<Void, Never>?
 
+    @ObservedObject var refusal: ReturnRefusal
     let panel: MenuBarSearchPanel
     let presentation: SearchPresentation
 
@@ -87,6 +89,7 @@ private struct MenuBarSearchContentView: View {
             alignment: .top
         )
         .modifier(PanelLook(look: look, pieces: pieces))
+        .modifier(RefusalShake(refusal: refusal))
         .padding(SearchPanelGeometry.margin)
         // The window is resized a moment before or after the content: the field stays at the top meanwhile.
         .frame(maxHeight: .infinity, alignment: .top)
@@ -132,7 +135,8 @@ private struct MenuBarSearchContentView: View {
         return SearchQueryField(
             prompt: String(localized: "Search menu bar items…"),
             text: $model.searchText,
-            focusToken: focusToken
+            focusToken: focusToken,
+            isRefused: refusal.isShown
         ) {
             // With the shortcut bar off, ⌘K's menu opens from the field.
             if !showsShortcutBar {

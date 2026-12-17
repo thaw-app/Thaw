@@ -16,8 +16,18 @@ nonisolated enum NativeHidingStart {
     /// nothing to cause, such as a grant that did not resume after an update, and switching the choice
     /// off silently loses it. The session falls back to the usual hiding and Settings says why.
     /// A start the user just asked for goes back to off, so the switch shows what is running.
-    static func keepsChoice(afterFailedStartAtLaunch isLaunch: Bool) -> Bool {
-        isLaunch
+    /// Without Full there is nothing to go back to, so every failed start keeps it.
+    static func keepsChoice(afterFailedStartAtLaunch isLaunch: Bool, fullAvailable: Bool = HidingMethod.isFullAvailable) -> Bool {
+        isLaunch || !fullAvailable
+    }
+
+    /// Without Full, Native runs whatever an older version, a link or a reset stored.
+    /// True when it stored Native over that choice.
+    @MainActor
+    static func storesNative(in settings: LayoutSettings, fullAvailable: Bool = HidingMethod.isFullAvailable) -> Bool {
+        guard !settings.enableNativeAppHiding, !fullAvailable else { return false }
+        settings.enableNativeAppHiding = true
+        return true
     }
 
     /// What Settings says after a start the user asked for fails. The choice going back to Standard
@@ -63,6 +73,23 @@ final class NativeAppHidingExperiment {
 
     /// Apps the user switched off in System Settings, as of the last refresh.
     private(set) var userSwitchedOffBundleIDs: Set<String> = []
+
+    /// A watchable copy of isActive, set at each start and stop; the controller itself isn't observable.
+    private(set) var isRunning = false
+
+    /// What the app last sent about whether Native hiding runs; set only in the settings process.
+    private var mirroredIsRunning: Bool?
+
+    /// Whether Native hiding runs in the app process; the settings process answers from what the app last sent.
+    var isRunningInApp: Bool {
+        mirroredIsRunning ?? isActive
+    }
+
+    func mirrorIsRunning(_ running: Bool) {
+        if mirroredIsRunning != running {
+            mirroredIsRunning = running
+        }
+    }
 
     /// Reads which of these items' apps are switched off in System Settings without being in
     /// Thaw's record. Named explicitly, so the read works with either hiding method; one that
@@ -151,12 +178,14 @@ final class NativeAppHidingExperiment {
             var isLaunch = true
             for await enabled in Observations({ settings.enableNativeAppHiding }) {
                 guard !Task.isCancelled, let self else { return }
+                if NativeHidingStart.storesNative(in: settings) { continue }
                 defer { isLaunch = false }
                 if enabled {
                     enable(settings: settings, isLaunch: isLaunch)
                 } else {
                     controller.disable()
                 }
+                isRunning = controller.isActive
             }
         }
     }
@@ -169,6 +198,7 @@ final class NativeAppHidingExperiment {
         restoreOffer.offerAfterSettingRecordAside()
         guard let settings, settings.enableNativeAppHiding, !controller.isActive else { return }
         enable(settings: settings, isLaunch: false)
+        isRunning = controller.isActive
     }
 
     private func enable(settings: LayoutSettings, isLaunch: Bool) {

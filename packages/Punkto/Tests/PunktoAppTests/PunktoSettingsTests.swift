@@ -98,11 +98,19 @@ struct PunktoSettingsTests {
     @Test
     func `Full is the method until Native is chosen, and an unknown value reads as Full`() throws {
         let scratch = try Scratch()
-        #expect(PunktoSettings.hidingMethod(in: scratch.defaults) == .full)
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .full)
         scratch.defaults.set("native", forKey: PunktoSettings.hidingMethodKey)
-        #expect(PunktoSettings.hidingMethod(in: scratch.defaults) == .native)
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .native)
         scratch.defaults.set("standard", forKey: PunktoSettings.hidingMethodKey)
-        #expect(PunktoSettings.hidingMethod(in: scratch.defaults) == .full)
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .full)
+    }
+
+    @Test
+    func `without Full, every stored method reads as Native`() throws {
+        let scratch = try Scratch()
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: false) == .native)
+        scratch.defaults.set("full", forKey: PunktoSettings.hidingMethodKey)
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: false) == .native)
     }
 
     @Test

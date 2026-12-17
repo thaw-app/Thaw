@@ -25,6 +25,18 @@ extension MenuBarOverlayPanel {
     }
 }
 
+/// Plain glass shades a sheet's short ends differently from its long edges, in a triangle half the sheet's height deep.
+/// The sheet overhangs the bar on both sides, so every end of a shape is cut from its middle.
+nonisolated enum MenuBarGlassSheet {
+    static let overhang: CGFloat = 64
+
+    /// A path in the bar's coordinates, moved into the overhanging sheet's.
+    static func mask(_ path: CGPath) -> CGPath {
+        var shift = CGAffineTransform(translationX: overhang, y: 0)
+        return path.copy(using: &shift) ?? path
+    }
+}
+
 nonisolated enum MenuBarLiquidGlassGeometry {
     /// The corner radius for the glass under one component of a path.
     ///

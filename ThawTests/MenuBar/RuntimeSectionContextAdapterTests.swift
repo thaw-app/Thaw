@@ -23,6 +23,7 @@ struct RuntimeSectionContextAdapterTests {
     func forwardsSettings(enabled: Bool) {
         let appState = AppState()
         let adapter = makeAdapter(appState)
+        adapter.isFullAvailable = true
         appState.settings.layout.enableAlwaysHiddenSection = enabled
         appState.settings.layout.enableNativeAppHiding = !enabled
         appState.settings.layout.enableExperimentalOverflowPrevention = enabled
@@ -31,6 +32,16 @@ struct RuntimeSectionContextAdapterTests {
         #expect(adapter.experimentalSystemItemHiding == enabled)
         #expect(adapter.enableExperimentalOverflowPrevention == enabled)
         #expect(adapter.tempShowInterval == (enabled ? 7 : 3))
+    }
+
+    @Test("A stored Full starts Native and leaves Apple's items alone, unless Full is available", arguments: [true, false])
+    func storedFull(fullAvailable: Bool) {
+        let appState = AppState()
+        let adapter = makeAdapter(appState)
+        adapter.isFullAvailable = fullAvailable
+        appState.settings.layout.enableNativeAppHiding = false
+        #expect(adapter.startsWithNativeAppHiding == !fullAvailable)
+        #expect(adapter.experimentalSystemItemHiding == fullAvailable)
     }
 
     @Test("Debug switches are read from the settings store")

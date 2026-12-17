@@ -87,7 +87,7 @@ enum LayoutItemListCommand: Equatable {
 }
 
 /// Where list moves land, worked out on a section's items left to right as the batch move reads them.
-enum LayoutItemListPlacement {
+nonisolated enum LayoutItemListPlacement {
     /// ⌥← or ⌥→ for the moving items: one step past their neighbour, a group counting as one step.
     /// Nil at the end of the section, or when the moving items aren't all in it.
     static func nudge(

@@ -148,6 +148,18 @@ enum MenuBarStyleTint {
         background(colorInfo, tintedBy: configuration)?.isBright(for: screen) == true
     }
 
+    /// The color scheme whose ink reads on the live bar, for controls and system colors that take their ink from the
+    /// scheme rather than the foreground style.
+    @MainActor
+    static func colorScheme(for appState: AppState) -> ColorScheme {
+        let prefersDarkInk = prefersDarkInk(
+            appState.menuBarManager.averageColorInfo,
+            tintedBy: appState.appearanceManager.configuration.current,
+            screen: nil
+        )
+        return prefersDarkInk ? .light : .dark
+    }
+
     /// The live sample with the live tint composited in.
     @MainActor
     static func currentBackground(appState: AppState) -> MenuBarAverageColorInfo? {

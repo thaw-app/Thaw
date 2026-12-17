@@ -1013,16 +1013,16 @@ private final class MenuBarOverlayPanelContentView: NSView {
             addSubview(tintGlassView, positioned: .above, relativeTo: nil)
             NSLayoutConstraint.activate([
                 tintGlassView.topAnchor.constraint(equalTo: topAnchor),
-                tintGlassView.leadingAnchor.constraint(equalTo: leadingAnchor),
-                tintGlassView.trailingAnchor.constraint(equalTo: trailingAnchor),
+                tintGlassView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: -MenuBarGlassSheet.overhang),
+                tintGlassView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: MenuBarGlassSheet.overhang),
                 tintGlassView.bottomAnchor.constraint(equalTo: bottomAnchor),
             ])
             tintGlassView.layer?.mask = tintGlassMaskLayer
             tintGlassView.contentView?.layer?.mask = tintGlassContentMaskLayer
             tintGlassView.contentView?.layer?.addSublayer(tintGlassBorderLayer)
         }
-        tintGlassMaskLayer.path = shapeCGPath
-        tintGlassContentMaskLayer.path = shapeCGPath
+        tintGlassMaskLayer.path = MenuBarGlassSheet.mask(shapeCGPath)
+        tintGlassContentMaskLayer.path = MenuBarGlassSheet.mask(shapeCGPath)
         configureGlassView(
             tintGlassView,
             style: style,
@@ -1032,7 +1032,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
         )
 
         if configuration.hasBorder {
-            tintGlassBorderLayer.path = shapeCGPath
+            tintGlassBorderLayer.path = MenuBarGlassSheet.mask(shapeCGPath)
             tintGlassBorderLayer.strokeColor = configuration.borderColor
             tintGlassBorderLayer.lineWidth = configuration.borderWidth * 2
             tintGlassBorderLayer.lineDashPattern = configuration.borderStyle

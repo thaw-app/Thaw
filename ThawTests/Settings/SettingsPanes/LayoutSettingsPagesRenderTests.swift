@@ -47,6 +47,8 @@ struct LayoutSettingsPagesRenderTests {
         let texts = await page.texts(once: "Item arrangement")
         #expect(texts.contains { $0.contains("Hiding method") })
         #expect(texts.contains { $0.contains("Overflow and previews") })
+        let bars = page.views(LayoutBarScrollView.self)
+        #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller }, "the bars wrap rather than scroll sideways")
 
         let disclosures: [(AppNavigationState.SettingsDisclosure, String)] = [
             (.layoutSpacers, "Spacers"),
@@ -60,6 +62,49 @@ struct LayoutSettingsPagesRenderTests {
             let shown = await page.texts(once: text)
             #expect(shown.contains { $0.contains(text) }, "\(disclosure) shows \(text)")
         }
+    }
+
+    @Test("The Layout page offers the Pop Out Editor under the bars")
+    func editors() async {
+        let appState = seededAppState()
+        let cards = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
+        _ = await cards.texts(once: "Drag items between sections")
+        #expect(!cards.elements(role: .button, label: "Pop Out Editor").isEmpty)
+    }
+
+    /// The Layout bars with Alpha and Beta in Visible and the other sections empty, and their texts once drawn.
+    private func barsSection() async -> (Page, [String]) {
+        let appState = AppState()
+        appState.itemManager.itemCache[.visible] = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
+        let page = page(ThawForm { LayoutBarsSection(itemManager: appState.itemManager) }, appState: appState)
+        return (page, await page.texts(once: "Drag items here to hide them."))
+    }
+
+    @Test("Each section's heading says how many items it holds, and an empty section invites a drop")
+    func sectionHeadings() async {
+        let (_, texts) = await barsSection()
+        #expect(texts.contains { $0.contains("Visible") && $0.contains("2 items") }, "the name and count read as one heading")
+        #expect(texts.contains { $0.contains("Hidden") && $0.contains("0 items") })
+        #expect(!texts.contains { $0.contains("Drag items here to show them.") }, "a section with items invites nothing")
+    }
+
+    @Test("Visible's heading reads the menu bar's room with its count", arguments: [LayoutRoom.roomFor(4), .full, .overflowing])
+    func roomInHeading(room: LayoutRoom) async {
+        let page = page(LayoutSectionTitle(section: .visible, count: 2, room: room), appState: AppState())
+        let text = String(localized: room.text)
+        #expect(await page.texts(once: text).contains { $0.contains("2 items") && $0.contains(text) }, "read as one heading")
+    }
+
+    @Test("Settings shows the bars on one surface that wraps, counts and takes drops on its names; the Pop Out Editor shows three bars")
+    func oneSurface() async {
+        let itemManager = AppState().itemManager
+        #expect(LayoutBarsSection(itemManager: itemManager).arrangement == .folded)
+        #expect(LayoutBarsSection(itemManager: itemManager, isInLayoutWindow: true).arrangement == .spaced)
+        let (page, texts) = await barsSection()
+        #expect(texts.contains { $0.contains("Visible") && $0.contains("2 items") })
+        let bars = page.views(LayoutBarScrollView.self)
+        #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller })
+        #expect(page.views(LayoutSectionDropZoneView.self).count == bars.count)
     }
 
     @Test("Without the bars, the tabs offer only Options and Spacers")
@@ -105,19 +150,26 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    @Test("The hiding method explains Standard and Native, shows only Native without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
     func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
         layout.enableNativeAppHiding = false
-        let page = page(ThawForm { HidingMethodSection(settings: layout) }, appState: appState)
+        let page = page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: true) }, appState: appState)
         let standard = await page.texts(once: "Known macOS 27 limitations")
         #expect(standard.contains { $0.contains("Hiding method") })
+        let full = String(localized: HidingMethod.standard.localized)
+        #expect(!page.elements(role: .radioButton, label: full).isEmpty)
 
         let before = page.texts()
         layout.enableNativeAppHiding = true
         await page.settle { page.texts() != before }
         #expect(page.texts() != before, "choosing Native swaps in its own explanation")
+
+        let nativeOnly = self.page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: false) }, appState: appState)
+        let withoutFull = await nativeOnly.texts(once: "the Full hiding method isn't available")
+        #expect(withoutFull.contains { $0.contains(String(localized: HidingMethod.native.explanation)) })
+        #expect(nativeOnly.elements(role: .radioButton, label: full).isEmpty, "no picker offers Full")
 
         let list = self.page(PlatformLimitationsList(), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
@@ -176,7 +228,7 @@ struct LayoutSettingsPagesRenderTests {
         let appState = AppState()
         let page = page(
             VStack {
-                HiddenItemCaptureFooter(text: Text(verbatim: "Plain footer"))
+                HiddenItemCaptureFooter(text: Text(verbatim: "Plain footer"), searchAnchor: nil) { EmptyView() }
                 HiddenItemCaptureFooter(text: Text(verbatim: "Anchored footer"), searchAnchor: "layout.captureHiddenItems") {
                     Text(verbatim: "Trailing")
                 }

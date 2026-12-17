@@ -99,6 +99,22 @@ struct LayoutBarWrapTests {
         #expect(bar.container.dropMarker() == nil, "no gap is open, since the item is not a placeholder here")
     }
 
+    @Test("A dragged item leaving keeps the bar's rows until the drag lets the bar go")
+    func keepsRowsDuringDrag() throws {
+        let bar = try WrappedBar(count: 40)
+        let rows = bar.container.flow.rowCount
+        let height = bar.scrollView.height(forWidth: 300)
+        bar.container.acceptsViewUpdates = false
+        bar.world.seat((0 ..< 4).map { World.item("Left\($0)") }, in: .visible)
+        bar.container.arrangedViews.removeLast(20)
+        #expect(bar.container.flow.rowCount == rows)
+        #expect(bar.scrollView.height(forWidth: 300) == height)
+
+        bar.container.acceptsViewUpdates = true
+        #expect(bar.container.flow.rowCount == 1)
+        #expect(bar.scrollView.height(forWidth: 300) == LayoutBarScrollView.barHeight)
+    }
+
     @Test("The group marker is drawn on the row its slot is on")
     func markerOnItsRow() throws {
         let bar = try WrappedBar(count: 40)

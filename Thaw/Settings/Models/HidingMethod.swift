@@ -15,6 +15,11 @@ nonisolated enum HidingMethod: Int, CaseIterable, Identifiable {
     /// to the right: Clock, Control Center and Siri.
     case standard = 1
 
+    /// False from macOS 27.4, which refuses Full's restriction to apps outside Apple. Native is the only method there.
+    static let isFullAvailable = !ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 4, patchVersion: 0)
+    )
+
     /// Standard needs the restriction Native releases.
     init(nativeAppHidingEnabled: Bool) {
         self = nativeAppHidingEnabled ? .native : .standard

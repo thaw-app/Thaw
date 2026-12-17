@@ -48,7 +48,8 @@ struct LayoutItemListRowView: View {
         .background {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Color.accentColor.opacity(isFlashing ? 0.22 : 0))
-                .animation(.easeOut(duration: isFlashing ? 0.12 : 0.5), value: isFlashing)
+                // In fast and out slowly, as a search result's row flashes in Settings.
+                .thawAnimation(isFlashing ? ThawMotion.quick : ThawMotion.reveal, value: isFlashing, reduced: .fade)
         }
         .background {
             LayoutItemListMenuHost(rowID: row.id, anchors: anchors) { isEditable ? menu() : nil }
@@ -76,12 +77,12 @@ struct LayoutItemListRowView: View {
             guard isEditable else { return false }
             return LayoutItemListDrop.load(providers) { ids in
                 // Taps when a move starts, as the bars do; the flash waits until it lands.
-                _ = ThawHaptics.landing(LayoutItemListDrop.drop(ids, before: row, selection: selection, appState: appState, onMoved: onMoved))
+                _ = LayoutDragHaptics.landing(LayoutItemListDrop.drop(ids, before: row, selection: selection, appState: appState, onMoved: onMoved))
             }
         }
-        .onChange(of: showsGap) {
-            if showsGap {
-                LayoutDragHaptics.enter(row.section)
+        .onChange(of: isDropTarget) {
+            if isDropTarget {
+                LayoutDragHaptics.enter(row.section, accepts: isEditable)
             }
         }
         .thawAnimation(ThawMotion.interactive, value: showsGap)
@@ -204,7 +205,7 @@ struct LayoutItemListHeading: View {
             .onDrop(of: [LayoutItemListDrop.type], isTargeted: $isDropTarget) { providers in
                 guard isEditable else { return false }
                 return LayoutItemListDrop.load(providers) { ids in
-                    _ = ThawHaptics.landing(LayoutItemListDrop.dropOnSection(
+                    _ = LayoutDragHaptics.landing(LayoutItemListDrop.dropOnSection(
                         ids,
                         section: name,
                         selection: selection,
@@ -215,7 +216,7 @@ struct LayoutItemListHeading: View {
             }
             .onChange(of: isDropTarget) {
                 if isDropTarget {
-                    LayoutDragHaptics.enter(name)
+                    LayoutDragHaptics.enter(name, accepts: isEditable)
                 }
             }
             .thawAnimation(ThawMotion.quick, value: isTargeted)
