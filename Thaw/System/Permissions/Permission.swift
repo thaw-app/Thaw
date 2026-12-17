@@ -8,7 +8,6 @@
 import Cocoa
 import Combine
 import SwiftUI
-import ThawAXProvider
 import ThawCapture
 
 // MARK: - Permission
@@ -63,6 +62,12 @@ class Permission: Identifiable {
 
     /// The line the permissions window shows after a decline, or nil to keep the summary.
     let declinedHint: String?
+
+    /// A line that replaces the summary and the decline hint while it applies, such as for a grant too narrow to use.
+    private(set) var pendingHint: String?
+
+    @ObservationIgnored
+    private let readPendingHint: (() -> String?)?
 
     /// Whether the request is a file panel: a dismissal is a plain no, and granting can need a relaunch.
     let requestOpensFilePanel: Bool
@@ -135,6 +140,7 @@ class Permission: Identifiable {
     ///   - details: Descriptive details for the permission.
     ///   - summary: The line under the title in the permissions window.
     ///   - declinedHint: The line that replaces the summary after a decline.
+    ///   - pendingHint: Reads a line that replaces the summary whenever it returns one, checked on each poll.
     ///   - requestOpensFilePanel: Whether the request opens a file panel instead of a prompt.
     ///   - isRequired: A Boolean value that indicates if the app can work without this permission.
     ///   - settingsURL: The URL of the settings pane to open.
@@ -154,6 +160,7 @@ class Permission: Identifiable {
         details: [String],
         summary: String? = nil,
         declinedHint: String? = nil,
+        pendingHint: (() -> String?)? = nil,
         requestOpensFilePanel: Bool = false,
         isRequired: Bool,
         settingsURL: URL?,
@@ -172,6 +179,7 @@ class Permission: Identifiable {
         self.details = details
         self.summary = summary ?? details.first ?? title
         self.declinedHint = declinedHint
+        readPendingHint = stub == nil ? pendingHint : nil
         self.requestOpensFilePanel = requestOpensFilePanel
         self.isRequired = isRequired
         self.settingsURL = settingsURL
@@ -183,6 +191,7 @@ class Permission: Identifiable {
         self.activationCenter = activationCenter
         self.openURL = stub == nil ? openURL : { _ in /* A stub opens nothing. */ }
         self.hasPermission = self.check()
+        self.pendingHint = readPendingHint?()
         configureCancellables()
     }
 
@@ -203,6 +212,10 @@ class Permission: Identifiable {
     func handlePollTick() {
         let granted = check()
         setHasPermissionIfChanged(granted)
+        let hint = granted ? nil : readPendingHint?()
+        if hint != pendingHint {
+            pendingHint = hint
+        }
         if granted {
             stopCheck()
             return
@@ -324,39 +337,6 @@ class Permission: Identifiable {
         timerCancellable = nil
         settingsReturnCancellable?.cancel()
         settingsReturnCancellable = nil
-    }
-}
-
-// MARK: - AccessibilityPermission
-
-/// The Accessibility permission, required for Thaw to detect, move, and
-/// interact with menu bar items on the user's behalf.
-final class AccessibilityPermission: Permission {
-    init(stub: PermissionStub? = nil) {
-        super.init(
-            title: String(localized: "Accessibility"),
-            iconName: "accessibility",
-            iconColor: .blue,
-            details: [
-                String(localized: "Detect the menu bar items on your Mac and where they're positioned."),
-                String(localized: "Move menu bar items to rearrange or hide them."),
-                String(localized: "Click menu bar items on your behalf, such as when using the search bar."),
-            ],
-            summary: String(localized: "See and move your menu bar items."),
-            declinedHint: String(localized: "Turn on \(Constants.displayName) in Privacy & Security \(Constants.menuArrow) Accessibility."),
-            isRequired: true,
-            // Ungranted AX trust checks always report prompted, so this URL is only for explicit Settings choices and return checks.
-            settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
-            check: {
-                AXHelpers.isProcessTrusted()
-            },
-            request: { completion in
-                // Untrusted checks show guidance and return immediately; ungranted means prompted, not necessarily refused.
-                let granted = AXHelpers.isProcessTrusted(prompt: true)
-                completion(granted, !granted)
-            },
-            stub: stub
-        )
     }
 }
 

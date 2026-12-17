@@ -1,5 +1,18 @@
 # Permissions
 
+## What you can switch off
+
+In Thaw 3, these are the first switches under **Privacy** in Settings.
+
+| Switch | What it does |
+|---|---|
+| **Automatic updates** | Off, Check only, or Check and download. |
+| **What's New notes** | Fetches the release notes when you open What's New. |
+| **Show release notes after an update** | Opens What's New the first time Thaw starts after an update. |
+| **Let apps change settings** | Lets apps you approve change Thaw with `thaw://` links. See [Apps that control Thaw](#apps-that-control-thaw). |
+
+You can also refuse [Screen Recording](#screen-recording). [What Thaw sends over the network](NETWORK.md) lists every call Thaw makes.
+
 ## What Thaw asks for
 
 | Permission | Do you need it? | What Thaw does with it |
@@ -19,6 +32,17 @@ Thaw asks for the ones it needs the first time it opens. Some optional features 
 ## Accessibility
 
 Thaw needs it to move items between sections. Hiding, revealing and rearranging all depend on it.
+
+### macOS 27.3 and later
+
+From macOS 27.3, the **Accessibility** list in System Settings is only for assistive apps, such as screen readers. Thaw is granted in **Privacy & Security → System & App Protection Override** instead.
+
+When Thaw asks, macOS shows a warning with what any app in that list could do, such as **Read and Monitor Everything**. macOS shows the same warning for every app that asks. Thaw uses the access only for your menu bar: to read its items and the app menus beside them, hide and move items, open the one you click, and check whether the desktop is in front.
+
+1. In the warning, click **OK** on each item, then **Allow System & App Protection Override**. Enter your password if macOS asks.
+2. If you closed the warning, open **System Settings → Privacy & Security → System & App Protection Override**, click **+**, choose Thaw, then choose **Override System Protections**.
+
+Don't choose **Choose Apps**. It lets Thaw control only the apps you pick, and Thaw needs every app in the menu bar. If Thaw was added that way, click **ⓘ** next to it and turn on **Control Your Entire Mac and All Apps**. From Thaw 3.0.2, the permissions window tells you when this is needed.
 
 To reset it and be asked again, run this in Terminal:
 
