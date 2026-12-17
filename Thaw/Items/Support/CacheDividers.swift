@@ -8,6 +8,12 @@
 import CoreGraphics
 import MenuBarModel
 
+/// Engine settings with a switch for Thaw's icon. Thaw's settings have one; Punkto's engine, which builds
+/// this file too, has none.
+protocol ThawIconSetting: AnyObject {
+    var showThawIcon: Bool { get }
+}
+
 /// The dividers for passes that work off the item cache, which drops them. On macOS 27 a collapsed
 /// divider has no accessibility element, so without a walked pair the pass gets stand-ins, whose window
 /// IDs let a frame check tell them from a real divider macOS parked off the bar.
@@ -26,6 +32,14 @@ nonisolated enum CacheDividers {
         ownerPID: pid_t
     ) -> ControlItemPair {
         live ?? standIns(leadingX: leadingX, alwaysHiddenEnabled: alwaysHiddenEnabled, ownerPID: ownerPID)
+    }
+
+    /// Whether a walk that found no dividers gets stand-ins. The backend asks for Thaw's icon in the walk,
+    /// as proof the walk reached Thaw. With the icon turned off, none of Thaw's items has an accessibility
+    /// element, so any walked item has to do. Without stand-ins the cache stays empty, and the engine
+    /// refuses to hide again after a reveal.
+    static func standInsAllowed(byBackend backendAllows: Bool, thawIconTurnedOff: Bool, walked items: [MenuBarItem]) -> Bool {
+        backendAllows || (thawIconTurnedOff && !items.isEmpty)
     }
 
     /// Zero-size dividers at the display's leading edge, so every walked item reads as Visible.

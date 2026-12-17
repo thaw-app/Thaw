@@ -61,7 +61,7 @@ extension AppSettings {
     static let engineDefaults = AppSettings()
 }
 
-extension AppSettings: MenuBarEngineConfiguration {
+extension AppSettings: MenuBarEngineConfiguration, ThawIconSetting {
     var isAlwaysHiddenSectionEnabled: Bool {
         layout.isAlwaysHiddenSectionEnabled
     }
