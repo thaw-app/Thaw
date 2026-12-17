@@ -17,8 +17,7 @@ enum ThawBarSettingsLink {
     /// Sent by the app: Apple's items whose stand-in is running, which the bar and its preview leave out.
     /// The stand-ins run only in the app, so the settings process would otherwise list both.
     static let replacedOriginals = "thawBar.replacedOriginals"
-    /// Sent by the app: whether Native hiding runs there, for the bug report. It travels with the switched-off apps,
-    /// which come from Native hiding too.
+    /// Sent by the app: whether Native hiding runs there, for the bug report.
     static let nativeHidingRuns = "hiding.isRunning"
     /// Asked of the app: open the real Thaw Bar.
     static let open = "thawBar.open"
