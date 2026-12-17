@@ -19,7 +19,7 @@ extension PunktoInventory {
             // Off the main thread, so the panel draws while the bar is read.
             let items = await MenuBarItemAXProvider.menuBarItemsConcurrent(option: [])
             if !items.isEmpty {
-                let names = ownerResolver(names: true)
+                let names = runningAppNames()
                 let onBar = apps(
                     from: items,
                     name: { names[$0] ?? name(of: $0) },
@@ -30,7 +30,7 @@ extension PunktoInventory {
             }
         }
         let store = RuntimePositionStoreAdapter()
-        let positions = store.positionsDomainIsAccessible() ? store.currentPositions() : [:]
+        let positions = readablePositions(in: store) ?? [:]
         let owners = ownerResolver()
         let apps = candidates(
             running: running(),
@@ -57,13 +57,13 @@ extension PunktoInventory {
     /// The panel row of each of Apple's own items on the bar, by its key in the order table.
     static func systemRowsByTableKey() -> [String: String] {
         let store = RuntimePositionStoreAdapter()
-        guard PunktoAccessibility.isGranted, store.positionsDomainIsAccessible() else { return [:] }
+        guard PunktoAccessibility.isGranted, let positions = readablePositions(in: store) else { return [:] }
         let own = Bundle.main.bundleIdentifier
         let items = MenuBarItemAXProvider.menuBarItems(option: [])
-        let positions = store.currentPositions()
+        let keys = Array(positions.keys)
         var rows = [String: String]()
         for item in items where isSystemRow(item, isOwn: { $0 == own }) {
-            guard let key = store.resolveKey(for: item, existingKeys: Array(positions.keys), positions: positions, liveItems: items) else { continue }
+            guard let key = store.resolveKey(for: item, existingKeys: keys, positions: positions, liveItems: items) else { continue }
             rows[key] = systemRow(of: item)
         }
         return rows
@@ -80,9 +80,7 @@ extension PunktoInventory {
         }
     }
 
-    /// Turns a key's owner into a bundle ID: some apps register their items under their display
-    /// or executable name, such as "ChatGPT", and this finds the running app with that name.
-    static func ownerResolver(names wantsNames: Bool) -> [String: String] {
+    private static func runningAppNames() -> [String: String] {
         var result = [String: String]()
         for app in NSWorkspace.shared.runningApplications {
             if let bundleID = app.bundleIdentifier, let name = app.localizedName { result[bundleID] = name }
@@ -90,6 +88,7 @@ extension PunktoInventory {
         return result
     }
 
+    /// Some apps register items under their display or executable name. Resolve those owners to bundle IDs.
     static func ownerResolver() -> (String) -> String {
         var byName = [String: String]()
         for app in NSWorkspace.shared.runningApplications {
@@ -111,7 +110,7 @@ extension PunktoInventory {
 
     /// Whether the list is narrowed to apps with menu bar items: either record can be read.
     static var listIsNarrowed: Bool {
-        tableKeys() != nil || PunktoNativeHider.appListAccess.hasAccess
+        readablePositions(in: RuntimePositionStoreAdapter())?.isEmpty == false || PunktoNativeHider.appListAccess.hasAccess
     }
 
     /// An app's name from its bundle, for a chosen app that isn't running.
@@ -120,12 +119,9 @@ extension PunktoInventory {
         return (FileManager.default.displayName(atPath: url.path) as NSString).deletingPathExtension
     }
 
-    /// The order file's keys, or nil when Punkto has no access to it. Punkto only reads the file.
-    static func tableKeys() -> [String]? {
-        let store = RuntimePositionStoreAdapter()
+    /// A readable table can be empty. Only a lack of access returns nil.
+    private static func readablePositions(in store: RuntimePositionStoreAdapter) -> [String: Int]? {
         guard store.positionsDomainIsAccessible() else { return nil }
-        let keys = Array(store.currentPositions().keys)
-        // An empty table means nothing was learned, not that nothing has an item.
-        return keys.isEmpty ? nil : keys
+        return store.currentPositions()
     }
 }
