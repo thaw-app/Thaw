@@ -51,6 +51,7 @@ nonisolated enum ThawIconGestureAction: Hashable {
     case toggleAlwaysHidden
     /// A double-click with no action of its own: each of its clicks does what a click does.
     case repeatsClick
+    case openMenu
     case openPane(PanelPlacement)
     case nothing
 
@@ -62,6 +63,7 @@ nonisolated enum ThawIconGestureAction: Hashable {
         case .showAlwaysHidden: "Shows Always Hidden items"
         case .toggleAlwaysHidden: "Shows or hides Always Hidden items"
         case .repeatsClick: "Counts as two clicks"
+        case .openMenu: "Opens the menu"
         case .openPane(.underIcon): "Opens the pane under the icon"
         case .openPane(.sidebar): "Opens the pane as a sidebar"
         case .nothing: "Does nothing"
@@ -109,13 +111,40 @@ nonisolated enum ThawIconClickChoice: Hashable, Identifiable, Codable {
     }
 }
 
+/// What a right click on the Thaw icon opens: the menu, or the pane under the icon or as a sidebar.
+nonisolated enum ThawIconRightClick: Hashable, Identifiable {
+    case menu
+    case pane(PanelPlacement)
+
+    static let choices: [Self] = [.menu, .pane(.underIcon), .pane(.sidebar)]
+
+    var id: Self {
+        self
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .menu: "Open the menu"
+        case .pane(.underIcon): "Open the pane under the icon"
+        case .pane(.sidebar): "Open the pane as a sidebar"
+        }
+    }
+
+    var action: ThawIconGestureAction {
+        switch self {
+        case .menu: .openMenu
+        case let .pane(placement): .openPane(placement)
+        }
+    }
+}
+
 /// The settings that decide what the Thaw icon's gestures do.
 nonisolated struct ThawIconGestureSetup: Equatable {
     var swapsOnClick = false
     var searchesOnClick = false
     var doubleClickShowsAlwaysHidden = true
     var isAlwaysHiddenSectionEnabled = false
-    var panePlacement = PanelPlacement.underIcon
+    var rightClick = ThawIconRightClick.pane(.underIcon)
 
     /// What a gesture does, decided by the rules the icon's own click handling uses.
     func action(for gesture: ThawIconGesture) -> ThawIconGestureAction {
@@ -127,7 +156,7 @@ nonisolated struct ThawIconGestureSetup: Equatable {
         case .optionClick:
             intent(clickCount: 1, modifiers: .option) == .toggleAlwaysHidden ? .toggleAlwaysHidden : .nothing
         case .rightClick:
-            .openPane(panePlacement)
+            rightClick.action
         }
     }
 
@@ -153,7 +182,7 @@ extension ThawIconGestureSetup {
             searchesOnClick: settings.visibility.searchOnThawIconClick,
             doubleClickShowsAlwaysHidden: settings.visibility.showAlwaysHiddenOnIconDoubleClick,
             isAlwaysHiddenSectionEnabled: settings.layout.isAlwaysHiddenSectionEnabled,
-            panePlacement: settings.general.iconPanePlacement
+            rightClick: settings.general.thawIconRightClick
         )
     }
 }

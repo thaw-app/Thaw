@@ -89,7 +89,8 @@ struct SettingsResetterTests {
         general.simpleMode = !Defaults.DefaultValue.simpleMode
         general.showSettingDescriptions = !Defaults.DefaultValue.showSettingDescriptions
         general.settingsAppearance = .black
-        general.iconPanePlacement = .sidebar
+        general.thawIconRightClick = .pane(.sidebar)
+        general.thawIconRightClick = .menu
         general.hideApplicationMenus = !Defaults.DefaultValue.hideApplicationMenus
 
         settings.resetGeneral(textSizeDefaults: textSize)
@@ -100,7 +101,7 @@ struct SettingsResetterTests {
         #expect(general.simpleMode == Defaults.DefaultValue.simpleMode)
         #expect(general.showSettingDescriptions == Defaults.DefaultValue.showSettingDescriptions)
         #expect(general.settingsAppearance == .system)
-        #expect(general.iconPanePlacement == .underIcon)
+        #expect(general.thawIconRightClick == .pane(.underIcon))
         #expect(general.hideApplicationMenus == Defaults.DefaultValue.hideApplicationMenus)
         #expect(general.lastCustomThawIcon == nil)
     }

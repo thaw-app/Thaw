@@ -122,6 +122,28 @@ final class GeneralSettings: SettingsURIHandling {
         }
     }
 
+    /// Whether a right click on the Thaw icon opens the menu rather than the pane.
+    var rightClickOpensMenu = Defaults.DefaultValue.rightClickOpensMenu {
+        didSet {
+            guard oldValue != rightClickOpensMenu else { return }
+            Defaults.set(rightClickOpensMenu, forKey: .rightClickOpensMenu)
+        }
+    }
+
+    /// The Right-click choice. Choosing the menu keeps the pane's placement for when the pane is chosen again.
+    var thawIconRightClick: ThawIconRightClick {
+        get { rightClickOpensMenu ? .menu : .pane(iconPanePlacement) }
+        set {
+            switch newValue {
+            case .menu:
+                rightClickOpensMenu = true
+            case let .pane(placement):
+                iconPanePlacement = placement
+                rightClickOpensMenu = false
+            }
+        }
+    }
+
     /// Hide application menus when needed to fit menu bar items.
     var hideApplicationMenus = Defaults.DefaultValue.hideApplicationMenus {
         didSet {
@@ -177,6 +199,7 @@ final class GeneralSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .enableSecondaryContextMenu, assign: &enableSecondaryContextMenu)
         Defaults.ifPresent(key: .enableDesktopMenuHiding, assign: &enableDesktopMenuHiding)
         iconPanePlacement = IconPaneState.storedPlacement()
+        Defaults.ifPresent(key: .rightClickOpensMenu, assign: &rightClickOpensMenu)
         loadStoredThawIcon()
     }
 

@@ -70,8 +70,9 @@ final class ControlItem: NSObject {
     /// while it is seated or still being recovered.
     @Published private(set) var placementBlock: PlacementBlock?
 
-    /// What a right click opens, in place of a menu.
+    /// What a right click opens, unless General chooses the menu.
     private(set) var iconPane: IconPane?
+    private(set) var menuController: ControlItemMenuController?
 
     private var nudge = MenuBarAgentNudge()
 
@@ -142,6 +143,7 @@ final class ControlItem: NSObject {
         self.appState = appState
         configuration = appState.settings
         iconPane = .live(appState: appState)
+        menuController = ControlItemMenuController(appState: appState)
         beginObserving()
         observeDisplayInvalidations(displayInvalidations)
     }
@@ -170,7 +172,7 @@ extension ControlItem {
         return host
     }
 
-    private var statusItem: NSStatusItem {
+    var statusItem: NSStatusItem {
         host.statusItem
     }
 

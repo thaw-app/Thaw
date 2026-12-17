@@ -119,7 +119,7 @@ nonisolated enum Defaults {
             .customThawIconIsTemplate: DefaultValue.customThawIconIsTemplate,
             .simpleMode: DefaultValue.simpleMode,
             .showSettingDescriptions: DefaultValue.showSettingDescriptions,
-            // .settingsAppearance: unregistered, so its first read can tell it is unset and migrate.
+            // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu.
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
@@ -211,8 +211,7 @@ nonisolated enum Defaults {
 
     /// Runs registerDefaults() on first use.
     ///
-    /// Every accessor reads this first, so registration never depends on
-    /// app-launch code.
+    /// Every accessor reads this first, so registration never depends on app-launch code.
     private static let registered: Void = registerDefaults()
 }
 
@@ -374,6 +373,7 @@ extension Defaults {
         case menuBarSearchPresentation = "MenuBarSearchPresentation"
         case iconPaneAppListLayout = "IconPaneAppListLayout"
         case iconPanePlacement = "IconPanePlacement"
+        case rightClickOpensMenu = "ThawIconRightClickOpensMenu"
         case iconPanePinned = "IconPanePinned"
         case iconPaneFoldedCards = "IconPaneFoldedCards"
 

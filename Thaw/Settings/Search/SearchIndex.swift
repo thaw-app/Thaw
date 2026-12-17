@@ -271,6 +271,8 @@ nonisolated enum SearchIndex {
         .thawBar("thawBarLocation"),
         // An error channel, not a setting.
         .general("thawIconPersistenceError"),
+        // One of the Right-click row's choices; search finds the row through iconPanePlacement.
+        .general("rightClickOpensMenu"),
         // The radius slider shows only under Round screen corners.
         .appearance("screenCornerRadius"),
         // Shown under Section divider style only while Custom is chosen; search finds that.

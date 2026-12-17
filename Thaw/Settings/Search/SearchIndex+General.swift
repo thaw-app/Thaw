@@ -161,8 +161,8 @@ nonisolated extension SearchIndex {
         ),
         SearchEntry(
             id: "general.iconPanePlacement",
-            title: "Right-click pane",
-            descriptionText: String(localized: "A right click on the icon opens the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen."),
+            title: "Right-click",
+            descriptionText: String(localized: "A right click on the icon opens the \(Constants.displayName) menu, or the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen."),
             pane: .general,
             keywords: String(
                 localized: "pane, sidebar, right click, right-click, control-click, menu, panel, placement, edge, gesture",

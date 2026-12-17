@@ -34,12 +34,14 @@ struct ThawIconGestureTests {
         #expect(setup.action(for: .optionClick) == .toggleAlwaysHidden, "Option-click has no switch of its own")
     }
 
-    @Test("The click choice and the pane's placement decide their gestures, and Search wins a hand-edited pair")
+    @Test("The click and right-click choices decide their gestures, and Search wins a hand-edited pair")
     func choices() {
         #expect(Setup(swapsOnClick: true).action(for: .click) == .swap)
         #expect(Setup(searchesOnClick: true).action(for: .click) == .search)
         #expect(Setup(swapsOnClick: true, searchesOnClick: true).action(for: .click) == .search)
-        #expect(Setup(panePlacement: .sidebar).action(for: .rightClick) == .openPane(.sidebar))
+        #expect(Setup().action(for: .rightClick) == .openPane(.underIcon))
+        #expect(Setup(rightClick: .pane(.sidebar)).action(for: .rightClick) == .openPane(.sidebar))
+        #expect(Setup(rightClick: .menu).action(for: .rightClick) == .openMenu)
     }
 
     @Test("Simple Mode's Click menu leaves swapping out unless it is already the choice")
