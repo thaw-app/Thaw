@@ -78,6 +78,7 @@ struct ProfileSettingsPane: View {
                     profile: previewedProfile,
                     diff: previewedDiff,
                     awaitsPreview: awaitsPreview,
+                    isApplying: applyingProfileID != nil,
                     update: { updateProfile(id: selected.id, scope: $0) },
                     updateAll: updateConfigurationOnAllProfiles
                 )
@@ -137,6 +138,7 @@ struct ProfileSettingsPane: View {
         Button("Update from Menu Bar") {
             updateProfile(id: profile.id)
         }
+        .disabled(applyingProfileID != nil)
 
         Divider()
 
@@ -293,6 +295,7 @@ extension ProfileSettingsPane {
     }
 
     private func updateProfile(id: UUID, scope: ProfileManager.ProfileUpdateScope = .all) {
+        guard applyingProfileID == nil else { return }
         runner.run(.update(id: id, scope: scope), then: showResult)
     }
 

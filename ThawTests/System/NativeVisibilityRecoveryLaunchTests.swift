@@ -23,8 +23,8 @@ struct NativeVisibilityRecoveryLaunchTests {
         pid: pid_t,
         name: String? = nil,
         terminated: Bool = false
-    ) -> Launch.RunningApplication {
-        Launch.RunningApplication(
+    ) -> RunningAppRules.App {
+        RunningAppRules.App(
             processIdentifier: pid,
             isTerminated: terminated,
             bundleIdentifier: bundle,
@@ -41,20 +41,19 @@ struct NativeVisibilityRecoveryLaunchTests {
         #expect(!Launch.isRequested, "The test host was not launched for recovery")
     }
 
-    @Test("Other copies of Thaw and Bartender conflict, by name")
+    @Test("Other copies of Thaw conflict, by name")
     func otherManagersConflict() {
         let conflicts = Launch.conflictingApplications(
             among: [
                 app("com.stonerl.Thaw", pid: 10, name: "Thaw"),
                 app("com.stonerl.Thaw.debug", pid: 11, name: "Thaw Debug"),
-                app("com.surteesstudios.Bartender", pid: 12, name: "Bartender 6"),
                 app("com.apple.finder", pid: 13, name: "Finder"),
                 app(nil, pid: 14, name: "Nameless"),
             ],
             ownProcessIdentifier: 1,
             ownBundleIdentifier: nil
         )
-        #expect(conflicts == ["Thaw", "Thaw Debug", "Bartender 6"])
+        #expect(conflicts == ["Thaw", "Thaw Debug"])
     }
 
     @Test("The recovery instance does not conflict with itself, but its twin does")
@@ -88,7 +87,7 @@ struct NativeVisibilityRecoveryLaunchTests {
     @Test("An app that has already quit is not a conflict")
     func terminatedAppsAreIgnored() {
         let conflicts = Launch.conflictingApplications(
-            among: [app("com.surteesstudios.Bartender", pid: 40, name: "Bartender", terminated: true)],
+            among: [app("com.stonerl.Thaw", pid: 40, name: "Thaw", terminated: true)],
             ownProcessIdentifier: 1,
             ownBundleIdentifier: nil
         )
@@ -114,7 +113,7 @@ struct NativeVisibilityRecoveryLaunchTests {
             try Launch.ensureExclusiveAccess(isRequested: false, conflictingApplications: [])
         }
         #expect(throws: RecoveryError.normalLaunch) {
-            try Launch.ensureExclusiveAccess(isRequested: false, conflictingApplications: ["Bartender"])
+            try Launch.ensureExclusiveAccess(isRequested: false, conflictingApplications: ["Thaw"])
         }
     }
 

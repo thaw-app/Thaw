@@ -289,11 +289,11 @@ extension MenuBarItemManager {
     /// owner reacted. The extras-bar press is frame-matched, so it goes first;
     /// the hosted press covers MenuBarAgent's parked, frameless elements.
     private func pressConcealedItemInPlace(_ item: MenuBarItem, method: ConcealedItemOpenMethod = .pressInPlace) async -> Bool {
-        guard beginPress(on: item) else {
-            return false
-        }
         if method == .showMenuInPlace {
             return await InPlaceMenuOpener.showMenu(for: item, pid: resolvedPID(for: item))
+        }
+        guard beginPress(on: item) else {
+            return false
         }
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         let ownPress = await pressItemViaAccessibility(item)

@@ -39,7 +39,8 @@ extension MenuBarSearchPanel {
     }
 
     /// Return, or the keypad's Enter, opens the highlighted row, and with no
-    /// row to open is refused. A rename keeps them, for its own field.
+    /// row to open is refused while the keys drive the list. A rename keeps
+    /// them, for its own field.
     private func handleReturn(_ event: NSEvent) -> Bool {
         let key = KeyCode(rawValue: Int(event.keyCode))
         guard
@@ -54,6 +55,7 @@ extension MenuBarSearchPanel {
             model.selectFirstRow()
         }
         guard let item = model.selectedResult?.item else {
+            guard keyboardIsOnTheList else { return false }
             model.returnRefusal.refuse()
             AccessibilityAnnouncements.post(MenuBarSearchAnnouncement.results(model.results))
             return true

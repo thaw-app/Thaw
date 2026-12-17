@@ -30,18 +30,22 @@ struct RefusalShake: ViewModifier {
     @ObservedObject var refusal: ReturnRefusal
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat.zero, trigger: reduceMotion ? 0 : refusal.count) { view, offset in
-            view.offset(x: offset)
-        } keyframes: { _ in
-            KeyframeTrack {
-                CubicKeyframe(-8, duration: 0.05)
-                CubicKeyframe(8, duration: 0.07)
-                CubicKeyframe(-5, duration: 0.07)
-                CubicKeyframe(5, duration: 0.07)
-                CubicKeyframe(-2, duration: 0.06)
-                CubicKeyframe(0, duration: 0.06)
-            }
+    /// A swing each way that dies down in under 0.4 s.
+    static var swing: some Keyframes<CGFloat> {
+        KeyframeTrack {
+            CubicKeyframe(-8, duration: 0.05)
+            CubicKeyframe(8, duration: 0.07)
+            CubicKeyframe(-5, duration: 0.07)
+            CubicKeyframe(5, duration: 0.07)
+            CubicKeyframe(-2, duration: 0.06)
+            CubicKeyframe(0, duration: 0.06)
         }
+    }
+
+    /// Reduce Motion stills the offset rather than the trigger, so switching it doesn't replay a shake.
+    func body(content: Content) -> some View {
+        content.keyframeAnimator(initialValue: CGFloat.zero, trigger: refusal.count) { view, offset in
+            view.offset(x: reduceMotion ? 0 : offset)
+        } keyframes: { _ in Self.swing }
     }
 }

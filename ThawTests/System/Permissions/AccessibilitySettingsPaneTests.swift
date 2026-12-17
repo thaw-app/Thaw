@@ -57,7 +57,7 @@ struct AccessibilitySettingsPaneTests {
         for text in texts {
             let word = text.systemSettings
             #expect(!word.isEmpty)
-            #expect(word.uppercased() != word, "\(word) looks like a lookup key")
+            #expect(word.range(of: "^([A-Z_]+|CFBundle[A-Za-z]+)$", options: .regularExpression) == nil, "\(word) is a lookup key")
         }
     }
 }

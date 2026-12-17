@@ -240,7 +240,7 @@ extension PunktoPanel {
             narrowed: Bool = false,
             appCount: Int = 5
         ) -> PunktoModel {
-            let names = ["1Password", "Bartender Buddy", "Dropbox", "Fantastical", "Slack", "VPN", "Zoom"]
+            let names = ["1Password", "Amphetamine", "Dropbox", "Fantastical", "Slack", "VPN", "Zoom"]
                 + (0 ..< max(0, appCount - 7)).map { "Helper \($0 + 1)" }
             let apps = names.prefix(appCount).map {
                 HideableApp(bundleID: "com.example.\($0.lowercased().replacingOccurrences(of: " ", with: ""))", name: $0)

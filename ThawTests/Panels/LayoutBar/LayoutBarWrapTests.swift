@@ -109,6 +109,8 @@ struct LayoutBarWrapTests {
         bar.container.arrangedViews.removeLast(20)
         #expect(bar.container.flow.rowCount == rows)
         #expect(bar.scrollView.height(forWidth: 300) == height)
+        bar.container.arrangedViews.removeAll()
+        #expect(bar.scrollView.height(forWidth: 300) == height, "an emptied bar keeps its rows' height too")
 
         bar.container.acceptsViewUpdates = true
         #expect(bar.container.flow.rowCount == 1)

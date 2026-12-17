@@ -25,6 +25,8 @@ struct LayoutSectionDropZone: NSViewRepresentable {
 /// left end. The bar's own views sit in front of this one and take a drag over the bar themselves.
 final class LayoutSectionDropZoneView: NSView {
     let section: MenuBarSection.Name
+    /// Found once per bar: a drag updates many times a second.
+    private weak var bar: LayoutBarScrollView?
 
     init(section: MenuBarSection.Name) {
         self.section = section
@@ -41,12 +43,18 @@ final class LayoutSectionDropZoneView: NSView {
     /// The section's bar in this window, and the view of it that takes this drag: the bar for a selection, which
     /// it registers for, and its items' view for an item or a group's handle.
     private func destination(for sender: NSDraggingInfo) -> (view: NSView, relay: LayoutDropRelay)? {
-        guard let root = window?.contentView,
-              let bar = Self.bars(in: root).first(where: { $0.section == section })
-        else { return nil }
+        guard let bar = sectionBar() else { return nil }
         let isSelection = sender.draggingPasteboard.types?.contains(.layoutBarSelection) == true
         guard let view = isSelection ? bar : bar.documentView else { return nil }
         return (view, LayoutDropRelay(sender, at: bar.leadingDropLocation))
+    }
+
+    private func sectionBar() -> LayoutBarScrollView? {
+        if let bar, bar.window != nil, bar.window === window {
+            return bar
+        }
+        bar = window?.contentView.flatMap { Self.bars(in: $0).first { $0.section == section } }
+        return bar
     }
 
     private static func bars(in view: NSView) -> [LayoutBarScrollView] {

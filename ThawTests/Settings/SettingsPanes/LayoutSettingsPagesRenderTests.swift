@@ -95,7 +95,7 @@ struct LayoutSettingsPagesRenderTests {
         #expect(await page.texts(once: text).contains { $0.contains("2 items") && $0.contains(text) }, "read as one heading")
     }
 
-    @Test("Settings shows the bars on one surface that wraps, counts and takes drops on its names; the Pop Out Editor shows three bars")
+    @Test("Settings shows the bars on one surface that wraps, counts and takes drops on its names; the Pop Out Editor spaces them as cards")
     func oneSurface() async {
         let itemManager = AppState().itemManager
         #expect(LayoutBarsSection(itemManager: itemManager).arrangement == .folded)

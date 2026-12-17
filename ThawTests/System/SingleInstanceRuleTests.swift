@@ -74,7 +74,7 @@ struct SingleInstanceRuleTests {
             "com.stonerl.Thaw.debug.extra.focus",
             "com.stonerl.Thaw.",
             "com.stonerl.Thawed",
-            "com.surteesstudios.Bartender",
+            "com.example.ThawLike",
         ] {
             #expect(!Rule.isThawApp(bundleIdentifier: part), "\(part)")
         }

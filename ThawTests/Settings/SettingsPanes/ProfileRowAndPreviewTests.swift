@@ -102,6 +102,25 @@ struct ProfileRowAndPreviewTests {
         #expect(noneOnBar.sections.isEmpty, "a hidden section none of whose items are on the bar isn't drawn")
     }
 
+    @Test("An older profile's bundle ID stands for that app's items on the bar now")
+    func stageResolvesAppIDs() {
+        let status = MenuBarItemTag.canonicalPersistentIdentifier("\(Self.itemNamespace):Status")
+        let images: [String: MenuBarItemDisplayImage] = [
+            status: .icon(Self.solidIcon(width: 18)),
+            "com.example.thawtests.other:Thing": .icon(Self.solidIcon(width: 18)),
+        ]
+        let app = ProfilePreviewModel.Item(id: Self.itemNamespace, bundleID: Self.itemNamespace, title: "Preview")
+        let sections = ProfileMenuBarStage.resolvingAppIDs([.init(key: "visible", items: [app])], in: images)
+        #expect(sections.flatMap(\.items) == [.init(id: status, bundleID: Self.itemNamespace, title: "Preview")])
+
+        let listed = ProfilePreviewModel.Item(id: status, bundleID: Self.itemNamespace, title: "Preview")
+        let both = ProfileMenuBarStage.resolvingAppIDs(
+            [.init(key: "visible", items: [app, app]), .init(key: "hidden", items: [listed])],
+            in: images
+        )
+        #expect(both.map(\.items) == [[], [listed]], "an item listed by itself isn't drawn again for its app's bundle ID")
+    }
+
     @Test("The profile's bar names the sections that hold items, and each item")
     func stageNamesSectionsAndItems() async throws {
         let clock = "\(Self.itemNamespace):Clock"

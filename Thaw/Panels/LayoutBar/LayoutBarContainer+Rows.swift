@@ -51,7 +51,9 @@ extension LayoutBarContainer {
     /// holds it, so the bars below don't jump under the pointer.
     func rowFlow(widths: [CGFloat], leads: [CGFloat], rowHeight: CGFloat, rowWidth: CGFloat?) -> LayoutBarRowFlow {
         let kept = acceptsViewUpdates ? 1 : flow.rowCount
-        return LayoutBarRowFlow(widths: widths, leads: leads, rowHeight: rowHeight, rowWidth: rowWidth, minimumRowCount: kept)
+        // A bar the drag emptied has no item to measure a row by.
+        let height = acceptsViewUpdates || rowHeight > 0 ? rowHeight : flow.rowHeight
+        return LayoutBarRowFlow(widths: widths, leads: leads, rowHeight: height, rowWidth: rowWidth, minimumRowCount: kept)
     }
 
     /// The bar's height at a row width, before it lays out at that width.

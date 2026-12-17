@@ -27,6 +27,7 @@ struct ProfileMenuBarStage: View {
 
     var body: some View {
         let display = display ?? activeDisplay
+        let sections = Self.resolvingAppIDs(sections, in: liveImages)
         let bar = Self.bar(for: sections, liveImages: liveImages, barHeight: display.barHeight, stageWidth: stageWidth)
         let titles = Dictionary(sections.flatMap(\.items).map { ($0.id, $0.title) }) { first, _ in first }
         let shape = RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous)
@@ -43,11 +44,19 @@ struct ProfileMenuBarStage: View {
         .frame(height: display.barHeight + Self.labelGap + WorkshopRunLabelsRow.height + Self.desktopBelow)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
+        .onReceive(Self.activeDisplayMoves) { activeDisplay = .current }
         .clipShape(shape)
         .overlay { shape.strokeBorder(.separator.opacity(0.5), lineWidth: 0.5) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Menu Bar"))
     }
+
+    /// When the active menu bar can move to another display: a Space or app switch, or displays changing.
+    private static let activeDisplayMoves = DisplayEnvironment.spaceOrDisplayChanges(
+        merging: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+            .merge(with: NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification))
+            .map { _ in () }
+    )
 
     private func barScroller(_ bar: WorkshopBar, titles: [String: String], display: WorkshopDisplay) -> some View {
         ScrollView(.horizontal) {
@@ -99,6 +108,27 @@ struct ProfileMenuBarStage: View {
             return WorkshopRow(section: name, ids: ids)
         }
         return WorkshopBar(rows: rows, widths: widths, reveal: .showing(Set(rows.map(\.section))), stageWidth: stageWidth)
+    }
+
+    /// The sections with each bare bundle ID, which profiles saved before per-item order hold, standing for that
+    /// app's items on the bar now. An item the profile lists by itself stays where it's listed, and each item
+    /// stands in once.
+    static func resolvingAppIDs(
+        _ sections: [ProfilePreviewModel.Section],
+        in liveImages: [String: MenuBarItemDisplayImage]
+    ) -> [ProfilePreviewModel.Section] {
+        var placed = Set(sections.flatMap(\.items).map(\.id).filter { MenuBarItemTag.persistentIdentifierParts($0) != nil }
+            .map(MenuBarItemTag.canonicalPersistentIdentifier))
+        let liveByApp = Dictionary(grouping: liveImages.keys.sorted()) { MenuBarItemTag.persistentIdentifierParts($0)?.namespace }
+        return sections.map { section in
+            let items = section.items.flatMap { item -> [ProfilePreviewModel.Item] in
+                guard MenuBarItemTag.persistentIdentifierParts(item.id) == nil else { return [item] }
+                let standIns = (liveByApp[item.id] ?? []).filter { !placed.contains($0) }
+                placed.formUnion(standIns)
+                return standIns.map { ProfilePreviewModel.Item(id: $0, bundleID: item.bundleID, title: item.title) }
+            }
+            return ProfilePreviewModel.Section(key: section.key, items: items)
+        }
     }
 
     static func image(for identifier: String, in liveImages: [String: MenuBarItemDisplayImage]) -> MenuBarItemDisplayImage? {

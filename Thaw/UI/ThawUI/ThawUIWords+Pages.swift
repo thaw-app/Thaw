@@ -110,7 +110,9 @@ extension AboutUpdateStrings {
         lastChecked: { "Last checked \($0)" },
         channelName: { $0.localized },
         automaticUpdatesName: { $0.localized },
-        automaticUpdatesShortName: { $0.shortLocalized }
+        automaticUpdatesShortName: { $0.shortLocalized },
+        staysOn: { version, channel in "Thaw stays on \(version) until \(channel) has a newer version." },
+        downloadStable: "Download Stable"
     )
 }
 

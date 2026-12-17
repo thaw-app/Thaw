@@ -24,54 +24,68 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Changed
+## [3.0.2-beta] - 2026-12-17
 
-- **Profiles shows the selected profile's menu bar over your desktop picture, or its colors where Thaw can't read it, with the items now on the bar at their real size and the sections named under them.**
+**macOS 27 only · Build 134**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
-- **Layout's sections show how many items they hold and accept drops on their name, and an empty section says what dropping there does.**
-- **Layout's Visible section shows roughly how many more items fit in the menu bar, including the one you're dragging there, or that some don't fit.**
-- **Clicking an item in Layout's bars opens its details with Visible, Hidden and Always Hidden at the top and, outside Simple Mode, its shortcut, and says why when macOS keeps the item where it is.**
-- **With several items selected in Settings › Layout, a toolbar under the sections says how many and shows, hides, groups or deselects them all at once.**
+- Layout's sections show how many items they hold and accept drops on their name, and an empty section says what dropping there does.
+- Layout's Visible section shows roughly how many more items fit in the menu bar, including the one you're dragging there, or that some don't fit.
+- Clicking an item in Layout's bars opens its details with Visible, Hidden and Always Hidden at the top and, outside Simple Mode, its shortcut, and says why when macOS keeps the item where it is.
+- With several items selected in Settings › Layout, a toolbar under the sections says how many and shows, hides, groups or deselects them all at once.
 
 ### Changed
 
-- **Settings › Layout shows its sections on one surface, and a long section wraps onto more rows instead of scrolling sideways.**
-- **Every Layout drag taps the trackpad the same way, with a different tap where a drop can't go.**
-### Changed
-
-- **Pressing Return in menu bar search when nothing matches shakes the panel and outlines the field in red.**
-- **The Displays page lists saved displays that aren't connected in a Disconnected Displays menu beside Identify, instead of the "Not connected" picker.**
-- **In Settings › Profiles, Apply is now Apply to Menu Bar, and Update with Current Setup is Update from Menu Bar.**
-- **A profile's right-click and ⋯ menus have Update from Menu Bar.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
-- **The Privacy page shows its switches first: network access, then apps that change settings.**
+- Settings › Layout shows its sections on one surface, and a long section wraps onto more rows instead of scrolling sideways.
+- Every Layout drag taps the trackpad the same way, with a different tap where a drop can't go.
+- Profiles shows the selected profile's menu bar over your desktop picture, or its colors where Thaw can't read it, with the items now on the bar at their real size and the sections named under them.
+- The Privacy page shows its switches first: network access, then apps that change settings.
+- In Settings › Profiles, Apply is now Apply to Menu Bar, and Update with Current Setup is Update from Menu Bar.
+- A profile's right-click and ⋯ menus have Update from Menu Bar. Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
+- The Displays page lists saved displays that aren't connected in a Disconnected Displays menu beside Identify, instead of the "Not connected" picker.
+- Pressing Return in menu bar search when nothing matches shakes the panel and outlines the field in red.
 
 ### Fixed
 
-- **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
-- **Split menu bar tint fits its menus and icons more evenly.** On displays without a notch, the tint follows icons as they move after a menu bar click. On notched displays, the right pill lines up with the revealed icon’s slot when available, and otherwise fits around the icon itself. Icons that spill to the left of the notch get their own tint, even with a Glass menu bar background. The tint keeps its right margin even when macOS omits system icons from the list.
-- **Split menu bar tint follows the macOS screen-sharing indicator.** It tracks the moving icons around the indicator, even close to the notch, and closes the gap when it goes away.
-- **Thaw keeps the tint aligned with macOS’s double chevrons as icons move.** Once Thaw has located the chevrons, it can route clicks that macOS sends to the active app. If it briefly loses track of the control, it tries once more and hands the click back to macOS if the chevrons are still in place. Pausing Thaw mid-click no longer drops the click.
-- **Inline reveals can use the macOS overflow chevrons on notched displays.** Thaw Bar still opens when the menu bar does not have enough room on either side.
-- **Status icons respond more reliably after you reveal hidden items by clicking blank space to the left of the notch.** If Thaw can’t protect the second click from hitting a newly revealed icon, it no longer treats that click as a request to show always-hidden items.
-- **Menu titles on the left of a notched display respond when macOS sends the click to the wrong place.** Clicking a title’s edges no longer triggers Thaw’s blank-space gesture. If you drag away or switch apps before releasing, Thaw returns the gesture to the original app.
-- **Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces.** Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match.
-- **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
-- **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
-- **An app that quits when Thaw presses its menu bar item, such as PixelSnap 2, gets a real click from then on.** Reported by @QuietTail in [#1877](https://github.com/thaw-app/Thaw/issues/1877).
-- **Thaw hides apps again on macOS 27.4, which no longer allows the Full hiding method: Thaw uses Native there, and Full will be removed in a later version.** Reported by @gregmichael in [#1888](https://github.com/thaw-app/Thaw/issues/1888).
-- **Layout no longer flashes a warning while the menu bar is full for a moment.**
-- **Layout no longer says Focus is hidden when the Native hiding method leaves it in the menu bar.**
-- **Search no longer highlights what's under a pointer you haven't moved while you type or use the arrow keys.**
-- **Layout's sort buttons no longer stay black on a dark menu bar.**
-- **Settings search now says where to find Show Welcome Screens Again: the … menu on the About page.**
-- **A menu bar shape with a glass tint no longer shows a dark triangle at its ends next to the screen's edges.**
-- **Undoing Create Profile makes the earlier profile active again instead of leaving no profile active.**
-- **Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
-- **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
-- **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
-- **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
-- **Thaw can hide the System & App Protection Override indicator with Native hiding.**
+- Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it. Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061), who fixed it in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Split menu bar tint fits its menus and icons more evenly. On displays without a notch, the tint follows icons as they move after a menu bar click. On notched displays, the right pill lines up with the revealed icon’s slot when available, and otherwise fits around the icon itself. Icons that spill to the left of the notch get their own tint, even with a Glass menu bar background. The tint keeps its right margin even when macOS omits system icons from the list. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Split menu bar tint follows the macOS screen-sharing indicator. It tracks the moving icons around the indicator, even close to the notch, and closes the gap when it goes away. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Thaw keeps the tint aligned with macOS’s double chevrons as icons move. Once Thaw has located the chevrons, it can route clicks that macOS sends to the active app. If it briefly loses track of the control, it tries once more and hands the click back to macOS if the chevrons are still in place. Pausing Thaw mid-click no longer drops the click. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Inline reveals can use the macOS overflow chevrons on notched displays. Thaw Bar still opens when the menu bar does not have enough room on either side. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Status icons respond more reliably after you reveal hidden items by clicking blank space to the left of the notch. If Thaw can’t protect the second click from hitting a newly revealed icon, it no longer treats that click as a request to show always-hidden items. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Menu titles on the left of a notched display respond when macOS sends the click to the wrong place. Clicking a title’s edges no longer triggers Thaw’s blank-space gesture. If you drag away or switch apps before releasing, Thaw returns the gesture to the original app. By @jon-hotaisle in [#1801](https://github.com/thaw-app/Thaw/pull/1801).
+- Menu bar items no longer change places after the menu bar runs out of room while you switch Spaces. Thaw could save the order of the items macOS had folded behind its overflow arrow, then rearrange the menu bar to match. By @Omoeba in [#1886](https://github.com/thaw-app/Thaw/pull/1886).
+- Menu bar items no longer change places while the Mac is locked. Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them. By @Omoeba in [#1886](https://github.com/thaw-app/Thaw/pull/1886).
+- Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay. When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click. By @oenderg in [#1889](https://github.com/thaw-app/Thaw/pull/1889).
+- Layout no longer flashes a warning while the menu bar is full for a moment.
+- Layout no longer says Focus is hidden when the Native hiding method leaves it in the menu bar.
+- From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility. Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
+- From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.
+- Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- Bug reports no longer say Native hiding is chosen but not running while it runs. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- Undoing Create Profile makes the earlier profile active again instead of leaving no profile active.
+- Layout's sort buttons no longer stay black on a dark menu bar.
+- Settings search now says where to find Show Welcome Screens Again: the … menu on the About page.
+- A menu bar shape with a glass tint no longer shows a dark triangle at its ends next to the screen's edges.
+- Search no longer highlights what's under a pointer you haven't moved while you type or use the arrow keys.
+- Thaw hides apps again on macOS 27.4, which no longer allows the Full hiding method: Thaw uses Native there, and Full will be removed in a later version. Reported by @gregmichael in [#1888](https://github.com/thaw-app/Thaw/issues/1888).
+- Thaw can hide the System & App Protection Override indicator with Native hiding.
+- An app that quits when Thaw presses its menu bar item, such as PixelSnap 2, gets a real click from then on. Reported by @QuietTail in [#1877](https://github.com/thaw-app/Thaw/issues/1877).
+- What's New's Beta and Alpha tabs also list the stable releases those channels get, and About says when Thaw stays on a beta or alpha until the channel you picked has a newer version. Reported by @drtaru in [#1908](https://github.com/thaw-app/Thaw/issues/1908).
+
+### Thanks
+
+- @jon-hotaisle kept shaped solid tints visible in dark mode, fitted the split tint to menus, icons, the screen-sharing indicator and the overflow chevrons, and made clicks beside the notch more reliable ([#1801](https://github.com/thaw-app/Thaw/pull/1801)).
+- @Omoeba kept the menu bar's order after it runs out of room and while the Mac is locked ([#1886](https://github.com/thaw-app/Thaw/pull/1886)).
+- @oenderg made search and item shortcuts click shown items whose press opens nothing ([#1889](https://github.com/thaw-app/Thaw/pull/1889)).
+- @yatping tested the Thaw Bar preview's open buttons ([#1883](https://github.com/thaw-app/Thaw/pull/1883)) and passed the Thaw Bar controls one bindings value ([#1893](https://github.com/thaw-app/Thaw/pull/1893)).
+- @AeroCrafter shared Punkto's position reads and reused its owner map on restore ([#1894](https://github.com/thaw-app/Thaw/pull/1894)).
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Gabriel Ečegi into Czech, by ChartFreak and gerstemann into German, by Takeshi Nishimura, Ryuichi Arafune and Yoshizaki Subaru into Japanese, by abelman into Russian, by Alexandre Martins into Brazilian Portuguese, by Luca Tronchin into Italian, by Adam Konopka into Polish, and by Dahu-l-Arthropode into French.
 
 ## [3.0.1] - 2026-12-15
 

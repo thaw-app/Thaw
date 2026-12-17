@@ -89,17 +89,12 @@ enum ClickAttemptPolicy {
 
     /// How soon after a press an app quitting is put down to the press. PixelSnap 2 was gone 45 ms
     /// after one.
-    static let pressEndedAppWindow: Duration = .seconds(2)
+    static let pressEndedAppWindow: Duration = .seconds(1)
 
-    /// Whether an app that quit was ended by Thaw's last press: it ran the pressed item and quit
-    /// within pressEndedAppWindow of the press.
-    static func pressEndedApp(
-        pressedPID: pid_t,
-        pressedAt: ContinuousClock.Instant,
-        quitPID: pid_t,
-        now: ContinuousClock.Instant = .now
-    ) -> Bool {
-        pressedPID == quitPID && pressedAt.duration(to: now) <= pressEndedAppWindow
+    /// Whether a pressed item's app that quit now was ended by the press: it quit within
+    /// pressEndedAppWindow of it. Short, so choosing Quit in the menu the press opened doesn't count.
+    static func pressEndedApp(pressedAt: ContinuousClock.Instant, now: ContinuousClock.Instant = .now) -> Bool {
+        pressedAt.duration(to: now) <= pressEndedAppWindow
     }
 
     /// Whether a press or click closed one of the owner's windows: one on screen before it is gone

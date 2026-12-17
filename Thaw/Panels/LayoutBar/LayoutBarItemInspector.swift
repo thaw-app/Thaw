@@ -334,9 +334,10 @@ struct LayoutVisibilityChoices {
         options.contains { $0.section != section && $0.reason == nil }
     }
 
-    /// The line under the choice while a section is off limits.
+    /// The lines under the choice while a section is off limits, each reason once.
     var note: String? {
-        options.lazy.compactMap(\.reason).first
+        let reasons = options.compactMap(\.reason).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return reasons.isEmpty ? nil : reasons.joined(separator: "\n")
     }
 
     func allows(_ target: MenuBarSection.Name) -> Bool {

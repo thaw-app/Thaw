@@ -71,7 +71,7 @@ struct DisplaySpatialSelector: View {
 
     /// Height budget for the arrangement canvas.
     private static let canvasHeight: CGFloat = 66
-    /// Width budget; a wide arrangement scales down rather than overflowing.
+    /// Width budget; a wide arrangement scales down rather than overflowing. A disconnected display's outline shares it.
     private static let canvasMaxWidth: CGFloat = 320
     /// A disconnected display has no frame to scale, so its outline takes a 16:10 shape at the canvas height.
     private static let disconnectedSize = CGSize(width: canvasHeight * 1.6, height: canvasHeight)
@@ -101,10 +101,11 @@ struct DisplaySpatialSelector: View {
             else { return nil }
             return (info.id, screen.frame)
         }
+        let outlineWidth = selectedDisconnected == nil ? 0 : Self.disconnectedSize.width + 14
         return DisplayThumbnailLayout.placements(
             for: frames,
             canvasHeight: Self.canvasHeight,
-            maxWidth: Self.canvasMaxWidth
+            maxWidth: Self.canvasMaxWidth - outlineWidth
         )
     }
 
@@ -125,7 +126,7 @@ struct DisplaySpatialSelector: View {
                     ForEach(disconnected) { display in
                         Toggle(display.name, isOn: Binding(
                             get: { selectedDisplayID == display.id },
-                            set: { if $0 { selectedDisplayID = display.id } }
+                            set: { selectedDisplayID = $0 ? display.id : connected.first?.id }
                         ))
                     }
                 } title: {

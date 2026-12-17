@@ -26,6 +26,7 @@ struct PermissionRequestTests {
         summary: String? = nil,
         isRequired: Bool = true,
         asyncCheck: Bool = false,
+        declinedHint: String? = nil,
         pendingHint: (() -> String?)? = nil,
         reply: (granted: Bool, prompted: Bool) = (false, true)
     ) -> Permission {
@@ -35,6 +36,7 @@ struct PermissionRequestTests {
             iconColor: .orange,
             details: ["Long detail"],
             summary: summary,
+            declinedHint: declinedHint,
             pendingHint: pendingHint,
             isRequired: isRequired,
             // Nil, so a request that falls back to System Settings opens nothing.
@@ -52,20 +54,27 @@ struct PermissionRequestTests {
         return permission
     }
 
-    @Test("A pending hint replaces the summary while it applies, before any decline")
+    @Test("A pending hint replaces the summary and the decline hint while it applies, on every status path")
     func pendingHint() {
         let stub = Stub()
         var hint: String? = "Widen the grant"
-        let permission = makePermission(stub: stub, pendingHint: { hint })
+        let permission = makePermission(stub: stub, declinedHint: "Turn it on", pendingHint: { hint })
         defer { permission.stopCheck() }
         #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
-        hint = nil
+        permission.performRequest()
+        #expect(permission.requestState == .awaitingAnswer(afterDecline: false))
+        #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
         permission.handlePollTick()
-        #expect(permission.subtitle(grantedWhileShown: false) == permission.summary)
+        #expect(permission.wasDeclined)
+        #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
+        hint = nil
+        permission.refreshStatus()
+        #expect(permission.subtitle(grantedWhileShown: false) == "Turn it on")
         hint = "Widen the grant"
         stub.granted = true
-        permission.handlePollTick()
-        #expect(permission.subtitle(grantedWhileShown: false) == permission.summary, "a grant clears the hint")
+        permission.refreshStatus()
+        #expect(permission.pendingHint == nil, "a grant clears the hint")
+        #expect(permission.subtitle(grantedWhileShown: false) == permission.summary)
     }
 
     @Test("Waiting for a grant ends when the poll gives up")
