@@ -85,7 +85,7 @@ the items under New and Fixed.
 - @yatping tested the Thaw Bar preview's open buttons ([#1883](https://github.com/thaw-app/Thaw/pull/1883)) and passed the Thaw Bar controls one bindings value ([#1893](https://github.com/thaw-app/Thaw/pull/1893)).
 - @AeroCrafter shared Punkto's position reads and reused its owner map on restore ([#1894](https://github.com/thaw-app/Thaw/pull/1894)).
 
-Translated on [Crowdin](https://crowdin.com/project/thaw) by Gabriel Ečegi into Czech, by ChartFreak and gerstemann into German, by Ryuichi Arafune and Yoshizaki Subaru into Japanese, by Alexandre Martins into Brazilian Portuguese, by Luca Tronchin into Italian, and by Dahu-l-Arthropode into French.
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Gabriel Ečegi into Czech, by ChartFreak and gerstemann into German, by Takeshi Nishimura, Ryuichi Arafune and Yoshizaki Subaru into Japanese, by abelman into Russian, by Alexandre Martins into Brazilian Portuguese, by Luca Tronchin into Italian, by Adam Konopka into Polish, and by Dahu-l-Arthropode into French.
 
 ## [3.0.1] - 2026-12-15
 

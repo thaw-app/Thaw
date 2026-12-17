@@ -86,6 +86,7 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇵🇱 Polski
 
+- Adam Konopka (adknp)
 - Grzegorz Marciniak (UserGrzegorz)
 - Maciej Chojnacki (bytepl)
 - Michał Lamorski (mlamorski)
