@@ -26,8 +26,10 @@ nonisolated struct LayoutBarRowFlow: Equatable {
     /// The widest row, or the single row's length.
     let contentWidth: CGFloat
 
-    /// - Parameter rowWidth: The room a row has; nil keeps every view on one row.
-    init(widths: [CGFloat], leads: [CGFloat], rowHeight: CGFloat, rowWidth: CGFloat?) {
+    /// - Parameters:
+    ///   - rowWidth: The room a row has; nil keeps every view on one row.
+    ///   - minimumRowCount: Rows kept even when the views need fewer, empty at the bottom.
+    init(widths: [CGFloat], leads: [CGFloat], rowHeight: CGFloat, rowWidth: CGFloat?, minimumRowCount: Int = 1) {
         precondition(widths.count == leads.count)
         var wrappedX = [CGFloat]()
         var sweepX = [CGFloat]()
@@ -68,7 +70,7 @@ nonisolated struct LayoutBarRowFlow: Equatable {
         self.widths = widths
         self.leads = leads
         self.rowHeight = rowHeight
-        self.rowCount = widths.isEmpty ? 1 : line + 1
+        self.rowCount = max(minimumRowCount, widths.isEmpty ? 1 : line + 1)
         self.contentWidth = rowWidth == nil ? sweep : widest
     }
 
@@ -94,7 +96,8 @@ nonisolated struct LayoutBarRowFlow: Equatable {
     func sweepPosition(at point: CGPoint) -> CGFloat {
         let line = row(atY: point.y)
         guard let first = row.firstIndex(of: line), let last = row.lastIndex(of: line) else {
-            return 0
+            // A kept row with nothing on it reads as the end of the bar.
+            return sweepX.last.map { $0 + widths[widths.count - 1] - Self.edgeInset } ?? 0
         }
         let start = wrappedX[first]
         let end = wrappedX[last] + widths[last]

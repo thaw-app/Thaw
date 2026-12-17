@@ -47,6 +47,8 @@ struct LayoutBar: View {
     var selection: LayoutSelectionModel?
     /// Wraps the items onto as many rows as the width needs, instead of scrolling one row.
     var wrapsRows = false
+    /// The section holds no items, so the bar says what a drop there does.
+    var isEmpty = false
 
     private var backgroundShape: some InsettableShape {
         RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous)
@@ -87,5 +89,10 @@ struct LayoutBar: View {
     private var mainContent: some View {
         // Concealed items may lack captures; keep placeholders draggable rather than hiding the interactive bar.
         Representable(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows)
+            .overlay {
+                if isEmpty {
+                    LayoutSectionInvitation(section: section)
+                }
+            }
     }
 }

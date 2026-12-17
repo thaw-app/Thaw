@@ -13,11 +13,16 @@ import Testing
 @MainActor
 @Suite("Focus stand-in notice", .serialized, .scratchDefaults)
 struct FocusStandInNoticeTests {
-    @Test("The notice shows only when Control Center shows Focus and Thaw doesn't replace it")
+    @Test("Under Full the notice shows only when Control Center shows Focus and Thaw doesn't replace it")
     func showsWhenFocusIsMissing() {
-        #expect(FocusStandInNotice.shows(focusShownInControlCenter: true, focusReplaced: false))
-        #expect(!FocusStandInNotice.shows(focusShownInControlCenter: true, focusReplaced: true))
-        #expect(!FocusStandInNotice.shows(focusShownInControlCenter: false, focusReplaced: false))
+        #expect(FocusStandInNotice.shows(focusShownInControlCenter: true, focusReplaced: false, method: .standard))
+        #expect(!FocusStandInNotice.shows(focusShownInControlCenter: true, focusReplaced: true, method: .standard))
+        #expect(!FocusStandInNotice.shows(focusShownInControlCenter: false, focusReplaced: false, method: .standard))
+    }
+
+    @Test("Native leaves Focus on the menu bar, so the notice never shows there")
+    func nativeKeepsFocus() {
+        #expect(!FocusStandInNotice.shows(focusShownInControlCenter: true, focusReplaced: false, method: .native))
     }
 
     @Test("Focus counts as shown while Control Center has no setting for it, which no other module does")

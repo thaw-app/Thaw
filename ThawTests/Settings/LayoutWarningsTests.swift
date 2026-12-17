@@ -106,7 +106,7 @@ struct LayoutWarningsTests {
         let box = Box()
         let render = OffscreenRender(Surface(box: box, itemManager: appState.itemManager).environment(appState), size: Self.size)
 
-        appState.nativeOverflowPresence.refresh(displays: [display]) { _ in true }
+        appState.nativeOverflowPresence.refresh(displays: [display], now: .now - .seconds(60)) { _ in true }
         await render.settle { box.state.shortfall.isOutOfRoom }
         #expect(box.state.shortfall.namesNotDrawn == [item.displayName])
         #expect(box.state.banner(hasItemsOutOfReach: false, hasScreenRecording: true) == .outOfRoom)

@@ -175,8 +175,8 @@ struct LayoutItemListPane: View {
                 sweepChanged(from: rowID, to: contentY - ThawSpacing.base, rows: rows)
             })
         }
-        if step.didGrow {
-            ThawHaptics.snap()
+        if step.reachedRow {
+            ThawHaptics.play(.snap)
         }
     }
 
@@ -184,6 +184,7 @@ struct LayoutItemListPane: View {
     private func sweepEnded(rows: [LayoutItemListRow]) {
         defer { motion.sweep = nil }
         guard let release = motion.sweep?.release(in: sweepRows(rows)) else { return }
+        ThawHaptics.play(.land)
         motion.noteBatchSweepEnded()
         selection.select(release.ids)
         LayoutItemVisibility.moveSelection(

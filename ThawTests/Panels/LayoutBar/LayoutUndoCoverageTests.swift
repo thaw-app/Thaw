@@ -244,6 +244,24 @@ struct LayoutUndoCoverageTests {
         #expect(undoManager.undoActionName == name, "after the redo the step can be undone again")
     }
 
+    @Test("Moves made together, as a dragged boundary makes them, are one step named for all their items")
+    func batchUndoOfSeveralMoves() {
+        let world = World()
+        let undoManager = history(world)
+        let forward = [
+            LayoutBatchMove(itemIDs: ["a", "b"], section: .hidden, placement: .end),
+            LayoutBatchMove(itemIDs: ["c"], section: .hidden, placement: .end),
+        ]
+        let restoring = [LayoutBatchMove(itemIDs: ["a", "b", "c"], section: .visible, placement: .start)]
+
+        record(undoManager) { LayoutBatchMoveUndo.register(forward: forward, restoring: restoring, appState: world.appState) }
+        let name = LayoutBatchMoveUndo.actionName(count: 3)
+        #expect(undoManager.undoActionName == name)
+        undoManager.undo()
+        #expect(!undoManager.canUndo)
+        #expect(undoManager.redoActionName == name)
+    }
+
     @Test("An undo step whose anchor has gone puts the item at the end of its old section")
     func undoStepFallsBackWhenAnchorIsGone() async {
         let plan = LayoutBatchMovePlan(itemIDs: ["b"], source: .hidden, target: .visible, previousTargetOrder: ["c"], targetOrder: ["c", "b"])

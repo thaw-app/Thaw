@@ -79,7 +79,12 @@ final class TestDrag: NSObject, NSDraggingInfo {
         .none
     }
 
-    func slideDraggedImage(to _: NSPoint) { /* Drop views never slide the image. */ }
+    /// The dragging calls passed on to this drag, in order.
+    private(set) var calls: [String] = []
+
+    func slideDraggedImage(to _: NSPoint) {
+        calls.append("slideDraggedImage")
+    }
 
     func enumerateDraggingItems(
         options _: NSDraggingItemEnumerationOptions = [],
@@ -87,9 +92,13 @@ final class TestDrag: NSObject, NSDraggingInfo {
         classes _: [AnyClass],
         searchOptions _: [NSPasteboard.ReadingOptionKey: Any] = [:],
         using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void
-    ) { /* Drop views read the pasteboard, not the dragging items. */ }
+    ) {
+        calls.append("enumerateDraggingItems")
+    }
 
-    func resetSpringLoading() { /* Not spring-loaded. */ }
+    func resetSpringLoading() {
+        calls.append("resetSpringLoading")
+    }
 }
 
 extension NSView {

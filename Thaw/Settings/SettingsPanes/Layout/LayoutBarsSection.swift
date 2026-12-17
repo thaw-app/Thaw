@@ -9,22 +9,30 @@ import SwiftUI
 import ThawUI
 
 struct LayoutBarsSection: View {
-    @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
     /// The Layout window's selection, shared with its item list.
     var selection: LayoutSelectionModel?
-    /// In the Layout window: a one-line hint, without the controls its toolbar already has, and bars that wrap.
+    /// In the Layout window: a one-line hint, without the controls its toolbar already has.
     var isInLayoutWindow = false
     /// Told the bars' height as it changes, so the Layout window can fit its pane to them.
     var onBarsHeightChange: ((CGFloat) -> Void)?
+    /// macOS is leaving items off the bar, as the page's warning has settled it.
+    var isOutOfRoom = false
+    /// The items selected across the bars in Settings, which the toolbar under them acts on.
+    @State private var ownSelection = LayoutSelectionModel(onMultiSelect: { FeatureTips.shared.noteMultiSelect() })
+    /// One surface in Settings; the three bars as cards in the Layout window, the Pop Out Editor.
+    var arrangement: FoldedMenuBar.Arrangement {
+        isInLayoutWindow ? .spaced : .folded
+    }
 
     var body: some View {
         // A header avoids row clipping 20pt below the card's top edge; no rows means no card obscuring the first bar.
         Section { /* No rows: the bars are the header. */ } header: {
-            FoldedMenuBar(itemManager: itemManager, arrangement: .spaced, sharedSelection: selection, wrapsRows: isInLayoutWindow)
+            // Wrapped, so every item and every section shows without scrolling sideways during a drag.
+            FoldedMenuBar(itemManager: itemManager, arrangement: arrangement, sharedSelection: selection ?? ownSelection, wrapsRows: true, isOutOfRoom: isOutOfRoom)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { onBarsHeightChange?($0) }
                 .textCase(nil)
-                .font(nil)
+                .font(ThawType.body)
                 .foregroundStyle(.primary)
                 // Grouped Form rows stop growing at a fixed width; match the cards in Settings and fill the Layout window, but never set the Form's minimum.
                 .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }.frame(minWidth: 0, maxWidth: .infinity)
@@ -39,10 +47,10 @@ struct LayoutBarsSection: View {
                     .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }
             } else {
                 HiddenItemCaptureFooter(text: Text(Self.dragHint), searchAnchor: "layout.captureHiddenItems") {
-                    if showsPopOutButton {
-                        popOutButton
-                    }
+                    LayoutPopOutButton()
                 }
+                // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
+                .layoutSelectionToolbar(ownSelection)
             }
         }
 
@@ -52,20 +60,20 @@ struct LayoutBarsSection: View {
     }
 
     private static let dragHint: LocalizedStringKey = "Drag items between sections, or ⌥-arrows to move the selected one. ⌘- or ⇧-click selects several. Hold ⌘ Command to drag in the menu bar."
+}
 
-    /// Not inside the pop-out itself.
-    private var showsPopOutButton: Bool {
-        !appState.navigationState.isLayoutEditorPresented
-    }
+/// Opens the Layout window, beside Capture under the page's editor. Not inside the pop-out itself.
+struct LayoutPopOutButton: View {
+    @Environment(AppState.self) private var appState
 
-    private var popOutButton: some View {
-        Button {
-            guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
-            appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
-        } label: {
-            Label("Pop Out Editor", systemImage: "rectangle.portrait.and.arrow.right")
+    var body: some View {
+        if !appState.navigationState.isLayoutEditorPresented {
+            Button("Pop Out Editor") {
+                guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
+                appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
+            }
+            .buttonStyle(.settingsGlass)
+            .help("Opens Layout in a window that stays on this menu bar while you work.")
         }
-        .buttonStyle(.settingsGlass)
-        .help("Opens Layout in a window that stays on this menu bar while you work.")
     }
 }
