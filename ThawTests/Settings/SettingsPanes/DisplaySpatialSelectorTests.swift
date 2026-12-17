@@ -83,6 +83,10 @@ struct DisplaySpatialSelectorTests {
         await page.settle { !page.elements(role: .button, label: "Office").isEmpty }
         #expect(page.elements(role: .button, label: "Office").count == 1, "the chosen saved display is drawn")
         #expect(page.elements(role: .button, label: "Studio").isEmpty)
+
+        selection.id = "unknown"
+        await page.settle { page.elements(role: .button, label: "Office").isEmpty }
+        #expect(page.elements(role: .button, label: "Office").isEmpty, "a choice that is not a saved display draws no outline")
     }
 
     @Test("With every display connected there is no menu for saved ones")
