@@ -17,12 +17,12 @@ struct ThawBarItemSizeTests {
         let sizing = ThawBarItemSize(fittingHeight: 24)
         #expect(sizing.scale == 1)
         #expect(sizing.isFullSize)
-        #expect(ThawBarItemSize.defaultScale == ThawBarItemSize.maximumScale)
-        #expect(ThawBarItemSize.scaleRange == 0.6 ... 1.0)
+        #expect(ThawBarItemSize.defaultScale == 1)
+        #expect(ThawBarItemSize.scaleRange == 0.6 ... 2.0)
     }
 
     @Test("Stored values are clamped to the range, and a value that isn't a number is the default", arguments: [
-        (0.1, 0.6), (0.6, 0.6), (0.75, 0.75), (1.0, 1.0), (2.5, 1.0), (-1, 0.6),
+        (0.1, 0.6), (0.6, 0.6), (0.75, 0.75), (1.0, 1.0), (1.5, 1.5), (2.0, 2.0), (2.5, 2.0), (-1, 0.6),
         (Double.nan, 1.0), (Double.infinity, 1.0), (-Double.infinity, 1.0),
     ])
     func clamping(value: Double, expected: Double) {
@@ -36,7 +36,28 @@ struct ThawBarItemSizeTests {
         let fitted = CGSize(width: 33.5, height: 37)
         #expect(sizing.scaledGlyphSize(fitted) == fitted)
         #expect(sizing.rowHeight(fitting: 33) == 33)
+        #expect(sizing.barHeight(fitting: 33) == 33)
         #expect(sizing.spacing(7) == 7)
+    }
+
+    @Test("A larger size grows glyphs, rows, gaps and the bar by the same share", arguments: [
+        (1.5, CGSize(width: 54, height: 36), CGFloat(36), CGFloat(6)),
+        (2.0, CGSize(width: 72, height: 48), CGFloat(48), CGFloat(8)),
+    ])
+    func largerSizeGrows(scale: Double, glyph: CGSize, row: CGFloat, gap: CGFloat) {
+        let sizing = ThawBarItemSize(fittingHeight: 24, scale: scale, displayScale: 2)
+        #expect(!sizing.isFullSize)
+        #expect(sizing.scaledGlyphSize(CGSize(width: 36, height: 24)) == glyph)
+        #expect(sizing.rowHeight(fitting: 24) == row)
+        #expect(sizing.barHeight(fitting: 24) == row, "the horizontal bar grows so its items aren't cut off")
+        #expect(sizing.itemSpacing(points: 4) == gap)
+    }
+
+    @Test("A smaller size leaves the bar at the menu bar's height")
+    func smallerSizeKeepsBarHeight() {
+        let sizing = ThawBarItemSize(fittingHeight: 37, scale: 0.6, displayScale: 2)
+        #expect(sizing.rowHeight(fitting: 37) < 37)
+        #expect(sizing.barHeight(fitting: 37) == 37)
     }
 
     @Test("A smaller size shrinks a glyph's height and width by the same share, on whole pixels")

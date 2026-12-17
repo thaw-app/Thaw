@@ -86,7 +86,7 @@ struct ThawBarContentView: View {
     private func totalContentHeight(items: [MenuBarItem]) -> CGFloat {
         switch layout {
         case .horizontal:
-            return contentHeight
+            return barHeight
         case .vertical:
             return CGFloat(items.count) * itemRowHeight
         case .grid:
@@ -96,7 +96,7 @@ struct ThawBarContentView: View {
     }
 
     private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: outline.cornerRoundness)
+        ThawBarBorderShape.thawBarClip(height: barHeight, roundness: outline.cornerRoundness)
     }
 
     func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
@@ -133,7 +133,7 @@ struct ThawBarContentView: View {
             host.chrome(
                 Group {
                     if layout == .horizontal {
-                        content(items: items).frame(height: contentHeight)
+                        content(items: items).frame(height: barHeight)
                     } else {
                         content(items: items)
                             .frame(height: min(totalContentHeight(items: items), maxContentHeight))
@@ -151,7 +151,7 @@ struct ThawBarContentView: View {
             if let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
-                    height: contentHeight,
+                    height: barHeight,
                     roundness: outline.cornerRoundness,
                     borderWidth: border.width
                 )
