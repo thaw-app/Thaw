@@ -113,12 +113,9 @@ struct ThawIconGestureRows: View {
     }
 
     private var rightClickRow: some View {
-        ThawPicker("Right-click", selection: $general.iconPanePlacement) {
-            Text("Open the pane under the icon").tag(PanelPlacement.underIcon)
-            Text("Open the pane as a sidebar").tag(PanelPlacement.sidebar)
-        }
-        .settingsSearchAnchor("general.iconPanePlacement")
-        .annotation("The pane holds your menu bar's apps by section. A Control-click opens it too.")
+        ThawIconRightClickPicker(general: general)
+            .settingsSearchAnchor("general.iconPanePlacement")
+            .annotation("The pane holds your menu bar's apps by section. A Control-click does what a right click does.")
     }
 
     /// A gesture with nothing to choose, shown with what it does.

@@ -7,6 +7,7 @@
 
 import Cocoa
 import MenuBarModel
+import ThawUI
 
 /// Updates older settings and removes data for retired features.
 /// There are no Ice migrations: the app only reads its own defaults domain.
@@ -31,6 +32,7 @@ extension MigrationManager {
         migrateLastSettingsPane(in: Defaults.store)
         migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
         resetRecordingAlertsOnReturn(in: Defaults.store)
+        keepRightClickMenuForUpdaters(in: Defaults.store)
         let results = [
             migratePerDisplayThawBar(),
         ]
@@ -173,6 +175,27 @@ extension MigrationManager {
         }
         defaults.removeObject(forKey: Defaults.Key.enableRecordingWatch.rawValue)
         defaults.set(true, forKey: Self.recordingAlertsReturnedKey)
+    }
+}
+
+// MARK: - Keep the Right-Click Menu for Updaters
+
+extension MigrationManager {
+    /// The first version whose right click opens the pane.
+    static let rightClickPaneIntroducedIn = "3.1.0-alpha.1"
+
+    /// Someone updating from a version whose right click opened the menu keeps it until they choose the pane in
+    /// General. Runs before What's New records this version; a new install has no last version and gets the pane.
+    func keepRightClickMenuForUpdaters(in defaults: UserDefaults) {
+        guard
+            defaults.object(forKey: Defaults.Key.rightClickOpensMenu.rawValue) == nil,
+            let previous = defaults.string(forKey: Defaults.Key.lastWhatsNewVersion.rawValue),
+            !previous.isEmpty,
+            ReleaseVersionOrder.precedes(previous, Self.rightClickPaneIntroducedIn)
+        else {
+            return
+        }
+        defaults.set(true, forKey: Defaults.Key.rightClickOpensMenu.rawValue)
     }
 }
 

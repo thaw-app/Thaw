@@ -64,6 +64,7 @@ extension AppSettings {
         general.showSettingDescriptions = Defaults.DefaultValue.showSettingDescriptions
         general.settingsAppearance = .system
         general.iconPanePlacement = .underIcon
+        general.rightClickOpensMenu = Defaults.DefaultValue.rightClickOpensMenu
         general.hideApplicationMenus = Defaults.DefaultValue.hideApplicationMenus
         general.enableSecondaryContextMenu = Defaults.DefaultValue.enableSecondaryContextMenu
         general.enableDesktopMenuHiding = Defaults.DefaultValue.enableDesktopMenuHiding

@@ -230,15 +230,19 @@ struct IconPaneStateTests {
         #expect(reopened.appListLayout == .icons)
     }
 
-    @Test("The pane opens under the icon until Settings chooses the sidebar")
+    @Test("The pane opens under the icon until Settings chooses the sidebar, and choosing the menu keeps that")
     func placementPersists() {
         #expect(IconPaneState.storedPlacement() == .underIcon)
         let settings = GeneralSettings()
-        settings.iconPanePlacement = .sidebar
+        settings.thawIconRightClick = .pane(.sidebar)
+        settings.thawIconRightClick = .menu
         #expect(IconPaneState.storedPlacement() == .sidebar)
+        #expect(Defaults.bool(forKey: .rightClickOpensMenu))
         let reloaded = GeneralSettings()
         reloaded.loadInitialState()
-        #expect(reloaded.iconPanePlacement == .sidebar)
+        #expect(reloaded.thawIconRightClick == .menu)
+        reloaded.thawIconRightClick = .pane(.sidebar)
+        #expect(!Defaults.bool(forKey: .rightClickOpensMenu))
         Defaults.set("floating", forKey: .iconPanePlacement)
         #expect(IconPaneState.storedPlacement() == .underIcon)
     }

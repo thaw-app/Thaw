@@ -9504,6 +9504,9 @@
         }
       }
     },
+    "A right click on the icon opens the %@ menu, or the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen." : {
+      "comment" : "Settings search description of the Thaw icon's Right-click setting. %@ is the app's name"
+    },
     "A right click on the icon opens the pane with your menu bar's apps, under the icon or as a sidebar down the edge of the screen." : {
 
     },
@@ -81033,6 +81036,9 @@
         }
       }
     },
+    "Open the menu" : {
+      "comment" : "Choice in the Thaw icon's Right-click menu: a right click opens Thaw's menu"
+    },
     "Open the pane as a sidebar" : {
       "comment" : "Choice in the Thaw icon's Right-click menu"
     },
@@ -81261,6 +81267,9 @@
     },
     "Opens the Widgets module" : {
       "comment" : "Tooltip and VoiceOver hint of a Widgets rule on the Modules page"
+    },
+    "Opens the menu" : {
+      "comment" : "What a right click on the Thaw icon does: opens Thaw's menu"
     },
     "Opens the menu bar editor in a window, where you arrange groups, spacers and modules." : {
       "comment" : "Help for the Groups, Spacers and Modules button under the one-bar editor on the Layout settings page."
@@ -116758,6 +116767,9 @@
           }
         }
       }
+    },
+    "The pane holds your menu bar's apps by section. A Control-click does what a right click does." : {
+      "comment" : "Under the Thaw icon's Right-click menu"
     },
     "The pane holds your menu bar's apps by section. A Control-click opens it too." : {
       "comment" : "Under the Thaw icon's Right-click menu"

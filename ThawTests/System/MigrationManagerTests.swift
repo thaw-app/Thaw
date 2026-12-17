@@ -95,6 +95,32 @@ struct MigrationManagerTests {
         #expect(defaults.bool(forKey: key))
     }
 
+    // MARK: Right-click menu
+
+    @Test("An update from before the pane keeps the right-click menu", arguments: ["3.0.2-beta", "3.0.1", "2.2.0"])
+    func keepsTheMenuForUpdaters(previous: String) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue)
+
+        MigrationManager().keepRightClickMenuForUpdaters(in: defaults)
+        #expect(defaults.object(forKey: Defaults.Key.rightClickOpensMenu.rawValue) as? Bool == true)
+    }
+
+    @Test("A new install, a 3.1 update or a choice already made leaves the right click alone", arguments: [
+        (nil, nil),
+        ("3.1.0-alpha.1", nil),
+        ("3.0.2", false),
+    ] as [(String?, Bool?)])
+    func leavesTheRightClickAlone(previous: String?, chosen: Bool?) throws {
+        let (defaults, name) = try suites.makeNamed()
+        let key = Defaults.Key.rightClickOpensMenu.rawValue
+        if let previous { defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue) }
+        if let chosen { defaults.set(chosen, forKey: key) }
+
+        MigrationManager().keepRightClickMenuForUpdaters(in: defaults)
+        #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
+    }
+
     // MARK: Retired data
 
     @Test("Removing menu bar history keeps the layout and hiding assignments")
