@@ -94,6 +94,19 @@ struct PunktoHidingFailureTests {
     }
 
     @Test
+    func `a launch under Native lets go of Apple's items chosen under Full`() {
+        let wifi = "\(PunktoInventory.systemPrefix)com.apple.menuextra.wifi"
+        let fake = PunktoFake()
+        fake.method = .native
+        fake.appListAccess = true
+        fake.saved = ["com.example.a", wifi]
+        _ = fake.makeModel()
+
+        #expect(fake.saved == ["com.example.a"])
+        #expect(fake.hides.last == ["com.example.a"])
+    }
+
+    @Test
     func `without the order file a reorder is refused and the panel asks for the file`() async {
         let fake = PunktoFake()
         fake.apps = ["a", "b", "c"].map { HideableApp(bundleID: "com.example.\($0)", name: $0.uppercased()) }
