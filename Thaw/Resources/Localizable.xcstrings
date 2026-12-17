@@ -4770,6 +4770,9 @@
         }
       }
     },
+    "%@ section" : {
+      "comment" : "VoiceOver name of the menu bar divider that shows or hides a section. The argument is the section's name."
+    },
     "%@ spacer" : {
       "comment" : "Tooltip on a spacer item in the menu bar. %@ is the app name.",
       "localizations" : {
@@ -6994,6 +6997,17 @@
         }
       }
     },
+    "%lld of %lld" : {
+      "comment" : "An item's place in its Layout section, such as 3 of 12",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "%lld of %lld visible" : {
       "localizations" : {
         "cs" : {
@@ -7977,6 +7991,9 @@
         }
       }
     },
+    "**Apple’s own items:** with the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Clock and Control Center can only be hidden together with Siri. Choose the Native hiding method to keep them on the menu bar, or turn on Replace Control Center items in the Apple’s Items tab to put %@ icons in their place, which you can move and hide." : {
+
+    },
     "**Apple’s own items:** with the Standard hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Clock and Control Center can only be hidden together with Siri. Choose the Native hiding method to keep them on the menu bar, or turn on Replace Control Center items in the Apple’s Items tab to put %@ icons in their place, which you can move and hide." : {
       "localizations" : {
         "cs" : {
@@ -8932,6 +8949,9 @@
           }
         }
       }
+    },
+    "A click on the icon opens Search Menu Bar Items instead of showing the hidden items." : {
+
     },
     "A click on the icon swaps your shown and hidden items instead of showing the hidden ones." : {
       "localizations" : {
@@ -22623,6 +22643,12 @@
         }
       }
     },
+    "Built-in display only" : {
+
+    },
+    "Bundle ID" : {
+
+    },
     "Bundle Identifier (e.g., iordv.Droppy)" : {
       "comment" : "A label for a text field where the user can enter a bundle identifier.",
       "localizations" : {
@@ -29214,6 +29240,9 @@
         }
       }
     },
+    "Click the %@ icon to search" : {
+
+    },
     "Click the %@ icon to swap" : {
       "localizations" : {
         "cs" : {
@@ -29333,6 +29362,12 @@
           }
         }
       }
+    },
+    "Click to search menu bar items and right-click for settings." : {
+
+    },
+    "Click to search menu bar items, double-click for Always Hidden, and right-click for settings." : {
+
     },
     "Click to show" : {
       "localizations" : {
@@ -37179,6 +37214,9 @@
           }
         }
       }
+    },
+    "Details show what an item already reports in the space the menu bar has no room for; items that report nothing useful stay as they are. An item that shows details doesn’t show its name as well. To leave one item out, click it in Layout and turn off “Show name and details on hover”." : {
+
     },
     "Detect menu bar items on your Mac and where they're positioned." : {
       "localizations" : {
@@ -49238,6 +49276,18 @@
         }
       }
     },
+    "Full (hiding method)" : {
+      "comment" : "The hiding method that can hide any item. Not the menu bar shape of the same name.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Full"
+          }
+        }
+      }
+    },
     "Full Screen App" : {
       "comment" : "A full screen Space whose app is unknown.",
       "localizations" : {
@@ -59797,6 +59847,17 @@
         }
       }
     },
+    "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %@ asks it not to. Choose Full under Hiding method in Settings %@ Layout to move it." : {
+      "comment" : "Explanation shown when an Apple item was refused because system item hiding is off",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %1$@ asks it not to. Choose Full under Hiding method in Settings %2$@ Layout to move it."
+          }
+        }
+      }
+    },
     "It’s one of Apple’s own items, which macOS keeps in the menu bar unless %@ asks it not to. Choose Standard under Hiding method in Settings %@ Layout to move it." : {
       "comment" : "Explanation shown when an Apple item was refused because system item hiding is off",
       "localizations" : {
@@ -69349,6 +69410,9 @@
         }
       }
     },
+    "Move All" : {
+
+    },
     "Move All %@ Items to %@" : {
       "localizations" : {
         "cs" : {
@@ -71066,6 +71130,16 @@
         }
       }
     },
+    "Native didn't start, so %@ is using Full: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Native didn't start, so %1$@ is using Full: %2$@"
+          }
+        }
+      }
+    },
     "Native didn't start, so %@ is using Standard: %@" : {
       "localizations" : {
         "cs" : {
@@ -71093,6 +71167,19 @@
           }
         }
       }
+    },
+    "Native didn't start: %@ Quit and reopen %@ to try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Native didn't start: %1$@ Quit and reopen %2$@ to try again."
+          }
+        }
+      }
+    },
+    "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Full hides any app’s items, and Clock, Control Center and Siri too." : {
+
     },
     "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Standard hides any app’s items, and Clock, Control Center and Siri too." : {
       "localizations" : {
@@ -79219,6 +79306,9 @@
         }
       }
     },
+    "Open Troubleshooting" : {
+
+    },
     "Open a menu bar item's menu, revealing it first if it is hidden." : {
       "localizations" : {
         "cs" : {
@@ -79955,6 +80045,9 @@
           }
         }
       }
+    },
+    "Opens the window that Pop Out Editor opens, or closes it when it is in front." : {
+
     },
     "Opens under the %@ icon. When the icon is hidden, it opens at the right edge." : {
       "localizations" : {
@@ -80796,6 +80889,9 @@
           }
         }
       }
+    },
+    "Other displays keep the standard menu bar." : {
+
     },
     "Other network connection" : {
       "localizations" : {
@@ -102725,6 +102821,9 @@
         }
       }
     },
+    "Show Layout in a window" : {
+
+    },
     "Show Layout under the menu bar" : {
       "localizations" : {
         "cs" : {
@@ -102911,6 +103010,9 @@
           }
         }
       }
+    },
+    "Show Name and Details on Hover" : {
+
     },
     "Show Samples" : {
       "localizations" : {
@@ -104801,6 +104903,9 @@
         }
       }
     },
+    "Show name and details on hover" : {
+
+    },
     "Show on click" : {
       "comment" : "A toggle that enables or disables showing hidden menu bar items when the menu bar is clicked.",
       "localizations" : {
@@ -106241,6 +106346,9 @@
         }
       }
     },
+    "Show when their icons change" : {
+
+    },
     "Show “%@” as a Folder" : {
       "localizations" : {
         "cs" : {
@@ -107540,6 +107648,9 @@
           }
         }
       }
+    },
+    "Some apps hidden in a previous session couldn't be restored. Open Troubleshooting to review their recovery records." : {
+
     },
     "Some apps may still be hidden" : {
       "localizations" : {
@@ -109352,6 +109463,9 @@
           }
         }
       }
+    },
+    "Starting with macOS 27.4, the Full hiding method isn't available and will be removed." : {
+
     },
     "Startup, language and icon" : {
       "localizations" : {
@@ -114936,6 +115050,9 @@
         }
       }
     },
+    "The menu bar is full" : {
+
+    },
     "The menu bar is full on this display, so %@ can't show your hidden items to take their pictures. Move some Visible items to Hidden, then try again." : {
       "localizations" : {
         "cs" : {
@@ -115439,6 +115556,9 @@
         }
       }
     },
+    "The profile's settings were applied, but its menu bar arrangement was not: Thaw isn't managing the menu bar yet. Apply it again once it is." : {
+
+    },
     "The repository could not be reached, so this is the last copy fetched." : {
       "localizations" : {
         "cs" : {
@@ -115802,6 +115922,9 @@
           }
         }
       }
+    },
+    "The widget icon" : {
+
     },
     "The widget icon and %@'s panel" : {
       "localizations" : {
@@ -121479,6 +121602,9 @@
         }
       }
     },
+    "Turn this off and hovering over the item in the menu bar shows neither its name nor its details." : {
+
+    },
     "Turn this off if another app also uses right-clicks on the menu bar." : {
       "localizations" : {
         "cs" : {
@@ -125277,6 +125403,9 @@
           }
         }
       }
+    },
+    "Using Full for now: %@ Choose Full and then Native to try again." : {
+
     },
     "Using Standard for now: %@ Choose Standard and then Native to try again." : {
       "localizations" : {
@@ -132724,6 +132853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只要 %@ 在執行，macOS 就會讓它保持這個狀態。%@ 結束後本頁的所有內容都會還原，且不會儲存到你的設定或預設集中。"
+          }
+        }
+      }
+    },
+    "macOS has no room for the %@ icon, so %@ can't hide or arrange anything yet. Quit a few menu bar apps to make room. The icon can take a minute to appear." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "macOS has no room for the %1$@ icon, so %2$@ can't hide or arrange anything yet. Quit a few menu bar apps to make room. The icon can take a minute to appear."
           }
         }
       }
