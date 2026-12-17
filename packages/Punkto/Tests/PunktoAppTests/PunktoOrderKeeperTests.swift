@@ -125,6 +125,11 @@ struct PunktoOrderKeeperTests {
 
     @Test
     func `a panel order that lists an app being put back is placed again after the restore`() async {
+        var rowReads = 0
+        keeper.systemRows = {
+            rowReads += 1
+            return [:]
+        }
         hide(["a"], chosen: ["a"])
         table.move("a", to: 1)
         keeper.restoreSoon(showing: [id("a")], chosen: [])
@@ -133,5 +138,7 @@ struct PunktoOrderKeeperTests {
         await keeper.arrange(visible: [id("b"), id("c"), id("a")], hidden: [])
         await restore?.value
         #expect(table.positions == [row("b"): 50, row("c"): 40, row("me"): 30, row("a"): 20])
+        // One snapshot for the panel order and one shared by both parts of the restore.
+        #expect(rowReads == 2)
     }
 }
