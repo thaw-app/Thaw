@@ -66,7 +66,11 @@ def check_root(root: Path) -> list[str]:
     if len(marketing) == 1 and len(sonar) == 1:
         (app_version,) = marketing
         lineno, sonar_version = sonar[0]
-        if sonar_version != app_version:
+        if not app_version:
+            errors.append(f"{PROJECT}:{marketing[app_version][0]} sets an empty MARKETING_VERSION")
+        if not sonar_version:
+            errors.append(f"{PROPERTIES}:{lineno} sets an empty sonar.projectVersion")
+        if app_version and sonar_version and sonar_version != app_version:
             errors.append(
                 f"{PROPERTIES}:{lineno} has sonar.projectVersion {sonar_version!r}, "
                 f"but {PROJECT} has MARKETING_VERSION {app_version!r}"
