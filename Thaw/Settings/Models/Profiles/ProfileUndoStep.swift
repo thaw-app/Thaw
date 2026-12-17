@@ -9,10 +9,12 @@ import Foundation
 
 /// Undo values preserve profile data and apply shortcuts after the settings pane is torn down.
 enum ProfileUndoStep {
-    /// Puts back a profile the user deleted, at its old manifest position.
-    case restore(profile: Profile, metadata: ProfileMetadata, at: Int, wasActive: Bool, shortcut: Data? = nil)
-    /// Removes a profile the user created or duplicated.
-    case delete(id: UUID, shortcut: Data? = nil)
+    /// Puts back a profile the user deleted, at its old manifest position. `previousActiveID` passes
+    /// through to the delete step this returns.
+    case restore(profile: Profile, metadata: ProfileMetadata, at: Int, wasActive: Bool, shortcut: Data? = nil, previousActiveID: UUID? = nil)
+    /// Removes a profile the user created or duplicated. If it is active, `previousActiveID` becomes
+    /// active again when it still exists, keeping the layout Thaw holds for it.
+    case delete(id: UUID, shortcut: Data? = nil, previousActiveID: UUID? = nil)
     case rename(id: UUID, to: String)
     /// Writes saved profile values back after a save or overwrite.
     case replace([Profile])
@@ -20,15 +22,15 @@ enum ProfileUndoStep {
     /// Returns the inverse step for redo registration.
     func apply(to manager: ProfileManager) throws -> ProfileUndoStep {
         switch self {
-        case let .restore(profile, metadata, index, wasActive, shortcut):
+        case let .restore(profile, metadata, index, wasActive, shortcut, previousActiveID):
             try manager.restoreProfile(profile, metadata: metadata, at: index, wasActive: wasActive)
             let adopted = ProfileApplyShortcuts().adopt(shortcut, for: metadata.id)
             if adopted {
                 manager.rebuildProfileHotkeys()
             }
             // Once adopted, redo reads the live shortcut, so one cleared since stays cleared.
-            return .delete(id: metadata.id, shortcut: adopted ? nil : shortcut)
-        case let .delete(id, savedShortcut):
+            return .delete(id: metadata.id, shortcut: adopted ? nil : shortcut, previousActiveID: previousActiveID)
+        case let .delete(id, savedShortcut, previousActiveID):
             let profile = try manager.loadProfile(id: id)
             guard let index = manager.profiles.firstIndex(where: { $0.id == id }) else { throw CocoaError(.fileNoSuchFile) }
             let metadata = manager.profiles[index]
@@ -36,10 +38,21 @@ enum ProfileUndoStep {
             let shortcut = ProfileApplyShortcuts().shortcut(for: id) ?? savedShortcut
             try manager.deleteProfile(id: id)
             if wasActive {
-                manager.activeProfileID = nil
-                manager.appState?.itemManager.clearActiveProfileLayout()
+                if let previousActiveID, manager.profiles.contains(where: { $0.id == previousActiveID }) {
+                    manager.activeProfileID = previousActiveID
+                } else {
+                    manager.activeProfileID = nil
+                    manager.appState?.itemManager.clearActiveProfileLayout()
+                }
             }
-            return .restore(profile: profile, metadata: metadata, at: index, wasActive: wasActive, shortcut: shortcut)
+            return .restore(
+                profile: profile,
+                metadata: metadata,
+                at: index,
+                wasActive: wasActive,
+                shortcut: shortcut,
+                previousActiveID: previousActiveID
+            )
         case let .rename(id, to):
             let previousName = manager.profiles.first { $0.id == id }?.name ?? ""
             try manager.renameProfile(id: id, to: to)

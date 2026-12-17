@@ -27,6 +27,10 @@ the items under New and Fixed.
 ### Changed
 
 - **Pressing Return in menu bar search when nothing matches shakes the panel and outlines the field in red.**
+- **The Displays page lists saved displays that aren't connected in a Disconnected Displays menu beside Identify, instead of the "Not connected" picker.**
+- **In Settings › Profiles, Apply is now Apply to Menu Bar, and Update with Current Setup is Update from Menu Bar.**
+- **A profile's right-click and ⋯ menus have Update from Menu Bar.** Suggested by @nukesean in [#1624](https://github.com/thaw-app/Thaw/discussions/1624).
+- **The Privacy page shows its switches first: network access, then apps that change settings.**
 
 ### Fixed
 
@@ -41,6 +45,14 @@ the items under New and Fixed.
 - **Menu bar items no longer change places while the Mac is locked.** Thaw could move an app's item on the lock screen, where it can't see the clock, battery or Wi-Fi, and shift other items past them.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
 - **Search no longer highlights what's under a pointer you haven't moved while you type or use the arrow keys.**
+- **Layout's sort buttons no longer stay black on a dark menu bar.**
+- **Settings search now says where to find Show Welcome Screens Again: the … menu on the About page.**
+- **A menu bar shape with a glass tint no longer shows a dark triangle at its ends next to the screen's edges.**
+- **Undoing Create Profile makes the earlier profile active again instead of leaving no profile active.**
+- **Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
+- **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
 
 ## [3.0.1] - 2026-12-15
 
