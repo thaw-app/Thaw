@@ -121,19 +121,198 @@
       }
     },
     "Always in the menu bar" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer in der Menüleiste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常にメニューバーに表示"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze w pasku menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre na barra de menus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда в строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终显示在菜单栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永遠顯示在選單列中"
+          }
+        }
+      }
     },
     "Copy Commands" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehle kopieren"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドをコピー"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar Comandos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать команды"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝指令"
+          }
+        }
+      }
     },
     "Homebrew's thaw cask moves to Thaw 3 when 3.0.0 is released, and Thaw 3 needs macOS 27. If you installed Thaw with Homebrew, run these commands in Terminal to stay on Thaw 2. Your settings stay. Without Homebrew there's nothing to do." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das „thaw cask“ von Homebrew wechselt mit der Veröffentlichung von Version 3.0.0 zu Thaw 3, und Thaw 3 erfordert macOS 27. Wenn Sie Thaw über Homebrew installiert haben, führen Sie diese Befehle im Terminal aus, um bei Thaw 2 zu bleiben. Ihre Einstellungen bleiben dabei erhalten. Ohne Homebrew müssen Sie nichts unternehmen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew の thaw cask は、3.0.0 がリリースされると Thaw 3 に切り替わります。Thaw 3 を使うには macOS 27 が必要です。Homebrew で Thaw をインストールした場合、Thaw 2 のまま使い続けるにはターミナルで以下のコマンドを実行してください。設定はそのまま残ります。Homebrew を使っていない場合は、何もする必要はありません。"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "После выхода версии 3.0.0 пакет Thaw в Homebrew будет обновлён до Thaw 3, для которого требуется macOS 27. Если вы установили Thaw через Homebrew, выполните следующие команды в Терминале, чтобы остаться на Thaw 2. Ваши настройки будут сохранены. Если вы установили Thaw другим способом, ничего делать не нужно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homebrew 的 thaw cask 会在 3.0.0 发布时迁移到 Thaw 3，而 Thaw 3 需要 macOS 27。如果你通过 Homebrew 安装了 Thaw，请在终端中运行以下命令以继续使用 Thaw 2。你的设置会保留。如果未使用 Homebrew，则无需进行任何操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3.0.0 發布後，Homebrew 的 thaw cask 會轉移至 Thaw 3，而 Thaw 3 需要 macOS 27。如果你是使用 Homebrew 安裝 Thaw，請在「終端機」中執行以下指令，以繼續使用 Thaw 2。你的設定會保留。沒有使用 Homebrew 則無需任何操作。"
+          }
+        }
+      }
     },
     "In the %@ Bar" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der %@-Leiste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W pasku %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 栏中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 列中"
+          }
+        }
+      }
     },
     "In the menu bar" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W pasku menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列中"
+          }
+        }
+      }
     },
     "Remove from group" : {
       "localizations" : {
@@ -289,6 +468,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisano odniesienie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referência capturada"
           }
         },
         "ru" : {
@@ -586,6 +771,12 @@
             "value" : "Riavvia Ora"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今すぐ再起動"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -596,6 +787,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uruchom ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar Agora"
           }
         },
         "ru" : {
@@ -663,6 +860,12 @@
             "value" : "Rimuovi"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -673,6 +876,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
           }
         },
         "ru" : {
@@ -858,6 +1067,12 @@
             "value" : "Rimuovi Tutto"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -868,6 +1083,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usuń wszystkie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover Tudo"
           }
         },
         "ru" : {
@@ -1059,6 +1280,12 @@
             "value" : "Promień"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raio"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1193,6 +1420,12 @@
             "value" : "Usuń warunek"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover esta condição"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1261,6 +1494,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wyjmij ten element dystansowy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover este espaço"
           }
         },
         "ru" : {
@@ -3687,6 +3926,12 @@
             "value" : "Esci e ripulisci la cache"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了してキャッシュを削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3877,6 +4122,12 @@
             "value" : "Esci e ripulisci la cache"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了してキャッシュを削除"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -3945,6 +4196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esci e ripulisci la cache?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了してキャッシュを削除しますか？"
           }
         },
         "ko" : {
@@ -5142,6 +5399,12 @@
             "value" : "Zaokrąglone narożniki"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cantos arredondados"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5781,6 +6044,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zapisz raport diagnostyczny…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar o relatório de diagnóstico..."
           }
         },
         "ru" : {
@@ -6747,6 +7016,12 @@
             "value" : "Réinitialiser les réglages du Centre de contrôle"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターの設定の初期化"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6757,6 +7032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne ustawienia Centrum sterowania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir as preferências do Centro de Controlo"
           }
         },
         "ru" : {
@@ -6805,6 +7086,12 @@
             "value" : "Réinitialiser les réglages du Centre de contrôle ?"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターの設定の初期化をしますか？"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6815,6 +7102,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywrócić domyślne ustawienia Centrum sterowania?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir as preferências do Centro de Controlo?"
           }
         },
         "ru" : {
@@ -7457,6 +7750,12 @@
             "value" : "Jogosultságok alaphelyzetbe állítása"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限をリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7467,6 +7766,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne uprawnienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir permissões"
           }
         },
         "ru" : {
@@ -7521,6 +7826,12 @@
             "value" : "Jogosultságok alaphelyzetbe állítása"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限をリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7531,6 +7842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywróć domyślne uprawnienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir Permissões"
           }
         },
         "ru" : {
@@ -7585,6 +7902,12 @@
             "value" : "Jogosultságok alaphelyzetbe állítása?"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限をリセットしますか？"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7595,6 +7918,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przywrócić domyślne uprawnienia?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir permissões?"
           }
         },
         "ru" : {
@@ -8031,6 +8360,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dla każdego wyświetlacza"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por monitor"
           }
         },
         "ru" : {
@@ -9305,6 +9640,12 @@
             "value" : "Przenieś wyzwalacz niżej"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover o gatilho para baixo"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9367,6 +9708,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przenieś wyzwalacz wyżej"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover o gatilho para cima"
           }
         },
         "ru" : {
@@ -9909,6 +10256,12 @@
             "value" : "Nie znaleziono wyświetlacza."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum monitor encontrado."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10214,6 +10567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tryb"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo"
           }
         },
         "ru" : {
@@ -11102,6 +11461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Element paska menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itens da barra de menus"
           }
         },
         "ru" : {
@@ -15255,6 +15620,12 @@
             "value" : "Nie ma jeszcze odniesienia"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda não há referências"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15548,6 +15919,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brak wyzwalaczy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda sem nenhum gatilho"
           }
         },
         "ru" : {
@@ -16518,6 +16895,12 @@
             "value" : "à l’arrêt"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "実行中ではありません"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17165,10 +17548,78 @@
       }
     },
     "Show hidden items" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versteckte Elemente anzeigen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠された項目の表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exibir itens ocultos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать скрытые элементы"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示隐藏的项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示隱藏項目"
+          }
+        }
+      }
     },
     "Thaw 2 Has Its Own Homebrew Tap" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2 hat Ihren eigenen Homebrew Tab"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2 tem o seu próprio Tap no Homebrew"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У Thaw 2 теперь есть собственный репозиторий Homebrew"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2 拥有自己的 Homebrew Tap"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2 擁有專屬的 Homebrew Tap"
+          }
+        }
+      }
     },
     "Trigger list view" : {
       "localizations" : {
@@ -17200,6 +17651,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Przełącz na widok listy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
           }
         },
         "ru" : {
@@ -17316,6 +17773,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Narzędzia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferramentas"
           }
         },
         "ru" : {
@@ -19579,6 +20042,12 @@
             "value" : "Cette version de Thaw est encore incompatible avec macOS %lld. La compatibilité arrivera par les canaux alpha et bêta. Des préversions sont disponibles dans les versions publiées sur GitHub."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンのThaw は macOS %lld と互換性がありません。対応はアルファ版とベータ版のアップデートチャンネルで順次進めています。プレビュー版は GitHub Releases から入手できます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19896,6 +20365,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les réglages par défaut de l’app seront rétablis. Les profils enregistrés et les données utilisateur seront conservés. Cette opération est irréversible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの設定が初期値に戻ります。保存済みのプロファイルとユーザーデータは削除されません。この操作は取り消せません。"
           }
         },
         "ko" : {
@@ -28803,7 +29278,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes"
+            "value" : "Configurações"
           }
         },
         "ru" : {
@@ -29871,6 +30346,12 @@
             "value" : "베타 업데이트로 전환"
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz na aktualizacje beta"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29903,6 +30384,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglage du système"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムのデフォルト"
           }
         },
         "ko" : {
