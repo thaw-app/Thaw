@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// Which apps Punkto offers to hide. It never reads the menu bar, so it works from the running
 /// apps, narrowed by the menu bar's order file when the user has given Punkto that file.
@@ -41,7 +42,7 @@ enum PunktoInventory {
             }
             guard PunktoHider.hidesWithApp(item, bundleID: resolve) else { continue }
             guard let bundleID = resolve(item),
-                  !isOwn(bundleID), !SharedConstants.isAppleBundleIdentifier(bundleID),
+                  !isOwn(bundleID), !isWithheldAppleApp(bundleID),
                   !PunktoSettings.thawBundleIDs.contains(where: { ThawMenuBarIdentity.isFamily(bundleID, of: $0) })
             else { continue }
             leftmost[bundleID] = min(leftmost[bundleID] ?? item.bounds.minX, item.bounds.minX)
@@ -51,6 +52,12 @@ enum PunktoInventory {
         return (apps + system)
             .sorted { ($0.x, $0.id) < ($1.x, $1.id) }
             .map { HideableApp(bundleID: $0.id, name: $0.name, isLocked: $0.isLocked) }
+    }
+
+    /// Apple's apps aren't offered, except the one behind the System & App Protection Override
+    /// indicator, which Native hiding switches off with a record the kit adds.
+    nonisolated static func isWithheldAppleApp(_ bundleID: String) -> Bool {
+        SharedConstants.isAppleBundleIdentifier(bundleID) && !NativeAppVisibilityStore.recordAddedBundleIDs.contains(bundleID)
     }
 
     /// Whether an item is one of Apple's own that the panel lists: Wi-Fi, Bluetooth, the Clock and
@@ -84,7 +91,7 @@ enum PunktoInventory {
         var names = [String: String]()
         for app in running {
             guard let bundleID = app.bundleID, !app.isBackgroundOnly,
-                  !isOwn(bundleID), !SharedConstants.isAppleBundleIdentifier(bundleID),
+                  !isOwn(bundleID), !isWithheldAppleApp(bundleID),
                   !PunktoSettings.thawBundleIDs.contains(where: { ThawMenuBarIdentity.isFamily(bundleID, of: $0) })
             else { continue }
             // A key names its app by bundle ID, or for some apps by display or executable name.

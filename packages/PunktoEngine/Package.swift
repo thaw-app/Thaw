@@ -16,7 +16,7 @@ let package = Package(
         .package(path: "../ThawLayout"),
         .package(path: "../ThawCapture"),
         .package(url: "https://github.com/apple/swift-collections", from: "1.1.0"),
-        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.24"),
+        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.25"),
         .package(url: "https://github.com/apple/swift-algorithms", exact: "1.2.1"),
         .package(url: "https://github.com/apple/swift-async-algorithms", exact: "1.1.7"),
     ],
