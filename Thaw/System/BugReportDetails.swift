@@ -63,7 +63,7 @@ extension BugReportDetails {
         let screens = NSScreen.screens
         self.init(
             nativeChosen: layout.enableNativeAppHiding,
-            nativeRunning: appState.menuBarManager.nativeAppHidingExperiment.isActive,
+            nativeRunning: appState.menuBarManager.nativeAppHidingExperiment.isRunningInApp,
             arrangementIsManual: layout.menuBarArrangementMode == .manual,
             visibleCount: items[.visible].count,
             hiddenCount: items[.hidden].count,

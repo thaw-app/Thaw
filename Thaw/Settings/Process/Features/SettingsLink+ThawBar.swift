@@ -17,6 +17,9 @@ enum ThawBarSettingsLink {
     /// Sent by the app: Apple's items whose stand-in is running, which the bar and its preview leave out.
     /// The stand-ins run only in the app, so the settings process would otherwise list both.
     static let replacedOriginals = "thawBar.replacedOriginals"
+    /// Sent by the app: whether Native hiding runs there, for the bug report. It travels with the switched-off apps,
+    /// which come from Native hiding too.
+    static let nativeHidingRuns = "hiding.isRunning"
     /// Asked of the app: open the real Thaw Bar.
     static let open = "thawBar.open"
 
@@ -55,6 +58,7 @@ enum ThawBarSettingsLink {
                 // Sorted, because a set's order is not the same from one encoding to the next.
                 switchedOffApps: { SettingsLinkPayload.encode(hiding.userSwitchedOffBundleIDs.sorted()) },
                 Self.replacedOriginals: { SettingsLinkPayload.encode(replacedOriginals().sorted()) },
+                nativeHidingRuns: { SettingsLinkPayload.encode(hiding.isRunning) },
             ],
             commands: [
                 open: { payload in
@@ -76,6 +80,9 @@ enum ThawBarSettingsLink {
             },
             replacedOriginals: { payload in
                 SettingsLinkPayload.decode([String].self, from: payload).map { mirrorReplacedOriginals(Set($0)) }
+            },
+            nativeHidingRuns: { payload in
+                SettingsLinkPayload.decode(Bool.self, from: payload).map { hiding.mirrorIsRunning($0) }
             },
         ])
     }

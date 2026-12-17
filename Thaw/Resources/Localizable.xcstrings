@@ -83224,6 +83224,9 @@
         }
       }
     },
+    "Preview uses the current hidden section. The %@ Bar is off on this display, but it still opens when items don't fit beside the notch." : {
+      "comment" : "Caption under the Thaw Bar preview in Settings when the Thaw Bar is off for a display with a notch, but the switch to open items the notch pushes out is on. The value is the app's name."
+    },
     "Preview uses the current hidden section. The %@ Bar is off on this display." : {
       "localizations" : {
         "cs" : {
