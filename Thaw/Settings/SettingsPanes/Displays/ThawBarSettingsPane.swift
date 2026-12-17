@@ -135,14 +135,7 @@ struct ThawBarSettingsPane: View {
             Text("Behavior")
         } content: {
             ThawBarConfigurationControls(
-                alwaysShowHiddenItems: displaySettings.binding(for: target, \.alwaysShowHiddenItems) { $0.withAlwaysShowHiddenItems($1) },
-                useThawBar: displaySettings.binding(for: target, \.useThawBar) { $0.withUseThawBar($1) },
-                location: displaySettings.binding(for: target, \.thawBarLocation) { $0.withThawBarLocation($1) },
-                layout: displaySettings.binding(for: target, \.thawBarLayout) { $0.withThawBarLayout($1) },
-                gridColumns: displaySettings.binding(for: target, \.gridColumns) { $0.withGridColumns($1) },
-                itemScale: displaySettings.binding(for: target, \.thawBarItemScale) { $0.withThawBarItemScale($1) },
-                itemSpacing: displaySettings.binding(for: target, \.thawBarItemSpacing) { $0.withThawBarItemSpacing($1) },
-                trimsItemMargins: displaySettings.binding(for: target, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
+                bindings: displaySettings.thawBarBindings(for: target),
                 shortcutPlacement: Binding(
                     get: { ThawBarShortcutPlacement(opensAtPointer: appState.settings.thawBar.thawBarLocationOnHotkey) },
                     set: { appState.settings.thawBar.thawBarLocationOnHotkey = $0.opensAtPointer }

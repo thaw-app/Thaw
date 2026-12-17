@@ -25,19 +25,26 @@ struct ThawBarConfigurationControlsTests {
         }
     }
 
+    /// The Thaw Bar on, horizontal, at scale 1, as the rows below draw it.
+    private static let configuration = DisplayThawBarConfiguration.defaultConfiguration
+        .withUseThawBar(true)
+        .withThawBarItemScale(1)
+
     private func controls(
         for switches: Switches,
         context: ThawBarConfigurationControls<EmptyView>.Context = .display
     ) -> ThawBarConfigurationControls<EmptyView> {
         ThawBarConfigurationControls(
-            alwaysShowHiddenItems: Binding { switches.alwaysShowHiddenItems } set: { switches.alwaysShowHiddenItems = $0 },
-            useThawBar: Binding { switches.useThawBar } set: { switches.useThawBar = $0 },
-            location: .constant(.dynamic),
-            layout: .constant(.grid),
-            gridColumns: .constant(4),
-            itemScale: .constant(1),
-            itemSpacing: .constant(8),
-            trimsItemMargins: .constant(false),
+            bindings: ThawBarConfigurationBindings(
+                alwaysShowHiddenItems: Binding { switches.alwaysShowHiddenItems } set: { switches.alwaysShowHiddenItems = $0 },
+                useThawBar: Binding { switches.useThawBar } set: { switches.useThawBar = $0 },
+                location: .constant(.dynamic),
+                layout: .constant(.grid),
+                gridColumns: .constant(4),
+                itemScale: .constant(1),
+                itemSpacing: .constant(8),
+                trimsItemMargins: .constant(false)
+            ),
             context: context
         )
     }
@@ -98,14 +105,7 @@ struct ThawBarConfigurationControlsTests {
     func shortcutPlacementDraws() throws {
         let view = Form {
             ThawBarConfigurationControls(
-                alwaysShowHiddenItems: .constant(false),
-                useThawBar: .constant(true),
-                location: .constant(.dynamic),
-                layout: .constant(.horizontal),
-                gridColumns: .constant(4),
-                itemScale: .constant(1),
-                itemSpacing: .constant(8),
-                trimsItemMargins: .constant(false),
+                bindings: .constant(Self.configuration.withThawBarItemSpacing(8)),
                 shortcutPlacement: .constant(.pointer),
                 context: .display
             )
@@ -120,14 +120,7 @@ struct ThawBarConfigurationControlsTests {
         let view = ThawForm {
             ThawSection("Behavior") {
                 ThawBarConfigurationControls(
-                    alwaysShowHiddenItems: .constant(false),
-                    useThawBar: .constant(true),
-                    location: .constant(.dynamic),
-                    layout: .constant(.horizontal),
-                    gridColumns: .constant(4),
-                    itemScale: .constant(1),
-                    itemSpacing: .constant(6),
-                    trimsItemMargins: .constant(trims),
+                    bindings: .constant(Self.configuration.withThawBarItemSpacing(6).withThawBarTrimsItemMargins(trims)),
                     context: .display
                 )
             }

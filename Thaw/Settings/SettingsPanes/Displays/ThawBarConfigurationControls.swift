@@ -32,27 +32,20 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     private let extraControls: () -> ExtraControls
 
     init(
-        alwaysShowHiddenItems: Binding<Bool>,
-        useThawBar: Binding<Bool>,
-        location: Binding<ThawBarLocation>,
-        layout: Binding<ThawBarLayout>,
-        gridColumns: Binding<Int>,
-        itemScale: Binding<Double>,
-        itemSpacing: Binding<Double>,
-        trimsItemMargins: Binding<Bool>,
+        bindings: ThawBarConfigurationBindings,
         shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context,
         @ViewBuilder extraControls: @escaping () -> ExtraControls
     ) {
-        _alwaysShowHiddenItems = alwaysShowHiddenItems
-        _useThawBar = useThawBar
-        _location = location
-        _layout = layout
-        _gridColumns = gridColumns
-        _itemScale = itemScale
-        _itemSpacing = itemSpacing
-        _trimsItemMargins = trimsItemMargins
+        _alwaysShowHiddenItems = bindings.alwaysShowHiddenItems
+        _useThawBar = bindings.useThawBar
+        _location = bindings.location
+        _layout = bindings.layout
+        _gridColumns = bindings.gridColumns
+        _itemScale = bindings.itemScale
+        _itemSpacing = bindings.itemSpacing
+        _trimsItemMargins = bindings.trimsItemMargins
         self.shortcutPlacement = shortcutPlacement
         self.useThawBarForAlwaysHidden = useThawBarForAlwaysHidden
         self.context = context
@@ -202,27 +195,13 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 
 extension ThawBarConfigurationControls where ExtraControls == EmptyView {
     init(
-        alwaysShowHiddenItems: Binding<Bool>,
-        useThawBar: Binding<Bool>,
-        location: Binding<ThawBarLocation>,
-        layout: Binding<ThawBarLayout>,
-        gridColumns: Binding<Int>,
-        itemScale: Binding<Double>,
-        itemSpacing: Binding<Double>,
-        trimsItemMargins: Binding<Bool>,
+        bindings: ThawBarConfigurationBindings,
         shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context
     ) {
         self.init(
-            alwaysShowHiddenItems: alwaysShowHiddenItems,
-            useThawBar: useThawBar,
-            location: location,
-            layout: layout,
-            gridColumns: gridColumns,
-            itemScale: itemScale,
-            itemSpacing: itemSpacing,
-            trimsItemMargins: trimsItemMargins,
+            bindings: bindings,
             shortcutPlacement: shortcutPlacement,
             useThawBarForAlwaysHidden: useThawBarForAlwaysHidden,
             context: context
