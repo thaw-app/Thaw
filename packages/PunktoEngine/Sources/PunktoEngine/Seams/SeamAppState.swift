@@ -241,6 +241,11 @@ enum OverflowFallbackIcon {
     static func forgetIcon(forPID _: pid_t) {}
 }
 
+/// Seam: Thaw's ItemPressWatch learns which apps quit on an Accessibility press; the engine never presses.
+enum ItemPressWatch {
+    static func noteQuit(pid _: pid_t) {}
+}
+
 /// Seam: Thaw's SingleInstanceRule launch-argument parsing. Punkto doesn't restart itself when apps
 /// refuse its Accessibility reads: it can't mark a launch it started, so a restart could repeat on every
 /// launch. Every launch answers as the restart already taken, so AccessRefusalRestart stands down at once.

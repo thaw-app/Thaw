@@ -9,8 +9,8 @@ import AppKit
 import MenuBarModel
 
 extension MenuBarItemManager {
-    func openMethodIdentity(for item: MenuBarItem) -> OpenMethodIdentity {
-        let bundleURL = NSRunningApplication(processIdentifier: resolvedPID(for: item))?.bundleURL
+    func openMethodIdentity(for item: MenuBarItem, pid: pid_t? = nil) -> OpenMethodIdentity {
+        let bundleURL = NSRunningApplication(processIdentifier: pid ?? resolvedPID(for: item))?.bundleURL
         let version = bundleURL
             .flatMap { Bundle(url: $0)?.infoDictionary?["CFBundleVersion"] as? String } ?? ""
         return OpenMethodIdentity(
@@ -21,6 +21,7 @@ extension MenuBarItemManager {
 
     /// Whether item may take an Accessibility press now. See ItemPressWatch.
     func beginPress(on item: MenuBarItem) -> Bool {
-        ItemPressWatch.begin(pid: resolvedPID(for: item), identity: openMethodIdentity(for: item))
+        let pid = resolvedPID(for: item)
+        return ItemPressWatch.begin(pid: pid, identity: openMethodIdentity(for: item, pid: pid))
     }
 }
