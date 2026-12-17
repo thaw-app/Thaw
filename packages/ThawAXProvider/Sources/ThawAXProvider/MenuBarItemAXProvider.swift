@@ -833,14 +833,6 @@ public nonisolated enum MenuBarItemAXProvider {
     /// A pre-tag item collected from the AX walk.
     ///
     /// Internal plain data so assemble is testable with fixtures.
-    public struct RawItem: Equatable, Sendable {
-        public let namespace: MenuBarItemTag.Namespace
-        public let identityTitle: String
-        public let displayTitle: String
-        public let bounds: CGRect
-        public let ownerPID: pid_t
-    }
-
     /// Builds the final MenuBarItem list: assigns stable instance indices to
     /// items that share a (namespace, title) key, synthesizes window IDs, and
     /// sorts left-to-right by position.
@@ -886,7 +878,8 @@ public nonisolated enum MenuBarItemAXProvider {
                     sourcePID: entry.ownerPID,
                     bounds: entry.bounds,
                     title: entry.displayTitle,
-                    isOnScreen: true
+                    isOnScreen: true,
+                    isFoldedBehindNativeOverflow: entry.isFoldedBehindNativeOverflow
                 )
             )
         }

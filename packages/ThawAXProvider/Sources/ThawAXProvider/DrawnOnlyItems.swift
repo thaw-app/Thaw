@@ -9,6 +9,33 @@ import Cocoa
 import MenuBarModel
 import ThawAXCore
 
+public extension MenuBarItemAXProvider {
+    struct RawItem: Equatable, Sendable {
+        public let namespace: MenuBarItemTag.Namespace
+        public let identityTitle: String
+        public let displayTitle: String
+        public let bounds: CGRect
+        public let ownerPID: pid_t
+        public let isFoldedBehindNativeOverflow: Bool
+
+        public init(
+            namespace: MenuBarItemTag.Namespace,
+            identityTitle: String,
+            displayTitle: String,
+            bounds: CGRect,
+            ownerPID: pid_t,
+            isFoldedBehindNativeOverflow: Bool = false
+        ) {
+            self.namespace = namespace
+            self.identityTitle = identityTitle
+            self.displayTitle = displayTitle
+            self.bounds = bounds
+            self.ownerPID = ownerPID
+            self.isFoldedBehindNativeOverflow = isFoldedBehindNativeOverflow
+        }
+    }
+}
+
 /// Status items that MenuBarAgent's window lists but whose app's own tree does not.
 ///
 /// Some apps answer the walk at once with no extras-bar items while MenuBarAgent draws their icon.
@@ -125,7 +152,13 @@ public nonisolated enum DrawnOnlyItems {
     }
 
     /// The item an extras-bar child of the app would give, with the saved identity when there is one.
-    public static func rawItem(ownerPID: pid_t, app: App, frame: CGRect, savedTitle: String? = nil) -> RawItem? {
+    public static func rawItem(
+        ownerPID: pid_t,
+        app: App,
+        frame: CGRect,
+        savedTitle: String? = nil,
+        isFoldedBehindNativeOverflow: Bool = false
+    ) -> RawItem? {
         let namespace = MenuBarItemAXProvider.namespace(forBundleIdentifier: app.bundleID, localizedName: app.localizedName)
         guard let item = MenuBarItemAXProvider.rawItem(
             namespace: namespace,
@@ -139,7 +172,8 @@ public nonisolated enum DrawnOnlyItems {
             identityTitle: savedTitle ?? item.identityTitle,
             displayTitle: app.localizedName ?? savedTitle ?? item.displayTitle,
             bounds: frame,
-            ownerPID: ownerPID
+            ownerPID: ownerPID,
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow
         )
     }
 
@@ -202,7 +236,7 @@ public nonisolated enum DrawnOnlyItems {
         var answers: [pid_t: Answer] = [:]
         for owner in pending {
             guard confirmation.confirmed.contains(owner), let entry = selection.owners[owner],
-                  let item = item(for: owner, entry: entry, pass: pass)
+                  let item = item(for: owner, entry: entry, pass: pass, isFoldedBehindNativeOverflow: selection.foldedBehindOverflow.contains(owner))
             else {
                 answers[owner] = .record([])
                 continue
@@ -231,16 +265,22 @@ public nonisolated enum DrawnOnlyItems {
         let allowed = confirmed.union(immediateOnly.intersection(selection.foldedBehindOverflow))
         return selection.owners.sorted { $0.key < $1.key }.compactMap { owner, entry in
             guard allowed.contains(owner) else { return nil }
-            return item(for: owner, entry: entry, pass: pass)
+            return item(for: owner, entry: entry, pass: pass, isFoldedBehindNativeOverflow: selection.foldedBehindOverflow.contains(owner))
         }
     }
 
     /// The item an owner's drawn entry stands for, sized to the band this pass's items sit in.
-    private static func item(for owner: pid_t, entry: Entry, pass: Pass) -> RawItem? {
+    private static func item(for owner: pid_t, entry: Entry, pass: Pass, isFoldedBehindNativeOverflow: Bool) -> RawItem? {
         guard let app = pass.apps[owner] else { return nil }
         let band = band(of: pass.axItems, around: entry.frame, screens: pass.screens)
         let frame = normalizedFrame(entry: entry.frame, band: band, ceiling: pass.ceiling)
-        return rawItem(ownerPID: owner, app: app, frame: frame, savedTitle: app.bundleID.flatMap { pass.savedTitles[$0] })
+        return rawItem(
+            ownerPID: owner,
+            app: app,
+            frame: frame,
+            savedTitle: app.bundleID.flatMap { pass.savedTitles[$0] },
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow
+        )
     }
 }
 

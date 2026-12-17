@@ -188,6 +188,13 @@ struct NativeOverflowContaminationTests {
                 minimumOverflowCoverage: 0.25
             )
         )
+        // Exactly half of a 24 pt chevron (12 pt) on a normal-width item stays rejected.
+        #expect(
+            AXCropRules.isContaminatedByNativeOverflow(
+                CGRect(x: 838, y: 0, width: 24, height: 24),
+                overflowBounds: [chevron]
+            )
+        )
     }
 }
 

@@ -716,6 +716,114 @@ struct OverflowDeficitsTests {
         )
         #expect(cleared == .init(width: nil, previousWidth: 233))
     }
+
+    @Test("Shrinking referenceBudget during confirmation commits the minimum per-read shortfall rather than zero")
+    func shrinkingReferenceBudgetCommitsMinShortfall() {
+        var deficits = OverflowDeficits()
+        let parked = [OverflowDeficits.ParkedItem(canonicalUID: "wide", measuredWidth: 159)]
+
+        _ = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 300, seatedWidth: 200, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 1, requiredConfirmations: 3
+        )
+        _ = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 180, seatedWidth: 100, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 2, requiredConfirmations: 3
+        )
+        let confirmed = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 180, seatedWidth: 100, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 3, requiredConfirmations: 3
+        )
+        #expect(confirmed == .init(width: 80, previousWidth: nil, isPendingConfirmation: false))
+    }
+
+    @Test("A skipped cache generation restarts parked confirmation instead of bridging an unseen read")
+    func nonConsecutiveGenerationRestartsStreak() {
+        var deficits = OverflowDeficits()
+        let parked = [OverflowDeficits.ParkedItem(canonicalUID: "wide", measuredWidth: 159)]
+
+        let r1 = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 354, seatedWidth: 121, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 10, requiredConfirmations: 3
+        )
+        #expect(r1.isPendingConfirmation && r1.width == nil)
+
+        // Generation 11 was never seen by the planner: generation 12 must restart at streak 1.
+        let r2 = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 354, seatedWidth: 121, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 12, requiredConfirmations: 3
+        )
+        #expect(r2.isPendingConfirmation && r2.width == nil)
+        #expect(deficits.pendingParkedObservation?.consecutiveReads == 1)
+
+        let r3 = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 354, seatedWidth: 121, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 13, requiredConfirmations: 3
+        )
+        #expect(r3.isPendingConfirmation && r3.width == nil)
+
+        let r4 = deficits.updateParkedLane(
+            parkedItems: parked, isNativeOverflowActive: true,
+            referenceBudget: 354, seatedWidth: 121, competingUIDs: ["wide", "medium"],
+            display: builtIn, readGeneration: 14, requiredConfirmations: 3
+        )
+        #expect(!r4.isPendingConfirmation && r4.width == 233)
+    }
+
+    @Test("Deferring confirmation spares unconfirmed parked items while preserving follow-up count and baseline overflow")
+    func newlyConcealedUnconfirmedParkedDefersConfirmation() {
+        let itemA = "com.example.a:A"
+        let itemB = "com.example.b:B"
+        let newlyConcealed = MenuBarItemManager.newlyConcealedUnconfirmedParked(
+            in: [itemB, itemA],
+            baselineOverflowUIDs: [],
+            parkedCanonicalUIDs: [itemA, itemB],
+            confirmedFailedUIDs: [itemA]
+        )
+        #expect(newlyConcealed == [itemB])
+
+        // If B was already concealed under the baseline budget, A's confirmation is not blocked.
+        let alreadyBaseline = MenuBarItemManager.newlyConcealedUnconfirmedParked(
+            in: [itemB, itemA],
+            baselineOverflowUIDs: [itemB],
+            parkedCanonicalUIDs: [itemA, itemB],
+            confirmedFailedUIDs: [itemA]
+        )
+        #expect(alreadyBaseline.isEmpty)
+
+        var deficits = OverflowDeficits()
+        _ = deficits.updateParkedLane(
+            parkedItems: [.init(canonicalUID: itemA, measuredWidth: 80)],
+            isNativeOverflowActive: true,
+            referenceBudget: 354,
+            seatedWidth: 200,
+            competingUIDs: [itemA, itemB],
+            display: builtIn,
+            readGeneration: 10,
+            requiredConfirmations: 3
+        )
+        let firstFollowUp = deficits.consumeConfirmationFollowUp()
+        let secondFollowUp = deficits.consumeConfirmationFollowUp()
+        #expect(firstFollowUp)
+        #expect(secondFollowUp)
+        deficits.deferConfirmation(
+            for: builtIn,
+            parkedUIDs: [itemA, itemB],
+            referenceBudget: 354,
+            seatedWidth: 140,
+            readGeneration: 12
+        )
+        #expect(deficits.pendingParkedObservation?.consecutiveReads == 1)
+        #expect(deficits.pendingParkedObservation?.parkedUIDs == [itemA, itemB])
+        #expect(deficits.pendingParkedObservation?.followUpCount == 2)
+        #expect(deficits.pendingParkedObservation?.minShortfall == 214)
+    }
 }
 
 @MainActor

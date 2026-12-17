@@ -141,9 +141,12 @@ struct DrawnOnlyItemsTests {
         let expected = try #require(DrawnOnlyItems.rawItem(
             ownerPID: silentPID,
             app: app,
-            frame: CGRect(x: 904, y: 4, width: 84, height: 22)
+            frame: CGRect(x: 904, y: 4, width: 84, height: 22),
+            isFoldedBehindNativeOverflow: true
         ))
         #expect(resolution.answers == [silentPID: .record([expected])])
+        #expect(expected.isFoldedBehindNativeOverflow)
+        #expect(MenuBarItemAXProvider.assemble([expected]).first?.isFoldedBehindNativeOverflow == true)
         #expect(resolution.newlyConfirmed == [silentPID])
         #expect(ledger.confirmedOwners(now: now) == [silentPID])
         #expect(ledger.confirmedSnapshot(now: now) == .init(matured: [], immediateOnly: [silentPID]))

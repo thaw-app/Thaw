@@ -42,9 +42,8 @@ nonisolated struct OverflowDeficits {
         var consecutiveReads: Int
         /// Parked item identities that have persisted across the confirming reads so far.
         var parkedUIDs: Set<String>
-        /// Largest seated width observed across the confirming reads so a one-read outlier
-        /// cannot inflate the committed deficit.
-        var maxSeatedWidth: CGFloat
+        /// Smallest per-read shortfall (`max(0, referenceBudget - seatedWidth)`) across confirming reads.
+        var minShortfall: CGFloat
         /// Follow-up cache reads already scheduled for this confirmation session.
         var followUpCount: Int = 0
     }
@@ -183,7 +182,7 @@ nonisolated struct OverflowDeficits {
         isNativeOverflowActive: Bool,
         referenceBudget: CGFloat,
         seatedWidth: CGFloat,
-        competingUIDs: Set<String> = [],
+        competingUIDs: Set<String>,
         display: Display,
         isBarSettled: Bool = true,
         isCompleteRead: Bool = true,
@@ -212,14 +211,14 @@ nonisolated struct OverflowDeficits {
         let confirmation = advancePendingConfirmation(
             for: display,
             parkedUIDs: Set(parkedItems.map(\.canonicalUID)),
-            seatedWidth: seatedWidth,
+            observedShortfall: max(0, referenceBudget - seatedWidth),
             readGeneration: readGeneration,
             requiredConfirmations: requiredConfirmations
         )
         switch confirmation {
-        case let .confirmed(uids, maxSeatedWidth):
+        case let .confirmed(uids, confirmedShortfall):
             let confirmedItems = parkedItems.filter { uids.contains($0.canonicalUID) }
-            let newWidth = commitParkedLane(for: display, parkedItems: confirmedItems, referenceBudget: referenceBudget, seatedWidth: maxSeatedWidth)
+            let newWidth = commitParkedLane(for: display, parkedItems: confirmedItems, shortfall: confirmedShortfall)
             return Update(width: newWidth, previousWidth: previousWidth)
         case .pending, .duplicateRead:
             return Update(width: parkedLanes[display.id]?.width, previousWidth: previousWidth, isPendingConfirmation: true)
@@ -268,6 +267,20 @@ nonisolated struct OverflowDeficits {
             pendingParkedObservation = nil
         }
     }
+
+    /// Restarts confirmation with the current parked set while preserving follow-up budget.
+    mutating func deferConfirmation(for display: Display, parkedUIDs: Set<String>, referenceBudget: CGFloat, seatedWidth: CGFloat, readGeneration: UInt64?) {
+        let followUpCount = pendingParkedObservation?.displayID == display.id ? (pendingParkedObservation?.followUpCount ?? 0) : 0
+        pendingParkedObservation = PendingParkedObservation(
+            displayID: display.id,
+            displayWidth: display.width,
+            lastGeneration: readGeneration ?? 0,
+            consecutiveReads: 1,
+            parkedUIDs: parkedUIDs,
+            minShortfall: max(0, referenceBudget - seatedWidth),
+            followUpCount: followUpCount
+        )
+    }
 }
 
 nonisolated private extension OverflowDeficits {
@@ -296,18 +309,18 @@ nonisolated private extension OverflowDeficits {
     mutating func advancePendingConfirmation(
         for display: Display,
         parkedUIDs: Set<String>,
-        seatedWidth: CGFloat,
+        observedShortfall: CGFloat,
         readGeneration: UInt64?,
         requiredConfirmations: Int
     ) -> ConfirmationState {
         let threshold = max(1, requiredConfirmations)
         guard threshold > 1 else {
             clearPendingObservation()
-            return .confirmed(parkedUIDs, seatedWidth)
+            return .confirmed(parkedUIDs, observedShortfall)
         }
         let nextCount: Int
         let trackedUIDs: Set<String>
-        let maxSeatedWidth: CGFloat
+        let minShortfall: CGFloat
         let followUpCount: Int
         if let pending = pendingParkedObservation,
            pending.displayID == display.id,
@@ -316,26 +329,27 @@ nonisolated private extension OverflowDeficits {
             if let readGeneration, readGeneration == pending.lastGeneration {
                 return .duplicateRead
             }
+            let hasGap = readGeneration.map { $0 != (pending.lastGeneration &+ 1) } ?? false
             let overlap = pending.parkedUIDs.intersection(parkedUIDs)
-            if overlap.isEmpty {
+            if hasGap || overlap.isEmpty {
                 nextCount = 1
                 trackedUIDs = parkedUIDs
-                maxSeatedWidth = seatedWidth
+                minShortfall = observedShortfall
             } else {
                 nextCount = pending.consecutiveReads + 1
                 trackedUIDs = overlap
-                maxSeatedWidth = max(pending.maxSeatedWidth, seatedWidth)
+                minShortfall = min(pending.minShortfall, observedShortfall)
             }
             followUpCount = pending.followUpCount
         } else {
             nextCount = 1
             trackedUIDs = parkedUIDs
-            maxSeatedWidth = seatedWidth
+            minShortfall = observedShortfall
             followUpCount = 0
         }
         guard nextCount < threshold else {
             clearPendingObservation()
-            return .confirmed(trackedUIDs, maxSeatedWidth)
+            return .confirmed(trackedUIDs, minShortfall)
         }
         pendingParkedObservation = PendingParkedObservation(
             displayID: display.id,
@@ -343,32 +357,20 @@ nonisolated private extension OverflowDeficits {
             lastGeneration: readGeneration ?? 0,
             consecutiveReads: nextCount,
             parkedUIDs: trackedUIDs,
-            maxSeatedWidth: maxSeatedWidth,
+            minShortfall: minShortfall,
             followUpCount: followUpCount
         )
         return .pending
     }
 
-    mutating func commitParkedLane(
-        for display: Display,
-        parkedItems: [ParkedItem],
-        referenceBudget: CGFloat,
-        seatedWidth: CGFloat
-    ) -> CGFloat? {
+    mutating func commitParkedLane(for display: Display, parkedItems: [ParkedItem], shortfall: CGFloat) -> CGFloat? {
         let existing = parkedLanes[display.id]
         let carried = existing?.width ?? 0
-        let observed = max(0, referenceBudget - seatedWidth)
-        let newWidth = Self.parkedLaneDeficit(
-            carried: carried,
-            referenceBudget: referenceBudget,
-            seatedWidth: seatedWidth,
-            hasParkedItems: true,
-            isNativeOverflowActive: true
-        )
-        if let width = newWidth {
-            let failedUIDs: Set<String> = if observed > carried {
+        let width = max(carried, shortfall)
+        if width > 0 {
+            let failedUIDs: Set<String> = if shortfall > carried {
                 Set(parkedItems.map(\.canonicalUID))
-            } else if observed == carried {
+            } else if shortfall == carried {
                 (existing?.failedUIDs ?? []).union(parkedItems.map(\.canonicalUID))
             } else {
                 existing?.failedUIDs ?? []
@@ -388,9 +390,10 @@ nonisolated private extension OverflowDeficits {
                 failedUIDs: failedUIDs,
                 trustedWidths: trustedWidths
             )
+            return width
         } else {
             parkedLanes[display.id] = nil
+            return nil
         }
-        return newWidth
     }
 }

@@ -89,7 +89,8 @@ public enum PlaceholderIdentityAdoption {
                     sourcePID: item.sourcePID,
                     bounds: item.bounds,
                     title: item.title,
-                    isOnScreen: item.isOnScreen
+                    isOnScreen: item.isOnScreen,
+                    isFoldedBehindNativeOverflow: item.isFoldedBehindNativeOverflow
                 )
                 adopted[item.uniqueIdentifier] = result[index].uniqueIdentifier
             }

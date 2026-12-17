@@ -74,7 +74,11 @@ nonisolated extension AXCropRules {
             bounds,
             overflowBounds: overflowBounds,
             minimumCoverage: minimumOverflowCoverage
-        )
+        ) || overflowBounds.contains { overflow in
+            let overlap = bounds.intersection(overflow)
+            return !overlap.isNull && overlap.width > 0 && overlap.height > 0
+                && overlap.width >= overflow.width * minimumOverflowCoverage
+        }
     }
 
     /// The native overflow controls seen by the reads of one capture source.

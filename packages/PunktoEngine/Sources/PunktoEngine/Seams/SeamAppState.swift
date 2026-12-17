@@ -208,7 +208,11 @@ nonisolated enum AXCropRules {
             bounds,
             overflowBounds: overflowBounds,
             minimumCoverage: minimumOverflowCoverage
-        )
+        ) || overflowBounds.contains { overflow in
+            let overlap = bounds.intersection(overflow)
+            return !overlap.isNull && overlap.width > 0 && overlap.height > 0
+                && overlap.width >= overflow.width * minimumOverflowCoverage
+        }
     }
 
     static let nativeOverflowCoverageFraction: CGFloat = 0.5

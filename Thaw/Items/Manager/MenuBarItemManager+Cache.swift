@@ -663,15 +663,7 @@ extension MenuBarItemManager {
                         windowID: item.windowID,
                         instanceIndex: item.tag.instanceIndex
                     )
-                    items[i] = MenuBarItem(
-                        tag: correctedTag,
-                        windowID: item.windowID,
-                        ownerPID: item.ownerPID,
-                        sourcePID: prevPID,
-                        bounds: item.bounds,
-                        title: item.title,
-                        isOnScreen: item.isOnScreen
-                    )
+                    items[i] = item.replacing(tag: correctedTag, sourcePID: prevPID)
                 }
             }
         }

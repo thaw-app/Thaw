@@ -59,8 +59,10 @@ nonisolated enum ClickTargetCheck {
         for bounds: CGRect,
         barWidth: CGFloat,
         displays: [CGRect],
-        overflowBounds: [CGRect] = []
+        overflowBounds: [CGRect] = [],
+        synthesizedFolded: Bool = false
     ) -> Rejection? {
+        if synthesizedFolded { return .foldedBehindOverflow }
         guard !bounds.isNull, bounds.width.isFinite, bounds.height.isFinite,
               bounds.width > 0, bounds.height > 0
         else { return .empty }

@@ -236,5 +236,27 @@ struct DrawnItemFrameTests {
             sourcePID: nil,
             in: foldedBar
         ) == nil)
+
+        // When drawn verification is required (folded provenance), missing or unsettled drawn reads refuse clicking,
+        // whereas a settled unique unfolded drawn seat succeeds.
+        let unfoldedBounds = CGRect(x: 1101, y: 4.5, width: 84, height: 24)
+        #expect(DrawnItemFrame.clickFrame(
+            for: unfoldedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: nil,
+            requireDrawnVerification: true
+        ) == nil)
+        let unfoldedBar = [
+            MenuBarAgentWindow.Entry(ownerPID: foldedPID, frame: CGRect(x: 1101, y: 0, width: 84, height: 33)),
+            overflow,
+        ]
+        #expect(DrawnItemFrame.clickFrame(
+            for: unfoldedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: unfoldedBar,
+            requireDrawnVerification: true
+        ) == unfoldedBounds)
     }
 }

@@ -74,6 +74,14 @@ struct ClickSafetyTests {
             displays: Self.screens,
             overflowBounds: overflow
         ) == nil)
+        // Synthesized folded provenance is refused even when live overflow bounds are unavailable.
+        #expect(ClickTargetCheck.rejection(
+            for: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            barWidth: 1512,
+            displays: Self.screens,
+            overflowBounds: [],
+            synthesizedFolded: true
+        ) == .foldedBehindOverflow)
     }
 
     @MainActor
