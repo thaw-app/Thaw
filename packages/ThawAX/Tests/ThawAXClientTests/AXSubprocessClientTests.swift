@@ -22,6 +22,13 @@ struct AXSubprocessClientTests {
         #expect(AXSubprocessClient.standardErrorText(cut) == " failed")
     }
 
+    @Test func standardErrorTextKeepsTheReadablePartOfInvalidUTF8() {
+        let invalid = Data(Array("boom ".utf8) + [0xFF] + Array(" later".utf8))
+        let text = AXSubprocessClient.standardErrorText(invalid)
+        #expect(text.hasPrefix("boom "))
+        #expect(text.hasSuffix(" later"))
+    }
+
     /// A helper that notes each launch in a log and never replies, so every
     /// request to it times out. It keeps its output open, as a wedged helper
     /// does; a closed output would read as the helper exiting.

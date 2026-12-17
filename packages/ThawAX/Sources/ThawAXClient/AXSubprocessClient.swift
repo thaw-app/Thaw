@@ -319,12 +319,14 @@ extension AXSubprocessClient {
         }
     }
 
-    /// The captured tail as text. Trimming to the last bytes can cut a
-    /// character in two, so skip the continuation bytes the cut leaves at the
-    /// start, which would otherwise make the whole tail unreadable.
+    /// The captured tail as text. Skips the continuation bytes a cut leaves at
+    /// the start; bytes that still aren't UTF-8 are read as Latin-1, which
+    /// never fails, so the readable part of the message survives.
     static func standardErrorText(_ tail: Data) -> String {
         let start = tail.drop { $0 & 0b1100_0000 == 0b1000_0000 }
-        return String(bytes: start, encoding: .utf8) ?? ""
+        return String(bytes: start, encoding: .utf8)
+            ?? String(bytes: start, encoding: .isoLatin1)
+            ?? ""
     }
 
     /// Reads reply frames until the helper's output ends, then fails whatever
