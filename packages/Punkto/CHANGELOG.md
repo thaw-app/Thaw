@@ -14,6 +14,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+### New
+
+- **Punkto can hide the System & App Protection Override indicator with Native hiding.**
+
 ### Fixed
 
 - **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**

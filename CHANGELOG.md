@@ -71,6 +71,7 @@ the items under New and Fixed.
 - **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
 - **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
+- **Thaw can hide the System & App Protection Override indicator with Native hiding.**
 
 ## [3.0.1] - 2026-12-15
 

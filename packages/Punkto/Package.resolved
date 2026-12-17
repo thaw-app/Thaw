@@ -1,13 +1,13 @@
 {
-  "originHash" : "3c35af7d1707dd8f919f214156c7a2822ff249635822dfff9825d94ac666816d",
+  "originHash" : "bd13709ffd6ac15780705196682884b18d0769e8bbeb3165dc39bf21e1284c25",
   "pins" : [
     {
       "identity" : "prk-bin",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/prk-bin",
       "state" : {
-        "revision" : "43b3931de3166ec22d130296a45647f0ae202c07",
-        "version" : "1.2.24"
+        "revision" : "794810a7cbb422e9301f5acea9f475ad6293edf3",
+        "version" : "1.2.25"
       }
     },
     {
