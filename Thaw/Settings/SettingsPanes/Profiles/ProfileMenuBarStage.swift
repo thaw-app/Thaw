@@ -119,12 +119,11 @@ struct ProfileMenuBarStage: View {
     ) -> [ProfilePreviewModel.Section] {
         var placed = Set(sections.flatMap(\.items).map(\.id).filter { MenuBarItemTag.persistentIdentifierParts($0) != nil }
             .map(MenuBarItemTag.canonicalPersistentIdentifier))
+        let liveByApp = Dictionary(grouping: liveImages.keys.sorted()) { MenuBarItemTag.persistentIdentifierParts($0)?.namespace }
         return sections.map { section in
             let items = section.items.flatMap { item -> [ProfilePreviewModel.Item] in
                 guard MenuBarItemTag.persistentIdentifierParts(item.id) == nil else { return [item] }
-                let standIns = liveImages.keys
-                    .filter { MenuBarItemTag.persistentIdentifierParts($0)?.namespace == item.id && !placed.contains($0) }
-                    .sorted()
+                let standIns = (liveByApp[item.id] ?? []).filter { !placed.contains($0) }
                 placed.formUnion(standIns)
                 return standIns.map { ProfilePreviewModel.Item(id: $0, bundleID: item.bundleID, title: item.title) }
             }
