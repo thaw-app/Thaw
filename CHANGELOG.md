@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- **The Privacy page shows its switches first: network access, then apps that change settings.**
+
 ### Fixed
 
 - **Shaped solid menu bar tints stay visible when switching apps in dark mode with the system menu bar background off, where macOS supports it.** Dark patches near status icons no longer interrupt the tint. Reported by @jon-hotaisle in [#1061](https://github.com/thaw-app/Thaw/issues/1061).
@@ -38,6 +42,8 @@ the items under New and Fixed.
 - **Search and item shortcuts now open items shown in the menu bar whose apps ignore Thaw's quiet press, such as BetterDisplay.** When pressing an item opens nothing, Thaw clicks it, and remembers which apps need the click.
 - **Turning off "Open items the notch pushes out in the Thaw Bar" now keeps the Thaw Bar closed when items don't fit beside the notch, and Settings says when it still opens.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - **Bug reports no longer say Native hiding is chosen but not running while it runs.** Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- **From macOS 27.3, the permissions window names System & App Protection Override and walks you through macOS's warning, instead of pointing to Accessibility.** Reported by @MilesTEG1 in [#1882](https://github.com/thaw-app/Thaw/issues/1882).
+- **From macOS 27.3, Thaw asks again when it was allowed to control only some apps, and says which switch gives it the whole menu bar.**
 
 ## [3.0.1] - 2026-12-15
 
