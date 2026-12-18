@@ -14,7 +14,8 @@ public nonisolated enum PunktoRequest: String, CaseIterable, Equatable {
     case toggle
     case show
     case hide
-    /// Opens the Punkto Bar, or closes it. With the bar off in settings, this shows the hidden apps.
+    /// Opens the Punkto Bar, or closes it. With the bar off in settings, or while the hidden apps are
+    /// shown, this shows or hides them instead, as `toggle` does.
     case bar
     /// Opens the panel, the way back without a menu bar icon.
     case panel

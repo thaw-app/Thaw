@@ -106,7 +106,7 @@ nonisolated enum PunktoSettings {
     }
 }
 
-/// How Punkto's own item looks on the bar.
+/// How the panel lists the apps.
 nonisolated enum PunktoAppListLayout: String, CaseIterable, Equatable {
     /// One app per row, with its name.
     case list
