@@ -24,11 +24,15 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- A switch in Layout hides the System & App Protection Override indicator. While it is on, the Live Activities setting under System & App Protection Override stays off for every app, including apps that open later and one you turn back on by hand, and the indicator is kept in Always Hidden as a small icon. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show. The settings live in a file only Full Disk Access can change, so the switch asks for it. Turning it off puts the settings back as they were.
+
 ### Fixed
 
-- With Native hiding, an app you show comes back where its icon last sat on the menu bar instead of wherever macOS last remembered it.
+- With Native hiding, an app you show appears on its section's side of Thaw's icon instead of among the visible items or by the clock, from the Thaw Bar too. An item already in place is left where you put it.
 - With Native hiding, clicking a hidden app's item in the Thaw Bar opens it more reliably: Thaw keeps the item shown between the ways it tries to open it and waits for macOS to draw it before pressing or clicking, instead of hiding and showing it again within a millisecond. Reported by @EncodeTS in [#1919](https://github.com/thaw-app/Thaw/issues/1919).
-- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable: turn its Live Activities off for each app. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918).
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918).
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.

@@ -56,7 +56,7 @@ struct PlatformLimitationsList: View {
 
             limitation("**The Native hiding method:** it can’t hide Clock, Control Center or Siri, and macOS may show the screen recording indicator.")
 
-            limitation("**The System & App Protection Override indicator:** while an app that still has Live Activities on is using the override, macOS shows the indicator as a Live Activity and puts it back whenever \(Constants.displayName) hides it. Turn Live Activities off for each app under System Settings › Privacy & Security › System & App Protection Override, and the indicator becomes an icon \(Constants.displayName) can hide.")
+            limitation("**The System & App Protection Override indicator:** while an app that still has Live Activities on is using the override, macOS shows the indicator as a Live Activity and puts it back whenever \(Constants.displayName) hides it. Turn on Hide the System & App Protection Override indicator above (it needs Full Disk Access), or turn Live Activities off for each app under System Settings › Privacy & Security › System & App Protection Override, and the indicator becomes an icon \(Constants.displayName) can hide.")
 
             limitation("**Wi-Fi, Bluetooth and Sound:** with the Native hiding method, they stay hidden even when you show hidden items. To reach them, turn on Replace Control Center items in the Apple’s Items tab and choose them there.")
         }

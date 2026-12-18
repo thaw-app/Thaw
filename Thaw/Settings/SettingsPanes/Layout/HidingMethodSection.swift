@@ -17,6 +17,7 @@ struct HidingMethodSection: View {
     @Environment(AppState.self) private var appState
     @State private var confirmsSetAside = false
     @State private var setAsideError: String?
+    @State private var hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
 
     private var experiment: NativeAppHidingExperiment {
         appState.menuBarManager.nativeAppHidingExperiment
@@ -49,6 +50,8 @@ struct HidingMethodSection: View {
                 nativeOnly
             }
 
+            overrideIndicatorToggle
+
             PlatformLimitationsNotice()
 
             if experiment.journalNeedsAttention {
@@ -56,6 +59,9 @@ struct HidingMethodSection: View {
             } else if experiment.previousSessionRecoveryFailed {
                 PreviousSessionRecoveryNotice()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
         }
     }
 
@@ -78,6 +84,30 @@ struct HidingMethodSection: View {
                     }
                 }
             }
+    }
+
+    /// The indicator is a Live Activity while any app with Live Activities on uses the override, and a
+    /// Live Activity cannot be hidden. With every app's switch off it is an icon that can, and it goes
+    /// to Always Hidden. Only this indicator's Live Activity is touched; deliveries, timers and the
+    /// rest stay on the menu bar. The switches live in a file macOS lets only Full Disk Access write.
+    @ViewBuilder
+    private var overrideIndicatorToggle: some View {
+        Toggle("Hide the System & App Protection Override indicator", isOn: $settings.hideOverrideIndicator)
+            .settingsSearchAnchor("advanced.hideOverrideIndicator")
+            .disabled(!hasFullDiskAccess && !settings.hideOverrideIndicator)
+            .annotation("While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: \(Constants.displayName) switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them.")
+        if !hasFullDiskAccess {
+            SettingsWarningPill(
+                title: "Full Disk Access needed",
+                message: "macOS keeps those switches in a file only Full Disk Access can change. Add \(Constants.displayName) under System Settings › Privacy & Security › Full Disk Access, then come back here.",
+                tint: .orange,
+                actionTitle: "Open Full Disk Access"
+            ) {
+                if let url = OverrideIndicatorQuiet.fullDiskAccessSettingsURL {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+        }
     }
 
     /// From macOS 27.4 Native is the only method, so there is nothing to choose.

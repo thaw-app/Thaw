@@ -119,6 +119,15 @@ final class LayoutSettings: SettingsURIHandling {
         }
     }
 
+    /// Hides the System & App Protection Override indicator: its Live Activity is switched off for
+    /// every app and the icon that is left goes to Always Hidden. See OverrideIndicatorQuieter.
+    var hideOverrideIndicator = false {
+        didSet {
+            guard oldValue != hideOverrideIndicator else { return }
+            OverrideIndicatorQuieter.choose(hideOverrideIndicator)
+        }
+    }
+
     /// Clock, Control Center and Siri need the assertion native hiding releases, so this is on exactly when native hiding is off.
     /// Derived, not stored: a value an older build saved under its Defaults key is never read.
     var enableExperimentalSystemItemHiding: Bool {
@@ -222,6 +231,9 @@ final class LayoutSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .iconRefreshInterval, assign: &iconRefreshInterval)
         Defaults.ifPresent(key: .enableMenuBarItemOverflow, assign: &enableMenuBarItemOverflow)
         Defaults.ifPresent(key: .enableNativeAppHiding, assign: &enableNativeAppHiding)
+        OverrideIndicatorQuieter.standard.rehide = { [weak appState] force in appState?.menuBarManager.hideOverrideIndicator(force: force) }
+        // The didSet starts the quieter when the stored value is on.
+        hideOverrideIndicator = OverrideIndicatorQuieter.isChosen
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)
@@ -252,6 +264,7 @@ final class LayoutSettings: SettingsURIHandling {
         "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
         "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
         "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
+        "hideOverrideIndicator": \.hideOverrideIndicator,
     ]
 
     /// The thaw:// keys of this page's Double settings.

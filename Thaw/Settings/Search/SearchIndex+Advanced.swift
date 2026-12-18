@@ -138,6 +138,17 @@ nonisolated extension SearchIndex {
             property: .general("enableSecondaryContextMenu")
         ),
         SearchEntry(
+            id: "advanced.hideOverrideIndicator",
+            title: "Hide the System & App Protection Override indicator",
+            descriptionText: String(localized: "Keeps the Live Activities setting under System & App Protection Override off for every app, and the indicator in Always Hidden. Other Live Activities still show."),
+            pane: .menuBarLayout,
+            section: "Hiding",
+            keywords: [
+                "live activities", "indicator", "protection override", "accessibility", "blue", "pill", "privacy", "hide",
+            ],
+            property: .layout("hideOverrideIndicator")
+        ),
+        SearchEntry(
             id: "advanced.enableNativeAppHiding",
             title: "Hiding method",
             descriptionText: String(localized: "Native keeps Live Activities, the camera indicator and Apple’s own items on the menu bar. Full hides any app’s items, and Clock, Control Center and Siri too."),
