@@ -210,9 +210,10 @@ struct ThawBarItemViewsTests {
         return widths + (layer.sublayers ?? []).flatMap { bitmapWidths(in: $0, drawnAt: size) }
     }
 
-    @Test("An item's click surface grows with its icon", arguments: [(0.6, 14.5), (1.0, 24.0), (1.5, 36.0), (2.0, 48.0)])
+    @Test("An item's click surface grows with its icon", arguments: [(0.6, 14.0), (1.0, 24.0), (1.5, 36.0), (2.0, 48.0)])
     func clickSurfaceFollowsSize(scale: Double, side: CGFloat) throws {
-        let sizing = ThawBarItemSize(fittingHeight: 37, scale: scale, displayScale: 2)
+        // Whole points, which a runner without Retina draws unrounded.
+        let sizing = ThawBarItemSize(fittingHeight: 37, scale: scale, displayScale: 1)
         let view = itemView(in: World(), .icon(NSImage(size: NSSize(width: 32, height: 32))), sizing: sizing)
         let render = OffscreenRender(view.frame(width: 60, height: 60), size: CGSize(width: 60, height: 60))
         let surface = try #require(subviews(of: ThawBarItemClickView.Represented.self, in: render.host).first)

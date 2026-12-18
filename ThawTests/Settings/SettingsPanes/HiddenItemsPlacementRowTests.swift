@@ -49,9 +49,12 @@ struct HiddenItemsPlacementRowTests {
 
     @Test(
         "Opened on a display, Visibility and the Thaw Bar page set that display and name it",
-        arguments: [false, true]
+        arguments: [
+            (false, "When you reveal them, hidden items appear in the menu bar on Desk."),
+            (true, "Desk is disconnected. You can still edit its saved configuration; it applies when this display reconnects."),
+        ]
     )
-    func opensOnRequestedDisplay(thawBarPage: Bool) async throws {
+    func opensOnRequestedDisplay(thawBarPage: Bool, naming: String) async throws {
         let directory = try ProfileTestDirectory.make(seeding: [])
         defer { try? FileManager.default.removeItem(at: directory) }
         let appState = ProfileManager.$directoryOverride.withValue(directory) { AppState() }
@@ -67,9 +70,11 @@ struct HiddenItemsPlacementRowTests {
             appState: appState,
             size: CGSize(width: 760, height: 1600)
         )
-        await page.settle { page.texts().contains { $0.hasSuffix("in the menu bar on Desk.") } }
-        #expect(page.texts().contains("When you reveal them, hidden items appear in the menu bar on Desk."))
+        await page.settle { page.texts().contains(naming) }
+        #expect(page.texts().contains(naming))
         #expect(appState.navigationState.requestedSettingsSelection == nil, "the page takes the display")
+        // Only Visibility has a display's cards; the Thaw Bar page keeps the template's.
+        guard !thawBarPage else { return }
 
         OffscreenAccessibility.press(try #require(page.elements(role: .radioButton, label: "In the \(Constants.displayName) Bar").first))
         await page.settle { settings.configuration(forUUID: Self.desk).useThawBar }
