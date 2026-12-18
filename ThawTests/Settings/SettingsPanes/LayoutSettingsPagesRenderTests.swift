@@ -53,6 +53,7 @@ struct LayoutSettingsPagesRenderTests {
         let disclosures: [(AppNavigationState.SettingsDisclosure, String)] = [
             (.layoutSpacers, "Spacers"),
             (.layoutAppleItems, "Replace Control Center items"),
+            (.layoutYourItems, "Add Item"),
             (.layoutOptions, "Item arrangement"),
         ]
         for (disclosure, text) in disclosures {
@@ -380,6 +381,37 @@ struct LayoutSettingsPagesRenderTests {
         await page.settle { folders.style(for: folder).customIsTemplate }
         #expect(folders.style(for: folder).customIsTemplate)
         #expect(await page.settle { page.texts().contains("Color") })
+    }
+
+    @Test("Your items: an item shows one action until it shows a menu, and a fifth item can't be added")
+    func customItems() async throws {
+        let items = CustomMenuBarItems()
+        let page = page(ThawForm { CustomMenuBarItemsSection(customItems: items) }, appState: AppState())
+        _ = await page.texts(once: "Add Item")
+        try page.press("Add Item")
+        _ = await page.texts(once: "Choose App…")
+        #expect(page.shows("Run the action"))
+        #expect(page.elements(role: .button, label: "Add Action").isEmpty, "one action needs no list")
+
+        var item = try #require(items.items.first)
+        item.click = .showMenu
+        items.update(item)
+        _ = await page.texts(once: "Add Action")
+        try page.press("Add Action")
+        await page.settle { items.items.first?.actions.count == 2 }
+        try page.press("Remove this action")
+        await page.settle { items.items.first?.actions.count == 1 }
+        #expect(items.items.first?.actions.count == 1)
+
+        for _ in 1 ... 3 {
+            items.add()
+        }
+        await page.settle { page.elements(role: .button, label: "Remove this item").count == 4 }
+        let add = try #require(page.elements(role: .button, label: "Add Item").first)
+        #expect((add.value(forKey: "accessibilityEnabled") as? Bool) == false, "four is the most")
+        try page.press("Remove this item")
+        await page.settle { items.items.count == 3 }
+        #expect(items.items.map(\.slot) == [2, 3, 4])
     }
 
     @Test("In the Layout window, a group row selects its members")

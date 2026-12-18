@@ -10541,6 +10541,9 @@
         }
       }
     },
+    "Action" : {
+
+    },
     "Actions…" : {
       "localizations" : {
         "cs" : {
@@ -11431,6 +11434,12 @@
           }
         }
       }
+    },
+    "Add Action" : {
+
+    },
+    "Add Item" : {
+
     },
     "Add Screen Recording so %@ can draw your items in the panel." : {
       "comment" : "Refusal reason in the menu-bar-overlay warning pill: Screen Recording permission is missing. Placeholder is the app name.",
@@ -16125,6 +16134,9 @@
           }
         }
       }
+    },
+    "App icon" : {
+
     },
     "App language" : {
       "comment" : "Label for the per-app language picker in the Tools pane.",
@@ -41540,6 +41552,9 @@
         }
       }
     },
+    "Draws the app’s unread count or other badge on the item, as on its Dock icon." : {
+
+    },
     "Draws the image in the menu bar's own color, light or dark, and drops its colors." : {
       "localizations" : {
         "cs" : {
@@ -48203,6 +48218,9 @@
           }
         }
       }
+    },
+    "File or Folder" : {
+
     },
     "Files for a bug report" : {
       "localizations" : {
@@ -56862,6 +56880,9 @@
         }
       }
     },
+    "Icon color" : {
+
+    },
     "Icon for %@" : {
       "localizations" : {
         "cs" : {
@@ -64538,6 +64559,9 @@
         }
       }
     },
+    "Link" : {
+
+    },
     "Liquid Glass" : {
       "localizations" : {
         "cs" : {
@@ -65543,6 +65567,9 @@
           }
         }
       }
+    },
+    "Make menu bar items of your own that open apps, files, links or Shortcuts." : {
+
     },
     "Make more room in the menu bar by hiding the current app menus if needed." : {
       "localizations" : {
@@ -68958,6 +68985,9 @@
           }
         }
       }
+    },
+    "Menu title" : {
+
     },
     "Menu-bar size" : {
       "localizations" : {
@@ -85841,6 +85871,9 @@
         }
       }
     },
+    "Puts up to four items of your own in the menu bar that open apps, files, links or Shortcuts." : {
+
+    },
     "Questions about privacy?" : {
       "localizations" : {
         "cs" : {
@@ -89524,6 +89557,9 @@
         }
       }
     },
+    "Remove this action" : {
+
+    },
     "Remove this display’s saved settings" : {
       "localizations" : {
         "cs" : {
@@ -89545,6 +89581,9 @@
           }
         }
       }
+    },
+    "Remove this item" : {
+
     },
     "Remove this spacer" : {
       "comment" : "Help tooltip on the remove-spacer button.",
@@ -97470,6 +97509,9 @@
         }
       }
     },
+    "Run the action" : {
+
+    },
     "Running" : {
       "localizations" : {
         "cs" : {
@@ -103161,6 +103203,9 @@
         }
       }
     },
+    "Shortcut name" : {
+
+    },
     "Shortcut to show and hide" : {
       "localizations" : {
         "cs" : {
@@ -104753,6 +104798,9 @@
           }
         }
       }
+    },
+    "Show a menu" : {
+
     },
     "Show a tooltip when hovering over menu bar items in the actual menu bar." : {
       "comment" : "Annotation for the setting that controls whether to show tooltips in the menu bar.",
@@ -107427,6 +107475,9 @@
     },
     "Show the %@ icon in the menu bar, and choose what a click, double-click or right-click on it does." : {
       "comment" : "Search result description for Show Thaw icon. %@ is the app's name"
+    },
+    "Show the app’s Dock badge" : {
+
     },
     "Show the current Space in the menu bar" : {
       "localizations" : {
@@ -132110,6 +132161,9 @@
     "Your Focus turned on" : {
       "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: a Focus filter picked the profile"
     },
+    "Your Items" : {
+
+    },
     "Your current Focus is on" : {
       "comment" : "On the Modules page, in What runs on its own: a Focus filter of the Focus that is on now picks a profile"
     },
@@ -132146,6 +132200,9 @@
           }
         }
       }
+    },
+    "Your items" : {
+
     },
     "Your menu bar" : {
       "localizations" : {
@@ -134191,6 +134248,9 @@
     },
     "item list, dump, items, menu bar items, bug report, diagnostics" : {
       "comment" : "Words that find the Save item list setting in Settings search, separated by commas."
+    },
+    "item, custom, launcher, app, file, folder, link, shortcut, menu" : {
+      "comment" : "Words that find the Your items setting in Settings search, separated by commas."
     },
     "language, locale, translation, localization, override" : {
       "comment" : "Words that find the App language setting in Settings search, separated by commas."

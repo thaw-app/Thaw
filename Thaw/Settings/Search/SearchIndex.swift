@@ -69,6 +69,8 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
             .layoutOptions
         case "layout.replaceControlCenterItems":
             .layoutAppleItems
+        case "layout.yourItems":
+            .layoutYourItems
         case "appearance.shapeFill", "appearance.beam":
             .appearanceInsideShape
         case "appearance.background":
@@ -240,7 +242,7 @@ nonisolated enum SearchIndex {
     static let fullModeOnlyIDs: Set<String> = [
         "general.showDockIconWithSettings", "general.showSettingDescriptions", "lab.enableDesktopMenuHiding",
         "visibility.swapOnThawIconClick", "advanced.showAlwaysHiddenOnIconDoubleClick",
-        "layout.spacers", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
+        "layout.spacers", "layout.yourItems", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
         "advanced.autoZenWhileSharingScreen", "lab.zenModeWhileRecording", "visibility.enableRecordingWatch",
         "advanced.enableSwapBar",
         "general.menuBarSearchPresentation", "general.showSearchShortcutBar", "general.rememberSearchQuery",

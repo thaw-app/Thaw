@@ -94,6 +94,7 @@ struct SettingsBackupTests {
         source.defaults.set(3, forKey: "RehideStrategy")
         source.defaults.set(Data([1, 2, 3]), forKey: "Hotkeys")
         source.defaults.set(["visible": ["a", "b"]], forKey: "MenuBarItemManager.savedSectionOrder")
+        source.defaults.set(Data([4, 2]), forKey: CustomMenuBarItems.storeKey)
         let desk = UUID()
         try scratch.writeProfiles([
             SettingsBackup.profileListName: BackupScratch.listJSON([(desk, "Desk")]),
@@ -123,6 +124,7 @@ struct SettingsBackupTests {
         #expect(imported["RehideStrategy"] as? Int == 3)
         #expect(imported["Hotkeys"] as? Data == Data([1, 2, 3]))
         #expect(imported["MenuBarItemManager.savedSectionOrder"] as? [String: [String]] == ["visible": ["a", "b"]])
+        #expect(imported[CustomMenuBarItems.storeKey] as? Data == Data([4, 2]), "the user's own items carry over")
         #expect(imported["EnableSwapBar"] == nil, "a setting the export doesn't have is replaced too")
         #expect(imported["MenuBarLayoutTableBookmark"] as? Data == Data([9]), "this Mac's own keys stay")
         #expect(migrations == 1)

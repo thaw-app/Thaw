@@ -47,6 +47,13 @@ struct HiddenAppBadgesTests {
         return (badges, gate)
     }
 
+    /// A gate with the displays asleep, so nothing polls and only a test's refresh reads.
+    static func asleep() -> IdleGate {
+        let gate = IdleGate(center: NotificationCenter())
+        gate.note(.displaysSlept)
+        return gate
+    }
+
     @Test("Only a running hidden app's badge counts, trimmed", arguments: [
         (DockAppTile(bundlePath: "/Applications/Telegram.app", badge: " 3 "), "3"),
         (DockAppTile(bundlePath: "/Applications/Telegram.app", badge: "  "), nil),
@@ -126,6 +133,60 @@ struct HiddenAppBadgesTests {
         await badges.refresh()
         gate.note(.displaysSlept)
         #expect(!badges.isPolling)
+        #expect(badges.isEmpty)
+    }
+
+    @Test("Others' badges are read without hiding the app, and light no dot")
+    func others() async {
+        let dock = Dock()
+        dock.tiles.append(DockAppTile(bundlePath: "/Applications/Mail.app", badge: "7"))
+        let (badges, _) = Self.monitor(dock, in: world, hidden: [])
+        badges.otherBundleIDs = { ["com.example.Mail"] }
+        await badges.refresh()
+
+        #expect(badges.label(forBundleID: "com.example.Mail") == "7")
+        #expect(badges.label(for: LayoutEditorWorld.item("Mail")) == nil, "the app isn't hidden")
+        #expect(badges.isEmpty)
+    }
+
+    @Test("With the setting off, hidden apps' badges stop and the others' still come")
+    func settingOffKeepsOthers() async {
+        let dock = Dock()
+        dock.tiles.append(DockAppTile(bundlePath: "/Applications/Mail.app", badge: "7"))
+        world.seat([LayoutEditorWorld.item("Telegram")], in: .hidden)
+        let general = GeneralSettings()
+        let badges = HiddenAppBadges(readTiles: { dock.tiles }, runningBundleIDsByPath: { dock.apps }, idleGate: Self.asleep())
+        badges.performSetup(general: general, itemManager: world.appState.itemManager)
+        badges.otherBundleIDs = { ["com.example.Mail"] }
+
+        general.showHiddenAppBadges = false
+        await badges.refresh()
+
+        #expect(badges.isEmpty)
+        #expect(badges.label(forBundleID: "com.example.Mail") == "7")
+    }
+
+    @Test("A hidden item of the user's own shows the badge of the app it opens, and lights the dot")
+    func hiddenCustomItem() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "HiddenAppBadgesTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let customItems = CustomMenuBarItems(folder: folder)
+        let id = try #require(customItems.add()).id
+        customItems.edit(id) { $0.actions = [CustomItemAction(kind: .app, target: "com.example.Telegram")] }
+        let slot = try #require(CustomItemSlot(number: 1))
+        let item = LayoutEditorWorld.item(MenuBarItemTag(namespace: .string(slot.bundleIdentifier), title: slot.autosaveName, instanceIndex: 0))
+        world.seat([item], in: .hidden)
+        let dock = Dock()
+        let badges = HiddenAppBadges(readTiles: { dock.tiles }, runningBundleIDsByPath: { dock.apps }, idleGate: Self.asleep())
+        badges.performSetup(general: GeneralSettings(), itemManager: world.appState.itemManager, customItems: customItems)
+        await badges.refresh()
+
+        #expect(badges.label(for: item) == "3")
+        #expect(!badges.isEmpty)
+
+        customItems.edit(id) { $0.showsAppBadge = false }
+        await badges.refresh()
+        #expect(badges.label(for: item) == nil)
         #expect(badges.isEmpty)
     }
 
