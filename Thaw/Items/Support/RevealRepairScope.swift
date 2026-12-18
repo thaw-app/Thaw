@@ -17,7 +17,8 @@ nonisolated enum RevealRepairScope {
     /// Why a reveal repair does nothing.
     enum Skip: Equatable {
         /// Manual arrangement owns the order, so a reveal shows items where the user last dragged them and
-        /// automatic reordering is what the user declined.
+        /// automatic reordering is what the user declined. Putting a Native-hidden app's row back inside
+        /// its section's band before it is shown is not a reorder; see MenuBarItemManager.seatBeforeReveal.
         case manualArrangement
         /// A re-seat during or right after a ⌘-drag undoes the drop before its sections are read.
         case userArranging

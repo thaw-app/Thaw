@@ -1,0 +1,105 @@
+//
+//  MenuBarItemManager+NativeRevealSeats.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import MenuBarModel
+import PlatformRuntimeKit
+
+extension MenuBarItemManager {
+    /// Before a section reveal switches Native's hidden apps back on, puts every hidden or
+    /// always-hidden item whose row sits outside its band back beside the divider. Runs in
+    /// either arrangement mode: a row on the wrong side of the divider is not an order anyone chose.
+    func seatNativeHiddenItemsBeforeReveal(cause: RepairOrchestrator.Cause) {
+        guard host.isNativeHidingActive(), !menuBarAgentIgnoresPreferredPositions, !isUserArrangingMenuBar,
+              let controller = sectionController
+        else { return }
+        // Both concealed sections: a row outside its band is wrong whichever section is opening, and
+        // a reveal of Hidden can show Always Hidden with it.
+        let items = itemCache.managedItems.filter {
+            !$0.isControlItem && controller.section(for: $0) != .visible
+        }
+        guard !items.isEmpty else { return }
+        _ = repairs.writeNow(.preRevealOrder, cause: cause) { permit in
+            self.seatIntoBands(items, permit: permit) > 0
+        }
+    }
+
+    /// Before a Thaw Bar click shows one item, puts the rows of its app's concealed items back inside
+    /// their bands when they are outside, in its own turn through the repair lane. Native hiding
+    /// switches the whole app on, so the item's siblings show with it.
+    func seatBeforeReveal(_ item: MenuBarItem) async {
+        guard host.isNativeHidingActive(), !menuBarAgentIgnoresPreferredPositions, !isUserArrangingMenuBar,
+              let controller = sectionController
+        else { return }
+        let owner = item.tag.namespace.description
+        var items = itemCache.managedItems.filter {
+            !$0.isControlItem && $0.tag.namespace.description == owner && controller.section(for: $0) != .visible
+        }
+        if !items.contains(where: { $0.tag == item.tag }) {
+            items.append(item)
+        }
+        repairs.request(.preRevealOrder, cause: .userClickedItem)
+        let nothingToRead: () async -> Bool? = { nil }
+        _ = await RepairTurn.run(.preRevealOrder, priority: .user, on: repairs, read: nothingToRead) { _, permit in
+            self.seatIntoBands(items, permit: permit)
+        }
+    }
+
+    /// Writes a band seat for each item outside its band. Returns how many rows it wrote.
+    private func seatIntoBands(_ items: [MenuBarItem], permit: borrowing StoreWritePermit) -> Int {
+        guard let controller = sectionController else { return 0 }
+        let dividers = cacheDividers()
+        let store = MenuBarPositionStoreProvider.current
+        let positions = store.readPositions()
+        guard !positions.isEmpty else { return 0 }
+        let existingKeys = Array(positions.keys)
+        let liveItems = itemCache.managedItems + [dividers.hidden] + [dividers.alwaysHidden].compactMap(\.self)
+        func key(_ item: MenuBarItem) -> String? {
+            store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
+        }
+        func weight(_ item: MenuBarItem) -> Int? { key(item).flatMap { positions[$0] } }
+        guard let dividerWeight = weight(dividers.hidden) else {
+            MenuBarItemManager.diagLog.debug("native reveal seats: the Hidden divider has no row; nothing seated")
+            return 0
+        }
+        let farDivider = dividers.alwaysHidden.flatMap(weight)
+        let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }
+            .compactMap { item in weight(item).map { (x: item.bounds.midX, weight: $0) } }
+        let ascending = ControlItemSeating.axisAscends(members: members)
+            ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
+            ?? true
+
+        var written: [String: Int] = [:]
+        var table = positions
+        for item in items {
+            guard let itemKey = key(item) else { continue }
+            let section = controller.section(for: item)
+            let bandWeights = itemCache.managedItems
+                .filter { !$0.isControlItem && $0.tag != item.tag && controller.section(for: $0) == section }
+                .compactMap { key($0).flatMap { table[$0] } }
+                .filter { !store.isParkedWeight($0) }
+            guard let seat = NativeRevealSeats.bandSeat(
+                weight: table[itemKey],
+                section: section,
+                divider: dividerWeight,
+                farDivider: farDivider,
+                bandWeights: bandWeights,
+                ascending: ascending,
+                isParked: store.isParkedWeight
+            ) else { continue }
+            table[itemKey] = seat
+            written[itemKey] = seat
+        }
+        guard !written.isEmpty else { return 0 }
+        store.writePositions(table, permit: permit)
+        commitPreferredPositionWrite(controller: controller)
+        MenuBarItemManager.diagLog.info(
+            "native reveal seats: moved \(written.count) row(s) back beside the divider (divider \(dividerWeight)): "
+                + written.map { "\($0.key)=\($0.value)" }.sorted().joined(separator: ", ")
+        )
+        return written.count
+    }
+}
