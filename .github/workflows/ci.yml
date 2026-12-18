@@ -35,7 +35,7 @@ jobs:
       #
       # Lint and format settings, and the scripts only the lint job runs. The build
       # reads .swiftlint-version, lint.sh and install-swiftlint.sh, so they stay out.
-      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline)\.sh$|^scripts/(swiftlint-baseline|check-sparkle-version)\.py$|^scripts/tests/test-(format|lint|swiftlint-baseline|check-sparkle-version)\.sh$|^\.github/workflows/release(-punkto)?\.yml$)'
+      LINT_ONLY_PATTERNS: '(^\.swiftlint\.yml$|^\.swiftlint\.baseline$|^\.swiftformat|^scripts/(format|install-swiftformat|update-swiftlint-baseline)\.sh$|^scripts/(swiftlint-baseline|check-sparkle-version|check-sonar-version)\.py$|^scripts/tests/test-(format|lint|swiftlint-baseline|check-sparkle-version|check-sonar-version)\.sh$|^\.github/workflows/release(-punkto)?\.yml$)'
       # String catalogs. The lint job checks that they are valid JSON, and nothing
       # compiles them before the merge. To build for them again, change this to '(^$)'.
       CATALOG_PATTERNS: '(\.xcstrings$)'
