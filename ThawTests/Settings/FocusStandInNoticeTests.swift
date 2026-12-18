@@ -52,6 +52,7 @@ struct FocusStandInNoticeTests {
     func drawsAndActs() async throws {
         let appState = AppState()
         let settings = appState.settings.layout
+        settings.enableNativeAppHiding = false
         settings.controlCenterReplacements = ControlCenterReplacements(modules: false, timeMachine: false, textInput: false)
         let size = CGSize(width: 480, height: 80)
         let shown = OffscreenRender(FocusStandInNotice(settings: settings, focusShownInControlCenter: true).frame(width: size.width), size: size)
