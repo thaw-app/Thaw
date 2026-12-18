@@ -35,21 +35,24 @@ extension MenuBarItemManager {
 
     func planMacOS27Overflow(
         context: OverflowPlanContext,
-        controller: any MenuBarSectionControlling
+        controller: any MenuBarSectionControlling,
+        screens: [CGRect] = BarAxis.liveDisplayBounds(),
+        lastRead: BarReadRecord? = nil
     ) -> LayoutSolver.NotchOverflowResult {
+        let readRecord = lastRead ?? cacheCycleState.lastRead
         let occludedWidth = context.items
             .filter { $0.isControlItem && MenuBarNotchGeometry.isOccluded($0, by: MenuBarNotchGeometry.rects) }
             .map(\.bounds.width)
             .reduce(0, +)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
-        let partition = partitionVisibleLane(context: context, controller: controller)
+        let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord)
         let isBarSettled = controller.revealedSection == nil
             && !barSettling.isRevealTransitionActive
             && !barSettling.isSettling
-        let isCompleteRead = context.usesCacheInventory && cacheCycleState.lastRead.isComplete
-        let hasFreshRead = context.usesCacheInventory && cacheCycleState.lastRead.hasFreshKnownInventory
-        let readGeneration: UInt64? = context.usesCacheInventory ? cacheCycleState.lastRead.generation : nil
+        let isCompleteRead = context.usesCacheInventory && readRecord.isComplete
+        let hasFreshRead = context.usesCacheInventory && readRecord.hasFreshKnownInventory
+        let readGeneration: UInt64? = context.usesCacheInventory ? readRecord.generation : nil
         let carriedAfterPrune = candidate.parkedLanes[context.display.id]?.width
         let parked = candidate.updateParkedLane(
             parkedItems: partition.parkedItems,
@@ -105,7 +108,9 @@ extension MenuBarItemManager {
 
     private func partitionVisibleLane(
         context: OverflowPlanContext,
-        controller: any MenuBarSectionControlling
+        controller: any MenuBarSectionControlling,
+        screens: [CGRect],
+        lastRead: BarReadRecord
     ) -> NotShownOnBar.VisibleLanePartition {
         let overflowIDs = controller.overflowHiddenIdentifiers
         let concealedIDs = controller.effectivelyConcealedIdentifiers
@@ -114,15 +119,15 @@ extension MenuBarItemManager {
             && !barSettling.isSettling
         // When the cache was merged after a folded Thaw control, the recovered control frame
         // carries stale coordinates that must not make a fresh seated item look overlapped.
-        let includeControlPeer = !context.usesCacheInventory || cacheCycleState.lastRead.isComplete
-        let freshCanonicalUIDs = context.usesCacheInventory ? cacheCycleState.lastRead.freshCanonicalUIDs : nil
+        let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete
+        let freshCanonicalUIDs = context.usesCacheInventory ? lastRead.freshCanonicalUIDs : nil
         return NotShownOnBar.partitionVisibleLane(
             visibleLive: context.visibleLive,
             allItems: context.items,
             visibleControlWidth: context.visibleControlWidth,
             uidWidths: context.uidWidths,
             displayBounds: context.capacity.displayBounds,
-            screens: BarAxis.liveDisplayBounds(),
+            screens: screens,
             overflowControlBounds: context.overflowControlBounds,
             isBarSettled: isBarSettled,
             includeVisibleControlPeer: includeControlPeer,
@@ -177,7 +182,8 @@ extension MenuBarItemManager {
             parkedCanonicalUIDs: parkedUIDs,
             groups: groupPolicy,
             originalDesiredFiltered: context.desiredFiltered,
-            originalSectionMap: context.sectionMap
+            originalSectionMap: context.sectionMap,
+            alwaysHiddenControlUID: context.controlUIDs.alwaysHidden
         )
         if !protected.sparedSeated.isEmpty {
             MenuBarItemManager.diagLog.warning(
@@ -289,7 +295,8 @@ extension MenuBarItemManager {
         parkedCanonicalUIDs: Set<String>,
         groups: MenuBarItemGroupPolicy.GroupSet,
         originalDesiredFiltered: [String],
-        originalSectionMap: [String: String]
+        originalSectionMap: [String: String],
+        alwaysHiddenControlUID: String? = nil
     ) -> (result: LayoutSolver.NotchOverflowResult, sparedSeated: [String]) {
         guard !parkedCanonicalUIDs.isEmpty, !result.overflowUIDs.isEmpty else {
             return (result, [])
@@ -313,9 +320,7 @@ extension MenuBarItemManager {
         }
         for uid in directlySpared {
             if let groupIndex = groups.groupIndex(of: uid) {
-                for member in groups.members(ofGroup: groupIndex) {
-                    sparedCanonical.insert(MenuBarItemTag.canonicalPersistentIdentifier(member))
-                }
+                sparedCanonical.formUnion(groups.members(ofGroup: groupIndex).map(MenuBarItemTag.canonicalPersistentIdentifier))
             }
         }
         let keptOverflow = result.overflowUIDs.filter {
@@ -326,12 +331,15 @@ extension MenuBarItemManager {
         for uid in keptOverflow {
             updatedMap[uid] = MenuBarSection.Name.hidden.rawValue
         }
+        var updatedOrder = originalDesiredFiltered.filter { !keptSet.contains($0) }
+        let insertionIndex = alwaysHiddenControlUID.flatMap { updatedOrder.firstIndex(of: $0) } ?? updatedOrder.endIndex
+        updatedOrder.insert(contentsOf: keptOverflow, at: insertionIndex)
         let remainingGroups = result.groupsOverflowedWhole.filter { group in
             group.allSatisfy { keptSet.contains($0) }
         }
         let sanitized = LayoutSolver.NotchOverflowResult(
             overflowUIDs: keptOverflow,
-            updatedDesiredFiltered: originalDesiredFiltered,
+            updatedDesiredFiltered: updatedOrder,
             updatedSectionMap: updatedMap,
             groupsOverflowedWhole: remainingGroups,
             oversizedGroups: result.oversizedGroups,

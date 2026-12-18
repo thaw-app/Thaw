@@ -5,7 +5,9 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Foundation
+import MenuBarModel
 import Testing
 @testable import Thaw
 import ThawLayout
@@ -680,6 +682,144 @@ struct OverflowDeficitsTests {
         #expect(pureGeometric.result.overflowUIDs == [seatedA])
     }
 
+    @Test("Seated-item protection rebuilds updatedDesiredFiltered when sparing a strict subset of overflowed items")
+    func protectingSeatedItemsRebuildsDesiredOrderForStrictSubset() {
+        let visibleCtrl = "com.stonerl.Thaw:Thaw.ControlItem.Visible"
+        let hiddenCtrl = "com.stonerl.Thaw:Thaw.ControlItem.Hidden"
+        let ahCtrl = "com.stonerl.Thaw:Thaw.ControlItem.AlwaysHidden"
+        let itemX = "com.example.x:X"
+        let seatedS = "com.example.seated:S"
+        let parkedP = "com.example.parked:P"
+        let hiddenH = "com.example.hidden:H"
+        let alwaysHiddenItem = "com.example.alwaysHidden:AH"
+
+        let desiredWithAH = [visibleCtrl, itemX, seatedS, parkedP, hiddenCtrl, hiddenH, ahCtrl, alwaysHiddenItem]
+        let sectionMap = [
+            visibleCtrl: MenuBarSection.Name.visible.rawValue,
+            itemX: MenuBarSection.Name.visible.rawValue,
+            seatedS: MenuBarSection.Name.visible.rawValue,
+            parkedP: MenuBarSection.Name.visible.rawValue,
+            hiddenH: MenuBarSection.Name.hidden.rawValue,
+            alwaysHiddenItem: MenuBarSection.Name.alwaysHidden.rawValue,
+        ]
+        let widths: [String: CGFloat] = [
+            visibleCtrl: 30,
+            itemX: 60,
+            seatedS: 60,
+            parkedP: 80,
+        ]
+
+        let rawWithAH = LayoutSolver.planNotchOverflow(
+            desiredFiltered: desiredWithAH,
+            unmanagedUIDs: [],
+            controlUIDs: ControlUIDs(visible: visibleCtrl, hidden: hiddenCtrl, alwaysHidden: ahCtrl),
+            sectionMap: sectionMap,
+            uidWidths: widths,
+            availableWidth: 120
+        )
+        #expect(rawWithAH.overflowUIDs == [itemX, seatedS])
+
+        // Strict subset: seatedS is spared while itemX remains overflowed before the Always Hidden divider.
+        let strictSubset = MenuBarItemManager.protectingSeatedItems(
+            in: rawWithAH,
+            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
+            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+            groups: .empty,
+            originalDesiredFiltered: desiredWithAH,
+            originalSectionMap: sectionMap,
+            alwaysHiddenControlUID: ahCtrl
+        )
+        #expect(strictSubset.sparedSeated == [seatedS])
+        #expect(strictSubset.result.overflowUIDs == [itemX])
+        #expect(strictSubset.result.updatedDesiredFiltered == [
+            visibleCtrl, seatedS, parkedP, hiddenCtrl, hiddenH, itemX, ahCtrl, alwaysHiddenItem,
+        ])
+        #expect(strictSubset.result.updatedSectionMap[itemX] == MenuBarSection.Name.hidden.rawValue)
+        #expect(strictSubset.result.updatedSectionMap[seatedS] == MenuBarSection.Name.visible.rawValue)
+        #expect(strictSubset.result.updatedSectionMap[parkedP] == MenuBarSection.Name.visible.rawValue)
+
+        // All overflowed items spared: original order and section map are preserved intact.
+        let allSpared = MenuBarItemManager.protectingSeatedItems(
+            in: rawWithAH,
+            seatedCanonicalUIDs: [
+                MenuBarItemTag.canonicalPersistentIdentifier(itemX),
+                MenuBarItemTag.canonicalPersistentIdentifier(seatedS),
+            ],
+            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+            groups: .empty,
+            originalDesiredFiltered: desiredWithAH,
+            originalSectionMap: sectionMap,
+            alwaysHiddenControlUID: ahCtrl
+        )
+        #expect(allSpared.sparedSeated == [itemX, seatedS])
+        #expect(allSpared.result.overflowUIDs.isEmpty)
+        #expect(allSpared.result.updatedDesiredFiltered == desiredWithAH)
+        #expect(allSpared.result.updatedSectionMap == sectionMap)
+
+        // Without an Always Hidden divider, kept overflow appends to the end of Hidden.
+        let desiredNoAH = [visibleCtrl, itemX, seatedS, parkedP, hiddenCtrl, hiddenH]
+        let rawNoAH = LayoutSolver.planNotchOverflow(
+            desiredFiltered: desiredNoAH,
+            unmanagedUIDs: [],
+            controlUIDs: ControlUIDs(visible: visibleCtrl, hidden: hiddenCtrl, alwaysHidden: nil),
+            sectionMap: sectionMap,
+            uidWidths: widths,
+            availableWidth: 120
+        )
+        let noAH = MenuBarItemManager.protectingSeatedItems(
+            in: rawNoAH,
+            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
+            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+            groups: .empty,
+            originalDesiredFiltered: desiredNoAH,
+            originalSectionMap: sectionMap
+        )
+        #expect(noAH.result.overflowUIDs == [itemX])
+        #expect(noAH.result.updatedDesiredFiltered == [visibleCtrl, seatedS, parkedP, hiddenCtrl, hiddenH, itemX])
+
+        // Group sparing keeps every member of the spared group in Visible while moving unrelated overflow.
+        let groupA = "com.example.group:A"
+        let groupB = "com.example.group:B"
+        let groupSet = MenuBarItemGroupPolicy.GroupSet(groups: [[groupA, groupB]])
+        let desiredGroup = [visibleCtrl, itemX, groupA, groupB, parkedP, hiddenCtrl, hiddenH, ahCtrl]
+        let groupSectionMap = [
+            visibleCtrl: MenuBarSection.Name.visible.rawValue,
+            itemX: MenuBarSection.Name.visible.rawValue,
+            groupA: MenuBarSection.Name.visible.rawValue,
+            groupB: MenuBarSection.Name.visible.rawValue,
+            parkedP: MenuBarSection.Name.visible.rawValue,
+            hiddenH: MenuBarSection.Name.hidden.rawValue,
+        ]
+        let rawGroup = LayoutSolver.planNotchOverflow(
+            desiredFiltered: desiredGroup,
+            unmanagedUIDs: [],
+            controlUIDs: ControlUIDs(visible: visibleCtrl, hidden: hiddenCtrl, alwaysHidden: ahCtrl),
+            sectionMap: groupSectionMap,
+            uidWidths: [visibleCtrl: 30, itemX: 60, groupA: 30, groupB: 30, parkedP: 80],
+            availableWidth: 120,
+            groups: groupSet
+        )
+        #expect(rawGroup.overflowUIDs == [itemX, groupA, groupB])
+        let sparedGroup = MenuBarItemManager.protectingSeatedItems(
+            in: rawGroup,
+            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(groupA)],
+            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+            groups: groupSet,
+            originalDesiredFiltered: desiredGroup,
+            originalSectionMap: groupSectionMap,
+            alwaysHiddenControlUID: ahCtrl
+        )
+        #expect(sparedGroup.sparedSeated == [groupA])
+        #expect(sparedGroup.result.overflowUIDs == [itemX])
+        #expect(sparedGroup.result.groupsOverflowedWhole.isEmpty)
+        #expect(sparedGroup.result.updatedDesiredFiltered == [
+            visibleCtrl, groupA, groupB, parkedP, hiddenCtrl, hiddenH, itemX, ahCtrl,
+        ])
+        #expect(sparedGroup.result.updatedSectionMap[groupA] == MenuBarSection.Name.visible.rawValue)
+        #expect(sparedGroup.result.updatedSectionMap[groupB] == MenuBarSection.Name.visible.rawValue)
+        #expect(sparedGroup.result.updatedSectionMap[itemX] == MenuBarSection.Name.hidden.rawValue)
+    }
+
     @Test("A smaller subsequent failure does not inherit a wide item's shortfall once the wide item leaves")
     func smallerFailureDoesNotInheritWideShortfall() {
         var deficits = OverflowDeficits()
@@ -823,6 +963,202 @@ struct OverflowDeficitsTests {
         #expect(deficits.pendingParkedObservation?.parkedUIDs == [itemA, itemB])
         #expect(deficits.pendingParkedObservation?.followUpCount == 2)
         #expect(deficits.pendingParkedObservation?.minShortfall == 214)
+    }
+
+    @Test("Planner preserves lane-wide held deficit semantics when a second item parks across saved orders")
+    func heldDeficitPlannerMatrixWithNewlyParkedItem() {
+        let displayBounds = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let arrow = CGRect(x: 970, y: 1, width: 18, height: 30)
+        let visibleCtrl = ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title,
+            tag: .visibleControlItem,
+            x: 1200,
+            width: 30,
+            windowID: 1
+        )
+        let hiddenCtrlUID = "com.stonerl.Thaw:Thaw.ControlItem.Hidden"
+        let controlUIDs = ControlUIDs(visible: visibleCtrl.uniqueIdentifier, hidden: hiddenCtrlUID, alwaysHidden: nil)
+        let itemAUID = "com.example.a:A"
+        let itemBUID = "com.example.b:B"
+        let itemCUID = "com.example.c:C"
+
+        func makeItem(_ title: String, bundle: String, x: CGFloat, width: CGFloat, windowID: CGWindowID) -> MenuBarItem {
+            ItemsFixture.item(title, bundle: bundle, x: x, width: width, windowID: windowID)
+        }
+
+        func planRead(
+            manager: MenuBarItemManager,
+            controller: RecordingSectionController,
+            readRecord: inout BarReadRecord,
+            visibleLive: [MenuBarItem],
+            desiredOrder: [String],
+            isNativeOverflowActive: Bool
+        ) -> LayoutSolver.NotchOverflowResult {
+            readRecord.note(.init(hasFreshKnownInventory: true))
+            let items = [visibleCtrl] + visibleLive
+            var sectionMap = [visibleCtrl.uniqueIdentifier: MenuBarSection.Name.visible.rawValue]
+            var uidWidths: [String: CGFloat] = [visibleCtrl.uniqueIdentifier: visibleCtrl.bounds.width]
+            for item in visibleLive {
+                sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
+                uidWidths[item.uniqueIdentifier] = item.bounds.width
+            }
+            let overflowBounds = isNativeOverflowActive ? [arrow] : []
+            let capacity = MenuBarCapacitySnapshot(
+                displayID: builtIn.id,
+                displayBounds: displayBounds,
+                notchFrame: nil,
+                applicationMenuFrame: nil,
+                trailingBoundary: 1250,
+                overflowControlBounds: overflowBounds
+            )
+            let context = MenuBarItemManager.OverflowPlanContext(
+                display: builtIn,
+                capacity: capacity,
+                referenceBudget: 300,
+                availableWidth: 282,
+                geometricAvailableWidth: 282,
+                overflowControlBounds: overflowBounds,
+                isNativeOverflowActive: isNativeOverflowActive,
+                usesCacheInventory: true,
+                items: items,
+                visibleLive: visibleLive,
+                visibleControlWidth: visibleCtrl.bounds.width,
+                desiredFiltered: [visibleCtrl.uniqueIdentifier] + desiredOrder + [hiddenCtrlUID],
+                unmanagedUIDs: [],
+                controlUIDs: controlUIDs,
+                sectionMap: sectionMap,
+                uidWidths: uidWidths,
+                trailingLaneItemWidth: uidWidths.values.reduce(0, +),
+                collapsedWidthCount: 0
+            )
+            return manager.planMacOS27Overflow(
+                context: context,
+                controller: controller,
+                screens: [displayBounds],
+                lastRead: readRecord
+            )
+        }
+
+        func makeManagerWithConfirmedDeficitForA() -> (MenuBarItemManager, RecordingSectionController, BarReadRecord) {
+            let manager = MenuBarItemManager()
+            let controller = RecordingSectionController()
+            var readRecord = BarReadRecord()
+            controller.authoredSections = [
+                visibleCtrl.uniqueIdentifier: .visible,
+                itemAUID: .visible,
+                itemBUID: .visible,
+                itemCUID: .visible,
+            ]
+            let parkedA = makeItem("A", bundle: "com.example.a", x: -1, width: 70, windowID: 2)
+            let seatedB = makeItem("B", bundle: "com.example.b", x: 1020, width: 70, windowID: 3)
+            let seatedC = makeItem("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            // Total visible width is 250 pt (30 + 70 + 70 + 80), fitting the 282 pt geometric budget.
+            for read in 1 ... 3 {
+                let result = planRead(
+                    manager: manager,
+                    controller: controller,
+                    readRecord: &readRecord,
+                    visibleLive: [parkedA, seatedB, seatedC],
+                    desiredOrder: [itemAUID, itemBUID, itemCUID],
+                    isNativeOverflowActive: true
+                )
+                if read < 3 {
+                    #expect(result.overflowUIDs.isEmpty)
+                    #expect(manager.overflowDeficits.parkedLanes[builtIn.id] == nil)
+                } else {
+                    #expect(result.overflowUIDs == [itemAUID])
+                    #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+                    #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+                    #expect(manager.overflowDeficits.pendingParkedObservation == nil)
+                }
+            }
+            return (manager, controller, readRecord)
+        }
+
+        // Matrix case 1: [B, A] order with A concealed (still competing) and B newly parked.
+        // Held lane-wide capacity (180 pt) conceals leftmost B while B enters pending confirmation.
+        do {
+            let (manager, controller, initialRead) = makeManagerWithConfirmedDeficitForA()
+            var readRecord = initialRead
+            controller.overflowHiddenIdentifiers = [itemAUID]
+            let concealedA = makeItem("A", bundle: "com.example.a", x: -1, width: 70, windowID: 2)
+            let parkedB = makeItem("B", bundle: "com.example.b", x: -1, width: 70, windowID: 3)
+            let seatedC = makeItem("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            let read4 = planRead(
+                manager: manager,
+                controller: controller,
+                readRecord: &readRecord,
+                visibleLive: [concealedA, parkedB, seatedC],
+                desiredOrder: [itemBUID, itemAUID, itemCUID],
+                isNativeOverflowActive: true
+            )
+            #expect(read4.overflowUIDs == [itemBUID])
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+            #expect(manager.overflowDeficits.pendingParkedObservation?.parkedUIDs == [itemBUID])
+            #expect(manager.overflowDeficits.pendingParkedObservation?.consecutiveReads == 1)
+
+            // Once A leaves Visible on a complete read, its 120 pt shortfall is released.
+            controller.overflowHiddenIdentifiers = []
+            let seatedB = makeItem("B", bundle: "com.example.b", x: 1020, width: 70, windowID: 3)
+            let read5 = planRead(
+                manager: manager,
+                controller: controller,
+                readRecord: &readRecord,
+                visibleLive: [seatedB, seatedC],
+                desiredOrder: [itemBUID, itemCUID],
+                isNativeOverflowActive: false
+            )
+            #expect(read5.overflowUIDs.isEmpty)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id] == nil)
+            #expect(manager.overflowDeficits.pendingParkedObservation == nil)
+        }
+
+        // Matrix case 2: [A, B] order with A concealed (still competing) and B newly parked.
+        // Held lane-wide capacity (180 pt) keeps B visible to A's right and conceals only A.
+        do {
+            let (manager, controller, initialRead) = makeManagerWithConfirmedDeficitForA()
+            var readRecord = initialRead
+            controller.overflowHiddenIdentifiers = [itemAUID]
+            let concealedA = makeItem("A", bundle: "com.example.a", x: -1, width: 70, windowID: 2)
+            let parkedB = makeItem("B", bundle: "com.example.b", x: -1, width: 70, windowID: 3)
+            let seatedC = makeItem("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            let read4 = planRead(
+                manager: manager,
+                controller: controller,
+                readRecord: &readRecord,
+                visibleLive: [concealedA, parkedB, seatedC],
+                desiredOrder: [itemAUID, itemBUID, itemCUID],
+                isNativeOverflowActive: true
+            )
+            #expect(read4.overflowUIDs == [itemAUID])
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+            #expect(manager.overflowDeficits.pendingParkedObservation?.parkedUIDs == [itemBUID])
+            #expect(manager.overflowDeficits.pendingParkedObservation?.consecutiveReads == 1)
+        }
+
+        // Matrix case 3: [B, A] order with B confirmed seated while A remains parked and unconcealed.
+        // Seated-item protection spares B instead of letting saved order eject a seated item.
+        do {
+            let (manager, controller, initialRead) = makeManagerWithConfirmedDeficitForA()
+            var readRecord = initialRead
+            let parkedA = makeItem("A", bundle: "com.example.a", x: -1, width: 70, windowID: 2)
+            let seatedB = makeItem("B", bundle: "com.example.b", x: 1020, width: 70, windowID: 3)
+            let seatedC = makeItem("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            let read4 = planRead(
+                manager: manager,
+                controller: controller,
+                readRecord: &readRecord,
+                visibleLive: [parkedA, seatedB, seatedC],
+                desiredOrder: [itemBUID, itemAUID, itemCUID],
+                isNativeOverflowActive: true
+            )
+            #expect(read4.overflowUIDs.isEmpty)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+            #expect(manager.overflowDeficits.pendingParkedObservation?.parkedUIDs == [itemAUID])
+        }
     }
 }
 

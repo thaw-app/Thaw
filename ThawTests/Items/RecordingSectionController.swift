@@ -93,9 +93,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         true
     }
 
-    var overflowHiddenIdentifiers: Set<String> {
-        []
-    }
+    var overflowHiddenIdentifiers: Set<String> = []
 
     var assignedSnapshotTags: Set<MenuBarItemTag> {
         []
