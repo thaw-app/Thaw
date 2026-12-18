@@ -103,6 +103,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "tools.settingsBackup",
+            title: "Export or import settings",
+            descriptionText: String(localized: "Save your settings and profiles to a file, or replace them with ones you exported."),
+            pane: .tools,
+            section: "Reset",
+            keywords: String(
+                localized: "export, import, backup, restore, save, file, settings, profiles, another Mac, recover",
+                comment: "Words that find the Export or import settings setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "tools.resetAllSettings",
             title: "Reset all settings",
             descriptionText: String(localized: "Restore every \(Constants.displayName) setting to its default value."),

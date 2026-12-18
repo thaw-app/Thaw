@@ -34060,6 +34060,9 @@
         }
       }
     },
+    "Couldn’t export settings" : {
+
+    },
     "Couldn’t finish reordering" : {
       "localizations" : {
         "cs" : {
@@ -34093,6 +34096,9 @@
           }
         }
       }
+    },
+    "Couldn’t import settings" : {
+
     },
     "Couldn’t load menu bar items" : {
       "localizations" : {
@@ -47044,6 +47050,9 @@
         }
       }
     },
+    "Export Settings" : {
+
+    },
     "Export logs" : {
       "localizations" : {
         "cs" : {
@@ -47161,6 +47170,12 @@
           }
         }
       }
+    },
+    "Export or import settings" : {
+
+    },
+    "Export saves them to a file. Import replaces them with ones you exported, and %@ relaunches." : {
+      "comment" : "Under Settings and profiles in Troubleshooting. The argument is the app's name."
     },
     "Export zips the logs and any capture samples into one file to attach." : {
       "localizations" : {
@@ -57890,6 +57905,9 @@
         }
       }
     },
+    "Import" : {
+
+    },
     "Import Profile(s)" : {
       "comment" : "A button label that imports one or more profiles.",
       "localizations" : {
@@ -58127,6 +58145,12 @@
         }
       }
     },
+    "Import Settings" : {
+
+    },
+    "Import settings?" : {
+
+    },
     "Important" : {
       "localizations" : {
         "cs" : {
@@ -58238,6 +58262,9 @@
           }
         }
       }
+    },
+    "Import…" : {
+
     },
     "In development" : {
       "comment" : "Title of the Scripts pane placeholder.",
@@ -98676,6 +98703,12 @@
         }
       }
     },
+    "Save your settings and profiles to a file, or replace them with ones you exported." : {
+
+    },
+    "Saved as %@." : {
+      "comment" : "After Export Settings: the name of the file it wrote."
+    },
     "Saved item positions" : {
       "localizations" : {
         "cs" : {
@@ -102289,6 +102322,9 @@
         }
       }
     },
+    "Settings and profiles" : {
+
+    },
     "Settings for each display" : {
       "localizations" : {
         "cs" : {
@@ -102322,6 +102358,9 @@
           }
         }
       }
+    },
+    "Settings imported. Relaunching…" : {
+
     },
     "Settings mode" : {
       "localizations" : {
@@ -118423,6 +118462,20 @@
         }
       }
     },
+    "This file isn’t a %@ settings export, or it’s damaged." : {
+      "comment" : "Import Settings refused a file. The argument is the app's name."
+    },
+    "This file was exported from a newer %@ (%@). Update %@, then import it again." : {
+      "comment" : "Import Settings refused a file from a newer version: the app's name, the version that exported the file, then the app's name again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This file was exported from a newer %1$@ (%2$@). Update %3$@, then import it again."
+          }
+        }
+      }
+    },
     "This is also a macOS shortcut." : {
       "comment" : "Under a shortcut whose keys macOS also uses, when it can't tell for what."
     },
@@ -132233,6 +132286,17 @@
         }
       }
     },
+    "Your settings and saved profiles are replaced with the ones in this file, exported from %@ %@ on %@. To keep the current ones, export them first. %@ relaunches afterward." : {
+      "comment" : "Asked before Import Settings: the app's name, the version that exported the file, the day it was exported, then the app's name again.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your settings and saved profiles are replaced with the ones in this file, exported from %1$@ %2$@ on %3$@. To keep the current ones, export them first. %4$@ relaunches afterward."
+          }
+        }
+      }
+    },
     "Your shown and hidden items trade places until you click again." : {
       "comment" : "Under the Thaw icon's Click menu while a click swaps shown and hidden items"
     },
@@ -134049,6 +134113,9 @@
           }
         }
       }
+    },
+    "export, import, backup, restore, save, file, settings, profiles, another Mac, recover" : {
+      "comment" : "Words that find the Export or import settings setting in Settings search, separated by commas."
     },
     "export, logs, zip, bug report, attach, capture samples, diagnostics" : {
       "comment" : "Words that find the Export logs setting in Settings search, separated by commas."

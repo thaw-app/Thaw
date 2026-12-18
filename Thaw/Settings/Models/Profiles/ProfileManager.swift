@@ -102,20 +102,7 @@ final class ProfileManager {
         dec.dateDecodingStrategy = .iso8601
         decoder = dec
 
-        if let profilesDirectory = profilesDirectory ?? Self.directoryOverride {
-            self.profilesDirectory = profilesDirectory
-        } else {
-            // The search API is documented to return a URL but nothing
-            // enforces it; derive the same directory from the home URL.
-            let appSupport = FileManager.default.urls(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask
-            ).first
-                ?? FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Application Support", isDirectory: true)
-            self.profilesDirectory = appSupport
-                .appendingPathComponent("Thaw/Profiles", isDirectory: true)
-        }
+        self.profilesDirectory = profilesDirectory ?? Self.defaultDirectory
         manifestURL = self.profilesDirectory
             .appendingPathComponent("profiles.json")
 

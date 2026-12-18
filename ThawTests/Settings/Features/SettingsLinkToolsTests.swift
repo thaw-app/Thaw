@@ -77,6 +77,12 @@ private final class FakeApp {
                 self.steps.append("restore \($0.lastPathComponent)")
                 return (3, 1)
             },
+            importSettings: {
+                self.steps.append("import \($0.lastPathComponent)")
+                if self.fails {
+                    throw Refused()
+                }
+            },
             relaunch: { self.steps.append("relaunch") },
             quit: { self.steps.append("quit") }
         )
@@ -204,7 +210,7 @@ final class SettingsLinkToolsTests {
     @Test("Every task, answer, status and move list survives the link")
     func payloads() throws {
         let file = URL(fileURLWithPath: "/tmp/Thaw Items.json")
-        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file)]
+        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file)]
         for task in tasks {
             let request = ToolsTaskRequest(id: UUID(), task: task)
             let data = try #require(SettingsLinkPayload.encode(request))
@@ -288,6 +294,20 @@ final class SettingsLinkToolsTests {
         #expect(try await perform(.writeItemList) == [.itemList(URL(fileURLWithPath: "/tmp/item-dump-1.json"))])
         #expect(try await perform(.restoreBackup(URL(fileURLWithPath: "/tmp/Backup 2"))) == [.restored(written: 3, skipped: 1)])
         #expect(app.steps == ["openRecovery", "writeItemList", "wait", "restore Backup 2"], "a restore waits for moves to end first")
+    }
+
+    @Test("An import waits for moves, says so and relaunches; a refused file stops before the relaunch")
+    func importTakesItsSteps() async throws {
+        let file = URL(fileURLWithPath: "/tmp/Thaw Settings.plist")
+        #expect(try await perform(.importSettings(file)) == [.message("Settings imported. Relaunching…")])
+        #expect(app.steps == ["wait", "import Thaw Settings.plist", "relaunch"])
+
+        app.steps = []
+        app.fails = true
+        await #expect(throws: FakeApp.Refused.self) {
+            _ = try await self.perform(.importSettings(file))
+        }
+        #expect(app.steps == ["wait", "import Thaw Settings.plist"])
     }
 
     // MARK: The app's side

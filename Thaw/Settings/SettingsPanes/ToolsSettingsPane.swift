@@ -186,6 +186,8 @@ struct ToolsSettingsPane: View {
 
     private var resetTab: some View {
         ThawSection("Reset") {
+            SettingsBackupRow(remote: remote)
+                .settingsSearchAnchor("tools.settingsBackup")
             toolRow(
                 title: "All settings",
                 detail: "Restore every setting to its default and clear the apps allowed to change them, the welcome and What's New, dismissed tips and item pictures. Your menu bar layout and saved profiles stay. This can't be undone.",
