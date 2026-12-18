@@ -23,6 +23,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 ### Changed
 
 - **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
+- **A new install hides with Native on every macOS 27 version, and if you're updating, Punkto keeps the hiding method you had.**
 
 ### Fixed
 

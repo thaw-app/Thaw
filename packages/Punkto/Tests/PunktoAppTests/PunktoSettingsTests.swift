@@ -96,13 +96,42 @@ struct PunktoSettingsTests {
     }
 
     @Test
-    func `Full is the method until Native is chosen, and an unknown value reads as Full`() throws {
+    func `Native is the method until Full is chosen, and an unknown value reads as Native`() throws {
         let scratch = try Scratch()
-        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .full)
-        scratch.defaults.set("native", forKey: PunktoSettings.hidingMethodKey)
         #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .native)
-        scratch.defaults.set("standard", forKey: PunktoSettings.hidingMethodKey)
+        scratch.defaults.set("full", forKey: PunktoSettings.hidingMethodKey)
         #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .full)
+        scratch.defaults.set("standard", forKey: PunktoSettings.hidingMethodKey)
+        #expect(PunktoSettings.hidingMethod(in: scratch.defaults, fullAvailable: true) == .native)
+    }
+
+    @Test
+    func `someone updating keeps Full, and a new install stays on Native on its next launches`() throws {
+        let updater = try Scratch()
+        PunktoSettings.save([], in: updater.defaults)
+        PunktoSettings.prepareLaunch(in: updater.defaults, thaw: nil, fullAvailable: true)
+        #expect(PunktoSettings.hidingMethod(in: updater.defaults, fullAvailable: true) == .full)
+
+        let newInstall = try Scratch()
+        for _ in 0 ..< 2 {
+            PunktoSettings.storeStartingHidingMethod(in: newInstall.defaults, fullAvailable: true)
+            PunktoSettings.importThawChoice(into: newInstall.defaults, from: nil)
+        }
+        #expect(PunktoSettings.hidingMethod(in: newInstall.defaults, fullAvailable: true) == .native)
+    }
+
+    @Test
+    func `a method already chosen, or macOS without Full, stores nothing at launch`() throws {
+        let chosen = try Scratch()
+        PunktoSettings.save([], in: chosen.defaults)
+        chosen.defaults.set("native", forKey: PunktoSettings.hidingMethodKey)
+        PunktoSettings.storeStartingHidingMethod(in: chosen.defaults, fullAvailable: true)
+        #expect(chosen.defaults.string(forKey: PunktoSettings.hidingMethodKey) == "native")
+
+        let withoutFull = try Scratch()
+        PunktoSettings.save([], in: withoutFull.defaults)
+        PunktoSettings.storeStartingHidingMethod(in: withoutFull.defaults, fullAvailable: false)
+        #expect(withoutFull.defaults.object(forKey: PunktoSettings.hidingMethodKey) == nil)
     }
 
     @Test
