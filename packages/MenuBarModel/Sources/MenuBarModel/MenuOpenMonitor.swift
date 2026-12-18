@@ -29,6 +29,8 @@ public final class MenuOpenMonitor {
     private var checkTask: Task<Bool, Never>?
     private var cachedResult: Bool?
     private var cachedAt: ContinuousClock.Instant?
+    private var probesStarted = 0
+    private var answeredProbe = 0
 
     /// Previous candidates include unknown owners, so discovery cannot turn an existing banner into a menu.
     /// Seeded on the first probe and reconciled on the main actor as monitor state.
@@ -107,6 +109,8 @@ public final class MenuOpenMonitor {
         let cachedItems = onScreenItems()
         let controlCenterBundleID = MenuBarItemTag.Namespace.controlCenter.description
         let strips = menuBarStrips()
+        probesStarted += 1
+        let probeNumber = probesStarted
 
         let task = Task(priority: .utility) { @MainActor [weak self] in
             guard let self else { return false }
@@ -117,18 +121,13 @@ public final class MenuOpenMonitor {
                 windowSnapshot: self.windowSnapshot,
                 bundleIdentifiers: self.bundleIdentifiers
             )
-            self.candidateOwnerPIDs = candidates.ownerPIDs
-            return self.reconcileAgainstBaseline(candidates: (candidates.allIDs, candidates.ownedIDs))
+            return self.record(candidates, fromProbe: probeNumber)
         }
 
         checkTask = task
         let result = await task.value
         // A fresh call can start its own probe while this one runs; that one stays joinable.
-        if checkTask == task {
-            checkTask = nil
-        }
-        cachedResult = result
-        cachedAt = ContinuousClock.now
+        if checkTask == task { checkTask = nil }
         return result
     }
 
@@ -341,5 +340,25 @@ public final class MenuOpenMonitor {
             "Menu open check result: true (fast path); \(openMenuWindowIDs.count) open window(s), \(newlyOpened.count) newly-appeared"
         )
         return true
+    }
+}
+
+extension MenuOpenMonitor {
+    /// Stores a probe's answer and returns it, unless a probe started after this one already answered.
+    /// That one read the windows later, so an older probe finishing last returns the newer answer and
+    /// leaves the stored windows and owners alone.
+    func record(
+        _ candidates: (allIDs: Set<CGWindowID>, ownedIDs: Set<CGWindowID>, ownerPIDs: [CGWindowID: pid_t]),
+        fromProbe probeNumber: Int
+    ) -> Bool {
+        if probeNumber < answeredProbe, let cachedResult {
+            return cachedResult
+        }
+        answeredProbe = probeNumber
+        candidateOwnerPIDs = candidates.ownerPIDs
+        let result = reconcileAgainstBaseline(candidates: (candidates.allIDs, candidates.ownedIDs))
+        cachedResult = result
+        cachedAt = ContinuousClock.now
+        return result
     }
 }
