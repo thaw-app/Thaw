@@ -33,6 +33,7 @@ extension MigrationManager {
         migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
         resetRecordingAlertsOnReturn(in: Defaults.store)
         keepRightClickMenuForUpdaters(in: Defaults.store)
+        keepFullHidingForUpdaters(in: Defaults.store)
         let results = [
             migratePerDisplayThawBar(),
         ]
@@ -178,7 +179,7 @@ extension MigrationManager {
     }
 }
 
-// MARK: - Keep the Right-Click Menu for Updaters
+// MARK: - Keep 3.0's Right-Click Menu and Hiding Method for Updaters
 
 extension MigrationManager {
     /// The first version whose right click opens the pane.
@@ -189,13 +190,35 @@ extension MigrationManager {
     func keepRightClickMenuForUpdaters(in defaults: UserDefaults) {
         guard
             defaults.object(forKey: Defaults.Key.rightClickOpensMenu.rawValue) == nil,
-            let previous = defaults.string(forKey: Defaults.Key.lastWhatsNewVersion.rawValue),
-            !previous.isEmpty,
-            ReleaseVersionOrder.precedes(previous, Self.rightClickPaneIntroducedIn)
+            updates(from: Self.rightClickPaneIntroducedIn, in: defaults)
         else {
             return
         }
         defaults.set(true, forKey: Defaults.Key.rightClickOpensMenu.rawValue)
+    }
+
+    /// The first version that starts with the Native hiding method where Full is available.
+    static let nativeHidingDefaultIntroducedIn = "3.1.0-alpha.1"
+
+    /// Someone updating from a version that hid with Full unless they chose Native keeps Full until they choose
+    /// Native in Layout. From macOS 27.4 Native is the only method, so there is nothing to keep.
+    func keepFullHidingForUpdaters(in defaults: UserDefaults, fullAvailable: Bool = HidingMethod.isFullAvailable) {
+        guard
+            fullAvailable,
+            defaults.object(forKey: Defaults.Key.enableNativeAppHiding.rawValue) == nil,
+            updates(from: Self.nativeHidingDefaultIntroducedIn, in: defaults)
+        else {
+            return
+        }
+        defaults.set(false, forKey: Defaults.Key.enableNativeAppHiding.rawValue)
+    }
+
+    /// Whether this launch updates from a version before the one given. A new install has no last version.
+    private func updates(from version: String, in defaults: UserDefaults) -> Bool {
+        guard let previous = defaults.string(forKey: Defaults.Key.lastWhatsNewVersion.rawValue), !previous.isEmpty else {
+            return false
+        }
+        return ReleaseVersionOrder.precedes(previous, version)
     }
 }
 

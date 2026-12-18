@@ -119,7 +119,8 @@ nonisolated enum Defaults {
             .customThawIconIsTemplate: DefaultValue.customThawIconIsTemplate,
             .simpleMode: DefaultValue.simpleMode,
             .showSettingDescriptions: DefaultValue.showSettingDescriptions,
-            // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu.
+            // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu,
+            // .enableNativeAppHiding.
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
@@ -167,7 +168,6 @@ nonisolated enum Defaults {
             .showReleaseNotesAfterUpdate: DefaultValue.showReleaseNotesAfterUpdate,
             .showSpaceIndicator: DefaultValue.showSpaceIndicator,
             .enableRecordingWatch: DefaultValue.enableRecordingWatch,
-            .enableNativeAppHiding: DefaultValue.enableNativeAppHiding,
             .enableModuleStandIns: DefaultValue.enableModuleStandIns,
             .enableTimeMachineTakeover: DefaultValue.enableTimeMachineTakeover,
             .enableTimerTakeover: DefaultValue.enableTimerTakeover,
