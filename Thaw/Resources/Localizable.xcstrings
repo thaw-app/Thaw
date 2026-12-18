@@ -24508,6 +24508,9 @@
         }
       }
     },
+    "Change Spacer Mark" : {
+      "comment" : "Undo menu action name for changing what a menu bar spacer shows"
+    },
     "Change Spacer Width" : {
       "comment" : "Undo menu action name for resizing a menu bar spacer",
       "localizations" : {
@@ -30446,6 +30449,9 @@
           }
         }
       }
+    },
+    "Color the spacer’s mark. Fully transparent uses the menu bar’s color." : {
+
     },
     "Colorful" : {
       "comment" : "Appearance, Beam picker: a light along the shape's border in every color."
@@ -37603,6 +37609,9 @@
           }
         }
       }
+    },
+    "Diamond" : {
+
     },
     "Dim" : {
       "localizations" : {
@@ -51639,6 +51648,9 @@
           }
         }
       }
+    },
+    "Heart" : {
+
     },
     "Help Translate" : {
       "localizations" : {
@@ -103962,6 +103974,9 @@
         }
       }
     },
+    "Show a line, a dot or a symbol in the spacer instead of an empty gap." : {
+
+    },
     "Show a menu" : {
 
     },
@@ -109058,6 +109073,9 @@
         }
       }
     },
+    "Spacer mark" : {
+
+    },
     "Spacers" : {
       "comment" : "Section header in the Layout pane for user-created menu bar spacer items.",
       "localizations" : {
@@ -109957,6 +109975,9 @@
     },
     "Standard menu bar" : {
       "comment" : "Displays overview: this display draws the system menu bar, without the look from Appearance"
+    },
+    "Star" : {
+
     },
     "Start a new file" : {
       "localizations" : {
