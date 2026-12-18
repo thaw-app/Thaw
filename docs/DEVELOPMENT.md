@@ -42,7 +42,7 @@ defaults write org.thaw.punkto.debug UseOrderEngine -bool true   # Punkto Debug;
 defaults delete org.thaw.punkto.debug UseOrderEngine             # Back to PunktoOrderKeeper
 ```
 
-Then quit Punkto and open it again. With the key on, Punkto adds the Hidden divider the engine needs and runs it. The engine places items around a reveal, as Thaw does, and applies the order chosen in the panel. Punkto's hider still decides which apps are hidden, and the engine doesn't start while Thaw is running, since both write the same order table. With the key off, `PunktoOrderKeeper` and `PunktoOrder` remember and restore the order instead. They are to be removed.
+Then quit Punkto and open it again. With the key on, Punkto adds the Hidden divider the engine needs and runs it. The engine places items around a reveal, as Thaw does, and applies the order chosen in the panel. Punkto's hider still decides which apps are hidden. The engine doesn't start while Punkto's status says Thaw is running, since both write the same order table. Punkto only reports that status when it can hide apps, so with hiding unavailable (for example Native hiding without access to the app list) the engine can start next to a running Thaw. With the key off, `PunktoOrderKeeper` and `PunktoOrder` remember and restore the order instead. They are to be removed.
 
 ## Xcode previews
 
