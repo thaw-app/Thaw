@@ -185,18 +185,28 @@ extension MenuBarItemManager {
         let identity = openMethodIdentity(for: item)
         let learned = LearnedOpenMethods.standard.method(for: identity)
         let pressEndsApp = LearnedOpenMethods.standard.pressEndsApp(identity)
-        for attempt in ConcealedItemOpenMethod.openAttempts(
+        let attempts = ConcealedItemOpenMethod.openAttempts(
             for: mouseButton,
             learned: learned,
             onAnotherDisplay: otherDisplay != nil,
             pressEndsApp: pressEndsApp
-        ) {
-            let opened: ConcealedItemOpenMethod? = switch attempt[0] {
-            case .pressInPlace, .showMenuInPlace:
-                await revealAndPressConcealedItem(item, method: attempt[0], controller: controller) ? attempt[0] : nil
-            case .revealAndPress, .revealAndClick:
-                await revealInPlaceAndClick(item: item, with: mouseButton, on: otherDisplay, trying: attempt, controller: controller)
-            }
+        )
+        // An attempt that fails leaves the item shown for the next one that shows it too, and that
+        // one must not reveal it again: a second reveal of the same item undoes the kit's scheduled
+        // conceal, and the item stays on the bar for good.
+        var alreadyRevealed = false
+        for (index, attempt) in attempts.enumerated() {
+            let keepRevealed = ConcealedItemOpenMethod.keepsItemRevealed(after: index, in: attempts)
+            let opened = await tryOpeningConcealedItem(
+                item,
+                attempt: attempt,
+                with: mouseButton,
+                on: otherDisplay,
+                controller: controller,
+                alreadyRevealed: alreadyRevealed,
+                keepRevealed: keepRevealed
+            )
+            alreadyRevealed = keepRevealed && attempt[0].revealsItem
             if let opened {
                 MenuBarItemManager.diagLog.info(
                     "clickConcealedItem: opened \(item.logString) via \(opened.rawValue)"
@@ -211,14 +221,54 @@ extension MenuBarItemManager {
         }
 
         // Nothing opened it. Leave it in the bar for the temporary-show
-        // interval so the user can click the real icon.
+        // interval so the user can click the real icon. The last attempt left it shown when it
+        // showed it; a menu opened in place did not, so it is shown here.
         LearnedOpenMethods.standard.record(nil, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
         MenuBarItemManager.diagLog.warning(
             "clickConcealedItem: no method opened \(item.logString); leaving it shown in the menu bar"
         )
-        controller.revealItemTemporarily(item.uniqueIdentifier)
+        if attempts.last?.first?.revealsItem != true {
+            await seatBeforeReveal(item)
+            controller.revealItemTemporarily(item.uniqueIdentifier)
+            // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
+            controller.refresh(forceRestrictionPulse: false, forceReapply: true)
+        }
         controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
         return .activationFailed
+    }
+
+    /// One way of opening the item. The item is revealed first unless the way before left it
+    /// shown (alreadyRevealed); a second reveal would undo the kit's scheduled conceal.
+    @MainActor
+    private func tryOpeningConcealedItem(
+        _ item: MenuBarItem,
+        attempt: [ConcealedItemOpenMethod],
+        with mouseButton: CGMouseButton,
+        on otherDisplay: CGDirectDisplayID?,
+        controller: any MenuBarSectionControlling,
+        alreadyRevealed: Bool,
+        keepRevealed: Bool
+    ) async -> ConcealedItemOpenMethod? {
+        switch attempt[0] {
+        case .pressInPlace, .showMenuInPlace:
+            return await revealAndPressConcealedItem(
+                item,
+                method: attempt[0],
+                controller: controller,
+                alreadyRevealed: alreadyRevealed,
+                keepRevealed: keepRevealed
+            ) ? attempt[0] : nil
+        case .revealAndPress, .revealAndClick:
+            return await revealInPlaceAndClick(
+                item: item,
+                with: mouseButton,
+                on: otherDisplay,
+                trying: attempt,
+                controller: controller,
+                alreadyRevealed: alreadyRevealed,
+                keepRevealed: keepRevealed
+            )
+        }
     }
 
     /// The owner's windows on screen at pop-up menu level. Not the status bar
@@ -243,17 +293,28 @@ extension MenuBarItemManager {
     /// the owner reacted. A press on an item the bar does not draw leaves MenuBarAgent holding a
     /// selection that keeps the bar on screen whenever it should hide, also later in a
     /// full-screen app, until MenuBarAgent restarts. The reveal is handed back like
-    /// revealInPlaceAndClick's. A right click's menu is still opened where the item is parked.
-    private func revealAndPressConcealedItem(_ item: MenuBarItem, method: ConcealedItemOpenMethod, controller: any MenuBarSectionControlling) async -> Bool {
+    /// revealInPlaceAndClick's, except that a failed press leaves the item shown when keepRevealed,
+    /// for the next method, and an item the method before left shown (alreadyRevealed) is not revealed
+    /// again. A right click's menu is still opened where the item is parked.
+    private func revealAndPressConcealedItem(
+        _ item: MenuBarItem,
+        method: ConcealedItemOpenMethod,
+        controller: any MenuBarSectionControlling,
+        alreadyRevealed: Bool = false,
+        keepRevealed: Bool = false
+    ) async -> Bool {
         guard method == .pressInPlace else {
             return await pressConcealedItemInPlace(item, method: method)
         }
         let identifier = item.uniqueIdentifier
         // The menu-open check takes what it sees on its first look as already there; look before the menu opens.
         _ = await menuOpenMonitor.isAnyMenuOpen()
-        controller.revealItemTemporarily(identifier)
-        // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
-        controller.refresh(forceRestrictionPulse: false, forceReapply: true)
+        if !alreadyRevealed {
+            await seatBeforeReveal(item)
+            controller.revealItemTemporarily(identifier)
+            // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
+            controller.refresh(forceRestrictionPulse: false, forceReapply: true)
+        }
         await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
         // No press until the bar draws it: an undrawn press is the one that strands the bar. With the
         // bar slid away there is nothing to press; with it on screen an item still undrawn has no room
@@ -261,7 +322,9 @@ extension MenuBarItemManager {
         let drawn = await MenuBarAXQueries.waitForDrawnStatusItem(pid: resolvedPID(for: item), timeout: Constants.MenuBarTuning.thawBarRevealAXWait)
         let barDisplay = Bridging.activeMenuBarDisplayID
         guard drawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: barDisplay), await pressConcealedItemInPlace(item) else {
-            Self.handBackPressReveal(identifier, pressed: false, controller: controller)
+            if !keepRevealed {
+                Self.handBackPressReveal(identifier, pressed: false, controller: controller)
+            }
             return false
         }
         // Let the menu open before the conceal starts waiting for it to close.

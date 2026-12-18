@@ -80,6 +80,18 @@ struct ConcealedItemOpenMethodTests {
         }
     }
 
+    @Test("the item stays shown between two attempts that both show it, and after a last one that did")
+    func keepsRevealedBetweenRevealingAttempts() {
+        let left = ConcealedItemOpenMethod.openAttempts(for: .left, learned: nil)
+        #expect(ConcealedItemOpenMethod.keepsItemRevealed(after: 0, in: left))
+        #expect(ConcealedItemOpenMethod.keepsItemRevealed(after: 1, in: left))
+        let rightOnAnotherDisplay = ConcealedItemOpenMethod.openAttempts(for: .right, learned: nil, onAnotherDisplay: true)
+        #expect(!ConcealedItemOpenMethod.keepsItemRevealed(after: 0, in: rightOnAnotherDisplay))
+        #expect(!ConcealedItemOpenMethod.keepsItemRevealed(after: 1, in: rightOnAnotherDisplay))
+        #expect(!ConcealedItemOpenMethod.keepsItemRevealed(after: 5, in: rightOnAnotherDisplay))
+        #expect(ConcealedItemOpenMethod.allCases.filter(\.revealsItem) == [.pressInPlace, .revealAndPress, .revealAndClick])
+    }
+
     @Test("an item whose app quit right after a press gets only the real click")
     func pressEndingTheAppLeavesOnlyTheClick() {
         for learned in [nil] + ConcealedItemOpenMethod.allCases.map(Optional.some) {
