@@ -420,21 +420,6 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Items/Manager/MenuBarItemManager+Clicking.swift",
-    "line": 419
-   },
-   "reason": "File should contain 400 lines or less: currently contains 419",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    func relocateNewLeftmostItems(",
   "violation": {
    "location": {
