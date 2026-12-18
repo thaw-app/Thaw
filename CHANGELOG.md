@@ -29,6 +29,7 @@ the items under New and Fixed.
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- Turning off Thaw's Accessibility permission while it runs no longer blocks the keyboard and mouse until Thaw quits. Reported by @arcaartem in [#1930](https://github.com/thaw-app/Thaw/issues/1930).
 
 ## [3.0.2-beta] - 2026-12-17
 

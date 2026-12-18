@@ -110,9 +110,9 @@
    "location": {
     "character": 19,
     "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 23
+    "line": 24
    },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 278 lines",
+   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 276 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -125,9 +125,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 445
+    "line": 428
    },
-   "reason": "File should contain 400 lines or less: currently contains 445",
+   "reason": "File should contain 400 lines or less: currently contains 428",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
