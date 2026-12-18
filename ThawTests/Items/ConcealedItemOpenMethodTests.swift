@@ -46,6 +46,11 @@ struct ConcealedItemOpenMethodTests {
         #expect(ConcealedItemOpenMethod(rawValue: "revealInPlace") == nil)
     }
 
+    @Test("every method but the in-place menu needs the item shown, so a right click's first try reveals nothing")
+    func onlyShowMenuInPlaceLeavesTheItemParked() {
+        #expect(ConcealedItemOpenMethod.allCases.filter { !$0.showsItem } == [.showMenuInPlace])
+    }
+
     @Test("a right click opens its menu in place first and never tries a press")
     func rightClickSkipsPress() {
         #expect(

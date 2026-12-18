@@ -143,10 +143,10 @@ struct RestrictionReflowLayoutTests {
     }
 }
 
-/// Pressing a hidden item shows it first. Handing that reveal back must leave an item a module holds shown.
+/// Clicking a hidden item shows it first. Handing that reveal back must leave an item a module holds shown.
 @MainActor
-@Suite("Press reveal hand-back")
-struct PressRevealHandBackTests {
+@Suite("Click reveal hand-back")
+struct ClickRevealHandBackTests {
     private let identifier = "com.example:Item-0"
 
     private func holds(holding: Bool) -> HeldItemReveals {
@@ -157,21 +157,21 @@ struct PressRevealHandBackTests {
         return holds
     }
 
-    @Test("A press that opened the menu schedules the conceal, and a failed one conceals at once")
+    @Test("An unheld item's reveal is handed back, after its menu or at once")
     func unheldItemIsHandedBack() {
         let controller = RecordingSectionController()
-        MenuBarItemManager.handBackPressReveal(identifier, pressed: true, controller: controller, holds: holds(holding: false))
-        MenuBarItemManager.handBackPressReveal(identifier, pressed: false, controller: controller, holds: holds(holding: false))
+        controller.scheduleTemporaryItemConcealUnlessHeld(identifier, holds: holds(holding: false))
+        controller.concealTemporarilyRevealedItemUnlessHeld(identifier, holds: holds(holding: false))
 
         #expect(controller.scheduledConceals == [identifier])
         #expect(controller.immediateConceals == [identifier])
     }
 
-    @Test("A held item stays shown whether the press opened its menu or not")
+    @Test("A held item stays shown, however its reveal is handed back")
     func heldItemStaysShown() {
         let controller = RecordingSectionController()
-        MenuBarItemManager.handBackPressReveal(identifier, pressed: true, controller: controller, holds: holds(holding: true))
-        MenuBarItemManager.handBackPressReveal(identifier, pressed: false, controller: controller, holds: holds(holding: true))
+        controller.scheduleTemporaryItemConcealUnlessHeld(identifier, holds: holds(holding: true))
+        controller.concealTemporarilyRevealedItemUnlessHeld(identifier, holds: holds(holding: true))
 
         #expect(controller.scheduledConceals.isEmpty)
         #expect(controller.immediateConceals.isEmpty)
