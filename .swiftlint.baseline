@@ -1670,28 +1670,13 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 1020
+    "line": 1007
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1020",
+   "reason": "File should contain 1000 lines or less: currently contains 1007",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
    "severity": "error"
-  }
- },
- {
-  "text": "    private func hotkeyRecorder(forAction action: HotkeyAction) -> some View {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Settings/SettingsPanes/HotkeysSettingsPane.swift",
-    "line": 82
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
   }
  },
  {

@@ -23,14 +23,19 @@ struct MigrationManager {
 extension MigrationManager {
     /// Runs every outstanding migration and logs whatever each one reported.
     func migrateAll() {
-        removeMenuBarHistory(from: Defaults.store)
         removeAXBridgeLogs()
+        migrateSettings()
+    }
+
+    /// The migrations of stored settings, which settings imported from an older version need as a launch does.
+    func migrateSettings(spaces: [Bridging.ManagedSpace] = Bridging.getManagedSpaces()) {
+        removeMenuBarHistory(from: Defaults.store)
         removeReorderEditorFlag(from: Defaults.store)
         removeShowClickedItemsOption(from: Defaults.store)
         removeStatusMenuPanelOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
-        migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
+        migrateSpaceAppearanceKeys(in: Defaults.store, spaces: spaces)
         resetRecordingAlertsOnReturn(in: Defaults.store)
         keepRightClickMenuForUpdaters(in: Defaults.store)
         keepFullHidingForUpdaters(in: Defaults.store)
