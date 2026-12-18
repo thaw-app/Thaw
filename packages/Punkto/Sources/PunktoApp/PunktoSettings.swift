@@ -47,10 +47,29 @@ nonisolated enum PunktoSettings {
         Set(defaults.stringArray(forKey: hiddenKey) ?? [])
     }
 
-    /// Without Full, Native is the method whatever an older version or Thaw stored.
+    /// Native unless Full was chosen. Without Full, Native is the method whatever an older version or Thaw stored.
     static func hidingMethod(in defaults: UserDefaults, fullAvailable: Bool = PunktoHidingMethod.isFullAvailable) -> PunktoHidingMethod {
         guard fullAvailable else { return .native }
-        return defaults.string(forKey: hidingMethodKey).flatMap(PunktoHidingMethod.init(rawValue:)) ?? .full
+        return defaults.string(forKey: hidingMethodKey).flatMap(PunktoHidingMethod.init(rawValue:)) ?? .native
+    }
+
+    /// What a launch sets up before the settings are read. The hiding method goes first: importThawChoice
+    /// marks the first launch as done, and an updater is told apart from a new install by that mark.
+    static func prepareLaunch(
+        in defaults: UserDefaults,
+        thaw: @autoclosure () -> UserDefaults?,
+        fullAvailable: Bool = PunktoHidingMethod.isFullAvailable
+    ) {
+        storeStartingHidingMethod(in: defaults, fullAvailable: fullAvailable)
+        importThawChoice(into: defaults, from: thaw())
+    }
+
+    /// Stores the method once where Full is available: Full for someone updating from a version that defaulted to it,
+    /// Native for a new install, so its next launch isn't taken for an update.
+    static func storeStartingHidingMethod(in defaults: UserDefaults, fullAvailable: Bool = PunktoHidingMethod.isFullAvailable) {
+        guard fullAvailable, defaults.object(forKey: hidingMethodKey) == nil else { return }
+        let updating = defaults.object(forKey: hiddenKey) != nil
+        defaults.set((updating ? PunktoHidingMethod.full : .native).rawValue, forKey: hidingMethodKey)
     }
 
     static func hiddenOrder(in defaults: UserDefaults) -> [String] {
