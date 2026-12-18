@@ -121,6 +121,33 @@ struct MigrationManagerTests {
         #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
     }
 
+    // MARK: Hiding method
+
+    @Test("An update from before 3.1 keeps Full where macOS still has it", arguments: ["3.0.2-beta", "3.0.1"])
+    func keepsFullForUpdaters(previous: String) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue)
+
+        MigrationManager().keepFullHidingForUpdaters(in: defaults, fullAvailable: true)
+        #expect(defaults.object(forKey: Defaults.Key.enableNativeAppHiding.rawValue) as? Bool == false)
+    }
+
+    @Test("A new install, a 3.1 update, a choice already made or macOS without Full leaves the method alone", arguments: [
+        (nil, nil, true),
+        ("3.1.0-alpha.1", nil, true),
+        ("3.0.2", true, true),
+        ("3.0.2", nil, false),
+    ] as [(String?, Bool?, Bool)])
+    func leavesTheHidingMethodAlone(previous: String?, chosen: Bool?, fullAvailable: Bool) throws {
+        let (defaults, name) = try suites.makeNamed()
+        let key = Defaults.Key.enableNativeAppHiding.rawValue
+        if let previous { defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue) }
+        if let chosen { defaults.set(chosen, forKey: key) }
+
+        MigrationManager().keepFullHidingForUpdaters(in: defaults, fullAvailable: fullAvailable)
+        #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
+    }
+
     // MARK: Retired data
 
     @Test("Removing menu bar history keeps the layout and hiding assignments")

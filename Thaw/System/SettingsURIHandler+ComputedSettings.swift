@@ -10,7 +10,8 @@ extension SettingsURIHandler {
     /// Defaults key, which may still hold a value an older build saved.
     static let computedBooleans: [Defaults.Key: @MainActor () -> Bool] = [
         .enableExperimentalSystemItemHiding: {
-            HidingMethod(nativeAppHidingEnabled: Defaults.bool(forKey: .enableNativeAppHiding)).hidesAppleItems
+            let native = Defaults.object(forKey: .enableNativeAppHiding) as? Bool ?? Defaults.DefaultValue.enableNativeAppHiding
+            return HidingMethod(nativeAppHidingEnabled: native).hidesAppleItems
         },
         // The old black background switch, read from the appearance that replaced it.
         .blackSettingsBackground: {

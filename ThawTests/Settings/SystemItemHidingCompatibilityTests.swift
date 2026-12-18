@@ -13,26 +13,26 @@ import Testing
 @MainActor
 @Suite("System item hiding follows the hiding method", .serialized, .scratchDefaults)
 struct SystemItemHidingCompatibilityTests {
-    @Test("Fresh settings use Standard, which hides Apple's items")
-    func freshSettingsHideAppleItems() {
+    @Test("Fresh settings use Native, which leaves Apple's items")
+    func freshSettingsLeaveAppleItems() {
         let settings = LayoutSettings()
-        #expect(!settings.enableNativeAppHiding)
-        #expect(settings.enableExperimentalSystemItemHiding)
+        #expect(settings.enableNativeAppHiding)
+        #expect(!settings.enableExperimentalSystemItemHiding)
     }
 
     @Test("The switch reads the opposite of native hiding as native hiding changes")
     func switchFollowsNativeHiding() throws {
         try withPrivateSettingsChangeCenter {
             let settings = LayoutSettings()
-            try #require(settings.enableExperimentalSystemItemHiding)
-
-            settings.enableNativeAppHiding = true
-            #expect(!settings.enableExperimentalSystemItemHiding)
-            #expect(Defaults.bool(forKey: .enableNativeAppHiding))
+            try #require(!settings.enableExperimentalSystemItemHiding)
 
             settings.enableNativeAppHiding = false
             #expect(settings.enableExperimentalSystemItemHiding)
             #expect(!Defaults.bool(forKey: .enableNativeAppHiding))
+
+            settings.enableNativeAppHiding = true
+            #expect(!settings.enableExperimentalSystemItemHiding)
+            #expect(Defaults.bool(forKey: .enableNativeAppHiding))
         }
     }
 
