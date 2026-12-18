@@ -259,11 +259,7 @@ extension MenuBarItemManager {
     /// Resolves a fresh press target after revealing, enforcing exact identity matching for
     /// multi-item owners so a visible sibling is never opened in place of a folded item.
     func resolvedRevealedPressTarget(for item: MenuBarItem) async -> MenuBarItem? {
-        guard let fresh = await ClickBoundsRead.ownApp(of: item) else { return nil }
-        if hasMultipleOwnedItems(item) {
-            return fresh.first { $0.hasSameIdentity(as: item) }
-        }
-        return ClickBoundsRead.pressTarget(for: item, among: fresh)
+        await ClickBoundsRead.revealedTarget(for: item, appHasSeveral: hasMultipleOwnedItems(item))
     }
 
     /// Reveals a concealed item (unless already revealed), waits past Native App Hiding's write
@@ -274,14 +270,15 @@ extension MenuBarItemManager {
         alreadyRevealed: Bool,
         controller: any MenuBarSectionControlling
     ) async -> Bool {
-        if !alreadyRevealed || controller.isEffectivelyConcealed(item) {
+        let revealsNow = !alreadyRevealed || controller.isEffectivelyConcealed(item)
+        if revealsNow {
             controller.revealItemTemporarily(item.uniqueIdentifier)
             // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
             controller.refresh(forceRestrictionPulse: false, forceReapply: true)
             await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
         }
         guard !Task.isCancelled else { return false }
-        let waitBudget: Duration = alreadyRevealed ? .milliseconds(800) : Constants.MenuBarTuning.thawBarRevealAXWait
+        let waitBudget: Duration = revealsNow ? Constants.MenuBarTuning.thawBarRevealAXWait : .milliseconds(800)
         return await MenuBarAXQueries.waitForDrawnStatusItem(
             pid: resolvedPID(for: item),
             timeout: waitBudget,

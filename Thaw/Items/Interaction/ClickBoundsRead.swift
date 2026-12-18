@@ -35,6 +35,34 @@ nonisolated enum ClickBoundsRead {
         return siblings.count == 1 ? siblings.first : nil
     }
 
+    /// The fresh item to press once item is revealed: for an app with several items only item itself,
+    /// otherwise pressTarget(for:among:)'s choice from its own app.
+    static func revealedTarget(for item: MenuBarItem, appHasSeveral: Bool) async -> MenuBarItem? {
+        if appHasSeveral {
+            return await exactTarget(for: item)
+        }
+        guard let fresh = await ownApp(of: item) else { return nil }
+        return pressTarget(for: item, among: fresh)
+    }
+
+    /// The fresh item with item's identity now: see exactTarget(for:ownApp:everyApp:).
+    static func exactTarget(for item: MenuBarItem) async -> MenuBarItem? {
+        await exactTarget(for: item, ownApp: { await ownApp(of: item) }, everyApp: { await MenuBarItem.getMenuBarItems() })
+    }
+
+    /// The fresh item with item's identity, from its own app's read or, when that read is nil or
+    /// lacks it, from every app's. Never a sibling, for an app with several items.
+    static func exactTarget(
+        for item: MenuBarItem,
+        ownApp: () async -> [MenuBarItem]?,
+        everyApp: () async -> [MenuBarItem]
+    ) async -> MenuBarItem? {
+        if let same = await ownApp()?.first(where: { $0.hasSameIdentity(as: item) }) {
+            return same
+        }
+        return await everyApp().first { $0.hasSameIdentity(as: item) }
+    }
+
     /// A fresh read of only the item's own processes, or nil when it has none or they didn't answer.
     static func ownApp(of item: MenuBarItem) async -> [MenuBarItem]? {
         let owners = item.reactionPIDs.filter { $0 > 0 }

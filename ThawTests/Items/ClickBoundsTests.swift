@@ -116,4 +116,25 @@ struct ClickBoundsTests {
         #expect(ClickBoundsRead.pressTarget(for: held, among: fresh) == nil)
         #expect(ClickBoundsRead.pressTarget(for: held, among: [Self.item(owner: 777, x: 931)]) == nil)
     }
+
+    @Test("For an app with several items, a missed target is found again by identity, never as a sibling")
+    func exactTargetFallsBackByIdentity() async {
+        let held = Self.item(owner: Self.warp, x: 900, title: "Wi-Fi")
+        let sibling = Self.item(owner: Self.warp, x: 960, title: "VPN")
+        let found = Self.item(owner: Self.warp, x: 931, title: "Wi-Fi")
+        let reads = Reads()
+
+        let target = await ClickBoundsRead.exactTarget(
+            for: held,
+            ownApp: { [sibling] },
+            everyApp: {
+                reads.everyApp += 1
+                return [sibling, found]
+            }
+        )
+        #expect(target?.bounds.minX == 931)
+        #expect(reads.everyApp == 1)
+
+        #expect(await ClickBoundsRead.exactTarget(for: held, ownApp: { nil }, everyApp: { [sibling] }) == nil)
+    }
 }

@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import ApplicationServices
 import CoreGraphics
 import Testing
 @testable import ThawAXCore
@@ -195,5 +196,72 @@ struct MenuBarAgentWindowTests {
         #expect(!placeholder(owner: 42, frame: .zero))
         #expect(!placeholder(owner: 1, frame: placed))
         #expect(!placeholder(owner: 1, frame: .zero, overflow: true))
+    }
+
+    @Test
+    func `the chevron is pressed only while a fresh read still says it's collapsed, and a failed read is retried`() {
+        var presses = 0
+        let press: () -> AXError = {
+            presses += 1
+            return .success
+        }
+        let collapsed = "menu-bar-overflow-indicator"
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .cannotComplete, identifier: nil, perform: press) == .lookupUnavailable)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed + "-expanded", perform: press) == .notAtPoint)
+        #expect(presses == 0)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed, perform: press) == .pressed)
+        #expect(presses == 1)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed) { .cannotComplete } == .actionFailed(.cannotComplete))
+    }
+
+    @Test
+    func `an expansion is called off once every caller waiting for it is cancelled, and not before`() async {
+        let gate = OverflowExpansionGate()
+        let (started, starting) = AsyncStream<Void>.makeStream()
+        var starts = started.makeAsyncIterator()
+
+        let (aloneGo, aloneRelease) = AsyncStream<Void>.makeStream()
+        let alone = Task {
+            await gate.expand(on: 1) {
+                starting.yield()
+                var go = aloneGo.makeAsyncIterator()
+                _ = await go.next()
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        alone.cancel()
+        while await gate.waiters(on: 1) > 0 {
+            await Task.yield()
+        }
+        aloneRelease.yield()
+        #expect(await alone.value == false)
+
+        let (sharedGo, sharedRelease) = AsyncStream<Void>.makeStream()
+        let first = Task {
+            await gate.expand(on: 2) {
+                starting.yield()
+                var go = sharedGo.makeAsyncIterator()
+                _ = await go.next()
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        let second = Task {
+            await gate.expand(on: 2) {
+                Issue.record("a second press while one is in flight")
+                return false
+            }
+        }
+        while await gate.waiters(on: 2) < 2 {
+            await Task.yield()
+        }
+        first.cancel()
+        while await gate.waiters(on: 2) > 1 {
+            await Task.yield()
+        }
+        sharedRelease.yield()
+        #expect(await second.value)
+        #expect(await first.value)
     }
 }

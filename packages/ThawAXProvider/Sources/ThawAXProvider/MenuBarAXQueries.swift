@@ -207,11 +207,13 @@ public nonisolated enum MenuBarAXQueries {
         var deadline = start + timeout
         var didAttemptExpansion = false
         var didExpandOverflow = false
+        // Only an expansion can unfold the rest, so without one a partly folded app counts as drawn.
+        let waitsForPartialFold = expandNativeOverflow && expandPartiallyFolded
         while true {
             let seatState = liveSeatState(
                 for: pid,
                 on: displayID,
-                expandPartiallyFolded: expandPartiallyFolded
+                expandPartiallyFolded: waitsForPartialFold
             )
             if seatState == .unfolded, hasPressableStatusItem(pid: pid) {
                 if didExpandOverflow, let displayID {
