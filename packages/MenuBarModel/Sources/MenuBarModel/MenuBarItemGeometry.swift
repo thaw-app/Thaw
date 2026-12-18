@@ -62,7 +62,7 @@ public nonisolated enum MenuBarItemGeometry {
     /// macOS 27.3 parks items folded behind the overflow control right-aligned to the control's
     /// trailing edge. Normal-width items span nearly the entire control; narrow items lie inside it.
     /// Both cover more than `minimumCoverage` of the narrower rectangle horizontally while
-    /// intersecting vertically.
+    /// intersecting vertically, and neither ends past the control, which a seated neighbor does.
     public static func isFoldedBehindNativeOverflow(
         _ frame: CGRect,
         overflowBounds: [CGRect],
@@ -70,7 +70,7 @@ public nonisolated enum MenuBarItemGeometry {
     ) -> Bool {
         guard frame.width > 0, frame.height > 0 else { return false }
         return overflowBounds.contains { overflow in
-            guard overflow.width > 0, overflow.height > 0 else { return false }
+            guard overflow.width > 0, overflow.height > 0, frame.maxX <= overflow.maxX + 1 else { return false }
             let overlap = frame.intersection(overflow)
             guard !overlap.isNull, overlap.width > 0, overlap.height > 0 else { return false }
             return overlap.width > min(frame.width, overflow.width) * minimumCoverage

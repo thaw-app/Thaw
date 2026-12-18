@@ -352,6 +352,8 @@ struct ParkedOffMenuBarBandTests {
         // Seated neighbour beside overflow or grazing by 2 pt
         #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 1101, y: 4.5, width: 68, height: 24), overflowBounds: [overflow]))
         #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 987, y: 4.5, width: 30, height: 24), overflowBounds: [overflow]))
+        // A wide seated item that starts over the control and runs past it
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 975, y: 4.5, width: 400, height: 24), overflowBounds: [overflow]))
         // Different display row does not match
         #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 1084.5, width: 84, height: 24), overflowBounds: [overflow]))
     }

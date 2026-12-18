@@ -259,7 +259,7 @@ extension MenuBarItemManager {
     /// Resolves a fresh press target after revealing, enforcing exact identity matching for
     /// multi-item owners so a visible sibling is never opened in place of a folded item.
     func resolvedRevealedPressTarget(for item: MenuBarItem) async -> MenuBarItem? {
-        await ClickBoundsRead.revealedTarget(for: item, appHasSeveral: hasMultipleOwnedItems(item))
+        await ClickBoundsRead.revealedTarget(for: item, held: itemCache.managedItems)
     }
 
     /// Reveals a concealed item (unless already revealed), waits past Native App Hiding's write

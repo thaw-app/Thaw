@@ -56,4 +56,12 @@ struct MenuBarAXQueriesTests {
         #expect(MenuBarAXQueries.revealedSeatState(for: agentPID, in: [overflow], expandPartiallyFolded: true) == .waiting)
         #expect(MenuBarAXQueries.revealedSeatState(for: agentPID, in: [overflow, seatedAgentItem], expandPartiallyFolded: true) == .unfolded)
     }
+
+    @Test("A folded app counts as drawn only when no expansion can unfold it")
+    func foldedCountsAsDrawnWithoutExpansion() {
+        #expect(MenuBarAXQueries.countsAsDrawn(.folded, expandsOverflow: false))
+        #expect(!MenuBarAXQueries.countsAsDrawn(.folded, expandsOverflow: true))
+        #expect(MenuBarAXQueries.countsAsDrawn(.unfolded, expandsOverflow: true))
+        #expect(!MenuBarAXQueries.countsAsDrawn(.waiting, expandsOverflow: false))
+    }
 }

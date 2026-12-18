@@ -356,7 +356,7 @@ extension MenuBarItemManager {
     /// right-click), aiming at `displayID`'s bar or the pointer's bar when nil.
     func revealInPlaceAndClick(item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?, trying methods: [ConcealedItemOpenMethod], alreadyRevealed: Bool = false, keepRevealOnFailure: Bool = false, controller: any MenuBarSectionControlling) async -> ConcealedItemOpenMethod? {
         let identifier = item.uniqueIdentifier
-        let targetDisplayID = displayID ?? Bridging.activeMenuBarDisplayID
+        let targetDisplayID = displayID ?? ClickAim.pointerBarDisplay() ?? Bridging.activeMenuBarDisplayID
         // Best-effort wait for overflow expansion and settle; synthetic clicks still re-read and validate bounds.
         _ = await waitForRevealedItem(item, on: targetDisplayID, alreadyRevealed: alreadyRevealed, controller: controller)
         let needsResolvedTarget = methods.contains(.revealAndPress) || hasMultipleOwnedItems(item)

@@ -264,4 +264,51 @@ struct MenuBarAgentWindowTests {
         #expect(await second.value)
         #expect(await first.value)
     }
+
+    private actor Events {
+        var list: [String] = []
+        func add(_ event: String) { list.append(event) }
+    }
+
+    @Test
+    func `a caller after every waiter left gets its own press, once the cancelled one has ended`() async {
+        let gate = OverflowExpansionGate()
+        let events = Events()
+        let (started, starting) = AsyncStream<Void>.makeStream()
+        var starts = started.makeAsyncIterator()
+        let (go, release) = AsyncStream<Void>.makeStream()
+
+        let cancelled = Task {
+            await gate.expand(on: 3) {
+                starting.yield()
+                await Task.detached {
+                    var next = go.makeAsyncIterator()
+                    _ = await next.next()
+                }.value
+                await events.add("cancelled press ended")
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        cancelled.cancel()
+        while await gate.waiters(on: 3) > 0 {
+            await Task.yield()
+        }
+
+        let fresh = Task {
+            await gate.expand(on: 3) {
+                await events.add("fresh press")
+                return true
+            }
+        }
+        while await gate.waiters(on: 3) < 1 {
+            await Task.yield()
+        }
+        #expect(await events.list.isEmpty)
+        release.yield()
+
+        #expect(await fresh.value)
+        #expect(await cancelled.value == false)
+        #expect(await events.list == ["cancelled press ended", "fresh press"])
+    }
 }

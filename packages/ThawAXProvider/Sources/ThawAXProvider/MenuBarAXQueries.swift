@@ -215,7 +215,7 @@ public nonisolated enum MenuBarAXQueries {
                 on: displayID,
                 expandPartiallyFolded: waitsForPartialFold
             )
-            if seatState == .unfolded, hasPressableStatusItem(pid: pid) {
+            if countsAsDrawn(seatState, expandsOverflow: expandNativeOverflow), hasPressableStatusItem(pid: pid) {
                 if didExpandOverflow, let displayID {
                     await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: displayID)
                 }
@@ -247,6 +247,11 @@ public nonisolated enum MenuBarAXQueries {
             }
             try? await Task.sleep(for: .milliseconds(75))
         }
+    }
+
+    /// Only an expansion can unfold an app, so without one a folded app counts as drawn.
+    static func countsAsDrawn(_ seatState: RevealedSeatState, expandsOverflow: Bool) -> Bool {
+        seatState == .unfolded || (seatState == .folded && !expandsOverflow)
     }
 
     static func revealedSeatState(
