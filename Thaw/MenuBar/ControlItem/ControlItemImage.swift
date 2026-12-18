@@ -24,9 +24,15 @@ nonisolated enum ControlItemImage: Codable, Hashable {
     /// A landscape bounding box preserves wide icons rather than squeezing them into a square.
     static let maximumSize = CGSize(width: 25, height: 17)
 
-    /// Resolves this image for display.
+    /// Resolves this image for display, with image data drawn as the Thaw icon's setting says.
     @MainActor
     func nsImage(for appState: AppState) -> NSImage? {
+        nsImage(dataIsTemplate: appState.settings.customThawIconIsTemplate)
+    }
+
+    /// Resolves this image for display, drawing image data as a template when dataIsTemplate is set.
+    @MainActor
+    func nsImage(dataIsTemplate: Bool) -> NSImage? {
         switch self {
         case let .builtin(name):
             switch name {
@@ -50,17 +56,17 @@ nonisolated enum ControlItemImage: Codable, Hashable {
             NSImage(data: data)
                 .map { image in
                     // Tint custom images only when explicitly marked as templates, or photos become solid blocks.
-                    image.isTemplate = appState.settings.customThawIconIsTemplate
+                    image.isTemplate = dataIsTemplate
                     return image
                 }
         }
     }
 
-    /// A Custom section divider's image, fitted to the menu bar like a custom Thaw icon.
+    /// A picked image, such as a Custom section divider's or a folder's, fitted to the menu bar like a custom Thaw icon.
     @MainActor
-    static func dividerImage(for mark: SectionDividerCustomMark) -> NSImage? {
-        guard let image = NSImage(data: mark.data).flatMap(scaledToFitMenuBar) else { return nil }
-        image.isTemplate = mark.isTemplate
+    static func menuBarImage(data: Data, isTemplate: Bool) -> NSImage? {
+        guard let image = NSImage(data: data).flatMap(scaledToFitMenuBar) else { return nil }
+        image.isTemplate = isTemplate
         return image
     }
 
