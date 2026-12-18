@@ -180,6 +180,24 @@ struct LayoutUndoCoverageTests {
         spacers.removeSpacer(id: id)
     }
 
+    @Test("Changing a spacer's mark undoes and redoes")
+    func spacerMarkUndo() throws {
+        let world = World()
+        let spacers = world.appState.spacerManager
+        spacers.addSpacer()
+        let id = try #require(spacers.spacers.last?.id)
+        let undoManager = history(world)
+
+        record(undoManager) { spacers.setMark(.star, for: id, undoManager: undoManager) }
+        #expect(spacers.spacers.last?.mark == .star)
+        #expect(undoManager.undoActionName == MenuBarSpacerManager.markActionName)
+        undoManager.undo()
+        #expect(spacers.spacers.last?.mark == .empty)
+        undoManager.redo()
+        #expect(spacers.spacers.last?.mark == .star)
+        spacers.removeSpacer(id: id)
+    }
+
     @Test("The order before a same-section drag is the captured drag-start order")
     func orderBeforeDrag() {
         let items = ["A", "B", "C"].map { World.item($0) }

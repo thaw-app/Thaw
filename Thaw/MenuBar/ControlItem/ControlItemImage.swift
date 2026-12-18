@@ -136,24 +136,42 @@ extension ControlItemImage {
     }
 }
 
+/// The line, dot and slash of section dividers, which spacers draw too. Each fills or strokes in the current color.
+nonisolated enum DividerShape {
+    case line, dot, slash
+
+    var size: CGSize {
+        switch self {
+        case .line: CGSize(width: 4, height: 14)
+        case .dot: CGSize(width: 9, height: 9)
+        case .slash: CGSize(width: 8, height: 12)
+        }
+    }
+
+    func draw(in bounds: CGRect) {
+        switch self {
+        case .line:
+            NSBezierPath(roundedRect: CGRect(x: bounds.midX - 0.75, y: bounds.minY, width: 1.5, height: bounds.height), xRadius: 0.75, yRadius: 0.75).fill()
+        case .dot:
+            NSBezierPath(ovalIn: CGRect(x: bounds.midX - 2.5, y: bounds.midY - 2.5, width: 5, height: 5)).fill()
+        case .slash:
+            let path = NSBezierPath()
+            path.move(to: CGPoint(x: bounds.minX + 1, y: bounds.minY + 1))
+            path.line(to: CGPoint(x: bounds.maxX - 1, y: bounds.maxY - 1))
+            path.lineWidth = 1.75
+            path.lineCapStyle = .round
+            path.stroke()
+        }
+    }
+}
+
 /// The other section divider marks, sized to sit beside the small chevron.
 private enum DividerMark {
-    static let line = template(size: CGSize(width: 4, height: 14)) { bounds in
-        NSBezierPath(roundedRect: CGRect(x: bounds.midX - 0.75, y: bounds.minY, width: 1.5, height: bounds.height), xRadius: 0.75, yRadius: 0.75).fill()
-    }
+    static let line = template(size: DividerShape.line.size, draw: DividerShape.line.draw)
 
-    static let dot = template(size: CGSize(width: 9, height: 9)) { bounds in
-        NSBezierPath(ovalIn: CGRect(x: bounds.midX - 2.5, y: bounds.midY - 2.5, width: 5, height: 5)).fill()
-    }
+    static let dot = template(size: DividerShape.dot.size, draw: DividerShape.dot.draw)
 
-    static let slash = template(size: CGSize(width: 8, height: 12)) { bounds in
-        let path = NSBezierPath()
-        path.move(to: CGPoint(x: bounds.minX + 1, y: bounds.minY + 1))
-        path.line(to: CGPoint(x: bounds.maxX - 1, y: bounds.maxY - 1))
-        path.lineWidth = 1.75
-        path.lineCapStyle = .round
-        path.stroke()
-    }
+    static let slash = template(size: DividerShape.slash.size, draw: DividerShape.slash.draw)
 
     /// Black template drawing, so AppKit recolors it for the menu bar's appearance.
     private static func template(size: CGSize, draw: @escaping (CGRect) -> Void) -> NSImage {

@@ -63,6 +63,7 @@ the items under New and Fixed.
 - The menu bar look can add a beam of light that circles the Thaw Bar and the search field while they're open, and runs along the menu bar while hidden items show.
 - The Thaw Bar's Item size goes up to 200%, for large displays. Suggested by @Ofenbank in [#1887](https://github.com/thaw-app/Thaw/issues/1887).
 - A group folder's icon can be one of Thaw's icons or an image you pick, and a picked image can follow the menu bar's light or dark look. Suggested by @p3P4 in [#1880](https://github.com/thaw-app/Thaw/issues/1880).
+- In Settings › Layout › Spacers, a spacer can show a line, dot, slash, star, diamond or heart instead of an empty gap, in its own color or the menu bar's.
 - The Time Machine replacement shows your latest backup at the top of its menu.
 
 #### Search
