@@ -255,7 +255,10 @@ public extension AXPrimitives {
             }
             guard pid == agentPID else { return .notAtPoint }
             guard let rect = frame(of: child), !rect.isEmpty else { return .lookupUnavailable }
-            guard !Task.isCancelled else { return .notAtPoint }
+            // Re-read the identifier immediately before pressing to narrow the race with an external expand.
+            guard !Task.isCancelled,
+                  MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
+            else { return .notAtPoint }
             let error = AXUIElementPerformAction(child, kAXPressAction as CFString)
             return error == .success ? .pressed : .actionFailed(error)
         }
@@ -332,7 +335,9 @@ public extension AXPrimitives {
 }
 
 /// Serializes programmatic native-overflow expansions per display so concurrent click attempts
-/// cannot both observe a collapsed chevron and press it twice.
+/// cannot both observe a collapsed chevron and press it twice. The in-flight task is intentionally
+/// shared across concurrent waiters on the same display so one waiter cancelling does not abort an
+/// expansion another waiter still relies on.
 private actor OverflowExpansionGate {
     static let shared = OverflowExpansionGate()
 
@@ -346,10 +351,11 @@ private actor OverflowExpansionGate {
             return await existing.value
         }
         guard !Task.isCancelled else { return false }
-        let task = Task { await perform() }
+        let task = Task {
+            defer { self.inFlight[display] = nil }
+            return await perform()
+        }
         inFlight[display] = task
-        let result = await task.value
-        inFlight[display] = nil
-        return result
+        return await task.value
     }
 }

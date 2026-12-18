@@ -351,18 +351,14 @@ extension MenuBarItemManager {
         throw EventError.cannotComplete
     }
 
-    /// Reveals item at its own menu bar position, tries the methods of one attempt there in turn,
-    /// then schedules the re-conceal. Returns the method the owner was seen reacting to.
-    ///
-    /// Reveal and press presses the element drawn at the item's spot; reveal and click clicks it
-    /// for real, without that press first. No move, so it works for items the move path cannot
-    /// seat. It is also the only way to right-click: AXPress opens the default action, not the
-    /// secondary menu. The real click aims at displayID's bar, or at the pointer's when it is nil.
+    /// Reveals item in place (no move), tries each method in `methods`, and schedules re-conceal.
+    /// Reveal-and-press presses the drawn element; reveal-and-click posts a real click (required for
+    /// right-click), aiming at `displayID`'s bar or the pointer's bar when nil.
     func revealInPlaceAndClick(item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?, trying methods: [ConcealedItemOpenMethod], alreadyRevealed: Bool = false, keepRevealOnFailure: Bool = false, controller: any MenuBarSectionControlling) async -> ConcealedItemOpenMethod? {
         let identifier = item.uniqueIdentifier
         let targetDisplayID = displayID ?? Bridging.activeMenuBarDisplayID
+        // Best-effort wait for overflow expansion and settle; synthetic clicks still re-read and validate bounds.
         _ = await waitForRevealedItem(item, on: targetDisplayID, alreadyRevealed: alreadyRevealed, controller: controller)
-        // Resolve a fresh target for press or multi-item owners so a sibling item is never clicked.
         let needsResolvedTarget = methods.contains(.revealAndPress) || hasMultipleOwnedItems(item)
         let pressTarget = (!Task.isCancelled && needsResolvedTarget) ? await resolvedRevealedPressTarget(for: item) : nil
         guard !Task.isCancelled else {
@@ -377,15 +373,19 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.debug("Opened \(item.logString) without synthesizing events")
             failureLedger.recordSuccess(for: pressTarget)
             opened = .revealAndPress
-        } else if methods.contains(.revealAndClick), let clickTarget = hasMultipleOwnedItems(item) ? pressTarget : (pressTarget ?? item) {
-            if displayID != nil { barSettling.note(.thawPressFlipsDisplay) }
-            do {
-                let reaction = try await ClickAim.$barDisplay.withValue(displayID) {
-                    try await click(item: clickTarget, with: mouseButton, requireObservedReaction: true, pressFirst: false)
+        } else if methods.contains(.revealAndClick) {
+            if let clickTarget = hasMultipleOwnedItems(item) ? pressTarget : (pressTarget ?? item) {
+                if displayID != nil { barSettling.note(.thawPressFlipsDisplay) }
+                do {
+                    let reaction = try await ClickAim.$barDisplay.withValue(displayID) {
+                        try await click(item: clickTarget, with: mouseButton, requireObservedReaction: true, pressFirst: false)
+                    }
+                    opened = reaction.didReact ? .revealAndClick : nil
+                } catch {
+                    MenuBarItemManager.diagLog.error("revealInPlaceAndClick: click failed for \(item.logString): \(error)")
                 }
-                opened = reaction.didReact ? .revealAndClick : nil
-            } catch {
-                MenuBarItemManager.diagLog.error("revealInPlaceAndClick: click failed for \(item.logString): \(error)")
+            } else {
+                MenuBarItemManager.diagLog.debug("Skipping click for \(item.logString): multi-item owner has no matching revealed target")
             }
         }
         guard opened != nil else {

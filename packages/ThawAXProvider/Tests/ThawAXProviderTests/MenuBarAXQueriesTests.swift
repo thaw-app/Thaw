@@ -47,4 +47,13 @@ struct MenuBarAXQueriesTests {
         #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: entries, expandPartiallyFolded: false) == .unfolded)
         #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: entries, expandPartiallyFolded: true) == .folded)
     }
+
+    @Test("MenuBarAgent overflow indicator is excluded from agent-owned entries")
+    func overflowIndicatorExcludedFromAgentOwnedEntries() {
+        let agentPID: pid_t = 678
+        let seatedAgentItem = MenuBarAgentWindow.Entry(ownerPID: agentPID, frame: CGRect(x: 1050, y: 0, width: 30, height: 33))
+
+        #expect(MenuBarAXQueries.revealedSeatState(for: agentPID, in: [overflow], expandPartiallyFolded: true) == .waiting)
+        #expect(MenuBarAXQueries.revealedSeatState(for: agentPID, in: [overflow, seatedAgentItem], expandPartiallyFolded: true) == .unfolded)
+    }
 }

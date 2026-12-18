@@ -191,7 +191,9 @@ public nonisolated enum MenuBarAXQueries {
     /// Waits until MenuBarAgent draws one of pid's items and pid has a status item a press can
     /// reach, its own or one MenuBarAgent hosts for it, and returns whether both held before
     /// timeout. A shown item can take a moment to be drawn and to reach Accessibility, and under
-    /// an auto-hidden bar that is out of sight it does not reach it at all.
+    /// an auto-hidden bar that is out of sight it does not reach it at all. When
+    /// `expandNativeOverflow` expands a collapsed native overflow indicator, a one-time 900 ms
+    /// settle grace from expansion may extend the deadline so the bar can finish laying out.
     @concurrent
     public static func waitForDrawnStatusItem(
         pid: pid_t,
@@ -203,8 +205,8 @@ public nonisolated enum MenuBarAXQueries {
         guard pid > 0 else { return false }
         let start = ContinuousClock.now
         var deadline = start + timeout
+        var didAttemptExpansion = false
         var didExpandOverflow = false
-        var failedExpansionAttempts = 0
         while true {
             let seatState = liveSeatState(
                 for: pid,
@@ -231,15 +233,14 @@ public nonisolated enum MenuBarAXQueries {
                 diagLog.debug("pid \(pid) had no drawn, pressable status item within \(timeout)")
                 return false
             }
-            if expandNativeOverflow, !didExpandOverflow, failedExpansionAttempts < 2, let displayID, seatState == .folded {
+            if expandNativeOverflow, !didAttemptExpansion, let displayID, seatState == .folded {
+                didAttemptExpansion = true
                 if await AXPrimitives.expandCollapsedMenuBarAgentOverflow(on: displayID) {
                     didExpandOverflow = true
                     diagLog.info("pid \(pid) was behind native overflow on display \(displayID); expanded overflow indicator")
                     deadline = max(deadline, ContinuousClock.now + .milliseconds(900))
                     try? await Task.sleep(for: .milliseconds(100))
                     continue
-                } else {
-                    failedExpansionAttempts += 1
                 }
             }
             try? await Task.sleep(for: .milliseconds(75))
@@ -252,7 +253,7 @@ public nonisolated enum MenuBarAXQueries {
         expandPartiallyFolded: Bool = false
     ) -> RevealedSeatState {
         guard let entries = entries.flatMap(MenuBarAgentWindow.settled) else { return .waiting }
-        let ownEntries = entries.filter { $0.ownerPID == pid && !$0.frame.isEmpty }
+        let ownEntries = entries.filter { !$0.isOverflowIndicator && $0.ownerPID == pid && !$0.frame.isEmpty }
         guard !ownEntries.isEmpty else { return .waiting }
         let overflowFrames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
         guard !overflowFrames.isEmpty else { return .unfolded }

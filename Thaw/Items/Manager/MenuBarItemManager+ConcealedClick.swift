@@ -309,11 +309,10 @@ extension MenuBarItemManager {
         return Set(windows.map(\.windowID))
     }
 
-    /// Shows a concealed item where it sits, presses it once the bar draws it and returns whether
-    /// the owner reacted. A press on an item the bar does not draw leaves MenuBarAgent holding a
-    /// selection that keeps the bar on screen whenever it should hide, also later in a
-    /// full-screen app, until MenuBarAgent restarts. The reveal is handed back like
-    /// revealInPlaceAndClick's. A right click's menu is still opened where the item is parked.
+    /// Shows a concealed item where it sits, waits for the bar to draw it, and presses it if drawn
+    /// or if the active menu bar is on screen (where an undrawn item has no room left and in-place
+    /// press is the only way to open it; when an auto-hidden bar is slid away, pressing an undrawn
+    /// item would strand the bar visible until MenuBarAgent restarts). Right-click opens in place.
     private func revealAndPressConcealedItem(
         _ item: MenuBarItem,
         method: ConcealedItemOpenMethod,
@@ -342,7 +341,8 @@ extension MenuBarItemManager {
             }
             target = matched
         }
-        guard !Task.isCancelled, drawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: displayID), await pressConcealedItemInPlace(target, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
+        let activeDisplayID = Bridging.activeMenuBarDisplayID
+        guard !Task.isCancelled, drawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: activeDisplayID), await pressConcealedItemInPlace(target, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
             if !keepRevealOnFailure {
                 Self.handBackPressReveal(identifier, pressed: false, controller: controller)
             }
