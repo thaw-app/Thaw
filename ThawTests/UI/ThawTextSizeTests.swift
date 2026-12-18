@@ -55,6 +55,7 @@ struct ThawTextSizeTests {
         "Thaw/Panels/NotchPanel/NotchPanel.swift": "a descender is part of the menu bar, which keeps its size",
         "Thaw/Panels/LayoutBar/LayoutBarItemView.swift": "LayoutBarItemInspector reads the size itself",
         "Thaw/MenuBar/RevealMotion+Live.swift": "the veil over revealed items draws no words",
+        "Thaw/Panels/Appearance/MenuBarBeamOverlay.swift": "the beam along the bar draws no words",
     ]
 
     private static func hostingSources() throws -> [String: String] {
