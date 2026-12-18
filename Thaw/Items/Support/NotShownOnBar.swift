@@ -43,6 +43,9 @@ nonisolated enum NotShownOnBar {
         if MenuBarItemGeometry.barScreen(holding: item.bounds, among: screens) == nil {
             return true
         }
+        if item.isFoldedBehindNativeOverflow {
+            return true
+        }
         if !overflowControlBounds.isEmpty,
            MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
         {
@@ -81,6 +84,9 @@ nonisolated enum NotShownOnBar {
         if let activeDisplayBounds, holdingScreen != activeDisplayBounds {
             return .otherDisplay
         }
+        if item.isFoldedBehindNativeOverflow {
+            return .definite
+        }
         if !overflowControlBounds.isEmpty,
            MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
         {
@@ -104,6 +110,7 @@ nonisolated enum NotShownOnBar {
             guard item.bounds.width > 0, item.bounds.height > 0 else { return false }
             guard item.bounds.minX != MenuBarItemGeometry.transientSentinelX else { return false }
             guard displayBounds.contains(item.bounds.center) else { return false }
+            guard !item.isFoldedBehindNativeOverflow else { return false }
             if !overflowControlBounds.isEmpty,
                MenuBarItemGeometry.isFoldedBehindNativeOverflow(item.bounds, overflowBounds: overflowControlBounds)
             {

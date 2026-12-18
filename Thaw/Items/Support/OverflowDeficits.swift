@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Foundation
+import MenuBarModel
 
 /// How much of the macOS 27 overflow budget to withhold, and what it was measured against.
 ///
@@ -139,37 +140,32 @@ nonisolated struct OverflowDeficits {
         return width > 0 ? width : nil
     }
 
-    /// Uses the tighter of live geometry and held capacity, then applies notch-control protection.
+    /// Uses the tighter of live geometry and held capacity (never below confirmed seated width), then applies notch protection.
     static func effectiveBudget(
         geometricAvailable: CGFloat,
         referenceBudget: CGFloat,
         parkedDeficit: CGFloat?,
-        notchDeficit: CGFloat?
+        notchDeficit: CGFloat?,
+        confirmedSeatedWidth: CGFloat? = nil
     ) -> CGFloat {
         var budget = geometricAvailable
         if let parkedDeficit {
             let heldCapacity = max(1, referenceBudget - parkedDeficit)
-            budget = min(budget, heldCapacity)
+            let floor = confirmedSeatedWidth.map { max(heldCapacity, $0) } ?? heldCapacity
+            budget = min(budget, floor)
         }
-        if let notchDeficit {
-            budget = max(1, budget - notchDeficit)
-        }
-        return budget
+        return notchDeficit.map { max(1, budget - $0) } ?? budget
+    }
+
+    /// Canonical UIDs explicitly assigned outside Visible, excluding any still live in Visible.
+    static func reassignedOutOfVisibleUIDs(from sectionAssignment: [String: MenuBarSectionName], competingUIDs: Set<String>) -> Set<String> {
+        Set(sectionAssignment.compactMap { $0.value == .visible ? nil : MenuBarItemTag.canonicalPersistentIdentifier($0.key) }).subtracting(competingUIDs)
     }
 
     /// Works out this pass's notch deficit from the held one, and holds the result.
-    mutating func updateNotchOcclusion(
-        occludedControlWidth: CGFloat,
-        visibleUIDs: Set<String>,
-        overflowUIDs: Set<String>
-    ) -> Update {
+    mutating func updateNotchOcclusion(occludedControlWidth: CGFloat, visibleUIDs: Set<String>, overflowUIDs: Set<String>) -> Update {
         let previousWidth = notchOcclusion?.width
-        notchOcclusion = Self.notchOcclusionDeficit(
-            previous: notchOcclusion,
-            occludedControlWidth: occludedControlWidth,
-            visibleUIDs: visibleUIDs,
-            overflowUIDs: overflowUIDs
-        )
+        notchOcclusion = Self.notchOcclusionDeficit(previous: notchOcclusion, occludedControlWidth: occludedControlWidth, visibleUIDs: visibleUIDs, overflowUIDs: overflowUIDs)
         return Update(width: notchOcclusion?.width, previousWidth: previousWidth)
     }
 
@@ -183,6 +179,7 @@ nonisolated struct OverflowDeficits {
         referenceBudget: CGFloat,
         seatedWidth: CGFloat,
         competingUIDs: Set<String>,
+        reassignedOutOfVisibleUIDs: Set<String> = [],
         display: Display,
         isBarSettled: Bool = true,
         isCompleteRead: Bool = true,
@@ -194,7 +191,7 @@ nonisolated struct OverflowDeficits {
         if let pending = pendingParkedObservation, pending.displayID != display.id {
             pendingParkedObservation = nil
         }
-        pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead)
+        pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisibleUIDs)
 
         if isBarSettled, isCompleteRead, !isNativeOverflowActive, parkedItems.isEmpty {
             clearPendingObservation()
@@ -227,19 +224,27 @@ nonisolated struct OverflowDeficits {
 
     /// Drops obsolete display-width records and failed items that genuinely left Visible.
     /// Call before reading trusted widths or snapshotting a transactional learning candidate.
-    mutating func pruneParkedLane(
-        for display: Display,
-        competingUIDs: Set<String>,
-        isCompleteRead: Bool
-    ) {
+    mutating func pruneParkedLane(for display: Display, competingUIDs: Set<String>, isCompleteRead: Bool, reassignedOutOfVisibleUIDs: Set<String> = []) {
+        if !reassignedOutOfVisibleUIDs.isEmpty, var pending = pendingParkedObservation, pending.displayID == display.id {
+            let remainingPending = pending.parkedUIDs.subtracting(reassignedOutOfVisibleUIDs)
+            if remainingPending.isEmpty {
+                pendingParkedObservation = nil
+            } else if remainingPending != pending.parkedUIDs {
+                pending.parkedUIDs = remainingPending
+                pendingParkedObservation = pending
+            }
+        }
         guard var existing = parkedLanes[display.id] else { return }
         if existing.displayWidth != display.width {
             parkedLanes[display.id] = nil
             clearPendingObservation(for: display.id)
             return
         }
-        guard isCompleteRead, !existing.failedUIDs.isEmpty else { return }
-        let remaining = existing.failedUIDs.intersection(competingUIDs)
+        guard !existing.failedUIDs.isEmpty else { return }
+        var remaining = existing.failedUIDs.subtracting(reassignedOutOfVisibleUIDs)
+        if isCompleteRead {
+            remaining.formIntersection(competingUIDs)
+        }
         if remaining.isEmpty {
             parkedLanes[display.id] = nil
         } else if remaining != existing.failedUIDs {
@@ -271,15 +276,7 @@ nonisolated struct OverflowDeficits {
     /// Restarts confirmation with the current parked set while preserving follow-up budget.
     mutating func deferConfirmation(for display: Display, parkedUIDs: Set<String>, referenceBudget: CGFloat, seatedWidth: CGFloat, readGeneration: UInt64?) {
         let followUpCount = pendingParkedObservation?.displayID == display.id ? (pendingParkedObservation?.followUpCount ?? 0) : 0
-        pendingParkedObservation = PendingParkedObservation(
-            displayID: display.id,
-            displayWidth: display.width,
-            lastGeneration: readGeneration ?? 0,
-            consecutiveReads: 1,
-            parkedUIDs: parkedUIDs,
-            minShortfall: max(0, referenceBudget - seatedWidth),
-            followUpCount: followUpCount
-        )
+        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: 1, parkedUIDs: parkedUIDs, minShortfall: max(0, referenceBudget - seatedWidth), followUpCount: followUpCount)
     }
 }
 
@@ -290,11 +287,7 @@ nonisolated private extension OverflowDeficits {
         case duplicateRead
     }
 
-    mutating func relaxParkedLane(
-        for displayID: CGDirectDisplayID,
-        referenceBudget: CGFloat,
-        seatedWidth: CGFloat
-    ) {
+    mutating func relaxParkedLane(for displayID: CGDirectDisplayID, referenceBudget: CGFloat, seatedWidth: CGFloat) {
         guard var existing = parkedLanes[displayID] else { return }
         let consistentDeficit = max(0, referenceBudget - seatedWidth)
         guard consistentDeficit < existing.width else { return }
@@ -351,15 +344,7 @@ nonisolated private extension OverflowDeficits {
             clearPendingObservation()
             return .confirmed(trackedUIDs, minShortfall)
         }
-        pendingParkedObservation = PendingParkedObservation(
-            displayID: display.id,
-            displayWidth: display.width,
-            lastGeneration: readGeneration ?? 0,
-            consecutiveReads: nextCount,
-            parkedUIDs: trackedUIDs,
-            minShortfall: minShortfall,
-            followUpCount: followUpCount
-        )
+        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: nextCount, parkedUIDs: trackedUIDs, minShortfall: minShortfall, followUpCount: followUpCount)
         return .pending
     }
 

@@ -289,4 +289,71 @@ struct NotShownOnBarTests {
             MenuBarItemTag.canonicalPersistentIdentifier(freshSeated.uniqueIdentifier),
         ])
     }
+
+    @Test("Explicitly folded synthesized items classify as definite parked even when overflow bounds are empty")
+    func explicitlyFoldedItemIsDefiniteParkedEvenWithEmptyOverflowBounds() {
+        let foldedTag = MenuBarItemTag(namespace: .string("com.example.folded"), title: "Folded", windowID: 10)
+        let explicitlyFolded = MenuBarItem(
+            tag: foldedTag,
+            windowID: 10,
+            ownerPID: 10,
+            sourcePID: 10,
+            bounds: CGRect(x: 904, y: 0, width: 84, height: 33),
+            title: "Folded",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        let seated = ItemsFixture.item("Seated", bundle: "com.example.seated", x: 1109, width: 40, windowID: 11)
+        let otherDisplayFolded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.other"), title: "Other", windowID: 12),
+            windowID: 12,
+            ownerPID: 12,
+            sourcePID: 12,
+            bounds: CGRect(x: 3600, y: 295, width: 50, height: 33),
+            title: "Other",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+
+        #expect(NotShownOnBar.looksNotShown(explicitlyFolded, among: [seated], screens: Self.screens, overflowControlBounds: []))
+        #expect(NotShownOnBar.parkingEvidence(
+            explicitlyFolded,
+            among: [seated],
+            screens: Self.screens,
+            activeDisplayBounds: Self.screens[0],
+            overflowControlBounds: []
+        ) == .definite)
+        #expect(NotShownOnBar.parkingEvidence(
+            otherDisplayFolded,
+            among: [seated],
+            screens: Self.screens,
+            activeDisplayBounds: Self.screens[0],
+            overflowControlBounds: []
+        ) == .otherDisplay)
+
+        let items = [explicitlyFolded, seated]
+        let peers = NotShownOnBar.visibleOnBarPeers(
+            in: items,
+            on: Self.screens[0],
+            overflowControlBounds: [],
+            isVisibleAndUnconcealed: { _ in true }
+        )
+        #expect(peers.map(\.uniqueIdentifier) == [seated.uniqueIdentifier])
+
+        let partition = NotShownOnBar.partitionVisibleLane(
+            visibleLive: items,
+            allItems: items,
+            visibleControlWidth: 31,
+            uidWidths: [explicitlyFolded.uniqueIdentifier: 84, seated.uniqueIdentifier: 40],
+            displayBounds: Self.screens[0],
+            screens: Self.screens,
+            overflowControlBounds: [],
+            isBarSettled: true,
+            isAuthoredVisible: { _ in true },
+            isConcealed: { _ in false }
+        )
+        #expect(partition.parkedItems.map(\.canonicalUID) == [explicitlyFolded.uniqueIdentifier])
+        #expect(partition.seatedCanonicalUIDs == [seated.uniqueIdentifier])
+        #expect(partition.seatedWidth == 71)
+    }
 }

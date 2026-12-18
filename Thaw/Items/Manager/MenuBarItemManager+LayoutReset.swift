@@ -246,11 +246,8 @@ extension MenuBarItemManager {
 
         let display = OverflowDeficits.Display(id: screen.displayID, width: capacity.displayBounds.width)
         let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        overflowDeficits.pruneParkedLane(
-            for: display,
-            competingUIDs: competingUIDs,
-            isCompleteRead: usesCacheInventory && cacheCycleState.lastRead.isComplete
-        )
+        let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
+        overflowDeficits.pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: usesCacheInventory && cacheCycleState.lastRead.isComplete, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
 
         // macOS 27 collapses hidden/overflow AX widths to about 2 pt; floor them to avoid underbudgeting.
         // visibleLive excludes controls, which retain their true thin widths.

@@ -1160,6 +1160,394 @@ struct OverflowDeficitsTests {
             #expect(manager.overflowDeficits.pendingParkedObservation?.parkedUIDs == [itemAUID])
         }
     }
+
+    @Test("Explicit non-Visible assignment prunes a failed item's deficit on an incomplete live profile rebalance")
+    func explicitReassignmentPrunesDeficitOnIncompleteLiveRebalance() {
+        let displayBounds = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let arrow = CGRect(x: 970, y: 1, width: 18, height: 30)
+        let visibleCtrl = ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title,
+            tag: .visibleControlItem,
+            x: 1200,
+            width: 30,
+            windowID: 1
+        )
+        let hiddenCtrlUID = "com.stonerl.Thaw:Thaw.ControlItem.Hidden"
+        let controlUIDs = ControlUIDs(visible: visibleCtrl.uniqueIdentifier, hidden: hiddenCtrlUID, alwaysHidden: nil)
+        let itemAUID = "com.example.a:A"
+        let itemBUID = "com.example.b:B"
+        let itemCUID = "com.example.c:C"
+
+        func plan(
+            manager: MenuBarItemManager,
+            controller: RecordingSectionController,
+            readRecord: BarReadRecord?,
+            usesCacheInventory: Bool,
+            visibleLive: [MenuBarItem],
+            desiredOrder: [String],
+            isNativeOverflowActive: Bool
+        ) -> LayoutSolver.NotchOverflowResult {
+            let items = [visibleCtrl] + visibleLive
+            var sectionMap = [visibleCtrl.uniqueIdentifier: MenuBarSection.Name.visible.rawValue]
+            var uidWidths: [String: CGFloat] = [visibleCtrl.uniqueIdentifier: visibleCtrl.bounds.width]
+            for item in visibleLive {
+                sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
+                uidWidths[item.uniqueIdentifier] = item.bounds.width
+            }
+            let overflowBounds = isNativeOverflowActive ? [arrow] : []
+            let capacity = MenuBarCapacitySnapshot(
+                displayID: builtIn.id,
+                displayBounds: displayBounds,
+                notchFrame: nil,
+                applicationMenuFrame: nil,
+                trailingBoundary: 1250,
+                overflowControlBounds: overflowBounds
+            )
+            let context = MenuBarItemManager.OverflowPlanContext(
+                display: builtIn,
+                capacity: capacity,
+                referenceBudget: 300,
+                availableWidth: 300,
+                geometricAvailableWidth: 300,
+                overflowControlBounds: overflowBounds,
+                isNativeOverflowActive: isNativeOverflowActive,
+                usesCacheInventory: usesCacheInventory,
+                items: items,
+                visibleLive: visibleLive,
+                visibleControlWidth: visibleCtrl.bounds.width,
+                desiredFiltered: [visibleCtrl.uniqueIdentifier] + desiredOrder + [hiddenCtrlUID],
+                unmanagedUIDs: [],
+                controlUIDs: controlUIDs,
+                sectionMap: sectionMap,
+                uidWidths: uidWidths,
+                trailingLaneItemWidth: uidWidths.values.reduce(0, +),
+                collapsedWidthCount: 0
+            )
+            return manager.planMacOS27Overflow(
+                context: context,
+                controller: controller,
+                screens: [displayBounds],
+                lastRead: readRecord
+            )
+        }
+
+        func makeConfirmed() -> (MenuBarItemManager, RecordingSectionController) {
+            let manager = MenuBarItemManager()
+            let controller = RecordingSectionController()
+            controller.authoredSections = [
+                visibleCtrl.uniqueIdentifier: .visible,
+                itemAUID: .visible,
+                itemBUID: .visible,
+                itemCUID: .visible,
+            ]
+            var readRecord = BarReadRecord()
+            let parkedA = ItemsFixture.item("A", bundle: "com.example.a", x: -1, width: 100, windowID: 2)
+            let seatedB = ItemsFixture.item("B", bundle: "com.example.b", x: 1020, width: 70, windowID: 3)
+            let seatedC = ItemsFixture.item("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            for _ in 1 ... 3 {
+                readRecord.note(.init(hasFreshKnownInventory: true))
+                _ = plan(
+                    manager: manager,
+                    controller: controller,
+                    readRecord: readRecord,
+                    usesCacheInventory: true,
+                    visibleLive: [parkedA, seatedB, seatedC],
+                    desiredOrder: [itemAUID, itemBUID, itemCUID],
+                    isNativeOverflowActive: true
+                )
+            }
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+            return (manager, controller)
+        }
+
+        // Profile switches A to Hidden and leaves B(90) + C(80) + V(30) = 200 pt (> 180 pt held cap).
+        // First live rebalance (usesCacheInventory: false) must discard A's deficit and keep B Visible.
+        do {
+            let (manager, controller) = makeConfirmed()
+            controller.authoredSections[itemAUID] = .hidden
+            controller.sectionAssignment = [itemAUID: .hidden]
+            let seatedB = ItemsFixture.item("B", bundle: "com.example.b", x: 1000, width: 90, windowID: 3)
+            let seatedC = ItemsFixture.item("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            let liveResult = plan(
+                manager: manager,
+                controller: controller,
+                readRecord: nil,
+                usesCacheInventory: false,
+                visibleLive: [seatedB, seatedC],
+                desiredOrder: [itemBUID, itemCUID],
+                isNativeOverflowActive: false
+            )
+            #expect(liveResult.overflowUIDs.isEmpty)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id] == nil)
+        }
+
+        // Contrast: when A is merely missing from an incomplete live read without reassignment, keep its deficit.
+        do {
+            let (manager, controller) = makeConfirmed()
+            let seatedB = ItemsFixture.item("B", bundle: "com.example.b", x: 1000, width: 90, windowID: 3)
+            let seatedC = ItemsFixture.item("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+            _ = plan(
+                manager: manager,
+                controller: controller,
+                readRecord: nil,
+                usesCacheInventory: false,
+                visibleLive: [seatedB, seatedC],
+                desiredOrder: [itemBUID, itemCUID],
+                isNativeOverflowActive: false
+            )
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+            #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.failedUIDs == [itemAUID])
+        }
+
+        // Reassignment helper excludes items still competing live in Visible and clears pending confirmation.
+        #expect(OverflowDeficits.reassignedOutOfVisibleUIDs(
+            from: [itemAUID: .hidden, itemBUID: .alwaysHidden, itemCUID: .visible],
+            competingUIDs: [itemBUID, itemCUID]
+        ) == [itemAUID])
+
+        var deficits = OverflowDeficits()
+        _ = deficits.updateParkedLane(
+            parkedItems: [
+                .init(canonicalUID: itemAUID, measuredWidth: 100),
+                .init(canonicalUID: itemBUID, measuredWidth: 70),
+            ],
+            isNativeOverflowActive: true,
+            referenceBudget: 300,
+            seatedWidth: 180,
+            competingUIDs: [itemAUID, itemBUID, itemCUID],
+            display: builtIn,
+            readGeneration: 1,
+            requiredConfirmations: 3
+        )
+        #expect(deficits.pendingParkedObservation?.parkedUIDs == [itemAUID, itemBUID])
+        deficits.pruneParkedLane(
+            for: builtIn,
+            competingUIDs: [itemBUID, itemCUID],
+            isCompleteRead: false,
+            reassignedOutOfVisibleUIDs: [itemAUID]
+        )
+        #expect(deficits.pendingParkedObservation?.parkedUIDs == [itemBUID])
+        deficits.pruneParkedLane(
+            for: builtIn,
+            competingUIDs: [itemCUID],
+            isCompleteRead: false,
+            reassignedOutOfVisibleUIDs: [itemBUID]
+        )
+        #expect(!deficits.hasPendingConfirmation)
+    }
+
+    @Test("A held parked deficit does not conceal seated Visible items that fit geometry while native overflow stays active")
+    func heldDeficitDoesNotConcealSeatedItemsWhileNativeOverflowStaysActive() {
+        let displayBounds = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let arrow = CGRect(x: 970, y: 1, width: 18, height: 30)
+        let visibleCtrl = ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title,
+            tag: .visibleControlItem,
+            x: 1200,
+            width: 30,
+            windowID: 1
+        )
+        let hiddenCtrlUID = "com.stonerl.Thaw:Thaw.ControlItem.Hidden"
+        let controlUIDs = ControlUIDs(visible: visibleCtrl.uniqueIdentifier, hidden: hiddenCtrlUID, alwaysHidden: nil)
+        let itemAUID = "com.example.a:A"
+        let itemBUID = "com.example.b:B"
+        let itemCUID = "com.example.c:C"
+
+        let manager = MenuBarItemManager()
+        let controller = RecordingSectionController()
+        controller.authoredSections = [
+            visibleCtrl.uniqueIdentifier: .visible,
+            itemAUID: .visible,
+            itemBUID: .visible,
+            itemCUID: .visible,
+        ]
+        var readRecord = BarReadRecord()
+
+        func planRead(
+            visibleLive: [MenuBarItem],
+            desiredOrder: [String] = [itemAUID, itemBUID, itemCUID],
+            unmanagedUIDs: [String] = [],
+            referenceBudget: CGFloat = 300,
+            geometricAvailable: CGFloat = 282,
+            isFresh: Bool
+        ) -> LayoutSolver.NotchOverflowResult {
+            readRecord.note(.init(hasFreshKnownInventory: isFresh))
+            let items = [visibleCtrl] + visibleLive
+            var sectionMap = [visibleCtrl.uniqueIdentifier: MenuBarSection.Name.visible.rawValue]
+            var uidWidths: [String: CGFloat] = [visibleCtrl.uniqueIdentifier: visibleCtrl.bounds.width]
+            for item in visibleLive {
+                sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
+                uidWidths[item.uniqueIdentifier] = item.bounds.width
+            }
+            let capacity = MenuBarCapacitySnapshot(
+                displayID: builtIn.id,
+                displayBounds: displayBounds,
+                notchFrame: nil,
+                applicationMenuFrame: nil,
+                trailingBoundary: 1250,
+                overflowControlBounds: [arrow]
+            )
+            let context = MenuBarItemManager.OverflowPlanContext(
+                display: builtIn,
+                capacity: capacity,
+                referenceBudget: referenceBudget,
+                availableWidth: geometricAvailable,
+                geometricAvailableWidth: geometricAvailable,
+                overflowControlBounds: [arrow],
+                isNativeOverflowActive: true,
+                usesCacheInventory: true,
+                items: items,
+                visibleLive: visibleLive,
+                visibleControlWidth: visibleCtrl.bounds.width,
+                desiredFiltered: [visibleCtrl.uniqueIdentifier] + desiredOrder + [hiddenCtrlUID],
+                unmanagedUIDs: unmanagedUIDs,
+                controlUIDs: controlUIDs,
+                sectionMap: sectionMap,
+                uidWidths: uidWidths,
+                trailingLaneItemWidth: uidWidths.values.reduce(0, +),
+                collapsedWidthCount: 0
+            )
+            return manager.planMacOS27Overflow(
+                context: context,
+                controller: controller,
+                screens: [displayBounds],
+                lastRead: readRecord
+            )
+        }
+
+        let parkedA = ItemsFixture.item("A", bundle: "com.example.a", x: -1, width: 90, windowID: 2)
+        let seatedB = ItemsFixture.item("B", bundle: "com.example.b", x: 1020, width: 70, windowID: 3)
+        let seatedC = ItemsFixture.item("C", bundle: "com.example.c", x: 1100, width: 80, windowID: 4)
+        for _ in 1 ... 3 {
+            _ = planRead(visibleLive: [parkedA, seatedB, seatedC], isFresh: true)
+        }
+        #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+
+        // Read 4: A is concealed, native arrow stays active, and seated B widens from 70 to 90 pt
+        // (seatedWidth = 200 pt > 180 pt held cap, still <= 282 pt geometric budget).
+        // B must stay Visible while A stays concealed and the 120 pt deficit remains held.
+        controller.overflowHiddenIdentifiers = [itemAUID]
+        let widerB = ItemsFixture.item("B", bundle: "com.example.b", x: 1000, width: 90, windowID: 3)
+        let read4 = planRead(visibleLive: [parkedA, widerB, seatedC], isFresh: true)
+        #expect(read4.overflowUIDs == [itemAUID])
+        #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+
+        // Reversed saved order [B, A, C] must still keep previously concealed failed A in overflow
+        // rather than re-admitting A and ejecting seated B.
+        let reversed = planRead(
+            visibleLive: [parkedA, widerB, seatedC],
+            desiredOrder: [itemBUID, itemAUID, itemCUID],
+            isFresh: true
+        )
+        #expect(reversed.overflowUIDs == [itemAUID])
+
+        // Ordinary [A, B, C] order with unmanaged seated B must also keep A concealed and B Visible.
+        let unmanagedB = planRead(
+            visibleLive: [parkedA, widerB, seatedC],
+            desiredOrder: [itemAUID, itemBUID, itemCUID],
+            unmanagedUIDs: [itemBUID],
+            isFresh: true
+        )
+        #expect(unmanagedB.overflowUIDs == [itemAUID])
+
+        // Tightening live geometric budget below seated width (170 < 200) must still overflow B as well as A.
+        let geometricTight = planRead(
+            visibleLive: [parkedA, widerB, seatedC],
+            desiredOrder: [itemBUID, itemAUID, itemCUID],
+            geometricAvailable: 170,
+            isFresh: true
+        )
+        #expect(geometricTight.overflowUIDs == [itemBUID, itemAUID])
+
+        // Tight geometric budget with a newly parked item P must still not spare seated B past geometry.
+        let itemPUID = "com.example.p:P"
+        controller.authoredSections[itemPUID] = .visible
+        let parkedP = ItemsFixture.item("P", bundle: "com.example.p", x: -1, width: 50, windowID: 5)
+        let narrowA = ItemsFixture.item("A", bundle: "com.example.a", x: -1, width: 50, windowID: 2)
+        let geometricWithParkedP = planRead(
+            visibleLive: [narrowA, widerB, parkedP, seatedC],
+            desiredOrder: [itemBUID, itemPUID, itemAUID, itemCUID],
+            referenceBudget: 170,
+            geometricAvailable: 170,
+            isFresh: true
+        )
+        #expect(geometricWithParkedP.overflowUIDs == [itemBUID, itemAUID])
+
+        // Multiple previously concealed failures [A, D] must all be reserved when replanning [B, A, D, C].
+        let itemDUID = "com.example.d:D"
+        let multiManager = MenuBarItemManager()
+        let multiController = RecordingSectionController()
+        multiController.authoredSections = [
+            visibleCtrl.uniqueIdentifier: .visible,
+            itemAUID: .visible,
+            itemBUID: .visible,
+            itemCUID: .visible,
+            itemDUID: .visible,
+        ]
+        var multiRead = BarReadRecord()
+        let multiA = ItemsFixture.item("A", bundle: "com.example.a", x: -1, width: 60, windowID: 2)
+        let multiD = ItemsFixture.item("D", bundle: "com.example.d", x: -1, width: 60, windowID: 6)
+        func planMulti(visibleLive: [MenuBarItem], desiredOrder: [String]) -> LayoutSolver.NotchOverflowResult {
+            multiRead.note(.init(hasFreshKnownInventory: true))
+            let items = [visibleCtrl] + visibleLive
+            var sectionMap = [visibleCtrl.uniqueIdentifier: MenuBarSection.Name.visible.rawValue]
+            var uidWidths: [String: CGFloat] = [visibleCtrl.uniqueIdentifier: visibleCtrl.bounds.width]
+            for item in visibleLive {
+                sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
+                uidWidths[item.uniqueIdentifier] = item.bounds.width
+            }
+            let capacity = MenuBarCapacitySnapshot(
+                displayID: builtIn.id,
+                displayBounds: displayBounds,
+                notchFrame: nil,
+                applicationMenuFrame: nil,
+                trailingBoundary: 1250,
+                overflowControlBounds: [arrow]
+            )
+            let context = MenuBarItemManager.OverflowPlanContext(
+                display: builtIn,
+                capacity: capacity,
+                referenceBudget: 300,
+                availableWidth: 282,
+                geometricAvailableWidth: 282,
+                overflowControlBounds: [arrow],
+                isNativeOverflowActive: true,
+                usesCacheInventory: true,
+                items: items,
+                visibleLive: visibleLive,
+                visibleControlWidth: visibleCtrl.bounds.width,
+                desiredFiltered: [visibleCtrl.uniqueIdentifier] + desiredOrder + [hiddenCtrlUID],
+                unmanagedUIDs: [],
+                controlUIDs: controlUIDs,
+                sectionMap: sectionMap,
+                uidWidths: uidWidths,
+                trailingLaneItemWidth: uidWidths.values.reduce(0, +),
+                collapsedWidthCount: 0
+            )
+            return multiManager.planMacOS27Overflow(
+                context: context,
+                controller: multiController,
+                screens: [displayBounds],
+                lastRead: multiRead
+            )
+        }
+        for _ in 1 ... 3 {
+            _ = planMulti(visibleLive: [multiA, multiD, seatedB, seatedC], desiredOrder: [itemAUID, itemDUID, itemBUID, itemCUID])
+        }
+        multiController.overflowHiddenIdentifiers = [itemAUID, itemDUID]
+        let multiReversed = planMulti(visibleLive: [multiA, multiD, widerB, seatedC], desiredOrder: [itemBUID, itemAUID, itemDUID, itemCUID])
+        #expect(multiReversed.overflowUIDs == [itemAUID, itemDUID])
+
+        // Read 5: B shrinks back to 70 pt while the arrow is still active; held deficit still keeps A out.
+        let read5 = planRead(visibleLive: [parkedA, seatedB, seatedC], isFresh: true)
+        #expect(read5.overflowUIDs == [itemAUID])
+        #expect(manager.overflowDeficits.parkedLanes[builtIn.id]?.width == 120)
+
+        // Read 6: an unfresh read does not lift the held floor with unverified seated widths.
+        let read6 = planRead(visibleLive: [parkedA, widerB, seatedC], isFresh: false)
+        #expect(read6.overflowUIDs == [itemAUID, itemBUID])
+    }
 }
 
 @MainActor
@@ -1324,5 +1712,26 @@ struct ParkedLaneDeficitTests {
             parkedDeficit: 233,
             notchDeficit: 44
         ) == 77)
+        #expect(OverflowDeficits.effectiveBudget(
+            geometricAvailable: 282,
+            referenceBudget: 300,
+            parkedDeficit: 120,
+            notchDeficit: nil,
+            confirmedSeatedWidth: 200
+        ) == 200)
+        #expect(OverflowDeficits.effectiveBudget(
+            geometricAvailable: 190,
+            referenceBudget: 300,
+            parkedDeficit: 120,
+            notchDeficit: nil,
+            confirmedSeatedWidth: 200
+        ) == 190)
+        #expect(OverflowDeficits.effectiveBudget(
+            geometricAvailable: 282,
+            referenceBudget: 300,
+            parkedDeficit: 120,
+            notchDeficit: 44,
+            confirmedSeatedWidth: 200
+        ) == 156)
     }
 }

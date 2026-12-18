@@ -5,6 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
+import MenuBarModel
 import Testing
 @testable import Thaw
 
@@ -189,5 +191,79 @@ struct BarReadRecordTests {
         #expect(record.hasFreshKnownInventory)
         #expect(!record.isComplete)
         #expect(!record.isSteady)
+    }
+
+    @Test("Partial and retained reads record fresh canonical UIDs only from current-generation freshItems")
+    func partialAndRetainedReadsTrackOnlyFreshInventoryItems() {
+        let freshRaw = ItemsFixture.item("Item-0", bundle: "com.apple.controlcenter", x: 1000, width: 40, windowID: 101)
+        let freshCorrected = ItemsFixture.item("Item-0", bundle: "com.example.fresh", x: 1000, width: 40, windowID: 101)
+        let retainedStale = ItemsFixture.item("Stale", bundle: "com.example.stale", x: 1050, width: 50, windowID: 202)
+        let recoveredSynthetic = ItemsFixture.item("Recovered", bundle: "com.example.recovered", x: -1, width: 30, windowID: 303)
+        let zeroWindowFresh = ItemsFixture.item("Zero", bundle: "com.example.zero", x: 1110, width: 25, windowID: 0)
+
+        let freshUIDs = BarReadRecord.freshCanonicalIdentifiers(
+            in: [freshCorrected, retainedStale, recoveredSynthetic, zeroWindowFresh],
+            freshInventoryItems: [freshRaw, zeroWindowFresh]
+        )
+        #expect(freshUIDs == ["com.example.fresh:Item-0", "com.example.zero:Zero"])
+
+        // Merged partial read excludes retained and recovered entries from freshCanonicalUIDs.
+        var record = BarReadRecord()
+        var mergedRead = BarReadRecord.Read(hasFreshKnownInventory: false, hasSteadyKnownInventory: true)
+        mergedRead.noteFreshInventory(
+            items: [freshCorrected, retainedStale, recoveredSynthetic],
+            freshInventoryItems: [freshRaw],
+            merged: true
+        )
+        record.note(mergedRead)
+        #expect(!record.isComplete)
+        #expect(record.freshCanonicalUIDs == ["com.example.fresh:Item-0"])
+
+        // Unmerged read with a retained stale item still populates freshCanonicalUIDs.
+        var unmergedWithStale = BarReadRecord.Read(hasFreshKnownInventory: false, hasSteadyKnownInventory: true)
+        unmergedWithStale.noteFreshInventory(
+            items: [freshCorrected, retainedStale],
+            freshInventoryItems: [freshRaw],
+            merged: false
+        )
+        record.note(unmergedWithStale)
+        #expect(!record.isComplete)
+        #expect(record.freshCanonicalUIDs == ["com.example.fresh:Item-0"])
+
+        // Unmerged read where every item came from freshInventoryItems leaves freshCanonicalUIDs nil.
+        var fullyFresh = BarReadRecord.Read(hasFreshKnownInventory: true)
+        fullyFresh.noteFreshInventory(
+            items: [freshCorrected],
+            freshInventoryItems: [freshRaw],
+            merged: false
+        )
+        record.note(fullyFresh)
+        #expect(record.isComplete)
+        #expect(record.freshCanonicalUIDs == nil)
+
+        // Matching includes ownerPID and excludes any canonical UID that also carries a stale owner
+        // in the same snapshot (so first-wins cache deduplication cannot authorize stale geometry).
+        let staleCopy = ItemsFixture.item("Dup", bundle: "com.example.dup", x: 980, width: 30, windowID: 555, ownerPID: 100)
+        let freshCopy = ItemsFixture.item("Dup", bundle: "com.example.dup", x: 1010, width: 30, windowID: 555, ownerPID: 200)
+        let dupFresh = BarReadRecord.freshCanonicalIdentifiers(
+            in: [staleCopy, freshCopy],
+            freshInventoryItems: [freshCopy]
+        )
+        #expect(dupFresh.isEmpty)
+        var partialDup = BarReadRecord.Read(hasFreshKnownInventory: false, hasSteadyKnownInventory: true)
+        partialDup.noteFreshInventory(items: [staleCopy, freshCopy], freshInventoryItems: [freshCopy], merged: false)
+        #expect(partialDup.freshCanonicalUIDs == [])
+
+        let staleOnly = ItemsFixture.item("OnlyStale", bundle: "com.example.staleCopy", x: 980, width: 30, windowID: 777, ownerPID: 100)
+        let freshOtherPID = ItemsFixture.item("FreshOther", bundle: "com.example.freshCopy", x: 1010, width: 30, windowID: 777, ownerPID: 200)
+        #expect(BarReadRecord.freshCanonicalIdentifiers(in: [staleOnly], freshInventoryItems: [freshOtherPID]).isEmpty)
+
+        // A successful sanity rescan clears a prior restricted freshness mask and marks the read complete.
+        var rescanned = mergedRead
+        rescanned.replaceWithFreshRescan()
+        record.note(rescanned)
+        #expect(record.isComplete)
+        #expect(record.isSteady)
+        #expect(record.freshCanonicalUIDs == nil)
     }
 }

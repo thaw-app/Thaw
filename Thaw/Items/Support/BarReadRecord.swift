@@ -5,6 +5,9 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
+import MenuBarModel
+
 /// The last read of the bar the item cache took, numbered so a caller that coalesced into a
 /// running read can tell it saw no new read, and marked when the read missed part of the bar.
 nonisolated struct BarReadRecord: Equatable, Sendable {
@@ -36,6 +39,30 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
             mergedWithOlderItems = true
             self.freshCanonicalUIDs = freshCanonicalUIDs
         }
+
+        /// Replaces this pass's metadata when a sanity rescan publishes an unmerged fresh snapshot.
+        mutating func replaceWithFreshRescan() {
+            hasFreshKnownInventory = true
+            hasSteadyKnownInventory = true
+            mergedWithOlderItems = false
+            freshCanonicalUIDs = nil
+        }
+
+        mutating func noteFreshInventory(
+            items: [MenuBarItem],
+            freshInventoryItems: [MenuBarItem],
+            merged: Bool
+        ) {
+            let (freshUIDs, matchedCount) = BarReadRecord.freshCanonicalMatch(
+                in: items,
+                freshInventoryItems: freshInventoryItems
+            )
+            if merged {
+                markMerged(freshCanonicalUIDs: freshUIDs)
+            } else if matchedCount < items.count {
+                freshCanonicalUIDs = freshUIDs
+            }
+        }
     }
 
     /// Goes up by one with every read, so the same number means the same read.
@@ -50,8 +77,74 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     /// Enough for the settle; a write still needs isComplete, because that app's positions are old.
     private(set) var isSteady = false
     /// Canonical UIDs present in the pre-merge fresh snapshot when the last read merged older items;
-    /// nil when the last read was unmerged (every item in the cache came from the fresh read).
+    /// also populated when an unmerged read retains stale observations alongside fresh items,
+    /// and nil when every item in the cache came from the fresh read.
     private(set) var freshCanonicalUIDs: Set<String>?
+
+    /// Resolves canonical UIDs in `items` that correspond to items observed fresh in the current pass.
+    /// Matches by non-zero `windowID` so post-read identity corrections (source-PID reversion, volatile
+    /// titles) keep their corrected canonical UID while retained or recovered stale entries are excluded.
+    static func freshCanonicalIdentifiers(
+        in items: [MenuBarItem],
+        freshInventoryItems: [MenuBarItem]
+    ) -> Set<String> {
+        freshCanonicalMatch(in: items, freshInventoryItems: freshInventoryItems).uids
+    }
+
+    private static func freshCanonicalMatch(
+        in items: [MenuBarItem],
+        freshInventoryItems: [MenuBarItem]
+    ) -> (uids: Set<String>, matchedCount: Int) {
+        struct WindowOwnerKey: Hashable {
+            let windowID: CGWindowID
+            let ownerPID: pid_t
+        }
+        struct ZeroWindowKey: Hashable {
+            let canonicalUID: String
+            let ownerPID: pid_t
+        }
+        var freshWindowCounts = [WindowOwnerKey: Int]()
+        var zeroWindowCounts = [ZeroWindowKey: Int]()
+        for item in freshInventoryItems {
+            if item.windowID != 0 {
+                freshWindowCounts[WindowOwnerKey(windowID: item.windowID, ownerPID: item.ownerPID), default: 0] += 1
+            } else {
+                let canonical = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+                zeroWindowCounts[ZeroWindowKey(canonicalUID: canonical, ownerPID: item.ownerPID), default: 0] += 1
+            }
+        }
+        var uids = Set<String>()
+        var staleUIDs = Set<String>()
+        var matchedCount = 0
+        for item in items {
+            let canonical = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+            let isFresh: Bool
+            if item.windowID != 0 {
+                let key = WindowOwnerKey(windowID: item.windowID, ownerPID: item.ownerPID)
+                if let count = freshWindowCounts[key], count > 0 {
+                    freshWindowCounts[key] = count - 1
+                    isFresh = true
+                } else {
+                    isFresh = false
+                }
+            } else {
+                let key = ZeroWindowKey(canonicalUID: canonical, ownerPID: item.ownerPID)
+                if let count = zeroWindowCounts[key], count > 0 {
+                    zeroWindowCounts[key] = count - 1
+                    isFresh = true
+                } else {
+                    isFresh = false
+                }
+            }
+            if isFresh {
+                uids.insert(canonical)
+                matchedCount += 1
+            } else {
+                staleUIDs.insert(canonical)
+            }
+        }
+        return (uids.subtracting(staleUIDs), matchedCount)
+    }
 
     /// Nil, from a pass that ended before it read the bar, leaves the record as it was.
     mutating func note(_ read: Read?) {
@@ -60,6 +153,6 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
         hasFreshKnownInventory = read.hasFreshKnownInventory
         isComplete = read.hasFreshKnownInventory && !read.mergedWithOlderItems
         isSteady = read.hasSteadyKnownInventory && !read.mergedWithOlderItems
-        freshCanonicalUIDs = read.mergedWithOlderItems ? read.freshCanonicalUIDs : nil
+        freshCanonicalUIDs = read.freshCanonicalUIDs
     }
 }
