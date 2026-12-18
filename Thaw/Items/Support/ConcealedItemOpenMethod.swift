@@ -25,13 +25,6 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     /// AXShowMenu on the parked item, the menu a right click opens. Right clicks only.
     case showMenuInPlace
 
-    /// Whether the method needs the item shown on the bar first. One reveal serves every method
-    /// of a click: concealing between them makes the next reveal wait out Native hiding's write
-    /// throttle, which outlasts the settle.
-    var showsItem: Bool {
-        self != .showMenuInPlace
-    }
-
     /// The methods to try in turn. Methods in one attempt share a reveal: a press that isn't
     /// seen working falls through to the click without hiding the item in between.
     ///
