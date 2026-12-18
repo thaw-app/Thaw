@@ -1,0 +1,193 @@
+//
+//  CustomMenuBarItem.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+
+nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
+    enum Click: String, Codable, CaseIterable {
+        case runAction = "action"
+        case showMenu = "menu"
+    }
+
+    let id: UUID
+    /// Which of the fixed helper bundles draws the item, 1 to 4.
+    var slot: Int
+    var name: String
+    /// The icon in GroupFolders.Style's stored form.
+    var icon: [String: String]
+    /// Draws the icon of the app the first action opens, when it has one.
+    var usesAppIcon: Bool
+    /// Draws the Dock badge of that app, such as an unread count, on the icon.
+    var showsAppBadge: Bool
+    var click: Click
+    var actions: [CustomItemAction]
+
+    init(
+        id: UUID = UUID(),
+        slot: Int,
+        name: String,
+        icon: [String: String] = ["symbol": Self.defaultSymbol],
+        usesAppIcon: Bool = false,
+        showsAppBadge: Bool = true,
+        click: Click = .runAction,
+        actions: [CustomItemAction] = []
+    ) {
+        self.id = id
+        self.slot = slot
+        self.name = name
+        self.icon = icon
+        self.usesAppIcon = usesAppIcon
+        self.showsAppBadge = showsAppBadge
+        self.click = click
+        self.actions = actions
+    }
+
+    static let defaultSymbol = "star"
+
+    /// Fields a newer or older build doesn't write keep their defaults, and an action this
+    /// build can't read is dropped rather than losing the whole item.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        slot = try container.decode(Int.self, forKey: .slot)
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        icon = try container.decodeIfPresent([String: String].self, forKey: .icon) ?? ["symbol": Self.defaultSymbol]
+        usesAppIcon = try container.decodeIfPresent(Bool.self, forKey: .usesAppIcon) ?? false
+        showsAppBadge = try container.decodeIfPresent(Bool.self, forKey: .showsAppBadge) ?? true
+        click = (try? container.decodeIfPresent(Click.self, forKey: .click)) ?? .runAction
+        actions = try container.decodeIfPresent([Lenient<CustomItemAction>].self, forKey: .actions)?
+            .compactMap(\.value) ?? []
+    }
+
+    var slotIdentity: CustomItemSlot? {
+        CustomItemSlot(number: slot)
+    }
+
+    /// The actions settings show: all of them for a menu, only the first for a click. Others stay
+    /// stored for switching back, and never run.
+    var activeActions: [CustomItemAction] {
+        click == .showMenu ? actions : Array(actions.prefix(1))
+    }
+
+    /// The actions that can run, in order: the menu's entries, or the click's one.
+    var runnableActions: [CustomItemAction] {
+        activeActions.filter(\.isComplete)
+    }
+
+    /// The first action that opens an app, whose icon the item can show.
+    var appAction: CustomItemAction? {
+        activeActions.first { $0.kind == .app && $0.isComplete }
+    }
+
+    mutating func replaceAction(_ action: CustomItemAction) {
+        guard let index = actions.firstIndex(where: { $0.id == action.id }) else { return }
+        actions[index] = action
+    }
+
+    /// What the helper draws: the name, the badge, and the menu entries when a click opens a menu.
+    func helperDescription(isTemplate: Bool, badge: String? = nil) -> CustomItemDescription {
+        CustomItemDescription(
+            name: name,
+            isTemplate: isTemplate,
+            menu: click == .showMenu ? runnableActions.map(\.menuTitle) : nil,
+            badge: badge
+        )
+    }
+
+    /// The action a click or a menu choice from the helper asks for. Only an action the
+    /// user set up can come back: a click with a menu, or an entry that isn't there, runs nothing.
+    func action(forEntry entry: Int?) -> CustomItemAction? {
+        let runnable = runnableActions
+        switch (click, entry) {
+        case (.runAction, nil):
+            return runnable.first
+        case let (.showMenu, entry?) where runnable.indices.contains(entry):
+            return runnable[entry]
+        default:
+            return nil
+        }
+    }
+
+    /// Reads the stored list, keeping items whose slot is valid and not already taken.
+    static func decodeList(_ data: Data) throws -> [CustomMenuBarItem] {
+        var seen = Set<Int>()
+        return try JSONDecoder().decode([Lenient<CustomMenuBarItem>].self, from: data)
+            .compactMap(\.value)
+            .filter { CustomItemSlot(number: $0.slot) != nil && seen.insert($0.slot).inserted }
+    }
+}
+
+nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
+    enum Kind: String, Codable, CaseIterable {
+        case app, file, link, shortcut
+    }
+
+    let id: UUID
+    var kind: Kind
+    /// A bundle identifier for an app, a path for a file or folder, a link, or a Shortcut's name.
+    var target: String
+    /// Where an app was when it was picked, used when its bundle identifier finds nothing.
+    var path: String?
+    /// The menu entry's text; empty shows a name made from the target.
+    var title: String
+
+    init(id: UUID = UUID(), kind: Kind, target: String = "", path: String? = nil, title: String = "") {
+        self.id = id
+        self.kind = kind
+        self.target = target
+        self.path = path
+        self.title = title
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        kind = try container.decode(Kind.self, forKey: .kind)
+        target = try container.decodeIfPresent(String.self, forKey: .target) ?? ""
+        path = try container.decodeIfPresent(String.self, forKey: .path)
+        title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+    }
+
+    private var trimmedTarget: String {
+        target.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var isComplete: Bool {
+        switch kind {
+        case .app: !trimmedTarget.isEmpty || !(path ?? "").isEmpty
+        case .file, .shortcut: !trimmedTarget.isEmpty
+        case .link: CustomItemActionResolver.link(from: target) != nil
+        }
+    }
+
+    var menuTitle: String {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !title.isEmpty {
+            return title
+        }
+        switch kind {
+        case .app:
+            if let path, !path.isEmpty {
+                return URL(filePath: path).deletingPathExtension().lastPathComponent
+            }
+            return trimmedTarget
+        case .file:
+            return URL(filePath: trimmedTarget).lastPathComponent
+        case .link, .shortcut:
+            return trimmedTarget
+        }
+    }
+}
+
+/// Decodes to nil instead of failing the list around it.
+private nonisolated struct Lenient<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: any Decoder) throws {
+        value = try? Value(from: decoder)
+    }
+}

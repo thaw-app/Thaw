@@ -71,8 +71,8 @@ nonisolated enum DockBadgeReader {
 
 // MARK: - HiddenAppBadges
 
-/// The badges that hidden apps put on their Dock icons, for the Thaw icon, the Thaw Bar and the right-click pane.
-/// Punkto's engine links this file for the same badges on Punkto's icon, bar and panel.
+/// The badges that hidden apps put on their Dock icons, for the Thaw icon, the Thaw Bar and the right-click pane,
+/// and those of the apps the user's own items open. Punkto's engine links this file for its icon, bar and panel.
 ///
 /// The Dock posts nothing when a badge changes, so this polls, and only while the setting is on,
 /// a hidden app has a Dock icon and the displays are awake. Most hidden apps live only in the menu bar.
@@ -83,13 +83,20 @@ final class HiddenAppBadges {
 
     /// Badge labels keyed by the bundle identifier of a hidden app.
     private(set) var labels: [String: String] = [:]
+    /// Badge labels of the apps in otherBundleIDs. They light no dot on the icon.
+    private(set) var otherLabels: [String: String] = [:]
 
     var isEmpty: Bool {
         labels.isEmpty
     }
 
     func label(for item: MenuBarItem) -> String? {
-        item.tag.namespace.bundleIdentifier.flatMap { labels[$0] }
+        bundleIDForItem(item.tag).flatMap { labels[$0] }
+    }
+
+    /// The badge of an app, hidden or among the others.
+    func label(forBundleID bundleID: String) -> String? {
+        labels[bundleID] ?? otherLabels[bundleID]
     }
 
     /// The apps with items in Hidden or Always Hidden.
@@ -104,6 +111,10 @@ final class HiddenAppBadges {
     @ObservationIgnored private let idleGate: IdleGate
     /// The apps whose badges count.
     @ObservationIgnored var hiddenBundleIDs: @MainActor () -> Set<String> = { [] }
+    /// Apps whose badges are read though they aren't hidden.
+    @ObservationIgnored var otherBundleIDs: @MainActor () -> Set<String> = { [] }
+    /// The app whose badge an item shows: its own, unless the item stands for another app.
+    @ObservationIgnored var bundleIDForItem: @MainActor (MenuBarItemTag) -> String? = { $0.namespace.bundleIdentifier }
     @ObservationIgnored private var isEnabled = false
     @ObservationIgnored var settingTask: Task<Void, Never>?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
@@ -139,28 +150,33 @@ final class HiddenAppBadges {
         isEnabled = isOn
         idleGateSubscription = isOn ? idleGate.subscribe { [weak self] _ in self?.updatePolling() } : nil
         dockAppsWatch = isOn ? DockAppsWatch(
-            hiddenBundleIDs: { [weak self] in self?.hiddenBundleIDs() ?? [] },
+            watchedBundleIDs: { [weak self] in self?.watchedBundleIDs() ?? [] },
             onChange: { [weak self] in self?.updatePolling() }
         ) : nil
         updatePolling()
     }
 
-    /// Reads the Dock once and publishes what the hidden apps show.
+    /// Reads the Dock once and publishes what the hidden apps and the others show.
     func refresh() async {
         let hidden = hiddenBundleIDs()
-        guard isEnabled, hasDockIcon(hidden) else {
+        let others = otherBundleIDs()
+        guard isEnabled, hasDockIcon(hidden.union(others)) else {
             publish([:])
             return
         }
         let tiles = await readTiles()
         // The setting may have gone off, or the polling stopped, during the read.
         guard isEnabled, !Task.isCancelled else { return }
-        publish(HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: runningBundleIDsByPath(), hiddenBundleIDs: hidden))
+        let byPath = runningBundleIDsByPath()
+        publish(
+            HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: hidden),
+            others: HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: others)
+        )
     }
 
     /// Starts or stops polling to match the setting, the displays and whether a hidden app has a Dock icon.
     func updatePolling() {
-        guard isEnabled, idleGate.mayRunIdleWork, hasDockIcon(hiddenBundleIDs()) else {
+        guard isEnabled, idleGate.mayRunIdleWork, hasDockIcon(watchedBundleIDs()) else {
             pollTask?.cancel()
             pollTask = nil
             // Off, asleep or with no hidden app in the Dock, an old badge would linger with nothing to clear it.
@@ -177,13 +193,20 @@ final class HiddenAppBadges {
         }
     }
 
-    private func hasDockIcon(_ hidden: Set<String>) -> Bool {
-        runningBundleIDsByPath().values.contains(where: hidden.contains)
+    private func watchedBundleIDs() -> Set<String> {
+        hiddenBundleIDs().union(otherBundleIDs())
     }
 
-    private func publish(_ newLabels: [String: String]) {
+    private func hasDockIcon(_ watched: Set<String>) -> Bool {
+        runningBundleIDsByPath().values.contains(where: watched.contains)
+    }
+
+    private func publish(_ newLabels: [String: String], others newOthers: [String: String] = [:]) {
         if newLabels != labels {
             labels = newLabels
+        }
+        if newOthers != otherLabels {
+            otherLabels = newOthers
         }
     }
 
@@ -200,36 +223,36 @@ final class HiddenAppBadges {
 
 // MARK: - DockAppsWatch
 
-/// Calls back when a hidden app may have gained or lost its Dock icon: the hidden apps changed, an app started or
-/// quit, or a hidden app changed its activation policy, as some do while one of their windows is open.
+/// Calls back when a watched app may have gained or lost its Dock icon: the watched apps changed, an app started or
+/// quit, or a watched app changed its activation policy, as some do while one of their windows is open.
 @MainActor
 private final class DockAppsWatch {
     private let onChange: @MainActor () -> Void
-    private var hidden: Set<String> = []
+    private var watched: Set<String> = []
     private var launches: RunningApplicationsWatch?
     private var policies: [NSKeyValueObservation] = []
-    private var hiddenTask: Task<Void, Never>?
+    private var watchedTask: Task<Void, Never>?
 
-    init(hiddenBundleIDs: @escaping @MainActor () -> Set<String>, onChange: @escaping @MainActor () -> Void) {
+    init(watchedBundleIDs: @escaping @MainActor () -> Set<String>, onChange: @escaping @MainActor () -> Void) {
         self.onChange = onChange
         launches = RunningApplicationsWatch { [weak self] _ in self?.watchPolicies() }
-        hiddenTask = Task { [weak self] in
-            for await hidden in Observations({ hiddenBundleIDs() }) {
+        watchedTask = Task { [weak self] in
+            for await watched in Observations({ watchedBundleIDs() }) {
                 guard let self else { return }
-                guard hidden != self.hidden else { continue }
-                self.hidden = hidden
+                guard watched != self.watched else { continue }
+                self.watched = watched
                 watchPolicies()
             }
         }
     }
 
     isolated deinit {
-        hiddenTask?.cancel()
+        watchedTask?.cancel()
     }
 
     private func watchPolicies() {
         policies = NSWorkspace.shared.runningApplications
-            .filter { $0.bundleIdentifier.map(hidden.contains) == true }
+            .filter { $0.bundleIdentifier.map(watched.contains) == true }
             .map { app in
                 app.observe(\.activationPolicy) { [weak self] _, _ in
                     Task { @MainActor [weak self] in self?.onChange() }

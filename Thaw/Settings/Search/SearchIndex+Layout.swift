@@ -60,6 +60,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "layout.yourItems",
+            title: "Your items",
+            descriptionText: String(localized: "Make menu bar items of your own that open apps, files, links or Shortcuts."),
+            pane: .menuBarLayout,
+            section: "Your items",
+            keywords: String(
+                localized: "item, custom, launcher, app, file, folder, link, shortcut, menu",
+                comment: "Words that find the Your items setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "layout.resetMenuBarLayout",
             title: "Reset menu bar layout",
             descriptionText: String(localized: "Moves every movable item except the \(Constants.displayName) icon to the selected section, just like a fresh install."),

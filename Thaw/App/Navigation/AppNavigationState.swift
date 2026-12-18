@@ -18,6 +18,7 @@ final class AppNavigationState {
         /// Layout's Options tab, which holds the settings you rarely change.
         case layoutOptions
         case layoutAppleItems
+        case layoutYourItems
         /// Appearance's fill tabs, inside and behind the shape.
         case appearanceInsideShape
         case appearanceBehindShape

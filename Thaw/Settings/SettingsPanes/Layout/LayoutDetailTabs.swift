@@ -8,7 +8,7 @@
 import SwiftUI
 import ThawUI
 
-/// The lists under the bars, one at a time: Options, Groups, Spacers and Apple's Items.
+/// The lists under the bars, one at a time: Options, Groups, Spacers, Apple's Items and Your Items.
 /// Search results switch to the tab that holds them. The Layout window leaves Options out.
 struct LayoutDetailTabs: View {
     @Environment(AppState.self) private var appState
@@ -47,6 +47,8 @@ struct LayoutDetailTabs: View {
             .settingsSearchAnchor("layout.spacers")
         case .appleItems:
             ControlCenterReplacementsSection(settings: settings)
+        case .yourItems:
+            CustomMenuBarItemsSection(customItems: appState.customItems)
         case .options:
             LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
             HidingMethodSection(settings: settings)

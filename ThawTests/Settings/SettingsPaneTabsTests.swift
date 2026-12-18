@@ -95,18 +95,19 @@ struct SettingsPaneTabsTests {
         #expect(LayoutDetailTab.tab(for: .layoutSpacers) == .spacers)
         #expect(LayoutDetailTab.tab(for: .layoutOptions) == .options)
         #expect(LayoutDetailTab.tab(for: .layoutAppleItems) == .appleItems)
+        #expect(LayoutDetailTab.tab(for: .layoutYourItems) == .yourItems)
         #expect(LayoutDetailTab.tab(for: nil) == nil)
     }
 
-    @Test("Layout's tabs run Options, Groups, Spacers, then Apple's items")
+    @Test("Layout's tabs run Options, Groups, Spacers, Apple's items, then Your items")
     func layoutTabOrder() {
-        #expect(LayoutDetailTab.allCases == [.options, .groups, .spacers, .appleItems])
+        #expect(LayoutDetailTab.allCases == [.options, .groups, .spacers, .appleItems, .yourItems])
     }
 
-    @Test("Groups and Apple's items need the bars, and Simple Mode leaves out groups, spacers, the Layout and Profiles shortcuts and all of Displays but spacing")
+    @Test("Groups and Apple's items need the bars, and Simple Mode leaves out groups, spacers, your items, the Layout and Profiles shortcuts and all of Displays but spacing")
     func simpleModeTabs() {
         #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: false) == LayoutDetailTab.allCases)
-        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: false) == [.options, .spacers])
+        #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: false) == [.options, .spacers, .yourItems])
         #expect(LayoutDetailTab.offered(canArrangeLayout: true, simpleMode: true) == [.options, .appleItems])
         #expect(LayoutDetailTab.offered(canArrangeLayout: false, simpleMode: true) == [.options])
         #expect(DisplaysTab.offered(simpleMode: false) == DisplaysTab.allCases)

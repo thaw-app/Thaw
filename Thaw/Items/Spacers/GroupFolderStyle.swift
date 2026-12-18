@@ -52,8 +52,8 @@ extension GroupFolders {
         }
 
         /// The icon as the menu bar draws it, before the item spacing is added. A symbol or image
-        /// that no longer resolves draws the default folder, so the folder stays findable.
-        func menuBarImage() -> NSImage? {
+        /// that no longer resolves draws the fallback symbol, so the item stays findable.
+        func menuBarImage(fallbackSymbol: String = defaultSymbol) -> NSImage? {
             let color = takesColor ? self.color : nil
             let drawn: NSImage? = switch image {
             case let .symbol(name): Self.symbolImage(name, color: color)
@@ -61,7 +61,7 @@ extension GroupFolders {
             case .catalog, .builtin: image.nsImage(dataIsTemplate: customIsTemplate)
             }
             guard let drawn else {
-                return Self.symbolImage(Self.defaultSymbol, color: color)
+                return Self.symbolImage(fallbackSymbol, color: color)
             }
             guard let color, drawn.isTemplate else {
                 return drawn

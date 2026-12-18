@@ -104,6 +104,8 @@ final class AppState {
     let screenCorners = ScreenCorners()
     let itemHints = ItemHints()
     let groupFolders = GroupFolders()
+    /// The user's own menu bar items, each drawn by a helper of its own.
+    let customItems = CustomMenuBarItems()
 
     /// Owner of user-authored menu bar item groups.
     let itemGroupManager = MenuBarItemGroupManager()
@@ -240,6 +242,7 @@ final class AppState {
         settings.performSetup(with: self)
         menuBarManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher, displays: displayEnvironment)
         spaceIndicator.start(settings: settings.spaces, changes: spaceChanges, directory: spaceDirectory)
+        customItems.start(controller: menuBarManager.runtimeSectionController, markKnown: menuBarManager.systemExtraTakeover.launcher.markKnown)
         barSettlingObservers.observe(revealedSections: menuBarManager.revealedSectionChanges)
         // A refused preferences watcher stays stopped; recreate it after either a table-file grant or Full Disk Access.
         permissions.onPermissionTransition = { [weak self] permission, granted in
@@ -257,7 +260,7 @@ final class AppState {
         diagLog.debug("bootstrap: starting imageCache setup")
         imageCache.activate(with: self)
         alertRevealWatcher.performSetup(with: self)
-        hiddenAppBadges.performSetup(general: settings.general, itemManager: itemManager)
+        hiddenAppBadges.performSetup(general: settings.general, itemManager: itemManager, customItems: customItems)
         presentationMonitor.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .screenSharing, log: .shared) }
         spacerManager.performSetup(with: self)
         screenCorners.performSetup(appearance: settings.appearance, displaySettlements: displayEnvironment.settlements)
@@ -365,20 +368,6 @@ final class AppState {
     func replayOnboarding() {
         replayRequested = true
         openWindow(.permissions)
-    }
-
-    /// First launches and upgrades without changelog content record the version silently, leaving onboarding to handle new users.
-    /// Record synchronously before the async repository fetch to avoid repeated prompts after failures.
-    func presentWhatsNewForUpgradeIfNeeded() {
-        let opensAfterUpdate = Self.storedShowReleaseNotesAfterUpdate
-        guard WhatsNewUpgradeGate.recordVersion(Constants.versionString, opensAfterUpdate: opensAfterUpdate) else { return }
-
-        Task {
-            let allowFetch = Self.storedFetchReleaseNotes
-            guard await ChangelogDocument.load(allowFetch: allowFetch, info: .thaw).document?.newestRelease != nil else { return }
-            activate(withPolicy: userWindowActivationPolicy)
-            openWindow(.whatsNew)
-        }
     }
 
     /// Allows explicit starting of the updater from UI flows.
