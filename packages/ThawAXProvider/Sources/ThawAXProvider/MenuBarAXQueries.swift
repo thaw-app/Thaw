@@ -207,6 +207,7 @@ public nonisolated enum MenuBarAXQueries {
         var deadline = start + timeout
         var didAttemptExpansion = false
         var didExpandOverflow = false
+        var expansionFailed = false
         // Only an expansion can unfold the rest, so without one a partly folded app counts as drawn.
         let waitsForPartialFold = expandNativeOverflow && expandPartiallyFolded
         while true {
@@ -215,7 +216,9 @@ public nonisolated enum MenuBarAXQueries {
                 on: displayID,
                 expandPartiallyFolded: waitsForPartialFold
             )
-            if countsAsDrawn(seatState, expandsOverflow: expandNativeOverflow), hasPressableStatusItem(pid: pid) {
+            if countsAsDrawn(seatState, expandsOverflow: expandNativeOverflow, expansionFailed: expansionFailed),
+               hasPressableStatusItem(pid: pid)
+            {
                 if didExpandOverflow, let displayID {
                     await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: displayID)
                 }
@@ -244,14 +247,15 @@ public nonisolated enum MenuBarAXQueries {
                     try? await Task.sleep(for: .milliseconds(100))
                     continue
                 }
+                expansionFailed = true
             }
             try? await Task.sleep(for: .milliseconds(75))
         }
     }
 
-    /// Only an expansion can unfold an app, so without one a folded app counts as drawn.
-    static func countsAsDrawn(_ seatState: RevealedSeatState, expandsOverflow: Bool) -> Bool {
-        seatState == .unfolded || (seatState == .folded && !expandsOverflow)
+    /// Only an expansion can unfold an app, so without one, or once it failed, a folded app counts as drawn.
+    static func countsAsDrawn(_ seatState: RevealedSeatState, expandsOverflow: Bool, expansionFailed: Bool = false) -> Bool {
+        seatState == .unfolded || (seatState == .folded && (!expandsOverflow || expansionFailed))
     }
 
     static func revealedSeatState(

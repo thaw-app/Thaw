@@ -24,10 +24,6 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Fixed
-
-- Fixed opening concealed items from Thaw Bar when the menu bar is full under Native hiding on macOS 27.
-
 ## [3.0.2-beta] - 2026-12-17
 
 **macOS 27 only · Build 134**

@@ -36,8 +36,14 @@ nonisolated enum ClickBoundsRead {
     }
 
     /// The fresh item to press once item is revealed: see revealedTarget(for:held:ownApp:everyApp:).
+    /// Every app's read keeps only the items it saw, not ones carried over from an earlier read.
     static func revealedTarget(for item: MenuBarItem, held: [MenuBarItem]) async -> MenuBarItem? {
-        await revealedTarget(for: item, held: held, ownApp: { await ownApp(of: item) }, everyApp: { await MenuBarItem.getMenuBarItems() })
+        await revealedTarget(
+            for: item,
+            held: held,
+            ownApp: { await ownApp(of: item) },
+            everyApp: { await MenuBarItem.getMenuBarItems(freshOnly: true) }
+        )
     }
 
     /// The fresh item to press once item is revealed, given the items Thaw holds: for an app with

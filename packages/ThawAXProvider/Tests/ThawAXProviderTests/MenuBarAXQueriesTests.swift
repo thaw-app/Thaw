@@ -61,6 +61,7 @@ struct MenuBarAXQueriesTests {
     func foldedCountsAsDrawnWithoutExpansion() {
         #expect(MenuBarAXQueries.countsAsDrawn(.folded, expandsOverflow: false))
         #expect(!MenuBarAXQueries.countsAsDrawn(.folded, expandsOverflow: true))
+        #expect(MenuBarAXQueries.countsAsDrawn(.folded, expandsOverflow: true, expansionFailed: true))
         #expect(MenuBarAXQueries.countsAsDrawn(.unfolded, expandsOverflow: true))
         #expect(!MenuBarAXQueries.countsAsDrawn(.waiting, expandsOverflow: false))
     }
