@@ -351,29 +351,20 @@ extension MenuBarItemManager {
         throw EventError.cannotComplete
     }
 
-    /// Reveals item at its own menu bar position, tries the methods of one attempt there in turn,
-    /// then schedules the re-conceal. Returns the method the owner was seen reacting to.
+    /// Tries the methods of one attempt in turn on an item shown at its own menu bar position, and
+    /// returns the method the owner was seen reacting to. The caller shows the item and hands the
+    /// reveal back.
     ///
     /// Reveal and press presses the element drawn at the item's spot; reveal and click clicks it
     /// for real, without that press first. No move, so it works for items the move path cannot
     /// seat. It is also the only way to right-click: AXPress opens the default action, not the
     /// secondary menu. The real click aims at displayID's bar, or at the pointer's when it is nil.
-    func revealInPlaceAndClick(
+    func clickRevealedItem(
         item: MenuBarItem,
         with mouseButton: CGMouseButton,
         on displayID: CGDirectDisplayID?,
-        trying methods: [ConcealedItemOpenMethod],
-        controller: any MenuBarSectionControlling
+        trying methods: [ConcealedItemOpenMethod]
     ) async -> ConcealedItemOpenMethod? {
-        let identifier = item.uniqueIdentifier
-        controller.revealItemTemporarily(identifier)
-        // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
-        controller.refresh(forceRestrictionPulse: false, forceReapply: true)
-
-        // Same settle the prewarm uses so the AX bounds are valid. Not gated on
-        // isWindowOnScreen: macOS 27 status items carry synthetic window IDs.
-        await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
-
         // Only the drawn-element press needs the frame now; the real click re-reads it. Without a fresh
         // item that is surely this one (ClickBoundsRead.pressTarget), nothing is pressed.
         var pressTarget: MenuBarItem?
@@ -400,20 +391,10 @@ extension MenuBarItemManager {
                 opened = reaction.didReact ? .revealAndClick : nil
             } catch {
                 MenuBarItemManager.diagLog.error(
-                    "revealInPlaceAndClick: click failed for \(item.logString): \(error)"
+                    "clickRevealedItem: click failed for \(item.logString): \(error)"
                 )
             }
         }
-        guard opened != nil else {
-            // Nothing opened, so nothing to wait for; the next method starts
-            // from a concealed item.
-            controller.concealTemporarilyRevealedItemUnlessHeld(identifier)
-            return nil
-        }
-
-        // Let the opened menu settle before scheduling the re-conceal.
-        await eventSleep(for: Constants.MenuBarTuning.thawBarPostClickSettle)
-        controller.scheduleTemporaryItemConcealUnlessHeld(identifier)
         return opened
     }
 }
