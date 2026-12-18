@@ -367,7 +367,7 @@ struct DrawnOnlyItemsTests {
         )
     }
 
-    private func resolvedItem(_ pass: DrawnOnlyItems.Pass) throws -> MenuBarItem {
+    private func resolvedItems(_ pass: DrawnOnlyItems.Pass) throws -> [MenuBarItem] {
         let now = ContinuousClock.now
         let resolution = DrawnOnlyItems.resolve(
             pending: [silentPID], read: [entry(silentPID, x: 1200)], pass: pass, ledger: confirmedLedger(now: now), now: now
@@ -377,18 +377,27 @@ struct DrawnOnlyItemsTests {
         } else {
             nil
         }
-        let items = try #require(recorded)
-        return try #require(MenuBarItemAXProvider.assemble(items).first)
+        return try MenuBarItemAXProvider.assemble(#require(recorded))
+    }
+
+    private func resolvedItem(_ pass: DrawnOnlyItems.Pass) throws -> MenuBarItem {
+        try #require(resolvedItems(pass).first)
     }
 
     @Test
-    func `the saved order gives each app its only saved identity`() {
+    func `with several saved identities a named one wins, then the first in bar order`() {
         let order = [
-            "hidden": ["com.example.silent:\(savedTitle)", "com.example.pair:One"],
-            "visible": ["com.example.pair:Two", "com.example.lone:Item-0"],
-            "alwaysHidden": ["com.example.twin:Clip", "com.example.twin:Clip:1", "com.example.second:Clip:1"],
+            "alwaysHidden": ["com.example.named:Item-0", "com.example.first:One", "com.example.twin:Clip:1"],
+            "hidden": ["com.example.named:Sync", "com.example.first:Two", "com.example.twin:Clip", "com.example.untitled:Item-1"],
+            "visible": ["com.example.untitled:Item-0", "com.example.second:Clip:1", "com.example.lone:Lone"],
         ]
-        #expect(DrawnOnlyItems.savedIdentityTitles(in: order) == ["com.example.silent": savedTitle, "com.example.lone": "Item-0"])
+        #expect(DrawnOnlyItems.savedIdentityTitles(in: order) == [
+            "com.example.named": "Sync",
+            "com.example.first": "One",
+            "com.example.twin": "Clip",
+            "com.example.untitled": "Item-1",
+            "com.example.lone": "Lone",
+        ])
     }
 
     @Test
@@ -429,9 +438,13 @@ struct DrawnOnlyItemsTests {
     }
 
     @Test
-    func `an owner with two saved identities stays Item-0`() throws {
-        let item = try resolvedItem(savedPass([.hidden: ["com.example.silent:\(savedTitle)"], .visible: ["com.example.silent:Other"]]))
-        #expect(item.tag.title == "Item-0")
+    func `an owner with two saved identities is one item under the first, not a third name`() throws {
+        let saved = ["com.example.silent:\(savedTitle)", "com.example.silent:1"]
+        let order: [MenuBarSectionName: [String]] = [.hidden: saved]
+        let items = try resolvedItems(savedPass(order))
+        #expect(items.map(\.uniqueIdentifier) == [saved[0]])
+        let helperWalk = DrawnOnlyItems.confirmedItems(confirmed: [silentPID], read: [entry(silentPID, x: 1200)], pass: savedPass(order))
+        #expect(helperWalk.map(\.identityTitle) == [savedTitle])
     }
 
     @Test
