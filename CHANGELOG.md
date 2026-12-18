@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening concealed menu bar items from Thaw Bar under Native hiding on macOS 27 when the bar is near or at macOS's native overflow chevron (`»`) now reuses the active temporary reveal across open attempts and expands the native overflow indicator when the revealed item is folded behind it.
+
 ## [3.0.2-beta] - 2026-12-17
 
 **macOS 27 only · Build 134**

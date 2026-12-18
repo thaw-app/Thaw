@@ -26,6 +26,9 @@ struct MenuBarAgentWindowTests {
         #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: nil))
+        #expect(MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: nil))
 
         let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), isOverflowIndicator: true)
         let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)

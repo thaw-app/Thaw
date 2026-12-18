@@ -1,0 +1,50 @@
+//
+//  MenuBarAXQueriesTests.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import CoreGraphics
+import Testing
+import ThawAXCore
+@testable import ThawAXProvider
+
+struct MenuBarAXQueriesTests {
+    private let overflow = MenuBarAgentWindow.Entry(
+        ownerPID: 678,
+        frame: CGRect(x: 979, y: 1, width: 18, height: 30),
+        isOverflowIndicator: true
+    )
+
+    @Test("Settled check waits while entries are absent, unsettled, or missing the target PID")
+    func waitsWithoutSettledTargetEntry() {
+        let seatedOther = MenuBarAgentWindow.Entry(ownerPID: 200, frame: CGRect(x: 1100, y: 0, width: 32, height: 33))
+        let departing = MenuBarAgentWindow.Entry(ownerPID: 678, frame: .zero, isDepartingPlaceholder: true)
+
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: nil) == .waiting)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedOther]) == .waiting)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedOther, departing]) == .waiting)
+    }
+
+    @Test("Single-item owner reports folded while stacked behind native overflow and unfolded once seated")
+    func singleItemFoldedVsUnfolded() {
+        let foldedTarget = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 953, y: 0, width: 43, height: 33))
+        let expandedTarget = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 580, y: 0, width: 43, height: 33))
+        let seatedTarget = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 1100, y: 0, width: 43, height: 33))
+
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, foldedTarget]) == .folded)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, expandedTarget]) == .unfolded)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [seatedTarget]) == .unfolded)
+    }
+
+    @Test("Multi-item owner triggers expansion when any sibling is folded and expandPartiallyFolded is enabled")
+    func multiItemPartiallyFolded() {
+        let seatedSibling = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 1004, y: 0, width: 60, height: 33))
+        let foldedSibling = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 937, y: 0, width: 59, height: 33))
+        let entries = [overflow, seatedSibling, foldedSibling]
+
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: entries, expandPartiallyFolded: false) == .unfolded)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: entries, expandPartiallyFolded: true) == .folded)
+    }
+}

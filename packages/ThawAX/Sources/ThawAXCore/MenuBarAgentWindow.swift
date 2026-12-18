@@ -47,6 +47,11 @@ public enum MenuBarAgentWindow {
         identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
     }
 
+    /// Whether identifier names the collapsed native overflow control (not already expanded).
+    public static func isCollapsedOverflowIndicator(identifier: String?) -> Bool {
+        identifier == "menu-bar-overflow-indicator"
+    }
+
     public enum OverflowPressResult: Equatable, Sendable {
         case pressed
         case notAtPoint
@@ -177,6 +182,22 @@ public extension AXPrimitives {
         }
     }
 
+    /// Expands macOS's native overflow control (`«`) on `display` when it is currently collapsed.
+    /// Never presses an already-expanded control so it cannot accidentally collapse open items.
+    @concurrent
+    static func expandCollapsedMenuBarAgentOverflow(
+        on display: CGDirectDisplayID
+    ) async -> Bool {
+        await OverflowExpansionGate.shared.expand(on: display) {
+            let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
+                autoreleasepool {
+                    expandCollapsedLiveOverflow(on: display)
+                }
+            }
+            return result == .pressed
+        }
+    }
+
     private static func pressLiveOverflow(
         at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
     ) -> MenuBarAgentWindow.OverflowPressResult {
@@ -205,6 +226,38 @@ public extension AXPrimitives {
             return MenuBarAgentWindow.pressOverflowIndicator(frame: frame(of: child), at: point) {
                 AXUIElementPerformAction(child, kAXPressAction as CFString)
             }
+        }
+        return incomplete ? .lookupUnavailable : .notAtPoint
+    }
+
+    private static func expandCollapsedLiveOverflow(
+        on display: CGDirectDisplayID
+    ) -> MenuBarAgentWindow.OverflowPressResult {
+        guard let agentPID = menuBarAgentPID(),
+              let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.1),
+              let children = menuBarAgentChildElements(window)
+        else { return .lookupUnavailable }
+
+        var incomplete = false
+        for child in children {
+            var value: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
+            case .success: break
+            case .noValue, .attributeUnsupported: continue
+            default:
+                incomplete = true
+                continue
+            }
+            guard MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: value as? String) else { continue }
+            guard let pid = pid(of: child) else {
+                incomplete = true
+                continue
+            }
+            guard pid == agentPID else { return .notAtPoint }
+            guard let rect = frame(of: child), !rect.isEmpty else { return .lookupUnavailable }
+            guard !Task.isCancelled else { return .notAtPoint }
+            let error = AXUIElementPerformAction(child, kAXPressAction as CFString)
+            return error == .success ? .pressed : .actionFailed(error)
         }
         return incomplete ? .lookupUnavailable : .notAtPoint
     }
@@ -275,5 +328,28 @@ public extension AXPrimitives {
         messagingTimeout: Float = defaultMessagingTimeout
     ) -> Set<pid_t>? {
         menuBarAgentWindowEntries(messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
+    }
+}
+
+/// Serializes programmatic native-overflow expansions per display so concurrent click attempts
+/// cannot both observe a collapsed chevron and press it twice.
+private actor OverflowExpansionGate {
+    static let shared = OverflowExpansionGate()
+
+    private var inFlight: [CGDirectDisplayID: Task<Bool, Never>] = [:]
+
+    func expand(
+        on display: CGDirectDisplayID,
+        perform: @escaping @Sendable () async -> Bool
+    ) async -> Bool {
+        if let existing = inFlight[display] {
+            return await existing.value
+        }
+        guard !Task.isCancelled else { return false }
+        let task = Task { await perform() }
+        inFlight[display] = task
+        let result = await task.value
+        inFlight[display] = nil
+        return result
     }
 }

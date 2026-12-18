@@ -341,4 +341,18 @@ struct ParkedOffMenuBarBandTests {
         let collateral = item(CGRect(x: 1200, y: 1400, width: 24, height: 22))
         #expect(collateral.isParkedOffMenuBarBand(among: [control, collateral], screens: screens))
     }
+
+    @Test("Folded native-overflow geometry matches both wide and narrow parked frames on the same row")
+    func foldedBehindNativeOverflowGeometry() {
+        let overflow = CGRect(x: 971, y: 1, width: 18, height: 30)
+        // Standard-width item parked right-aligned to overflow.maxX - 1
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        // Narrow 8 pt indicator lying fully inside the 18 pt overflow arrow
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 980, y: 4.5, width: 8, height: 24), overflowBounds: [overflow]))
+        // Seated neighbour beside overflow or grazing by 2 pt
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 1101, y: 4.5, width: 68, height: 24), overflowBounds: [overflow]))
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 987, y: 4.5, width: 30, height: 24), overflowBounds: [overflow]))
+        // Different display row does not match
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 1084.5, width: 84, height: 24), overflowBounds: [overflow]))
+    }
 }
