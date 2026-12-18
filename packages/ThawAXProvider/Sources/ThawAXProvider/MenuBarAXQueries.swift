@@ -285,14 +285,23 @@ public nonisolated enum MenuBarAXQueries {
         on displayID: CGDirectDisplayID?,
         expandPartiallyFolded: Bool
     ) -> RevealedSeatState {
-        guard let displayID else {
-            return isDrawn(pid: pid) ? .unfolded : .waiting
-        }
-        return revealedSeatState(
+        seatState(
             for: pid,
-            in: AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds(displayID)),
-            expandPartiallyFolded: expandPartiallyFolded
+            in: displayID.flatMap { AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds($0)) },
+            expandPartiallyFolded: expandPartiallyFolded,
+            isDrawn: { isDrawn(pid: pid) }
         )
+    }
+
+    /// The seat state in a display's entries, or, when there are none to read, whether the agent draws pid at all.
+    static func seatState(
+        for pid: pid_t,
+        in entries: [MenuBarAgentWindow.Entry]?,
+        expandPartiallyFolded: Bool,
+        isDrawn: () -> Bool
+    ) -> RevealedSeatState {
+        guard let entries else { return isDrawn() ? .unfolded : .waiting }
+        return revealedSeatState(for: pid, in: entries, expandPartiallyFolded: expandPartiallyFolded)
     }
 
     private static func isDrawn(pid: pid_t) -> Bool {

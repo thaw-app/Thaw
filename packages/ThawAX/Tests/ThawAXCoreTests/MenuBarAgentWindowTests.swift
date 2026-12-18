@@ -199,7 +199,7 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
-    func `the chevron is pressed only while a fresh read still says it's collapsed, and a failed read is retried`() {
+    func `the chevron is pressed only while a fresh read still says it's collapsed, and a failed read is left to the retry`() {
         var presses = 0
         let press: () -> AXError = {
             presses += 1

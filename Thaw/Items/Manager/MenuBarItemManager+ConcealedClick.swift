@@ -200,10 +200,7 @@ extension MenuBarItemManager {
             let stillRevealed = hasActiveReveal && !controller.isEffectivelyConcealed(item)
             let opened = await runConcealedOpenAttempt(attempt, context: attemptContext, alreadyRevealed: stillRevealed, keepRevealOnFailure: true)
             if attempt[0] != .showMenuInPlace { hasActiveReveal = opened == nil }
-            if Task.isCancelled {
-                if hasActiveReveal { controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier) }
-                return .activationFailed
-            }
+            // A menu that opened is recorded even when the click was cancelled meanwhile, so the next click closes it.
             if let opened {
                 if attempt[0] == .showMenuInPlace, hasActiveReveal {
                     controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
@@ -212,6 +209,10 @@ extension MenuBarItemManager {
                 menusOpenedByClick[key] = ownerMenuWindowIDs(item).subtracting(menusBefore)
                 LearnedOpenMethods.standard.record(opened, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
                 return .completed(reactionObserved: true)
+            }
+            if Task.isCancelled {
+                if hasActiveReveal { controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier) }
+                return .activationFailed
             }
             MenuBarItemManager.diagLog.debug("clickConcealedItem: \(attempt.map(\.rawValue)) did not open \(item.logString); trying the next method")
         }

@@ -20,11 +20,22 @@ struct MenuBarAXQueriesTests {
     @Test("Settled check waits while entries are absent, unsettled, or missing the target PID")
     func waitsWithoutSettledTargetEntry() {
         let seatedOther = MenuBarAgentWindow.Entry(ownerPID: 200, frame: CGRect(x: 1100, y: 0, width: 32, height: 33))
-        let departing = MenuBarAgentWindow.Entry(ownerPID: 678, frame: .zero, isDepartingPlaceholder: true)
+        let seatedTarget = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 1140, y: 0, width: 32, height: 33))
+        let departing = MenuBarAgentWindow.Entry(ownerPID: 100, frame: .zero, isDepartingPlaceholder: true)
 
         #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: nil) == .waiting)
         #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedOther]) == .waiting)
-        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedOther, departing]) == .waiting)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedTarget]) == .unfolded)
+        #expect(MenuBarAXQueries.revealedSeatState(for: 100, in: [overflow, seatedTarget, departing]) == .waiting)
+    }
+
+    @Test("With no entries to read, the wait asks whether the agent draws the app at all")
+    func unreadableEntriesFallBackToDrawnOwners() {
+        let folded = MenuBarAgentWindow.Entry(ownerPID: 100, frame: CGRect(x: 953, y: 0, width: 43, height: 33))
+
+        #expect(MenuBarAXQueries.seatState(for: 100, in: nil, expandPartiallyFolded: false) { true } == .unfolded)
+        #expect(MenuBarAXQueries.seatState(for: 100, in: nil, expandPartiallyFolded: false) { false } == .waiting)
+        #expect(MenuBarAXQueries.seatState(for: 100, in: [overflow, folded], expandPartiallyFolded: false) { true } == .folded)
     }
 
     @Test("Single-item owner reports folded while stacked behind native overflow and unfolded once seated")
