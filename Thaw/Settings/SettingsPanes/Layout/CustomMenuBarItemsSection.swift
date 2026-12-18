@@ -39,11 +39,10 @@ struct CustomMenuBarItemRow: View {
             HStack(spacing: ThawSpacing.base) {
                 TextField("Name", text: binding(\.name))
                     .textFieldStyle(.roundedBorder)
-                Picker("On click", selection: binding(\.click)) {
+                ThawPicker("On click", selection: binding(\.click)) {
                     Text("Run the action").tag(CustomMenuBarItem.Click.runAction)
                     Text("Show a menu").tag(CustomMenuBarItem.Click.showMenu)
                 }
-                .fixedSize()
                 Button {
                     customItems.remove(id: item.id)
                 } label: {
@@ -113,7 +112,7 @@ struct CustomItemActionRow: View {
 
     var body: some View {
         HStack(spacing: ThawSpacing.base) {
-            Picker("Action", selection: Binding(
+            ThawPicker("Action", selection: Binding(
                 get: { action.kind },
                 set: { kind in change(CustomItemAction(id: action.id, kind: kind, title: action.title)) }
             )) {
@@ -122,7 +121,6 @@ struct CustomItemActionRow: View {
                 }
             }
             .labelsHidden()
-            .fixedSize()
             target
             if showsTitle {
                 TextField("Menu title", text: binding(\.title), prompt: Text(verbatim: action.menuTitle))
@@ -155,6 +153,7 @@ struct CustomItemActionRow: View {
             } label: {
                 chosenLabel
             }
+            .buttonStyle(.settingsGlass)
         case .link:
             TextField("Link", text: binding(\.target), prompt: Text(verbatim: "https://"))
                 .textFieldStyle(.roundedBorder)
