@@ -54,9 +54,11 @@ enum StrandedAlwaysHiddenDivider {
         ].compactMap(\.self)
     }
 
-    /// Writes the stranded divider rows back left of the Hidden section.
+    /// Writes the stranded divider rows back left of the Hidden section, after making every
+    /// spelling of each control item's row agree (``ControlItemRowAgreement``).
     ///
-    /// - Returns: the divider's identifier when a row was written, otherwise an empty list.
+    /// - Returns: the identifiers of the control items whose rows were aligned, and the divider's
+    ///   when its row was written; empty when nothing was.
     @MainActor
     static func reseat(
         _ divider: MenuBarItem?,
@@ -67,18 +69,29 @@ enum StrandedAlwaysHiddenDivider {
         store: PermittedPositionStore = MenuBarPositionStoreProvider.current,
         permit: borrowing StoreWritePermit
     ) -> [String] {
-        guard let divider else { return [] }
-        let positions = store.readPositions()
-        let existingKeys = Array(positions.keys)
+        // One of each item: the caller's lists overlap, and the resolver reads a duplicate as a sibling.
+        var seen = Set<String>()
+        let pool = (liveItems + hiddenSide + [divider].compactMap(\.self)).filter { seen.insert($0.uniqueIdentifier).inserted }
+        var positions = store.readPositions()
+        var existingKeys = Array(positions.keys)
         func key(_ item: MenuBarItem) -> String? {
-            store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
+            store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: pool)
         }
-        let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }.compactMap { item in
+        let members = pool.filter { !$0.isControlItem && $0.isOnScreen }.compactMap { item in
             key(item).flatMap { positions[$0] }.map { (x: item.bounds.midX, weight: $0) }
         }
         let ascending = ControlItemSeating.axisAscends(members: members)
             ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
             ?? true
+        // Each control item's rows agree first, so the reseat below reads the weights the agent sorts by.
+        let aligned = ControlItemRowAgreement.align(
+            among: pool, members: members, ascending: ascending, owners: owners, store: store, permit: permit
+        )
+        guard let divider else { return aligned }
+        if !aligned.isEmpty {
+            positions = store.readPositions()
+            existingKeys = Array(positions.keys)
+        }
         let weights = reseatedWeights(
             dividerKeys: owners.map { "status:\($0)::\(divider.tag.title)" } + [key(divider)].compactMap(\.self),
             alwaysHiddenItemKeys: alwaysHiddenItems.compactMap(key),
@@ -86,9 +99,9 @@ enum StrandedAlwaysHiddenDivider {
             in: positions,
             ascending: ascending
         )
-        guard !weights.isEmpty else { return [] }
+        guard !weights.isEmpty else { return aligned }
         store.writePositions(positions.merging(weights) { $1 }, permit: permit)
         diagLog.info("reseated the Always Hidden divider left of the Hidden section: \(weights)")
-        return [divider.uniqueIdentifier]
+        return aligned + [divider.uniqueIdentifier]
     }
 }
