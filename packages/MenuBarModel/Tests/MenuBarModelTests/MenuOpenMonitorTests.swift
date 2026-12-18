@@ -245,3 +245,26 @@ struct MenuOpenMonitorStripTests {
         #expect(MenuOpenMonitor.menuBarStripHeight(reserved: 0, measured: 30, hasMenuBar: false) == nil)
     }
 }
+
+@Suite("Menu open monitor probe order")
+@MainActor
+struct MenuOpenMonitorProbeOrderTests {
+    @Test("An older probe that answers after a newer one returns the newer answer and keeps its owners")
+    func olderProbeKeepsNewerAnswer() async {
+        let monitor = MenuOpenMonitor(
+            onScreenItems: { [] },
+            cacheFreshness: .seconds(60),
+            windowSnapshot: { [] },
+            menuBarStrips: { [] },
+            bundleIdentifiers: { _ in [:] }
+        )
+        let menu: CGWindowID = 7
+        let owner: pid_t = 42
+        let nothing: (allIDs: Set<CGWindowID>, ownedIDs: Set<CGWindowID>, ownerPIDs: [CGWindowID: pid_t]) = ([], [], [:])
+
+        #expect(!monitor.record(nothing, fromProbe: 1))
+        #expect(monitor.record(([menu], [menu], [menu: owner]), fromProbe: 3))
+        #expect(monitor.record(nothing, fromProbe: 2))
+        #expect(await monitor.isMenuOpen(ownedBy: [owner]))
+    }
+}

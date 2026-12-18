@@ -148,6 +148,17 @@ struct SettledDividersTests {
         #expect(standIns.alwaysHidden == nil)
     }
 
+    @Test("A walk without Thaw's icon gets stand-ins when the icon is turned off")
+    func standInsWithTheIconOff() {
+        let backendAllows = MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: cached)
+        #expect(!backendAllows)
+        #expect(!CacheDividers.standInsAllowed(byBackend: backendAllows, thawIconTurnedOff: false, walked: cached))
+        #expect(CacheDividers.standInsAllowed(byBackend: backendAllows, thawIconTurnedOff: true, walked: cached))
+        #expect(!CacheDividers.standInsAllowed(byBackend: backendAllows, thawIconTurnedOff: true, walked: []))
+        #expect(CacheDividers.standInsAllowed(byBackend: true, thawIconTurnedOff: false, walked: cached))
+        #expect(MenuBarItemManager().configuration is any ThawIconSetting)
+    }
+
     @Test("Stand-ins added to the cache are judged like the walked pair")
     func standInsJoinTheCachedItems() throws {
         let standIns = CacheDividers.standIns(leadingX: 0, alwaysHiddenEnabled: true, ownerPID: 501)
