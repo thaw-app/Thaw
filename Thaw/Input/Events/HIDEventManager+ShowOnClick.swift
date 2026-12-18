@@ -320,8 +320,7 @@ extension HIDEventManager {
         expireShowOnClickGuard()
     }
 
-    /// The native overflow chevrons belong to macOS, even when they appear
-    /// under the cursor during Thaw's double-click window.
+    /// The arrows and the items they reveal still take clicks during Thaw's double-click window.
     static nonisolated func shouldSwallowClick(
         clickLocation: CGPoint,
         guardRegion: CGRect,
@@ -340,8 +339,7 @@ extension HIDEventManager {
             return false
         }
 
-        // Cached AX bounds exempt the chevron without blocking the tap.
-        let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowControlBounds(on: displayID)
+        let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowHitBounds(on: displayID)
         guard Self.shouldSwallowClick(
             clickLocation: event.location,
             guardRegion: region,

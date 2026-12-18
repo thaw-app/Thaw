@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 @MainActor
@@ -95,16 +96,31 @@ enum MenuBarAppearanceItems {
         notch: CGRect?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         let screenFrame = CGDisplayBounds(displayID)
-        if let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission,
-           let bounds = await ScreenCapture.withOneshotCaptureTicket({
-               await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
-           })
-        {
+        let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        return await readVisibleGeometry(from: bar, on: screenFrame) {
+            guard let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission else { return nil }
+            return await ScreenCapture.withOneshotCaptureTicket {
+                await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
+            }
+        }
+    }
+
+    nonisolated static func readVisibleGeometry(
+        from bar: [MenuBarAgentWindow.Entry]?,
+        on screenFrame: CGRect,
+        capture: @Sendable () async -> [CGRect]?
+    ) async -> MenuBarGeometryRefresh.Snapshot? {
+        guard !Task.isCancelled else { return nil }
+        // A capture can add a recording indicator and push the bar back into overflow.
+        // Prefer live placement around the arrows and activities, but only if the read is complete.
+        let prefersPlacement = bar?.contains { $0.isOverflowIndicator || $0.isTransientIndicator } == true
+        if prefersPlacement, let bar, let placed = visibleGeometry(from: bar, on: screenFrame, ownPID: getpid()) {
+            return placed
+        }
+        if let bounds = await capture() {
             return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
         }
-        guard !Task.isCancelled,
-              let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
-        else { return nil }
+        guard !prefersPlacement, let bar, !Task.isCancelled else { return nil }
         return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
     }
 

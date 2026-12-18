@@ -133,6 +133,45 @@ struct OverflowObservationMemoTests {
         #expect(reused == .present([Self.arrow]))
     }
 
+    @Test("Only the visible neighbours of the arrows take clicks, and never as the arrows themselves")
+    func nativeOverflowItemClicks() {
+        let display = CGDirectDisplayID.max - 72
+        func item(_ x: CGFloat, _ width: CGFloat, _ identifier: String? = nil) -> MenuBarAgentWindow.Entry {
+            .init(ownerPID: 100, frame: CGRect(x: x, y: 0, width: width, height: 56), agentIdentifier: identifier)
+        }
+        let icon = item(1707, 44)
+        let activity = item(1694, 49, "live-activity-pill-recording")
+        let folded = item(1758, 18, "menu-bar-overflow-indicator")
+        let expanded = item(1758, 18, "menu-bar-overflow-indicator-expanded")
+        func record(_ control: MenuBarAgentWindow.Entry, atTime time: Int) {
+            MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [icon, activity, control], on: display, readAt: at(time))
+        }
+        func takesClick(_ x: CGFloat, after time: Int) -> Bool {
+            let point = CGPoint(x: x, y: 28)
+            return MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(time)).contains { $0.contains(point) }
+        }
+
+        record(folded, atTime: 0)
+        #expect(takesClick(1701, after: 0))
+        #expect(!takesClick(1747, after: 0))
+        record(expanded, atTime: 30)
+        record(folded, atTime: 20)
+        #expect(!takesClick(1701, after: 30))
+        #expect(takesClick(1729, after: 30))
+        #expect(takesClick(1747, after: 30))
+        #expect(!takesClick(1754, after: 30))
+        #expect(takesClick(1767, after: 30))
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: 1729, y: 28), now: at(30)) == nil)
+
+        sighting(expanded.frame, at: 150, on: display)
+        #expect(takesClick(1747, after: 354))
+        #expect(!takesClick(1747, after: 355))
+        #expect(takesClick(1767, after: 355))
+        record(folded, atTime: 400)
+        #expect(!takesClick(1747, after: 400))
+        #expect(takesClick(1701, after: 400))
+    }
+
     @Test("A sighting never confirms a click target or renews the window's")
     func sightingDoesNotConfirmAClick() {
         let display = CGDirectDisplayID.max - 70
@@ -144,6 +183,8 @@ struct OverflowObservationMemoTests {
 
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(324))?.frame == frame)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(325)) == nil)
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(424)) == [frame])
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(425)).isEmpty)
 
         let sightedOnly = CGDirectDisplayID.max - 71
         let elsewhere = frame.offsetBy(dx: 300, dy: 0)
