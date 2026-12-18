@@ -13,17 +13,6 @@ import Testing
 @Suite("Control item images", .serialized, .scratchDefaults)
 @MainActor
 struct ControlItemImageTests {
-    /// A PNG of the given size, filled opaque red.
-    private func png(width: Int, height: Int) throws -> Data {
-        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        NSColor.red.setFill()
-        CGRect(x: 0, y: 0, width: width, height: height).fill()
-        NSGraphicsContext.restoreGraphicsState()
-        return try #require(bitmap.representation(using: .png, properties: [:]))
-    }
-
     /// The share of the image's pixels that it draws on, from 0 to 1.
     private func inkCoverage(of image: NSImage) throws -> Double {
         let width = max(1, Int(image.size.width * 2))
@@ -87,7 +76,7 @@ struct ControlItemImageTests {
     @Test("A custom icon is tinted only when it is marked as a template")
     func customIconTemplate() throws {
         let appState = AppState()
-        let data = try png(width: 20, height: 16)
+        let data = try TestImages.png(width: 20, height: 16)
         appState.settings.general.customThawIconIsTemplate = false
         #expect(try #require(ControlItemImage.data(data).nsImage(for: appState)).isTemplate == false)
         appState.settings.general.customThawIconIsTemplate = true
@@ -97,39 +86,27 @@ struct ControlItemImageTests {
 
     @Test("A custom divider is fitted to the menu bar and keeps its template choice")
     func customDivider() throws {
-        let data = try png(width: 50, height: 20)
-        let template = try #require(ControlItemImage.dividerImage(for: SectionDividerCustomMark(data: data, isTemplate: true)))
+        let data = try TestImages.png(width: 50, height: 20)
+        let template = try #require(ControlItemImage.menuBarImage(data: data, isTemplate: true))
         #expect(template.isTemplate)
         #expect(abs(template.size.width - ControlItemImage.maximumSize.width) < 0.5, "the wide side reaches the limit")
         #expect(abs(template.size.height - 10) < 0.5, "the shape is kept")
-        let colored = try #require(ControlItemImage.dividerImage(for: SectionDividerCustomMark(data: data, isTemplate: false)))
+        let colored = try #require(ControlItemImage.menuBarImage(data: data, isTemplate: false))
         #expect(!colored.isTemplate)
         #expect(try inkCoverage(of: colored) > 0.9, "a photo-like image keeps its pixels")
     }
 
     @Test("A custom divider whose data isn't an image draws nothing")
     func undecodableDivider() {
-        #expect(ControlItemImage.dividerImage(for: SectionDividerCustomMark(data: Data([1, 2, 3]), isTemplate: true)) == nil)
+        #expect(ControlItemImage.menuBarImage(data: Data([1, 2, 3]), isTemplate: true) == nil)
     }
 
     @Test("A tall image is fitted by its height")
     func tallImage() throws {
-        let image = try #require(NSImage(data: png(width: 10, height: 34)))
+        let image = try #require(NSImage(data: TestImages.png(width: 10, height: 34)))
         let fitted = try #require(ControlItemImage.scaledToFitMenuBar(image))
         #expect(abs(fitted.size.height - ControlItemImage.maximumSize.height) < 0.5)
         #expect(abs(fitted.size.width - 5) < 0.5)
-    }
-
-    /// The colour of image at point, in image points from the bottom-leading corner, drawn at 2x.
-    private func color(of image: NSImage, at point: CGPoint) throws -> NSColor {
-        let width = Int(image.size.width * 2)
-        let height = Int(image.size.height * 2)
-        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
-        NSGraphicsContext.restoreGraphicsState()
-        return try #require(bitmap.colorAt(x: Int(point.x * 2), y: height - Int(point.y * 2)))
     }
 
     @Test("The badge dot inks the top-trailing corner, keeps the icon, and red only on a colour icon", arguments: [true, false])
@@ -143,11 +120,11 @@ struct ControlItemImageTests {
         let corner = CGPoint(x: 13, y: 13)
 
         let badged = BadgeDot.withBadgeDot(icon)
-        let dot = try color(of: badged, at: corner).usingColorSpace(.sRGB)
+        let dot = try TestImages.color(of: badged, at: corner).usingColorSpace(.sRGB)
 
-        #expect(try color(of: icon, at: corner).alphaComponent < 0.1)
+        #expect(try TestImages.color(of: icon, at: corner).alphaComponent < 0.1)
         #expect((dot?.alphaComponent ?? 0) > 0.9)
-        #expect(try color(of: badged, at: CGPoint(x: 4, y: 4)).alphaComponent > 0.9)
+        #expect(try TestImages.color(of: badged, at: CGPoint(x: 4, y: 4)).alphaComponent > 0.9)
         #expect(badged.isTemplate == isTemplate)
         #expect(((dot?.redComponent ?? 0) > 0.5) == !isTemplate)
     }

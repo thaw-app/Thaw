@@ -985,7 +985,7 @@ extension ControlItem {
             image = ControlItemImage.builtin(builtin).nsImage(for: appState)
         case let .custom(mark):
             // Saved data that no longer decodes draws the chevron, so the divider stays findable.
-            image = ControlItemImage.dividerImage(for: mark)
+            image = ControlItemImage.menuBarImage(data: mark.data, isTemplate: mark.isTemplate)
                 ?? ControlItemImage.builtin(.chevronSmall).nsImage(for: appState)
         }
         show(image, in: button)

@@ -354,6 +354,34 @@ struct LayoutSettingsPagesRenderTests {
         #expect(manager.groupSet.groups.isEmpty)
     }
 
+    @Test("A folder icon takes a colour, and a picked image takes it only with its appearance switch on")
+    func folderIconControls() async throws {
+        let folders = GroupFolders()
+        let folder = UUID()
+        let page = page(ThawForm { FolderIconControls(groupID: folder, folders: folders) }, appState: AppState())
+        let appearance = "Custom icon uses dynamic appearance"
+        // The form draws each switch's label as text beside an unlabeled box.
+        let switches = { page.elements().filter { OffscreenAccessibility.role(of: $0) == .checkBox } }
+        _ = await page.texts(once: "Folder icon")
+        #expect(page.elements().contains { OffscreenAccessibility.role(of: $0) == .menuButton }, "the icon menu draws")
+        #expect(!page.texts().contains(appearance), "a symbol has no appearance switch")
+
+        try OffscreenAccessibility.press(#require(switches().first))
+        await page.settle { folders.style(for: folder).color != nil }
+        #expect(folders.style(for: folder).color == .systemBlue)
+
+        var picked = folders.style(for: folder)
+        try picked.choose(.data(TestImages.png(width: 20, height: 16)))
+        folders.setStyle(picked, for: folder)
+        _ = await page.texts(once: appearance)
+        #expect(!page.texts().contains("Color"), "an image in its own colours takes none")
+
+        try OffscreenAccessibility.press(#require(switches().first))
+        await page.settle { folders.style(for: folder).customIsTemplate }
+        #expect(folders.style(for: folder).customIsTemplate)
+        #expect(await page.settle { page.texts().contains("Color") })
+    }
+
     @Test("In the Layout window, a group row selects its members")
     func groupSelectsMembers() async throws {
         let appState = seededAppState()

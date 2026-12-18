@@ -100,8 +100,15 @@ struct ThawIconPicker: View {
 extension ControlItemImageSet {
     /// The icon as Settings draws it: its image while items are hidden, with a custom one fitted to 18 points.
     func settingsImage(for appState: AppState) -> Image? {
-        guard let nsImage = hidden.nsImage(for: appState) else { return nil }
-        guard name == .custom else { return Image(nsImage: nsImage) }
+        hidden.settingsImage(dataIsTemplate: appState.settings.customThawIconIsTemplate)
+    }
+}
+
+extension ControlItemImage {
+    /// The image as Settings draws it, with picked image data fitted to 18 points.
+    func settingsImage(dataIsTemplate: Bool) -> Image? {
+        guard let nsImage = nsImage(dataIsTemplate: dataIsTemplate) else { return nil }
+        guard case .data = self else { return Image(nsImage: nsImage) }
         return Image(size: CGSize(width: 18, height: 18)) { context in
             context.draw(Image(nsImage: nsImage), in: context.clipBoundingRect)
         }
