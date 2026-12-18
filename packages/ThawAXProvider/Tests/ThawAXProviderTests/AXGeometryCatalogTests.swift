@@ -19,8 +19,8 @@ struct AXGeometryCatalogTests {
         let display = CGDirectDisplayID.max - 42
         let start = ContinuousClock.now
         let frame = CGRect(x: 816, y: 1, width: 18, height: 53)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
-        let unplaced = MenuBarAgentWindow.Entry(ownerPID: 100, frame: .zero, isOverflowIndicator: true)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
+        let unplaced = MenuBarAgentWindow.Entry(ownerPID: 100, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator")
         let clock = MenuBarAgentWindow.Entry(ownerPID: 101, frame: CGRect(x: 950, y: 0, width: 48, height: 55))
         func record(_ entries: [MenuBarAgentWindow.Entry], after milliseconds: Int) {
             MenuBarItemAXProvider.recordPlacedNativeOverflow(in: entries, on: display, readAt: start + .milliseconds(milliseconds))
@@ -58,7 +58,7 @@ struct AXGeometryCatalogTests {
         let display = CGDirectDisplayID.max - 48
         let start = ContinuousClock.now
         let frame = CGRect(x: 1816, y: 1, width: 18, height: 53)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
         let observation = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: start + .milliseconds(300)) {
             // The window read and an earlier walk finish while this walk is in flight.
             MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: start)
@@ -79,7 +79,7 @@ struct AXGeometryCatalogTests {
         let start = ContinuousClock.now
         let frame = CGRect(x: 1216, y: 1, width: 18, height: 53)
         let click = CGPoint(x: frame.midX, y: frame.midY)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
         MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: start)
 
         let walkAt = start + .milliseconds(260)
@@ -116,7 +116,7 @@ struct AXGeometryCatalogTests {
         let display = CGDirectDisplayID.max - 45
         let start = ContinuousClock.now
         let frame = CGRect(x: 1416, y: 1, width: 18, height: 53)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
         let clock = MenuBarAgentWindow.Entry(ownerPID: 101, frame: CGRect(x: 1550, y: 0, width: 48, height: 55))
         MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button, clock], on: display, readAt: start)
 
@@ -137,7 +137,7 @@ struct AXGeometryCatalogTests {
         let display = CGDirectDisplayID.max - 43
         let start = ContinuousClock.now
         let frame = CGRect(x: 1016, y: 1, width: 18, height: 53)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
         let clock = MenuBarAgentWindow.Entry(ownerPID: 101, frame: CGRect(x: 1150, y: 0, width: 48, height: 55))
         func record(_ entries: [MenuBarAgentWindow.Entry], after milliseconds: Int) {
             MenuBarItemAXProvider.recordPlacedNativeOverflow(in: entries, on: display, readAt: start + .milliseconds(milliseconds))

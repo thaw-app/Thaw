@@ -413,7 +413,7 @@ struct MenuBarAppearanceItemsTests {
         for unreadable in [
             MenuBarAgentWindow.Entry(ownerPID: 2, frame: .zero),
             MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero),
-            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, isOverflowIndicator: true),
+            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator"),
         ] {
             #expect(MenuBarAppearanceItems.visibleGeometry(
                 from: [unreadable, clock], on: display, ownPID: 1
@@ -428,7 +428,7 @@ struct MenuBarAppearanceItemsTests {
         let clock = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -40, y: 803, width: 24, height: 24))
         let sharing = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -390, y: 803, width: 24, height: 24))
         let arrow = MenuBarAgentWindow.Entry(
-            ownerPID: 4, frame: CGRect(x: -420, y: 803, width: 18, height: 24), isOverflowIndicator: true
+            ownerPID: 4, frame: CGRect(x: -420, y: 803, width: 18, height: 24), agentIdentifier: "menu-bar-overflow-indicator"
         )
         let overflow = MenuBarAgentWindow.Entry(ownerPID: 5, frame: CGRect(x: -600, y: 803, width: 24, height: 24))
         let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -440, y: 803, width: 1, height: 24))
@@ -441,11 +441,43 @@ struct MenuBarAppearanceItemsTests {
         #expect(edge(base + [sharing]) == sharing.frame)
         #expect(edge(base + [.init(ownerPID: 3, frame: .zero, isDepartingPlaceholder: true)]) == clock.frame)
         #expect(edge(base + [.init(ownerPID: 3, frame: .zero)]) == nil)
-        #expect(edge(base + [.init(ownerPID: 4, frame: .zero, isOverflowIndicator: true)]) == nil)
+        #expect(edge(base + [.init(ownerPID: 4, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator")]) == nil)
         let sharingAtNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -452, y: 803, width: 24, height: 24))
         #expect(edge(base + [sharingAtNotch]) == sharingAtNotch.frame)
         let parkedUnderNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -480, y: 803, width: 24, height: 24))
         #expect(edge(base + [parkedUnderNotch]) == clock.frame)
+    }
+
+    @Test("Activity controls and expanded icons share slots without leaving an empty pill or a gap")
+    func nativeOverflowUsesVisibleSlots() throws {
+        let screen = CGRect(x: 0, y: 0, width: 2992, height: 1934)
+        let notch = CGRect(x: 1336, y: 0, width: 320, height: 56)
+        func slot(_ x: CGFloat, _ width: CGFloat, _ identifier: String? = nil) -> MenuBarAgentWindow.Entry {
+            .init(ownerPID: 2, frame: CGRect(x: x, y: 1, width: width, height: 53), agentIdentifier: identifier)
+        }
+        let icons = [slot(1272, 44), slot(1715, 34), slot(1781, 38)]
+        let activity = slot(1703, 46, "live-activity-pill-com.apple.accessibility.AXVisualSupportAgent")
+        let recording = slot(1765, 46, "av-module-pill-recording")
+        let folded = slot(1826, 18, "menu-bar-overflow-indicator")
+        let expanded = slot(1826, 18, "menu-bar-overflow-indicator-expanded")
+        let clock = slot(2949, 18)
+        for (controls, visible) in [
+            ([activity, recording, folded], [activity, recording, folded, clock]),
+            ([recording, folded], [recording, folded, clock]),
+            ([folded], [folded, clock]),
+            ([activity, recording, expanded], icons + [expanded, clock]),
+        ] {
+            let bar = icons + controls + [clock]
+            let snapshot = try #require(MenuBarAppearanceItems.visibleGeometry(from: bar, on: screen, ownPID: 1))
+            #expect(snapshot.itemBounds == visible.map(\.frame))
+            let leading = MenuBarPlacedStatusEdge.leadingSlot(in: bar, on: screen, ownPID: 1, notch: notch)
+            #expect(leading == visible.first(where: { $0.frame.minX > notch.maxX })?.frame)
+        }
+
+        // Once everything fits, activity controls and app icons can be visible together.
+        let settled = [activity, slot(1757, 44), slot(1801, 34), clock]
+        let snapshot = try #require(MenuBarAppearanceItems.visibleGeometry(from: settled, on: screen, ownPID: 1))
+        #expect(snapshot.itemBounds == settled.map(\.frame))
     }
 
     @Test("A captured bar excludes the app menus and keeps the two sides of the notch separate",

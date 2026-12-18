@@ -51,9 +51,7 @@ final class MenuBarApplicationMenuFrame {
 
     @discardableResult
     func refresh(on screen: NSScreen) -> CGRect? {
-        let workspace = NSWorkspace.shared
-        let owner = workspace.menuBarOwningApplication ?? workspace.frontmostApplication
-        let latest = owner.flatMap { screen.getApplicationMenuFrame(matchingOwner: $0.processIdentifier) }
+        let latest = screen.getApplicationMenuFrame(bypassCache: true)
         update(latest)
         return latest
     }

@@ -26,6 +26,8 @@ the items under New and Fixed.
 
 ### Fixed
 
+- On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app’s menu. The background fits the visible icons as the overflow arrows open and close and privacy indicators come and go.
+- Clicking an icon revealed by the menu bar’s overflow arrows no longer opens the Thaw Bar on top of the icon’s menu.
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.

@@ -11,6 +11,19 @@ import MenuBarModel
 import os.lock
 import ThawAXCore
 
+public extension MenuBarAgentWindow.Entry {
+    var isTransientIndicator: Bool {
+        guard let agentIdentifier else { return false }
+        return MenuBarItemTag(namespace: .menuBarAgent, title: agentIdentifier).isTransientIndicator
+    }
+
+    /// The agent keeps both sets of slots in AX. Before the arrows it shows
+    /// activity pills when folded and the overflow items when expanded.
+    func isVisible(alongside control: Self) -> Bool {
+        frame.minX >= control.frame.minX || isTransientIndicator != control.isExpandedOverflowIndicator
+    }
+}
+
 public nonisolated extension MenuBarItemAXProvider {
     /// The most recent answer, ordered by read start time, from the window, the full read or the item walk.
     private struct OverflowObservationMemo {
@@ -20,7 +33,7 @@ public nonisolated extension MenuBarItemAXProvider {
         let observation: NativeOverflowObservation
         let readAt: ContinuousClock.Instant
         /// Only the window can confirm a click target. A tree walk must never extend its lifetime.
-        let windowReadAt: ContinuousClock.Instant?
+        let window: (readAt: ContinuousClock.Instant, hitBounds: [CGRect])?
         /// Kept even when a tree walk supersedes the window's answer.
         let hasSeenPlacedOverflow: Bool
         /// When the last read that looked for every control began. The item walk proves only the control it
@@ -28,6 +41,11 @@ public nonisolated extension MenuBarItemAXProvider {
         let fullReadAt: ContinuousClock.Instant?
         /// On a failed walk, keep the last confirmed frames for masking without claiming a fresh read.
         var fallback: (frames: [CGRect], readAt: ContinuousClock.Instant)?
+
+        func placedHitBounds(at now: ContinuousClock.Instant) -> [CGRect]? {
+            guard let window, now - window.readAt < Self.placementLifetime else { return nil }
+            return window.hitBounds
+        }
 
         func cachedObservation(at now: ContinuousClock.Instant) -> NativeOverflowObservation {
             if let fallback, now - fallback.readAt < Self.placementLifetime {
@@ -58,7 +76,16 @@ public nonisolated extension MenuBarItemAXProvider {
         in entries: [MenuBarAgentWindow.Entry], on display: CGDirectDisplayID, readAt: ContinuousClock.Instant
     ) {
         let frames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
-        overflowObservationMemo.withLock { memo in
+        var hitBounds = frames
+        if !frames.isEmpty, let control = entries.first(where: { $0.isOverflowIndicator && !$0.frame.isEmpty }) {
+            let ownPID = getpid()
+            for entry in entries where entry.frame.minX < control.frame.minX && !entry.frame.isEmpty
+                && entry.ownerPID != ownPID && entry.isVisible(alongside: control)
+            {
+                hitBounds.append(entry.frame)
+            }
+        }
+        overflowObservationMemo.withLock { [hitBounds] memo in
             let previous = memo[display]
             guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
             let observation: NativeOverflowObservation
@@ -70,7 +97,7 @@ public nonisolated extension MenuBarItemAXProvider {
                 observation = .absent
             }
             memo[display] = .init(
-                observation: observation, readAt: readAt, windowReadAt: readAt, hasSeenPlacedOverflow: true, fullReadAt: readAt
+                observation: observation, readAt: readAt, window: (readAt, hitBounds), hasSeenPlacedOverflow: true, fullReadAt: readAt
             )
         }
     }
@@ -98,7 +125,7 @@ public nonisolated extension MenuBarItemAXProvider {
             memo[display] = .init(
                 observation: .present(isListed ? known : [frame]),
                 readAt: readAt,
-                windowReadAt: isListed ? previous?.windowReadAt : nil,
+                window: isListed ? previous?.window : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: previous?.fullReadAt
             )
@@ -115,13 +142,22 @@ public nonisolated extension MenuBarItemAXProvider {
         recordPlacedNativeOverflow(in: entries, on: display, readAt: readAt)
     }
 
+    /// Space that belongs to macOS or another app, not to Thaw's blank-space gestures.
+    /// Only the arrows themselves are candidates for a programmatic press.
+    static func nativeOverflowHitBounds(on display: CGDirectDisplayID, now: ContinuousClock.Instant = .now) -> [CGRect] {
+        overflowObservationMemo.withLock { memo in
+            guard let entry = memo[display] else { return [] }
+            return entry.placedHitBounds(at: now) ?? entry.controlFrames(at: now)
+        }
+    }
+
     /// Finds a click seat reported by the agent's window, not a guessed AX hit zone.
     static func placedNativeOverflowControl(
         at point: CGPoint, now: ContinuousClock.Instant = ContinuousClock.now
     ) -> (display: CGDirectDisplayID, frame: CGRect)? {
         overflowObservationMemo.withLock { memo in
             for (display, entry) in memo {
-                guard let readAt = entry.windowReadAt, now - readAt < OverflowObservationMemo.placementLifetime else { continue }
+                guard entry.placedHitBounds(at: now) != nil else { continue }
                 if let frame = entry.controlFrames(at: now).first(where: { $0.contains(point) }) {
                     return (display, frame)
                 }
@@ -154,7 +190,7 @@ public nonisolated extension MenuBarItemAXProvider {
             var entry = OverflowObservationMemo(
                 observation: observation,
                 readAt: now,
-                windowReadAt: keepsPlacement ? previous?.windowReadAt : nil,
+                window: keepsPlacement ? previous?.window : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: now
             )

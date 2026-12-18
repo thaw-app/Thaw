@@ -106,8 +106,10 @@ nonisolated struct NativeApplicationMenuClick {
         let frame: CGRect
         let pressLocation: CGPoint
 
-        func matches(_ current: CGRect?, release: CGPoint) -> Bool {
-            guard let current, current.contains(pressLocation), current.contains(release) else { return false }
+        func matches(_ frameAtPoint: @autoclosure () -> CGRect?, ownerAtPoint: pid_t?, release: CGPoint) -> Bool {
+            guard ownerAtPoint == owner, let current = frameAtPoint(),
+                  current.contains(pressLocation), current.contains(release)
+            else { return false }
             return abs(current.minX - frame.minX) <= 1 && abs(current.minY - frame.minY) <= 1
                 && abs(current.maxX - frame.maxX) <= 1 && abs(current.maxY - frame.maxY) <= 1
         }
@@ -136,13 +138,12 @@ nonisolated struct NativeApplicationMenuClick {
         gesture = NativeMenuBarGesture(press: press)
     }
 
-    /// Return a cancelled gesture only to the app whose press we intercepted.
-    /// The current menu owner and the release target may both be different apps.
+    /// Replaying to an app that lost the bar can open its menu under the new app's titles.
     func finish(
         release: CGEvent, currentOwner: pid_t?, ownerTerminated: Bool, post: (CGEvent, pid_t) -> Void
     ) -> Title? {
-        guard !ownerTerminated else { return nil }
-        if gesture.drag == nil, currentOwner == title.owner, title.frame.contains(release.location) {
+        guard !ownerTerminated, currentOwner == title.owner else { return nil }
+        if gesture.drag == nil, title.frame.contains(release.location) {
             return title
         }
         if needsRedirection {
@@ -337,19 +338,19 @@ final class NativeMenuBarInput {
         NSWorkspace.shared.menuBarOwningApplication?.processIdentifier
     }
 
-    /// Recheck the live title before pressing: an app switch or a changed menu
-    /// must not turn the captured click into an action on another title.
+    /// The previous app still exposes its menu tree after a switch. Hit-test the
+    /// displayed title instead, away from the seams where two titles can overlap.
     @concurrent
     private static func openApplicationMenu(_ click: NativeApplicationMenuClick.Title, release: CGPoint) async {
         guard !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
-        let app = AXUIElementCreateApplication(click.owner)
-        AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
-        guard let bar = AXPrimitives.elementAttribute(app, kAXMenuBarAttribute),
-              let title = AXPrimitives.children(of: bar).first(where: { click.matches(AXPrimitives.frame(of: $0), release: release) }),
+        let center = CGPoint(x: click.frame.midX, y: click.frame.midY)
+        guard let title = AXHelpers.element(at: center),
+              click.matches(AXHelpers.frame(for: title), ownerAtPoint: title.pid, release: release),
+              AXHelpers.roleString(for: title) == kAXMenuBarItemRole,
               await menuOwner == click.owner,
               !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
         else { return }
-        AXPrimitives.press(title)
+        AXHelpers.press(title)
     }
 
     private func replay(_ click: NativeOverflowClick, release: CGEvent, after result: MenuBarAgentWindow.OverflowPressResult?) {
@@ -365,11 +366,10 @@ final class NativeMenuBarInput {
 
     private func activate(_ click: NativeOverflowClick, release: CGEvent) {
         let point = release.location
-        let appKitPoint = release.unflippedLocation
         for panel in manager?.appState?.appearanceManager.overlayPanels ?? []
             where panel.owningScreen.displayID == click.display && panel.isOnActiveSpace
         {
-            panel.followNativeOverflowClick(at: appKitPoint)
+            panel.followNativeOverflowClick(at: point)
         }
         Task { [weak self] in
             let result = await AXPrimitives.pressMenuBarAgentOverflow(at: point, on: click.display, agentPID: click.agentPID)
@@ -379,6 +379,8 @@ final class NativeMenuBarInput {
             }
             switch result {
             case .pressed:
+                // A second click can land on a newly exposed item before the next poll.
+                await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: click.display)
                 return
             case .notAtPoint:
                 // The old hit region no longer belongs to the chevron.

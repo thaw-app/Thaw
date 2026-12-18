@@ -18,24 +18,27 @@ public enum MenuBarAgentWindow {
     public struct Entry: Equatable, Sendable {
         public let ownerPID: pid_t
         public let frame: CGRect
-        /// Whether the child is the agent's overflow control: the arrows standing for the items that did not fit.
-        public let isOverflowIndicator: Bool
-
+        /// Only MenuBarAgent's own controls are asked for an identifier.
+        public let agentIdentifier: String?
         public let isDepartingPlaceholder: Bool
 
-        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isDepartingPlaceholder: Bool = false) {
+        public var isOverflowIndicator: Bool { MenuBarAgentWindow.isOverflowIndicator(identifier: agentIdentifier) }
+        public var isExpandedOverflowIndicator: Bool { agentIdentifier == "menu-bar-overflow-indicator-expanded" }
+
+        public init(ownerPID: pid_t, frame: CGRect, agentIdentifier: String? = nil, isDepartingPlaceholder: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
-            self.isOverflowIndicator = isOverflowIndicator
+            self.agentIdentifier = agentIdentifier
             self.isDepartingPlaceholder = isDepartingPlaceholder
         }
 
-        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, isOverflowIndicator: Bool) {
+        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, agentIdentifier: String?) {
             self.init(
                 ownerPID: resolvedOwnerPID ?? agentPID,
                 frame: frame ?? .zero,
-                isOverflowIndicator: isOverflowIndicator,
-                isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero && !isOverflowIndicator
+                agentIdentifier: agentIdentifier,
+                isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero
+                    && !MenuBarAgentWindow.isOverflowIndicator(identifier: agentIdentifier)
             )
         }
     }
@@ -241,14 +244,12 @@ public extension AXPrimitives {
     private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
         children(of: window).map { child in
             let owner = MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
-            // Only the agent's own children are asked, so no other app is messaged for it.
-            let isOverflowIndicator = (owner == nil || owner == agentPID)
-                && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
+            let identifier = (owner == nil || owner == agentPID) ? copyAttribute(child, kAXIdentifierAttribute) as? String : nil
             return MenuBarAgentWindow.Entry(
                 resolvedOwnerPID: owner,
                 agentPID: agentPID,
                 frame: frame(of: child),
-                isOverflowIndicator: isOverflowIndicator
+                agentIdentifier: identifier
             )
         }
     }

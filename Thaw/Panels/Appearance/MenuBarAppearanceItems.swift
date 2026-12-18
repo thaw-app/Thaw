@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 @MainActor
@@ -95,6 +96,13 @@ enum MenuBarAppearanceItems {
         notch: CGRect?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         let screenFrame = CGDisplayBounds(displayID)
+        let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        guard !Task.isCancelled else { return nil }
+        // A capture can add a recording indicator and push the bar back into overflow.
+        // Use the same live placement for the arrows and the activities that can displace them.
+        if let bar, bar.contains(where: { $0.isOverflowIndicator || $0.isTransientIndicator }) {
+            return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
+        }
         if let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission,
            let bounds = await ScreenCapture.withOneshotCaptureTicket({
                await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
@@ -102,9 +110,7 @@ enum MenuBarAppearanceItems {
         {
             return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
         }
-        guard !Task.isCancelled,
-              let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
-        else { return nil }
+        guard let bar, !Task.isCancelled else { return nil }
         return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
     }
 

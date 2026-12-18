@@ -27,8 +27,12 @@ struct MenuBarAgentWindowTests {
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: nil))
 
-        let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), isOverflowIndicator: true)
-        let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
+        let arrows = MenuBarAgentWindow.Entry(
+            ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), agentIdentifier: "menu-bar-overflow-indicator-expanded"
+        )
+        let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator")
+        #expect(arrows.isExpandedOverflowIndicator)
+        #expect(!leaving.isExpandedOverflowIndicator)
         #expect(MenuBarAgentWindow.overflowIndicatorFrames(in: [entry(10), arrows, leaving]) == [arrows.frame])
         #expect(MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), leaving]))
         #expect(!MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), arrows]))
@@ -184,7 +188,9 @@ struct MenuBarAgentWindowTests {
     func `only a confirmed ownerless child with zero size can be skipped during reflow`() {
         let placed = CGRect(x: 100, y: 0, width: 24, height: 30)
         func placeholder(owner: pid_t?, frame: CGRect?, overflow: Bool = false) -> Bool {
-            MenuBarAgentWindow.Entry(resolvedOwnerPID: owner, agentPID: 1, frame: frame, isOverflowIndicator: overflow).isDepartingPlaceholder
+            MenuBarAgentWindow.Entry(
+                resolvedOwnerPID: owner, agentPID: 1, frame: frame, agentIdentifier: overflow ? "menu-bar-overflow-indicator" : nil
+            ).isDepartingPlaceholder
         }
         #expect(placeholder(owner: 1, frame: .zero))
         #expect(!placeholder(owner: 1, frame: nil))
