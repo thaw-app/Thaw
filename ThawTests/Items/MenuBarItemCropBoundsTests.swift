@@ -188,6 +188,21 @@ struct NativeOverflowContaminationTests {
                 minimumOverflowCoverage: 0.25
             )
         )
+        // Exactly half of a 24 pt chevron (12 pt) on a normal-width item stays rejected.
+        #expect(
+            AXCropRules.isContaminatedByNativeOverflow(
+                CGRect(x: 838, y: 0, width: 24, height: 24),
+                overflowBounds: [chevron]
+            )
+        )
+        // A narrow 8 pt item fully inside an 18 pt chevron is rejected even though 8 < 18 * 0.5.
+        let narrowChevron = CGRect(x: 971, y: 1, width: 18, height: 30)
+        #expect(
+            AXCropRules.isContaminatedByNativeOverflow(
+                CGRect(x: 980, y: 4.5, width: 8, height: 24),
+                overflowBounds: [narrowChevron]
+            )
+        )
     }
 }
 
@@ -280,6 +295,21 @@ struct UnusableCaptureGeometryTests {
         let peers = [control, seated]
 
         #expect(!AXCropRules.hasUnusableCaptureGeometry(seated, among: peers, screens: [display]))
+    }
+
+    @Test("a wide item with folded provenance is treated as unusable capture geometry")
+    func foldedProvenanceUnusableGeometry() {
+        let folded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Status"),
+            windowID: 55,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        #expect(AXCropRules.hasUnusableCaptureGeometry(folded, among: [folded], screens: Self.screens))
     }
 }
 

@@ -137,9 +137,13 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     static func nativeOverflowObservation(
-        on display: CGDirectDisplayID, now: ContinuousClock.Instant, read: () -> NativeOverflowObservation
+        on display: CGDirectDisplayID,
+        now: ContinuousClock.Instant,
+        bypassMemo: Bool = false,
+        read: () -> NativeOverflowObservation
     ) -> NativeOverflowObservation {
-        if let memo = overflowObservationMemo.withLock({ $0[display] }),
+        if !bypassMemo,
+           let memo = overflowObservationMemo.withLock({ $0[display] }),
            let fullReadAt = memo.fullReadAt, now - fullReadAt < overflowObservationLifetime
         {
             return memo.observation
@@ -196,9 +200,17 @@ public nonisolated extension MenuBarItemAXProvider {
     /// Warms the memo nativeOverflowControlBounds(on:) reads, which is cached-only and never walks.
     @concurrent
     static func nativeOverflowObservationConcurrent(
-        on display: CGDirectDisplayID
+        on display: CGDirectDisplayID,
+        bypassMemo: Bool = false
     ) async -> NativeOverflowObservation {
-        await OverflowWalkGate.shared.observation(on: display)
+        if bypassMemo {
+            return await Task.detached(priority: Task.currentPriority) {
+                MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
+                    MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display)
+                }
+            }.value
+        }
+        return await OverflowWalkGate.shared.observation(on: display)
     }
 
     /// Keeps one overflow walk in flight per display.

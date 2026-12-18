@@ -258,13 +258,13 @@ extension MenuBarItemManager {
         return try Self.currentBounds(for: item, among: refreshed)
     }
 
-    static nonisolated func currentBounds(for item: MenuBarItem, among refreshed: [MenuBarItem]) throws -> CGRect {
+    static nonisolated func currentItem(for item: MenuBarItem, among refreshed: [MenuBarItem]) throws -> MenuBarItem {
         if let refreshedItem = refreshed.first(where: { $0.windowID == item.windowID && $0.tag == item.tag }) ??
             refreshed.first(where: { $0.tag.matchesIgnoringWindowID(item.tag) && !$0.isSystemClone && !$0.isNativeOverflowControl }) ??
             refreshed.first(where: { $0.tag.matchesIgnoringWindowID(item.tag) }) ??
             nearestSameOwnerMatch(for: item, in: refreshed)
         {
-            return refreshedItem.bounds
+            return refreshedItem
         }
         throw EventError.missingItemBounds(item)
     }

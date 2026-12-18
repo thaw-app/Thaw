@@ -7,8 +7,11 @@
 
 import CoreGraphics
 import Foundation
+import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawAXCore
+import ThawAXProvider
 
 @Suite(.scratchDefaults)
 struct ClickSafetyTests {
@@ -57,6 +60,164 @@ struct ClickSafetyTests {
     @Test
     func `a seated item frame is clicked`() {
         #expect(ClickTargetCheck.rejection(for: CGRect(x: 1400, y: 0, width: 24, height: 30), barWidth: 1512, displays: Self.screens) == nil)
+    }
+
+    @Test("A frame folded behind the native overflow arrow is refused")
+    func foldedBehindOverflowIsRefused() {
+        let overflow = [CGRect(x: 971, y: 1, width: 18, height: 30)]
+        #expect(ClickTargetCheck.rejection(
+            for: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            barWidth: 1512,
+            displays: Self.screens,
+            overflowBounds: overflow
+        ) == .foldedBehindOverflow)
+        #expect(ClickTargetCheck.rejection(
+            for: CGRect(x: 1101, y: 4.5, width: 68, height: 24),
+            barWidth: 1512,
+            displays: Self.screens,
+            overflowBounds: overflow
+        ) == nil)
+    }
+
+    @Test("Destination verification checks explicit display, mirrored drawable lane and overflow availability")
+    func verifiedClickPointChecksDestinationAndOverflow() {
+        let external = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+        let builtIn = CGRect(x: 2560, y: 290, width: 1512, height: 982)
+        let displays = [external, builtIn]
+        let externalFrame = CGRect(x: 1800, y: 5, width: 80, height: 24)
+        // Rebased onto builtIn: x = 4072 - 760 = 3312; chevron sits at x = 3531, so destination is left of chevron.
+        let builtInChevron = CGRect(x: 3531, y: 291, width: 18, height: 30)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: externalFrame,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .present([builtInChevron])
+        ) == nil)
+        // Even with confirmed .absent overflow, a frame rebased left of the destination notch is refused.
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: externalFrame,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .absent,
+            destinationNotchMaxX: 3416
+        ) == nil)
+        // A frame within the destination drawable lane succeeds with explicit coordinates.
+        let seatedExternal = CGRect(x: 2200, y: 5, width: 80, height: 24)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: seatedExternal,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .present([builtInChevron]),
+            destinationNotchMaxX: 3416
+        ) == CGPoint(x: 3752, y: 307))
+        // A mirrored frame starting at the chevron's leading edge and running past it still has its click
+        // centre inside the chevron (971...995 -> centre 983 inside 971...989) and must be refused.
+        let straddlingExternal = CGRect(x: 2019, y: 5, width: 24, height: 24)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: straddlingExternal,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .present([builtInChevron])
+        ) == nil)
+        // Same-display item seated left of the chevron (not intersecting it) stays clickable.
+        let sameBarLeft = CGRect(x: 3465.5, y: 294.5, width: 50.5, height: 24)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: sameBarLeft,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .present([builtInChevron])
+        ) == sameBarLeft.center)
+        // Previously folded provenance refuses .unavailable overflow, but allows confirmed .absent.
+        let unfolded = CGRect(x: 3661, y: 294.5, width: 84, height: 24)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: unfolded,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .unavailable,
+            requireOverflowConfirmation: true
+        ) == nil)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: unfolded,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .absent,
+            requireOverflowConfirmation: true
+        ) == unfolded.center)
+    }
+
+    @Test("Direct presser refuses folded provenance without settled drawn and overflow confirmation, while preserving ordinary fallback")
+    func directPresserFoldedProvenanceAndStaleCorrection() async {
+        let display = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let overflow = CGRect(x: 971, y: 1, width: 18, height: 30)
+        let foldedBounds = CGRect(x: 904, y: 4.5, width: 84, height: 24)
+        let foldedItem = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Status"),
+            windowID: 10,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: foldedBounds,
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        // Folded provenance + unavailable overflow + failed drawn read must refuse.
+        let blocked = await MenuBarItemDirectPresser.pressPoint(
+            for: foldedItem,
+            displays: [display],
+            drawnEntries: { nil },
+            overflowOnDisplay: { _ in .unavailable },
+            displayForFrame: { _ in 1 }
+        )
+        #expect(blocked == nil)
+
+        // Fresh unique unfolded drawn seat + confirmed overflow observation succeeds, even when item had stale folded bounds.
+        let unfoldedSeat = CGRect(x: 1101, y: 4.5, width: 84, height: 24)
+        let unfoldedEntries = [
+            MenuBarAgentWindow.Entry(ownerPID: 500, frame: CGRect(x: 1101, y: 0, width: 84, height: 33)),
+            MenuBarAgentWindow.Entry(ownerPID: 678, frame: overflow, isOverflowIndicator: true),
+        ]
+        let recovered = await MenuBarItemDirectPresser.pressPoint(
+            for: foldedItem,
+            displays: [display],
+            drawnEntries: { unfoldedEntries },
+            overflowOnDisplay: { _ in .present([overflow]) },
+            displayForFrame: { _ in 1 }
+        )
+        #expect(recovered == unfoldedSeat.center)
+
+        // Ordinary item without folded provenance keeps AX fallback when drawn read and overflow walk are unavailable.
+        let ordinaryItem = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.ordinary"), title: "Status"),
+            windowID: 11,
+            ownerPID: 501,
+            sourcePID: 501,
+            bounds: unfoldedSeat,
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: false
+        )
+        let fallback = await MenuBarItemDirectPresser.pressPoint(
+            for: ordinaryItem,
+            displays: [display],
+            drawnEntries: { nil },
+            overflowOnDisplay: { _ in .unavailable },
+            displayForFrame: { _ in 1 }
+        )
+        #expect(fallback == unfoldedSeat.center)
+
+        // pressTarget preserves folded provenance from the original item across reveal resolution.
+        let freshUnfoldedTarget = MenuBarItem(
+            tag: foldedItem.tag,
+            windowID: foldedItem.windowID,
+            ownerPID: foldedItem.ownerPID,
+            sourcePID: foldedItem.sourcePID,
+            bounds: unfoldedSeat,
+            title: foldedItem.title,
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: false
+        )
+        let resolvedTarget = ClickBoundsRead.pressTarget(for: foldedItem, among: [freshUnfoldedTarget])
+        #expect(resolvedTarget?.isFoldedBehindNativeOverflow == true)
     }
 
     @Test

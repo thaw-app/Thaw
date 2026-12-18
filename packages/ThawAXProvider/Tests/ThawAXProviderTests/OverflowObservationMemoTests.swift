@@ -150,4 +150,19 @@ struct OverflowObservationMemoTests {
         sighting(elsewhere, at: 0, on: sightedOnly)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: elsewhere.midX, y: elsewhere.midY), now: at(10)) == nil)
     }
+
+    @Test("bypassMemo ignores a recent .absent memo so folded clicks observe fresh overflow")
+    func bypassMemoReadsFreshOverflow() {
+        let display = CGDirectDisplayID.max - 72
+        fullRead(.absent, at: 100, on: display)
+        let fresh = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: display,
+            now: at(150),
+            bypassMemo: true
+        ) {
+            .present([Self.arrow])
+        }
+        #expect(fresh == .present([Self.arrow]))
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .present([Self.arrow]))
+    }
 }

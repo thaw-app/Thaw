@@ -337,7 +337,7 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
     "line": 560
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 210 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 202 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -365,9 +365,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 914
+    "line": 906
    },
-   "reason": "File should contain 400 lines or less: currently contains 914",
+   "reason": "File should contain 400 lines or less: currently contains 906",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1912,7 +1912,7 @@
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
     "line": 26
    },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 855 lines",
+   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 849 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1955,9 +1955,9 @@
    "location": {
     "character": 1,
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
-    "line": 1180
+    "line": 1170
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1180",
+   "reason": "File should contain 1000 lines or less: currently contains 1170",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

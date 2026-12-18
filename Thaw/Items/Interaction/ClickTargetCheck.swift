@@ -5,8 +5,10 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Cocoa
 import CoreGraphics
 import MenuBarModel
+import ThawAXProvider
 
 /// Whether a freshly read frame is safe to click: mid-reflow a re-read can return a parked or phantom
 /// frame, and clicking it hits whatever sits there.
@@ -20,6 +22,8 @@ nonisolated enum ClickTargetCheck {
         /// Wider than half the bar, so it is a host window spanning the bar rather than a status item.
         /// Items with text can be far wider than an icon, so the limit follows the bar, not an icon's size.
         case tooWide
+        /// Folded behind macOS's native overflow control (`»`), where clicking hits a neighbour.
+        case foldedBehindOverflow
     }
 
     /// The width of the bar bounds sits on: the widest display its centre falls on, or the widest
@@ -51,7 +55,12 @@ nonisolated enum ClickTargetCheck {
     }
 
     /// - Parameter barWidth: The width of the bar the frame sits on; zero skips the width check.
-    static func rejection(for bounds: CGRect, barWidth: CGFloat, displays: [CGRect]) -> Rejection? {
+    static func rejection(
+        for bounds: CGRect,
+        barWidth: CGFloat,
+        displays: [CGRect],
+        overflowBounds: [CGRect] = []
+    ) -> Rejection? {
         guard !bounds.isNull, bounds.width.isFinite, bounds.height.isFinite,
               bounds.width > 0, bounds.height > 0
         else { return .empty }
@@ -59,7 +68,148 @@ nonisolated enum ClickTargetCheck {
         if MenuBarItemGeometry.barScreen(holding: bounds, among: displays) == nil {
             return .offBar
         }
+        if !overflowBounds.isEmpty,
+           MenuBarItemGeometry.isFoldedBehindNativeOverflow(bounds, overflowBounds: overflowBounds)
+        {
+            return .foldedBehindOverflow
+        }
         if barWidth > 0, bounds.width > barWidth / 2 { return .tooWide }
         return nil
+    }
+
+    /// Resolves the destination display bounds for a synthetic click, matching `ClickAim.point(for:)`.
+    static func destinationDisplay(
+        for bounds: CGRect,
+        barDisplay: CGRect? = nil,
+        pointer: CGPoint? = nil,
+        pointerDisplay: CGRect? = nil,
+        pointerMenuBarHeight: CGFloat? = nil,
+        displays: [CGRect]
+    ) -> CGRect? {
+        if let barDisplay, displays.contains(barDisplay) {
+            return barDisplay
+        }
+        if let pointer, let pointerDisplay, let pointerMenuBarHeight,
+           MenuBarItemGeometry.contains(pointer, inTopBandOf: pointerDisplay, height: pointerMenuBarHeight)
+        {
+            return pointerDisplay
+        }
+        return displays.first { $0.contains(bounds.center) }
+    }
+
+    /// The destination click point after cross-display rebasing, drawable-lane verification and
+    /// native-overflow verification, or nil when clicking would hit a neighbour or unverified overflow.
+    static func verifiedClickPoint(
+        for bounds: CGRect,
+        destinationDisplay: CGRect?,
+        displays: [CGRect],
+        overflow: NativeOverflowObservation,
+        destinationNotchMaxX: CGFloat? = nil,
+        requireOverflowConfirmation: Bool = false
+    ) -> CGPoint? {
+        let overflowFrames: [CGRect]
+        switch overflow {
+        case let .present(frames):
+            overflowFrames = frames
+        case .absent:
+            overflowFrames = []
+        case .unavailable:
+            guard !requireOverflowConfirmation else { return nil }
+            overflowFrames = []
+        }
+
+        let sourceDisplay = displays.first { $0.contains(bounds.center) }
+        let resolvedDestination = destinationDisplay.flatMap { displays.contains($0) ? $0 : nil }
+        let isMirrored = sourceDisplay != nil && resolvedDestination != nil && sourceDisplay != resolvedDestination
+        let destinationFrame: CGRect
+        if isMirrored {
+            let laneMinX = overflowFrames.map(\.minX).min() ?? destinationNotchMaxX
+            guard let drawn = MirroredBarGeometry.drawnFrame(
+                bounds,
+                on: resolvedDestination,
+                displayBounds: displays,
+                laneMinX: laneMinX
+            ) else {
+                return nil
+            }
+            destinationFrame = drawn
+        } else {
+            destinationFrame = MirroredBarGeometry.frame(bounds, on: resolvedDestination, displayBounds: displays)
+        }
+
+        guard rejection(
+            for: destinationFrame,
+            barWidth: barWidth(for: destinationFrame, displays: displays),
+            displays: displays,
+            overflowBounds: overflowFrames
+        ) == nil else {
+            return nil
+        }
+        let center = destinationFrame.center
+        guard !overflowFrames.contains(where: { $0.contains(center) }) else {
+            return nil
+        }
+        return center
+    }
+
+    /// The CoreGraphics display holding `bounds.center`, usable off the main actor.
+    static func displayID(holding bounds: CGRect) -> CGDirectDisplayID? {
+        var display = CGDirectDisplayID()
+        var count: UInt32 = 0
+        guard CGGetDisplaysWithPoint(bounds.center, 1, &display, &count) == .success, count > 0 else {
+            return nil
+        }
+        return display
+    }
+
+    /// Resolves and verifies the destination click point on the live displays using an async
+    /// overflow observation (never cached-only).
+    @MainActor
+    static func liveClickPoint(
+        for bounds: CGRect,
+        requireOverflowConfirmation: Bool = false
+    ) async -> CGPoint? {
+        let target = liveDestination(for: bounds)
+        let overflow: NativeOverflowObservation = if let displayID = target.displayID {
+            await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(
+                on: displayID,
+                bypassMemo: requireOverflowConfirmation
+            )
+        } else {
+            .unavailable
+        }
+        return verifiedClickPoint(
+            for: bounds,
+            destinationDisplay: target.displayBounds,
+            displays: target.displays,
+            overflow: overflow,
+            destinationNotchMaxX: target.notchMaxX,
+            requireOverflowConfirmation: requireOverflowConfirmation
+        )
+    }
+
+    @MainActor
+    private static func liveDestination(for bounds: CGRect) -> (
+        displayID: CGDirectDisplayID?,
+        displayBounds: CGRect?,
+        notchMaxX: CGFloat?,
+        displays: [CGRect]
+    ) {
+        let displays = NSScreen.allDisplayBoundsCG
+        let screens = NSScreen.screens
+        let pointer = MouseHelpers.locationCoreGraphics
+        let pointerScreen = pointer.flatMap { NSScreen.screen(containingCGPoint: $0) }
+        let chosenBounds = destinationDisplay(
+            for: bounds,
+            barDisplay: ClickAim.barDisplay.map(CGDisplayBounds),
+            pointer: pointer,
+            pointerDisplay: pointerScreen.map { CGDisplayBounds($0.displayID) },
+            pointerMenuBarHeight: pointerScreen?.getMenuBarHeight(),
+            displays: displays
+        )
+        let chosenScreen = chosenBounds.flatMap { chosen in
+            screens.first { CGDisplayBounds($0.displayID) == chosen }
+        }
+        return (chosenScreen?.displayID, chosenBounds, chosenScreen?.frameOfNotch?.maxX, displays)
     }
 }

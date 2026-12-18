@@ -9,6 +9,27 @@ import CoreGraphics
 import MenuBarModel
 
 nonisolated extension AXCropRules {
+    /// Propagates fresh folded-behind-overflow provenance onto cached capture candidates.
+    static func applyingFreshFoldedProvenance(
+        to candidates: [(item: MenuBarItem, bounds: CGRect)],
+        liveItemsByID: [String: MenuBarItem]
+    ) -> [(item: MenuBarItem, bounds: CGRect)] {
+        candidates.map { candidate in
+            guard let live = liveItemsByID[candidate.item.uniqueIdentifier],
+                  live.isFoldedBehindNativeOverflow != candidate.item.isFoldedBehindNativeOverflow
+            else {
+                return candidate
+            }
+            return (
+                item: candidate.item.replacing(
+                    tag: candidate.item.tag,
+                    isFoldedBehindNativeOverflow: live.isFoldedBehindNativeOverflow
+                ),
+                bounds: candidate.bounds
+            )
+        }
+    }
+
     /// Splits candidates into those worth a screenshot and those whose bounds prove the prior image wrong.
     /// Parked or overlapping frames are in neither: they cannot identify the item's pixels, but say nothing against its glyph.
     static func eligibleCandidates(
@@ -70,9 +91,14 @@ nonisolated extension AXCropRules {
         overflowBounds: [CGRect],
         minimumOverflowCoverage: CGFloat = nativeOverflowCoverageFraction
     ) -> Bool {
-        overflowBounds.contains { overflow in
-            let overlap = bounds.intersection(overflow).width
-            return overlap >= overflow.width * minimumOverflowCoverage
+        MenuBarItemGeometry.isFoldedBehindNativeOverflow(
+            bounds,
+            overflowBounds: overflowBounds,
+            minimumCoverage: minimumOverflowCoverage
+        ) || overflowBounds.contains { overflow in
+            let overlap = bounds.intersection(overflow)
+            return !overlap.isNull && overlap.width > 0 && overlap.height > 0
+                && overlap.width >= overflow.width * minimumOverflowCoverage
         }
     }
 
@@ -124,7 +150,9 @@ nonisolated extension AXCropRules {
     /// Whether the item's reported frame holds someone else's pixels: another on-band item's (hasPhantomFrame)
     /// or a spot parked off the band. Such items are skipped, not failed.
     static func hasUnusableCaptureGeometry(_ item: MenuBarItem, among peers: [MenuBarItem], screens: [CGRect]) -> Bool {
-        item.hasPhantomFrame(among: peers) || item.isParkedOffMenuBarBand(among: peers, screens: screens)
+        item.isFoldedBehindNativeOverflow
+            || item.hasPhantomFrame(among: peers)
+            || item.isParkedOffMenuBarBand(among: peers, screens: screens)
     }
 
     /// Rejects hosting screenshots whose pixel size isn't windowFrame * scale; after a display-mode flip
