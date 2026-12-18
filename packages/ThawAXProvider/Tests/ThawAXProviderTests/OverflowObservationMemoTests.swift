@@ -177,12 +177,14 @@ struct OverflowObservationMemoTests {
         let display = CGDirectDisplayID.max - 70
         let frame = CGRect(x: 2216, y: 1, width: 18, height: 53)
         let click = CGPoint(x: frame.midX, y: frame.midY)
-        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, agentIdentifier: "menu-bar-overflow-indicator")
+        let button = MenuBarAgentWindow.Entry(ownerPID: 100, frame: frame, isOverflowIndicator: true)
         MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: at(0))
         sighting(frame, at: 100, on: display)
 
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(324))?.frame == frame)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(325)) == nil)
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(424)) == [frame])
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(425)).isEmpty)
 
         let sightedOnly = CGDirectDisplayID.max - 71
         let elsewhere = frame.offsetBy(dx: 300, dy: 0)

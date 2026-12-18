@@ -30,7 +30,8 @@ struct MenuBarAgentWindowTests {
         let arrows = MenuBarAgentWindow.Entry(
             ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), agentIdentifier: "menu-bar-overflow-indicator-expanded"
         )
-        let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator")
+        let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
+        #expect(leaving == MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator"))
         #expect(arrows.isExpandedOverflowIndicator)
         #expect(!leaving.isExpandedOverflowIndicator)
         #expect(MenuBarAgentWindow.overflowIndicatorFrames(in: [entry(10), arrows, leaving]) == [arrows.frame])

@@ -15,6 +15,8 @@ import CoreGraphics
 /// says which apps have something on the bar, without asking any of them. Hidden items are not
 /// in it.
 public enum MenuBarAgentWindow {
+    private static let overflowIdentifier = "menu-bar-overflow-indicator"
+
     public struct Entry: Equatable, Sendable {
         public let ownerPID: pid_t
         public let frame: CGRect
@@ -25,7 +27,15 @@ public enum MenuBarAgentWindow {
         public var isOverflowIndicator: Bool { MenuBarAgentWindow.isOverflowIndicator(identifier: agentIdentifier) }
         public var isExpandedOverflowIndicator: Bool { agentIdentifier == "menu-bar-overflow-indicator-expanded" }
 
-        public init(ownerPID: pid_t, frame: CGRect, agentIdentifier: String? = nil, isDepartingPlaceholder: Bool = false) {
+        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isDepartingPlaceholder: Bool = false) {
+            self.init(
+                ownerPID: ownerPID, frame: frame,
+                agentIdentifier: isOverflowIndicator ? MenuBarAgentWindow.overflowIdentifier : nil,
+                isDepartingPlaceholder: isDepartingPlaceholder
+            )
+        }
+
+        public init(ownerPID: pid_t, frame: CGRect, agentIdentifier: String?, isDepartingPlaceholder: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
             self.agentIdentifier = agentIdentifier
@@ -47,7 +57,7 @@ public enum MenuBarAgentWindow {
     /// of each display whose bar overflows, while the extras bar lists only the focused display's. Its identifier
     /// is menu-bar-overflow-indicator, with a suffix while the items behind it are shown.
     public static func isOverflowIndicator(identifier: String?) -> Bool {
-        identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
+        identifier?.hasPrefix(overflowIdentifier) ?? false
     }
 
     public enum OverflowPressResult: Equatable, Sendable {

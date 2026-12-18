@@ -143,10 +143,10 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     /// Space that belongs to macOS or another app, not to Thaw's blank-space gestures.
-    /// Only the arrows themselves are candidates for a programmatic press.
+    /// A recent sighting alone can keep Thaw off the arrows, but cannot authorize a press or protect adjacent items.
     static func nativeOverflowHitBounds(on display: CGDirectDisplayID, now: ContinuousClock.Instant = .now) -> [CGRect] {
         overflowObservationMemo.withLock { memo in
-            guard let entry = memo[display] else { return [] }
+            guard let entry = memo[display], now - entry.readAt < OverflowObservationMemo.placementLifetime else { return [] }
             return entry.placedHitBounds(at: now) ?? entry.controlFrames(at: now)
         }
     }

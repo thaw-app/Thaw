@@ -413,7 +413,7 @@ struct MenuBarAppearanceItemsTests {
         for unreadable in [
             MenuBarAgentWindow.Entry(ownerPID: 2, frame: .zero),
             MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero),
-            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator"),
+            MenuBarAgentWindow.Entry(ownerPID: 4, frame: .zero, isOverflowIndicator: true),
         ] {
             #expect(MenuBarAppearanceItems.visibleGeometry(
                 from: [unreadable, clock], on: display, ownPID: 1
@@ -428,7 +428,7 @@ struct MenuBarAppearanceItemsTests {
         let clock = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: -40, y: 803, width: 24, height: 24))
         let sharing = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -390, y: 803, width: 24, height: 24))
         let arrow = MenuBarAgentWindow.Entry(
-            ownerPID: 4, frame: CGRect(x: -420, y: 803, width: 18, height: 24), agentIdentifier: "menu-bar-overflow-indicator"
+            ownerPID: 4, frame: CGRect(x: -420, y: 803, width: 18, height: 24), isOverflowIndicator: true
         )
         let overflow = MenuBarAgentWindow.Entry(ownerPID: 5, frame: CGRect(x: -600, y: 803, width: 24, height: 24))
         let divider = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: -440, y: 803, width: 1, height: 24))
@@ -441,11 +441,32 @@ struct MenuBarAppearanceItemsTests {
         #expect(edge(base + [sharing]) == sharing.frame)
         #expect(edge(base + [.init(ownerPID: 3, frame: .zero, isDepartingPlaceholder: true)]) == clock.frame)
         #expect(edge(base + [.init(ownerPID: 3, frame: .zero)]) == nil)
-        #expect(edge(base + [.init(ownerPID: 4, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator")]) == nil)
+        #expect(edge(base + [.init(ownerPID: 4, frame: .zero, isOverflowIndicator: true)]) == nil)
         let sharingAtNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -452, y: 803, width: 24, height: 24))
         #expect(edge(base + [sharingAtNotch]) == sharingAtNotch.frame)
         let parkedUnderNotch = MenuBarAgentWindow.Entry(ownerPID: 3, frame: CGRect(x: -480, y: 803, width: 24, height: 24))
         #expect(edge(base + [parkedUnderNotch]) == clock.frame)
+    }
+
+    @Test("A bar with an indicator needs capture only when placement is incomplete", arguments: [
+        "menu-bar-overflow-indicator", "av-module-pill-recording",
+    ])
+    func indicatorCaptureFallback(identifier: String) async throws {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let slot = CGRect(x: 800, y: 1, width: 24, height: 28)
+        let indicator = MenuBarAgentWindow.Entry(ownerPID: 2, frame: slot, agentIdentifier: identifier)
+        let placed = try #require(await MenuBarAppearanceItems.readVisibleGeometry(from: [indicator], on: screen) {
+            Issue.record("Capturing a placed indicator can move it")
+            return nil
+        })
+        #expect(placed.itemBounds == [slot])
+
+        let unplaced = MenuBarAgentWindow.Entry(ownerPID: 3, frame: .zero)
+        let ink = CGRect(x: 805, y: 5, width: 180, height: 20)
+        let drawn = try #require(await MenuBarAppearanceItems.readVisibleGeometry(from: [indicator, unplaced], on: screen) { [ink] })
+        #expect(drawn.itemBounds == [ink])
+        #expect(drawn.hasInkBounds)
+        #expect(await MenuBarAppearanceItems.readVisibleGeometry(from: [indicator, unplaced], on: screen) { nil } == nil)
     }
 
     @Test("Activity controls and expanded icons share slots without leaving an empty pill or a gap")
