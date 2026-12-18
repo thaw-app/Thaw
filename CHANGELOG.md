@@ -28,6 +28,7 @@ the items under New and Fixed.
 
 - With Native hiding, an app you show comes back where its icon last sat on the menu bar instead of wherever macOS last remembered it.
 - With Native hiding, clicking a hidden app's item in the Thaw Bar opens it more reliably: Thaw keeps the item shown between the ways it tries to open it and waits for macOS to draw it before pressing or clicking, instead of hiding and showing it again within a millisecond. Reported by @EncodeTS in [#1919](https://github.com/thaw-app/Thaw/issues/1919).
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable: turn its Live Activities off for each app. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918).
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
