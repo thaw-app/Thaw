@@ -310,6 +310,23 @@ struct UnusableCaptureGeometryTests {
             isFoldedBehindNativeOverflow: true
         )
         #expect(AXCropRules.hasUnusableCaptureGeometry(folded, among: [folded], screens: Self.screens))
+
+        // A folded item overlapping an ordinary seated item must not make the ordinary item look phantom.
+        let ordinary = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.seated"), title: "Pill"),
+            windowID: 56,
+            ownerPID: 501,
+            sourcePID: 501,
+            bounds: CGRect(x: 904, y: 4.5, width: 60, height: 24),
+            title: "Pill",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: false
+        )
+        #expect(!AXCropRules.hasUnusableCaptureGeometry(ordinary, among: [ordinary, folded], screens: Self.screens))
+
+        // Overlapping an unfolded peer still flags the ordinary item as phantom.
+        let unfoldedPeer = folded.replacing(tag: folded.tag, isFoldedBehindNativeOverflow: false)
+        #expect(AXCropRules.hasUnusableCaptureGeometry(ordinary, among: [ordinary, unfoldedPeer], screens: Self.screens))
     }
 }
 

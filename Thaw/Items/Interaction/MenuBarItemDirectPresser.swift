@@ -128,7 +128,7 @@ nonisolated enum MenuBarItemDirectPresser {
             overflow: overflow,
             requireOverflowConfirmation: requireDrawnVerification
         ) else {
-            diagLog.info("press: \(item.logString) aimed frame \(aimed) is folded behind native overflow; not pressing")
+            diagLog.info("press: \(item.logString) aimed frame \(aimed) failed overflow or destination verification; not pressing")
             return nil
         }
         return point

@@ -143,6 +143,58 @@ struct ClickSafetyTests {
             overflow: .absent,
             requireOverflowConfirmation: true
         ) == unfolded.center)
+        // An unlisted destination display is refused instead of silently dropping mirroring.
+        let unplugged = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: seatedExternal,
+            destinationDisplay: unplugged,
+            displays: displays,
+            overflow: .absent
+        ) == nil)
+    }
+
+    @Test("Live click verification rejects the click if destination display changes during the overflow await")
+    func resolvedLiveClickPointRefusesStaleDisplayAfterAwait() async {
+        let external = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+        let builtIn = CGRect(x: 2560, y: 290, width: 1512, height: 982)
+        let displays = [external, builtIn]
+        let frame = CGRect(x: 2200, y: 5, width: 80, height: 24)
+        var reads = 0
+        let shifted = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: frame,
+            readDestination: {
+                reads += 1
+                if reads == 1 {
+                    return (1, builtIn, 3416, displays)
+                }
+                return (2, external, nil, displays)
+            },
+            readOverflow: { _ in .absent }
+        )
+        #expect(shifted == nil)
+
+        let stable = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: frame,
+            readDestination: { (1, builtIn, 3416, displays) },
+            readOverflow: { _ in .absent }
+        )
+        #expect(stable == CGPoint(x: 3752, y: 307))
+
+        // Even when destination display stays unchanged, a source display resize during the await rejects.
+        let resizedExternal = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        var resizeReads = 0
+        let sourceResized = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: frame,
+            readDestination: {
+                resizeReads += 1
+                if resizeReads == 1 {
+                    return (1, builtIn, 3416, [external, builtIn])
+                }
+                return (1, builtIn, 3416, [resizedExternal, builtIn])
+            },
+            readOverflow: { _ in .absent }
+        )
+        #expect(sourceResized == nil)
     }
 
     @Test("Direct presser refuses folded provenance without settled drawn and overflow confirmation, while preserving ordinary fallback")

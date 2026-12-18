@@ -42,7 +42,7 @@ nonisolated extension AXCropRules {
         var implausible = [MenuBarItem]()
         let eligible = candidates.filter { item, bounds in
             if hasUnusableCaptureGeometry(item, among: peers, screens: screens) {
-                diagLog.debug("axBoundsCapture: \(item.logString) frame is parked or phantom; keeping its prior capture")
+                diagLog.debug("axBoundsCapture: \(item.logString) frame is folded, parked or phantom; keeping its prior capture")
                 return false
             }
             let overlapsOverflow = isContaminatedByNativeOverflow(bounds, overflowBounds: overflowBounds)
@@ -150,9 +150,12 @@ nonisolated extension AXCropRules {
     /// Whether the item's reported frame holds someone else's pixels: another on-band item's (hasPhantomFrame)
     /// or a spot parked off the band. Such items are skipped, not failed.
     static func hasUnusableCaptureGeometry(_ item: MenuBarItem, among peers: [MenuBarItem], screens: [CGRect]) -> Bool {
-        item.isFoldedBehindNativeOverflow
-            || item.hasPhantomFrame(among: peers)
-            || item.isParkedOffMenuBarBand(among: peers, screens: screens)
+        if item.isFoldedBehindNativeOverflow {
+            return true
+        }
+        let unfoldedPeers = peers.filter { !$0.isFoldedBehindNativeOverflow }
+        return item.hasPhantomFrame(among: unfoldedPeers)
+            || item.isParkedOffMenuBarBand(among: unfoldedPeers, screens: screens)
     }
 
     /// Rejects hosting screenshots whose pixel size isn't windowFrame * scale; after a display-mode flip

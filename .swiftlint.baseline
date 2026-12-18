@@ -1912,7 +1912,7 @@
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
     "line": 26
    },
-   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 849 lines",
+   "reason": "Enum body should span 350 lines or less excluding comments and whitespace: currently spans 852 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1955,9 +1955,9 @@
    "location": {
     "character": 1,
     "file": "packages/ThawAXProvider/Sources/ThawAXProvider/MenuBarItemAXProvider.swift",
-    "line": 1170
+    "line": 1173
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1170",
+   "reason": "File should contain 1000 lines or less: currently contains 1173",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

@@ -119,7 +119,13 @@ nonisolated enum ClickTargetCheck {
         }
 
         let sourceDisplay = displays.first { $0.contains(bounds.center) }
-        let resolvedDestination = destinationDisplay.flatMap { displays.contains($0) ? $0 : nil }
+        let resolvedDestination: CGRect?
+        if let destinationDisplay {
+            guard displays.contains(destinationDisplay) else { return nil }
+            resolvedDestination = destinationDisplay
+        } else {
+            resolvedDestination = nil
+        }
         let isMirrored = sourceDisplay != nil && resolvedDestination != nil && sourceDisplay != resolvedDestination
         let destinationFrame: CGRect
         if isMirrored {
@@ -163,27 +169,52 @@ nonisolated enum ClickTargetCheck {
     }
 
     /// Resolves and verifies the destination click point on the live displays using an async
-    /// overflow observation (never cached-only).
+    /// overflow walk (reusing the short memo for ordinary items and bypassing caches when
+    /// folded confirmation is required).
     @MainActor
     static func liveClickPoint(
         for bounds: CGRect,
         requireOverflowConfirmation: Bool = false
     ) async -> CGPoint? {
-        let target = liveDestination(for: bounds)
+        await resolvedLiveClickPoint(
+            for: bounds,
+            requireOverflowConfirmation: requireOverflowConfirmation,
+            readDestination: { liveDestination(for: bounds) },
+            readOverflow: { displayID in
+                await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(
+                    on: displayID,
+                    bypassMemo: requireOverflowConfirmation
+                )
+            }
+        )
+    }
+
+    /// Pure-injectable destination + async overflow verifier for `liveClickPoint`.
+    static func resolvedLiveClickPoint(
+        for bounds: CGRect,
+        requireOverflowConfirmation: Bool = false,
+        readDestination: () -> (displayID: CGDirectDisplayID?, displayBounds: CGRect?, notchMaxX: CGFloat?, displays: [CGRect]),
+        readOverflow: (CGDirectDisplayID) async -> NativeOverflowObservation
+    ) async -> CGPoint? {
+        let target = readDestination()
         let overflow: NativeOverflowObservation = if let displayID = target.displayID {
-            await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(
-                on: displayID,
-                bypassMemo: requireOverflowConfirmation
-            )
+            await readOverflow(displayID)
         } else {
             .unavailable
         }
+        let refreshed = readDestination()
+        guard refreshed.displayID == target.displayID,
+              refreshed.displayBounds == target.displayBounds,
+              refreshed.displays == target.displays
+        else {
+            return nil
+        }
         return verifiedClickPoint(
             for: bounds,
-            destinationDisplay: target.displayBounds,
-            displays: target.displays,
+            destinationDisplay: refreshed.displayBounds,
+            displays: refreshed.displays,
             overflow: overflow,
-            destinationNotchMaxX: target.notchMaxX,
+            destinationNotchMaxX: refreshed.notchMaxX,
             requireOverflowConfirmation: requireOverflowConfirmation
         )
     }

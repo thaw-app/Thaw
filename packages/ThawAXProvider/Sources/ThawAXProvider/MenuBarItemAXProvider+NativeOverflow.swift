@@ -152,6 +152,12 @@ public nonisolated extension MenuBarItemAXProvider {
         return overflowObservationMemo.withLock { memo in
             let previous = memo[display]
             if let previous, previous.readAt >= now {
+                if bypassMemo {
+                    if case .present = previous.observation, observation == .absent {
+                        return previous.observation
+                    }
+                    return observation
+                }
                 return previous.observation
             }
             let keepsPlacement = observation == .unavailable || observation == previous?.observation
@@ -203,14 +209,7 @@ public nonisolated extension MenuBarItemAXProvider {
         on display: CGDirectDisplayID,
         bypassMemo: Bool = false
     ) async -> NativeOverflowObservation {
-        if bypassMemo {
-            return await Task.detached(priority: Task.currentPriority) {
-                MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
-                    MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display)
-                }
-            }.value
-        }
-        return await OverflowWalkGate.shared.observation(on: display)
+        await OverflowWalkGate.shared.observation(on: display, bypassMemo: bypassMemo)
     }
 
     /// Keeps one overflow walk in flight per display.
@@ -224,8 +223,23 @@ public nonisolated extension MenuBarItemAXProvider {
         static let shared = OverflowWalkGate()
 
         private var inFlight: [CGDirectDisplayID: Task<NativeOverflowObservation, Never>] = [:]
+        private var inFlightFresh: [CGDirectDisplayID: Task<NativeOverflowObservation, Never>] = [:]
 
-        func observation(on display: CGDirectDisplayID) async -> NativeOverflowObservation {
+        func observation(on display: CGDirectDisplayID, bypassMemo: Bool = false) async -> NativeOverflowObservation {
+            if bypassMemo {
+                if let existing = inFlightFresh[display] {
+                    return await existing.value
+                }
+                let walk = Task.detached(priority: Task.currentPriority) {
+                    MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
+                        MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display, bypassMemo: true)
+                    }
+                }
+                inFlightFresh[display] = walk
+                let observation = await walk.value
+                inFlightFresh[display] = nil
+                return observation
+            }
             if let existing = inFlight[display] {
                 return await existing.value
             }
@@ -243,7 +257,10 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     /// The tree walk itself; see nativeOverflowObservation(on:) for the memo.
-    private static func nativeOverflowObservationUncached(on display: CGDirectDisplayID) -> NativeOverflowObservation {
+    private static func nativeOverflowObservationUncached(
+        on display: CGDirectDisplayID,
+        bypassMemo: Bool = false
+    ) -> NativeOverflowObservation {
         guard AXHelpers.isProcessTrusted(),
               let bar = AXHelpers.menuBarAgentExtrasBar()
         else {
@@ -273,7 +290,8 @@ public nonisolated extension MenuBarItemAXProvider {
             on: display,
             displayBounds: displayBounds,
             attributeReadFailed: attributeReadFailed,
-            unframedControlCount: identifiedControlCount
+            unframedControlCount: identifiedControlCount,
+            bypassMemo: bypassMemo
         )
 
         if mergedFrames.isEmpty {

@@ -730,7 +730,8 @@ public nonisolated enum MenuBarItemAXProvider {
     public static func chevronObservationByHitTest(
         on display: CGDirectDisplayID,
         displayBounds: CGRect,
-        walkRulesOut: Bool
+        walkRulesOut: Bool,
+        bypassMemo: Bool = false
     ) -> NativeOverflowObservation {
         let memo = chevronProbeMemo.withLock { $0[display] } ?? ChevronProbeMemo()
         let cooldown = chevronAbsenceCooldown(isBuiltIn: CGDisplayIsBuiltin(display) != 0)
@@ -748,7 +749,8 @@ public nonisolated enum MenuBarItemAXProvider {
                 lastAbsentAt: memo.lastAbsentAt,
                 now: .now,
                 cooldown: cooldown,
-                walkRulesOutChevron: walkRulesOut
+                walkRulesOutChevron: walkRulesOut,
+                bypassMemo: bypassMemo
             )
         }
 
@@ -765,7 +767,8 @@ public nonisolated enum MenuBarItemAXProvider {
             case .absent:
                 break
             }
-        } else if let lastAbsentAt = memo.lastAbsentAt,
+        } else if !bypassMemo,
+                  let lastAbsentAt = memo.lastAbsentAt,
                   ContinuousClock.now - lastAbsentAt < cooldown
         {
             return .absent

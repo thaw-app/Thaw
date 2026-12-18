@@ -34,7 +34,8 @@ public nonisolated extension MenuBarItemAXProvider {
         on display: CGDirectDisplayID,
         displayBounds: CGRect,
         attributeReadFailed: Bool,
-        unframedControlCount: Int
+        unframedControlCount: Int,
+        bypassMemo: Bool = false
     ) -> (frames: [CGRect], hitTestGaveUp: Bool) {
         let window = windowOverflowFrames(displayBounds: displayBounds)
         var seenWalkFrames = Set<CGRect>()
@@ -49,7 +50,12 @@ public nonisolated extension MenuBarItemAXProvider {
         guard walkFrames.isEmpty else {
             return (walkFrames, false)
         }
-        switch chevronObservationByHitTest(on: display, displayBounds: displayBounds, walkRulesOut: walkRulesOut) {
+        switch chevronObservationByHitTest(
+            on: display,
+            displayBounds: displayBounds,
+            walkRulesOut: walkRulesOut,
+            bypassMemo: bypassMemo
+        ) {
         case let .present(hitTestFrames):
             var seen = Set<CGRect>()
             return (hitTestFrames.filter { seen.insert($0).inserted }, false)
@@ -97,10 +103,14 @@ public nonisolated extension MenuBarItemAXProvider {
         lastAbsentAt: ContinuousClock.Instant?,
         now: ContinuousClock.Instant,
         cooldown: Duration = chevronAbsenceCooldown(isBuiltIn: true),
-        walkRulesOutChevron: Bool = false
+        walkRulesOutChevron: Bool = false,
+        bypassMemo: Bool = false
     ) -> NativeOverflowObservation {
         if walkRulesOutChevron {
             return .absent
+        }
+        guard !bypassMemo else {
+            return .unavailable
         }
         if let hint {
             return .present([hint])
