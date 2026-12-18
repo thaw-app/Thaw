@@ -20,27 +20,21 @@ public enum MenuBarAgentWindow {
         public let frame: CGRect
         /// Whether the child is the agent's overflow control: the arrows standing for the items that did not fit.
         public let isOverflowIndicator: Bool
-        /// Whether the overflow control shows the items behind it.
-        public let isExpanded: Bool
 
         public let isDepartingPlaceholder: Bool
 
-        public init(
-            ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isExpanded: Bool = false, isDepartingPlaceholder: Bool = false
-        ) {
+        public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isDepartingPlaceholder: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
             self.isOverflowIndicator = isOverflowIndicator
-            self.isExpanded = isExpanded
             self.isDepartingPlaceholder = isDepartingPlaceholder
         }
 
-        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, isOverflowIndicator: Bool, isExpanded: Bool = false) {
+        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, isOverflowIndicator: Bool) {
             self.init(
                 ownerPID: resolvedOwnerPID ?? agentPID,
                 frame: frame ?? .zero,
                 isOverflowIndicator: isOverflowIndicator,
-                isExpanded: isExpanded,
                 isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero && !isOverflowIndicator
             )
         }
@@ -50,31 +44,7 @@ public enum MenuBarAgentWindow {
     /// of each display whose bar overflows, while the extras bar lists only the focused display's. Its identifier
     /// is menu-bar-overflow-indicator, with a suffix while the items behind it are shown.
     public static func isOverflowIndicator(identifier: String?) -> Bool {
-        identifier?.hasPrefix(collapsedOverflowIdentifier) ?? false
-    }
-
-    private static let collapsedOverflowIdentifier = "menu-bar-overflow-indicator"
-
-    /// Whether identifier names an overflow control that shows the items behind it.
-    public static func isExpandedOverflowIndicator(identifier: String?) -> Bool {
-        isOverflowIndicator(identifier: identifier) && identifier != collapsedOverflowIdentifier
-    }
-
-    /// The collapsed overflow control one of pid's items is folded behind. On a full bar macOS draws a newly
-    /// shown item under the control, where it has no element to press. An expanded control is never returned:
-    /// a press would fold its items back.
-    public static func overflowFolding(pid: pid_t, in entries: [Entry]) -> Entry? {
-        let items = entries.filter { $0.ownerPID == pid && !$0.isOverflowIndicator && !$0.frame.isEmpty }
-        return entries.first { control in
-            control.isOverflowIndicator && !control.isExpanded && !control.frame.isEmpty
-                && items.contains { isFolded($0.frame, behind: control.frame) }
-        }
-    }
-
-    /// Whether an item drawn at frame sits under the control: an item beside it only touches its edge.
-    static func isFolded(_ frame: CGRect, behind control: CGRect) -> Bool {
-        let overlap = frame.intersection(control)
-        return !overlap.isNull && overlap.width >= min(frame.width, control.width) / 2
+        identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
     }
 
     public enum OverflowPressResult: Equatable, Sendable {
@@ -207,25 +177,8 @@ public extension AXPrimitives {
         }
     }
 
-    /// Presses the collapsed overflow control pid's item is folded behind on display, so macOS draws the item
-    /// where a press reaches it. Returns whether it pressed.
-    @concurrent
-    static func expandOverflowFolding(pid: pid_t, on display: CGDirectDisplayID) async -> Bool {
-        guard let agentPID = menuBarAgentPID(),
-              let entries = menuBarAgentWindowEntries(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
-              let control = MenuBarAgentWindow.overflowFolding(pid: pid, in: entries)
-        else { return false }
-        let point = CGPoint(x: control.frame.midX, y: control.frame.midY)
-        let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
-            autoreleasepool {
-                pressLiveOverflow(at: point, on: display, agentPID: agentPID, onlyCollapsed: true)
-            }
-        }
-        return result == .pressed
-    }
-
     private static func pressLiveOverflow(
-        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t, onlyCollapsed: Bool = false
+        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
     ) -> MenuBarAgentWindow.OverflowPressResult {
         guard menuBarAgentPID() == agentPID else { return .notAtPoint }
         guard let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
@@ -243,9 +196,6 @@ public extension AXPrimitives {
                 continue
             }
             guard MenuBarAgentWindow.isOverflowIndicator(identifier: value as? String) else { continue }
-            if onlyCollapsed, MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: value as? String) {
-                return .notAtPoint
-            }
             guard let pid = pid(of: child) else {
                 incomplete = true
                 continue
@@ -292,13 +242,13 @@ public extension AXPrimitives {
         children(of: window).map { child in
             let owner = MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
             // Only the agent's own children are asked, so no other app is messaged for it.
-            let identifier = owner == nil || owner == agentPID ? copyAttribute(child, kAXIdentifierAttribute) as? String : nil
+            let isOverflowIndicator = (owner == nil || owner == agentPID)
+                && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
             return MenuBarAgentWindow.Entry(
                 resolvedOwnerPID: owner,
                 agentPID: agentPID,
                 frame: frame(of: child),
-                isOverflowIndicator: MenuBarAgentWindow.isOverflowIndicator(identifier: identifier),
-                isExpanded: MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: identifier)
+                isOverflowIndicator: isOverflowIndicator
             )
         }
     }

@@ -185,27 +185,22 @@ extension MenuBarItemManager {
         let identity = openMethodIdentity(for: item)
         let learned = LearnedOpenMethods.standard.method(for: identity)
         let pressEndsApp = LearnedOpenMethods.standard.pressEndsApp(identity)
-        // Nil until a method shows the item, which then stays shown for the rest.
-        var isDrawn: Bool?
         for attempt in ConcealedItemOpenMethod.openAttempts(
             for: mouseButton,
             learned: learned,
             onAnotherDisplay: otherDisplay != nil,
             pressEndsApp: pressEndsApp
         ) {
-            if attempt[0].showsItem, isDrawn == nil {
-                isDrawn = await showConcealedItem(item, on: otherDisplay ?? Bridging.activeMenuBarDisplayID, controller: controller)
-            }
             let opened: ConcealedItemOpenMethod? = switch attempt[0] {
-            case .pressInPlace:
-                await pressShownConcealedItem(item, isDrawn: isDrawn == true) ? .pressInPlace : nil
-            case .showMenuInPlace:
-                await pressConcealedItemInPlace(item, method: .showMenuInPlace) ? .showMenuInPlace : nil
+            case .pressInPlace, .showMenuInPlace:
+                await revealAndPressConcealedItem(item, method: attempt[0], controller: controller) ? attempt[0] : nil
             case .revealAndPress, .revealAndClick:
-                await clickRevealedItem(item: item, with: mouseButton, on: otherDisplay, trying: attempt)
+                await revealInPlaceAndClick(item: item, with: mouseButton, on: otherDisplay, trying: attempt, controller: controller)
             }
             if let opened {
-                await handBackReveal(of: item, opened: opened, wasShown: isDrawn != nil, controller: controller)
+                MenuBarItemManager.diagLog.info(
+                    "clickConcealedItem: opened \(item.logString) via \(opened.rawValue)"
+                )
                 menusOpenedByClick[key] = ownerMenuWindowIDs(item).subtracting(menusBefore)
                 LearnedOpenMethods.standard.record(opened, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
                 return .completed(reactionObserved: true)
@@ -221,23 +216,9 @@ extension MenuBarItemManager {
         MenuBarItemManager.diagLog.warning(
             "clickConcealedItem: no method opened \(item.logString); leaving it shown in the menu bar"
         )
-        if isDrawn == nil {
-            controller.revealItemTemporarily(item.uniqueIdentifier)
-        }
+        controller.revealItemTemporarily(item.uniqueIdentifier)
         controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
         return .activationFailed
-    }
-
-    /// Hands back the reveal a click made once a method opened the item, after the menu has had a moment to open.
-    @MainActor
-    private func handBackReveal(
-        of item: MenuBarItem, opened: ConcealedItemOpenMethod, wasShown: Bool, controller: any MenuBarSectionControlling
-    ) async {
-        MenuBarItemManager.diagLog.info("clickConcealedItem: opened \(item.logString) via \(opened.rawValue)")
-        guard wasShown else { return }
-        // Let the menu open before the conceal starts waiting for it to close.
-        await eventSleep(for: Constants.MenuBarTuning.thawBarPostClickSettle)
-        controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
     }
 
     /// The owner's windows on screen at pop-up menu level. Not the status bar
@@ -258,40 +239,50 @@ extension MenuBarItemManager {
         return Set(windows.map(\.windowID))
     }
 
-    /// Shows a concealed item where it sits for every method that needs it shown, and returns whether
-    /// MenuBarAgent draws it where a press reaches it. A slid-away bar draws nothing until a click brings
-    /// it in, so it is not waited for. On a full bar macOS can fold the item behind the overflow control,
-    /// which is opened then.
-    private func showConcealedItem(
-        _ item: MenuBarItem, on barDisplay: CGDirectDisplayID, controller: any MenuBarSectionControlling
-    ) async -> Bool {
+    /// Shows a concealed item where it sits, presses it once the bar draws it and returns whether
+    /// the owner reacted. A press on an item the bar does not draw leaves MenuBarAgent holding a
+    /// selection that keeps the bar on screen whenever it should hide, also later in a
+    /// full-screen app, until MenuBarAgent restarts. The reveal is handed back like
+    /// revealInPlaceAndClick's. A right click's menu is still opened where the item is parked.
+    private func revealAndPressConcealedItem(_ item: MenuBarItem, method: ConcealedItemOpenMethod, controller: any MenuBarSectionControlling) async -> Bool {
+        guard method == .pressInPlace else {
+            return await pressConcealedItemInPlace(item, method: method)
+        }
+        let identifier = item.uniqueIdentifier
         // The menu-open check takes what it sees on its first look as already there; look before the menu opens.
         _ = await menuOpenMonitor.isAnyMenuOpen()
-        controller.revealItemTemporarily(item.uniqueIdentifier)
+        controller.revealItemTemporarily(identifier)
         // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
         controller.refresh(forceRestrictionPulse: false, forceReapply: true)
         await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
-        guard MenuBarItemImageCache.isMenuBarOnScreen(displayID: barDisplay) else { return false }
-        let pid = resolvedPID(for: item)
-        let wait = Constants.MenuBarTuning.thawBarRevealAXWait
-        if await MenuBarAXQueries.waitForDrawnStatusItem(pid: pid, timeout: wait) {
-            return true
-        }
-        guard await MenuBarAXQueries.expandOverflowFolding(pid: pid, on: barDisplay) else { return false }
-        MenuBarItemManager.diagLog.info("clickConcealedItem: opened the overflow control \(item.logString) was folded behind")
-        return await MenuBarAXQueries.waitForDrawnStatusItem(pid: pid, timeout: wait)
-    }
-
-    /// Presses a concealed item showConcealedItem has shown, and returns whether the owner reacted. A press on an item
-    /// the bar does not draw leaves MenuBarAgent holding a selection that keeps the bar on screen whenever it should
-    /// hide, also later in a full-screen app, until MenuBarAgent restarts. With the bar slid away there is nothing to
-    /// press; with it on screen an item still undrawn has no room on the bar, and the press it always had is the only
-    /// way to open it.
-    private func pressShownConcealedItem(_ item: MenuBarItem, isDrawn: Bool) async -> Bool {
-        guard isDrawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: Bridging.activeMenuBarDisplayID) else {
+        // No press until the bar draws it: an undrawn press is the one that strands the bar. With the
+        // bar slid away there is nothing to press; with it on screen an item still undrawn has no room
+        // on the bar, and the press it always had is the only way to open it.
+        let drawn = await MenuBarAXQueries.waitForDrawnStatusItem(pid: resolvedPID(for: item), timeout: Constants.MenuBarTuning.thawBarRevealAXWait)
+        let barDisplay = Bridging.activeMenuBarDisplayID
+        guard drawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: barDisplay), await pressConcealedItemInPlace(item) else {
+            Self.handBackPressReveal(identifier, pressed: false, controller: controller)
             return false
         }
-        return await pressConcealedItemInPlace(item)
+        // Let the menu open before the conceal starts waiting for it to close.
+        await eventSleep(for: Constants.MenuBarTuning.thawBarPostClickSettle)
+        Self.handBackPressReveal(identifier, pressed: true, controller: controller)
+        return true
+    }
+
+    /// Hands back the reveal a press made: after the menu it opened, or at once when it opened
+    /// nothing. An item a module holds shown with thaw://reveal-item?hold=true stays shown.
+    static func handBackPressReveal(
+        _ identifier: String,
+        pressed: Bool,
+        controller: any MenuBarSectionControlling,
+        holds: HeldItemReveals? = .current
+    ) {
+        if pressed {
+            controller.scheduleTemporaryItemConcealUnlessHeld(identifier, holds: holds)
+        } else {
+            controller.concealTemporarilyRevealedItemUnlessHeld(identifier, holds: holds)
+        }
     }
 
     /// Presses the item's AX element without revealing it. Returns whether the

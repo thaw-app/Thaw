@@ -199,13 +199,6 @@ public nonisolated enum MenuBarAXQueries {
         return true
     }
 
-    /// Presses the collapsed overflow control pid's item is folded behind on display's bar, so the item is drawn
-    /// where a press reaches it. Returns whether it pressed.
-    @concurrent
-    public static func expandOverflowFolding(pid: pid_t, on display: CGDirectDisplayID) async -> Bool {
-        await AXPrimitives.expandOverflowFolding(pid: pid, on: display)
-    }
-
     private static func isDrawn(pid: pid_t) -> Bool {
         AXPrimitives.menuBarAgentDrawnOwners()?.contains(pid) == true
     }

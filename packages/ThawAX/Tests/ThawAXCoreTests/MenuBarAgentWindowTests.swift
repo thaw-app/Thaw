@@ -35,36 +35,6 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
-    func `only the overflow control's plain identifier means its items are folded away`() {
-        #expect(!MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: "menu-bar-overflow-indicator"))
-        #expect(MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
-        #expect(!MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: "com.apple.menuextra.clock"))
-        #expect(!MenuBarAgentWindow.isExpandedOverflowIndicator(identifier: nil))
-    }
-
-    @Test
-    func `an item drawn under the collapsed overflow control is folded behind it, one beside it is not`() {
-        let control = CGRect(x: 855.5, y: 1, width: 18, height: 27)
-        let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: control, isOverflowIndicator: true)
-        let folded = entry(10, x: control.maxX - 1 - 38, width: 38)
-
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 10, in: [arrows, folded, entry(20, x: control.maxX)]) == arrows)
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 20, in: [arrows, folded, entry(20, x: control.maxX)]) == nil)
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 20, in: [arrows, entry(20, x: control.minX - 38, width: 38)]) == nil)
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 10, in: [folded]) == nil)
-    }
-
-    @Test
-    func `an expanded overflow control is never handed out to press, since a press folds its items back`() {
-        let control = CGRect(x: 855.5, y: 1, width: 18, height: 27)
-        let expanded = MenuBarAgentWindow.Entry(ownerPID: 1, frame: control, isOverflowIndicator: true, isExpanded: true)
-        let unplaced = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
-
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 10, in: [expanded, entry(10, x: control.minX, width: 18)]) == nil)
-        #expect(MenuBarAgentWindow.overflowFolding(pid: 10, in: [unplaced, entry(10, x: control.minX, width: 18)]) == nil)
-    }
-
-    @Test
     func `a native chevron click follows a small move only if the live control still contains the release`() {
         let release = CGPoint(x: 1720, y: 28)
         let seat = CGRect(x: 1711, y: 1, width: 18, height: 53)

@@ -96,7 +96,11 @@ the items under New and Fixed.
 - The Thaw Bar page says when Thaw opened the Thaw Bar because hidden items didn't fit, instead of calling it off. Visibility shows where hidden items appear as two pictures. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
-- With Native hiding, clicking a hidden item in the Thaw Bar opens its menu on a nearly full menu bar, including when macOS puts the item behind its overflow arrow. Reported by @EncodeTS in [#1919](https://github.com/thaw-app/Thaw/issues/1919).
+- With Native hiding, clicking a hidden item in the Thaw Bar opens its menu on a nearly full menu bar, including when macOS puts the item behind its overflow arrow. By @EncodeTS in [#1920](https://github.com/thaw-app/Thaw/pull/1920).
+
+### Thanks
+
+- @EncodeTS made hidden items open from the Thaw Bar on a nearly full menu bar ([#1920](https://github.com/thaw-app/Thaw/pull/1920)).
 
 ## [3.0.2-beta] - 2026-12-17
 
