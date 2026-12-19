@@ -97,17 +97,25 @@ enum MenuBarAppearanceItems {
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         let screenFrame = CGDisplayBounds(displayID)
         let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
-        return await readVisibleGeometry(from: bar, on: screenFrame) {
-            guard let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission else { return nil }
+        let canCapture = menuEnd != nil && ScreenCapture.hasCachedScreenRecordingPermission
+        let readAgain: @Sendable () -> [MenuBarAgentWindow.Entry]? = {
+            AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        }
+        // Only a capture that ran took long enough for the bar to move.
+        return await readVisibleGeometry(from: bar, on: screenFrame, barAfterCapture: canCapture ? readAgain : nil) {
+            guard canCapture, let menuEnd else { return nil }
             return await ScreenCapture.withOneshotCaptureTicket {
                 await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
             }
         }
     }
 
+    /// barAfterCapture reads the bar again once a capture has failed: items can move while it runs,
+    /// and the geometry returned then is stamped with the time after it.
     nonisolated static func readVisibleGeometry(
         from bar: [MenuBarAgentWindow.Entry]?,
         on screenFrame: CGRect,
+        barAfterCapture: (@Sendable () -> [MenuBarAgentWindow.Entry]?)? = nil,
         capture: @Sendable () async -> [CGRect]?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         guard !Task.isCancelled else { return nil }
@@ -120,7 +128,7 @@ enum MenuBarAppearanceItems {
         if let bounds = await capture() {
             return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
         }
-        guard !prefersPlacement, let bar, !Task.isCancelled else { return nil }
+        guard !prefersPlacement, !Task.isCancelled, let bar = barAfterCapture.map({ $0() }) ?? bar else { return nil }
         return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
     }
 

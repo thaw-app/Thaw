@@ -469,6 +469,18 @@ struct MenuBarAppearanceItemsTests {
         #expect(await MenuBarAppearanceItems.readVisibleGeometry(from: [indicator, unplaced], on: screen) { nil } == nil)
     }
 
+    @Test("A failed capture is followed by a fresh read of the bar, not the one from before it")
+    func failedCaptureReadsTheBarAgain() async throws {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let before = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: 800, y: 1, width: 24, height: 28))
+        let after = MenuBarAgentWindow.Entry(ownerPID: 2, frame: CGRect(x: 760, y: 1, width: 24, height: 28))
+        let moved = try #require(await MenuBarAppearanceItems.readVisibleGeometry(from: [before], on: screen, barAfterCapture: { [after] }) { nil })
+        #expect(moved.itemBounds == [after.frame])
+        #expect(await MenuBarAppearanceItems.readVisibleGeometry(from: [before], on: screen, barAfterCapture: { nil }) { nil } == nil)
+        let uncaptured = try #require(await MenuBarAppearanceItems.readVisibleGeometry(from: [before], on: screen) { nil })
+        #expect(uncaptured.itemBounds == [before.frame])
+    }
+
     @Test("Activity controls and expanded icons share slots without leaving an empty pill or a gap")
     func nativeOverflowUsesVisibleSlots() throws {
         let screen = CGRect(x: 0, y: 0, width: 2992, height: 1934)
