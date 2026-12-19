@@ -60,6 +60,25 @@ struct PickedFileAccessTests {
         }
     }
 
+    @Test("A diagnostic read leaves bookmark repair to the process that owns the grant")
+    func diagnosticReadPreservesBookmark() throws {
+        try withFixture { file, defaults in
+            let invalid = Data("invalid bookmark".utf8)
+            defaults.set(invalid, forKey: bookmarkKey)
+            let picked = access(to: file, defaults: defaults)
+            #expect(picked.hasAccessForDiagnostics)
+            #expect(defaults.data(forKey: bookmarkKey) == invalid)
+
+            let replacement = try bookmark(for: file)
+            defaults.set(replacement, forKey: bookmarkKey)
+            #expect(picked.hasAccessForDiagnostics)
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+            try FileManager.default.removeItem(at: file)
+            #expect(!picked.hasAccessForDiagnostics)
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+        }
+    }
+
     @Test("Read/write access needs this access's own bookmark, not just a readable file")
     func readWriteAccessNeedsItsOwnGrant() throws {
         try withFixture { file, defaults in

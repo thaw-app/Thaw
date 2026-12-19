@@ -32,13 +32,12 @@ enum PunktoAbout {
     /// Permissions and the running apps can change while About stays open.
     static func currentDetails() -> PunktoAboutDetails {
         let info = Bundle.main.infoDictionary ?? [:]
-        // About runs separately, so restore the saved file grants here too.
+        // About runs separately, so restore its access to the layout table.
         MenuBarLayoutTableAccess.shared.activateIfNeeded()
-        PunktoNativeHider.appListAccess.activateIfNeeded()
         let access = PunktoAboutDetails.Access(
             accessibility: PunktoAccessibility.isGranted ? .granted : PunktoAccessibility.isLimited ? .limited : .missing,
             menuBarLayout: RuntimePreferenceStore.positionsDomainAccess() != .denied,
-            controlCenterAppList: PunktoNativeHider.appListAccess.hasAccess
+            controlCenterAppList: PunktoNativeHider.appListAccess.hasAccessForDiagnostics
         )
         return PunktoAboutDetails.read(
             info: info,

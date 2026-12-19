@@ -51,6 +51,18 @@ public final class PickedFileAccess {
     /// Whether the file can be read now.
     public var hasAccess: Bool {
         activateIfNeeded()
+        return isReadable
+    }
+
+    /// About runs in another process. A diagnostic read must not replace or
+    /// discard a grant the picker may have saved since we read the bookmark.
+    public var hasAccessForDiagnostics: Bool {
+        let temporary = startAccess(updatingBookmark: false)
+        defer { temporary?.stopAccessingSecurityScopedResource() }
+        return isReadable
+    }
+
+    private var isReadable: Bool {
         return FileManager.default.isReadableFile(atPath: fileURL.path)
             && NSDictionary(contentsOf: fileURL) != nil
     }
@@ -69,7 +81,13 @@ public final class PickedFileAccess {
 
     /// Resolves the stored bookmark and takes its scope, once.
     public func activateIfNeeded() {
-        guard scopedURL == nil, let data = defaults.data(forKey: bookmarkKey) else { return }
+        if scopedURL == nil {
+            scopedURL = startAccess(updatingBookmark: true)
+        }
+    }
+
+    private func startAccess(updatingBookmark: Bool) -> URL? {
+        guard let data = defaults.data(forKey: bookmarkKey) else { return nil }
         var isStale = false
         guard let url = try? URL(
             resolvingBookmarkData: data,
@@ -77,15 +95,14 @@ public final class PickedFileAccess {
             relativeTo: nil,
             bookmarkDataIsStale: &isStale
         ) else {
-            defaults.removeObject(forKey: bookmarkKey)
-            return
+            if updatingBookmark { defaults.removeObject(forKey: bookmarkKey) }
+            return nil
         }
-        if url.startAccessingSecurityScopedResource() {
-            scopedURL = url
-        }
-        if isStale {
+        let started = url.startAccessingSecurityScopedResource()
+        if updatingBookmark, isStale {
             store(url)
         }
+        return started ? url : nil
     }
 
     /// Shows the panel on the file's folder. Returns whether the user picked
