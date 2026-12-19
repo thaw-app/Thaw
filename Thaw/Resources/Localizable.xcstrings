@@ -1716,7 +1716,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 会在启动时重新应用这些内容。"
+            "value" : "%@ 会在启动时重新应用这些内容"
           }
         },
         "zh-Hant" : {
@@ -6805,6 +6805,54 @@
     "%lld apps" : {
       "comment" : "VoiceOver value of a section's header in the Thaw icon's sidebar: how many apps the section lists.",
       "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikace"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikace"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikace"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikací"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anwendung"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Anwendungen"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -6818,6 +6866,306 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld alkalmazás"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld alkalmazások"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikasi"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "app %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "applicazioni %lld"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld個のアプリ"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld개의 앱"
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikacje"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikacji"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikacja"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld aplikacji"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld приложений"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld приложений"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld приложение"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld приложений"
+                }
+              }
+            }
+          }
+        },
+        "th" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld แอป"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld uygulama"
+                }
+              }
+            }
+          }
+        },
+        "uk" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld додатки"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld додатки"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld додаток"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Додатки"
+                }
+              }
+            }
+          }
+        },
+        "vi" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ứng dụng"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld 个应用"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld個應用程式"
                 }
               }
             }
@@ -7320,7 +7668,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 个项目不在这个预设中，会保留它们当前所在的分区。"
+            "value" : "%lld 个项目不在这个预设中，会保留它们当前所在的分区"
           }
         },
         "zh-Hant" : {
@@ -10391,6 +10739,12 @@
             "value" : "Ein Tooltip mit dem Namen des Elements."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une info-bulle avec nle nom de l'élément."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10708,6 +11062,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weitere %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À peu près %lld de plus"
           }
         },
         "zh-Hans" : {
@@ -11420,7 +11780,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作…"
+            "value" : "操作……"
           }
         },
         "zh-Hant" : {
@@ -12713,6 +13073,12 @@
             "value" : "Farbe hinzufügen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une couleur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13805,6 +14171,12 @@
             "value" : "Alarmposition"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Position de l'alerte"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13831,6 +14203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Benachrichtigen, wenn Kamera oder Mikrofon eingeschaltet wird"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerte lorsqu’une caméra ou un microphone s'allument"
           }
         },
         "ja" : {
@@ -13865,6 +14243,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout"
           }
         },
         "hu" : {
@@ -13982,7 +14366,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有操作…"
+            "value" : "所有操作……"
           }
         },
         "zh-Hant" : {
@@ -15561,6 +15945,12 @@
             "value" : "Auch jeden Tag"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussi tous les jours"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15587,6 +15977,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auch jede Stunde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussi toutes les heures"
           }
         },
         "zh-Hans" : {
@@ -15831,7 +16227,57 @@
       }
     },
     "Always in the menu bar" : {
-      "comment" : "Displays overview: hidden items stay in the menu bar on this display all the time"
+      "comment" : "Displays overview: hidden items stay in the menu bar on this display all the time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer in der Menüleiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours dans la barre des menus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常にメニューバーに表示"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze w pasku menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre na barra de menus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда в строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终显示在菜单栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永遠顯示在選單列中"
+          }
+        }
+      }
     },
     "Always lists your items under the search field." : {
       "localizations" : {
@@ -16425,6 +16871,12 @@
             "value" : "Immer sichtbar"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours afficher"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16808,6 +17260,12 @@
             "value" : "Ángulo"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angle"
+          }
+        },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16912,6 +17370,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eine weitere Instanz von %@ wird ausgeführt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre copie de %@ est ouverte"
           }
         },
         "zh-Hans" : {
@@ -17449,6 +17913,12 @@
             "value" : "Elemente von Apple"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments Apple"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17481,6 +17951,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente von Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments Apple"
           }
         },
         "ja" : {
@@ -17613,6 +18089,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gilt für die Einstellungen und das Onboarding. Schwarz passt zu OLED-Bildschirmen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S'applique aux réglages et à la prise en main. Le noir s'accorde bien aux moniteurs DEL."
           }
         },
         "zh-Hans" : {
@@ -18050,6 +18532,12 @@
             "value" : "Ein Profil per Tastenkombination anwenden."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer le profil avec un raccourci clavier."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18116,6 +18604,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erneut anwenden, wenn %@ startet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer à nouveau au lancement de %@"
           }
         },
         "zh-Hans" : {
@@ -18987,6 +19481,12 @@
             "value" : "Auf Menüleiste anwenden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer sur le barre de menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -19242,6 +19742,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durch das Anwenden dieses Profils werden Änderungen vorgenommen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer les changements de ce profil"
           }
         },
         "zh-Hans" : {
@@ -19698,6 +20204,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apps, die Einstellungen ändern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps qui modifient ce réglage"
           }
         },
         "zh-Hans" : {
@@ -20537,6 +21049,12 @@
             "value" : "Vor dem Neustart von Menüleisten-Apps nachfragen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander avant de relancer les apps de la barre de menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20950,6 +21468,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mindestens"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au moins"
           }
         },
         "zh-Hans" : {
@@ -22191,6 +22715,12 @@
             "value" : "Verfügbar, solange die App läuft"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible quand ces apps sont lancées"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23119,6 +23649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vor und nach einem Profilwechsel"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant et après avoir basculé de profil"
           }
         },
         "zh-Hans" : {
@@ -24471,6 +25007,12 @@
             "value" : "Nur integriertes Display"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écran intégré uniquement"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24491,6 +25033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bundle-ID"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ID de bundle"
           }
         },
         "zh-Hans" : {
@@ -24928,6 +25476,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kamera- und Mikrofon-Meldungen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertes de caméra et microphone"
           }
         },
         "zh-Hans" : {
@@ -25505,6 +26059,12 @@
             "value" : "Protokoll der ausgeblendeten Apps kann nicht gelesen werden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire les enregistrements d'apps masquées"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25771,6 +26331,12 @@
             "value" : "Ausgeblendete Elemente erfassen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture des éléments masqués"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25839,6 +26405,12 @@
             "value" : "Ausgeblendete Elemente erfassen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture des éléments masqués"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25873,6 +26445,12 @@
             "value" : "Captured %1$lld of %2$lld items."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture de %1$lld de %2$lld éléments."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -25905,6 +26483,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Captured %1$lld of %2$lld items. No new picture for: %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture de %1$lld de %2$lld éléments.. Aucune nouvelle iamge pour : %3$@."
           }
         },
         "zh-Hans" : {
@@ -26159,6 +26743,12 @@
             "value" : "Mitte"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centrer"
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26327,6 +26917,12 @@
             "value" : "Am Mauszeiger zentriert"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centrer sur le pointeur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26357,6 +26953,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Symbol ändern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l'icône"
           }
         },
         "ja" : {
@@ -26393,6 +26995,12 @@
             "value" : "Bild ändern…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l'image…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26423,6 +27031,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breite des Abstandshalters ändern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer la largeur de l'espaceur"
           }
         },
         "ja" : {
@@ -26533,6 +27147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Ändern des Abstands startet Menüleisten-Apps neu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer l'espacement relance les apps de la barre de menus"
           }
         },
         "zh-Hans" : {
@@ -27933,6 +28553,12 @@
             "value" : "Sichtbarkeit der Menüleiste wird geprüft…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification de la visibilité de la barre de menus…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29064,6 +29690,12 @@
             "value" : "Wählen Sie ein Profil und dann den Bildschirm, den Space oder den Fokus, der darauf umschaltet."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un profil, puis l'écran, l'espace ou le focus sur lequel cela bascule."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29369,6 +30001,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wählen Sie die Datei erneut oder aktivieren Sie stattdessen den Festplattenvollzugriff für %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir le fichier à nouveau ou activer à la place Accès complet au disque pour %@."
           }
         },
         "zh-Hans" : {
@@ -30789,6 +31427,12 @@
             "value" : "Filter löschen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer le filtre"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31435,6 +32079,12 @@
             "value" : "Klicken Sie auf das %@-Symbol, um eine Suche durchzuführen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquer l'icône %@ pour effectuer une recherche"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31963,10 +32613,124 @@
     "Close (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavřít"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezárás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutup"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "닫기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sluit"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamknij"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрыть"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปิด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закрити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
           }
         }
       }
@@ -33218,6 +33982,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kompakt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compact"
           }
         },
         "hu" : {
@@ -35159,10 +35929,124 @@
     "Copy (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopírovat"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Copy"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másolás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "-kopia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копировать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopyala"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Копія"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製"
           }
         }
       }
@@ -35773,6 +36657,12 @@
             "value" : "%@ konnte nicht beendet werden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de quitter %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35801,6 +36691,12 @@
             "value" : "Die anderen Instanzen konnten nicht beendet werden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de quitter les autres copies"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35827,6 +36723,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die andere Instanz konnte nicht beendet werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de quitter l'autre copie"
           }
         },
         "zh-Hans" : {
@@ -36023,6 +36925,12 @@
             "value" : "%@ konnte nicht verschoben werden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de déplacer %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36050,6 +36958,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ konnte nicht verschoben werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de déplacer « %@ »"
           }
         },
         "zh-Hans" : {
@@ -36119,6 +37033,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das von macOS gespeicherte Layout konnte nicht neu aufgebaut werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de reconstruire la disposition enregistrée de macOS"
           }
         },
         "zh-Hans" : {
@@ -36727,6 +37647,12 @@
             "value" : "Die Datei konnte nicht gespeichert werden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d'enregistrer le fichier"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36834,6 +37760,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Wechsel in den reduzierten Modus ist fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de basculer vers le mode réduit"
           }
         },
         "zh-Hans" : {
@@ -37503,6 +38435,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktuelle Datei"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier actuel"
           }
         },
         "zh-Hans" : {
@@ -39127,6 +40065,12 @@
             "value" : "Protokolle löschen nach"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les historiques après"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39655,6 +40599,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle abwählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désélectionner"
           }
         },
         "zh-Hans" : {
@@ -40958,6 +41908,12 @@
             "value" : "Nicht angeschlossene Bildschirme"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrans déconnectés"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41188,6 +42144,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hinweis ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer l'astuce"
           }
         },
         "ru" : {
@@ -41801,6 +42763,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trennerbild"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image pour le diviseur"
           }
         },
         "zh-Hans" : {
@@ -42661,6 +43629,12 @@
             "value" : "Doppelklick auf das Thaw-Symbol"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-cliquer l'icône de Thaw"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43430,6 +44404,12 @@
             "value" : "Stabile Version herunterladen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger la version stable"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43780,6 +44760,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ziehen, um Elemente zu verschieben. ⌘- oder ⇧-Klick wählt mehrere aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser pour déplacer les éléments. ⌘- ou ⇧-clic en sélectionne plusieurs."
           }
         },
         "zh-Hans" : {
@@ -44692,6 +45678,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jeder Bildschirm und Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque écran et espace"
           }
         },
         "zh-Hans" : {
@@ -45668,6 +46660,12 @@
             "value" : "Dieses bearbeiten"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éditer celui-là"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45727,7 +46725,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bearbeitung"
+            "value" : "Wird bearbeitet"
           }
         },
         "fr" : {
@@ -47781,7 +48779,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviert den Zen-Modus, solange die Kamera oder das Mikrofon verwendet wird, sodass eine überladene Leiste nicht in einer Bildschirmaufnahme oder einem Anruf erscheint, und stellt sie wieder her, wenn die Aufnahme endet. Funktioniert zusammen mit dem Zen-Modus beim Präsentieren. Während einer laufenden Aufnahme wird der Zen-Modus, wenn Sie ihn von Hand ausschalten, innerhalb einer Sekunde wieder eingeschaltet."
+            "value" : "Wechselt in den Zen-Modus, während die Kamera oder das Mikrofon verwendet wird, sodass eine überladene Leiste nicht in einer Bildschirmaufnahme oder einem Anruf erscheint, und stellt sie wieder her, sobald die Aufnahme beendet ist. Funktioniert parallel zum Zen-Modus während einer Präsentation. Wenn eine Aufnahme läuft, wird der Zen-Modus durch manuelles Ausschalten innerhalb einer Sekunde wieder aktiviert."
           }
         },
         "fr" : {
@@ -48976,7 +49974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ einblenden"
+            "value" : "„%@“ erweitern"
           }
         },
         "fr" : {
@@ -49022,7 +50020,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingeblendet"
+            "value" : "Erweitert"
           }
         },
         "fr" : {
@@ -50143,6 +51141,12 @@
             "value" : "Erweitert"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étendu"
+          }
+        },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50675,7 +51679,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funktionen in der Testphase"
+            "value" : "Funktionen, die sich noch in der Testphase befinden"
           }
         },
         "fr" : {
@@ -51080,6 +52084,12 @@
             "value" : "Dateien für einen Fehlerbericht"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers pour un rapport de bogue"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51401,6 +52411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente filtern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtrer les éléments"
           }
         },
         "zh-Hans" : {
@@ -52061,6 +53077,12 @@
             "value" : "Fokus ist ausgeblendet"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le focus est masqué"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52126,7 +53148,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seitenleiste zu einer Leiste einklappen"
+            "value" : "Die Seitenleiste zu einem schmalen Streifen zusammenklappen"
           }
         },
         "fr" : {
@@ -52274,6 +53296,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ordnereinstellung für %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages de dossier pour %@"
           }
         },
         "zh-Hans" : {
@@ -52508,6 +53536,12 @@
             "value" : "Vergessen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52536,6 +53570,12 @@
             "value" : "Bildschirm vergessen…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier l'écran…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52562,6 +53602,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diesen Bildschirm vergessen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oublier cet écran ?"
           }
         },
         "zh-Hans" : {
@@ -52748,6 +53794,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kostenlos unter GPL-3.0, ohne Tracking und ohne Account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit sous GPL-3.0, sans suivi ni compte."
           }
         },
         "zh-Hans" : {
@@ -53065,6 +54117,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vollbild-App"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application en plein écran"
           }
         },
         "zh-Hans" : {
@@ -54965,6 +56023,12 @@
             "value" : "%lld Elemente gruppieren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regrouper %lld éléments"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56453,6 +57517,12 @@
             "value" : "Ausgeblendete Elemente bleiben in der Menüleiste."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments masqués restent dans la barre de menus."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56479,6 +57549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgeblendete Elemente werden weiterhin in der Menüleiste angezeigt. Würde man dort „Immer versteckt“ anzeigen, würde auch „Versteckt“ geöffnet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les éléments masqués s'affichent toujours dans la barre de menus. Afficher ceux qui sont toujours masqués là montre aussi ceux qui sont masqués."
           }
         },
         "zh-Hans" : {
@@ -56745,10 +57821,124 @@
     "Hide (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Hide"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elrejtés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏"
           }
         }
       }
@@ -56930,6 +58120,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gewählte Apps ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les apps choisies"
           }
         },
         "ru" : {
@@ -57225,6 +58421,12 @@
             "value" : "Ausblenden nach"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer après"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57411,6 +58613,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App-Menüs auf dem Schreibtisch ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les menus des apps sur le bureau"
           }
         },
         "zh-Hans" : {
@@ -57838,6 +59046,12 @@
             "value" : "Elemente wieder ausblenden: nach %lld Sekunden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments à nouveau : Après %lld secondes"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57870,6 +59084,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente wieder ausblenden: nach 1 Minute"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments à nouveau : Après 1 minute"
           }
         },
         "ja" : {
@@ -57906,6 +59126,12 @@
             "value" : "Elemente wieder ausblenden: nie"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments à nouveau : Jamais"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57938,6 +59164,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente wieder ausblenden: beim Klicken an anderer Stelle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments à nouveau : Quand je clique ailleurs"
           }
         },
         "ja" : {
@@ -57974,6 +59206,12 @@
             "value" : "Elemente wieder ausblenden: beim Wechseln der App"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments à nouveau : Quand je change d'app"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -58006,6 +59244,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App-Menüs aus- oder einblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer ou afficher le menu des apps"
           }
         },
         "zh-Hans" : {
@@ -58074,6 +59318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Menüleiste ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la barre des menus"
           }
         },
         "ru" : {
@@ -58190,6 +59440,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menüleistenelemente dieser Apps ausblenden:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les éléments de barre de menus de ces apps :"
           }
         },
         "zh-Hans" : {
@@ -58629,6 +59885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausblendemethode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Méthode de masquage"
           }
         },
         "zh-Hans" : {
@@ -59580,6 +60842,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verzögerung beim Überfahren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai de survol"
           }
         },
         "ru" : {
@@ -61938,7 +63206,122 @@
       }
     },
     "Import Settings" : {
-
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import nastavení"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen imortieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer les réglages"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások importálása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impor Pengaturan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni di importazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定をインポート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 가져오기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeer instellingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importuj ustawienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar Configurações"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт настроек"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำเข้าการตั้งค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarları İçe Aktar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Імпорт налаштувань"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập cài đặt"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入設定"
+          }
+        }
+      }
     },
     "Import settings?" : {
 
@@ -62122,6 +63505,12 @@
             "value" : "In jedem Space"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans tous les espaces"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -62160,10 +63549,92 @@
       }
     },
     "In the %@ Bar" : {
-      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the Thaw Bar"
+      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the Thaw Bar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der %@-Leiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la « Barre %@ »"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W pasku %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 栏中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 列中"
+          }
+        }
+      }
     },
     "In the menu bar" : {
-      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the menu bar"
+      "comment" : "Picture card on the Thaw Bar page: hidden items appear in the menu bar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la barre des menus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W pasku menu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na barra de menus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В строке меню"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列中"
+          }
+        }
+      }
     },
     "In this Space" : {
       "localizations" : {
@@ -62177,6 +63648,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In diesem Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans cet espace"
           }
         },
         "zh-Hans" : {
@@ -63655,6 +65132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elementliste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste d'éléments"
           }
         },
         "zh-Hans" : {
@@ -68153,6 +69636,12 @@
             "value" : "Apps Einstellungen ändern lassen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser les apps changer les réglages"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69956,6 +71445,12 @@
             "value" : "Ordner erstellen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transformer en dossier"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70542,6 +72037,12 @@
             "value" : "Manuell oder per Tastenkombination"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manuellement ou avec un raccourcis"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70768,6 +72269,12 @@
             "value" : "An das Erscheinungsbild der Menüleiste anpassen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faire correspondre à l'apparence de la barre des menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70913,6 +72420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Maximale Dateigröße"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille de ficheir maximum"
           }
         },
         "zh-Hans" : {
@@ -72053,6 +73566,12 @@
             "value" : "Wiederherstellung der Menüleistensichtbarkeit"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Récupération de la visibilité de la barre de menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -72310,6 +73829,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Menüleiste voll"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barre de menus pleine"
           }
         },
         "zh-Hans" : {
@@ -73737,6 +75262,12 @@
             "value" : "Fehlende Menüleistenelemente"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments manquants de la barre de menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -74077,6 +75608,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Module"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modules"
           }
         },
         "ja" : {
@@ -74911,6 +76448,12 @@
             "value" : "%lld Elemente verschieben"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer %lld éléments"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75122,6 +76665,12 @@
             "value" : "Alle verschieben"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout déplacer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75197,6 +76746,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruppe verschieben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer le groupe"
           }
         },
         "ru" : {
@@ -75360,6 +76915,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In der Menüleiste verschieben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déplacer dans la barre de menus"
           }
         },
         "zh-Hans" : {
@@ -75852,6 +77413,12 @@
             "value" : "Verschieben Sie die Elemente zuerst nach %@ und legen Sie sie dann erneut auf der Gruppe ab."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer cet élément vers %@ d'abord, puis les déplacer à nouveau vers un groupe."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76007,6 +77574,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nach „Immer versteckt“ verschieben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers Toujours masqué"
           }
         },
         "zh-Hans" : {
@@ -76449,6 +78022,12 @@
             "value" : "Moved ^[%1$lld item](inflect: true) to %2$@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacement de ^[%1$lld item](inflect: true) vers %2$@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76839,6 +78418,12 @@
             "value" : "Name und Symbol"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom et icône"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -76939,6 +78524,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Namen benötigen die Bildschirmaufzeichnung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms nécessitent l'enregistrement de l’écran"
           }
         },
         "zh-Hans" : {
@@ -77220,6 +78811,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erfordert eine neuere Version von %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une nouvelle version de %@ est nécessaire."
           }
         },
         "zh-Hans" : {
@@ -78461,6 +80058,12 @@
             "value" : "Keine Apps gefunden"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune app trouvée"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -78868,6 +80471,12 @@
             "value" : "Kein Element ausgewählt"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément sélectionné"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -79172,6 +80781,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Elemente zum Auflisten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun élément à lister"
           }
         },
         "zh-Hans" : {
@@ -81106,6 +82721,12 @@
             "value" : "Nicht installiert"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installé"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -82572,6 +84193,12 @@
             "value" : "Notificaciones"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
@@ -83399,6 +85026,12 @@
             "value" : "Beim Klicken"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un clic"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -83439,6 +85072,12 @@
             "value" : "Beim Überfahren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un survol"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -83477,6 +85116,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beim Überfahren anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un survol, afficher"
           }
         },
         "ja" : {
@@ -83551,6 +85196,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Bildschirm"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur cet écran"
           }
         },
         "ru" : {
@@ -84852,6 +86503,12 @@
             "value" : "Abrir app"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l'app"
+          }
+        },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
@@ -85334,6 +86991,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Little Snitch öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Little Snitch"
           }
         },
         "ja" : {
@@ -86060,6 +87723,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Werkzeuge öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les outils"
           }
         },
         "ru" : {
@@ -87440,6 +89109,12 @@
             "value" : "Opciones"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options"
+          }
+        },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
@@ -87826,6 +89501,12 @@
             "value" : "Andere Kopien von %@ laufen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'autres copies de %@ sont ouvertes"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -87853,6 +89534,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anderer Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre espace"
           }
         },
         "zh-Hans" : {
@@ -87927,6 +89614,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Andere deaktivierte Apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres apps désactivées"
           }
         },
         "zh-Hans" : {
@@ -88239,6 +89932,12 @@
             "value" : "Bereichslayout"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition du paneau"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -88267,6 +89966,12 @@
             "value" : "Teil von %@"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait partie de %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -88293,6 +89998,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teil von macOS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fait partie de macOS"
           }
         },
         "zh-Hans" : {
@@ -89545,6 +91256,12 @@
             "value" : "Viel Platz"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plein de place"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -89614,6 +91331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mauszeiger oder %@-Symbol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pointeur ou icône %@"
           }
         },
         "zh-Hans" : {
@@ -90868,6 +92591,12 @@
             "value" : "Datenschutz & Sicherheit"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confidentialité & Sécurité"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -91332,6 +93061,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profilkurzbefehle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcis de profil"
           }
         },
         "zh-Hans" : {
@@ -92182,6 +93917,12 @@
             "value" : "%@ beenden und fortfahren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter %@ et continuer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92208,6 +93949,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ beenden und Wiederherstellung öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter %@ et ouvrir la récupération"
           }
         },
         "zh-Hans" : {
@@ -92383,10 +94130,124 @@
     "Quit (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Quit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilépés"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keluar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "종료"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afsluiten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyjdź"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sair"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çıkış"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thoát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束"
           }
         }
       }
@@ -92509,6 +94370,12 @@
             "value" : "Beenden und fortfahren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le quitter et continuer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92535,6 +94402,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiederherstellung beenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter la récupération"
           }
         },
         "zh-Hans" : {
@@ -92565,6 +94438,12 @@
             "value" : "Beenden und fortfahren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les quitter, puis continuer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -92591,6 +94470,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Kopie beenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter cette copie"
           }
         },
         "zh-Hans" : {
@@ -93434,6 +95319,12 @@
             "value" : "Gespeichertes Layout neu aufbauen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconstruire la disposition enregistrée"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -93460,6 +95351,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gespeichertes Layout neu aufbauen…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconstruire la disposition enregistrée…"
           }
         },
         "zh-Hans" : {
@@ -93490,6 +95387,12 @@
             "value" : "Das von macOS gespeicherte Layout neu aufbauen?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconstruire la disposition enregistrée de macOS ?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -93516,6 +95419,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das von macOS gespeicherte Menüleisten-Layout neu aufbauen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconstruire la disposition enregistrée de la barre de menus de macOS"
           }
         },
         "zh-Hans" : {
@@ -94056,6 +95965,12 @@
             "value" : "Aufgezeichnete Änderungen zur Wiederherstellung"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifications enregistrés à restaurer"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -94321,10 +96236,118 @@
     "Redo (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opakovat akci"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederholen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Redo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rehacer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ismétlés"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 복귀"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywróć"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refazer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำกลับมาใหม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yinele"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повторити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重做"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重做"
           }
         }
       }
@@ -94776,6 +96799,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ neu starten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relancer %@"
           }
         },
         "zh-Hans" : {
@@ -95451,6 +97480,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abstandshalter entfernen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l'espaceur"
           }
         },
         "ja" : {
@@ -96737,6 +98772,12 @@
             "value" : "Ordnet Elemente in %@ neu an"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réarranger les éléments dans %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -97596,6 +99637,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obligatorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requis"
           }
         },
         "id" : {
@@ -101132,6 +103179,12 @@
             "value" : "Fehlende Elemente wiederherstellen…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer les éléments manquants…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101160,6 +103213,12 @@
             "value" : "Sichtbarkeit wiederherstellen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer la visibilité"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101186,6 +103245,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sichtbarkeit wiederherstellen…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer la visibilité…"
           }
         },
         "zh-Hans" : {
@@ -101505,6 +103570,12 @@
             "value" : "Diese Sichtbarkeitseinstellungen wiederherstellen?"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restaurer ces réglages de visibilité ?"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101686,6 +103757,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Bilder neu aufnehmen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre toutes les photos"
           }
         },
         "zh-Hans" : {
@@ -103672,6 +105749,12 @@
             "value" : "Platz für etwa %lld weitere"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place pour à peu près %lld de plus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -104372,6 +106455,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Läuft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvert"
           }
         },
         "ru" : {
@@ -105403,6 +107492,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das aktuelle Layout und die Einstellungen der Menüleiste in diesem Profil speichern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer la disposition actuelle de la barre de menus et les réglages dans ce profil"
           }
         },
         "zh-Hans" : {
@@ -108101,6 +110196,12 @@
             "value" : "Bereich und Gruppe"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section et groupe"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -108607,6 +110708,12 @@
             "value" : "Mehrere Elemente auswählen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner plusieurs éléments"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -108633,6 +110740,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Elemente in %@ auswählen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner les éléments dans %@"
           }
         },
         "zh-Hans" : {
@@ -108690,6 +110803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wählen Sie zwei Elemente aus, die gruppiert werden können"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner deux éléments qui peuvent être regroupés"
           }
         },
         "zh-Hans" : {
@@ -108798,6 +110917,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wählen Sie „group.com.apple.controlcenter.plist“, um die Sichtbarkeit der Apps wiederherzustellen. Die Wiederherstellung ändert keine gespeicherten Elementpositionen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner « group.com.apple.controlcenter.plist » pour restaurer la visibilité de l'app. La restauration ne changera pas l'ordre de position enregistré."
           }
         },
         "zh-Hans" : {
@@ -109083,6 +111208,12 @@
             "value" : "Beiseitelegen…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre de côté…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -109274,6 +111405,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Den unlesbaren Datensatz beiseitelegen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre de côté les réglages illisibles ?"
           }
         },
         "zh-Hans" : {
@@ -109930,10 +112067,124 @@
     "Settings… (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen…"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Settings…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การตั้งค่า…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Параметри…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定……"
           }
         }
       }
@@ -111248,6 +113499,12 @@
             "value" : "Fokus anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le focus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -111274,6 +113531,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgeblendete Apps anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les apps masquées"
           }
         },
         "zh-Hans" : {
@@ -111667,6 +113930,12 @@
             "value" : "Layout in einem Fenster anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la disposition dans la fenêtre"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -111888,6 +114157,12 @@
             "value" : "Name und Details beim Darüberfahren mit der Maus anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher nom et détails au survol"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -111917,6 +114192,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Muster anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher des exemples"
           }
         },
         "ja" : {
@@ -111951,6 +114232,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ausgewählte anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la sélection"
           }
         },
         "ru" : {
@@ -112162,6 +114449,12 @@
             "value" : "Willkommensbildschirme erneut anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le panneau de prise en main à nouveau"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112188,6 +114481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anzeigen, wenn sich das Symbol ändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher lorsque son icône change"
           }
         },
         "zh-Hans" : {
@@ -112217,6 +114516,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anzeigen, wenn sich ihre Symbole ändern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher lorsque leurs icônes changent"
           }
         },
         "zh-Hans" : {
@@ -112412,6 +114717,12 @@
             "value" : "Meldungen anzeigen auf"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les alertes sur"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -112557,6 +114868,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein Element anzeigen, wenn sich sein Symbol ändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher un élément lorsque son icône change"
           }
         },
         "zh-Hans" : {
@@ -112995,6 +115312,12 @@
             "value" : "Alle Elemente auf breiten Bildschirmen anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher tous les éléments sur les écrans larges"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -113027,6 +115350,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Bereiche beim Ziehen anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher chaque section lorsque l'on fait glisser"
           }
         },
         "zh-Hans" : {
@@ -113084,7 +115413,51 @@
       }
     },
     "Show hidden items" : {
-      "comment" : "Choice in the Thaw icon's Click menu: a click shows the hidden menu bar items"
+      "comment" : "Choice in the Thaw icon's Click menu: a click shows the hidden menu bar items",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versteckte Elemente anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les éléments masqués"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠された項目の表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exibir itens ocultos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать скрытые элементы"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示隐藏的项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示隱藏項目"
+          }
+        }
+      }
     },
     "Show hidden items on" : {
       "comment" : "Label for the multi-select control choosing which gestures reveal hidden items in an empty menu bar area.",
@@ -113781,6 +116154,12 @@
             "value" : "Elementnamen beim Überfahren anzeigen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les noms des éléments au survol"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -113813,6 +116192,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente anzeigen, wenn eine App läuft oder sich ein Symbol ändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les éléments lorsque'un app est lancée ou qu’une icône change"
           }
         },
         "zh-Hans" : {
@@ -113961,6 +116346,12 @@
             "value" : "„Menüleistenhintergrund anzeigen“ ist eingeschaltet"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'afcichage du fond de la barre de menus est activée"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -113989,6 +116380,12 @@
             "value" : "Menüleistenelemente anzeigen, solange eine App läuft."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les éléments de la barre de menus lorsqu’une app est lancée."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -114015,6 +116412,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Module als Liste oder als Symbole anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les modules en tant que list ou icônes"
           }
         },
         "zh-Hans" : {
@@ -115244,6 +117647,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kurzbefehlleiste anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la barre des raccourcis"
           }
         },
         "ja" : {
@@ -116576,6 +118985,12 @@
             "value" : "Wiederherstellung überspringen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauter la récupération"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -116604,6 +119019,12 @@
             "value" : "Wiederherstellung überspringen…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauter la récupération…"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -116630,6 +119051,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wiederherstellung überspringen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sauter la récupération ?"
           }
         },
         "zh-Hans" : {
@@ -117080,6 +119507,12 @@
             "value" : "Einige passen nicht"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains ne tiennent pas"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -117132,6 +119565,12 @@
             "value" : "Einige Elemente passen nicht"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ne tiennent pas"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -117158,6 +119597,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einige Elemente passen nicht in die Menüleiste"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains éléments ne tiennent pas dans la barre des menus"
           }
         },
         "zh-Hans" : {
@@ -118863,6 +121308,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Estándar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
           }
         },
         "id" : {
@@ -121790,6 +124241,12 @@
             "value" : "Holen Sie sich Ihre Menüleiste zurück"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprenez le contrôle de votre barre de menus"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -122566,6 +125023,12 @@
             "value" : "Thaw Bar für neue Bildschirme"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barre de Thaw pour de nouveaux écrans"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -122600,6 +125063,12 @@
             "value" : "Thaw Bar auf jedem Bildschirm"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La barre de Thaw pour tous les écrans"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -122632,6 +125101,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thaw kann seinen Datensatz der ausgeblendeten Apps nicht lesen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw ne peut lire ses enregistrements des apps qu’il a masqué"
           }
         },
         "zh-Hans" : {
@@ -128374,6 +130849,12 @@
             "value" : "Time Machine"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time Machine"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -132015,6 +134496,12 @@
             "value" : "Einschalten & öffnen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver & ouvrir"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -133393,6 +135880,12 @@
             "value" : "Unter dem %@-Symbol"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous l'icône %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -133419,6 +135912,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unter dem Mauszeiger"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sous le pointeur"
           }
         },
         "zh-Hans" : {
@@ -133556,10 +136055,124 @@
     "Undo (menu command)" : {
       "comment" : "A command every Mac app has in its menus.",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odvolat akci"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Widerrufen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Undo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszavonás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 취소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกทำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Al"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відмінити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原"
           }
         }
       }
@@ -133715,6 +136328,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gruppierung von %@ aufheben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dégrouper %@"
           }
         },
         "zh-Hans" : {
@@ -134852,6 +137471,12 @@
             "value" : "Nur Einstellungen aktualisieren"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne mettre à jour que les réglages"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -134878,6 +137503,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Einstellungen in jedem Profil aktualisieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour les régalges dans tous les profils"
           }
         },
         "zh-Hans" : {
@@ -135100,6 +137731,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aus der Menüleiste aktualisieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour depuis la barre de menus"
           }
         },
         "zh-Hans" : {
@@ -135869,6 +138506,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position verwenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la localisation"
           }
         },
         "zh-Hans" : {
@@ -137875,6 +140518,12 @@
             "value" : "Warten, bis die Apps neu starten"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attendre que l'app se relance"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -138027,6 +140676,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esperando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente…"
           }
         },
         "hu" : {
@@ -138639,6 +141294,12 @@
             "value" : "Was zu diesem Profil wechselt"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qu’est ce qui fait changer ce profil"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139076,6 +141737,12 @@
             "value" : "Beim Wechseln der App"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand je bascule entre les apps"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139194,6 +141861,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ist ein Profil aktiv und dies ausgeschaltet, wird eine Abstandsänderung nur in diesem Profil gespeichert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand un profil est actif et que c'est désactivé, un changement d’espacement ne s’enregistre que dans ce profil."
           }
         },
         "zh-Hans" : {
@@ -139489,6 +142162,12 @@
             "value" : "Wenn eine App läuft"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand une app est lancées"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139556,6 +142235,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wenn sich ein Symbol ändert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand une icône change"
           }
         },
         "zh-Hans" : {
@@ -139635,6 +142320,12 @@
             "value" : "Wenn Elemente neben der Notch keinen Platz finden, zeigt die %@ Bar die von macOS verdrängten."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand des éléments ne tiennent pas à côté de l'encoche, la barre %@ affiche celles que macOS a poussé en dehors."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139694,6 +142385,12 @@
             "value" : "Beim Einblenden von Elementen"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand des éléments sont affichés"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -139751,6 +142448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bei Abstandsänderungen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand l'espacement change"
           }
         },
         "zh-Hans" : {
@@ -140560,6 +143263,12 @@
             "value" : "Breite Bildschirme"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écran large"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -140592,6 +143301,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Breite Bildschirme"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrans larges"
           }
         },
         "ja" : {
@@ -145912,6 +148627,12 @@
             "value" : "macOS hat es zurückgesetzt."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS l'a remis en place."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -148818,6 +151539,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ wird gelöscht. Wenn sein gespeicherter Inhalt verfügbar ist, können Sie dies mit Befehlstaste-Z rückgängig machen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » sera supprimé. Si son contenu enregistré est disponible, vous pouvez l’annuler avec Commande-Z."
           }
         },
         "zh-Hans" : {
