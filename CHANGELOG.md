@@ -35,6 +35,8 @@ the items under New and Fixed.
 - With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 - With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 - Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app’s menu. The background fits the visible icons as the overflow arrows open and close and privacy indicators come and go.
+- Clicking an icon revealed by the menu bar’s overflow arrows no longer opens the Thaw Bar on top of the icon’s menu.
 
 ## [3.1.0-alpha.1] - 2026-12-17
 

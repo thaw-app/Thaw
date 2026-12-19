@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 import ThawCapture
 
 @MainActor
@@ -95,17 +96,45 @@ enum MenuBarAppearanceItems {
         notch: CGRect?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         let screenFrame = CGDisplayBounds(displayID)
-        if let menuEnd, ScreenCapture.hasCachedScreenRecordingPermission,
-           let bounds = await ScreenCapture.withOneshotCaptureTicket({
-               await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
-           })
-        {
+        let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        let canCapture = menuEnd != nil && ScreenCapture.hasCachedScreenRecordingPermission
+        let readAgain: @Sendable () -> [MenuBarAgentWindow.Entry]? = {
+            AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        }
+        // Only a capture that ran took long enough for the bar to move.
+        return await readVisibleGeometry(from: bar, on: screenFrame, barAfterCapture: canCapture ? readAgain : nil) {
+            guard canCapture, let menuEnd else { return nil }
+            return await ScreenCapture.withOneshotCaptureTicket {
+                await ScreenCapture.visibleMenuBarItemBounds(displayID: displayID, menuEnd: menuEnd, notch: notch)
+            }
+        }
+    }
+
+    /// barAfterCapture reads the bar again once a capture has failed: items can move while it runs,
+    /// and the geometry returned then is stamped with the time after it.
+    nonisolated static func readVisibleGeometry(
+        from bar: [MenuBarAgentWindow.Entry]?,
+        on screenFrame: CGRect,
+        barAfterCapture: (@Sendable () -> [MenuBarAgentWindow.Entry]?)? = nil,
+        capture: @Sendable () async -> [CGRect]?
+    ) async -> MenuBarGeometryRefresh.Snapshot? {
+        guard !Task.isCancelled, let bar else { return nil }
+        // A capture can add a recording indicator and push the bar back into overflow.
+        // Prefer live placement around the arrows and activities, but only if the read is complete.
+        let prefersPlacement = bar.contains { $0.isOverflowIndicator || $0.isTransientIndicator }
+        if prefersPlacement, let placed = visibleGeometry(from: bar, on: screenFrame, ownPID: getpid()) {
+            return placed
+        }
+        if let bounds = await capture() {
             return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
         }
-        guard !Task.isCancelled,
-              let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
-        else { return nil }
-        return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
+        guard !Task.isCancelled else { return nil }
+        if let barAfterCapture {
+            // A timed-out reread must not give pre-capture positions a fresh timestamp.
+            guard let fresh = barAfterCapture() else { return nil }
+            return visibleGeometry(from: fresh, on: screenFrame, ownPID: getpid())
+        }
+        return prefersPlacement ? nil : visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
     }
 
     /// Use the placed children while MenuBarAgent still holds empty placeholders for departing items.
