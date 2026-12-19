@@ -24,10 +24,17 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Layout has a switch that hides the System & App Protection Override indicator. It needs Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+
 ### Fixed
 
 - Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27.
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 
 ## [3.1.0-alpha.1] - 2026-12-17
 
