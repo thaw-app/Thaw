@@ -270,7 +270,9 @@ struct ShowOnClickGuardTests {
             #expect(recorded)
         }
         var posted: [(event: CGEvent, pid: pid_t)] = []
-        let title = click.finish(release: up, currentOwner: owner, ownerTerminated: terminated, post: { posted.append(($0, $1)) })
+        let title = click.finish(
+            release: up, currentOwner: owner, managerEnabled: true, ownerTerminated: terminated, post: { posted.append(($0, $1)) }
+        )
         #expect((title?.owner == 907) == opens)
         guard replays else {
             #expect(posted.isEmpty)
@@ -278,6 +280,24 @@ struct ShowOnClickGuardTests {
         }
         #expect(posted.map(\.event.type) == (drag ? [.leftMouseDown, .leftMouseDragged, .leftMouseUp] : [.leftMouseDown, .leftMouseUp]))
         #expect(posted.map(\.event.location) == (drag ? [point, away, up.location] : [point, up.location]))
+        #expect(posted.allSatisfy { $0.pid == 907 && MenuBarEventReplay.isReplay($0.event) })
+    }
+
+    @Test("A title click intercepted before the manager turns off goes back to its app")
+    func applicationTitleReleaseWhileOff() throws {
+        let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+        let down = try mouseEvent(.leftMouseDown, at: point, target: 907)
+        let up = try mouseEvent(.leftMouseUp, at: point, target: 909)
+        let click = try #require(
+            NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
+        )
+        var posted: [(event: CGEvent, pid: pid_t)] = []
+        let title = click.finish(
+            release: up, currentOwner: 907, managerEnabled: false, ownerTerminated: false, post: { posted.append(($0, $1)) }
+        )
+        #expect(title == nil)
+        #expect(posted.map(\.event.type) == [.leftMouseDown, .leftMouseUp])
         #expect(posted.allSatisfy { $0.pid == 907 && MenuBarEventReplay.isReplay($0.event) })
     }
 

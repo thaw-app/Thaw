@@ -139,11 +139,12 @@ nonisolated struct NativeApplicationMenuClick {
     }
 
     /// Replaying to an app that lost the bar can open its menu under the new app's titles.
+    /// While the manager is off, the title is not opened here: an intercepted click goes back to its app.
     func finish(
-        release: CGEvent, currentOwner: pid_t?, ownerTerminated: Bool, post: (CGEvent, pid_t) -> Void
+        release: CGEvent, currentOwner: pid_t?, managerEnabled: Bool, ownerTerminated: Bool, post: (CGEvent, pid_t) -> Void
     ) -> Title? {
         guard !ownerTerminated, currentOwner == title.owner else { return nil }
-        if gesture.drag == nil, title.frame.contains(release.location) {
+        if managerEnabled, gesture.drag == nil, title.frame.contains(release.location) {
             return title
         }
         if needsRedirection {
@@ -287,7 +288,8 @@ final class NativeMenuBarInput {
             let redirected = click.needsRedirection
             if let title = click.finish(
                 release: release,
-                currentOwner: manager?.isEnabled == true ? Self.menuOwner : nil,
+                currentOwner: Self.menuOwner,
+                managerEnabled: manager?.isEnabled == true,
                 ownerTerminated: app.isTerminated,
                 post: { event, pid in event.postToPid(pid) }
             ) {
