@@ -13,8 +13,8 @@
 			</array>
 		</dict>
 	</array>
-	<!-- updates.thaw.run redirects to the appcast on punkto-updates' GitHub Pages. Updates are signed with Thaw's EdDSA key:
-	     Punkto is released from Thaw's repository. -->
+	<!-- updates.thaw.run redirects to the appcast on punkto-updates' GitHub Pages. Punkto is released from Thaw's
+	     repository, but its updates are signed with its own EdDSA key, never Thaw's: see docs/RELEASES.md. -->
 	<key>SUFeedURL</key>
 	<string>https://updates.thaw.run/punkto/appcast.xml</string>
 	<key>SUPublicEDKey</key>
