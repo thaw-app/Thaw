@@ -1757,7 +1757,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 会在启动时重新应用这些内容。"
+            "value" : "%@ 会在启动时重新应用这些内容"
           }
         },
         "zh-Hant" : {
@@ -7213,7 +7213,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 个项目不在这个预设中，会保留它们当前所在的分区。"
+            "value" : "%lld 个项目不在这个预设中，会保留它们当前所在的分区"
           }
         },
         "zh-Hant" : {
@@ -11390,7 +11390,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作…"
+            "value" : "操作……"
           }
         },
         "zh-Hant" : {
@@ -14132,7 +14132,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "所有操作…"
+            "value" : "所有操作……"
           }
         },
         "zh-Hant" : {
@@ -46453,7 +46453,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bearbeitung"
+            "value" : "Wird bearbeitet"
           }
         },
         "fr" : {
@@ -48495,7 +48495,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviert den Zen-Modus, solange die Kamera oder das Mikrofon verwendet wird, sodass eine überladene Leiste nicht in einer Bildschirmaufnahme oder einem Anruf erscheint, und stellt sie wieder her, wenn die Aufnahme endet. Funktioniert zusammen mit dem Zen-Modus beim Präsentieren. Während einer laufenden Aufnahme wird der Zen-Modus, wenn Sie ihn von Hand ausschalten, innerhalb einer Sekunde wieder eingeschaltet."
+            "value" : "Wechselt in den Zen-Modus, während die Kamera oder das Mikrofon verwendet wird, sodass eine überladene Leiste nicht in einer Bildschirmaufnahme oder einem Anruf erscheint, und stellt sie wieder her, sobald die Aufnahme beendet ist. Funktioniert parallel zum Zen-Modus während einer Präsentation. Wenn eine Aufnahme läuft, wird der Zen-Modus durch manuelles Ausschalten innerhalb einer Sekunde wieder aktiviert."
           }
         },
         "fr" : {
@@ -49669,7 +49669,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ einblenden"
+            "value" : "„%@“ erweitern"
           }
         },
         "fr" : {
@@ -49715,7 +49715,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eingeblendet"
+            "value" : "Erweitert"
           }
         },
         "fr" : {
@@ -51362,7 +51362,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funktionen in der Testphase"
+            "value" : "Funktionen, die sich noch in der Testphase befinden"
           }
         },
         "fr" : {
@@ -52825,7 +52825,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seitenleiste zu einer Leiste einklappen"
+            "value" : "Die Seitenleiste zu einem schmalen Streifen zusammenklappen"
           }
         },
         "fr" : {
