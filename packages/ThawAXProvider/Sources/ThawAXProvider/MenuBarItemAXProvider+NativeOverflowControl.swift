@@ -45,7 +45,7 @@ nonisolated extension MenuBarItemAXProvider {
         }
         let matches = isSeenNow || signature.frames.contains(where: { Self.frame(frame, matches: $0) })
         if matches {
-            overflowDiagLog.debug("menuBarItems: skipping native overflow control (structural) frame=\(frame)")
+            overflowDiagLog.debug("menuBarItems: skipping native overflow control (\(isSeenNow ? "structural" : "frame")) frame=\(frame)")
         }
         return matches
     }
