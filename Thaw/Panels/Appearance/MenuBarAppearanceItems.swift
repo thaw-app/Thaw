@@ -118,18 +118,23 @@ enum MenuBarAppearanceItems {
         barAfterCapture: (@Sendable () -> [MenuBarAgentWindow.Entry]?)? = nil,
         capture: @Sendable () async -> [CGRect]?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
-        guard !Task.isCancelled else { return nil }
+        guard !Task.isCancelled, let bar else { return nil }
         // A capture can add a recording indicator and push the bar back into overflow.
         // Prefer live placement around the arrows and activities, but only if the read is complete.
-        let prefersPlacement = bar?.contains { $0.isOverflowIndicator || $0.isTransientIndicator } == true
-        if prefersPlacement, let bar, let placed = visibleGeometry(from: bar, on: screenFrame, ownPID: getpid()) {
+        let prefersPlacement = bar.contains { $0.isOverflowIndicator || $0.isTransientIndicator }
+        if prefersPlacement, let placed = visibleGeometry(from: bar, on: screenFrame, ownPID: getpid()) {
             return placed
         }
         if let bounds = await capture() {
             return .init(itemBounds: bounds, chevronFrame: .zero, sourceScreenFrame: screenFrame, hasInkBounds: true)
         }
-        guard !prefersPlacement, !Task.isCancelled, let bar = barAfterCapture.map({ $0() }) ?? bar else { return nil }
-        return visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
+        guard !Task.isCancelled else { return nil }
+        if let barAfterCapture {
+            // A timed-out reread must not give pre-capture positions a fresh timestamp.
+            guard let fresh = barAfterCapture() else { return nil }
+            return visibleGeometry(from: fresh, on: screenFrame, ownPID: getpid())
+        }
+        return prefersPlacement ? nil : visibleGeometry(from: bar, on: screenFrame, ownPID: getpid())
     }
 
     /// Use the placed children while MenuBarAgent still holds empty placeholders for departing items.

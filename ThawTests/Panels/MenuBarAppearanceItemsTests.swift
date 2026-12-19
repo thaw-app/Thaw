@@ -448,6 +448,16 @@ struct MenuBarAppearanceItemsTests {
         #expect(edge(base + [parkedUnderNotch]) == clock.frame)
     }
 
+    @Test("A missing bar read does not start a screen capture")
+    func missingBarSkipsCapture() async {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let result = await MenuBarAppearanceItems.readVisibleGeometry(from: nil, on: screen) {
+            Issue.record("A failed bar read should not take a capture ticket")
+            return [screen]
+        }
+        #expect(result == nil)
+    }
+
     @Test("A bar with an indicator needs capture only when placement is incomplete", arguments: [
         "menu-bar-overflow-indicator", "av-module-pill-recording",
     ])
@@ -467,6 +477,16 @@ struct MenuBarAppearanceItemsTests {
         #expect(drawn.itemBounds == [ink])
         #expect(drawn.hasInkBounds)
         #expect(await MenuBarAppearanceItems.readVisibleGeometry(from: [indicator, unplaced], on: screen) { nil } == nil)
+
+        let item = MenuBarAgentWindow.Entry(ownerPID: 3, frame: slot.offsetBy(dx: 32, dy: 0))
+        let recovered = try #require(await MenuBarAppearanceItems.readVisibleGeometry(
+            from: [indicator, unplaced], on: screen, barAfterCapture: { [indicator, item] }
+        ) { nil })
+        #expect(recovered.itemBounds == [slot, item.frame])
+        #expect(!recovered.hasInkBounds)
+        #expect(await MenuBarAppearanceItems.readVisibleGeometry(
+            from: [indicator, unplaced], on: screen, barAfterCapture: { [indicator, unplaced] }
+        ) { nil } == nil)
     }
 
     @Test("A failed capture is followed by a fresh read of the bar, not the one from before it")
