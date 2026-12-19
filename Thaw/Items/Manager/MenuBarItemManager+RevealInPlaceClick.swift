@@ -94,11 +94,13 @@ extension MenuBarItemManager {
     /// screen the item never reaches Accessibility, so there is nothing to wait for. The attempts go
     /// on either way: the click reads the bounds itself and fails plainly.
     private func waitForRevealedItem(_ item: MenuBarItem, on displayID: CGDirectDisplayID?, methods: [ConcealedItemOpenMethod]) async {
-        guard MenuBarItemImageCache.isMenuBarOnScreen(displayID: displayID ?? Bridging.activeMenuBarDisplayID) else { return }
+        // The bar the click aims at: the one given, else the pointer's, else the active one.
+        let barDisplay = displayID ?? ClickAim.pointerBarDisplay() ?? Bridging.activeMenuBarDisplayID
+        guard MenuBarItemImageCache.isMenuBarOnScreen(displayID: barDisplay) else { return }
         let drawn = await MenuBarAXQueries.waitForDrawnStatusItem(
             pid: resolvedPID(for: item),
             timeout: Constants.MenuBarTuning.thawBarRevealAXWait,
-            displayID: displayID,
+            displayID: barDisplay,
             pressable: methods.contains(.revealAndPress)
         )
         if !drawn {
