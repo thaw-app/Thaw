@@ -19,8 +19,6 @@ import MenuBarModel
 /// When the bar cannot tell them apart, the row the store resolves is taken. Rows are never added,
 /// only aligned, and a parked row is never copied.
 nonisolated enum ControlItemRowAgreement {
-    private static let diagLog = DiagLog(category: "ControlItemRowAgreement")
-
     /// A row of a control item: its key and weight.
     typealias Row = (key: String, weight: Int)
 
@@ -72,20 +70,20 @@ nonisolated enum ControlItemRowAgreement {
         return fallback.flatMap { tied.contains($0) ? $0 : nil } ?? tied.first
     }
 
-    /// Reads the table, chooses each control item's row among `items` and writes the aligning rows.
-    /// `members` are the on-screen items' (x, weight) pairs the choice is read against. Returns the
-    /// aligned control items' identifiers.
+    /// Chooses each control item's row among `items` and returns the writes that align its other
+    /// spellings, with the aligned control items' identifiers. `members` are the on-screen items'
+    /// (x, weight) pairs the choice is read against. The table is neither read nor written here: the
+    /// caller folds the writes into the table it writes, so no read in between can lose them.
     @MainActor
-    static func align(
+    static func alignment(
+        in positions: [String: Int],
         among items: [MenuBarItem],
         members: [(x: CGFloat, weight: Int)],
         ascending: Bool,
         owners: [String],
-        store: PermittedPositionStore,
-        permit: borrowing StoreWritePermit
-    ) -> [String] {
-        let positions = store.readPositions()
-        guard !positions.isEmpty else { return [] }
+        store: PermittedPositionStore
+    ) -> (writes: [String: Int], identifiers: [String]) {
+        guard !positions.isEmpty else { return ([:], []) }
         let existingKeys = Array(positions.keys)
         let controls: [(ControlItemIdentifier, MenuBarItem)] = items.compactMap { item in
             guard item.tag.isThawOwnedNamespace, let identifier = ControlItemIdentifier(rawValue: item.tag.title) else { return nil }
@@ -104,11 +102,9 @@ nonisolated enum ControlItemRowAgreement {
             }
         }
         let aligning = writes(in: positions, owners: owners, chosenKeys: chosen)
-        guard !aligning.isEmpty else { return [] }
-        store.writePositions(positions.merging(aligning) { $1 }, permit: permit)
-        diagLog.info("control item rows aligned to the sorted spelling: \(aligning)")
-        return controls
+        let identifiers = controls
             .filter { identifier, _ in aligning.keys.contains { $0.hasSuffix("::\(identifier.rawValue)") } }
             .map(\.1.uniqueIdentifier)
+        return (aligning, identifiers)
     }
 }

@@ -9,13 +9,17 @@ import MenuBarModel
 import PlatformRuntimeKit
 
 extension MenuBarItemManager {
+    /// Whether a reveal may seat rows now. Never in Manual: there Thaw moves an item only when it
+    /// is arranged in Layout, so a row outside its band is shown where macOS puts it.
+    private var seatsRowsBeforeReveal: Bool {
+        host.isNativeHidingActive() && !arrangementIsManual
+            && !menuBarAgentIgnoresPreferredPositions && !isUserArrangingMenuBar
+    }
+
     /// Before a section reveal switches Native's hidden apps back on, puts every hidden or
-    /// always-hidden item whose row sits outside its band back beside the divider. Runs in
-    /// either arrangement mode: a row on the wrong side of the divider is not an order anyone chose.
+    /// always-hidden item whose row sits outside its band back beside the divider.
     func seatNativeHiddenItemsBeforeReveal(cause: RepairOrchestrator.Cause) {
-        guard host.isNativeHidingActive(), !menuBarAgentIgnoresPreferredPositions, !isUserArrangingMenuBar,
-              let controller = sectionController
-        else { return }
+        guard seatsRowsBeforeReveal, let controller = sectionController else { return }
         // Both concealed sections: a row outside its band is wrong whichever section is opening, and
         // a reveal of Hidden can show Always Hidden with it.
         let items = itemCache.managedItems.filter {
@@ -31,9 +35,7 @@ extension MenuBarItemManager {
     /// their bands when they are outside, in its own turn through the repair lane. Native hiding
     /// switches the whole app on, so the item's siblings show with it.
     func seatBeforeReveal(_ item: MenuBarItem) async {
-        guard host.isNativeHidingActive(), !menuBarAgentIgnoresPreferredPositions, !isUserArrangingMenuBar,
-              let controller = sectionController
-        else { return }
+        guard seatsRowsBeforeReveal, let controller = sectionController else { return }
         let owner = item.tag.namespace.description
         var items = itemCache.managedItems.filter {
             !$0.isControlItem && $0.tag.namespace.description == owner && controller.section(for: $0) != .visible
@@ -60,6 +62,9 @@ extension MenuBarItemManager {
         guard let controller = sectionController else { return 0 }
         let dividers = cacheDividers()
         let store = MenuBarPositionStoreProvider.current
+        // Manual can be chosen while a click waits for the lane, and the raw table write below is
+        // one the read-only store lets through.
+        guard !store.refusesOrdering else { return 0 }
         let positions = store.readPositions()
         guard !positions.isEmpty else { return 0 }
         let existingKeys = Array(positions.keys)

@@ -73,7 +73,7 @@ enum StrandedAlwaysHiddenDivider {
         var seen = Set<String>()
         let pool = (liveItems + hiddenSide + [divider].compactMap(\.self)).filter { seen.insert($0.uniqueIdentifier).inserted }
         var positions = store.readPositions()
-        var existingKeys = Array(positions.keys)
+        let existingKeys = Array(positions.keys)
         func key(_ item: MenuBarItem) -> String? {
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: pool)
         }
@@ -83,25 +83,29 @@ enum StrandedAlwaysHiddenDivider {
         let ascending = ControlItemSeating.axisAscends(members: members)
             ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
             ?? true
-        // Each control item's rows agree first, so the reseat below reads the weights the agent sorts by.
-        let aligned = ControlItemRowAgreement.align(
-            among: pool, members: members, ascending: ascending, owners: owners, store: store, permit: permit
+        // Each control item's rows agree first, so the reseat below reads the weights the agent sorts
+        // by. The aligned rows go into this table and are written once, with the reseat: read back
+        // in between, the table could come without them, and writing it again undid the alignment.
+        let alignment = ControlItemRowAgreement.alignment(
+            in: positions, among: pool, members: members, ascending: ascending, owners: owners, store: store
         )
-        guard let divider else { return aligned }
-        if !aligned.isEmpty {
-            positions = store.readPositions()
-            existingKeys = Array(positions.keys)
-        }
-        let weights = reseatedWeights(
-            dividerKeys: owners.map { "status:\($0)::\(divider.tag.title)" } + [key(divider)].compactMap(\.self),
-            alwaysHiddenItemKeys: alwaysHiddenItems.compactMap(key),
-            hiddenSideKeys: hiddenSide.compactMap(key).filter { !store.isParkedWeight(positions[$0] ?? 0) },
-            in: positions,
-            ascending: ascending
-        )
-        guard !weights.isEmpty else { return aligned }
+        positions.merge(alignment.writes) { $1 }
+        let weights = divider.map { divider in
+            reseatedWeights(
+                dividerKeys: owners.map { "status:\($0)::\(divider.tag.title)" } + [key(divider)].compactMap(\.self),
+                alwaysHiddenItemKeys: alwaysHiddenItems.compactMap(key),
+                hiddenSideKeys: hiddenSide.compactMap(key).filter { !store.isParkedWeight(positions[$0] ?? 0) },
+                in: positions,
+                ascending: ascending
+            )
+        } ?? [:]
+        guard !alignment.writes.isEmpty || !weights.isEmpty else { return [] }
         store.writePositions(positions.merging(weights) { $1 }, permit: permit)
+        if !alignment.writes.isEmpty {
+            diagLog.info("control item rows aligned to the sorted spelling: \(alignment.writes)")
+        }
+        guard let divider, !weights.isEmpty else { return alignment.identifiers }
         diagLog.info("reseated the Always Hidden divider left of the Hidden section: \(weights)")
-        return aligned + [divider.uniqueIdentifier]
+        return alignment.identifiers.filter { $0 != divider.uniqueIdentifier } + [divider.uniqueIdentifier]
     }
 }
