@@ -234,6 +234,7 @@ final class LayoutSettings: SettingsURIHandling {
         OverrideIndicatorQuieter.standard.rehide = { [weak appState] force in appState?.menuBarManager.hideOverrideIndicator(force: force) }
         // The didSet starts the quieter when the stored value is on.
         hideOverrideIndicator = OverrideIndicatorQuieter.isChosen
+        OverrideIndicatorQuieter.standard.retryPendingRestore()
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)
@@ -264,7 +265,6 @@ final class LayoutSettings: SettingsURIHandling {
         "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
         "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
         "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
-        "hideOverrideIndicator": \.hideOverrideIndicator,
     ]
 
     /// The thaw:// keys of this page's Double settings.

@@ -82,6 +82,8 @@ nonisolated enum OverrideIndicatorQuiet {
     /// Writes the list and tells the agent that draws the indicator, as System Settings does. The
     /// write goes through cfprefsd, which takes it with Full Disk Access; should it refuse, the file
     /// is rewritten with this one key changed, which cfprefsd picks up as it does any outside edit.
+    /// Off the main actor: the write waits on cfprefsd.
+    @concurrent
     static func writeList(_ list: [String]) async -> Bool {
         CFPreferencesSetValue(key as CFString, list as CFArray, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         var written = CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
@@ -131,12 +133,12 @@ nonisolated enum OverrideIndicatorQuiet {
     /// terminal, an SSH session) that no app list ever shows. The grants are read from the TCC
     /// database, which Full Disk Access opens; a Mac that refuses the read falls back to the apps.
     @MainActor
-    static func candidates() -> Set<String> {
+    static func candidates() async -> Set<String> {
         var ids = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         if let own = Bundle.main.bundleIdentifier {
             ids.insert(own)
         }
-        ids.formUnion(grantedClients())
+        await ids.formUnion(grantedClients())
         return ids
     }
 
@@ -144,11 +146,13 @@ nonisolated enum OverrideIndicatorQuiet {
     static let grantsDatabaseURL = URL(fileURLWithPath: "/Library/Application Support/com.apple.TCC/TCC.db")
 
     /// The clients granted Accessibility, by bundle identifier or by path, as the indicator counts
-    /// them. The database is opened read-only and never written.
-    static func grantedClients() -> Set<String> {
+    /// them. The database is opened read-only and never written, off the main actor.
+    @concurrent
+    static func grantedClients() async -> Set<String> {
         var db: OpaquePointer?
-        guard sqlite3_open_v2(grantsDatabaseURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else { return [] }
+        // A failed open still hands back a handle to close.
         defer { sqlite3_close(db) }
+        guard sqlite3_open_v2(grantsDatabaseURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else { return [] }
         let sql = """
         SELECT DISTINCT client FROM access
         WHERE service IN ('kTCCServiceAccessibility', 'kTCCServiceListenEvent', 'kTCCServicePostEvent') AND auth_value = 2

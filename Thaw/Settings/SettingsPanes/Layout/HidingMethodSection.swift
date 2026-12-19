@@ -17,7 +17,7 @@ struct HidingMethodSection: View {
     @Environment(AppState.self) private var appState
     @State private var confirmsSetAside = false
     @State private var setAsideError: String?
-    @State private var hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
+    @State private var hasFullDiskAccess = false
 
     private var experiment: NativeAppHidingExperiment {
         appState.menuBarManager.nativeAppHidingExperiment
@@ -60,8 +60,9 @@ struct HidingMethodSection: View {
                 PreviousSessionRecoveryNotice()
             }
         }
+        .onAppear(perform: refreshFullDiskAccess)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
+            refreshFullDiskAccess()
         }
     }
 
@@ -84,6 +85,16 @@ struct HidingMethodSection: View {
                     }
                 }
             }
+    }
+
+    /// Probed when the section appears and when the app comes forward, not as the state's initial
+    /// value: that expression runs on every init of the view, and without the grant each probe is a
+    /// refused open. Coming back with the grant also retries a restore that could not write.
+    private func refreshFullDiskAccess() {
+        hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
+        if hasFullDiskAccess {
+            OverrideIndicatorQuieter.standard.retryPendingRestore()
+        }
     }
 
     /// The indicator is a Live Activity while any app with Live Activities on uses the override, and a

@@ -42,7 +42,8 @@ struct OverrideIndicatorQuietTests {
             defaults: defaults,
             readList: { list.value },
             writeList: { list.value = $0; return true },
-            candidates: { candidates.value }
+            candidates: { candidates.value },
+            hasAccess: { true }
         )
         #expect(await quieter.pass() == 1)
         #expect(list.value == ["user.app", "new.app"])
@@ -69,11 +70,12 @@ struct OverrideIndicatorQuietTests {
             defaults: defaults,
             readList: { list.value },
             writeList: { list.value = $0; return true },
-            candidates: { ["a.app"] }
+            candidates: { ["a.app"] },
+            hasAccess: { true }
         )
         #expect(quieter.isEchoOfOwnWrite() == false)
         quieter.start()
-        #expect(await quieter.pass() >= 0)
+        #expect(await quieter.pass() == 1)
         #expect(quieter.isEchoOfOwnWrite() == true)
         list.value = []
         #expect(quieter.isEchoOfOwnWrite() == false)
@@ -93,9 +95,128 @@ struct OverrideIndicatorQuietTests {
         let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { ScratchDefaults.remove(name) }
-        let quieter = OverrideIndicatorQuieter(defaults: defaults, readList: { [] }, writeList: { _ in false }, candidates: { ["a.app"] })
+        let quieter = OverrideIndicatorQuieter(
+            defaults: defaults, readList: { [] }, writeList: { _ in false }, candidates: { ["a.app"] }, hasAccess: { true }
+        )
         #expect(await quieter.pass() == 0)
         #expect(quieter.journal.isEmpty)
+    }
+
+    @Test("Without Full Disk Access the setting alone switches nothing off")
+    @MainActor
+    func noAccessWritesNothing() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter(hasAccess: false)
+        #expect(await quieter.pass() == 0)
+        #expect(scratch.list.value.isEmpty)
+    }
+
+    @Test("The settings process stores the choice and leaves the switches to the app")
+    @MainActor
+    func settingsProcessKeepsNoSwitches() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter(keepsSwitches: false)
+        quieter.start()
+        #expect(!quieter.isRunning)
+        await quieter.restore()
+        #expect(scratch.writeCalls.value == 0)
+    }
+
+    @Test("A pass queued by a run that was stopped in the same turn writes nothing")
+    @MainActor
+    func stoppedRunDropsItsQueuedPass() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter()
+        quieter.start()
+        quieter.stop(restoring: true)
+        // The start's pass and the stop's restore are queued by now; a restore queued here returns after both.
+        await quieter.restore()
+        #expect(scratch.writeCalls.value == 0)
+        #expect(quieter.journal.isEmpty)
+    }
+
+    @Test("A restore that could not write keeps its journal and goes through when retried")
+    @MainActor
+    func failedRestoreIsRetried() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter()
+        #expect(await quieter.pass() == 1)
+        scratch.writes.value = false
+        #expect(await quieter.restore() == 0)
+        #expect(quieter.journal == ["a.app"])
+
+        scratch.writes.value = true
+        quieter.retryPendingRestore()
+        try await scratch.wait { quieter.journal.isEmpty }
+        #expect(scratch.list.value.isEmpty)
+    }
+
+    @Test("A pass with nothing to write leaves the forced rehide a start asked for")
+    @MainActor
+    func unforcedRehideKeepsTheForcedOne() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        scratch.list.value = ["a.app"]
+        let quieter = scratch.quieter(rehideDelay: .milliseconds(20))
+        let rehides = Box<[Bool]>([])
+        quieter.rehide = { rehides.value.append($0) }
+        quieter.start()
+        #expect(await quieter.pass() == 0)
+        try await scratch.wait { !rehides.value.isEmpty }
+        quieter.stop(restoring: false)
+        #expect(rehides.value.first == true)
+    }
+
+    /// A quieter over a list the test owns, with one candidate, a.app.
+    @MainActor
+    private final class Scratch {
+        let list = Box<[String]>([])
+        let writes = Box(true)
+        let writeCalls = Box(0)
+        private let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
+        private let defaults: UserDefaults
+
+        init() throws {
+            defaults = try #require(UserDefaults(suiteName: name))
+        }
+
+        func quieter(
+            hasAccess: Bool = true,
+            rehideDelay: Duration = OverrideIndicatorQuieter.rehideDelay,
+            keepsSwitches: Bool = true
+        ) -> OverrideIndicatorQuieter {
+            OverrideIndicatorQuieter(
+                defaults: defaults,
+                readList: { [list] in list.value },
+                writeList: { [list, writes, writeCalls] in
+                    writeCalls.value += 1
+                    guard writes.value else { return false }
+                    list.value = $0
+                    return true
+                },
+                candidates: { ["a.app"] },
+                hasAccess: { hasAccess },
+                rehideDelay: rehideDelay,
+                keepsSwitches: keepsSwitches
+            )
+        }
+
+        /// Waits for work the quieter queued on its own, which a test cannot await.
+        func wait(until done: () async -> Bool) async throws {
+            for _ in 0 ..< 200 {
+                if await done() { return }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            Issue.record("the quieter did not get there within two seconds")
+        }
+
+        func remove() {
+            ScratchDefaults.remove(name)
+        }
     }
 
     /// A value the test's closures can change.
