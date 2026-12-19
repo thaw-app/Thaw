@@ -82,14 +82,11 @@ final class AXLaneScheduler: @unchecked Sendable {
     init(serve: @escaping Serve, emit: @escaping Emit) {
         self.serve = serve
         self.emit = emit
-        var lanes: [AXLane: Lane] = [:]
-        for kind in AXLane.allCases {
-            lanes[kind] = Lane(kind: kind)
-        }
-        self.lanes = lanes
+        let laneList = AXLane.allCases.map { Lane(kind: $0) }
+        lanes = Dictionary(uniqueKeysWithValues: laneList.map { ($0.kind, $0) })
         let drained = drained
-        threads = AXLane.allCases.map { kind in
-            let lane = lanes[kind]!
+        threads = laneList.map { lane in
+            let kind = lane.kind
             let thread = Thread {
                 while let work = lane.next() {
                     // Long-lived lane threads need explicit pools to drain AX and NSWorkspace autoreleased objects.

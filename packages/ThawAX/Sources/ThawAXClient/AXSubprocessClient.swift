@@ -9,25 +9,6 @@ import Foundation
 import Synchronization
 import ThawAXCore
 
-public enum AXSubprocessError: Error, CustomStringConvertible {
-    case helperUnavailable(String)
-    case helperNotRunning
-    case helperExited
-    case unexpectedReply
-    /// A newer request on a latest-wins lane replaced this one.
-    case superseded
-
-    public var description: String {
-        switch self {
-        case let .helperUnavailable(reason): "AX helper unavailable: \(reason)"
-        case .helperNotRunning: "AX helper is not running"
-        case .helperExited: "AX helper exited mid-request"
-        case .unexpectedReply: "AX helper answered a different request"
-        case .superseded: "AX helper request was superseded"
-        }
-    }
-}
-
 /// Talks to one AX helper process with any number of requests in flight.
 ///
 /// Replies arrive out of order, one lane per kind of work, so a stuck walk
@@ -263,7 +244,9 @@ public final class AXSubprocessClient: Sendable {
         ]
         return candidates.first { helperIsAvailable(at: $0) }
     }
+}
 
+extension AXSubprocessClient {
     /// Returns the running helper's input, launching it if needed.
     private func ensureStarted(_ state: inout State) throws -> FileHandle {
         if let process = state.process, process.isRunning, let input = state.input {
@@ -288,21 +271,7 @@ public final class AXSubprocessClient: Sendable {
         let errorPipe = Pipe()
         process.standardError = errorPipe
         state.helperStandardError.removeAll()
-        errorPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty else {
-                handle.readabilityHandler = nil
-                return
-            }
-            FileHandle.standardError.write(data)
-            guard let self else { return }
-            self.state.withLock { state in
-                state.helperStandardError.append(data)
-                if state.helperStandardError.count > Self.standardErrorTailLength {
-                    state.helperStandardError.removeFirst(state.helperStandardError.count - Self.standardErrorTailLength)
-                }
-            }
-        }
+        captureStandardError(from: errorPipe)
 
         do {
             try process.run()
@@ -328,6 +297,36 @@ public final class AXSubprocessClient: Sendable {
         state.process = process
         state.input = inputPipe.fileHandleForWriting
         return inputPipe.fileHandleForWriting
+    }
+
+    /// Mirrors the helper's standard error to ours and keeps its tail for the
+    /// exit report.
+    private func captureStandardError(from errorPipe: Pipe) {
+        errorPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty else {
+                handle.readabilityHandler = nil
+                return
+            }
+            FileHandle.standardError.write(data)
+            guard let self else { return }
+            self.state.withLock { state in
+                state.helperStandardError.append(data)
+                if state.helperStandardError.count > Self.standardErrorTailLength {
+                    state.helperStandardError.removeFirst(state.helperStandardError.count - Self.standardErrorTailLength)
+                }
+            }
+        }
+    }
+
+    /// The captured tail as text. Skips the continuation bytes a cut leaves at
+    /// the start; bytes that still aren't UTF-8 are read as Latin-1, which
+    /// never fails, so the readable part of the message survives.
+    static func standardErrorText(_ tail: Data) -> String {
+        let start = tail.drop { $0 & 0b1100_0000 == 0b1000_0000 }
+        return String(bytes: start, encoding: .utf8)
+            ?? String(bytes: start, encoding: .isoLatin1)
+            ?? ""
     }
 
     /// Reads reply frames until the helper's output ends, then fails whatever
@@ -377,7 +376,7 @@ public final class AXSubprocessClient: Sendable {
             "exited with status \(process.terminationStatus)"
         }
         state.withLock { state in
-            let tail = String(decoding: state.helperStandardError, as: UTF8.self)
+            let tail = Self.standardErrorText(state.helperStandardError)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .replacingOccurrences(of: "\n", with: " | ")
             let description = tail.isEmpty ? reason : "\(reason); stderr: \(tail)"
