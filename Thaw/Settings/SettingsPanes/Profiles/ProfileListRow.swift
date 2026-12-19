@@ -74,7 +74,7 @@ struct ProfileListRow<Actions: View>: View {
     private var label: some View {
         HStack(spacing: ThawSpacing.inset) {
             Text(profile.name)
-                .font(.body.weight(.semibold))
+                .font(ThawType.body.weight(.semibold))
                 .lineLimit(1)
             Text(AutomationSummary.switches(of: profile))
                 .foregroundStyle(ThawInk.supporting)

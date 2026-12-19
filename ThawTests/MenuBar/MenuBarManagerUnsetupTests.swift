@@ -19,13 +19,13 @@ struct MenuBarManagerUnsetupTests {
     func automaticZenWaitsForEverySource() {
         let appState = AppState()
         let manager = appState.menuBarManager
-        manager.setAutomaticZenMode(true, reason: .screenSharing)
-        manager.setAutomaticZenMode(true, reason: .recording)
+        manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
+        manager.setAutomaticZenMode(.camera, reason: .recording)
         #expect(manager.isZenModeActive)
         #expect(!manager.showOnHoverAllowed)
-        manager.setAutomaticZenMode(false, reason: .screenSharing)
+        manager.setAutomaticZenMode(nil, reason: .screenSharing)
         #expect(manager.isZenModeActive)
-        manager.setAutomaticZenMode(false, reason: .recording)
+        manager.setAutomaticZenMode(nil, reason: .recording)
         #expect(!manager.isZenModeActive)
         #expect(manager.showOnHoverAllowed)
     }
@@ -35,8 +35,8 @@ struct MenuBarManagerUnsetupTests {
         let appState = AppState()
         let manager = appState.menuBarManager
         manager.toggleZenMode()
-        manager.setAutomaticZenMode(true, reason: .recording)
-        manager.setAutomaticZenMode(false, reason: .recording)
+        manager.setAutomaticZenMode(.camera, reason: .recording)
+        manager.setAutomaticZenMode(nil, reason: .recording)
         #expect(manager.isZenModeActive)
         manager.toggleZenMode()
         #expect(!manager.isZenModeActive)
@@ -46,12 +46,12 @@ struct MenuBarManagerUnsetupTests {
     func manualToggleClearsAutomaticReasons() {
         let appState = AppState()
         let manager = appState.menuBarManager
-        manager.setAutomaticZenMode(true, reason: .screenSharing)
+        manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
         manager.toggleZenMode()
         #expect(!manager.isZenModeActive)
         // A later automatic request starts afresh and can withdraw itself.
-        manager.setAutomaticZenMode(true, reason: .recording)
-        manager.setAutomaticZenMode(false, reason: .recording)
+        manager.setAutomaticZenMode(.camera, reason: .recording)
+        manager.setAutomaticZenMode(nil, reason: .recording)
         #expect(!manager.isZenModeActive)
     }
 
@@ -59,16 +59,16 @@ struct MenuBarManagerUnsetupTests {
     func manualOffOutlastsRepeatedRequests() {
         let appState = AppState()
         let manager = appState.menuBarManager
-        manager.setAutomaticZenMode(true, reason: .screenSharing)
+        manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
         manager.toggleZenMode()
         #expect(!manager.isZenModeActive)
         // Sources poll and repeat their answer; a repeat is not a new request.
-        manager.setAutomaticZenMode(true, reason: .screenSharing)
+        manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
         #expect(!manager.isZenModeActive)
         #expect(manager.showOnHoverAllowed)
         // Once sharing ends, the next session engages Zen Mode again.
-        manager.setAutomaticZenMode(false, reason: .screenSharing)
-        manager.setAutomaticZenMode(true, reason: .screenSharing)
+        manager.setAutomaticZenMode(nil, reason: .screenSharing)
+        manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
         #expect(manager.isZenModeActive)
     }
 

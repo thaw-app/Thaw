@@ -64,16 +64,40 @@ struct LayoutBarsSection: View {
 
 /// Opens the Layout window, beside Capture under the page's editor. Not inside the pop-out itself.
 struct LayoutPopOutButton: View {
+    /// What the window is opened for: the Layout editor itself, or the groups, spacers and modules that the
+    /// one-bar editor leaves to it.
+    enum Purpose {
+        case editor
+        case arrangement
+    }
+
     @Environment(AppState.self) private var appState
+    var purpose = Purpose.editor
 
     var body: some View {
         if !appState.navigationState.isLayoutEditorPresented {
-            Button("Pop Out Editor") {
+            Button {
                 guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
                 appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
+            } label: {
+                Text(title)
             }
             .buttonStyle(.settingsGlass)
-            .help("Opens Layout in a window that stays on this menu bar while you work.")
+            .help(Text(help))
+        }
+    }
+
+    private var title: LocalizedStringResource {
+        switch purpose {
+        case .editor: "Pop Out Editor"
+        case .arrangement: "Groups, Spacers and Modules"
+        }
+    }
+
+    private var help: LocalizedStringResource {
+        switch purpose {
+        case .editor: "Opens Layout in a window that stays on this menu bar while you work."
+        case .arrangement: "Opens the menu bar editor in a window, where you arrange groups, spacers and modules."
         }
     }
 }

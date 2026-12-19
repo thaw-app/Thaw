@@ -154,7 +154,7 @@ struct ThawExtraGlyphTests {
         let image = try #require(ThawExtraGlyph.image(for: standInItem))
 
         #expect(image.isTemplate)
-        #expect(ThawExtraGlyph.isStandIn(standInItem.tag))
+        #expect(ThawExtraGlyph.drawsBareGlyph(standInItem.tag))
     }
 
     @Test("Items that are not Thaw's stand-ins have no glyph")
@@ -163,14 +163,37 @@ struct ThawExtraGlyphTests {
         #expect(ThawExtraGlyph.image(for: item(namespace: .string("com.example.other"))) == nil)
         #expect(ThawExtraGlyph.image(for: item(namespace: .string("\(parent).extra.unknown"))) == nil)
         #expect(ThawExtraGlyph.image(for: item(namespace: .uuid(UUID()))) == nil)
-        #expect(!ThawExtraGlyph.isStandIn(item(namespace: .uuid(UUID())).tag))
-        #expect(!ThawExtraGlyph.isStandIn(item(namespace: .string("com.example.other")).tag))
+        #expect(!ThawExtraGlyph.drawsBareGlyph(item(namespace: .uuid(UUID())).tag))
+        #expect(!ThawExtraGlyph.drawsBareGlyph(item(namespace: .string("com.example.other")).tag))
     }
 
-    @Test("A slot stand-in counts as a stand-in")
+    @Test("A slot stand-in and the user's own item draw a bare glyph")
     func slotIsStandIn() throws {
         let slot = try #require(ItemStandInSlot.all.first)
-        #expect(ThawExtraGlyph.isStandIn(item(namespace: .string(slot.bundleIdentifier)).tag))
+        #expect(ThawExtraGlyph.drawsBareGlyph(item(namespace: .string(slot.bundleIdentifier)).tag))
+        let custom = try #require(CustomItemSlot.all.last)
+        #expect(ThawExtraGlyph.drawsBareGlyph(item(namespace: .string(custom.bundleIdentifier)).tag))
+    }
+
+    @Test("The user's own item shows the icon Thaw wrote for it, in one color unless its description says otherwise")
+    func customItemShowsItsIcon() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ThawExtraGlyphTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let colored = try #require(CustomItemSlot(number: 1))
+        let plain = try #require(CustomItemSlot(number: 2))
+        for slot in [colored, plain] {
+            try TestImages.png(width: 40, height: 40).write(to: slot.imageFile(in: folder))
+        }
+        try JSONEncoder().encode(CustomItemDescription(name: "Work", isTemplate: false)).write(to: colored.descriptionFile(in: folder))
+
+        let coloredImage = try #require(ThawExtraGlyph.image(for: item(namespace: .string(colored.bundleIdentifier)), slotFolder: folder))
+        let plainImage = try #require(ThawExtraGlyph.image(for: item(namespace: .string(plain.bundleIdentifier)), slotFolder: folder))
+
+        #expect(coloredImage.size.height == 18 && !coloredImage.isTemplate)
+        #expect(plainImage.isTemplate, "with no description yet it draws like the menu bar's own items")
+        let missing = try #require(CustomItemSlot(number: 3))
+        #expect(ThawExtraGlyph.image(for: item(namespace: .string(missing.bundleIdentifier)), slotFolder: folder) == nil)
     }
 
     private func writeSlotImage(_ slot: ItemStandInSlot, size: NSSize, template: Bool, in folder: URL) throws {

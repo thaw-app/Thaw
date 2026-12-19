@@ -49,6 +49,12 @@ extension MenuBarItemManager {
         }
     }
 
+    /// Shows a concealed item for a click, its rows seated first.
+    func seatAndRevealTemporarily(_ item: MenuBarItem, controller: any MenuBarSectionControlling) async {
+        await seatBeforeReveal(item)
+        controller.revealItemTemporarily(item.uniqueIdentifier)
+    }
+
     /// Writes a band seat for each item outside its band. Returns how many rows it wrote.
     private func seatIntoBands(_ items: [MenuBarItem], permit: borrowing StoreWritePermit) -> Int {
         guard let controller = sectionController else { return 0 }

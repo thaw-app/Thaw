@@ -26,6 +26,8 @@ enum AppearanceSettingsLink {
         var activeSpaceKey: String?
         /// Whether macOS hides the menu bar by itself, which leaves nothing to edit.
         var isMenuBarHiddenBySystem: Bool
+        /// The active Space's name, which the editor says it is editing when the Space has its own look.
+        var activeSpaceName: String?
     }
 
     /// The shared look and each Space's own, as they are saved.
@@ -56,7 +58,8 @@ enum AppearanceSettingsLink {
                     SettingsLinkPayload.encode(Surroundings(
                         activeSpaceID: appearance.activeSpaceID,
                         activeSpaceKey: appearance.activeSpaceKey,
-                        isMenuBarHiddenBySystem: menuBar.isMenuBarHiddenBySystemUserDefaults
+                        isMenuBarHiddenBySystem: menuBar.isMenuBarHiddenBySystemUserDefaults,
+                        activeSpaceName: appearance.activeSpaceName
                     ))
                 },
             ],
@@ -96,7 +99,7 @@ enum AppearanceSettingsLink {
             statuses: [
                 surroundings: { payload in
                     guard let surroundings = SettingsLinkPayload.decode(Surroundings.self, from: payload) else { return }
-                    appearance.mirrorActiveSpace(id: surroundings.activeSpaceID, key: surroundings.activeSpaceKey)
+                    appearance.mirrorActiveSpace(id: surroundings.activeSpaceID, key: surroundings.activeSpaceKey, name: surroundings.activeSpaceName)
                     if menuBar.isMenuBarHiddenBySystemUserDefaults != surroundings.isMenuBarHiddenBySystem {
                         menuBar.isMenuBarHiddenBySystemUserDefaults = surroundings.isMenuBarHiddenBySystem
                     }

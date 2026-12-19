@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import CoreGraphics
+import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
@@ -55,14 +56,35 @@ struct SearchPresentationTests {
         #expect(open.height == 474 + SearchPanelGeometry.margin * 2)
     }
 
-    @Test("Collapsing keeps the field where it is: the window's top stays put")
-    func collapsingKeepsTheTop() {
+    @Test("Extra large text grows the open panel, small text leaves it as it is, and the collapsed field keeps its height")
+    func geometryGrowsWithText() {
+        #expect(SearchPanelGeometry.contentSize(isCollapsed: false, textSize: .extraLarge) == CGSize(width: 981, height: 620))
+        #expect(SearchPanelGeometry.fullSize(.small) == SearchPanelGeometry.fullSize)
+        #expect(SearchPanelGeometry.contentSize(isCollapsed: true, textSize: .extraLarge).height == PanelPieceHeights.launcherField)
+    }
+
+    @Test("Collapsing keeps the field where it is: the window's top stays put", arguments: ThawTextSize.allCases)
+    func collapsingKeepsTheTop(textSize: ThawTextSize) {
         let visible = CGRect(x: 0, y: 0, width: 1920, height: 1050)
-        let open = SearchPanelGeometry.frame(isCollapsed: false, in: visible)
-        let collapsed = SearchPanelGeometry.frame(isCollapsed: true, in: visible)
+        let open = SearchPanelGeometry.frame(isCollapsed: false, textSize: textSize, in: visible)
+        let collapsed = SearchPanelGeometry.frame(isCollapsed: true, textSize: textSize, in: visible)
         #expect(open.maxY == collapsed.maxY)
-        #expect(open.midX == visible.midX)
+        #expect(abs(open.midX - visible.midX) <= 0.5, "centered to the whole point")
         #expect(collapsed.height < open.height)
+    }
+
+    @Test("The panel grows from the Thaw icon only while the icon is on its screen, and the glass spans the screen less its margins", arguments: [
+        (CGRect(x: 1700, y: 1050, width: 30, height: 30), true),
+        // Hidden off the bar's end, or on another display.
+        (CGRect(x: -2000, y: 1050, width: 30, height: 30), false),
+        (CGRect(x: 2000, y: 1050, width: 30, height: 30), false),
+        (CGRect(x: 1700, y: 1050, width: 0, height: 30), false),
+        (nil, false),
+    ] as [(CGRect?, Bool)])
+    func growthOriginNeedsTheIconOnScreen(icon: CGRect?, grows: Bool) {
+        let screen = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        #expect(SearchPanelGeometry.growthOrigin(icon: icon, on: screen) == (grows ? icon : nil))
+        #expect(SearchPanelGeometry.glass(in: screen).width == screen.width - SearchPanelGeometry.margin * 2)
     }
 }
 
@@ -205,15 +227,16 @@ struct MenuBarSearchFooterTests {
 struct MenuBarSearchAnnouncementTests {
     private typealias World = LayoutEditorWorld
 
-    private func result(_ title: String, section: String?) -> MenuBarSearchResult {
+    private func result(_ title: String, section: String?, itemSection: MenuBarSection.Name? = nil) -> MenuBarSearchResult {
         let item = World.item(title)
         Defaults.set([item.uniqueIdentifier: title], forKey: .menuBarItemCustomNames)
-        return MenuBarSearchResult(item: item, ownerName: nil, section: section)
+        return MenuBarSearchResult(item: item, ownerName: nil, section: section, itemSection: itemSection)
     }
 
-    @Test("A row is read with its section, and alone without one")
+    @Test("A row is read with its heading, a ranked match with its item's section, and alone without either")
     func row() {
         #expect(MenuBarSearchAnnouncement.row(result("Alpha", section: "Hidden")) == "Alpha, Hidden")
+        #expect(MenuBarSearchAnnouncement.row(result("Alpha", section: nil, itemSection: .alwaysHidden)) == "Alpha, Always Hidden")
         #expect(MenuBarSearchAnnouncement.row(result("Alpha", section: nil)) == "Alpha")
     }
 

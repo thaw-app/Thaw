@@ -25,24 +25,6 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     /// AXShowMenu on the parked item, the menu a right click opens. Right clicks only.
     case showMenuInPlace
 
-    /// Whether the method shows the item on the bar before acting on it. A menu shown in place
-    /// opens on the parked item.
-    var revealsItem: Bool {
-        self != .showMenuInPlace
-    }
-
-    /// Whether the item stays shown after the attempt at `index` fails: the next attempt shows it
-    /// too, or there is none and this attempt showed it, so the fallback leaves it shown. Hiding
-    /// it in between made the next reveal undo a conceal a millisecond old, which Native hiding
-    /// held back for most of a second while the next attempt clicked an item that was not there.
-    static func keepsItemRevealed(after index: Int, in attempts: [[ConcealedItemOpenMethod]]) -> Bool {
-        let next = index + 1
-        guard attempts.indices.contains(next) else {
-            return attempts.indices.contains(index) && attempts[index].first?.revealsItem == true
-        }
-        return attempts[next].first?.revealsItem == true
-    }
-
     /// The methods to try in turn. Methods in one attempt share a reveal: a press that isn't
     /// seen working falls through to the click without hiding the item in between.
     ///

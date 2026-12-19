@@ -47,6 +47,11 @@ public enum MenuBarAgentWindow {
         identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
     }
 
+    /// Whether identifier names the collapsed native overflow control (not already expanded).
+    public static func isCollapsedOverflowIndicator(identifier: String?) -> Bool {
+        identifier == "menu-bar-overflow-indicator"
+    }
+
     public enum OverflowPressResult: Equatable, Sendable {
         case pressed
         case notAtPoint
@@ -66,6 +71,15 @@ public enum MenuBarAgentWindow {
     static func pressOverflowIndicator(frame: CGRect?, at point: CGPoint, perform: () -> AXError) -> OverflowPressResult {
         guard let frame, !frame.isEmpty else { return .lookupUnavailable }
         guard frame.contains(point) else { return .notAtPoint }
+        let error = perform()
+        return error == .success ? .pressed : .actionFailed(error)
+    }
+
+    /// Presses the collapsed control after re-reading its identifier. A failed read can be retried; a control that
+    /// expanded in the meantime is left alone, since pressing it would collapse the items behind it.
+    static func pressCollapsedOverflowIndicator(identifierRead: AXError, identifier: String?, perform: () -> AXError) -> OverflowPressResult {
+        guard identifierRead == .success else { return .lookupUnavailable }
+        guard isCollapsedOverflowIndicator(identifier: identifier) else { return .notAtPoint }
         let error = perform()
         return error == .success ? .pressed : .actionFailed(error)
     }
@@ -177,6 +191,22 @@ public extension AXPrimitives {
         }
     }
 
+    /// Expands macOS's native overflow control (`«`) on `display` when it is currently collapsed.
+    /// Never presses an already-expanded control so it cannot accidentally collapse open items.
+    @concurrent
+    static func expandCollapsedMenuBarAgentOverflow(
+        on display: CGDirectDisplayID
+    ) async -> Bool {
+        await OverflowExpansionGate.shared.expand(on: display) {
+            let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
+                autoreleasepool {
+                    expandCollapsedLiveOverflow(on: display)
+                }
+            }
+            return result == .pressed
+        }
+    }
+
     private static func pressLiveOverflow(
         at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
     ) -> MenuBarAgentWindow.OverflowPressResult {
@@ -203,6 +233,42 @@ public extension AXPrimitives {
             guard pid == agentPID else { return .notAtPoint }
             // A window has at most one named overflow control. Do not look for another target if it moved.
             return MenuBarAgentWindow.pressOverflowIndicator(frame: frame(of: child), at: point) {
+                AXUIElementPerformAction(child, kAXPressAction as CFString)
+            }
+        }
+        return incomplete ? .lookupUnavailable : .notAtPoint
+    }
+
+    private static func expandCollapsedLiveOverflow(
+        on display: CGDirectDisplayID
+    ) -> MenuBarAgentWindow.OverflowPressResult {
+        guard let agentPID = menuBarAgentPID(),
+              let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.1),
+              let children = menuBarAgentChildElements(window)
+        else { return .lookupUnavailable }
+
+        var incomplete = false
+        for child in children {
+            var value: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
+            case .success: break
+            case .noValue, .attributeUnsupported: continue
+            default:
+                incomplete = true
+                continue
+            }
+            guard MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: value as? String) else { continue }
+            guard let pid = pid(of: child) else {
+                incomplete = true
+                continue
+            }
+            guard pid == agentPID else { return .notAtPoint }
+            guard let rect = frame(of: child), !rect.isEmpty else { return .lookupUnavailable }
+            guard !Task.isCancelled else { return .notAtPoint }
+            // Re-read the identifier immediately before pressing to narrow the race with an external expand.
+            var current: CFTypeRef?
+            let read = AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &current)
+            return MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: read, identifier: current as? String) {
                 AXUIElementPerformAction(child, kAXPressAction as CFString)
             }
         }
@@ -272,9 +338,78 @@ public extension AXPrimitives {
 
     /// See MenuBarAgentWindow.drawnOwners(in:).
     static func menuBarAgentDrawnOwners(
-        onDisplay display: CGRect? = nil,
         messagingTimeout: Float = defaultMessagingTimeout
     ) -> Set<pid_t>? {
-        menuBarAgentWindowEntries(onDisplay: display, messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
+        menuBarAgentWindowEntries(messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
+    }
+}
+
+/// Serializes programmatic native-overflow expansions per display so concurrent click attempts
+/// cannot both observe a collapsed chevron and press it twice. The in-flight task is shared across
+/// concurrent waiters on the same display, and is cancelled only once every waiter has been, so one
+/// waiter cancelling does not abort an expansion another still relies on. A cancelled flight takes no
+/// new waiters; the next caller starts its own, which waits for the cancelled one to end before pressing.
+actor OverflowExpansionGate {
+    static let shared = OverflowExpansionGate()
+
+    private struct Flight {
+        let id: UInt64
+        let task: Task<Bool, Never>
+        var waiters: Int
+    }
+
+    private var inFlight: [CGDirectDisplayID: Flight] = [:]
+    private var lastPress: [CGDirectDisplayID: Flight] = [:]
+    private var nextID: UInt64 = 0
+
+    func expand(
+        on display: CGDirectDisplayID,
+        perform: @escaping @Sendable () async -> Bool
+    ) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        let flight: Flight
+        if let current = inFlight[display] {
+            inFlight[display]?.waiters += 1
+            flight = current
+        } else {
+            nextID += 1
+            let id = nextID
+            let previous = lastPress[display]?.task
+            let task = Task {
+                defer { self.finish(display, id) }
+                _ = await previous?.value
+                guard !Task.isCancelled else { return false }
+                return await perform()
+            }
+            flight = Flight(id: id, task: task, waiters: 1)
+            inFlight[display] = flight
+            lastPress[display] = flight
+        }
+        // The press runs in its own task, which a waiter's cancellation doesn't reach by itself.
+        return await withTaskCancellationHandler {
+            await flight.task.value
+        } onCancel: {
+            Task { await self.leave(display, flight.id) }
+        }
+    }
+
+    func waiters(on display: CGDirectDisplayID) -> Int {
+        inFlight[display]?.waiters ?? 0
+    }
+
+    private func leave(_ display: CGDirectDisplayID, _ id: UInt64) {
+        guard var flight = inFlight[display], flight.id == id else { return }
+        flight.waiters -= 1
+        if flight.waiters == 0 {
+            inFlight[display] = nil
+            flight.task.cancel()
+        } else {
+            inFlight[display] = flight
+        }
+    }
+
+    private func finish(_ display: CGDirectDisplayID, _ id: UInt64) {
+        if inFlight[display]?.id == id { inFlight[display] = nil }
+        if lastPress[display]?.id == id { lastPress[display] = nil }
     }
 }

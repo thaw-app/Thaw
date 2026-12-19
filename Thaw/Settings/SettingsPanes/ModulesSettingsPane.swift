@@ -20,10 +20,17 @@ struct ModulesSettingsPane: View {
     @Bindable var moduleHost: ModuleHost
     @Bindable var profiles: ProfilesFeature
     @SceneStorage("ModulesLayout") private var layout: Layout = .list
+    private let readModuleRules: () -> AutomationModuleRules
 
-    init(moduleHost: ModuleHost, profiles: ProfilesFeature, layout: Layout = .list) {
+    init(
+        moduleHost: ModuleHost,
+        profiles: ProfilesFeature,
+        layout: Layout = .list,
+        readModuleRules: @escaping () -> AutomationModuleRules = { .read() }
+    ) {
         self.moduleHost = moduleHost
         self.profiles = profiles
+        self.readModuleRules = readModuleRules
         _layout = SceneStorage(wrappedValue: layout, "ModulesLayout")
     }
 
@@ -66,7 +73,8 @@ struct ModulesSettingsPane: View {
         switch layout {
         case .list:
             ThawForm {
-                ThawSection {
+                AutomationOverviewSections(moduleHost: moduleHost, profiles: profiles, readModuleRules: readModuleRules)
+                ThawSection("Modules") {
                     ForEach(cards) { card in
                         ModuleRowView(card: card, moduleHost: moduleHost, profiles: profiles)
                             .settingsSearchAnchor(Self.searchAnchor(for: card))
@@ -75,10 +83,13 @@ struct ModulesSettingsPane: View {
             }
         case .grid:
             ScrollView {
-                LazyVGrid(columns: columns, spacing: ThawSpacing.gutter) {
-                    ForEach(cards) { card in
-                        ModuleCardView(card: card, moduleHost: moduleHost, profiles: profiles)
-                            .settingsSearchAnchor(Self.searchAnchor(for: card))
+                VStack(spacing: ThawSpacing.gutter) {
+                    AutomationOverviewSections(moduleHost: moduleHost, profiles: profiles, asCards: true, readModuleRules: readModuleRules)
+                    LazyVGrid(columns: columns, spacing: ThawSpacing.gutter) {
+                        ForEach(cards) { card in
+                            ModuleCardView(card: card, moduleHost: moduleHost, profiles: profiles)
+                                .settingsSearchAnchor(Self.searchAnchor(for: card))
+                        }
                     }
                 }
                 // The width and insets of the other panes' cards, so the grid lines up with them.
@@ -108,10 +119,14 @@ struct ModulesSettingsPane: View {
         let profilesCard = ModuleCard(
             kind: .profiles,
             name: String(localized: "Profiles"),
-            summary: String(localized: "Switches saved layouts by display, Space, Focus or shortcut."),
+            summary: Self.profilesSummary,
             pane: .profiles
         )
         return [profilesCard] + modules
+    }
+
+    static var profilesSummary: String {
+        String(localized: "Switches saved layouts by display, Space, Focus or shortcut.")
     }
 
     static func pane(for identifier: String) -> SettingsNavigationIdentifier {

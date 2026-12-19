@@ -15,11 +15,22 @@ struct AutomaticZenRequestsTests {
     /// Applies each change as MenuBarManager does.
     @MainActor
     private struct Harness {
-        var requests = AutomaticZenRequests()
+        let requests = AutomaticZenRequests()
         var isZenModeActive = false
 
+        var cause: ZenModeCause? {
+            requests.cause
+        }
+
+        /// A source asking with the cause it usually sees, or no longer asking.
+        @discardableResult
         mutating func report(_ isActive: Bool, _ reason: AutomaticZenRequests.Reason) -> AutomaticZenRequests.Change {
-            let change = requests.set(isActive, reason: reason, isZenModeActive: isZenModeActive)
+            report(isActive ? (reason == .screenSharing ? .screenShared : .camera) : nil, from: reason)
+        }
+
+        @discardableResult
+        mutating func report(_ cause: ZenModeCause?, from reason: AutomaticZenRequests.Reason) -> AutomaticZenRequests.Change {
+            let change = requests.set(cause, from: reason, isZenModeActive: isZenModeActive)
             switch change {
             case .engage: isZenModeActive = true
             case .withdraw: isZenModeActive = false
@@ -29,7 +40,7 @@ struct AutomaticZenRequestsTests {
         }
 
         mutating func toggleByHand() {
-            requests.takeManualOwnership()
+            requests.takeManualOwnership(turningOn: !isZenModeActive)
             isZenModeActive.toggle()
         }
     }
@@ -42,9 +53,11 @@ struct AutomaticZenRequestsTests {
 
         #expect(zen.report(true, .screenSharing) == .none)
         #expect(!zen.isZenModeActive)
+        #expect(zen.cause == nil)
 
         #expect(zen.report(false, .screenSharing) == .none)
         #expect(zen.report(true, .screenSharing) == .engage)
+        #expect(zen.cause == .screenShared)
     }
 
     @Test("Another source still engages and withdraws after a manual off")
@@ -65,8 +78,11 @@ struct AutomaticZenRequestsTests {
         zen.toggleByHand()
 
         #expect(zen.report(true, .recording) == .none)
+        #expect(zen.cause == .turnedOnByYou)
         #expect(zen.report(false, .recording) == .none)
         #expect(zen.isZenModeActive)
+        zen.toggleByHand()
+        #expect(zen.cause == nil)
     }
 
     @Test("A manual toggle declines every source asking at that moment")
@@ -79,6 +95,36 @@ struct AutomaticZenRequestsTests {
         #expect(zen.report(true, .screenSharing) == .none)
         #expect(zen.report(true, .recording) == .none)
         #expect(!zen.isZenModeActive)
+    }
+
+    @Test("The cause follows what the source that turned Zen Mode on sees, until it stops asking")
+    func causeFollowsItsSource() {
+        var zen = Harness()
+        zen.report(.screenMirrored, from: .screenSharing)
+        #expect(zen.cause == .screenMirrored)
+        zen.report(.screenShared, from: .screenSharing)
+        #expect(zen.cause == .screenShared)
+        zen.report(nil, from: .screenSharing)
+        #expect(zen.cause == nil)
+    }
+
+    @Test("A shared screen outranks a call as the cause, and the call takes over when sharing ends")
+    func sharedScreenComesFirst() {
+        var zen = Harness()
+        zen.report(.microphone, from: .recording)
+        zen.report(.screenShared, from: .screenSharing)
+        #expect(zen.cause == .screenShared)
+        zen.report(nil, from: .screenSharing)
+        #expect(zen.cause == .microphone)
+    }
+
+    @Test("A reading of the camera and microphone names what is in use")
+    func recordingCause() {
+        let caller = MicrophoneUser(processIdentifier: 1, bundleIdentifier: nil, name: "Call")
+        #expect(ZenModeCause.recording(RecordingActivity()) == nil)
+        #expect(ZenModeCause.recording(RecordingActivity(isCameraInUse: true)) == .camera)
+        #expect(ZenModeCause.recording(RecordingActivity(microphoneUsers: [caller])) == .microphone)
+        #expect(ZenModeCause.recording(RecordingActivity(microphoneUsers: [caller], isCameraInUse: true)) == .cameraAndMicrophone)
     }
 }
 

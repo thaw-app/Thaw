@@ -202,4 +202,66 @@ struct DrawnItemFrameTests {
         #expect(!DrawnItemFrame.isPhantom(onUpperBar, ownerPID: Self.driveDx, sourcePID: nil, in: lowerBar, displays: displays))
         #expect(DrawnItemFrame.clickFrame(for: onUpperBar, ownerPID: Self.driveDx, sourcePID: nil, in: lowerBar, displays: displays) == onUpperBar)
     }
+
+    @Test("An item folded behind the native overflow arrow returns no click frame so clicks never hit a neighbour")
+    func foldedItemRefusesClickFrame() {
+        let foldedPID: pid_t = 100
+        let overflow = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 971, y: 1, width: 18, height: 30),
+            isOverflowIndicator: true
+        )
+        let foldedEntry = MenuBarAgentWindow.Entry(
+            ownerPID: foldedPID,
+            frame: CGRect(x: 904, y: 0, width: 84, height: 33)
+        )
+        let foldedBar = [foldedEntry, overflow]
+        let synthesizedBounds = CGRect(x: 904, y: 4.5, width: 84, height: 24)
+
+        #expect(DrawnItemFrame.clickFrame(
+            for: synthesizedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: foldedBar
+        ) == nil)
+
+        // Even without a unique drawn entry (and with no overlapping neighbour to trigger phantom rejection),
+        // an AX frame spanning the overflow arrow is rejected.
+        #expect(DrawnItemFrame.clickFrame(
+            for: synthesizedBounds,
+            ownerPID: 99999,
+            sourcePID: nil,
+            in: foldedBar
+        ) == nil)
+
+        // A fresh, unique, unfolded drawn seat supersedes a stale folded AX frame.
+        let unfoldedBounds = CGRect(x: 1101, y: 4.5, width: 84, height: 24)
+        let unfoldedBar = [
+            MenuBarAgentWindow.Entry(ownerPID: foldedPID, frame: CGRect(x: 1101, y: 0, width: 84, height: 33)),
+            overflow,
+        ]
+        #expect(DrawnItemFrame.clickFrame(
+            for: synthesizedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: unfoldedBar
+        ) == unfoldedBounds)
+
+        // When drawn verification is required (folded provenance), missing or unsettled drawn reads refuse clicking,
+        // whereas a settled unique unfolded drawn seat succeeds.
+        #expect(DrawnItemFrame.clickFrame(
+            for: unfoldedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: nil,
+            requireDrawnVerification: true
+        ) == nil)
+        #expect(DrawnItemFrame.clickFrame(
+            for: unfoldedBounds,
+            ownerPID: foldedPID,
+            sourcePID: foldedPID,
+            in: unfoldedBar,
+            requireDrawnVerification: true
+        ) == unfoldedBounds)
+    }
 }

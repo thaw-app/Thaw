@@ -75,68 +75,6 @@ struct MenuBarLayoutGroupsSection: View {
         }
     }
 
-    /// The folder icon's symbol and color. No color draws it in the menu
-    /// bar's own ink, like every other item.
-    private func folderStyleRow(_ group: MenuBarItemGroup) -> some View {
-        let folders = appState.groupFolders
-        let style = folders.style(for: group.id)
-        return HStack(spacing: ThawSpacing.base) {
-            Text("Folder icon")
-                .font(ThawType.detail)
-                .foregroundStyle(.secondary)
-            folderSymbolPicker(style: style, folders: folders, group: group)
-            Toggle("Color", isOn: Binding(
-                get: { style.color != nil },
-                set: { isOn in
-                    var updated = style
-                    updated.color = isOn ? .systemBlue : nil
-                    folders.setStyle(updated, for: group.id)
-                }
-            ))
-            if let color = style.color {
-                ColorPicker(
-                    "Folder color",
-                    selection: Binding(
-                        get: { Color(nsColor: color) },
-                        set: { newColor in
-                            var updated = style
-                            updated.color = NSColor(newColor)
-                            folders.setStyle(updated, for: group.id)
-                        }
-                    ),
-                    supportsOpacity: false
-                )
-                .labelsHidden()
-            }
-            Spacer()
-        }
-        .padding(.leading, ThawSpacing.inset)
-    }
-
-    private func folderSymbolPicker(style: GroupFolders.Style, folders: GroupFolders, group: MenuBarItemGroup) -> some View {
-        Picker("Folder icon", selection: Binding(
-            get: { style.symbol },
-            set: { symbol in
-                var updated = style
-                updated.symbol = symbol
-                folders.setStyle(updated, for: group.id)
-            }
-        )) {
-            ForEach(GroupFolders.Style.symbols, id: \.self) { symbol in
-                Label {
-                    Text(verbatim: symbol)
-                } icon: {
-                    Image(systemName: symbol)
-                }
-                .labelStyle(.iconOnly)
-                .tag(symbol)
-            }
-        }
-        .pickerStyle(.menu)
-        .labelsHidden()
-        .fixedSize()
-    }
-
     private func toggleFolder(_ group: MenuBarItemGroup) {
         let members = group.memberIdentifiers.compactMap(liveItem)
         appState.groupFolders.setFolder(
@@ -215,7 +153,7 @@ struct MenuBarLayoutGroupsSection: View {
             }
 
             if appState.groupFolders.isFolder(.user(group.id)) {
-                folderStyleRow(group)
+                FolderIconControls(groupID: group.id, folders: appState.groupFolders)
             }
 
             ForEach(group.memberIdentifiers, id: \.self) { identifier in

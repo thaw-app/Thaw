@@ -31,24 +31,27 @@ struct ThawBarContentViewTests {
             host = ThawBarAppHost(appState: world.appState)
         }
 
-        func use(_ layout: ThawBarLayout, columns: Int = 2) throws {
+        func use(_ layout: ThawBarLayout, columns: Int = 2, itemScale: Double = 1) throws {
             let uuid = try #require(Bridging.getDisplayUUIDString(for: screen.displayID))
             world.appState.settings.displaySettings.updateConfiguration(forDisplayUUID: uuid) {
-                $0.withThawBarLayout(layout).withGridColumns(columns)
+                $0.withThawBarLayout(layout).withGridColumns(columns).withThawBarItemScale(itemScale)
             }
         }
 
-        func render(_ section: MenuBarSection.Name, folderMembers: [String]? = nil) -> OffscreenRender<some View> {
-            let appState = world.appState
-            let view = ThawBarContentView(
+        func view(_ section: MenuBarSection.Name, folderMembers: [String]? = nil, isOpen: Bool = true) -> ThawBarContentView {
+            ThawBarContentView(
                 host: host,
-                source: ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers),
+                source: ThawBarItemSource(appState: world.appState, section: section, folderMembers: folderMembers),
                 keyboardFocus: focus,
                 panel: nil,
                 screen: screen,
-                section: section
+                section: section,
+                isOpen: isOpen
             )
-            return OffscreenRender(view, size: CGSize(width: 400, height: 300))
+        }
+
+        func render(_ section: MenuBarSection.Name, folderMembers: [String]? = nil, isOpen: Bool = true) -> OffscreenRender<some View> {
+            OffscreenRender(view(section, folderMembers: folderMembers, isOpen: isOpen), size: CGSize(width: 400, height: 300))
         }
     }
 
@@ -144,6 +147,27 @@ struct ThawBarContentViewTests {
         #expect(try render.pixels() != plain, "the border stroke changes the drawing")
     }
 
+    @Test("A look with a beam runs it around the open bar, glow and edge, and a closed bar runs none")
+    func beamRunsOnlyWhileOpen() async throws {
+        let harness = try Harness()
+        harness.world.seat(["Alpha", "Beta"].map(World.item), in: .visible)
+        var configuration = harness.world.appState.appearanceManager.configuration
+        configuration.shapeKind = .full
+        configuration.isDynamic = false
+        configuration.staticConfiguration.beam = .sunset
+        harness.world.appState.appearanceManager.configuration = configuration
+        #expect(harness.host.outline.beam == .sunset)
+
+        func beams(in view: NSView) -> Int {
+            view.subviews.reduce(String(describing: type(of: view)) == "BeamLayerView" ? 1 : 0) { $0 + beams(in: $1) }
+        }
+        let open = harness.render(.visible)
+        #expect(await open.settle(within: .seconds(5)) { beams(in: open.host) == 2 })
+        let closed = harness.render(.visible, isOpen: false)
+        await closed.settle(within: .seconds(1)) { false }
+        #expect(beams(in: closed.host) == 0)
+    }
+
     @Test("A grid with fewer items than columns lays out as one row as wide as its items")
     func singleRowGrid() async throws {
         let harness = try Harness()
@@ -158,6 +182,21 @@ struct ThawBarContentViewTests {
         harness.world.seat([World.item("Delta")], in: .visible)
         await render.settle(within: .seconds(5)) { render.host.fittingSize.width < threeWide }
         #expect(render.host.fittingSize.width < threeWide, "the row is as wide as the items in it")
+    }
+
+    @Test("A horizontal bar keeps the menu bar's height until its items are drawn larger, then grows with them")
+    func horizontalBarGrowsWithItems() throws {
+        let harness = try Harness()
+        harness.world.seat(["Alpha", "Beta"].map(World.item), in: .hidden)
+        try harness.use(.horizontal, itemScale: 0.6)
+        let small = harness.render(.hidden).host.fittingSize.height
+        try harness.use(.horizontal)
+        let regular = harness.render(.hidden).host.fittingSize.height
+        try harness.use(.horizontal, itemScale: 2)
+        let large = harness.view(.hidden)
+        #expect(large.barHeight > large.contentHeight)
+        #expect(small == regular)
+        #expect(OffscreenRender(large, size: CGSize(width: 400, height: 300)).host.fittingSize.height - regular == large.barHeight - large.contentHeight)
     }
 
     @Test("A folder lists only its members, in folder order")

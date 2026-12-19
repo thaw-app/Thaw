@@ -15,9 +15,9 @@ import Testing
 struct ClickBoundsTests {
     private static let warp: pid_t = 995
 
-    private static func item(owner: pid_t, x: CGFloat, title: String = "Item-0") -> MenuBarItem {
+    private static func item(owner: pid_t, x: CGFloat, title: String = "Item-0", index: Int = 0) -> MenuBarItem {
         ItemsFixture.item(
-            title, tag: MenuBarItemTag(namespace: .string("com.cloudflare.1dot1dot1dot1.macos"), title: title, windowID: 41, instanceIndex: 0),
+            title, tag: MenuBarItemTag(namespace: .string("com.cloudflare.1dot1dot1dot1.macos"), title: title, windowID: 41, instanceIndex: index),
             x: x, y: 2.5, width: 30, height: 28, windowID: 41, ownerPID: owner, sourcePID: owner
         )
     }
@@ -115,5 +115,53 @@ struct ClickBoundsTests {
 
         #expect(ClickBoundsRead.pressTarget(for: held, among: fresh) == nil)
         #expect(ClickBoundsRead.pressTarget(for: held, among: [Self.item(owner: 777, x: 931)]) == nil)
+    }
+
+    @Test("For an app with several items, a missed target is found again by identity, never as a sibling")
+    func exactTargetFallsBackByIdentity() async {
+        let held = Self.item(owner: Self.warp, x: 900, title: "Wi-Fi")
+        let sibling = Self.item(owner: Self.warp, x: 960, title: "VPN")
+        let found = Self.item(owner: Self.warp, x: 931, title: "Wi-Fi")
+        let reads = Reads()
+
+        let target = await ClickBoundsRead.exactTarget(
+            for: held,
+            twins: 1,
+            ownApp: { [sibling] },
+            everyApp: {
+                reads.everyApp += 1
+                return [sibling, found]
+            }
+        )
+        #expect(target?.bounds.minX == 931)
+        #expect(reads.everyApp == 1)
+
+        #expect(await ClickBoundsRead.exactTarget(for: held, twins: 1, ownApp: { nil }, everyApp: { [sibling] }) == nil)
+    }
+
+    @Test("A read with a different number of same-title items than Thaw holds can't vouch for the item's place")
+    func exactTargetDistrustsShiftedPlaces() async {
+        let held = Self.item(owner: Self.warp, x: 900, title: "Wi-Fi", index: 0)
+        let newcomer = Self.item(owner: Self.warp, x: 860, title: "Wi-Fi", index: 0)
+        let shifted = Self.item(owner: Self.warp, x: 900, title: "Wi-Fi", index: 1)
+
+        #expect(await ClickBoundsRead.exactTarget(for: held, twins: 1, ownApp: { [newcomer, shifted] }, everyApp: { [newcomer, shifted] }) == nil)
+        let steady = await ClickBoundsRead.exactTarget(for: shifted, twins: 2, ownApp: { [newcomer, shifted] }, everyApp: { [] })
+        #expect(steady?.bounds.minX == 900)
+    }
+
+    @Test("For an app with one item, a revealed target missing from its own app's read is looked for in every app's")
+    func revealedTargetOfALoneItemAsksEveryApp() async {
+        let held = Self.item(owner: Self.warp, x: 900, title: "Wi-Fi")
+        let fresh = Self.item(owner: Self.warp, x: 931, title: "Wi-Fi")
+
+        let unanswered = await ClickBoundsRead.revealedTarget(for: held, held: [held], ownApp: { nil }, everyApp: { [fresh] })
+        #expect(unanswered?.bounds.minX == 931)
+        let lacking = await ClickBoundsRead.revealedTarget(for: held, held: [held], ownApp: { [] }, everyApp: { [fresh] })
+        #expect(lacking?.bounds.minX == 931)
+
+        let sibling = Self.item(owner: Self.warp, x: 960, title: "VPN")
+        let several = await ClickBoundsRead.revealedTarget(for: held, held: [held, sibling], ownApp: { [sibling] }, everyApp: { [sibling] })
+        #expect(several == nil)
     }
 }

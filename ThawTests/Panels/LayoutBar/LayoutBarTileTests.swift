@@ -123,9 +123,9 @@ struct StandInPreviewSizeTests {
 
     @Test("Thaw's stand-ins are told apart from other apps")
     func recognizesStandIns() {
-        #expect(ThawExtraGlyph.isStandIn(item(standIn).tag))
-        #expect(!ThawExtraGlyph.isStandIn(item("com.example.app").tag))
-        #expect(!ThawExtraGlyph.isStandIn(item("\(ThawMenuBarIdentity.bundleIdentifier).extra.unknown").tag),
+        #expect(ThawExtraGlyph.drawsBareGlyph(item(standIn).tag))
+        #expect(!ThawExtraGlyph.drawsBareGlyph(item("com.example.app").tag))
+        #expect(!ThawExtraGlyph.drawsBareGlyph(item("\(ThawMenuBarIdentity.bundleIdentifier).extra.unknown").tag),
                 "an extra this build has no glyph for is not drawn as one")
     }
 

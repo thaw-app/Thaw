@@ -191,6 +191,13 @@ final class SettingsLinkFeatureTests {
         remote.answered(id: id, payload: Data("2".utf8), failure: nil)
     }
 
+    @Test("Settings opened from the settings process goes to the app after its saved settings")
+    func openInAppSendsSettingsFirst() {
+        var sent = [SettingsLinkMessage]()
+        SettingsRemote { sent.append($0) }.openInApp(pane: "General")
+        #expect(sent == [.settingsChanged, .openInApp(pane: "General")])
+    }
+
     @Test("A page is told when the settings process has ended")
     func pageHearsTheProcessEnd() async {
         let host = startedHost()

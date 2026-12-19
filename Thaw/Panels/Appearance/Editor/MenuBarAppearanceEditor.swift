@@ -20,17 +20,28 @@ struct MenuBarAppearanceEditor: View {
     @Environment(AppState.self) var appState
     @Bindable var appearanceManager: MenuBarAppearanceManager
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.undoManager) private var undoManager
+    @State private var history = AppearanceEditHistory()
     @State private var isResetAlertPresented = false
     @State private var editingAppearance = SystemAppearance.current
     @State private var systemAppearance = SystemAppearance.current
     @State private var reducesTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+    @State private var showsMenuBarBackground = MenuBarBackgroundSetting.isOn()
     @State private var fillTab = AppearanceFillKind.shapeFill
 
     let location: Location
     let onDone: (() -> Void)?
 
-    /// Read shorthand only; bindings go through $appearanceManager.editedConfiguration.
+    /// Read shorthand only; bindings go through edited.
     private var configuration: MenuBarAppearanceConfigurationV2 { appearanceManager.editedConfiguration }
+
+    /// The look the controls change, with each change kept as an undo step.
+    private var edited: Binding<MenuBarAppearanceConfigurationV2> {
+        Binding(
+            get: { appearanceManager.editedConfiguration },
+            set: { history.edit($0, on: appearanceManager, undoManager: undoManager) }
+        )
+    }
 
     private var hasShape: Bool { configuration.shapeKind != .noShape }
 
@@ -53,14 +64,32 @@ struct MenuBarAppearanceEditor: View {
 }
 
 extension MenuBarAppearanceEditor {
-    @ViewBuilder
-    private var editor: some View {
+    @ViewBuilder private var editor: some View {
         if isMenuBarHiddenBySystem {
             hiddenMenuBarNotice
         } else {
             editorForm
                 .scrollEdgeEffectStyle(.automatic, for: .vertical)
         }
+    }
+
+    /// Which look the page edits, the shared one or this Space's own, first on the page.
+    private var scopeSection: some View {
+        ThawSection {
+            AppearanceScopeLine(scope: AppearanceEditingScope(manager: appearanceManager)) {
+                switch AppearanceEditingScope(manager: appearanceManager) {
+                case .shared:
+                    record("Give This Space Its Own Look") { appearanceManager.saveOverrideForActiveSpace() }
+                case .space:
+                    record("Stop Using Own Look") { appearanceManager.removeOverrideForActiveSpace() }
+                }
+            }
+        }
+    }
+
+    /// Runs a change that is one undo step of its own, named for the Edit menu.
+    private func record(_ name: String.LocalizationValue, _ change: () -> Void) {
+        history.perform(String(localized: name), on: appearanceManager, undoManager: undoManager, change: change)
     }
 
     /// Auto-hiding leaves no menu bar for Thaw to paint, so replace the editor with a notice.
@@ -78,30 +107,16 @@ extension MenuBarAppearanceEditor {
 
     private var editorForm: some View {
         ThawForm {
-            // Warn about unsaved didSet changes and Reduce Transparency's solid bar covering the custom look.
-            if reducesTransparency {
-                SettingsWarningPill(
-                    title: "Reduce Transparency is on",
-                    message: "macOS draws the menu bar solid while it's on, which covers this look. Turn it off to see your changes.",
-                    systemImage: "circle.lefthalf.filled",
-                    actionTitle: "Open Accessibility Settings",
-                    action: {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?Display") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                )
+            if let notice = MenuBarAppearanceNotice.mostImportant(
+                saveFailure: appearanceManager.lastPersistenceFailure,
+                reducesTransparency: reducesTransparency,
+                showsMenuBarBackground: showsMenuBarBackground
+            ) {
+                MenuBarAppearanceNoticeView(notice: notice)
             }
 
-            MenuBarBackgroundWarning()
-
-            if let failure = appearanceManager.lastPersistenceFailure {
-                SettingsWarningPill(
-                    title: "Appearance change wasn’t saved",
-                    message: "\(failure) The menu bar shows it now, but it will be back to the last saved appearance after \(Constants.displayName) restarts.",
-                    systemImage: "exclamationmark.triangle.fill",
-                    tint: .orange
-                )
+            if location == .settings {
+                scopeSection
             }
 
             if configuration.isDynamic {
@@ -110,12 +125,12 @@ extension MenuBarAppearanceEditor {
 
             // Shape determines which fill controls are available.
             ThawSection {
-                ThawTabStrip(selection: $appearanceManager.editedConfiguration.shapeKind, tabs: MenuBarShapeKind.allCases)
+                ThawTabStrip(selection: edited.shapeKind, tabs: MenuBarShapeKind.allCases)
                     .settingsSearchAnchor("appearance.shape")
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Shape")
             } content: {
-                MenuBarShapePicker(configuration: $appearanceManager.editedConfiguration)
+                MenuBarShapePicker(configuration: edited)
                 insetToggle
             } footer: {
                 VStack(alignment: .leading, spacing: ThawSpacing.compact) {
@@ -138,13 +153,17 @@ extension MenuBarAppearanceEditor {
             }
 
             if case .settings = location {
-                screenCornersSection
+                screenCornersSection.fullModeOnly()
             }
 
             advancedSection
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
             reducesTransparency = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        }
+        // Read on the form, which is always there, so the switch turned on in System Settings is seen on return.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            showsMenuBarBackground = MenuBarBackgroundSetting.isOn()
         }
         .onReceive(NSApp.publisher(for: \.effectiveAppearance)) { _ in
             systemAppearance = .current
@@ -156,9 +175,17 @@ extension MenuBarAppearanceEditor {
         }
         .alert("Reset Appearance", isPresented: $isResetAlertPresented) {
             Button("Cancel", role: .cancel) { /* The alert dismisses itself; cancelling needs no other work. */ }
-            Button("Reset", role: .destructive) { appearanceManager.editedConfiguration = .defaultConfiguration }
+            Button("Reset", role: .destructive) {
+                record("Reset Appearance") { appearanceManager.editedConfiguration = .defaultConfiguration }
+            }
         } message: {
-            Text("Your menu bar’s shape, colors and border go back to the defaults. This can’t be undone.")
+            // The undo steps go when the window closes, so a reset still asks first.
+            Text("Your menu bar’s shape, colors and border go back to the defaults. You can undo this with Command-Z.")
+        }
+        .background {
+            if let undoManager {
+                Color.clear.modifier(LayoutUndoShortcuts(undoManager: undoManager))
+            }
         }
     }
 
@@ -168,9 +195,9 @@ extension MenuBarAppearanceEditor {
             Text("Advanced")
         } content: {
             dynamicAppearanceToggle
-            BuiltInDisplayOnlyToggle(settings: appState.settings.appearance)
+            BuiltInDisplayOnlyToggle(settings: appState.settings.appearance).fullModeOnly()
             if case .settings = location {
-                perSpaceControls
+                removeOwnLooksRow
                 if hasCustomConfiguration {
                     Button("Reset Appearance…", role: .destructive) {
                         isResetAlertPresented = true
@@ -188,26 +215,17 @@ extension MenuBarAppearanceEditor {
         .buttonStyle(.settingsGlass)
     }
 
-    private var perSpaceControls: some View {
-        LabeledContent("This Space") {
-            VStack(alignment: .trailing, spacing: ThawSpacing.tight) {
-                if appearanceManager.activeSpaceHasOverride {
-                    Button("Stop Using Own Look") {
-                        appearanceManager.removeOverrideForActiveSpace()
-                    }
-                } else {
-                    Button("Give This Space Its Own Look") {
-                        appearanceManager.saveOverrideForActiveSpace()
-                    }
-                }
-                if appearanceManager.spaceOverrides.count > 1 {
-                    Button("Remove from All \(appearanceManager.spaceOverrides.count) Spaces") {
-                        appearanceManager.removeAllSpaceOverrides()
-                    }
+    /// Switching the current Space's look is at the top of the page; dropping every Space's own look is here.
+    @ViewBuilder private var removeOwnLooksRow: some View {
+        let count = appearanceManager.spaceOverrides.count
+        if count > 1 {
+            LabeledContent("Own looks") {
+                Button("Remove from All \(count) Spaces") {
+                    record("Remove Own Looks") { appearanceManager.removeAllSpaceOverrides() }
                 }
             }
+            .annotation("Every Space goes back to the shared look.")
         }
-        .annotation("A Space with its own look shows your edits only there. Every other Space keeps the shared look.")
     }
 
     /// Corners are global across displays, unlike the per-appearance and per-Space menu bar look.
@@ -231,7 +249,7 @@ extension MenuBarAppearanceEditor {
     }
 
     private var dynamicAppearanceToggle: some View {
-        Toggle("Separate looks for Light and Dark Mode", isOn: $appearanceManager.editedConfiguration.isDynamic)
+        Toggle("Separate looks for Light and Dark Mode", isOn: edited.isDynamic)
             .settingsSearchAnchor("appearance.isDynamic")
             .annotation("Choose which one you're editing at the top of this pane.")
     }
@@ -250,11 +268,7 @@ extension MenuBarAppearanceEditor {
                         HoldToPreviewButton(previewedAppearance: editingAppearance)
                     }
 
-                    Button(action: copyFromOppositeAppearance) {
-                        Text(editingAppearance == .light ? "Copy from Dark" : "Copy from Light").hoverWashLabel()
-                    }
-                    .buttonStyle(.plain)
-                    .fixedSize()
+                    copyMenu
                 }
             }
         }
@@ -271,26 +285,27 @@ extension MenuBarAppearanceEditor {
                 case .dark: \.darkModeConfiguration
                 }
             }
-        return Binding(
-            get: { appearanceManager.editedConfiguration[keyPath: keyPath] },
-            set: { appearanceManager.editedConfiguration[keyPath: keyPath] = $0 }
-        )
+        return edited[dynamicMember: keyPath]
     }
 
-    private func copyFromOppositeAppearance() {
-        switch editingAppearance {
-        case .light:
-            appearanceManager.editedConfiguration.lightModeConfiguration =
-                appearanceManager.editedConfiguration.darkModeConfiguration
-        case .dark:
-            appearanceManager.editedConfiguration.darkModeConfiguration =
-                appearanceManager.editedConfiguration.lightModeConfiguration
+    /// Copies one mode's look over the other's, as one undo step.
+    private var copyMenu: some View {
+        ThawMenu {
+            Button("Copy Light to Dark") {
+                record("Copy Light to Dark") { appearanceManager.editedConfiguration = configuration.copyingMode(.light) }
+            }
+            Button("Copy Dark to Light") {
+                record("Copy Dark to Light") { appearanceManager.editedConfiguration = configuration.copyingMode(.dark) }
+            }
+        } title: {
+            Text("Copy")
         }
+        .disabled(configuration.lightModeConfiguration == configuration.darkModeConfiguration)
+        .help(configuration.lightModeConfiguration == configuration.darkModeConfiguration ? Text("Light and Dark already look the same.") : Text("Copy one mode’s look over the other’s."))
     }
 
     /// The bottom bar's contents; EditorPanelChrome lays them out.
-    @ViewBuilder
-    private var panelBottomBar: some View {
+    @ViewBuilder private var panelBottomBar: some View {
         Button("Done") {
             if let onDone {
                 onDone()
@@ -331,10 +346,9 @@ extension MenuBarAppearanceEditor {
         }
     }
 
-    @ViewBuilder
-    private var insetToggle: some View {
+    @ViewBuilder private var insetToggle: some View {
         if hasShape {
-            Toggle("Inset on notched displays", isOn: $appearanceManager.editedConfiguration.isInset)
+            Toggle("Inset on notched displays", isOn: edited.isInset)
                 .settingsSearchAnchor("appearance.isInset")
                 .annotation("Shrinks the shape slightly so it sits below the notch.")
         }
@@ -397,6 +411,7 @@ private struct FillSurfaceFields {
 private struct UnlabeledAppearanceFillEditor: View {
     @Binding var configuration: MenuBarAppearancePartialConfiguration
     let fillKind: AppearanceFillKind
+    var isThawBarLook = false
 
     var body: some View {
         stylePicker
@@ -429,6 +444,9 @@ private struct UnlabeledAppearanceFillEditor: View {
                     Toggle("Border", isOn: binding(fields.hasBorder))
                         .labelsHidden()
                 }
+            }
+            if fillKind == .shapeFill {
+                MenuBarBeamPicker(beam: $configuration.beam, isThawBarLook: isThawBarLook)
             }
         }
     }
@@ -626,50 +644,6 @@ private struct UnlabeledAppearanceFillEditor: View {
     }
 }
 
-// MARK: - Preview Button
-
-/// Holding previews the inactive appearance mode on the real menu bar.
-private struct HoldToPreviewButton: View {
-    @Environment(AppState.self) private var appState
-
-    let previewedAppearance: SystemAppearance
-
-    var body: some View {
-        Button("Hold to Preview") {
-            // Intentionally empty: pressing, not clicking, drives the preview.
-        }
-        .buttonStyle(
-            PressReportingButtonStyle { isPressed in
-                let manager = appState.appearanceManager
-                manager.showPreview(isPressed ? previewConfiguration(of: manager) : nil)
-            }
-        )
-    }
-
-    private func previewConfiguration(of manager: MenuBarAppearanceManager) -> MenuBarAppearancePartialConfiguration {
-        switch previewedAppearance {
-        case .light: manager.editedConfiguration.lightModeConfiguration
-        case .dark: manager.editedConfiguration.darkModeConfiguration
-        }
-    }
-}
-
-/// Reports press and release to drive continuous previews rather than one-shot actions.
-private struct PressReportingButtonStyle: ButtonStyle {
-    let onPressChange: (Bool) -> Void
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .padding(.horizontal, ThawSpacing.row)
-            .padding(.vertical, ThawSpacing.capsuleInset)
-            .thawGlass(.control, in: Capsule(style: .continuous))
-            .opacity(configuration.isPressed ? 0.7 : 1.0)
-            .onChange(of: configuration.isPressed) { _, isPressed in
-                onPressChange(isPressed)
-            }
-    }
-}
-
 // MARK: - Thaw Bar Appearance Editor
 
 /// The Thaw Bar's own look, shown on the Thaw Bar pane next to its preview.
@@ -716,7 +690,7 @@ struct ThawBarAppearanceEditor: View {
             ThawSection {
                 Text("Tint")
             } content: {
-                UnlabeledAppearanceFillEditor(configuration: fillConfiguration, fillKind: .shapeFill)
+                UnlabeledAppearanceFillEditor(configuration: fillConfiguration, fillKind: .shapeFill, isThawBarLook: true)
             } footer: {
                 Text("Drawn over the fill.")
             }

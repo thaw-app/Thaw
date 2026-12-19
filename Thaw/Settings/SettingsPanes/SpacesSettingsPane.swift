@@ -325,20 +325,17 @@ private struct AllSpacesSection: View {
 
 // MARK: - SessionScopeNotice
 
-/// Says that macOS forgets these controls when Thaw quits and Thaw puts them back.
+/// Says that macOS forgets these controls when Thaw quits and Thaw puts them back. Plain text under the
+/// controls rather than a card, since it asks nothing of the person.
 private struct SessionScopeNotice: View {
     var body: some View {
-        // Footer-only section: the one placement where a pill renders without
-        // the grouped form’s section card around it.
         ThawSection {
             EmptyView()
         } footer: {
-            SettingsWarningPill(
-                title: "\(Constants.displayName) applies these again when it starts",
-                message: "macOS forgets them when \(Constants.displayName) quits, so \(Constants.displayName) saves them and sends them again at launch and when a Space is added.",
-                systemImage: "info.circle.fill",
-                tint: .blue
-            )
+            VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
+                Text("\(Constants.displayName) applies these again when it starts")
+                Text("macOS forgets them when \(Constants.displayName) quits, so \(Constants.displayName) saves them and sends them again at launch and when a Space is added.")
+            }
         }
     }
 }

@@ -87,6 +87,103 @@ struct SettingsSidebarPaneListTests {
         #expect(alwaysHidden.localizedTitle(in: Locale(identifier: "en")) == "Open Always Hidden in the \(Constants.displayName) Bar")
     }
 
+    @Test("In Simple Mode search leaves out the rows it hides on the pages it keeps")
+    func searchSkipsRowsSimpleModeHides() {
+        for id in SearchIndex.fullModeOnlyIDs {
+            #expect(SearchIndex.entry(withID: id) != nil, "\(id) names no search entry")
+        }
+        let searchModel = SearchModel()
+        searchModel.searchText = "zen mode"
+        let found = { searchModel.displayedGroups.flatMap(\.entries).map(\.id) }
+        #expect(found().contains("hotkeys.toggleZenMode"))
+
+        searchModel.isSimpleMode = true
+        #expect(searchModel.searchText.isEmpty, "Simple Mode has no search field, so the query ends with the switch")
+        searchModel.searchText = "zen mode"
+        #expect(Set(found()).isDisjoint(with: SearchIndex.fullModeOnlyIDs))
+        searchModel.searchText = "spacing"
+        #expect(found().contains("displays.itemSpacing"), "a row Simple Mode keeps still shows")
+        searchModel.searchText = "unread"
+        #expect(found().contains("general.showHiddenAppBadges"), "the badges are on by default, so Simple Mode can turn them off")
+    }
+
+    @Test("In Simple Mode a folded page's result is listed under the page that shows it")
+    func searchFilesFoldedPagesUnderTheirPage() {
+        let searchModel = SearchModel()
+        let groupOf = { (id: String) in searchModel.displayedGroups.first { $0.entries.contains { $0.id == id } }?.pane }
+        searchModel.searchText = "spacing"
+        #expect(groupOf("displays.itemSpacing") == .displays)
+        searchModel.isSimpleMode = true
+        searchModel.searchText = "spacing"
+        #expect(groupOf("displays.itemSpacing") == .general)
+        searchModel.searchText = "detailed logging"
+        #expect(groupOf("advanced.enableDiagnosticLogging") == .privacy)
+    }
+
+    @Test("In Simple Mode a folded page opens the page that shows it at its start, or at a search result's row", arguments: [
+        (SettingsNavigationIdentifier.visibility, SettingsNavigationIdentifier.general, "general.tempShowInterval"),
+        (.displays, .general, "displays.itemSpacing"),
+        (.tools, .privacy, "tools.resetAllSettings"),
+    ])
+    func foldedPageOpensItsPage(folded: SettingsNavigationIdentifier, page: SettingsNavigationIdentifier, row: String) throws {
+        let navigation = AppNavigationState()
+        navigation.settingsNavigationIdentifier = folded
+        #expect(navigation.settingsNavigationIdentifier == folded, "Full opens it on its own")
+
+        navigation.foldsSettingsPages = { true }
+        SettingsSearchNavigation.selectSidebarPane(.about, navigationState: navigation)
+        SettingsSearchNavigation.selectSidebarPane(folded, navigationState: navigation)
+        #expect(navigation.settingsNavigationIdentifier == page)
+        #expect(navigation.requestedSettingsRow == SettingsSidebarPanes.simpleModeAnchor(of: folded))
+        #expect(Defaults.string(forKey: .lastSettingsPane) == page.rawValue)
+
+        navigation.requestedSettingsRow = nil
+        var query = "found"
+        let entry = try #require(SearchIndex.entry(withID: row))
+        #expect(entry.pane == folded)
+        SettingsSearchNavigation.selectSearchResult(entry, navigationState: navigation, query: &query)
+        #expect(navigation.settingsNavigationIdentifier == page)
+        #expect(navigation.requestedSettingsRow == row)
+    }
+
+    @Test("Simple Mode folds the open page, a saved one too, and Full keeps the page it was showing")
+    func simpleModeFoldsTheOpenPage() {
+        Defaults.set(true, forKey: .simpleMode)
+        Defaults.set(SettingsNavigationIdentifier.tools.rawValue, forKey: .lastSettingsPane)
+        let appState = AppState()
+        let general = appState.settings.general
+        let navigation = appState.navigationState
+        general.performSetup(with: appState)
+        #expect(navigation.settingsNavigationIdentifier == .privacy)
+        #expect(navigation.requestedSettingsRow == SettingsSidebarPanes.simpleModeAnchor(of: .tools))
+
+        general.simpleMode = false
+        #expect(navigation.settingsNavigationIdentifier == .privacy)
+        navigation.settingsNavigationIdentifier = .displays
+        #expect(navigation.settingsNavigationIdentifier == .displays)
+        general.simpleMode = true
+        #expect(navigation.settingsNavigationIdentifier == .general)
+        #expect(navigation.requestedSettingsRow == SettingsSidebarPanes.simpleModeAnchor(of: .displays))
+    }
+
+    @Test("Simple Mode's sidebar lists seven pages, calls Privacy Advanced, and has no Manage heading")
+    func simpleModeList() async {
+        let render = OffscreenRender(
+            SettingsSidebarPaneList(navigationState: AppNavigationState(), turnedOff: SettingsSidebarPanes.fullModeOnly)
+                .environment(SearchModel())
+                .environment(\.settingsSimpleMode, true)
+                .frame(width: size.width, height: size.height),
+            size: size
+        )
+        let texts = await render.texts(once: "Advanced")
+        for title in ["General", "Layout", "Appearance", "\(Constants.displayName) Bar", "Shortcuts", "Advanced", "About"] {
+            #expect(texts.contains(title), "\(title) is listed")
+        }
+        for title in ["Visibility", "Displays", "Privacy", "Troubleshooting", "Manage"] {
+            #expect(!texts.contains(title), "\(title) is not listed")
+        }
+    }
+
     @Test("A section a search left unused is dropped when another page opens")
     func leftoverSectionIsDroppedOnAnotherPage() throws {
         let navigation = AppNavigationState()

@@ -28,18 +28,16 @@ struct NotchOverflowRevealTests {
     }
 
     @Test("Items that don't fit beside the notch open the Thaw Bar only with the switch on", arguments: [
-        (false, true, true, true),
-        (false, true, false, false),
-        (false, false, true, false),
-        (true, true, true, false),
+        (true, true, true),
+        (true, false, false),
+        (false, true, false),
     ])
-    func opensWhenItemsDoNotFit(usesThawBar: Bool, useThawBarOnOverflow: Bool, overflows: Bool, opens: Bool) {
+    func opensWhenItemsDoNotFit(useThawBarOnOverflow: Bool, overflows: Bool, opens: Bool) {
         var measured = false
         #expect(MenuBarSection.opensThawBarWhenItemsDoNotFit(
-            usesThawBar: usesThawBar,
             useThawBarOnOverflow: useThawBarOnOverflow,
             overflowsInline: { measured = true; return overflows }
         ) == opens)
-        #expect(measured == (!usesThawBar && useThawBarOnOverflow))
+        #expect(measured == useThawBarOnOverflow)
     }
 }

@@ -109,7 +109,7 @@ final class LayoutSettings: SettingsURIHandling {
         }
     }
 
-    /// Opt-in alternative to the assessment assertion. Native app visibility
+    /// Native hiding in place of the assessment assertion, on unless Full is chosen. Native app visibility
     /// persists outside Thaw, so the experiment journals and restores its writes.
     var enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding {
         didSet {

@@ -17,6 +17,9 @@ final class UpdatesManager: NSObject {
 
     var lastUpdateCheckDate: Date?
 
+    /// The version of an update a check found that hasn't been installed or skipped since.
+    private(set) var foundUpdateVersion: String?
+
     private(set) weak var appState: AppState?
 
     private var hasStartedUpdater = false
@@ -237,6 +240,20 @@ extension UpdatesManager: SPUUpdaterDelegate {
             return
         }
         appState.userNotificationManager.requestAuthorization()
+    }
+
+    func updater(_: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        foundUpdateVersion = item.displayVersionString
+    }
+
+    func updaterDidNotFindUpdate(_: SPUUpdater) {
+        foundUpdateVersion = nil
+    }
+
+    func updater(_: SPUUpdater, userDidMake choice: SPUUserUpdateChoice, forUpdate _: SUAppcastItem, state _: SPUUserUpdateState) {
+        if choice == .skip {
+            foundUpdateVersion = nil
+        }
     }
 }
 

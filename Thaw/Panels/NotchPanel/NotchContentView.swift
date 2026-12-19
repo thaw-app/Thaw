@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import SwiftUI
+import ThawBar
 import ThawUI
 
 /// Animate inside the panel frame; move and resize the panel only while nothing is drawn.
@@ -20,6 +21,7 @@ struct NotchContentView: View {
                 // Tie the shared raised shadow to visibility so it fades with the reveal.
                 silhouette(for: presentation)
                     .thawGlass(.panel, in: silhouette(for: presentation))
+                    .opacity(model.isRevealed ? 1 : presentation.start.opacity)
                     .thawShadow(.raised, isVisible: model.isRevealed)
 
                 presentation.widget.body
@@ -46,16 +48,17 @@ struct NotchContentView: View {
                     }
             }
         }
-        // Stronger damping than ThawMotion.interactive avoids a visible bounce at the bar seam.
-        .thawAnimation(.spring(response: 0.28, dampingFraction: 0.9), value: model.isRevealed)
+        // A curve without overshoot, so nothing bounces at the bar seam.
+        .thawAnimation(PanelMorph.animation(opening: model.isRevealed), value: model.isRevealed)
     }
 
-    /// Vibrancy and a hairline join the body visually to the bar; zero body height leaves only its underside at rest.
+    /// Vibrancy and a hairline join the body visually to the bar. At rest it is back at its start, unseen.
     private func silhouette(for presentation: NotchPresentation) -> NotchShape {
-        NotchShape(
-            bodyWidth: presentation.bodySize.width,
-            bodyOffset: presentation.bodyOffset,
-            bodyHeight: model.isRevealed ? presentation.bodySize.height : 0,
+        let body = model.isRevealed ? presentation.bodyFrame : presentation.start.frame
+        return NotchShape(
+            bodyWidth: body.width,
+            bodyOffset: body.midX - presentation.panelFrame.width / 2,
+            bodyHeight: body.height,
             shoulderRadius: NotchMetrics.shoulderRadius,
             bottomRadius: NotchMetrics.bottomRadius
         )

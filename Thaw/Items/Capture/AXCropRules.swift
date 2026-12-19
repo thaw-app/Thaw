@@ -116,6 +116,10 @@ nonisolated enum AXCropRules {
             // other source, and it can yield no crop.
             return .keepPrior
         }
+        if item.isFoldedBehindNativeOverflow {
+            diagLog.debug("axBoundsCapture: \(item.logString) is folded behind native overflow; keeping its prior image")
+            return .keepPrior
+        }
         if isContaminatedByNativeOverflow(bounds, overflowBounds: rules.overflow.bounds) {
             diagLog.debug(
                 "axBoundsCapture: overflow geometry changed while capturing \(item.logString); " +
