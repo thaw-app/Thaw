@@ -18,6 +18,8 @@ nonisolated enum ToolsTask: Codable, Equatable, Sendable {
     case writeItemList
     /// Put back the layout backup kept at this location.
     case restoreBackup(URL)
+    /// Replace settings and profiles with the export at this location, then relaunch.
+    case importSettings(URL)
 }
 
 /// What a task says while it runs. The last two only cross the link, which can't carry a thrown error.
@@ -49,6 +51,7 @@ struct ToolsTaskPerformer {
     var openRecovery: () async throws -> Void
     var writeItemList: () throws -> URL
     var restoreBackup: (URL) async throws -> (written: Int, skipped: Int)
+    var importSettings: (URL) throws -> Void
     var relaunch: () -> Void
     var quit: () -> Void
 
@@ -66,6 +69,12 @@ struct ToolsTaskPerformer {
             await waitForMoves()
             let outcome = try await restoreBackup(backup)
             report(.restored(written: outcome.written, skipped: outcome.skipped))
+        case let .importSettings(file):
+            // A move still running would save its sections over the imported ones.
+            await waitForMoves()
+            try importSettings(file)
+            report(.message(String(localized: "Settings imported. Relaunching…")))
+            relaunch()
         }
     }
 
@@ -124,6 +133,7 @@ struct ToolsTaskPerformer {
             openRecovery: { try await NativeVisibilityRecoveryLaunch.openRecovery() },
             writeItemList: { try MaintenanceTools.writeItemList() },
             restoreBackup: { try await restore(backupAt: $0, among: MenuBarLayoutBackups.list()) },
+            importSettings: { try SettingsBackup.importFile(at: $0, into: .live) { MigrationManager().migrateSettings() } },
             relaunch: { appState.restartSelf() },
             quit: { ApplicationTermination.request() }
         )

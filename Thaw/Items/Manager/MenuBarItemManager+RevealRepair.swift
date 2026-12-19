@@ -12,6 +12,7 @@ extension MenuBarItemManager {
     /// Runs before the reveal switches Native's apps back on, while they still read as hidden.
     func prepareReveal(cause: RepairOrchestrator.Cause) {
         host.noteRevealStarting(sectionController?.revealedSection != nil)
+        seatNativeHiddenItemsBeforeReveal(cause: cause)
         applySavedOrderBeforeReveal(cause: cause)
     }
 

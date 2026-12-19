@@ -75,7 +75,8 @@ struct FoldedMenuBar: View {
                         Spacer(minLength: ThawSpacing.base)
                         sortMenu(section)
                     }
-                    .padding(.horizontal, ThawSpacing.tight)
+                    // In line with the other pages' headings, which sit at their rows' text.
+                    .padding(.horizontal, FormCardWidth.contentInset)
                     LayoutBar(imageCache: appState.imageCache, section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
                 }
                 .background(LayoutSectionDropZone(section: section))

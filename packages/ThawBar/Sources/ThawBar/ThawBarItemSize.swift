@@ -15,13 +15,14 @@ public nonisolated struct ThawBarItemSize: Equatable, Sendable {
     /// Below this, a capture's glyph drops under about ten points on a notched menu bar.
     public static let minimumScale = 0.6
 
-    /// The menu bar's own size. Larger would blur the upscaled captures.
-    public static let maximumScale = 1.0
+    /// Twice the menu bar's size, for a large display. App icons are drawn at the larger
+    /// size; captures are enlarged, so they are only as sharp as the capture.
+    public static let maximumScale = 2.0
 
     public static let scaleStep = 0.1
 
     /// Full size, so existing bars look unchanged.
-    public static let defaultScale = maximumScale
+    public static let defaultScale = 1.0
 
     public static let scaleRange: ClosedRange<Double> = minimumScale ... maximumScale
 
@@ -70,7 +71,7 @@ public nonisolated struct ThawBarItemSize: Equatable, Sendable {
 
     /// Whether items are drawn at the menu bar's size, unscaled.
     public var isFullSize: Bool {
-        scale >= 1
+        scale == 1
     }
 
     /// Rounds to the nearest device pixel, never below one pixel.
@@ -94,7 +95,13 @@ public nonisolated struct ThawBarItemSize: Equatable, Sendable {
         return Self.pixelAligned(contentHeight * scale, displayScale: displayScale)
     }
 
-    /// The gap between items, scaled with them so a smaller bar keeps its proportions.
+    /// The height of the horizontal bar, and the height the bar's corners are rounded for:
+    /// the menu bar's, or one row's when items are drawn larger, so they aren't cut off.
+    public func barHeight(fitting contentHeight: CGFloat) -> CGFloat {
+        Swift.max(contentHeight, rowHeight(fitting: contentHeight))
+    }
+
+    /// The gap between items, scaled with them so the bar keeps its proportions.
     func spacing(_ base: CGFloat) -> CGFloat {
         guard !isFullSize, base > 0 else { return base }
         return (base * scale * displayScale).rounded() / displayScale

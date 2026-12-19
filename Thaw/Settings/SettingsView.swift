@@ -17,7 +17,6 @@ struct SettingsView: View {
     let appState: AppState
     let navigationState: AppNavigationState
     let generalSettings: GeneralSettings
-    @State private var settingsWindow: NSWindow?
 
     /// Shared settings search state, driving the detail header's search field
     /// the single search entry point. The sidebar is navigation only, so
@@ -32,74 +31,25 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Group {
-            if generalSettings.simpleMode, drawsHere(navigationState.settingsNavigationIdentifier) {
-                // No sidebar at all: one screen is the whole point of Simple
-                // Mode, and a sidebar listing a single item is just a sidebar.
-                simpleModeScreen
-            } else {
-                fullSettingsScreen
-            }
-        }
-        // Applied here rather than on the Scene so it can follow the mode: with
-        // .windowResizability(.contentMinSize) this minimum is the window's, and
-        // the full layout's would otherwise hold Simple Mode open at a sidebar's
-        // width forever.
-        .frame(
-            minWidth: SettingsWindowMetrics.minimum(simpleMode: generalSettings.simpleMode).width,
-            minHeight: SettingsWindowMetrics.minimum(simpleMode: generalSettings.simpleMode).height
-        )
-        .environment(\.settingsDescriptionsVisible, generalSettings.showSettingDescriptions)
-        .settingsTheme(generalSettings.settingsAppearance, drawsBackground: true)
-        .environment(searchModel)
-        // Both layouts title the toolbar themselves: the full one with the
-        // pane, Simple Mode with the app and the mode. Cleared here so the
-        // window never falls back to the scene's title.
-        .navigationTitle("")
-        .onWindowChange { window in
-            settingsWindow = window
-            if let window {
-                appState.settingsProcessHost.appWindowOpened(window)
-                SettingsWindowDiagnostics.logWhenLaidOut(window, isSimpleMode: generalSettings.simpleMode)
-            }
-        }
-        .onChange(of: generalSettings.simpleMode) { _, isSimpleMode in
-            resizeSettingsWindow(forSimpleMode: isSimpleMode)
-            // Simple Mode's folded bar draws captured glyphs where the full
-            // window's General pane draws none, so the mode switch decides
-            // whether capture is on.
-            navigationState.isSimpleModeSettings = isSimpleMode
-        }
-        .disablesAnimations(when: reduceMotion)
-    }
-
-    private var simpleModeScreen: some View {
-        // Start with the folded menu bar, without a separate page heading.
-        SimpleModeSettingsPane(
-            itemManager: appState.itemManager,
-            updatesManager: appState.updatesManager,
-            settings: generalSettings
-        )
-        .environment(\.settingsPaneTitle, nil)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .navigationTitle("\(Constants.displayName): Simple Mode")
-        // The same overflow menu as the full window, so the mode switch sits
-        // in the same place whichever way the window is showing.
-        .toolbar {
-            // A labelled way out, so leaving Simple Mode doesn't depend on finding the overflow menu.
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    generalSettings.simpleMode = false
-                } label: {
-                    Text("All Settings")
-                        .padding(.horizontal, 6)
+        // Simple Mode is the same window with fewer pages and rows, so both modes share one layout.
+        fullSettingsScreen
+            .frame(
+                minWidth: SettingsWindowMetrics.fullMinimum.width,
+                minHeight: SettingsWindowMetrics.fullMinimum.height
+            )
+            .environment(\.settingsDescriptionsVisible, generalSettings.showSettingDescriptions)
+            .environment(\.settingsSimpleMode, generalSettings.simpleMode)
+            .settingsTheme(generalSettings.settingsAppearance, drawsBackground: true)
+            .environment(searchModel)
+            // The toolbar names the pane. Cleared here so the window never falls back to the scene's title.
+            .navigationTitle("")
+            .onWindowChange { window in
+                if let window {
+                    appState.settingsProcessHost.appWindowOpened(window)
+                    SettingsWindowDiagnostics.logWhenLaidOut(window, isSimpleMode: generalSettings.simpleMode)
                 }
-                .help("Leave Simple Mode and show every settings page")
             }
-            ToolbarItem(placement: .primaryAction) {
-                SettingsOverflowMenu(appState: appState, generalSettings: generalSettings)
-            }
-        }
+            .disablesAnimations(when: reduceMotion)
     }
 
     private var fullSettingsScreen: some View {
@@ -135,24 +85,31 @@ struct SettingsView: View {
             ToolbarItemGroup(placement: .navigation) {
                 SettingsHistoryButtons(history: paneHistory, navigationState: navigationState)
             }
+            if generalSettings.simpleMode {
+                // A labelled way out, so leaving Simple Mode doesn't depend on finding the overflow menu.
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        generalSettings.simpleMode = false
+                    } label: {
+                        Text("All Settings")
+                            .padding(.horizontal, 6)
+                    }
+                    .help("Leave Simple Mode and show every settings page")
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 SettingsOverflowMenu(appState: appState, generalSettings: generalSettings)
             }
         }
-        .settingsSearchField(
-            text: $searchModel.searchText,
-            placement: .toolbar,
-            prompt: "Search",
-            findLabel: "Find"
-        )
+        .modifier(FullModeSearchField(text: $searchModel.searchText, isSimpleMode: generalSettings.simpleMode))
     }
 
     private var toolbarTitle: LocalizedStringResource {
-        isSearching ? "Search" : shownPane.localized
+        isSearching ? "Search" : shownPane.title(simpleMode: generalSettings.simpleMode)
     }
 
     private var toolbarSubtitle: Text {
-        isSearching ? Text(verbatim: "") : Text(shownPane.subtitle)
+        isSearching ? Text(verbatim: "") : Text(shownPane.subtitle(simpleMode: generalSettings.simpleMode))
     }
 
     @ViewBuilder
@@ -183,45 +140,6 @@ struct SettingsView: View {
         )
     }
 
-    /// Brings the window to the size the incoming layout wants.
-    ///
-    /// The minimum alone cannot do this: it lets Simple Mode be shrunk, it does
-    /// not shrink anything, so switching modes would leave the old layout's
-    /// frame with the new layout rattling around inside it. Only shrinks on the
-    /// way in and grows on the way out, so a window someone has already sized to
-    /// taste within a mode is left alone. Anchored at the top-left because
-    /// AppKit sizes from the bottom.
-    private func resizeSettingsWindow(forSimpleMode isSimpleMode: Bool) {
-        guard let window = settingsWindow else {
-            return
-        }
-        let preferred = SettingsWindowMetrics.preferred(simpleMode: isSimpleMode)
-        let current = window.frame.size
-        let target = CGSize(
-            width: isSimpleMode ? min(current.width, preferred.width) : max(current.width, preferred.width),
-            height: isSimpleMode ? min(current.height, preferred.height) : max(current.height, preferred.height)
-        )
-        guard target != current else {
-            return
-        }
-        let origin = window.frame.origin
-        window.setFrame(
-            NSRect(
-                x: origin.x,
-                y: origin.y + (current.height - target.height),
-                width: target.width,
-                height: target.height
-            ),
-            display: true,
-            // Never the blocking animate: true loop: it re-displays every
-            // frame on the main thread while SwiftUI is simultaneously
-            // swapping the entire mode tree, which is the Simple Mode
-            // transition lag. One instant resize under the mode swap reads
-            // faster than a stuttering animation.
-            animate: false
-        )
-    }
-
     // No window-chrome or surface overrides here on purpose: the sidebar keeps
     // AppKit's own source-list material and the detail column its window
     // background, which is what a stock settings window looks like.
@@ -244,7 +162,21 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var settingsPane: some View {
-        switch shownPane {
+        if generalSettings.simpleMode, SettingsSidebarPanes.simpleModeParts(of: shownPane).count > 1 {
+            SimpleModePage(page: shownPane) { SettingsPaneContent(pane: $0, appState: appState) }
+        } else {
+            SettingsPaneContent(pane: shownPane, appState: appState)
+        }
+    }
+}
+
+/// One page's own rows.
+private struct SettingsPaneContent: View {
+    let pane: SettingsNavigationIdentifier
+    let appState: AppState
+
+    var body: some View {
+        switch pane {
         case .menuBarLayout:
             MenuBarLayoutSettingsPane(itemManager: appState.itemManager)
         case .visibility:
@@ -297,20 +229,38 @@ private struct SettingsOverflowMenu: View {
         let menuBarManager = appState.menuBarManager
         let state = SettingsMenuLink.state(of: menuBarManager, remote: remote)
         Menu {
-            Button(state?.isSwapped == true ? "Swap Back" : "Swap Shown and Hidden Items") {
-                SettingsMenuLink.perform(SettingsMenuLink.toggleSwap, remote: remote) { menuBarManager.toggleSwap() }
+            if !generalSettings.simpleMode {
+                Button(state?.isSwapped == true ? "Swap Back" : "Swap Shown and Hidden Items") {
+                    SettingsMenuLink.perform(SettingsMenuLink.toggleSwap, remote: remote) { menuBarManager.toggleSwap() }
+                }
+                .disabled(state == nil)
+                Button(state?.isZenModeActive == true ? "Leave Zen Mode" : "Zen Mode") {
+                    SettingsMenuLink.perform(SettingsMenuLink.toggleZenMode, remote: remote) { menuBarManager.toggleZenMode() }
+                }
+                .disabled(state == nil)
+                Divider()
             }
-            .disabled(state == nil)
-            Button(state?.isZenModeActive == true ? "Leave Zen Mode" : "Zen Mode") {
-                SettingsMenuLink.perform(SettingsMenuLink.toggleZenMode, remote: remote) { menuBarManager.toggleZenMode() }
-            }
-            .disabled(state == nil)
-            Divider()
             Toggle("Simple Mode", isOn: $generalSettings.simpleMode)
         } label: {
             Label("More", systemImage: "ellipsis.circle")
         }
         .menuIndicator(.hidden)
+    }
+}
+
+// MARK: - FullModeSearchField
+
+/// The settings search field. Simple Mode has no field: its seven pages are short enough to read.
+private struct FullModeSearchField: ViewModifier {
+    @Binding var text: String
+    let isSimpleMode: Bool
+
+    func body(content: Content) -> some View {
+        if isSimpleMode {
+            content
+        } else {
+            content.settingsSearchField(text: $text, placement: .toolbar, prompt: "Search", findLabel: "Find")
+        }
     }
 }
 
@@ -326,12 +276,33 @@ private struct SettingsSidebar: View {
     let generalSettings: GeneralSettings
 
     var body: some View {
-        let turnedOff = SettingsSidebarPanes.panesTurnedOff(isEnabled: appState.moduleHost.isEnabled, profilesOn: appState.profilesFeature.isOn)
+        let turnedOff = SettingsSidebarPanes.panesTurnedOff(
+            isEnabled: appState.moduleHost.isEnabled,
+            profilesOn: appState.profilesFeature.isOn,
+            simpleMode: generalSettings.simpleMode
+        )
         SettingsSidebarPaneList(navigationState: navigationState, turnedOff: turnedOff)
-            .onChange(of: generalSettings.simpleMode) { _, _ in
-                searchModel.updateDisplayedItems()
+            .onChange(of: generalSettings.simpleMode, initial: true) { _, isSimpleMode in
+                searchModel.isSimpleMode = isSimpleMode
             }
-            .onChange(of: turnedOff, initial: true) { searchModel.turnedOffPanes = $1 }
+            .onChange(of: turnedOff, initial: true) { _, turnedOff in
+                searchModel.turnedOffPanes = turnedOff
+                leaveFullOnlyPane(turnedOff: turnedOff)
+            }
+            .onChange(of: ModuleOffer.offered(turnedOff: turnedOff, moduleHost: appState.moduleHost), initial: true) { _, offered in
+                searchModel.offeredPanes = offered
+            }
+            // History and links can still name a page Simple Mode leaves out.
+            .onChange(of: navigationState.settingsNavigationIdentifier) {
+                leaveFullOnlyPane(turnedOff: turnedOff)
+            }
+    }
+
+    private func leaveFullOnlyPane(turnedOff: Set<SettingsNavigationIdentifier>) {
+        let current = navigationState.settingsNavigationIdentifier
+        if generalSettings.simpleMode, SettingsSidebarPanes.fullModeOnly.contains(current), turnedOff.contains(current) {
+            navigationState.settingsNavigationIdentifier = SettingsSidebarPanes.simpleModeLanding
+        }
     }
 }
 

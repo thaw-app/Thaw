@@ -109,7 +109,7 @@ final class LayoutSettings: SettingsURIHandling {
         }
     }
 
-    /// Opt-in alternative to the assessment assertion. Native app visibility
+    /// Native hiding in place of the assessment assertion, on unless Full is chosen. Native app visibility
     /// persists outside Thaw, so the experiment journals and restores its writes.
     var enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding {
         didSet {
@@ -117,6 +117,19 @@ final class LayoutSettings: SettingsURIHandling {
             Defaults.set(enableNativeAppHiding, forKey: .enableNativeAppHiding)
             appState?.menuBarManager.sectionController.refresh()
         }
+    }
+
+    /// Hides the System & App Protection Override indicator: its Live Activity is switched off for
+    /// every app and the icon that is left goes to Always Hidden. See OverrideIndicatorQuieter.
+    /// Changed only through chooseHideOverrideIndicator: a value that is loaded, imported or set
+    /// from outside the app is not the person's go-ahead.
+    private(set) var hideOverrideIndicator = false
+
+    /// The switch in Layout settings, and Reset. Turning it on here is the go-ahead the quieter records.
+    func chooseHideOverrideIndicator(_ on: Bool) {
+        guard on != hideOverrideIndicator else { return }
+        hideOverrideIndicator = on
+        OverrideIndicatorQuieter.standard.choose(on)
     }
 
     /// Clock, Control Center and Siri need the assertion native hiding releases, so this is on exactly when native hiding is off.
@@ -222,6 +235,11 @@ final class LayoutSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .iconRefreshInterval, assign: &iconRefreshInterval)
         Defaults.ifPresent(key: .enableMenuBarItemOverflow, assign: &enableMenuBarItemOverflow)
         Defaults.ifPresent(key: .enableNativeAppHiding, assign: &enableNativeAppHiding)
+        let quieter = OverrideIndicatorQuieter.standard
+        quieter.rehide = { [weak appState] force in appState?.menuBarManager.hideOverrideIndicator(force: force) }
+        quieter.putBack = { [weak appState] in appState?.menuBarManager.putOverrideIndicatorBack() }
+        hideOverrideIndicator = quieter.resume()
+        quieter.retryPendingRestore()
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)

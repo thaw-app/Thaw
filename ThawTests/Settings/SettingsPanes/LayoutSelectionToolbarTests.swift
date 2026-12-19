@@ -56,13 +56,13 @@ struct LayoutSelectionToolbarTests {
         let targets = LayoutSelectionActions(selection: selected.selection, appState: selected.world.appState).moveTargets()
         #expect(!targets.isEmpty && !targets.contains(.visible))
         for section in MenuBarSection.Name.allCases {
-            let title = String(localized: LayoutSelectionToolbar.title(of: section))
+            let title = String(localized: WorkshopAppActions.title(of: section))
             #expect(toolbar.elements(role: .button, label: title).isEmpty != targets.contains(section))
         }
         #expect(!toolbar.elements(role: .button, label: "Group").isEmpty)
 
         let target = try #require(targets.first)
-        try toolbar.press(String(localized: LayoutSelectionToolbar.title(of: target)))
+        try toolbar.press(String(localized: WorkshopAppActions.title(of: target)))
         for _ in 0 ..< 100 where selected.moves.isEmpty {
             try await Task.sleep(for: .milliseconds(10))
         }

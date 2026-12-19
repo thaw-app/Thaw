@@ -1,0 +1,1 @@
+../../../../../Thaw/MenuBar/ControlItem/BadgeDot.swift

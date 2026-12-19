@@ -19,6 +19,11 @@ nonisolated enum PunktoSignal: String {
     case pickingFile
     /// The panel's file picker closed, whether a file was picked or not.
     case pickedFile
+    /// The panel was pinned open. The menu bar process keeps it open through the end of the menu bar item's session
+    /// until unpinned.
+    case pinned
+    /// The panel was unpinned, and closes.
+    case unpinned
     /// The panel asks the menu bar process, which stays running, to ask for Accessibility.
     case requestAccessibility
     /// The user reordered the apps in the panel, which saved both lists first: the bar should follow.

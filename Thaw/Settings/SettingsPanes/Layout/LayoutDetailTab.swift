@@ -14,6 +14,7 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
     case groups
     case spacers
     case appleItems
+    case yourItems
 
     var title: LocalizedStringResource {
         switch self {
@@ -21,6 +22,7 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
         case .spacers: "Spacers"
         case .options: "Options"
         case .appleItems: "Apple’s Items"
+        case .yourItems: "Your Items"
         }
     }
 
@@ -30,6 +32,20 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
         case .spacers: "arrow.left.and.right"
         case .options: "slider.horizontal.3"
         case .appleItems: "apple.logo"
+        case .yourItems: "plus.square.on.square"
+        }
+    }
+
+    /// The tabs a Layout page offers. Groups and Apple's items need the bars, and
+    /// Simple Mode leaves out groups, spacers and the user's own items.
+    static func offered(canArrangeLayout: Bool, simpleMode: Bool) -> [LayoutDetailTab] {
+        allCases.filter { tab in
+            switch tab {
+            case .options: true
+            case .groups: canArrangeLayout && !simpleMode
+            case .spacers, .yourItems: !simpleMode
+            case .appleItems: canArrangeLayout
+            }
         }
     }
 
@@ -39,6 +55,7 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
         case .layoutSpacers: .spacers
         case .layoutOptions: .options
         case .layoutAppleItems: .appleItems
+        case .layoutYourItems: .yourItems
         default: nil
         }
     }

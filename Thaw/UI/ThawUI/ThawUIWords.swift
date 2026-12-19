@@ -47,7 +47,7 @@ extension View {
         more: LocalizedStringResource,
         alignment: HorizontalAlignment = .leading,
         spacing: CGFloat = .annotationDefaultSpacing,
-        font: Font? = .subheadline
+        font: ThawFont? = ThawType.sublabel
     ) -> some View {
         annotation(titleKey, more: more, moreLabel: "More about this setting", alignment: alignment, spacing: spacing, font: font)
     }
@@ -59,13 +59,15 @@ extension SectionedList {
     }
 }
 
-extension AppUIZoomStrings {
-    static let thaw = AppUIZoomStrings(
-        zoomIn: "Zoom In",
-        zoomOut: "Zoom Out",
-        actualSize: "Actual Size",
-        level: { "Zoom: \($0)%" }
-    )
+extension ThawTextSizeStrings {
+    static let thaw = ThawTextSizeStrings(title: "Text size") { size in
+        switch size {
+        case .small: "Small"
+        case .default: "Default"
+        case .large: "Large"
+        case .extraLarge: "Extra Large"
+        }
+    }
 }
 
 extension ThawGradientPickerStrings {

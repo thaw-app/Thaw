@@ -9,6 +9,21 @@ import CoreGraphics
 import Foundation
 import ThawUI
 
+/// What get-appearance sends: the shared appearance with the look's beam beside its keys, since
+/// SharedAppearance has no field for it. Partners that don't know the key ignore it.
+nonisolated struct SharedAppearanceReply: Encodable {
+    let appearance: SharedAppearance
+    let beam: SearchFieldBeam
+
+    private enum CodingKeys: CodingKey { case beam }
+
+    func encode(to encoder: any Encoder) throws {
+        try appearance.encode(to: encoder)
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(beam, forKey: .beam)
+    }
+}
+
 nonisolated extension SharedAppearance {
     init(
         configuration: MenuBarAppearancePartialConfiguration,

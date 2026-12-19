@@ -8,6 +8,7 @@
 import AppKit
 import Observation
 import SwiftUI
+import ThawUI
 
 /// A small window under System Settings that walks the user through granting access, confirms the
 /// grant, and closes. From macOS 27.3 asking adds nothing, so the user adds Punkto by hand.
@@ -127,7 +128,7 @@ final class PunktoAccessGuide {
         place(window, below: frame)
         guard !isShown else { return }
         isShown = true
-        PunktoPanelEntrance.present(window)
+        PanelEntrance.present(window)
         if !announced {
             announced = true
             announce(([Self.title(for: state.pane, steps: state.steps)] + state.steps.map(Self.text(for:))).joined(separator: " "))

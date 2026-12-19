@@ -24,13 +24,98 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Layout has a switch that hides the System & App Protection Override indicator. It needs Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+
 ### Fixed
 
+- Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27.
+- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 - On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app’s menu. The background fits the visible icons as the overflow arrows open and close and privacy indicators come and go.
 - Clicking an icon revealed by the menu bar’s overflow arrows no longer opens the Thaw Bar on top of the icon’s menu.
-- With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
+
+## [3.1.0-alpha.1] - 2026-12-17
+
+**macOS 27 only · Build 140**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
+### New
+
+#### Simple Mode
+
+- Simple Mode brings back classic Thaw: hiding, Layout, Appearance, the Thaw Bar and shortcuts in the full window's sidebar, with fewer pages and options.
+- All Settings in the toolbar leaves Simple Mode for every page and option, including profiles, scripts, triggers, widgets and modules.
+- If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest. It replaces Reduced mode and the one-page Simple Mode of earlier versions. Reduced mode is deprecated and goes in a later release; Try Punkto… in its menu opens Punkto's page.
+
+#### Right-click pane
+
+- Right-clicking Thaw's icon can open a pane with your menu bar's apps by section, as a list or as icons. Click an app or press Return to open its item, or drag apps between sections or into a new order.
+- The pane can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.
+- Type in the pane to filter its apps by name, including names you gave items. The sidebar has a search field, and Return opens the app you found.
+- Undo or ⌘Z takes back a move in the pane.
+- In the sidebar, select several apps to show or hide them all at once or move them to Always Hidden.
+- In the sidebar, click a section's header to fold it. While you drag, it opens folded sections, lights up the ones the apps can go to and makes room where they'll land.
+- The sidebar shows your active profile with a menu to switch profiles, and has switches to swap shown and hidden items and to turn Zen Mode on and off.
+- Right-click in Settings › General chooses whether a right click on Thaw's icon opens its menu or the pane. If you're updating, it keeps opening the menu until you choose the pane.
+
+#### Your own menu bar items
+
+- Settings › Layout › Your Items adds up to four menu bar items of your own. Each opens an app, a file or folder, a link or a Shortcut, or shows a menu of them.
+- An item that opens an app can show that app's Dock badge, such as unread mail.
+
+#### Menu bar
+
+- When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on Thaw's icon, and the Thaw Bar and the pane show the badge on that app's items.
+- Hidden items thaw in under a quick frost when you show them, and frost over when you hide them.
+- Thaw's icon animates when you show or hide items.
+- The menu bar look can add a beam of light that circles the Thaw Bar and the search field while they're open, and runs along the menu bar while hidden items show.
+- The Thaw Bar's Item size goes up to 200%, for large displays. Suggested by @Ofenbank in [#1887](https://github.com/thaw-app/Thaw/issues/1887).
+- A group folder's icon can be one of Thaw's icons or an image you pick, and a picked image can follow the menu bar's light or dark look. Suggested by @p3P4 in [#1880](https://github.com/thaw-app/Thaw/issues/1880).
+- In Settings › Layout › Spacers, a spacer can show a line, dot, slash, star, diamond or heart instead of an empty gap, in its own color or the menu bar's.
+- The Time Machine replacement shows your latest backup at the top of its menu.
+
+#### Search
+
+- Right-click a search result for its actions, including Rename…, and to see the section it's in. Search also finds an item you renamed by its old name.
+- ⌘Z in search takes back the moves you made since it opened.
+- Settings search finds settings by words in your language once they're translated, and offers to turn on a module that's off when it finds one of its features.
+
+#### Settings
+
+- Settings › Troubleshooting can export your settings and profiles to a file and import them on this Mac or another. Suggested by @AuthorProxy in [#1590](https://github.com/thaw-app/Thaw/issues/1590).
+- Settings › Troubleshooting starts from what you see, such as a missing icon, checks the likely causes and offers the fix that fits.
+- Settings › Shortcuts filters by name, by keys such as ⌥S or “option s”, or by whether a shortcut is assigned, and marks two shortcuts that use the same keys.
+- A line under a shortcut says when macOS refused its keys or something else uses them, such as another Thaw shortcut, macOS or Copy. Use Only Here takes the keys from the other Thaw shortcut.
+- Settings › Profiles says which profile is active and why, such as your Focus or this Space, and lists the rules that apply where the menu bar is now.
+- Settings › Visibility and the pane say why Zen Mode is on, such as a shared screen or the camera, and Turn Off for Now keeps it off until that ends.
+- Settings › Displays sums up what each display does, copies one display's settings to another and compares two displays.
+- Settings › Appearance says which look you're editing, undoes changes and copies Light Mode's look to Dark Mode.
+- Settings › Modules lists what Thaw does on its own, such as applying a profile when a display becomes active, and what it did recently.
+
+### Changed
+
+- Text size in Settings › General, from Small to Extra Large, replaces the app zoom, and every Thaw window follows it.
+- Settings › General lists what a click, double-click, Option-click and right-click on Thaw's icon do in one place, beside an icon you can try them on.
+- The Thaw Bar and search ease in from where they open, the notch details grow from the notch, and each closes back the way it came.
+- New installs hide with Native on every macOS 27 version. If you're updating, Thaw keeps the hiding method you had.
+- Settings shows fewer warnings.
+
+### Fixed
+
+- The Thaw Bar page says when Thaw opened the Thaw Bar because hidden items didn't fit, instead of calling it off. Visibility shows where hidden items appear as two pictures. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
-- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
+- With Native hiding, clicking a hidden item in the Thaw Bar opens its menu on a nearly full menu bar, including when macOS puts the item behind its overflow arrow. By @EncodeTS in [#1920](https://github.com/thaw-app/Thaw/pull/1920).
+
+### Thanks
+
+- @EncodeTS made hidden items open from the Thaw Bar on a nearly full menu bar ([#1920](https://github.com/thaw-app/Thaw/pull/1920)).
 
 ## [3.0.2-beta] - 2026-12-17
 

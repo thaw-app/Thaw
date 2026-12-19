@@ -132,8 +132,7 @@ final class MenuBarOverlayPanel: NSPanel {
         return AnyCancellable { task.cancel() }
     }
 
-    /// Starts or stops the probe poll to match
-    /// shouldPollMissionControlProbe.
+    /// Starts or stops the probe poll to match shouldPollMissionControlProbe.
     private func updateMissionControlProbePolling() {
         missionControlProbe.updatePolling(isWanted: shouldPollMissionControlProbe)
     }
@@ -388,11 +387,9 @@ extension MenuBarOverlayPanel {
 // MARK: - Content View
 
 private final class MenuBarOverlayPanelContentView: NSView {
-    @Published private var fullConfiguration: MenuBarAppearanceConfigurationV2 =
-        .defaultConfiguration
+    @Published private var fullConfiguration: MenuBarAppearanceConfigurationV2 = .defaultConfiguration
 
-    @Published private var previewConfiguration:
-        MenuBarAppearancePartialConfiguration?
+    @Published private var previewConfiguration: MenuBarAppearancePartialConfiguration?
 
     @Published private var averageColorInfo: MenuBarAverageColorInfo?
 
@@ -483,6 +480,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
     }()
 
     private var shapeCGPath: CGPath?
+    private lazy var beam = MenuBarBeamOverlay(container: self)
 
     /// Use fresh AXExtrasMenuBar geometry: Apple items may stay visible while Hidden, and conceal snapshots may retain stale bounds.
     private var cachedAXItemBounds: [CGRect] = []
@@ -1113,6 +1111,8 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     override func updateLayer() {
         showBitmapOfOwnDrawing()
+        // Out here, not in draw(_:), which runs into a bitmap.
+        beam.show(configuration.beam, shapeKind: fullConfiguration.shapeKind, along: shapeCGPath, following: overlayPanel?.appState?.menuBarManager)
     }
 
     override func draw(_: NSRect) {

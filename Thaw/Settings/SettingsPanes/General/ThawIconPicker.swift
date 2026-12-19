@@ -90,15 +90,27 @@ struct ThawIconPicker: View {
         Label {
             Text(imageSet.name.localized)
         } icon: {
-            if let nsImage = imageSet.hidden.nsImage(for: appState) {
-                if imageSet.name == .custom {
-                    Image(size: CGSize(width: 18, height: 18)) { context in
-                        context.draw(Image(nsImage: nsImage), in: context.clipBoundingRect)
-                    }
-                } else {
-                    Image(nsImage: nsImage)
-                }
+            if let image = imageSet.settingsImage(for: appState) {
+                image
             }
+        }
+    }
+}
+
+extension ControlItemImageSet {
+    /// The icon as Settings draws it: its image while items are hidden, with a custom one fitted to 18 points.
+    func settingsImage(for appState: AppState) -> Image? {
+        hidden.settingsImage(dataIsTemplate: appState.settings.customThawIconIsTemplate)
+    }
+}
+
+extension ControlItemImage {
+    /// The image as Settings draws it, with picked image data fitted to 18 points.
+    func settingsImage(dataIsTemplate: Bool) -> Image? {
+        guard let nsImage = nsImage(dataIsTemplate: dataIsTemplate) else { return nil }
+        guard case .data = self else { return Image(nsImage: nsImage) }
+        return Image(size: CGSize(width: 18, height: 18)) { context in
+            context.draw(Image(nsImage: nsImage), in: context.clipBoundingRect)
         }
     }
 }

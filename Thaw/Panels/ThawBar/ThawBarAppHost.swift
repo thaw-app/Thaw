@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import SwiftUI
+import ThawUI
 
 /// Thaw's answers to the Thaw Bar, read from AppState. The panel owns this, and this holds AppState
 /// weakly, so AppState, MenuBarManager, the panel and this form no cycle.
@@ -17,6 +18,9 @@ final class ThawBarAppHost: ThawBarHost {
 
     /// Samples the backdrop behind the bar for the chrome.
     let colorManager = ThawBarColorManager()
+
+    /// Spans an open from barWillOpen to the first frame after the panel orders in.
+    private var opening: ResponseSignposts.Mark?
 
     init(appState: AppState?) {
         self.appState = appState
@@ -35,7 +39,8 @@ final class ThawBarAppHost: ThawBarHost {
             hasRoundedShape: appearance.hasRoundedShape,
             notchInset: configuration.shapeKind != .noShape && configuration.isInset ? appState.appearanceManager.menuBarInsetAmount : 0,
             border: appearance.hasBorder ? ThawBarStroke(width: CGFloat(appearance.borderWidth), color: appearance.borderColor) : nil,
-            castsShadow: appearance.hasShadow || appearance.backgroundHasShadow
+            castsShadow: appearance.hasShadow || appearance.backgroundHasShadow,
+            beam: appearance.beam
         )
     }
 
@@ -54,9 +59,11 @@ final class ThawBarAppHost: ThawBarHost {
         appState?.settings.visibility.tooltipDelay ?? Defaults.DefaultValue.tooltipDelay
     }
 
+    /// The bar's own words, such as Loading, follow the app's text size from here: the package draws the bar
+    /// for apps that have no text size setting.
     func chrome(_ content: some View, shape: ThawBarBorderShape, on screen: NSScreen) -> AnyView {
         guard let appState else {
-            return AnyView(content)
+            return AnyView(content.thawTextSize())
         }
         let configuration = appState.appearanceManager.configuration
         return AnyView(ThawBarChrome(
@@ -68,7 +75,8 @@ final class ThawBarAppHost: ThawBarHost {
             shape: shape
         ) {
             content
-        })
+        }
+        .thawTextSize())
     }
 
     // MARK: The menu bar
@@ -133,6 +141,7 @@ final class ThawBarAppHost: ThawBarHost {
     }
 
     func barWillOpen(section _: MenuBarSectionName) {
+        opening = ResponseSignposts.begin(.thawBarOpen)
         guard let appState else { return }
         appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemManager.managedItems)
     }
@@ -145,6 +154,10 @@ final class ThawBarAppHost: ThawBarHost {
     /// Updates the color before the panel shows; queued frame-change updates would flash the wrong color.
     func barWillAppear(_ panel: ThawBarPanel, on screen: NSScreen) {
         colorManager.updateAllProperties(with: panel.frame, screen: screen)
+        if let opening {
+            ResponseSignposts.endAtNextFrame(opening)
+        }
+        opening = nil
     }
 
     func refreshAfterOpening() async {

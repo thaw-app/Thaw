@@ -58,8 +58,7 @@ final class SettingsItemsMirror {
             isAppFrontmost: true,
             isSettingsPresented: navigationState.isSettingsPresented,
             settingsNavigationIdentifier: pane,
-            isItemHotkeyListExpanded: imageCache.isItemHotkeyListExpanded,
-            isSimpleModeSettings: navigationState.isSimpleModeSettings
+            isItemHotkeyListExpanded: imageCache.isItemHotkeyListExpanded
         )
         return SettingsProcessCaptureDemand(
             consumesCapture: navigationState.hasVisibleCaptureUI,

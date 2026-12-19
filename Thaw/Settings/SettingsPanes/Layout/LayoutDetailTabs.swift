@@ -8,10 +8,11 @@
 import SwiftUI
 import ThawUI
 
-/// The lists under the bars, one at a time: Options, Groups, Spacers and Apple's Items.
+/// The lists under the bars, one at a time: Options, Groups, Spacers, Apple's Items and Your Items.
 /// Search results switch to the tab that holds them. The Layout window leaves Options out.
 struct LayoutDetailTabs: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let itemManager: MenuBarItemManager
     let canArrangeLayout: Bool
     let isHidingUnavailable: Bool
@@ -25,11 +26,10 @@ struct LayoutDetailTabs: View {
 
     var body: some View {
         let settings = appState.settings.layout
-        // Groups and Apple's items need the bars, so without them only Options and Spacers are offered.
-        let offered = canArrangeLayout ? LayoutDetailTab.allCases : [.options, .spacers]
+        let offered = LayoutDetailTab.offered(canArrangeLayout: canArrangeLayout, simpleMode: isSimpleMode)
         let tabs = includesOptions ? offered : offered.filter { $0 != .options }
         let selected = fixedTab ?? tab.flatMap { tabs.contains($0) ? $0 : nil } ?? tabs[0]
-        if fixedTab == nil {
+        if fixedTab == nil, tabs.count > 1 {
             SettingsPaneTabs(
                 selection: Binding(get: { selected }, set: { tab = $0 }),
                 tabs: tabs,
@@ -47,10 +47,13 @@ struct LayoutDetailTabs: View {
             .settingsSearchAnchor("layout.spacers")
         case .appleItems:
             ControlCenterReplacementsSection(settings: settings)
+        case .yourItems:
+            CustomMenuBarItemsSection(customItems: appState.customItems)
         case .options:
             LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
             HidingMethodSection(settings: settings)
             LayoutOverflowSection(settings: settings)
+                .fullModeOnly()
             if canArrangeLayout {
                 LayoutResetControls(
                     itemManager: itemManager,

@@ -14,7 +14,7 @@ protocol DisplayProfileTarget: AnyObject {
     var profiles: [ProfileMetadata] { get }
     var activeProfileID: UUID? { get }
     var focusFilterActive: Bool { get }
-    func applyResolvedDisplayProfile(id: UUID)
+    func applyResolvedDisplayProfile(id: UUID, display: String)
 }
 
 extension ProfileManager: DisplayProfileTarget {}
@@ -42,7 +42,7 @@ final class DisplayProfileSwitch {
         if let displayUUID {
             lastDisplayUUID = displayUUID
         }
-        guard let id = DisplayProfileResolution.resolve(situation, profiles: target.profiles) else { return }
-        target.applyResolvedDisplayProfile(id: id)
+        guard let displayUUID, let id = DisplayProfileResolution.resolve(situation, profiles: target.profiles) else { return }
+        target.applyResolvedDisplayProfile(id: id, display: displayUUID)
     }
 }

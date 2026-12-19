@@ -191,4 +191,93 @@ struct OverflowObservationMemoTests {
         sighting(elsewhere, at: 0, on: sightedOnly)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: elsewhere.midX, y: elsewhere.midY), now: at(10)) == nil)
     }
+
+    @Test("An ordinary click reads a full read only within its lifetime, never the frames kept across a failed walk")
+    func freshObservationExpires() {
+        let display = CGDirectDisplayID.max - 76
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(0)) == nil)
+        fullRead(.present([Self.arrow]), at: 0, on: display)
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(100)) == .present([Self.arrow]))
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(300)) == nil)
+        fullRead(.unavailable, at: 300, on: display)
+        #expect(frames(on: display, at: 310) == [Self.arrow])
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(310)) == .unavailable)
+    }
+
+    @Test("bypassMemo ignores a recent .absent memo so folded clicks observe fresh overflow")
+    func bypassMemoReadsFreshOverflow() {
+        let display = CGDirectDisplayID.max - 72
+        fullRead(.absent, at: 100, on: display)
+        let fresh = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: display,
+            now: at(150),
+            bypassMemo: true
+        ) {
+            .present([Self.arrow])
+        }
+        #expect(fresh == .present([Self.arrow]))
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .present([Self.arrow]))
+
+        // Even when a concurrent walk stores a newer-or-equal readAt while read() runs, bypassMemo returns
+        // its own fresh observation rather than the concurrent walk's result.
+        let overlapDisplay = CGDirectDisplayID.max - 73
+        let freshOverRace = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: overlapDisplay,
+            now: at(200),
+            bypassMemo: true
+        ) {
+            fullRead(.absent, at: 210, on: overlapDisplay)
+            return .present([Self.arrow])
+        }
+        #expect(freshOverRace == .present([Self.arrow]))
+
+        // Fail-closed: if a newer concurrent walk observed .present while a bypassed walk returned .absent,
+        // keep the newer positive overflow sighting so the click cannot proceed unsafely.
+        let presentRaceDisplay = CGDirectDisplayID.max - 74
+        let failClosedOverRace = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: presentRaceDisplay,
+            now: at(220),
+            bypassMemo: true
+        ) {
+            fullRead(.present([Self.arrow]), at: 230, on: presentRaceDisplay)
+            return .absent
+        }
+        #expect(failClosedOverRace == .present([Self.arrow]))
+
+        // A newer read that saw the control elsewhere outranks the bypassed walk's older frame.
+        let movedRaceDisplay = CGDirectDisplayID.max - 75
+        let newerGeometry = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: movedRaceDisplay,
+            now: at(240),
+            bypassMemo: true
+        ) {
+            fullRead(.present([Self.moved]), at: 250, on: movedRaceDisplay)
+            return .present([Self.arrow])
+        }
+        #expect(newerGeometry == .present([Self.moved]))
+
+        // While masked (e.g. Thaw owns the menu bar), bypassMemo refuses cached hint/absence unless the
+        // live walk explicitly ruled the chevron out.
+        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
+            hint: Self.arrow,
+            lastAbsentAt: at(100),
+            now: at(150),
+            walkRulesOutChevron: false,
+            bypassMemo: true
+        ) == .unavailable)
+        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
+            hint: nil,
+            lastAbsentAt: at(100),
+            now: at(150),
+            walkRulesOutChevron: false,
+            bypassMemo: true
+        ) == .unavailable)
+        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
+            hint: nil,
+            lastAbsentAt: nil,
+            now: at(150),
+            walkRulesOutChevron: true,
+            bypassMemo: true
+        ) == .absent)
+    }
 }

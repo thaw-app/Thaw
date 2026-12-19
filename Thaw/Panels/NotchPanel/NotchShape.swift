@@ -23,9 +23,9 @@ import SwiftUI
 @Animatable
 nonisolated struct NotchShape: InsettableShape {
     /// Width of the descending body.
-    @AnimatableIgnored var bodyWidth: CGFloat
+    var bodyWidth: CGFloat
     /// Signed horizontal displacement of the body from the panel's centre.
-    @AnimatableIgnored var bodyOffset: CGFloat
+    var bodyOffset: CGFloat
     /// How far the body descends, measured from the bar's underside.
     var bodyHeight: CGFloat
     /// Base radius of the flare where the sides leave the bar's underside.

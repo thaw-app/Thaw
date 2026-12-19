@@ -33,15 +33,32 @@ struct GroupFoldersTests {
         Defaults.store.set([folder.uuidString], forKey: Self.foldersKey)
         let folders = GroupFolders()
         let red = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
-        folders.setStyle(GroupFolders.Style(symbol: "star", color: red), for: folder)
+        folders.setStyle(GroupFolders.Style(image: .symbol("star"), color: red), for: folder)
 
         let stored = try #require(Defaults.store.dictionary(forKey: Self.stylesKey) as? [String: [String: String]])
         #expect(stored[folder.uuidString] == ["symbol": "star", "color": "#FF0000"])
 
         let reloaded = GroupFolders().style(for: folder)
-        #expect(reloaded.symbol == "star")
+        #expect(reloaded.image == .symbol("star"))
         #expect(reloaded.color?.usingColorSpace(.sRGB)?.redComponent == 1)
         #expect(reloaded.color?.usingColorSpace(.sRGB)?.greenComponent == 0)
+    }
+
+    @Test("A style saved as a symbol and a colour, before folders took images, loads and saves back unchanged")
+    func loadsSymbolAndColorEntries() throws {
+        let folder = UUID()
+        let saved = [folder.uuidString: ["symbol": "star", "color": "#FF0000"]]
+        Defaults.store.set([folder.uuidString], forKey: Self.foldersKey)
+        Defaults.store.set(saved, forKey: Self.stylesKey)
+
+        let folders = GroupFolders()
+        let style = folders.style(for: folder)
+        #expect(style == GroupFolders.Style(image: .symbol("star"), color: NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)))
+        #expect(!style.customIsTemplate)
+        #expect(style.lastCustomImage == nil)
+
+        folders.setStyle(style, for: folder)
+        #expect(Defaults.store.dictionary(forKey: Self.stylesKey) as? [String: [String: String]] == saved)
     }
 
     @Test("The default style is not stored, and a style for a group that isn't a folder isn't either")
@@ -51,12 +68,12 @@ struct GroupFoldersTests {
         Defaults.store.set([folder.uuidString], forKey: Self.foldersKey)
         let folders = GroupFolders()
 
-        folders.setStyle(GroupFolders.Style(symbol: "bolt"), for: plainGroup)
+        folders.setStyle(GroupFolders.Style(image: .symbol("bolt")), for: plainGroup)
         folders.setStyle(GroupFolders.Style(), for: folder)
 
         let stored = try #require(Defaults.store.dictionary(forKey: Self.stylesKey) as? [String: [String: String]])
         #expect(stored.isEmpty)
-        #expect(folders.style(for: plainGroup).symbol == "bolt", "kept in memory for the open editor")
+        #expect(folders.style(for: plainGroup).image == .symbol("bolt"), "kept in memory for the open editor")
         #expect(folders.style(for: folder) == GroupFolders.Style())
     }
 
@@ -70,7 +87,7 @@ struct GroupFoldersTests {
         ], forKey: Self.stylesKey)
 
         let style = GroupFolders().style(for: folder)
-        #expect(style.symbol == GroupFolders.Style.defaultSymbol)
+        #expect(style.image == .symbol(GroupFolders.Style.defaultSymbol))
         #expect(style.color == nil)
     }
 

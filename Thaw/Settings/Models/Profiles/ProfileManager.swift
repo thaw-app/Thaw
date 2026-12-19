@@ -51,8 +51,8 @@ final class ProfileManager {
     private var cancellables = Set<AnyCancellable>()
     /// Tracks the last seen active Space key for auto-switch debouncing.
     private var lastActiveSpaceKey: String?
-    /// Whether a Focus Filter profile is currently applied.
-    private(set) var focusFilterActive = false
+    /// Why the active profile is active, and the Focus filter's profile while one is on. The settings process shows the app's.
+    var activationState = ProfileActivationState()
     /// Reads the system's Focus filter state; tests replace it.
     @ObservationIgnored var focusFilterSignal = FocusFilterSignal.system
     /// The in-flight layout apply and its profile, for callers that wait for it (e.g. the Apply button).
@@ -102,20 +102,7 @@ final class ProfileManager {
         dec.dateDecodingStrategy = .iso8601
         decoder = dec
 
-        if let profilesDirectory = profilesDirectory ?? Self.directoryOverride {
-            self.profilesDirectory = profilesDirectory
-        } else {
-            // The search API is documented to return a URL but nothing
-            // enforces it; derive the same directory from the home URL.
-            let appSupport = FileManager.default.urls(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask
-            ).first
-                ?? FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Application Support", isDirectory: true)
-            self.profilesDirectory = appSupport
-                .appendingPathComponent("Thaw/Profiles", isDirectory: true)
-        }
+        self.profilesDirectory = profilesDirectory ?? Self.defaultDirectory
         manifestURL = self.profilesDirectory
             .appendingPathComponent("profiles.json")
 
@@ -902,8 +889,8 @@ extension ProfileManager {
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let idString, let profileID = UUID(uuidString: idString) else { return }
 
-        guard profileID != activeProfileID, !keepsLiveLayoutAtLaunch(profileID: profileID) else {
-            focusFilterActive = true
+        guard profileID != activeProfileID, !keepsLiveLayoutAtLaunch(profileID: profileID, by: .focus) else {
+            holdForFocus(profileID)
             return
         }
         guard let appState else { return }
@@ -912,8 +899,8 @@ extension ProfileManager {
         do {
             let profile = try loadProfile(id: profileID)
             let previousID = activeProfileID
-            activeProfileID = profileID
-            focusFilterActive = true
+            activate(profileID, by: .focus)
+            activationState.focusProfileID = profileID
             applyProfile(profile, to: appState, previousProfileID: previousID)
         } catch {
             diagLog.error("Focus Filter apply failed: \(error)")
@@ -927,7 +914,7 @@ extension ProfileManager {
         case let .apply(profileID):
             await applyFocusFilterProfile(requested: profileID)
         case .revert:
-            focusFilterActive = false
+            activationState.focusProfileID = nil
             diagLog.info("Focus Filter deactivated; reverting to the Space's or display's profile")
             await applyProfileForSpaceOrDisplay()
         case .ignore:
@@ -955,14 +942,14 @@ extension ProfileManager {
         // Profiles switch on their own only while they are on.
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let meta = profiles.first(where: { $0.associatedDisplayUUID == uuid }), meta.id != activeProfileID, let appState else { return }
-        switchAutomatically(to: meta, on: appState, trigger: "display \(uuid)", relaunchesApps: false)
+        switchAutomatically(to: meta, on: appState, by: .display(uuid: uuid), relaunchesApps: false)
     }
 
     /// Applies the profile associated with the given Space key, if any.
     private func applyProfileForSpace(key: String) async {
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let meta = profile(forSpaceKey: key), meta.id != activeProfileID, let appState else { return }
-        switchAutomatically(to: meta, on: appState, trigger: "Space \(key)")
+        switchAutomatically(to: meta, on: appState, by: .space(key: key))
     }
 
     /// Imports profiles from a file.

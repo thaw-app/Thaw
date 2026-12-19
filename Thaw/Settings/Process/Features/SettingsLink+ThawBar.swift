@@ -9,7 +9,8 @@ import AppKit
 import MenuBarModel
 
 /// The Thaw Bar page's share of the link. Its settings are stored preferences both ends read again, and its
-/// preview draws the mirrored items. The app opens the real bar and names the apps the bar leaves out.
+/// preview draws the mirrored items. The app opens the real bar, names the apps the bar leaves out and says
+/// why each display last opened the bar without its setting.
 @MainActor
 enum ThawBarSettingsLink {
     /// Sent by the app: the apps switched off in System Settings, whose items the bar and its preview leave out.
@@ -19,6 +20,8 @@ enum ThawBarSettingsLink {
     static let replacedOriginals = "thawBar.replacedOriginals"
     /// Sent by the app: whether Native hiding runs there, for the bug report.
     static let nativeHidingRuns = "hiding.isRunning"
+    /// Sent by the app: each display's last Thaw Bar fallback this session, which the page explains.
+    static let fallbacks = "thawBar.fallbacks"
     /// Asked of the app: open the real Thaw Bar.
     static let open = "thawBar.open"
 
@@ -36,6 +39,7 @@ enum ThawBarSettingsLink {
         app(
             displaySettings: appState.settings.displaySettings,
             hiding: appState.menuBarManager.nativeAppHidingExperiment,
+            fallbacks: appState.menuBarManager.thawBarFallbacks,
             replacedOriginals: { [weak appState] in appState?.menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers ?? [] },
             show: showsBar(of: appState)
         )
@@ -43,12 +47,16 @@ enum ThawBarSettingsLink {
 
     static func child(_ appState: AppState) -> SettingsChildFeature {
         let takeover = appState.menuBarManager.systemExtraTakeover
-        return child(hiding: appState.menuBarManager.nativeAppHidingExperiment) { takeover.mirrorReplacedOriginals($0) }
+        return child(
+            hiding: appState.menuBarManager.nativeAppHidingExperiment,
+            fallbacks: appState.menuBarManager.thawBarFallbacks
+        ) { takeover.mirrorReplacedOriginals($0) }
     }
 
     static func app(
         displaySettings: DisplaySettingsManager,
         hiding: NativeAppHidingExperiment,
+        fallbacks: ThawBarFallbacks = ThawBarFallbacks(),
         replacedOriginals: @escaping @MainActor () -> Set<String> = { [] },
         show: @escaping Show
     ) -> SettingsAppFeature {
@@ -58,6 +66,7 @@ enum ThawBarSettingsLink {
                 switchedOffApps: { SettingsLinkPayload.encode(hiding.userSwitchedOffBundleIDs.sorted()) },
                 Self.replacedOriginals: { SettingsLinkPayload.encode(replacedOriginals().sorted()) },
                 nativeHidingRuns: { SettingsLinkPayload.encode(hiding.isRunning) },
+                Self.fallbacks: { SettingsLinkPayload.encode(fallbacks.all) },
             ],
             commands: [
                 open: { payload in
@@ -71,6 +80,7 @@ enum ThawBarSettingsLink {
 
     static func child(
         hiding: NativeAppHidingExperiment,
+        fallbacks: ThawBarFallbacks = ThawBarFallbacks(),
         mirrorReplacedOriginals: @escaping @MainActor (Set<String>) -> Void = { _ in /* No stand-ins to mirror. */ }
     ) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
@@ -82,6 +92,9 @@ enum ThawBarSettingsLink {
             },
             nativeHidingRuns: { payload in
                 SettingsLinkPayload.decode(Bool.self, from: payload).map { hiding.mirrorIsRunning($0) }
+            },
+            Self.fallbacks: { payload in
+                SettingsLinkPayload.decode([ThawBarFallback].self, from: payload).map { fallbacks.mirror($0) }
             },
         ])
     }

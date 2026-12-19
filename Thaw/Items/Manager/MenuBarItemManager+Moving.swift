@@ -2141,7 +2141,7 @@ extension MenuBarItemManager {
     @discardableResult
     func requestMenuBarAgentPositionRefresh() -> Bool {
         // Every successful position-table write in this file funnels through
-        // here, which makes it the one place to drop the memoized store read
+        // here, which makes it the usual place to drop the memoized store read
         // so the enumeration that follows sees Thaw's own write.
         PositionStoreItemSource.invalidateStoreSnapshot()
         return host.requestAgentPositionRefresh()

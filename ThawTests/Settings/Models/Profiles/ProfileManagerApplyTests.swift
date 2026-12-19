@@ -179,6 +179,7 @@ struct ProfileManagerApplyTests {
 
             #expect(manager.activeProfileID == second)
             #expect(manager.focusFilterActive)
+            #expect(manager.activationState.activation == ProfileActivation(profileID: second, source: .focus))
             #expect(manager.layoutTaskProfileID == second)
             await manager.layoutTask?.value
         }
@@ -212,6 +213,9 @@ struct ProfileManagerApplyTests {
             try await Self.endFocus(on: manager)
 
             #expect(manager.activeProfileID == (activeDisplay == nil ? manager.profiles[0].id : deskID))
+            if let activeDisplay {
+                #expect(manager.activationState.activation == ProfileActivation(profileID: deskID, source: .display(uuid: activeDisplay)))
+            }
         }
     }
 
@@ -246,6 +250,7 @@ struct ProfileManagerApplyTests {
         manager.focusFilterSignal = FocusFilterSignal { systemProfileID }
         await manager.handleFocusFilterSignal()
         #expect(manager.focusFilterActive)
+        #expect(manager.activationState.activation?.source == .focus, "a Focus that asks for the active profile holds it")
 
         systemProfileID = nil
         await manager.handleFocusFilterSignal()

@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import SwiftUI
+import ThawUI
 
 /// A separate bootstrap deliberately never constructs AppState or its engines.
 struct NativeVisibilityRecoveryApp: App {
@@ -14,6 +15,7 @@ struct NativeVisibilityRecoveryApp: App {
     var body: some Scene {
         Window("Menu Bar Visibility Recovery", id: "visibility-recovery") {
             NativeVisibilityRecoveryView()
+                .thawTextSize()
         }
         .defaultSize(width: 680, height: 600)
         .defaultLaunchBehavior(.presented)
