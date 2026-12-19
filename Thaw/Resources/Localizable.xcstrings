@@ -186,6 +186,12 @@
             "value" : "Copier les commandes"
           }
         },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin Perintah"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
