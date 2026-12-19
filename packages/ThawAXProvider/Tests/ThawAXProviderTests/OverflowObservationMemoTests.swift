@@ -135,7 +135,7 @@ struct OverflowObservationMemoTests {
 
     @Test("Only the visible neighbours of the arrows take clicks, and never as the arrows themselves")
     func nativeOverflowItemClicks() {
-        let display = CGDirectDisplayID.max - 72
+        let display = CGDirectDisplayID.max - 77
         func item(_ x: CGFloat, _ width: CGFloat, _ identifier: String? = nil) -> MenuBarAgentWindow.Entry {
             .init(ownerPID: 100, frame: CGRect(x: x, y: 0, width: width, height: 56), agentIdentifier: identifier)
         }
