@@ -265,6 +265,18 @@ struct TrailingPillMembershipTests {
         #expect(atRest == [visible.bounds])
     }
 
+    @Test("An item folded behind the overflow arrow stays out of the pill")
+    func foldedItemsExcluded() {
+        let seated = Self.item("S", x: 1400)
+        let unfolded = Self.item("F", x: 1100)
+        let folded = unfolded.replacing(tag: unfolded.tag, isFoldedBehindNativeOverflow: true)
+        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
+            from: [folded, seated],
+            context: .init(revealedSection: nil, section: { _ in .visible }, displayBounds: [display])
+        )
+        #expect(bounds == [seated.bounds])
+    }
+
     @Test("Off-screen and empty items never join the pill")
     func offScreenItemsExcluded() {
         let offScreen = Self.item("O", x: 1300, isOnScreen: false)

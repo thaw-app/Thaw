@@ -150,12 +150,7 @@ nonisolated extension AXCropRules {
     /// Whether the item's reported frame holds someone else's pixels: another on-band item's (hasPhantomFrame)
     /// or a spot parked off the band. Such items are skipped, not failed.
     static func hasUnusableCaptureGeometry(_ item: MenuBarItem, among peers: [MenuBarItem], screens: [CGRect]) -> Bool {
-        if item.isFoldedBehindNativeOverflow {
-            return true
-        }
-        let unfoldedPeers = peers.filter { !$0.isFoldedBehindNativeOverflow }
-        return item.hasPhantomFrame(among: unfoldedPeers)
-            || item.isParkedOffMenuBarBand(among: unfoldedPeers, screens: screens)
+        item.hasPhantomFrame(among: peers) || item.isParkedOffMenuBarBand(among: peers, screens: screens)
     }
 
     /// Rejects hosting screenshots whose pixel size isn't windowFrame * scale; after a display-mode flip

@@ -80,10 +80,7 @@ nonisolated enum MenuBarItemDirectPresser {
             displays: BarAxis.liveDisplayBounds(),
             drawnEntries: { await MenuBarItemAXProvider.drawnBarConcurrent() },
             overflowOnDisplay: {
-                await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(
-                    on: $0,
-                    bypassMemo: item.isFoldedBehindNativeOverflow
-                )
+                await ClickTargetCheck.liveOverflow(on: $0, walkingAfresh: item.isFoldedBehindNativeOverflow)
             }
         )
     }

@@ -47,6 +47,13 @@ struct NotShownOnBarTests {
         #expect(NotShownOnBar.looksNotShown(under, among: [under, over], screens: Self.screens))
     }
 
+    @Test("an item folded behind the overflow arrow is not shown, even alone on its frame")
+    func foldedIsNotShown() {
+        let alone = item("Folded", x: 1600, windowID: 1)
+        let folded = alone.replacing(tag: alone.tag, isFoldedBehindNativeOverflow: true)
+        #expect(NotShownOnBar.looksNotShown(folded, among: [folded], screens: Self.screens))
+    }
+
     @Test("an item below the bar is not shown")
     func belowTheBarIsNotShown() {
         let lost = item("Lost", x: 1600, y: 1157, windowID: 1)

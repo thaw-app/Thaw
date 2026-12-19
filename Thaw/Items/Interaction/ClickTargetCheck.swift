@@ -168,9 +168,8 @@ nonisolated enum ClickTargetCheck {
         return display
     }
 
-    /// Resolves and verifies the destination click point on the live displays using an async
-    /// overflow walk (reusing the short memo for ordinary items and bypassing caches when
-    /// folded confirmation is required).
+    /// Resolves and verifies the destination click point on the live displays. An ordinary item
+    /// reads the overflow memo and never waits on a walk; folded confirmation walks afresh.
     @MainActor
     static func liveClickPoint(
         for bounds: CGRect,
@@ -180,12 +179,7 @@ nonisolated enum ClickTargetCheck {
             for: bounds,
             requireOverflowConfirmation: requireOverflowConfirmation,
             readDestination: { liveDestination(for: bounds) },
-            readOverflow: { displayID in
-                await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(
-                    on: displayID,
-                    bypassMemo: requireOverflowConfirmation
-                )
-            }
+            readOverflow: { await liveOverflow(on: $0, walkingAfresh: requireOverflowConfirmation) }
         )
     }
 
@@ -217,6 +211,16 @@ nonisolated enum ClickTargetCheck {
             destinationNotchMaxX: refreshed.notchMaxX,
             requireOverflowConfirmation: requireOverflowConfirmation
         )
+    }
+
+    /// The overflow controls a click is checked against. Only a folded item's click waits on the
+    /// walk. An ordinary one reads the memo, and the walk it starts is for the click after it.
+    static func liveOverflow(on display: CGDirectDisplayID, walkingAfresh: Bool) async -> NativeOverflowObservation {
+        guard walkingAfresh else {
+            Task { _ = await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display) }
+            return MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display)
+        }
+        return await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display, bypassMemo: true)
     }
 
     @MainActor
