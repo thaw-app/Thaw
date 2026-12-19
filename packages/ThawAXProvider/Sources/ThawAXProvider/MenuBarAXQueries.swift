@@ -189,14 +189,15 @@ public nonisolated enum MenuBarAXQueries {
     public static func waitForDrawnStatusItem(pid: pid_t, timeout: Duration, pressable: Bool = true) async -> Bool {
         guard pid > 0 else { return false }
         let start = ContinuousClock.now
+        let wanted = pressable ? "drawn, pressable" : "drawn"
         while !isDrawn(pid: pid) || (pressable && !hasPressableStatusItem(pid: pid)) {
             guard !Task.isCancelled, start.duration(to: .now) < timeout else {
-                diagLog.debug("pid \(pid) had no drawn, pressable status item within \(timeout)")
+                diagLog.debug("pid \(pid) had no \(wanted) status item within \(timeout)")
                 return false
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        diagLog.debug("pid \(pid) has a drawn, pressable status item after \(start.duration(to: .now))")
+        diagLog.debug("pid \(pid) has a \(wanted) status item after \(start.duration(to: .now))")
         return true
     }
 

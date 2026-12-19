@@ -44,7 +44,8 @@ extension MenuBarItemManager {
         repairs.request(.preRevealOrder, cause: .userClickedItem)
         let nothingToRead: () async -> Bool? = { nil }
         _ = await RepairTurn.run(.preRevealOrder, priority: .user, on: repairs, read: nothingToRead) { _, permit in
-            self.seatIntoBands(items, permit: permit)
+            // A ⌘-drag can begin while this waits for the lane, and a seat written then undoes the drop.
+            self.isUserArrangingMenuBar ? 0 : self.seatIntoBands(items, permit: permit)
         }
     }
 

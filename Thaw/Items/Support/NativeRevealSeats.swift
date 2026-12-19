@@ -23,7 +23,8 @@ nonisolated enum NativeRevealSeats {
     static let step = 22
 
     /// The weight to write for an item of `section` whose row is `weight`, or nil when the row already
-    /// sits inside its band. `ascending` says whether weights grow toward the right of the bar.
+    /// sits inside its band or the band has no free weight left. `ascending` says whether weights
+    /// grow toward the right of the bar.
     /// `divider` is the Hidden divider's weight and `farDivider` the Always Hidden divider's, when
     /// that section exists; `bandWeights` are the rows of the items already in the section's band.
     static func bandSeat(
@@ -60,11 +61,26 @@ nonisolated enum NativeRevealSeats {
         }
         // The gap beside the divider: halfway to the nearest item in the band, else one step out,
         // kept short of the far divider.
-        let nearest = bandWeights.filter(inBand).min { abs($0 - near) < abs($1 - near) }
-        var seat = if let nearest, abs(nearest - near) > 1 { (near + nearest) / 2 } else { ascending ? near - step : near + step }
+        let taken = Set(bandWeights.filter(inBand))
+        let outward = ascending ? -1 : 1
+        let nearest = taken.min { abs($0 - near) < abs($1 - near) }
+        var seat = if let nearest, abs(nearest - near) > 1 { (near + nearest) / 2 } else { near + outward * step }
         if !inBand(seat), let far {
             seat = (near + far) / 2
         }
-        return seat
+        if inBand(seat), !taken.contains(seat) {
+            return seat
+        }
+        // No gap there: the first free weight going out from the divider. A seat on a sibling's
+        // weight lets the two swap places, and one on a divider's is outside the band, so a band
+        // with no free weight is left as it is.
+        seat = near + outward
+        while inBand(seat) {
+            if !taken.contains(seat) {
+                return seat
+            }
+            seat += outward
+        }
+        return nil
     }
 }

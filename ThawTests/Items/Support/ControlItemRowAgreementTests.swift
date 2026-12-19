@@ -72,14 +72,16 @@ struct ControlItemRowAgreementTests {
 
     @Test
     func aTieGoesToTheFallbackWhenItIsTied() {
+        // Both rows put the item between the two members, as the bar shows it. The fallback is the
+        // second row, so taking the first of the tied rows would not pass.
         let chosen = ControlItemRowAgreement.sortedRow(
             among: [(key: "a", weight: 583), (key: "b", weight: 910)],
             itemX: 1104,
             members: [(x: 500, weight: 400), (x: 1200, weight: 1034)],
             ascending: true,
-            fallback: "a"
+            fallback: "b"
         )
-        #expect(chosen == "a")
+        #expect(chosen == "b")
     }
 
     @Test

@@ -61,6 +61,30 @@ struct NativeRevealSeatsTests {
         #expect(NativeRevealSeats.bandSeat(weight: 800, section: .hidden, divider: 910, farDivider: 700, bandWeights: [], ascending: true, isParked: isParked) == nil)
     }
 
+    @Test("A seat never lands on a sibling's weight")
+    func aFullGapGivesTheNextFreeWeight() {
+        // 911 leaves no gap beside the divider and 932 holds the step out; 912 is the first free weight.
+        let seat = NativeRevealSeats.bandSeat(weight: 476, section: .hidden, divider: 910, farDivider: 1144, bandWeights: [911, 932], ascending: false, isParked: isParked)
+        #expect(seat == 912)
+    }
+
+    @Test("Items seated one after another, as a reveal of a whole section does, all get their own weight")
+    func aSectionSeatedInOnePassHasNoTies() {
+        var band: [Int] = []
+        for _ in 0 ..< 12 {
+            let seat = NativeRevealSeats.bandSeat(weight: 476, section: .hidden, divider: 910, farDivider: 1144, bandWeights: band, ascending: false, isParked: isParked)
+            band.append(seat ?? 910)
+        }
+        #expect(Set(band).count == 12)
+        #expect(band.allSatisfy { $0 > 910 && $0 < 1144 })
+    }
+
+    @Test("A band with no weight between its dividers is left as it is")
+    func aBandWithNoRoomIsNotSeated() {
+        let seat = NativeRevealSeats.bandSeat(weight: 476, section: .hidden, divider: 910, farDivider: 911, bandWeights: [], ascending: false, isParked: isParked)
+        #expect(seat == nil)
+    }
+
     @Test
     func aStrandedAlwaysHiddenDividerDoesNotInvertTheBand() {
         // Descending axis: the hidden band is above 910. The Always Hidden divider's row at 800 sits
