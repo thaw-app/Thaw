@@ -29,9 +29,8 @@ enum PunktoAbout {
         }
     }
 
-    static func run() {
-        let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
+    /// Permissions and the running apps can change while About stays open.
+    static func currentDetails() -> PunktoAboutDetails {
         let info = Bundle.main.infoDictionary ?? [:]
         // About runs separately, so restore the saved file grants here too.
         MenuBarLayoutTableAccess.shared.activateIfNeeded()
@@ -41,13 +40,18 @@ enum PunktoAbout {
             menuBarLayout: RuntimePreferenceStore.positionsDomainAccess() != .denied,
             controlCenterAppList: PunktoNativeHider.appListAccess.hasAccess
         )
-        let details = PunktoAboutDetails.read(
+        return PunktoAboutDetails.read(
             info: info,
             defaults: .standard,
             thawIsRunning: PunktoModel.Environment.isThawRunning,
             access: access
         )
-        let view = PunktoAboutView(details: details)
+    }
+
+    static func run() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        let view = PunktoAboutView(details: currentDetails())
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: PunktoAboutView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -223,7 +227,7 @@ struct PunktoAboutView: View {
 
     private func copyDetails() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(details.text, forType: .string)
+        NSPasteboard.general.setString(PunktoAbout.currentDetails().text, forType: .string)
         copies += 1
         // VoiceOver doesn't reread the button's new label.
         ThawAnnouncement.post(String(localized: "Copied", bundle: .module))
@@ -250,7 +254,7 @@ struct PunktoAboutView: View {
         Task {
             defer { isSavingLogs = false }
             do {
-                try await PunktoLogs.save(to: url, details: details.text, subsystem: subsystem)
+                try await PunktoLogs.save(to: url, details: PunktoAbout.currentDetails().text, subsystem: subsystem)
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
                 logError = error.localizedDescription
