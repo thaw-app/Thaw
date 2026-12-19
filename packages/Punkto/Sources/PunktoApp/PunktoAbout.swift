@@ -30,30 +30,38 @@ enum PunktoAbout {
     }
 
     /// Permissions and the running apps can change while About stays open.
-    static func currentDetails() -> PunktoAboutDetails {
-        let info = Bundle.main.infoDictionary ?? [:]
+    static func currentDetails(versionInfo: PunktoAboutDetails.Version) async -> PunktoAboutDetails {
         let layoutBookmark = UserDefaults.standard.data(forKey: MenuBarLayoutTableAccess.bookmarkKey)
-        let layoutAccess = PickedFileAccess.checkForDiagnostics(bookmark: layoutBookmark) {
-            // Like Thaw, count a layout table that hasn't been created yet as accessible.
-            RuntimeAgentPositionsDomain.probeCurrentAccess() != .denied
-        }
-        let access = PunktoAboutDetails.Access(
+        let access = await PunktoAboutDetails.Access.read(
             accessibility: PunktoAccessibility.isGranted ? .granted : PunktoAccessibility.isLimited ? .limited : .missing,
-            menuBarLayout: layoutAccess,
-            controlCenterAppList: PunktoNativeHider.appListAccess.hasAccessForDiagnostics
+            menuBarLayout: {
+                PickedFileAccess.checkForDiagnostics(bookmark: layoutBookmark) {
+                    // Like Thaw, count a layout table that hasn't been created yet as accessible.
+                    RuntimeAgentPositionsDomain.probeCurrentAccess() != .denied
+                }
+            },
+            controlCenterAppList: PunktoNativeHider.appListAccess.diagnosticProbe
         )
         return PunktoAboutDetails.read(
-            info: info,
+            versionInfo: versionInfo,
             defaults: .standard,
             thawIsRunning: PunktoModel.Environment.isThawRunning,
             access: access
         )
     }
 
+    /// Keep the previous contents until the report is ready. A later copy takes precedence.
+    static func copy(to pasteboard: NSPasteboard, ifUnchangedSince change: Int, report: () async -> String) async -> Bool {
+        let text = await report()
+        guard !Task.isCancelled, pasteboard.changeCount == change else { return false }
+        pasteboard.clearContents()
+        return pasteboard.setString(text, forType: .string)
+    }
+
     static func run() {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
-        let view = PunktoAboutView(details: currentDetails())
+        let view = PunktoAboutView(versionInfo: .init(info: Bundle.main.infoDictionary ?? [:]))
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: PunktoAboutView.size),
             styleMask: [.titled, .closable, .fullSizeContentView],
@@ -87,10 +95,11 @@ struct PunktoAboutView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
 
-    let details: PunktoAboutDetails
+    let versionInfo: PunktoAboutDetails.Version
 
     @State private var icon = AboutSettingsPane.currentApplicationIcon()
     @State private var copies = 0
+    @State private var pasteboardChange = 0
     @State private var showsCopied = false
     @State private var menuAnchor = PunktoMenuAnchor()
     @State private var isSavingLogs = false
@@ -128,7 +137,14 @@ struct PunktoAboutView: View {
         }
         .task(id: copies) {
             guard copies > 0 else { return }
+            showsCopied = false
+            let copied = await PunktoAbout.copy(to: .general, ifUnchangedSince: pasteboardChange) {
+                await PunktoAbout.currentDetails(versionInfo: versionInfo).text
+            }
+            guard copied else { return }
             showsCopied = true
+            // VoiceOver doesn't reread the button's new label.
+            ThawAnnouncement.post(String(localized: "Copied", bundle: .module))
             try? await Task.sleep(for: .seconds(1.2))
             guard !Task.isCancelled else { return }
             showsCopied = false
@@ -170,21 +186,24 @@ struct PunktoAboutView: View {
         HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.row) {
             VStack(spacing: ThawSpacing.tight) {
                 // Labeling the selectable text itself overflows the stack under VoiceOver.
-                Text(verbatim: "\(details.version) (\(details.build)) · \(details.commit)")
+                Text(verbatim: "\(versionInfo.version) (\(versionInfo.build)) · \(versionInfo.commit)")
                     .font(ThawType.detail)
                     .monospaced()
                     .foregroundStyle(ThawInk.supporting)
                     .textSelection(.enabled)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(
-                        "Version \(details.version), build \(details.build), commit \(details.commit)",
+                        "Version \(versionInfo.version), build \(versionInfo.build), commit \(versionInfo.commit)",
                         bundle: .module
                     ))
-                Text("Built on Thaw \(details.thawVersion)", bundle: .module)
+                Text("Built on Thaw \(versionInfo.thawVersion)", bundle: .module)
                     .font(ThawType.detail)
                     .foregroundStyle(ThawInk.supporting)
             }
-            Button(action: copyDetails) {
+            Button {
+                pasteboardChange = NSPasteboard.general.changeCount
+                copies += 1
+            } label: {
                 Image(systemName: showsCopied ? "checkmark" : "doc.on.doc")
                     .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
             }
@@ -227,14 +246,6 @@ struct PunktoAboutView: View {
         if let url { openURL(url) }
     }
 
-    private func copyDetails() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(PunktoAbout.currentDetails().text, forType: .string)
-        copies += 1
-        // VoiceOver doesn't reread the button's new label.
-        ThawAnnouncement.post(String(localized: "Copied", bundle: .module))
-    }
-
     private func showMoreMenu() {
         guard let anchor = menuAnchor.view else { return }
         let menu = NSMenu()
@@ -256,7 +267,9 @@ struct PunktoAboutView: View {
         Task {
             defer { isSavingLogs = false }
             do {
-                try await PunktoLogs.save(to: url, details: PunktoAbout.currentDetails().text, subsystem: subsystem)
+                let text = await PunktoAbout.currentDetails(versionInfo: versionInfo).text
+                guard !Task.isCancelled else { return }
+                try await PunktoLogs.save(to: url, details: text, subsystem: subsystem)
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             } catch {
                 logError = error.localizedDescription
@@ -286,21 +299,10 @@ private struct PunktoMenuAnchorView: NSViewRepresentable {
 
 #if DEBUG
     #Preview("About") {
-        PunktoAboutView(details: PunktoAboutDetails(
-            name: "Punkto",
-            version: "0.1.2",
-            build: "3",
-            thawVersion: "3.0.0",
-            commit: "b7a2ecf",
-            macOS: "Version 27.3",
-            hidingMethod: .full,
-            hidingFailed: false,
-            hiddenCount: 3,
-            showsBar: true,
-            usesOrderEngine: false,
-            thawIsRunning: false,
-            access: .init(accessibility: .granted, menuBarLayout: true, controlCenterAppList: false)
-        ))
+        PunktoAboutView(versionInfo: .init(info: [
+            "CFBundleShortVersionString": "0.1.2", "CFBundleVersion": "3",
+            "ThawVersion": "3.0.0", "GitCommitSHA": "b7a2ecf",
+        ]))
         .frame(width: PunktoAboutView.size.width, height: PunktoAboutView.size.height)
     }
 #endif

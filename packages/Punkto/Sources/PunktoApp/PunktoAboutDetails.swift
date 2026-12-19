@@ -10,6 +10,23 @@ import Foundation
 
 /// What a bug report about Punkto asks for. The About process has no model, so it reads the settings.
 nonisolated struct PunktoAboutDetails: Equatable {
+    /// The window and its reports share the same build information.
+    nonisolated struct Version: Equatable {
+        let name: String
+        let version: String
+        let build: String
+        let thawVersion: String
+        let commit: String
+
+        init(info: [String: Any]) {
+            name = info["CFBundleDisplayName"] as? String ?? "Punkto"
+            version = info["CFBundleShortVersionString"] as? String ?? "?"
+            build = info["CFBundleVersion"] as? String ?? "?"
+            thawVersion = info["ThawVersion"] as? String ?? "?"
+            commit = info["GitCommitSHA"] as? String ?? "?"
+        }
+    }
+
     nonisolated enum Accessibility: String {
         case granted
         case limited
@@ -20,14 +37,19 @@ nonisolated struct PunktoAboutDetails: Equatable {
         let accessibility: Accessibility
         let menuBarLayout: Bool
         let controlCenterAppList: Bool
+
+        /// Resolving a bookmark and reading its file can block.
+        @concurrent
+        static func read(
+            accessibility: Accessibility,
+            menuBarLayout: @Sendable () -> Bool,
+            controlCenterAppList: @Sendable () -> Bool
+        ) async -> Self {
+            Self(accessibility: accessibility, menuBarLayout: menuBarLayout(), controlCenterAppList: controlCenterAppList())
+        }
     }
 
-    var name: String
-    var version: String
-    var build: String
-    /// Stamped by scripts/stamp-punkto-build.sh.
-    var thawVersion: String
-    var commit: String
+    let versionInfo: Version
     var macOS: String
     var hidingMethod: PunktoHidingMethod
     var hidingFailed: Bool
@@ -38,18 +60,14 @@ nonisolated struct PunktoAboutDetails: Equatable {
     var access: Access
 
     static func read(
-        info: [String: Any],
+        versionInfo: Version,
         defaults: UserDefaults,
         thawIsRunning: Bool,
         access: Access,
         macOS: String = ProcessInfo.processInfo.operatingSystemVersionString
     ) -> PunktoAboutDetails {
         PunktoAboutDetails(
-            name: info["CFBundleDisplayName"] as? String ?? "Punkto",
-            version: info["CFBundleShortVersionString"] as? String ?? "?",
-            build: info["CFBundleVersion"] as? String ?? "?",
-            thawVersion: info["ThawVersion"] as? String ?? "?",
-            commit: info["GitCommitSHA"] as? String ?? "?",
+            versionInfo: versionInfo,
             macOS: macOS,
             hidingMethod: PunktoSettings.hidingMethod(in: defaults),
             hidingFailed: PunktoSettings.hidingFailed(in: defaults),
@@ -64,9 +82,9 @@ nonisolated struct PunktoAboutDetails: Equatable {
     var text: String {
         let method = hidingMethod == .full ? "Full" : "Native"
         return """
-        \(name) \(version) (\(build))
-        Thaw: \(thawVersion)
-        Commit: \(commit)
+        \(versionInfo.name) \(versionInfo.version) (\(versionInfo.build))
+        Thaw: \(versionInfo.thawVersion)
+        Commit: \(versionInfo.commit)
         macOS: \(macOS)
         Hiding method: \(method)\(hidingFailed ? ", last hide failed" : "")
         Hidden apps: \(hiddenCount)

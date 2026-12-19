@@ -66,15 +66,17 @@ struct PickedFileAccessTests {
             let invalid = Data("invalid bookmark".utf8)
             defaults.set(invalid, forKey: bookmarkKey)
             let picked = access(to: file, defaults: defaults)
-            #expect(picked.hasAccessForDiagnostics)
+            let invalidProbe = picked.diagnosticProbe
+            #expect(invalidProbe())
             #expect(defaults.data(forKey: bookmarkKey) == invalid)
 
             let replacement = try bookmark(for: file)
             defaults.set(replacement, forKey: bookmarkKey)
-            #expect(picked.hasAccessForDiagnostics)
+            let probe = picked.diagnosticProbe
+            #expect(probe())
             #expect(defaults.data(forKey: bookmarkKey) == replacement)
             try FileManager.default.removeItem(at: file)
-            #expect(!picked.hasAccessForDiagnostics)
+            #expect(!probe())
             #expect(defaults.data(forKey: bookmarkKey) == replacement)
         }
     }
