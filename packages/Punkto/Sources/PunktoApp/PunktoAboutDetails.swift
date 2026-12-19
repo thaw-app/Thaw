@@ -10,6 +10,18 @@ import Foundation
 
 /// What a bug report about Punkto asks for. The About process has no model, so it reads the settings.
 nonisolated struct PunktoAboutDetails: Equatable {
+    nonisolated enum Accessibility: String {
+        case granted
+        case limited
+        case missing = "not granted"
+    }
+
+    nonisolated struct Access: Equatable {
+        let accessibility: Accessibility
+        let menuBarLayout: Bool
+        let controlCenterAppList: Bool
+    }
+
     var name: String
     var version: String
     var build: String
@@ -22,12 +34,14 @@ nonisolated struct PunktoAboutDetails: Equatable {
     var hiddenCount: Int
     var showsBar: Bool
     var usesOrderEngine: Bool
-    var accessibilityGranted: Bool
+    var thawIsRunning: Bool
+    var access: Access
 
     static func read(
         info: [String: Any],
         defaults: UserDefaults,
-        accessibilityGranted: Bool,
+        thawIsRunning: Bool,
+        access: Access,
         macOS: String = ProcessInfo.processInfo.operatingSystemVersionString
     ) -> PunktoAboutDetails {
         PunktoAboutDetails(
@@ -42,7 +56,8 @@ nonisolated struct PunktoAboutDetails: Equatable {
             hiddenCount: PunktoSettings.hidden(in: defaults).count,
             showsBar: PunktoSettings.showsBar(in: defaults),
             usesOrderEngine: PunktoSettings.usesOrderEngine(in: defaults),
-            accessibilityGranted: accessibilityGranted
+            thawIsRunning: thawIsRunning,
+            access: access
         )
     }
 
@@ -57,7 +72,10 @@ nonisolated struct PunktoAboutDetails: Equatable {
         Hidden apps: \(hiddenCount)
         Punkto Bar: \(showsBar ? "on" : "off")
         Order engine: \(usesOrderEngine ? "on" : "off")
-        Accessibility: \(accessibilityGranted ? "granted" : "not granted")
+        Thaw running: \(thawIsRunning ? "yes" : "no")
+        Accessibility: \(access.accessibility.rawValue)
+        Menu Bar Layout: \(access.menuBarLayout ? "granted" : "not granted")
+        Control Center app list: \(access.controlCenterAppList ? "granted" : "not granted")
         """
     }
 }

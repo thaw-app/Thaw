@@ -24,7 +24,13 @@ struct PunktoAboutDetailsTests {
             "ThawVersion": "3.0.0", "GitCommitSHA": "b7a2ecf",
         ]
 
-        let details = PunktoAboutDetails.read(info: info, defaults: settings, accessibilityGranted: false, macOS: "Version 27.3")
+        let details = PunktoAboutDetails.read(
+            info: info,
+            defaults: settings,
+            thawIsRunning: true,
+            access: .init(accessibility: .limited, menuBarLayout: true, controlCenterAppList: false),
+            macOS: "Version 27.3"
+        )
 
         #expect(details.text == """
         Punkto 0.1.0 (1)
@@ -35,7 +41,10 @@ struct PunktoAboutDetailsTests {
         Hidden apps: 2
         Punkto Bar: on
         Order engine: off
-        Accessibility: not granted
+        Thaw running: yes
+        Accessibility: limited
+        Menu Bar Layout: granted
+        Control Center app list: not granted
         """)
     }
 
@@ -44,11 +53,37 @@ struct PunktoAboutDetailsTests {
         let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
         let settings = try #require(UserDefaults(suiteName: suite))
         defer { settings.removePersistentDomain(forName: suite) }
-        let details = PunktoAboutDetails.read(info: [:], defaults: settings, accessibilityGranted: true, macOS: "x")
+        let details = PunktoAboutDetails.read(
+            info: [:],
+            defaults: settings,
+            thawIsRunning: false,
+            access: .init(accessibility: .granted, menuBarLayout: false, controlCenterAppList: true),
+            macOS: "x"
+        )
 
         #expect(details.hidingMethod == (PunktoHidingMethod.isFullAvailable ? .full : .native))
         #expect(details.hiddenCount == 0)
         #expect(details.text.hasPrefix("Punkto ? (?)"))
+        #expect(details.text.hasSuffix("""
+        Thaw running: no
+        Accessibility: granted
+        Menu Bar Layout: not granted
+        Control Center app list: granted
+        """))
+    }
+
+    @Test
+    func `missing Accessibility is distinct from a limited grant`() throws {
+        let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let settings = try #require(UserDefaults(suiteName: suite))
+        defer { settings.removePersistentDomain(forName: suite) }
+        let details = PunktoAboutDetails.read(
+            info: [:],
+            defaults: settings,
+            thawIsRunning: false,
+            access: .init(accessibility: .missing, menuBarLayout: false, controlCenterAppList: false)
+        )
+        #expect(details.text.contains("Accessibility: not granted\n"))
     }
 
     @Test

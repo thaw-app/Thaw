@@ -6,6 +6,8 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
+import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 import UniformTypeIdentifiers
@@ -31,7 +33,20 @@ enum PunktoAbout {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let info = Bundle.main.infoDictionary ?? [:]
-        let details = PunktoAboutDetails.read(info: info, defaults: .standard, accessibilityGranted: PunktoAccessibility.isGranted)
+        // About runs separately, so restore the saved file grants here too.
+        MenuBarLayoutTableAccess.shared.activateIfNeeded()
+        PunktoNativeHider.appListAccess.activateIfNeeded()
+        let access = PunktoAboutDetails.Access(
+            accessibility: PunktoAccessibility.isGranted ? .granted : PunktoAccessibility.isLimited ? .limited : .missing,
+            menuBarLayout: RuntimePreferenceStore.positionsDomainAccess() != .denied,
+            controlCenterAppList: PunktoNativeHider.appListAccess.hasAccess
+        )
+        let details = PunktoAboutDetails.read(
+            info: info,
+            defaults: .standard,
+            thawIsRunning: PunktoModel.Environment.isThawRunning,
+            access: access
+        )
         let view = PunktoAboutView(details: details)
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: PunktoAboutView.size),
@@ -277,7 +292,8 @@ private struct PunktoMenuAnchorView: NSViewRepresentable {
             hiddenCount: 3,
             showsBar: true,
             usesOrderEngine: false,
-            accessibilityGranted: true
+            thawIsRunning: false,
+            access: .init(accessibility: .granted, menuBarLayout: true, controlCenterAppList: false)
         ))
         .frame(width: PunktoAboutView.size.width, height: PunktoAboutView.size.height)
     }
