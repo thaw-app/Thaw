@@ -51,6 +51,36 @@ public final class PickedFileAccess {
     /// Whether the file can be read now.
     public var hasAccess: Bool {
         activateIfNeeded()
+        return Self.isReadable(fileURL)
+    }
+
+    /// Captures the file and grant so a diagnostic can check them away from the main actor.
+    public var diagnosticProbe: @Sendable () -> Bool {
+        let bookmark = defaults.data(forKey: bookmarkKey)
+        return { [fileURL] in
+            Self.checkForDiagnostics(bookmark: bookmark) { Self.isReadable(fileURL) }
+        }
+    }
+
+    /// About runs in another process. Use only a snapshot of the grant so a
+    /// stale or invalid bookmark cannot overwrite a newer choice in the picker.
+    /// The file may also be accessible without a bookmark.
+    public nonisolated static func checkForDiagnostics(bookmark: Data?, _ probe: () -> Bool) -> Bool {
+        var isStale = false
+        guard let bookmark,
+              let url = try? URL(
+                  resolvingBookmarkData: bookmark,
+                  options: [.withSecurityScope, .withoutUI, .withoutMounting],
+                  relativeTo: nil,
+                  bookmarkDataIsStale: &isStale
+              ),
+              url.startAccessingSecurityScopedResource()
+        else { return probe() }
+        defer { url.stopAccessingSecurityScopedResource() }
+        return probe()
+    }
+
+    private nonisolated static func isReadable(_ fileURL: URL) -> Bool {
         return FileManager.default.isReadableFile(atPath: fileURL.path)
             && NSDictionary(contentsOf: fileURL) != nil
     }
