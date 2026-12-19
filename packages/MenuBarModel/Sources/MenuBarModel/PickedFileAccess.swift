@@ -54,12 +54,27 @@ public final class PickedFileAccess {
         return isReadable
     }
 
-    /// About runs in another process. A diagnostic read must not replace or
-    /// discard a grant the picker may have saved since we read the bookmark.
+    /// Checks the property list without changing the saved grant.
     public var hasAccessForDiagnostics: Bool {
-        let temporary = startAccess(updatingBookmark: false)
-        defer { temporary?.stopAccessingSecurityScopedResource() }
-        return isReadable
+        Self.checkForDiagnostics(bookmark: defaults.data(forKey: bookmarkKey)) { isReadable }
+    }
+
+    /// About runs in another process. Use only a snapshot of the grant so a
+    /// stale or invalid bookmark cannot overwrite a newer choice in the picker.
+    /// The file may also be accessible without a bookmark.
+    public static func checkForDiagnostics(bookmark: Data?, _ probe: () -> Bool) -> Bool {
+        var isStale = false
+        guard let bookmark,
+              let url = try? URL(
+                  resolvingBookmarkData: bookmark,
+                  options: [.withSecurityScope, .withoutUI, .withoutMounting],
+                  relativeTo: nil,
+                  bookmarkDataIsStale: &isStale
+              ),
+              url.startAccessingSecurityScopedResource()
+        else { return probe() }
+        defer { url.stopAccessingSecurityScopedResource() }
+        return probe()
     }
 
     private var isReadable: Bool {
@@ -81,13 +96,7 @@ public final class PickedFileAccess {
 
     /// Resolves the stored bookmark and takes its scope, once.
     public func activateIfNeeded() {
-        if scopedURL == nil {
-            scopedURL = startAccess(updatingBookmark: true)
-        }
-    }
-
-    private func startAccess(updatingBookmark: Bool) -> URL? {
-        guard let data = defaults.data(forKey: bookmarkKey) else { return nil }
+        guard scopedURL == nil, let data = defaults.data(forKey: bookmarkKey) else { return }
         var isStale = false
         guard let url = try? URL(
             resolvingBookmarkData: data,
@@ -95,14 +104,15 @@ public final class PickedFileAccess {
             relativeTo: nil,
             bookmarkDataIsStale: &isStale
         ) else {
-            if updatingBookmark { defaults.removeObject(forKey: bookmarkKey) }
-            return nil
+            defaults.removeObject(forKey: bookmarkKey)
+            return
         }
-        let started = url.startAccessingSecurityScopedResource()
-        if updatingBookmark, isStale {
+        if url.startAccessingSecurityScopedResource() {
+            scopedURL = url
+        }
+        if isStale {
             store(url)
         }
-        return started ? url : nil
     }
 
     /// Shows the panel on the file's folder. Returns whether the user picked

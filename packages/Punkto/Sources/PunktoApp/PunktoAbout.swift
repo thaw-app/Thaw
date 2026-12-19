@@ -32,11 +32,14 @@ enum PunktoAbout {
     /// Permissions and the running apps can change while About stays open.
     static func currentDetails() -> PunktoAboutDetails {
         let info = Bundle.main.infoDictionary ?? [:]
-        // About runs separately, so restore its access to the layout table.
-        MenuBarLayoutTableAccess.shared.activateIfNeeded()
+        let layoutBookmark = UserDefaults.standard.data(forKey: MenuBarLayoutTableAccess.bookmarkKey)
+        let layoutAccess = PickedFileAccess.checkForDiagnostics(bookmark: layoutBookmark) {
+            // Like Thaw, count a layout table that hasn't been created yet as accessible.
+            RuntimeAgentPositionsDomain.probeCurrentAccess() != .denied
+        }
         let access = PunktoAboutDetails.Access(
             accessibility: PunktoAccessibility.isGranted ? .granted : PunktoAccessibility.isLimited ? .limited : .missing,
-            menuBarLayout: RuntimePreferenceStore.positionsDomainAccess() != .denied,
+            menuBarLayout: layoutAccess,
             controlCenterAppList: PunktoNativeHider.appListAccess.hasAccessForDiagnostics
         )
         return PunktoAboutDetails.read(

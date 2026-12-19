@@ -79,6 +79,24 @@ struct PickedFileAccessTests {
         }
     }
 
+    @Test("A diagnostic probe reports actual access and leaves a newer grant alone")
+    func diagnosticProbeUsesOnlyItsSnapshot() throws {
+        try withFixture { file, defaults in
+            let original = try bookmark(for: file)
+            let replacement = Data("replacement".utf8)
+            defaults.set(original, forKey: bookmarkKey)
+            let snapshot = defaults.data(forKey: bookmarkKey)
+            let granted = PickedFileAccess.checkForDiagnostics(bookmark: snapshot) {
+                defaults.set(replacement, forKey: bookmarkKey)
+                return false
+            }
+            #expect(!granted)
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+            #expect(PickedFileAccess.checkForDiagnostics(bookmark: nil) { true })
+            #expect(!PickedFileAccess.checkForDiagnostics(bookmark: replacement) { false })
+        }
+    }
+
     @Test("Read/write access needs this access's own bookmark, not just a readable file")
     func readWriteAccessNeedsItsOwnGrant() throws {
         try withFixture { file, defaults in
