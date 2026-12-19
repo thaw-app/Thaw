@@ -8,22 +8,25 @@
 import SwiftUI
 import ThawUI
 
-/// The Visibility pane: revealing and rehiding, Zen Mode, the Swap Bar, search and hover.
+/// The Visibility pane: where hidden items appear, revealing and rehiding, Zen Mode, the Swap Bar, search and hover.
 struct MenuBarAccessPane: View {
     @Environment(AppState.self) private var appState
     @Bindable var settings: VisibilitySettings
+    /// Set in the settings process, where the app turns Zen Mode off.
+    var remote = SettingsRemote.current
     @AppStorage(Defaults.Key.showSearchShortcutBar.rawValue) private var showSearchShortcutBar = Defaults.DefaultValue.showSearchShortcutBar
     @AppStorage(Defaults.Key.rememberSearchQuery.rawValue) private var rememberSearchQuery = Defaults.DefaultValue.rememberSearchQuery
 
     var body: some View {
-        ThawForm {
+        SettingsPageForm {
             ThawSection("Reveal hidden items") {
+                HiddenItemsPlacementRow()
                 ShowHiddenItemsOnRow(settings: settings)
                 HoverDelayRow(settings: settings)
-                alwaysHiddenGestures
+                ModuleOfferRow.showWhileAppRuns(moduleHost: appState.moduleHost, navigationState: appState.navigationState)
             }
-            .thawAnimation(ThawMotion.settle, value: appState.settings.layout.isAlwaysHiddenSectionEnabled)
             .thawAnimation(ThawMotion.settle, value: settings.showOnHover)
+            .thawAnimation(ThawMotion.settle, value: appState.moduleHost.isEnabled(.triggers))
 
             ThawSection("After revealing") {
                 RehideChoiceRow(settings: settings)
@@ -34,15 +37,20 @@ struct MenuBarAccessPane: View {
             .thawAnimation(ThawMotion.settle, value: settings.rehideStrategy)
 
             ThawSection("Zen Mode") {
+                ZenModeNotice(requests: appState.menuBarManager.automaticZenRequests) {
+                    VisibilitySettingsLink.turnOffZenMode(appState.menuBarManager, remote: remote)
+                }
                 ZenModeWhileRow(settings: settings)
                 RecordingAlertRows(settings: settings)
             }
             .thawAnimation(ThawMotion.settle, value: settings.enableRecordingWatch)
+            .thawAnimation(ThawMotion.settle, value: appState.menuBarManager.automaticZenRequests.cause)
+            .fullModeOnly()
 
             ThawSection("Swap shown and hidden") {
                 swapBarToggle
-                SwapOnIconClickToggle(settings: settings)
             }
+            .fullModeOnly()
 
             ThawSection("Menu bar search") {
                 searchPresentationPicker
@@ -53,14 +61,17 @@ struct MenuBarAccessPane: View {
                     .settingsSearchAnchor("general.rememberSearchQuery")
                     .annotation("Open search with the text you last typed.")
             }
+            .fullModeOnly()
 
             ThawSection("On hover") {
                 HoverReadoutsRow(settings: settings)
                 TooltipDelayRow(settings: settings)
             }
             .thawAnimation(ThawMotion.settle, value: settings.showMenuBarTooltips)
+            .fullModeOnly()
+        } chrome: {
+            $0.sliderLabelAlignment()
         }
-        .sliderLabelAlignment()
     }
 
     // MARK: - Swap
@@ -92,28 +103,6 @@ struct MenuBarAccessPane: View {
         )
         .settingsSearchAnchor("general.tempShowInterval")
         .annotation("How long a hidden menu bar item you open from search or the Thaw Bar stays in the menu bar before it hides again.")
-    }
-
-    // MARK: - Always Hidden gestures
-
-    @ViewBuilder
-    private var alwaysHiddenGestures: some View {
-        if appState.settings.layout.isAlwaysHiddenSectionEnabled {
-            Toggle("Double-click the \(Constants.displayName) icon to show Always Hidden", isOn: $settings.showAlwaysHiddenOnIconDoubleClick)
-                .settingsSearchAnchor("advanced.showAlwaysHiddenOnIconDoubleClick")
-                .annotation("Option-click and gestures in empty menu bar space are unchanged.")
-        } else {
-            LabeledContent("Always Hidden is off") {
-                Button("Open Layout") {
-                    SettingsSearchNavigation.selectSidebarPane(
-                        .menuBarLayout,
-                        navigationState: appState.navigationState
-                    )
-                }
-                .buttonStyle(.settingsGlass)
-            }
-            .annotation("Turn on Always Hidden in Layout to use it.")
-        }
     }
 
     // MARK: - Search

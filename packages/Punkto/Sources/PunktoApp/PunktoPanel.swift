@@ -22,15 +22,22 @@ struct PunktoPanel: View {
     var quit: () -> Void = {}
     /// The height the panel can take under Punkto's item. With more than the default, the lists grow into it.
     var room: CGFloat?
+    /// The pin was switched; the panel's process keeps it open or closes it.
+    var pinChanged: (Bool) -> Void = { _ in }
+    /// The Dock badge of the app with a bundle identifier.
+    var badge: (String) -> String? = { _ in nil }
 
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
-    @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PunktoAppListLayout.list
+    @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PanelAppListLayout.list
+    @AppStorage(PunktoSettings.panelPlacementKey) var placement = PanelPlacement.underIcon
+    @AppStorage(PunktoSettings.panelPinnedKey) var isPinned = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let page = navigation.page {
                 PanelBackRow(title: page.title) { navigation.page = nil }
+                    .overlay(alignment: .trailing) { pinToggle }
                 PanelDivider()
                 view(for: page)
             } else {
@@ -45,9 +52,11 @@ struct PunktoPanel: View {
             }
         }
         .padding(.vertical, ThawSpacing.base)
-        .frame(width: PanelMetrics.width)
+        .frame(width: PanelMetrics.width(for: placement))
         .coordinateSpace(.named(PanelMetrics.panelSpace))
         .fixedSize(horizontal: false, vertical: true)
+        // A sidebar runs to the bottom of the screen on every page.
+        .frame(minHeight: fillsRoom ? room : nil, alignment: .top)
         // Glass controls are capsules, as in macOS's own glass windows; Thaw's windows set the same.
         .buttonBorderShape(.capsule)
     }
@@ -236,11 +245,11 @@ extension PunktoPanel {
         /// A model with made-up apps and nothing behind it, for previews.
         static func preview(
             status: Status = .ready,
-            hidden: Set<String> = ["com.example.dropbox", "com.example.vpn"],
+            hidden: Set<String> = ["com.example.clipboard", "com.example.vpn"],
             narrowed: Bool = false,
             appCount: Int = 5
         ) -> PunktoModel {
-            let names = ["1Password", "Amphetamine", "Dropbox", "Fantastical", "Slack", "VPN", "Zoom"]
+            let names = ["Backup", "Calendar", "Clipboard", "Notes", "Timer", "VPN", "Weather"]
                 + (0 ..< max(0, appCount - 7)).map { "Helper \($0 + 1)" }
             let apps = names.prefix(appCount).map {
                 HideableApp(bundleID: "com.example.\($0.lowercased().replacingOccurrences(of: " ", with: ""))", name: $0)

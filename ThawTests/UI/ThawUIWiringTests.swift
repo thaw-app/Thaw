@@ -37,7 +37,6 @@ struct ThawUIWordsTests {
 
     @Test("Interpolated words keep their catalog keys")
     func interpolatedKeys() {
-        #expect(AppUIZoomStrings.thaw.level(125).key == "Zoom: %lld%%")
         #expect(ThawGradientPickerStrings.thaw.stopName(2).key == "Color stop %lld")
         #expect(WhatsNewStrings.thaw.releaseTitle("3.0.0").key == "What’s new in %@")
         #expect(WhatsNewStrings.thaw.loadFailed("Thaw").key == "%@ couldn’t load the release notes.")
@@ -65,6 +64,8 @@ struct ThawUIWordsTests {
         #expect(Set(callouts).count == callouts.count)
         let channels = UpdateChannel.allCases.map(\.localized.key)
         #expect(Set(channels).count == channels.count)
+        let textSizes = ThawTextSize.allCases.map { ThawTextSizeStrings.thaw.name($0).key }
+        #expect(Set(textSizes).count == textSizes.count)
     }
 }
 

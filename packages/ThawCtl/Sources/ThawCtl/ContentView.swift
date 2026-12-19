@@ -166,7 +166,7 @@ struct ContentView: View {
     /// derived. Only writable keys belong here; getKeys lists the read-only ones.
     private var booleanKeys: [String] {
         [
-            "showThawIcon", "customThawIconIsTemplate", "simpleMode",
+            "showThawIcon", "showHiddenAppBadges", "customThawIconIsTemplate", "simpleMode",
             "showSettingDescriptions", "showDockIconWithSettings", "blackSettingsBackground",
             "lockThawBarPosition", "useThawBarOnNotchOverflow",
             "useThawBarOnlyOnNotchedDisplay", "thawBarLocationOnHotkey",

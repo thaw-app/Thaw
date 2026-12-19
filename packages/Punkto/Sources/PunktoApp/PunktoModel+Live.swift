@@ -27,9 +27,9 @@ extension PunktoModel.Environment {
         // Restores access to the files the user picked on an earlier launch.
         MenuBarLayoutTableAccess.shared.activateIfNeeded()
         PunktoNativeHider.appListAccess.activateIfNeeded()
-        PunktoSettings.importThawChoice(
-            into: defaults,
-            from: UserDefaults(suiteName: PunktoSettings.thawSuiteName(forOwnBundleID: Bundle.main.bundleIdentifier))
+        PunktoSettings.prepareLaunch(
+            in: defaults,
+            thaw: UserDefaults(suiteName: PunktoSettings.thawSuiteName(forOwnBundleID: Bundle.main.bundleIdentifier))
         )
         // A failure from an earlier run says nothing about this one.
         defaults.removeObject(forKey: PunktoSettings.hidingFailedKey)

@@ -45,6 +45,61 @@ nonisolated enum ClickBoundsRead {
         return matched.replacing(tag: matched.tag, isFoldedBehindNativeOverflow: true)
     }
 
+    /// The fresh item to press once item is revealed: see revealedTarget(for:held:ownApp:everyApp:).
+    /// Every app's read keeps only the items it saw, not ones carried over from an earlier read.
+    static func revealedTarget(for item: MenuBarItem, held: [MenuBarItem]) async -> MenuBarItem? {
+        await revealedTarget(
+            for: item,
+            held: held,
+            ownApp: { await ownApp(of: item) },
+            everyApp: { await MenuBarItem.getMenuBarItems(freshOnly: true) }
+        )
+    }
+
+    /// The fresh item to press once item is revealed, given the items Thaw holds: for an app with
+    /// several items only item itself, otherwise pressTarget(for:among:)'s choice from its own app's
+    /// read, or from every app's when that read is nil or lacks it.
+    static func revealedTarget(
+        for item: MenuBarItem,
+        held: [MenuBarItem],
+        ownApp: () async -> [MenuBarItem]?,
+        everyApp: () async -> [MenuBarItem]
+    ) async -> MenuBarItem? {
+        if held.count(where: { $0.hasSameOwner(as: item) }) > 1 {
+            let twins = max(1, held.count { sharesTitle($0, with: item) })
+            return await exactTarget(for: item, twins: twins, ownApp: ownApp, everyApp: everyApp)
+        }
+        if let fresh = await ownApp(), let target = pressTarget(for: item, among: fresh) {
+            return target
+        }
+        return await pressTarget(for: item, among: everyApp())
+    }
+
+    /// The fresh item with item's identity, from its own app's read or, when that read is nil or
+    /// lacks it, from every app's. Never a sibling: an item's instanceIndex is its place among the
+    /// app's items with its title, so a read holding a different number of them than twins, the
+    /// number Thaw holds, may have shifted those places and is not trusted.
+    static func exactTarget(
+        for item: MenuBarItem,
+        twins: Int,
+        ownApp: () async -> [MenuBarItem]?,
+        everyApp: () async -> [MenuBarItem]
+    ) async -> MenuBarItem? {
+        func match(in fresh: [MenuBarItem]) -> MenuBarItem? {
+            let sameTitle = fresh.filter { sharesTitle($0, with: item) }
+            guard sameTitle.count == twins else { return nil }
+            return sameTitle.first { $0.hasSameIdentity(as: item) }
+        }
+        if let fresh = await ownApp(), let same = match(in: fresh) {
+            return same
+        }
+        return await match(in: everyApp())
+    }
+
+    private static func sharesTitle(_ other: MenuBarItem, with item: MenuBarItem) -> Bool {
+        other.hasSameOwner(as: item) && other.tag.canonicalTitle == item.tag.canonicalTitle
+    }
+
     /// A fresh read of only the item's own processes, or nil when it has none or they didn't answer.
     static func ownApp(of item: MenuBarItem) async -> [MenuBarItem]? {
         let owners = item.reactionPIDs.filter { $0 > 0 }

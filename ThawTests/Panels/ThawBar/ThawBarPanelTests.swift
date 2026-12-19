@@ -160,8 +160,11 @@ struct ThawBarPresentationTests {
         #expect(screen.visibleFrame.contains(panel.frame), "Reopening must restore onscreen placement: \(panel.frame)")
     }
 
-    @Test("A click open takes the keyboard only while VoiceOver runs, and reads the bar and its highlight", arguments: [false, true])
-    func voiceOverClickOpen(voiceOverRunning: Bool) throws {
+    @Test(
+        "A click open takes the keyboard only while VoiceOver runs, and reads the bar, why it opened and its highlight",
+        arguments: [(false, nil), (true, nil), (true, ThawBarReason.itemsDontFit.voiceOverNote)]
+    )
+    func voiceOverClickOpen(voiceOverRunning: Bool, openingNote: String?) throws {
         let screen = try #require(NSScreen.main)
         let world = LayoutEditorWorld()
         let items = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
@@ -176,7 +179,7 @@ struct ThawBarPresentationTests {
             displaySettlements: Empty<EnvironmentChange, Never>(completeImmediately: false)
         )
         panel.dismissesOnOutsideClick = false
-        panel.show(section: .hidden, on: screen)
+        panel.show(section: .hidden, on: screen, openingNote: openingNote)
         let rightArrow = try #require(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
             context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 124
@@ -185,7 +188,8 @@ struct ThawBarPresentationTests {
 
         #expect(panel.canBecomeKey == voiceOverRunning, "without VoiceOver a click leaves the front app's focus alone")
         let names = items.map(MenuBarItemDisplayName.displayName(for:))
-        #expect(spoken == (voiceOverRunning ? ["\(panel.title). \(names[0])", names[1]] : []))
+        let opening = [panel.title, openingNote, names[0]].compactMap(\.self).joined(separator: ". ")
+        #expect(spoken == (voiceOverRunning ? [opening, names[1]] : []))
     }
 }
 

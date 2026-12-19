@@ -13,7 +13,7 @@ import PlatformRuntimeKit
 @MainActor
 enum MenuBarAllowState {
     /// Whether either grant that opens Control Center's app list is held.
-    private static var canReadList: Bool {
+    static var canReadList: Bool {
         PickedFileAccess.controlCenterAppList.hasAccess || PickedFileAccess.controlCenterVisibilityRecovery.hasAccess
     }
 

@@ -60,6 +60,11 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
         )
     }
 
+    /// The bar has closed: its beam stops until the next showing replaces the inputs.
+    func barDidClose() {
+        rootView.isOpen = false
+    }
+
     /// The name VoiceOver reads for the item at index among the bar's items.
     func itemName(at index: Int) -> String? {
         let entries = rootView.source.entries(on: rootView.screen.thawBarDisplayID)

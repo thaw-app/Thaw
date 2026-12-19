@@ -76,6 +76,7 @@ struct LauncherURILiveEnvironmentTests {
             hasRoundedShape: configuration.hasRoundedShape,
             isDark: SystemAppearance.current == .dark
         ))
+        #expect(environment.beam() == configuration.current.beam)
     }
 
     @Test("Activation through a manager that was never set up fails instead of pressing anything")

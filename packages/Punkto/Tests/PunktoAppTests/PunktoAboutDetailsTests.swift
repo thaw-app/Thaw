@@ -46,7 +46,7 @@ struct PunktoAboutDetailsTests {
         defer { settings.removePersistentDomain(forName: suite) }
         let details = PunktoAboutDetails.read(info: [:], defaults: settings, accessibilityGranted: true, macOS: "x")
 
-        #expect(details.hidingMethod == (PunktoHidingMethod.isFullAvailable ? .full : .native))
+        #expect(details.hidingMethod == .native)
         #expect(details.hiddenCount == 0)
         #expect(details.text.hasPrefix("Punkto ? (?)"))
     }

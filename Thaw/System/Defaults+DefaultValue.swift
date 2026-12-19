@@ -54,7 +54,7 @@ extension Defaults {
         static let showReleaseNotesAfterUpdate = true
         static let showSpaceIndicator = false
         static let enableRecordingWatch = false
-        static let enableNativeAppHiding = false
+        static let enableNativeAppHiding = true
         /// Stand-ins for Apple menu extras Thaw removes while they sit in a
         /// hidden section. Each is off by default and independent of the others.
         static let enableModuleStandIns = false

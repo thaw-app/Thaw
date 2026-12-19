@@ -21,6 +21,9 @@ enum ThawExtraGlyph {
         if let slot = ItemStandInSlot(bundleIdentifier: bundleID) {
             return slotImage(slot, in: slotFolder)
         }
+        if let custom = CustomItemSlot(bundleIdentifier: bundleID) {
+            return customItemImage(custom, in: slotFolder)
+        }
         let prefix = "\(ThawMenuBarIdentity.bundleIdentifier).extra."
         guard bundleID.hasPrefix(prefix),
               let standIn = SystemExtraStandIn(rawValue: String(bundleID.dropFirst(prefix.count)))
@@ -31,22 +34,36 @@ enum ThawExtraGlyph {
         return image
     }
 
-    /// Whether an item is one of Thaw's stand-ins. Their images are bare symbols with
-    /// no margin of their own, so previews draw them at their own size, not tile-filling.
-    nonisolated static func isStandIn(_ tag: MenuBarItemTag) -> Bool {
+    /// Whether an item is one of Thaw's stand-ins or the user's own items. Their images are bare
+    /// symbols with no margin of their own, so previews draw them at their own size, not tile-filling.
+    nonisolated static func drawsBareGlyph(_ tag: MenuBarItemTag) -> Bool {
         guard let bundleID = tag.namespace.bundleIdentifier else { return false }
         return SystemExtraStandIn.owns(bundleIdentifier: bundleID) || ItemStandInSlot(bundleIdentifier: bundleID) != nil
+            || CustomItemSlot.owns(bundleIdentifier: bundleID)
     }
 
     /// Slot images are capped at the height the menu bar draws them.
     private static let slotImageMaxHeight: CGFloat = 18
 
     private static func slotImage(_ slot: ItemStandInSlot, in folder: URL) -> NSImage? {
-        guard let image = NSImage(contentsOf: folder.appending(path: "slot\(slot.number).png")) else { return nil }
+        guard let image = cappedImage(at: folder.appending(path: "slot\(slot.number).png")) else { return nil }
+        image.isTemplate = FileManager.default.fileExists(atPath: folder.appending(path: "slot\(slot.number).template").path)
+        return image
+    }
+
+    private static func customItemImage(_ slot: CustomItemSlot, in folder: URL) -> NSImage? {
+        guard let image = cappedImage(at: slot.imageFile(in: folder)) else { return nil }
+        let description = (try? Data(contentsOf: slot.descriptionFile(in: folder)))
+            .flatMap { try? JSONDecoder().decode(CustomItemDescription.self, from: $0) }
+        image.isTemplate = description?.isTemplate ?? true
+        return image
+    }
+
+    private static func cappedImage(at url: URL) -> NSImage? {
+        guard let image = NSImage(contentsOf: url) else { return nil }
         if image.size.height > slotImageMaxHeight {
             image.size = NSSize(width: image.size.width * slotImageMaxHeight / image.size.height, height: slotImageMaxHeight)
         }
-        image.isTemplate = FileManager.default.fileExists(atPath: folder.appending(path: "slot\(slot.number).template").path)
         return image
     }
 

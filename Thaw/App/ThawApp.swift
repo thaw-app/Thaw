@@ -28,6 +28,7 @@ enum ThawEntryPoint {
                 // Before the first status item exists, or macOS seats Thaw's items with its own spacing.
                 OwnStatusItemSpacing.install()
                 ResidentBench.startAfterLaunchIfRequested()
+                LatencyBench.startAfterLaunchIfRequested()
                 ThawApp.main()
             }
         }

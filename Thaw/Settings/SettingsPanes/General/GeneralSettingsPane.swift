@@ -14,7 +14,7 @@ struct GeneralSettingsPane: View {
     @State private var languageOverrideChanged = false
 
     var body: some View {
-        ThawForm {
+        SettingsPageForm {
             ThawSection("App") {
                 appOptions
             }
@@ -45,10 +45,11 @@ struct GeneralSettingsPane: View {
         LaunchAtLoginRow()
         Toggle("Simple Mode", isOn: $settings.simpleMode)
             .settingsSearchAnchor("general.simpleMode")
-            .annotation("Shows only the essential settings, with a preview of your sections. Everything else keeps working as you set it.")
+            .annotation("Shows the core settings and leaves out modules, profiles and extras such as item groups, spacers, Zen Mode and swapping. What it leaves out keeps working as you set it.")
         Toggle("Show Dock icon while Settings is open", isOn: $settings.showDockIconWithSettings)
             .settingsSearchAnchor("general.showDockIconWithSettings")
             .annotation("Off, \(Constants.displayName) stays out of the Dock and its recent apps.")
+            .fullModeOnly()
     }
 
     // MARK: Theme
@@ -58,9 +59,13 @@ struct GeneralSettingsPane: View {
         ThawPillPicker("Theme", selection: $settings.settingsAppearance, values: SettingsAppearance.allCases, title: \.localized)
             .settingsSearchAnchor("general.settingsAppearance")
             .annotation("Applies to Settings and onboarding. Black suits OLED displays.")
+        ThawTextSizePicker(strings: .thaw)
+            .settingsSearchAnchor("general.textSize")
+            .annotation("Sizes the text in Settings and in \(Constants.displayName)'s panels. The menu bar keeps its own size.")
         Toggle("Show setting descriptions", isOn: $settings.showSettingDescriptions)
             .settingsSearchAnchor("general.showSettingDescriptions")
             .annotation("Explains what a setting does directly beneath it, like this text.")
+            .fullModeOnly()
     }
 
     // MARK: Language
@@ -133,8 +138,12 @@ struct GeneralSettingsPane: View {
 
     // MARK: Thaw Icon Options
 
+    @ViewBuilder
     private var thawIconOptions: some View {
         ShowThawIconRow(settings: settings)
+        Toggle("Show badges from hidden apps", isOn: $settings.showHiddenAppBadges)
+            .settingsSearchAnchor("general.showHiddenAppBadges")
+            .annotation("When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the \(Constants.displayName) icon and the \(Constants.displayName) Bar and the right-click pane show the badge.")
     }
 }
 

@@ -215,10 +215,10 @@ final class NotchPanelController {
         guard model.presentation != nil || model.isRevealed else { return }
 
         transition?.cancel()
-        transition = Task { [weak self] in
-            guard let self else { return }
-            model.setRevealed(false)
-            panel.ignoresMouseEvents = true
+        model.setRevealed(false)
+        panel.ignoresMouseEvents = true
+        // Holds the panel and model, so the retract ends ordered out even when this controller goes first.
+        transition = Task { [panel, model] in
             try? await Task.sleep(for: NotchMetrics.revealWait())
             guard !Task.isCancelled else { return }
             panel.orderOut(nil)

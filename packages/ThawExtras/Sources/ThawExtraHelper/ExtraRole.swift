@@ -25,6 +25,8 @@ enum ExtraRole: String, CaseIterable {
     /// Stand-ins for third-party items macOS won't draw. Thaw hands each slot
     /// the item's icon and name, and does the click itself.
     case slot1, slot2, slot3, slot4, slot5, slot6
+    /// The user's own items. Thaw hands each its name, icon and menu, and runs what the user picks.
+    case custom1, custom2, custom3, custom4
 
     static let bundleInfix = ".extra."
 
@@ -64,6 +66,10 @@ enum ExtraRole: String, CaseIterable {
         case .slot4: "Thaw.Extra.Slot4"
         case .slot5: "Thaw.Extra.Slot5"
         case .slot6: "Thaw.Extra.Slot6"
+        case .custom1: "Thaw.Extra.Custom1"
+        case .custom2: "Thaw.Extra.Custom2"
+        case .custom3: "Thaw.Extra.Custom3"
+        case .custom4: "Thaw.Extra.Custom4"
         }
     }
 
@@ -81,6 +87,7 @@ enum ExtraRole: String, CaseIterable {
         case .bluetooth: String(localized: "Bluetooth")
         case .sound: String(localized: "Sound")
         case .slot1, .slot2, .slot3, .slot4, .slot5, .slot6: String(localized: "Stand-in")
+        case .custom1, .custom2, .custom3, .custom4: String(localized: "Item")
         }
     }
 
@@ -93,6 +100,17 @@ enum ExtraRole: String, CaseIterable {
         case .slot4: 4
         case .slot5: 5
         case .slot6: 6
+        default: nil
+        }
+    }
+
+    /// The item number, for the user's own items.
+    var customItem: Int? {
+        switch self {
+        case .custom1: 1
+        case .custom2: 2
+        case .custom3: 3
+        case .custom4: 4
         default: nil
         }
     }

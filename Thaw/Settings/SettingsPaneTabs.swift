@@ -58,3 +58,22 @@ struct SettingsPaneTabs<Tab: ThawTab>: View {
         }
     }
 }
+
+/// A page's tabs above the open tab's rows. Simple Mode leaves these pages few rows, so it
+/// shows every tab's rows in turn without the strip, and a search result scrolls to its row.
+struct SettingsTabbedRows<Tab: ThawTab, Rows: View>: View {
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
+    @Binding var selection: Tab
+    let tabs: [Tab]
+    let tabForSection: (String) -> Tab?
+    @ViewBuilder let rows: (Tab) -> Rows
+
+    var body: some View {
+        if isSimpleMode {
+            ForEach(tabs, id: \.self, content: rows)
+        } else {
+            SettingsPaneTabs(selection: $selection, tabs: tabs, tabForSection: tabForSection)
+            rows(selection)
+        }
+    }
+}

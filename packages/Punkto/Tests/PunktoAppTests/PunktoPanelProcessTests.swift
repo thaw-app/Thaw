@@ -36,6 +36,8 @@ struct PunktoPanelProcessTests {
     func `the panel's room ends above the Dock`() {
         let screen = NSRect(x: 0, y: 0, width: 1512, height: 944)
         let aboveDock = NSRect(x: 0, y: 70, width: 1512, height: 874)
-        #expect(PunktoPanelWindow.room(under: 944, in: aboveDock) == PunktoPanelWindow.room(under: 944, in: screen) - 70)
+        let item = NSRect(x: 1204, y: 944, width: 0, height: 0)
+        let room = { (visible: NSRect) in PanelFrame(.underIcon, under: item, in: visible, width: PanelMetrics.width).room }
+        #expect(room(aboveDock) == room(screen) - 70)
     }
 }

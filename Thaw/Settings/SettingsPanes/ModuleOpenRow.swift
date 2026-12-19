@@ -40,6 +40,46 @@ struct ModuleControls: View {
     }
 }
 
+/// One quiet line on a page whose feature a module adds, while the module is off and could run,
+/// with the button that turns it on and opens its page. It goes once the module is on, and
+/// Simple Mode, which leaves the modules out, never shows it.
+struct ModuleOfferRow: View {
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
+    @Bindable var moduleHost: ModuleHost
+    let navigationState: AppNavigationState
+    let module: ModuleIdentifier
+    let text: LocalizedStringResource
+    let button: LocalizedStringResource
+
+    /// Visibility's line under the ways to reveal hidden items.
+    static func showWhileAppRuns(moduleHost: ModuleHost, navigationState: AppNavigationState) -> Self {
+        Self(
+            moduleHost: moduleHost,
+            navigationState: navigationState,
+            module: .triggers,
+            text: "To show items while an app runs, turn on Triggers.",
+            button: "Turn On Triggers"
+        )
+    }
+
+    var body: some View {
+        if !isSimpleMode, !moduleHost.isEnabled(module), ModuleOffer.canTurnOn(module, in: moduleHost) {
+            LabeledContent {
+                Button(button) {
+                    ModuleOffer.turnOn(module, moduleHost: moduleHost)
+                    SettingsSearchNavigation.selectSidebarPane(ModulesSettingsPane.pane(for: module.rawValue), navigationState: navigationState)
+                }
+                .buttonStyle(.settingsGlass)
+            } label: {
+                Text(text)
+                    .font(ThawType.detail)
+                    .foregroundStyle(ThawInk.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
 /// A row for a feature that lives in a module, with the module's switch
 /// right there, so the feature turns on where it is described.
 struct ModuleOpenRow: View {

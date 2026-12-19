@@ -42,13 +42,12 @@
                 HoverDelayRow(settings: settings)
                 TooltipDelayRow(settings: settings)
                 RehideDelayRow(settings: settings)
-                SwapOnIconClickToggle(settings: settings)
             }
             let alerts = VisibilitySettingsPreview(suiteName: suite) { settings in
                 RecordingAlertRows(settings: settings)
             }
             for (name, view, labels) in [
-                ("timing", AnyView(timing), ["Hover delay", "Name delay", "Hide after", "Click the \(Constants.displayName) icon to swap"]),
+                ("timing", AnyView(timing), ["Hover delay", "Name delay", "Hide after"]),
                 ("recording", AnyView(alerts), ["Alert when the camera or microphone turns on", "Show alerts on", "Alert position"]),
             ] {
                 let page = OffscreenRender(view.preferredColorScheme(scheme), size: CGSize(width: 680, height: 560))

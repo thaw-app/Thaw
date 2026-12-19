@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import ApplicationServices
 import CoreGraphics
 import Testing
 @testable import ThawAXCore
@@ -26,6 +27,9 @@ struct MenuBarAgentWindowTests {
         #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: nil))
+        #expect(MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: nil))
 
         let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), isOverflowIndicator: true)
         let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
@@ -192,5 +196,119 @@ struct MenuBarAgentWindowTests {
         #expect(!placeholder(owner: 42, frame: .zero))
         #expect(!placeholder(owner: 1, frame: placed))
         #expect(!placeholder(owner: 1, frame: .zero, overflow: true))
+    }
+
+    @Test
+    func `the chevron is pressed only while a fresh read still says it's collapsed, and a failed read is left to the retry`() {
+        var presses = 0
+        let press: () -> AXError = {
+            presses += 1
+            return .success
+        }
+        let collapsed = "menu-bar-overflow-indicator"
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .cannotComplete, identifier: nil, perform: press) == .lookupUnavailable)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed + "-expanded", perform: press) == .notAtPoint)
+        #expect(presses == 0)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed, perform: press) == .pressed)
+        #expect(presses == 1)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed) { .cannotComplete } == .actionFailed(.cannotComplete))
+    }
+
+    @Test
+    func `an expansion is called off once every caller waiting for it is cancelled, and not before`() async {
+        let gate = OverflowExpansionGate()
+        let (started, starting) = AsyncStream<Void>.makeStream()
+        var starts = started.makeAsyncIterator()
+
+        let (aloneGo, aloneRelease) = AsyncStream<Void>.makeStream()
+        let alone = Task {
+            await gate.expand(on: 1) {
+                starting.yield()
+                var go = aloneGo.makeAsyncIterator()
+                _ = await go.next()
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        alone.cancel()
+        while await gate.waiters(on: 1) > 0 {
+            await Task.yield()
+        }
+        aloneRelease.yield()
+        #expect(await alone.value == false)
+
+        let (sharedGo, sharedRelease) = AsyncStream<Void>.makeStream()
+        let first = Task {
+            await gate.expand(on: 2) {
+                starting.yield()
+                var go = sharedGo.makeAsyncIterator()
+                _ = await go.next()
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        let second = Task {
+            await gate.expand(on: 2) {
+                Issue.record("a second press while one is in flight")
+                return false
+            }
+        }
+        while await gate.waiters(on: 2) < 2 {
+            await Task.yield()
+        }
+        first.cancel()
+        while await gate.waiters(on: 2) > 1 {
+            await Task.yield()
+        }
+        sharedRelease.yield()
+        #expect(await second.value)
+        #expect(await first.value)
+    }
+
+    private actor Events {
+        var list: [String] = []
+        func add(_ event: String) { list.append(event) }
+    }
+
+    @Test
+    func `a caller after every waiter left gets its own press, once the cancelled one has ended`() async {
+        let gate = OverflowExpansionGate()
+        let events = Events()
+        let (started, starting) = AsyncStream<Void>.makeStream()
+        var starts = started.makeAsyncIterator()
+        let (go, release) = AsyncStream<Void>.makeStream()
+
+        let cancelled = Task {
+            await gate.expand(on: 3) {
+                starting.yield()
+                await Task.detached {
+                    var next = go.makeAsyncIterator()
+                    _ = await next.next()
+                }.value
+                await events.add("cancelled press ended")
+                return !Task.isCancelled
+            }
+        }
+        _ = await starts.next()
+        cancelled.cancel()
+        while await gate.waiters(on: 3) > 0 {
+            await Task.yield()
+        }
+
+        let fresh = Task {
+            await gate.expand(on: 3) {
+                await events.add("fresh press")
+                return true
+            }
+        }
+        while await gate.waiters(on: 3) < 1 {
+            await Task.yield()
+        }
+        #expect(await events.list.isEmpty)
+        release.yield()
+
+        #expect(await fresh.value)
+        #expect(await cancelled.value == false)
+        #expect(await events.list == ["cancelled press ended", "fresh press"])
     }
 }

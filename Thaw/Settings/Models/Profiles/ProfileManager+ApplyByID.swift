@@ -28,13 +28,20 @@ extension ProfileManager {
     }
 
     /// Loads the profile, makes it active and starts applying it. Nothing changes when the load fails.
+    /// The source is what asked for the switch; the Profiles page says it.
     @discardableResult
-    func switchToProfile(id: UUID, on appState: AppState, relaunchesApps: Bool = true, spacingRelaunchApproved: Bool = false) throws -> Profile {
+    func switchToProfile(
+        id: UUID,
+        on appState: AppState,
+        relaunchesApps: Bool = true,
+        spacingRelaunchApproved: Bool = false,
+        by source: ProfileActivation.Source = .you
+    ) throws -> Profile {
         let loaded = try loadProfile(id: id)
 
         // Capture the outgoing ID before assignment so hooks receive the correct THAW_PREVIOUS_PROFILE_ID.
         let previousID = activeProfileID
-        activeProfileID = id
+        activate(id, by: source)
         applyProfile(loaded, to: appState, previousProfileID: previousID, relaunchesApps: relaunchesApps, spacingRelaunchApproved: spacingRelaunchApproved)
         return loaded
     }

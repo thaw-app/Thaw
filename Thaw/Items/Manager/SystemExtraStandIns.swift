@@ -70,9 +70,12 @@ enum SystemExtraStandIn: String, CaseIterable {
         return allCases.contains { bundleIdentifier == "\(parent).extra.\($0.rawValue)" }
     }
 
-    /// The processes left once this app's running stand-ins are taken out.
+    /// The processes left once this app's running stand-ins and the user's own items are taken out.
     static func removingStandIns(from pids: Set<pid_t>) -> Set<pid_t> {
-        pids.filter { !owns(bundleIdentifier: NSRunningApplication(processIdentifier: $0)?.bundleIdentifier) }
+        pids.filter {
+            let bundleIdentifier = NSRunningApplication(processIdentifier: $0)?.bundleIdentifier
+            return !owns(bundleIdentifier: bundleIdentifier) && !CustomItemSlot.owns(bundleIdentifier: bundleIdentifier)
+        }
     }
 
     var bundleURL: URL {
@@ -89,15 +92,35 @@ enum SystemExtraStandIn: String, CaseIterable {
     }
 }
 
+extension SystemExtraStandIn: ExtraHelperBundle {
+    var logName: String {
+        "\(rawValue) stand-in"
+    }
+
+    func didLaunch() {
+        if self == .textInput {
+            CharacterViewerRelay.shared.start()
+        }
+    }
+
+    func willStop() {
+        if self == .textInput {
+            CharacterViewerRelay.shared.stop()
+        }
+    }
+}
+
 // MARK: - Spacing restart
 
-/// Lets the spacing change reach the stand-in launcher without either owning the other.
+/// Lets the spacing change reach the helper launchers without either owning the other.
 @MainActor
 enum StandInSpacingRestart {
     static weak var launcher: SystemExtraStandInLauncher?
+    static weak var customItemLauncher: ExtraHelperLauncher<CustomItemSlot>?
 
     static func run() async {
         await launcher?.restartRunning()
+        await customItemLauncher?.restartRunning()
     }
 }
 
@@ -145,53 +168,9 @@ struct StandInSystem {
     }
 }
 
-/// Starts and stops stand-in bundles, and gives each the original's place in
-/// the layout before it first appears.
-///
-/// Assigned before launch, or it flashes into the visible bar and is filed as
-/// a new arrival.
-@MainActor
-final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
-    weak var controller: (any StandInSectionControlling)?
-    /// Records an identifier as seen, so the stand-in is not routed to the
-    /// new-items section instead of the original's slot.
-    var markKnown: ((String) -> Void)?
-    /// Called when a stand-in exits too often to start again, so its original can come back.
-    var onGaveUp: ((SystemExtraStandIn) -> Void)?
-    /// Stand-ins given a section of their own. Only these have a section worth
-    /// mirroring back onto their original.
-    private(set) var placed: Set<SystemExtraStandIn> = []
-    private let log = DiagLog(category: "SystemExtraStandIn")
-    /// Stand-ins that should be running, each watched so one that exits on its
-    /// own is started again. The app is held for as long as it is observed:
-    /// KVO on a released NSRunningApplication crashes.
-    private var watched: [SystemExtraStandIn: (app: any StandInProcess, stopWatching: () -> Void)] = [:]
-    /// Stand-ins launched and not stopped since. An open still waiting on the system when its
-    /// stand-in is turned off checks this afterwards and quits what it started.
-    private(set) var wanted: Set<SystemExtraStandIn> = []
-    /// Recent restarts per stand-in, so one that cannot stay up is not
-    /// relaunched forever.
-    private var restarts: [SystemExtraStandIn: [ContinuousClock.Instant]] = [:]
-    /// Counts launches per stand-in, so an open that fails after a newer launch leaves that one alone.
-    private var launchCounts: [SystemExtraStandIn: Int] = [:]
-    private static let restartLimit = 3
-    private static let restartWindow: Duration = .seconds(30)
-    private static let restartQuitTimeout: Duration = .seconds(3)
-    private let system: StandInSystem
-    /// The clock the restart window and the quit wait are measured on; tests pass one that only moves when they say.
-    private let now: () -> ContinuousClock.Instant
-    private let sleep: (Duration) async -> Void
+typealias SystemExtraStandInLauncher = ExtraHelperLauncher<SystemExtraStandIn>
 
-    init(
-        system: StandInSystem = StandInSystem(),
-        now: @escaping () -> ContinuousClock.Instant = { .now },
-        sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) }
-    ) {
-        self.system = system
-        self.now = now
-        self.sleep = sleep
-    }
-
+extension ExtraHelperLauncher: SystemExtraReplacementProviding where Helper == SystemExtraStandIn {
     func publish(item: SystemExtraItem, canonicalIdentifier: String, section: MenuBarSectionName) async throws {
         try await launch(SystemExtraStandIn(item), replacing: canonicalIdentifier, in: section)
     }
@@ -199,9 +178,56 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
     func remove(item: SystemExtraItem) {
         stop(SystemExtraStandIn(item))
     }
+}
+
+/// Starts and stops helper bundles, and gives each the original's place in
+/// the layout before it first appears.
+///
+/// Assigned before launch, or it flashes into the visible bar and is filed as
+/// a new arrival.
+@MainActor
+final class ExtraHelperLauncher<Helper: ExtraHelperBundle> {
+    weak var controller: (any StandInSectionControlling)?
+    /// Records an identifier as seen, so the stand-in is not routed to the
+    /// new-items section instead of the original's slot.
+    var markKnown: ((String) -> Void)?
+    /// Called when a stand-in exits too often to start again, so its original can come back.
+    var onGaveUp: ((Helper) -> Void)?
+    /// Stand-ins given a section of their own. Only these have a section worth
+    /// mirroring back onto their original.
+    private(set) var placed: Set<Helper> = []
+    private let log: DiagLog
+    /// Stand-ins that should be running, each watched so one that exits on its
+    /// own is started again. The app is held for as long as it is observed:
+    /// KVO on a released NSRunningApplication crashes.
+    private var watched: [Helper: (app: any StandInProcess, stopWatching: () -> Void)] = [:]
+    /// Stand-ins launched and not stopped since. An open still waiting on the system when its
+    /// stand-in is turned off checks this afterwards and quits what it started.
+    private(set) var wanted: Set<Helper> = []
+    /// Recent restarts per stand-in, so one that cannot stay up is not
+    /// relaunched forever.
+    private var restarts: [Helper: [ContinuousClock.Instant]] = [:]
+    /// Counts launches per stand-in, so an open that fails after a newer launch leaves that one alone.
+    private var launchCounts: [Helper: Int] = [:]
+    private let system: StandInSystem
+    /// The clock the restart window and the quit wait are measured on; tests pass one that only moves when they say.
+    private let now: () -> ContinuousClock.Instant
+    private let sleep: (Duration) async -> Void
+
+    init(
+        system: StandInSystem = StandInSystem(),
+        logCategory: String = "SystemExtraStandIn",
+        now: @escaping () -> ContinuousClock.Instant = { .now },
+        sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+    ) {
+        self.system = system
+        log = DiagLog(category: logCategory)
+        self.now = now
+        self.sleep = sleep
+    }
 
     func launch(
-        _ standIn: SystemExtraStandIn,
+        _ standIn: Helper,
         replacing original: String,
         in section: MenuBarSectionName
     ) async throws {
@@ -218,7 +244,7 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
         } catch {
             // Turned off since, or a newer launch owns it: the caller has moved on, so it hears nothing.
             guard launchCounts[standIn] == launchCount, wanted.contains(standIn) else {
-                log.info("\(standIn.rawValue) stand-in open failed after it was turned off or launched again")
+                log.info("\(standIn.logName) open failed after it was turned off or launched again")
                 return
             }
             // Not placed, or the original would be kept hidden for a stand-in that never ran.
@@ -227,16 +253,14 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
             throw error
         }
         // Turned off while it started: open quit it, so nothing should listen for it.
-        if standIn == .textInput, wanted.contains(standIn) {
-            CharacterViewerRelay.shared.start()
+        if wanted.contains(standIn) {
+            standIn.didLaunch()
         }
-        log.info("launched \(standIn.rawValue) stand-in in \(section.rawValue)")
+        log.info("launched \(standIn.logName) in \(section.rawValue)")
     }
 
-    func stop(_ standIn: SystemExtraStandIn) {
-        if standIn == .textInput {
-            CharacterViewerRelay.shared.stop()
-        }
+    func stop(_ standIn: Helper) {
+        standIn.willStop()
         wanted.remove(standIn)
         placed.remove(standIn)
         watched[standIn]?.stopWatching()
@@ -252,15 +276,15 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
         for (standIn, entry) in watched {
             entry.stopWatching()
             watched[standIn] = nil
-            if await !entry.app.terminateAndWait(upTo: Self.restartQuitTimeout, now: now, sleep: sleep) {
+            if await !entry.app.terminateAndWait(upTo: HelperRestarts.quitTimeout, now: now, sleep: sleep) {
                 entry.app.forceTerminate()
             }
             let launchCount = launchCounts[standIn]
             do {
                 try await open(standIn)
-                log.info("restarted \(standIn.rawValue) stand-in")
+                log.info("restarted \(standIn.logName)")
             } catch {
-                log.error("\(standIn.rawValue) stand-in restart failed: \(error.localizedDescription)")
+                log.error("\(standIn.logName) restart failed: \(error.localizedDescription)")
                 giveUpUnlessRelaunched(standIn, since: launchCount)
             }
         }
@@ -271,7 +295,7 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
     ///
     /// After a Thaw relaunch macOS may hand back the dying previous instance;
     /// the watch restarts it when it exits.
-    private func open(_ standIn: SystemExtraStandIn) async throws {
+    private func open(_ standIn: Helper) async throws {
         guard wanted.contains(standIn) else { return }
         let app: any StandInProcess
         if let running = system.running(standIn.bundleIdentifier).first(where: { !$0.isTerminated }) {
@@ -287,7 +311,7 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
             app = try await system.open(standIn.bundleURL, configuration)
         }
         guard wanted.contains(standIn) else {
-            log.info("\(standIn.rawValue) stand-in was turned off while it started; quitting it")
+            log.info("\(standIn.logName) was turned off while it started; quitting it")
             app.terminate()
             return
         }
@@ -300,32 +324,32 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
         }
     }
 
-    private func standInExited(_ standIn: SystemExtraStandIn, pid: pid_t) {
+    private func standInExited(_ standIn: Helper, pid: pid_t) {
         guard let entry = watched[standIn], entry.app.processIdentifier == pid else { return }
         entry.stopWatching()
         watched[standIn] = nil
         let exitedAt = now()
-        let recent = (restarts[standIn] ?? []).filter { $0.duration(to: exitedAt) < Self.restartWindow }
-        guard recent.count < Self.restartLimit else {
-            log.error("\(standIn.rawValue) stand-in keeps exiting; not starting it again")
+        let recent = (restarts[standIn] ?? []).filter { $0.duration(to: exitedAt) < HelperRestarts.window }
+        guard recent.count < HelperRestarts.limit else {
+            log.error("\(standIn.logName) keeps exiting; not starting it again")
             onGaveUp?(standIn)
             return
         }
         restarts[standIn] = recent + [exitedAt]
-        log.info("\(standIn.rawValue) stand-in (pid \(pid)) exited; starting it again")
+        log.info("\(standIn.logName) (pid \(pid)) exited; starting it again")
         let launchCount = launchCounts[standIn]
         Task { [weak self] in
             do {
                 try await self?.open(standIn)
             } catch {
-                self?.log.error("\(standIn.rawValue) stand-in restart failed: \(error.localizedDescription)")
+                self?.log.error("\(standIn.logName) restart failed: \(error.localizedDescription)")
                 self?.giveUpUnlessRelaunched(standIn, since: launchCount)
             }
         }
     }
 
     /// A restart that fails after the stand-in was turned off, or launched again, leaves the newer state alone.
-    private func giveUpUnlessRelaunched(_ standIn: SystemExtraStandIn, since launchCount: Int?) {
+    private func giveUpUnlessRelaunched(_ standIn: Helper, since launchCount: Int?) {
         guard wanted.contains(standIn), launchCounts[standIn] == launchCount else { return }
         onGaveUp?(standIn)
     }
@@ -333,7 +357,7 @@ final class SystemExtraStandInLauncher: SystemExtraReplacementProviding {
     /// Puts the stand-in in section, right after the original when the
     /// original is in that section's order, so it takes the original's slot.
     /// A stand-in the user has already placed elsewhere stays there.
-    private func place(_ standIn: SystemExtraStandIn, after original: String, in section: MenuBarSectionName) {
+    private func place(_ standIn: Helper, after original: String, in section: MenuBarSectionName) {
         guard let controller else { return }
         let identifier = MenuBarItemTag.canonicalPersistentIdentifier(standIn.itemIdentifier)
         if controller.authoredSection(for: identifier) != section {

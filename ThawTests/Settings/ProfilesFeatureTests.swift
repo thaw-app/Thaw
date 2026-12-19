@@ -49,7 +49,7 @@ struct ProfilesFeatureTests {
         let id = try #require(manager.profiles.first?.id)
         ProfilesFeature().isOn = profilesOn
 
-        manager.applyResolvedDisplayProfile(id: id)
+        manager.applyResolvedDisplayProfile(id: id, display: "DOCK")
         #expect(manager.activeProfileID == (profilesOn ? id : nil))
     }
 }
