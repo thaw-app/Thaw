@@ -75,15 +75,13 @@ extension MenuBarItemManager {
 
         var written: [String: Int] = [:]
         var table = positions
+        let rows = itemCache.managedItems.filter { !$0.isControlItem }.compactMap { other in key(other).map { (tag: other.tag, key: $0) } }
         for item in items {
             guard let itemKey = key(item) else { continue }
             let section = controller.section(for: item)
             // Every other item, not only the section's: with the Always Hidden divider stranded both
             // sections share one band, and the rule keeps only the rows inside the band it seats in.
-            let bandWeights = itemCache.managedItems
-                .filter { !$0.isControlItem && $0.tag != item.tag }
-                .compactMap { key($0).flatMap { table[$0] } }
-                .filter { !store.isParkedWeight($0) }
+            let bandWeights = rows.filter { $0.tag != item.tag }.compactMap { table[$0.key] }.filter { !store.isParkedWeight($0) }
             guard let seat = NativeRevealSeats.bandSeat(
                 weight: table[itemKey],
                 section: section,
