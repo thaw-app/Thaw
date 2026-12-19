@@ -78,8 +78,10 @@ extension MenuBarItemManager {
         for item in items {
             guard let itemKey = key(item) else { continue }
             let section = controller.section(for: item)
+            // Every other item, not only the section's: with the Always Hidden divider stranded both
+            // sections share one band, and the rule keeps only the rows inside the band it seats in.
             let bandWeights = itemCache.managedItems
-                .filter { !$0.isControlItem && $0.tag != item.tag && controller.section(for: $0) == section }
+                .filter { !$0.isControlItem && $0.tag != item.tag }
                 .compactMap { key($0).flatMap { table[$0] } }
                 .filter { !store.isParkedWeight($0) }
             guard let seat = NativeRevealSeats.bandSeat(

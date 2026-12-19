@@ -184,13 +184,16 @@ public nonisolated enum MenuBarAXQueries {
     /// status item a press can reach, its own or one MenuBarAgent hosts for it, and returns whether
     /// that held before timeout. A shown item can take a moment to be drawn and to reach
     /// Accessibility, and under an auto-hidden bar that is out of sight it does not reach it at all.
-    /// A real click needs only the drawn item, so it passes pressable: false.
+    /// A real click needs only the drawn item, so it passes pressable: false. displayID names the bar
+    /// the item is expected on; without it the agent's first bar is read, which can be another display's.
     @concurrent
-    public static func waitForDrawnStatusItem(pid: pid_t, timeout: Duration, pressable: Bool = true) async -> Bool {
+    public static func waitForDrawnStatusItem(
+        pid: pid_t, timeout: Duration, displayID: CGDirectDisplayID? = nil, pressable: Bool = true
+    ) async -> Bool {
         guard pid > 0 else { return false }
         let start = ContinuousClock.now
         let wanted = pressable ? "drawn, pressable" : "drawn"
-        while !isDrawn(pid: pid) || (pressable && !hasPressableStatusItem(pid: pid)) {
+        while !isDrawn(pid: pid, on: displayID) || (pressable && !hasPressableStatusItem(pid: pid)) {
             guard !Task.isCancelled, start.duration(to: .now) < timeout else {
                 diagLog.debug("pid \(pid) had no \(wanted) status item within \(timeout)")
                 return false
@@ -201,8 +204,8 @@ public nonisolated enum MenuBarAXQueries {
         return true
     }
 
-    private static func isDrawn(pid: pid_t) -> Bool {
-        AXPrimitives.menuBarAgentDrawnOwners()?.contains(pid) == true
+    private static func isDrawn(pid: pid_t, on displayID: CGDirectDisplayID?) -> Bool {
+        AXPrimitives.menuBarAgentDrawnOwners(onDisplay: displayID.map(CGDisplayBounds))?.contains(pid) == true
     }
 
     private static func hasPressableStatusItem(pid: pid_t) -> Bool {

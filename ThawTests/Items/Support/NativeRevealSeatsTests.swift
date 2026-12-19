@@ -93,5 +93,18 @@ struct NativeRevealSeatsTests {
             weight: 300, section: .hidden, divider: 910, farDivider: 800, bandWeights: [], ascending: false, isParked: { _ in false }
         )
         #expect(seat == 932)
+        // Both sections share that band until the divider is back, so an always-hidden item seated
+        // in the same pass keeps clear of the hidden one at 932.
+        let next = NativeRevealSeats.bandSeat(
+            weight: 300, section: .alwaysHidden, divider: 910, farDivider: 800, bandWeights: [932], ascending: false, isParked: { _ in false }
+        )
+        #expect(next == 921)
+    }
+
+    @Test("Rows outside the band are not measured against")
+    func rowsOutsideTheBandAreIgnored() {
+        // 905 is a visible item's row and 1200 an always-hidden one's; only 950 is in the hidden band.
+        let seat = NativeRevealSeats.bandSeat(weight: 476, section: .hidden, divider: 910, farDivider: 1144, bandWeights: [905, 950, 1200], ascending: false, isParked: isParked)
+        #expect(seat == 930)
     }
 }

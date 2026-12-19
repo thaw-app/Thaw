@@ -98,6 +98,7 @@ extension MenuBarItemManager {
         let drawn = await MenuBarAXQueries.waitForDrawnStatusItem(
             pid: resolvedPID(for: item),
             timeout: Constants.MenuBarTuning.thawBarRevealAXWait,
+            displayID: displayID,
             pressable: methods.contains(.revealAndPress)
         )
         if !drawn {

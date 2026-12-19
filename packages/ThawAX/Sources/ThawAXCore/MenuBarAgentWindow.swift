@@ -272,8 +272,9 @@ public extension AXPrimitives {
 
     /// See MenuBarAgentWindow.drawnOwners(in:).
     static func menuBarAgentDrawnOwners(
+        onDisplay display: CGRect? = nil,
         messagingTimeout: Float = defaultMessagingTimeout
     ) -> Set<pid_t>? {
-        menuBarAgentWindowEntries(messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
+        menuBarAgentWindowEntries(onDisplay: display, messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
     }
 }
