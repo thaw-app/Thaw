@@ -103,10 +103,13 @@ struct HidingMethodSection: View {
     /// rest stay on the menu bar. The switches live in a file macOS lets only Full Disk Access write.
     @ViewBuilder
     private var overrideIndicatorToggle: some View {
-        Toggle("Hide the System & App Protection Override indicator", isOn: $settings.hideOverrideIndicator)
-            .settingsSearchAnchor("advanced.hideOverrideIndicator")
-            .disabled(!hasFullDiskAccess && !settings.hideOverrideIndicator)
-            .annotation("While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: \(Constants.displayName) switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them.")
+        Toggle(
+            "Hide the System & App Protection Override indicator",
+            isOn: Binding(get: { settings.hideOverrideIndicator }, set: { settings.chooseHideOverrideIndicator($0) })
+        )
+        .settingsSearchAnchor("advanced.hideOverrideIndicator")
+        .disabled(!hasFullDiskAccess && !settings.hideOverrideIndicator)
+        .annotation("While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: \(Constants.displayName) switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them.")
         if !hasFullDiskAccess {
             SettingsWarningPill(
                 title: "Full Disk Access needed",

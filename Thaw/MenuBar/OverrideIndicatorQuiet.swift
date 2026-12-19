@@ -44,6 +44,23 @@ nonisolated enum OverrideIndicatorQuiet {
         CFPreferencesCopyValue(key as CFString, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String] ?? []
     }
 
+    /// The key the person's go-ahead is kept under, in the domain of the switches themselves.
+    /// cfprefsd takes a write there only from a process with Full Disk Access, so a value under it
+    /// says the switch in Thaw's settings was turned on. Thaw's own defaults cannot say that:
+    /// anything running as the user can write them.
+    static let consentKey = "\(Bundle.main.bundleIdentifier ?? "com.stonerl.Thaw").HidesOverrideIndicator"
+
+    /// Whether the go-ahead is on record.
+    static func hasConsent() -> Bool {
+        CFPreferencesCopyValue(consentKey as CFString, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? Bool == true
+    }
+
+    /// Puts the go-ahead on record, or takes it off. Off the main actor: the write waits on cfprefsd.
+    @concurrent
+    static func writeConsent(_ given: Bool) async -> Bool {
+        write(given ? true : nil, forKey: consentKey)
+    }
+
     /// The file macOS keeps the switches in.
     static let fileURL = FileManager.default.homeDirectoryForCurrentUser
         .appending(path: "Library/Preferences/\(domain).plist")
@@ -79,40 +96,44 @@ nonisolated enum OverrideIndicatorQuiet {
     /// Opens the Full Disk Access list in System Settings.
     static let fullDiskAccessSettingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
 
-    /// Writes the list and tells the agent that draws the indicator, as System Settings does. The
-    /// write goes through cfprefsd, which takes it with Full Disk Access; should it refuse, the file
-    /// is rewritten with this one key changed, which cfprefsd picks up as it does any outside edit.
+    /// Writes the list and tells the agent that draws the indicator, as System Settings does.
     /// Off the main actor: the write waits on cfprefsd.
     @concurrent
     static func writeList(_ list: [String]) async -> Bool {
-        CFPreferencesSetValue(key as CFString, list as CFArray, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        var written = CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-            && readList() == list
-        if !written {
-            written = writeFile(list)
-        }
-        guard written else { return false }
+        guard write(list, forKey: key) else { return false }
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(changedNotification as CFString), nil, nil, true
         )
         return true
     }
 
-    private static func writeFile(_ list: [String]) -> Bool {
+    /// Sets one key of the domain, or removes it when `value` is nil. The write goes through
+    /// cfprefsd, which takes it with Full Disk Access; should it refuse, the file is rewritten
+    /// with this one key changed, which cfprefsd picks up as it does any outside edit.
+    private static func write<Value: Equatable>(_ value: Value?, forKey key: String) -> Bool {
+        CFPreferencesSetValue(key as CFString, value.map { $0 as AnyObject }, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        let stored = { CFPreferencesCopyValue(key as CFString, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? Value }
+        if CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost), stored() == value {
+            return true
+        }
+        return writeFile(value, forKey: key)
+    }
+
+    private static func writeFile<Value: Equatable>(_ value: Value?, forKey key: String) -> Bool {
         var plist: [String: Any] = [:]
         if FileManager.default.fileExists(atPath: fileURL.path) {
             // A file that cannot be read is left alone: rewriting it would drop every other setting in it.
             guard let read = readFile() else { return false }
             plist = read
         }
-        plist[key] = list
+        plist[key] = value
         guard let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0),
               (try? data.write(to: fileURL, options: .atomic)) != nil
         else { return false }
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         CFPreferencesAppSynchronize(domain as CFString)
         // Checked against the file: the process cache still holds the value cfprefsd refused.
-        return readFile()?[key] as? [String] == list
+        return readFile()?[key] as? Value == value
     }
 
     private static func readFile() -> [String: Any]? {

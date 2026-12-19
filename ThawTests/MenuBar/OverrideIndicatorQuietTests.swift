@@ -33,18 +33,12 @@ struct OverrideIndicatorQuietTests {
     @Test("A pass writes the missing apps and journals them; restoring takes them back out")
     @MainActor
     func passAndRestore() async throws {
-        let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { ScratchDefaults.remove(name) }
-        let list = Box(["user.app"])
-        let candidates = Box<Set<String>>(["user.app", "new.app"])
-        let quieter = OverrideIndicatorQuieter(
-            defaults: defaults,
-            readList: { list.value },
-            writeList: { list.value = $0; return true },
-            candidates: { candidates.value },
-            hasAccess: { true }
-        )
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let (list, candidates) = (scratch.list, scratch.candidates)
+        list.value = ["user.app"]
+        candidates.value = ["user.app", "new.app"]
+        let quieter = scratch.quieter()
         quieter.start()
         #expect(await quieter.pass() == 1)
         #expect(list.value == ["user.app", "new.app"])
@@ -66,17 +60,10 @@ struct OverrideIndicatorQuietTests {
     @Test("A change notification for the list this quieter wrote is its own echo; any other list is a flip")
     @MainActor
     func echoOfOwnWrite() async throws {
-        let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { ScratchDefaults.remove(name) }
-        let list = Box<[String]>([])
-        let quieter = OverrideIndicatorQuieter(
-            defaults: defaults,
-            readList: { list.value },
-            writeList: { list.value = $0; return true },
-            candidates: { ["a.app"] },
-            hasAccess: { true }
-        )
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let list = scratch.list
+        let quieter = scratch.quieter()
         #expect(quieter.isEchoOfOwnWrite() == false)
         quieter.start()
         #expect(await quieter.pass() == 1)
@@ -93,19 +80,87 @@ struct OverrideIndicatorQuietTests {
         #expect(!OverrideIndicatorQuiet.isIndicatorItem(namespace: "com.example.app", bundleIdentifier: "com.example.app"))
     }
 
-    @Test("A write that fails journals nothing")
+    @Test("A write that fails journals nothing, unless the entry is on the list after all")
     @MainActor
-    func failedWriteJournalsNothing() async throws {
-        let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { ScratchDefaults.remove(name) }
-        let quieter = OverrideIndicatorQuieter(
-            defaults: defaults, readList: { [] }, writeList: { _ in false }, candidates: { ["a.app"] }, hasAccess: { true }
-        )
+    func failedWriteJournalsOnlyWhatLanded() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter()
+        quieter.start()
+        defer { quieter.stop(restoring: false) }
+        scratch.writes.value = false
+        #expect(await quieter.pass() == 0)
+        #expect(quieter.journal.isEmpty)
+
+        scratch.landsAnyway.value = true
+        #expect(await quieter.pass() == 0)
+        #expect(quieter.journal == ["a.app"])
+    }
+
+    @Test("The journal names an app before its switch is written, so a quit in between loses no record")
+    @MainActor
+    func journaledBeforeTheWrite() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter()
+        quieter.start()
+        defer { quieter.stop(restoring: false) }
+        #expect(await quieter.pass() == 1)
+        #expect(scratch.journalAtWrite.value == ["a.app"])
+    }
+
+    @Test("A stored choice without the go-ahead switches nothing off and reads as off at launch")
+    @MainActor
+    func storedChoiceAloneArmsNothing() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        scratch.consent.value = false
+        scratch.defaults.set(true, forKey: OverrideIndicatorQuieter.chosenKey)
+        let quieter = scratch.quieter()
+        #expect(!quieter.resume())
+        #expect(!quieter.isRunning)
         quieter.start()
         defer { quieter.stop(restoring: false) }
         #expect(await quieter.pass() == 0)
-        #expect(quieter.journal.isEmpty)
+        #expect(scratch.writeCalls.value == 0)
+
+        scratch.consent.value = true
+        quieter.stop(restoring: false)
+        #expect(quieter.resume())
+        #expect(quieter.isRunning)
+    }
+
+    @Test("The switch records the go-ahead before the first write, and takes it back when turned off")
+    @MainActor
+    func theSwitchRecordsAndWithdrawsTheGoAhead() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        scratch.consent.value = false
+        let quieter = scratch.quieter()
+        let putBacks = Box(0)
+        quieter.putBack = { putBacks.value += 1 }
+
+        quieter.choose(true)
+        try await scratch.wait { scratch.list.value == ["a.app"] }
+        #expect(scratch.events.value == ["go-ahead on", "list"])
+
+        quieter.choose(false)
+        try await scratch.wait { !scratch.consent.value }
+        #expect(scratch.list.value.isEmpty)
+        #expect(putBacks.value == 1)
+        #expect(!scratch.defaults.bool(forKey: OverrideIndicatorQuieter.chosenKey))
+    }
+
+    @Test("The icon's section is noted once, before its first move, and forgotten when handed over")
+    @MainActor
+    func sectionBeforeIsNotedOnce() throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let sections = scratch.quieter().sectionsBefore
+        sections.note(.visible, of: "indicator")
+        sections.note(.hidden, of: "indicator")
+        #expect(sections.take() == ["indicator": .visible])
+        #expect(sections.take().isEmpty)
     }
 
     @Test("Without Full Disk Access the setting alone switches nothing off")
@@ -195,14 +250,22 @@ struct OverrideIndicatorQuietTests {
         #expect(rehides.value.first == true)
     }
 
-    /// A quieter over a list the test owns, with one candidate, a.app.
+    /// A quieter over a list the test owns, with one candidate, a.app, and the go-ahead on record.
     @MainActor
     private final class Scratch {
         let list = Box<[String]>([])
+        let candidates = Box<Set<String>>(["a.app"])
         let writes = Box(true)
+        /// A write that reports failure changes the list all the same.
+        let landsAnyway = Box(false)
         let writeCalls = Box(0)
+        let consent = Box(true)
+        /// The journal as the last list write found it.
+        let journalAtWrite = Box<[String]>([])
+        /// The writes, in order: "list", "go-ahead on", "go-ahead off".
+        let events = Box<[String]>([])
         private let name = ScratchDefaults.name("OverrideIndicatorQuietTests")
-        private let defaults: UserDefaults
+        let defaults: UserDefaults
 
         init() throws {
             defaults = try #require(UserDefaults(suiteName: name))
@@ -216,14 +279,23 @@ struct OverrideIndicatorQuietTests {
             OverrideIndicatorQuieter(
                 defaults: defaults,
                 readList: { [list] in list.value },
-                writeList: { [list, writes, writeCalls] in
+                writeList: { [list, writes, landsAnyway, writeCalls, journalAtWrite, events, defaults] in
                     writeCalls.value += 1
-                    guard writes.value else { return false }
-                    list.value = $0
+                    journalAtWrite.value = defaults.stringArray(forKey: OverrideIndicatorQuieter.journalKey) ?? []
+                    if writes.value || landsAnyway.value {
+                        list.value = $0
+                        events.value.append("list")
+                    }
+                    return writes.value
+                },
+                candidates: { [candidates] in candidates.value },
+                hasAccess: { hasAccess },
+                hasConsent: { [consent] in consent.value },
+                writeConsent: { [consent, events] in
+                    consent.value = $0
+                    events.value.append($0 ? "go-ahead on" : "go-ahead off")
                     return true
                 },
-                candidates: { ["a.app"] },
-                hasAccess: { hasAccess },
                 rehideDelay: rehideDelay,
                 keepsSwitches: keepsSwitches
             )
