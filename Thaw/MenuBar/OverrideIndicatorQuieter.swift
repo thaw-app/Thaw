@@ -156,10 +156,11 @@ final class OverrideIndicatorQuieter {
         }
     }
 
-    /// Switches off every candidate not on the list yet. Returns how many it switched off.
+    /// Switches off every candidate not on the list yet, while running: stopped, the switches are
+    /// the user's again. Returns how many it switched off.
     @discardableResult
     func pass() async -> Int {
-        await inTurn { await self.switchOffCandidates() }
+        await inTurn { self.isRunning ? await self.switchOffCandidates() : 0 }
     }
 
     /// A pass the run numbered `scheduledRun` asked for. Stopping does not reach a pass already

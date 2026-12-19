@@ -45,15 +45,19 @@ struct OverrideIndicatorQuietTests {
             candidates: { candidates.value },
             hasAccess: { true }
         )
+        quieter.start()
         #expect(await quieter.pass() == 1)
         #expect(list.value == ["user.app", "new.app"])
         #expect(quieter.journal == ["new.app"])
 
+        // The start's own pass is queued behind that one; this waits it out before the candidates change.
+        await quieter.pass()
         candidates.value.insert("later.app")
         #expect(await quieter.pass() == 1)
         #expect(list.value == ["user.app", "new.app", "later.app"])
         #expect(quieter.journal == ["later.app", "new.app"])
 
+        quieter.stop(restoring: false)
         #expect(await quieter.restore() == 2)
         #expect(list.value == ["user.app"])
         #expect(quieter.journal.isEmpty)
@@ -98,6 +102,8 @@ struct OverrideIndicatorQuietTests {
         let quieter = OverrideIndicatorQuieter(
             defaults: defaults, readList: { [] }, writeList: { _ in false }, candidates: { ["a.app"] }, hasAccess: { true }
         )
+        quieter.start()
+        defer { quieter.stop(restoring: false) }
         #expect(await quieter.pass() == 0)
         #expect(quieter.journal.isEmpty)
     }
@@ -108,8 +114,24 @@ struct OverrideIndicatorQuietTests {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let quieter = scratch.quieter(hasAccess: false)
+        quieter.start()
+        defer { quieter.stop(restoring: false) }
         #expect(await quieter.pass() == 0)
         #expect(scratch.list.value.isEmpty)
+    }
+
+    @Test("A pass asked of a stopped quieter switches nothing off")
+    @MainActor
+    func stoppedQuieterPassesNothing() async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        let quieter = scratch.quieter()
+        #expect(await quieter.pass() == 0)
+        quieter.start()
+        quieter.stop(restoring: false)
+        #expect(await quieter.pass() == 0)
+        #expect(scratch.writeCalls.value == 0)
+        #expect(quieter.journal.isEmpty)
     }
 
     @Test("The settings process stores the choice and leaves the switches to the app")
@@ -144,7 +166,9 @@ struct OverrideIndicatorQuietTests {
         let scratch = try Scratch()
         defer { scratch.remove() }
         let quieter = scratch.quieter()
+        quieter.start()
         #expect(await quieter.pass() == 1)
+        quieter.stop(restoring: false)
         scratch.writes.value = false
         #expect(await quieter.restore() == 0)
         #expect(quieter.journal == ["a.app"])
