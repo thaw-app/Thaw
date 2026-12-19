@@ -64,7 +64,7 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
             .layoutSpacers
         // Layout's Options tab.
         case "advanced.menuBarArrangementMode", "advanced.enableAlwaysHiddenSection", "advanced.sectionDividerStyle", "layout.showAllSectionsOnUserDrag",
-             "advanced.enableNativeAppHiding", "advanced.enableMenuBarItemOverflow",
+             "advanced.enableNativeAppHiding", "advanced.hideOverrideIndicator", "advanced.enableMenuBarItemOverflow",
              "advanced.alwaysUseAppIconForMenuBarItems", "layout.resetMenuBarLayout":
             .layoutOptions
         case "layout.replaceControlCenterItems":

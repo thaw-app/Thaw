@@ -219,7 +219,7 @@ extension MenuBarItemManager {
         // Nothing opened it. Leave it in the bar for the temporary-show interval.
         LearnedOpenMethods.standard.record(nil, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
         MenuBarItemManager.diagLog.warning("clickConcealedItem: no method opened \(item.logString); leaving it shown in the menu bar")
-        if !hasActiveReveal || controller.isEffectivelyConcealed(item) { controller.revealItemTemporarily(item.uniqueIdentifier) }
+        if !hasActiveReveal || controller.isEffectivelyConcealed(item) { await seatAndRevealTemporarily(item, controller: controller) }
         controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
         return .activationFailed
     }
@@ -273,7 +273,7 @@ extension MenuBarItemManager {
     ) async -> Bool {
         let revealsNow = !alreadyRevealed || controller.isEffectivelyConcealed(item)
         if revealsNow {
-            controller.revealItemTemporarily(item.uniqueIdentifier)
+            await seatAndRevealTemporarily(item, controller: controller)
             // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
             controller.refresh(forceRestrictionPulse: false, forceReapply: true)
             await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)

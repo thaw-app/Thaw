@@ -84,6 +84,7 @@ extension AppSettings {
         layout.enableExperimentalOverflowPrevention = Defaults.DefaultValue.enableExperimentalOverflowPrevention
         layout.alwaysUseAppIconForMenuBarItems = Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems
         layout.enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding
+        layout.chooseHideOverrideIndicator(false)
         layout.enableModuleStandIns = Defaults.DefaultValue.enableModuleStandIns
         layout.skippedModuleStandIns = Set(Defaults.DefaultValue.skippedModuleStandIns)
         layout.enableTimeMachineTakeover = Defaults.DefaultValue.enableTimeMachineTakeover
