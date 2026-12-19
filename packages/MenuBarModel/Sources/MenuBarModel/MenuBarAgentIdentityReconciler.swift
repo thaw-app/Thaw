@@ -74,7 +74,8 @@ public enum MenuBarAgentIdentityReconciler {
                 sourcePID: items[index].sourcePID,
                 bounds: items[index].bounds,
                 title: items[index].title,
-                isOnScreen: items[index].isOnScreen
+                isOnScreen: items[index].isOnScreen,
+                isFoldedBehindNativeOverflow: items[index].isFoldedBehindNativeOverflow
             )
             candidates.remove(at: match.offset)
             restoredCount += 1

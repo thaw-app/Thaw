@@ -85,28 +85,28 @@ extension MenuBarItemManager {
         // reflowed, and clicking a stale rectangle hits a neighbour. On
         // macOS 27 the refreshed frame is stated in one display's space, so it
         // is rebased onto the bar under the cursor before the warp below.
-        let resolvedBounds = try await ClickBoundsRead.current(for: item)
+        let resolved = try await ClickBoundsRead.currentItem(for: item)
         // The re-read can still land on a parked or phantom frame mid-reflow.
         let displays = BarAxis.liveDisplayBounds()
         if let rejection = ClickTargetCheck.rejection(
-            for: resolvedBounds,
-            barWidth: ClickTargetCheck.barWidth(for: resolvedBounds, displays: displays),
+            for: resolved.bounds,
+            barWidth: ClickTargetCheck.barWidth(for: resolved.bounds, displays: displays),
             displays: displays
         ) {
-            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolvedBounds) is \(rejection.rawValue); not clicking")
+            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) is \(rejection.rawValue); not clicking")
             throw EventError.missingItemBounds(item)
         }
         // A revealed item's frame can be a seat another app's item is drawn in: aim where it is drawn.
-        guard let aimedBounds = await DrawnItemFrame.clickFrame(for: resolvedBounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, in: MenuBarItemAXProvider.drawnBarConcurrent(), displays: displays) else {
-            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolvedBounds) sits on another app's item and it is not drawn; not clicking")
+        guard let aimedBounds = await DrawnItemFrame.clickFrame(for: resolved.bounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, in: MenuBarItemAXProvider.drawnBarConcurrent(), displays: displays, requireDrawnVerification: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else {
+            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) sits on another app's item and it is not drawn; not clicking")
             throw EventError.missingItemBounds(item)
         }
-        MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolvedBounds), aiming at \(aimedBounds)")
+        MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolved.bounds), aiming at \(aimedBounds)")
+        guard let clickPoint = await ClickTargetCheck.liveClickPoint(for: aimedBounds, requireOverflowConfirmation: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else { throw EventError.missingItemBounds(item) }
         guard SyntheticClickBudgetStore.shared.take() else {
             MenuBarItemManager.diagLog.error("postClickEvents: synthetic click budget spent; not clicking \(item.logString)")
             throw EventError.cannotComplete
         }
-        let clickPoint = ClickAim.point(for: aimedBounds)
         let restoreLocation = try getMouseLocation()
         let source = try getEventSource()
 

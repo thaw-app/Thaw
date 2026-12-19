@@ -60,17 +60,28 @@ public nonisolated enum DrawnItemFrame {
         }
     }
 
-    /// Where a real click on the item should land: its drawn frame, else axFrame unless that is
-    /// a phantom, in which case nil and nothing should be clicked.
+    /// Where a real click should land: its drawn frame, else axFrame unless phantom/folded or
+    /// `requireDrawnVerification` demands positive settled drawn confirmation of an unfolded seat.
     public static func clickFrame(
         for axFrame: CGRect,
         ownerPID: pid_t,
         sourcePID: pid_t?,
         in entries: [MenuBarAgentWindow.Entry]?,
-        displays: [CGRect] = []
+        displays: [CGRect] = [],
+        requireDrawnVerification: Bool = false
     ) -> CGRect? {
+        let overflowBounds = entries
+            .flatMap(MenuBarAgentWindow.settled)
+            .map { MenuBarAgentWindow.overflowIndicatorFrames(in: onDisplay(of: axFrame, $0, displays: displays)) } ?? []
         if let drawn = drawnFrame(for: axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) {
+            guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(drawn, overflowBounds: overflowBounds) else {
+                return nil
+            }
             return drawn
+        }
+        guard !requireDrawnVerification else { return nil }
+        guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(axFrame, overflowBounds: overflowBounds) else {
+            return nil
         }
         return isPhantom(axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) ? nil : axFrame
     }

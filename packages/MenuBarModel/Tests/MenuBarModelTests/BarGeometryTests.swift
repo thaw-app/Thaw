@@ -10,6 +10,46 @@ import Foundation
 @testable import MenuBarModel
 import Testing
 
+@Suite("Folded native-overflow boundaries and provenance persistence")
+struct FoldedNativeOverflowBoundaryTests {
+    @Test("Trailing-edge tolerance, exact coverage threshold and vertical touch boundaries")
+    func boundaryConditions() {
+        let overflow = CGRect(x: 971, y: 1, width: 18, height: 30)
+        // Trailing edge within +1 pt tolerance matches; +1.1 pt exceeds tolerance.
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 906, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 906.1, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        // Exactly 50% horizontal coverage (9 pt of 18 pt) does not match (> 0.5 required); 9.1 pt matches.
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962.1, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
+        // Vertically touching (zero vertical intersection) does not match.
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 31, width: 84, height: 24), overflowBounds: [overflow]))
+    }
+
+    @Test("MenuBarItem Codable round-trips folded provenance and defaults missing field to false")
+    func foldedProvenanceCodableCompatibility() throws {
+        let folded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Status"),
+            windowID: 42,
+            ownerPID: 100,
+            sourcePID: 100,
+            bounds: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        let encoded = try JSONEncoder().encode(folded)
+        let decoded = try JSONDecoder().decode(MenuBarItem.self, from: encoded)
+        #expect(decoded == folded)
+        #expect(decoded.isFoldedBehindNativeOverflow)
+
+        var legacyObject = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacyObject.removeValue(forKey: "isFoldedBehindNativeOverflow")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+        let legacyDecoded = try JSONDecoder().decode(MenuBarItem.self, from: legacyData)
+        #expect(!legacyDecoded.isFoldedBehindNativeOverflow)
+    }
+}
+
 @Suite("Shared bar axis")
 struct BarAxisTests {
     private static var arrangements: [[CGRect]] {

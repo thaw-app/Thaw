@@ -24,6 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27.
+- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+
 ## [3.1.0-alpha.1] - 2026-12-17
 
 **macOS 27 only · Build 140**

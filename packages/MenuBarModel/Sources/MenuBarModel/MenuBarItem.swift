@@ -9,7 +9,7 @@ import Cocoa
 
 /// The pure-data part of a menu bar item. Live enumeration and
 /// Defaults-backed custom names stay in the app target.
-public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {
+public struct MenuBarItem: CustomStringConvertible, Sendable {
     public let tag: MenuBarItemTag
 
     public let windowID: CGWindowID
@@ -25,6 +25,9 @@ public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {
     public let title: String?
 
     public let isOnScreen: Bool
+
+    /// True when synthesized from MenuBarAgent's window while folded behind macOS's native overflow arrow.
+    public let isFoldedBehindNativeOverflow: Bool
 
     public var isMovable: Bool {
         tag.isMovable
@@ -325,7 +328,7 @@ public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {
 
     /// Declared in the main body so it suppresses the synthesized memberwise
     /// initializer, which would collide with it.
-    public init(tag: MenuBarItemTag, windowID: CGWindowID, ownerPID: pid_t, sourcePID: pid_t?, bounds: CGRect, title: String?, isOnScreen: Bool) {
+    public init(tag: MenuBarItemTag, windowID: CGWindowID, ownerPID: pid_t, sourcePID: pid_t?, bounds: CGRect, title: String?, isOnScreen: Bool, isFoldedBehindNativeOverflow: Bool = false) {
         self.tag = tag
         self.windowID = windowID
         self.ownerPID = ownerPID
@@ -333,6 +336,7 @@ public struct MenuBarItem: CustomStringConvertible, Sendable, Codable {
         self.bounds = bounds
         self.title = title
         self.isOnScreen = isOnScreen
+        self.isFoldedBehindNativeOverflow = isFoldedBehindNativeOverflow
     }
 
     public var description: String {
@@ -350,7 +354,8 @@ extension MenuBarItem: Equatable {
             lhs.sourcePID == rhs.sourcePID &&
             lhs.bounds == rhs.bounds &&
             lhs.title == rhs.title &&
-            lhs.isOnScreen == rhs.isOnScreen
+            lhs.isOnScreen == rhs.isOnScreen &&
+            lhs.isFoldedBehindNativeOverflow == rhs.isFoldedBehindNativeOverflow
     }
 }
 
@@ -368,6 +373,7 @@ extension MenuBarItem: Hashable {
         hasher.combine(bounds.size.height)
         hasher.combine(title)
         hasher.combine(isOnScreen)
+        hasher.combine(isFoldedBehindNativeOverflow)
     }
 }
 

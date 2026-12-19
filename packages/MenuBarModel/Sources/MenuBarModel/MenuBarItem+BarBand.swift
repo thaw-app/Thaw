@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
+import Foundation
 
 public extension MenuBarItem {
     /// The lowest a live bar item's frame centre sits relative to its display's top edge.
@@ -43,5 +44,55 @@ public extension MenuBarItem {
             ?? seated.first(where: { $0.isControlItem && $0.bounds.width > 8 })?.bounds.midY
         else { return false }
         return abs(bounds.midY - barMidY) > 48
+    }
+
+    /// Copies this item with an updated tag and optional source PID while preserving provenance flags.
+    func replacing(
+        tag: MenuBarItemTag,
+        sourcePID: pid_t? = nil,
+        isFoldedBehindNativeOverflow: Bool? = nil
+    ) -> MenuBarItem {
+        MenuBarItem(
+            tag: tag,
+            windowID: windowID,
+            ownerPID: ownerPID,
+            sourcePID: sourcePID ?? self.sourcePID,
+            bounds: bounds,
+            title: title,
+            isOnScreen: isOnScreen,
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow ?? self.isFoldedBehindNativeOverflow
+        )
+    }
+}
+
+extension MenuBarItem: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case tag, windowID, ownerPID, sourcePID, bounds, title, isOnScreen, isFoldedBehindNativeOverflow
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            tag: try container.decode(MenuBarItemTag.self, forKey: .tag),
+            windowID: try container.decode(CGWindowID.self, forKey: .windowID),
+            ownerPID: try container.decode(pid_t.self, forKey: .ownerPID),
+            sourcePID: try container.decodeIfPresent(pid_t.self, forKey: .sourcePID),
+            bounds: try container.decode(CGRect.self, forKey: .bounds),
+            title: try container.decodeIfPresent(String.self, forKey: .title),
+            isOnScreen: try container.decode(Bool.self, forKey: .isOnScreen),
+            isFoldedBehindNativeOverflow: try container.decodeIfPresent(Bool.self, forKey: .isFoldedBehindNativeOverflow) ?? false
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(tag, forKey: .tag)
+        try container.encode(windowID, forKey: .windowID)
+        try container.encode(ownerPID, forKey: .ownerPID)
+        try container.encodeIfPresent(sourcePID, forKey: .sourcePID)
+        try container.encode(bounds, forKey: .bounds)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encode(isOnScreen, forKey: .isOnScreen)
+        try container.encode(isFoldedBehindNativeOverflow, forKey: .isFoldedBehindNativeOverflow)
     }
 }

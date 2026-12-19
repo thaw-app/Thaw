@@ -24,10 +24,13 @@ public final class MenuOpenMonitor {
     private let onScreenItems: @MainActor () -> [MenuBarItem]
     private let windowSnapshot: @Sendable () async -> [WindowInfo]
     private let menuBarStrips: @MainActor () -> [CGRect]
+    private let bundleIdentifiers: @MainActor @Sendable (Set<pid_t>) -> [pid_t: String]
 
     private var checkTask: Task<Bool, Never>?
     private var cachedResult: Bool?
     private var cachedAt: ContinuousClock.Instant?
+    private var probesStarted = 0
+    private var answeredProbe = 0
 
     /// Previous candidates include unknown owners, so discovery cannot turn an existing banner into a menu.
     /// Seeded on the first probe and reconciled on the main actor as monitor state.
@@ -59,12 +62,20 @@ public final class MenuOpenMonitor {
         onScreenItems: @escaping @MainActor () -> [MenuBarItem],
         cacheFreshness: Duration,
         windowSnapshot: @escaping @Sendable () async -> [WindowInfo],
-        menuBarStrips: @escaping @MainActor () -> [CGRect]
+        menuBarStrips: @escaping @MainActor () -> [CGRect],
+        bundleIdentifiers: @escaping @MainActor @Sendable (Set<pid_t>) -> [pid_t: String] = { liveBundleIdentifiers(of: $0) }
     ) {
         self.onScreenItems = onScreenItems
         self.cacheFreshness = cacheFreshness
         self.windowSnapshot = windowSnapshot
         self.menuBarStrips = menuBarStrips
+        self.bundleIdentifiers = bundleIdentifiers
+    }
+
+    /// On the main actor: AppKit walks the live NSRunningApplication objects there on each Launch Services
+    /// notification, and one freed on another thread during that walk crashes the app.
+    static func liveBundleIdentifiers(of pids: Set<pid_t>) -> [pid_t: String] {
+        pids.reduce(into: [:]) { $0[$1] = NSRunningApplication(processIdentifier: $1)?.bundleIdentifier }
     }
 
     /// Cancels any in-flight probe. Called on teardown paths.
@@ -98,6 +109,8 @@ public final class MenuOpenMonitor {
         let cachedItems = onScreenItems()
         let controlCenterBundleID = MenuBarItemTag.Namespace.controlCenter.description
         let strips = menuBarStrips()
+        probesStarted += 1
+        let probeNumber = probesStarted
 
         let task = Task(priority: .utility) { @MainActor [weak self] in
             guard let self else { return false }
@@ -105,20 +118,16 @@ public final class MenuOpenMonitor {
                 cachedItems: cachedItems,
                 controlCenterBundleID: controlCenterBundleID,
                 menuBarStrips: strips,
-                windowSnapshot: self.windowSnapshot
+                windowSnapshot: self.windowSnapshot,
+                bundleIdentifiers: self.bundleIdentifiers
             )
-            self.candidateOwnerPIDs = candidates.ownerPIDs
-            return self.reconcileAgainstBaseline(candidates: (candidates.allIDs, candidates.ownedIDs))
+            return self.record(candidates, fromProbe: probeNumber)
         }
 
         checkTask = task
         let result = await task.value
         // A fresh call can start its own probe while this one runs; that one stays joinable.
-        if checkTask == task {
-            checkTask = nil
-        }
-        cachedResult = result
-        cachedAt = ContinuousClock.now
+        if checkTask == task { checkTask = nil }
         return result
     }
 
@@ -223,14 +232,16 @@ public final class MenuOpenMonitor {
         cachedItems: [MenuBarItem],
         controlCenterBundleID: String,
         menuBarStrips: [CGRect],
-        windowSnapshot: @Sendable () async -> [WindowInfo]
+        windowSnapshot: @Sendable () async -> [WindowInfo],
+        bundleIdentifiers: @MainActor @Sendable (Set<pid_t>) -> [pid_t: String]
     ) async -> (allIDs: Set<CGWindowID>, ownedIDs: Set<CGWindowID>, ownerPIDs: [CGWindowID: pid_t]) {
-        let windows = await windowSnapshot()
-        let potentialMenuWindows = windows.filter { window in
-            guard window.isMenuRelated else { return false }
-            return isCandidateMenuWindow(
+        let menuWindows = await windowSnapshot().filter(\.isMenuRelated)
+        let unsourcedOwners = cachedItems.filter { $0.sourcePID == nil }.map(\.ownerPID)
+        let ownerBundleIDs = menuWindows.isEmpty ? [:] : await bundleIdentifiers(Set(menuWindows.map(\.ownerPID) + unsourcedOwners))
+        let potentialMenuWindows = menuWindows.filter { window in
+            isCandidateMenuWindow(
                 window,
-                ownerBundleIdentifier: window.owningApplication?.bundleIdentifier,
+                ownerBundleIdentifier: ownerBundleIDs[window.ownerPID],
                 menuBarStrips: menuBarStrips
             )
         }
@@ -246,10 +257,7 @@ public final class MenuOpenMonitor {
             if let sourcePID = item.sourcePID {
                 return sourcePID
             }
-            guard item.owningApplication?.bundleIdentifier != controlCenterBundleID else {
-                return nil
-            }
-            return item.ownerPID
+            return ownerBundleIDs[item.ownerPID] == controlCenterBundleID ? nil : item.ownerPID
         })
 
         diagLog.debug(
@@ -332,5 +340,25 @@ public final class MenuOpenMonitor {
             "Menu open check result: true (fast path); \(openMenuWindowIDs.count) open window(s), \(newlyOpened.count) newly-appeared"
         )
         return true
+    }
+}
+
+extension MenuOpenMonitor {
+    /// Stores a probe's answer and returns it, unless a probe started after this one already answered.
+    /// That one read the windows later, so an older probe finishing last returns the newer answer and
+    /// leaves the stored windows and owners alone.
+    func record(
+        _ candidates: (allIDs: Set<CGWindowID>, ownedIDs: Set<CGWindowID>, ownerPIDs: [CGWindowID: pid_t]),
+        fromProbe probeNumber: Int
+    ) -> Bool {
+        if probeNumber < answeredProbe, let cachedResult {
+            return cachedResult
+        }
+        answeredProbe = probeNumber
+        candidateOwnerPIDs = candidates.ownerPIDs
+        let result = reconcileAgainstBaseline(candidates: (candidates.allIDs, candidates.ownedIDs))
+        cachedResult = result
+        cachedAt = ContinuousClock.now
+        return result
     }
 }
