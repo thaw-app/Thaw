@@ -142,20 +142,16 @@ public nonisolated extension MenuBarItemAXProvider {
         bypassMemo: Bool = false,
         read: () -> NativeOverflowObservation
     ) -> NativeOverflowObservation {
-        if !bypassMemo,
-           let memo = overflowObservationMemo.withLock({ $0[display] }),
-           let fullReadAt = memo.fullReadAt, now - fullReadAt < overflowObservationLifetime
-        {
-            return memo.observation
+        if !bypassMemo, let fresh = freshNativeOverflowObservation(on: display, now: now) {
+            return fresh
         }
         let observation = read()
         return overflowObservationMemo.withLock { memo in
             let previous = memo[display]
             if let previous, previous.readAt >= now {
                 if bypassMemo {
-                    if case .present = previous.observation, observation == .absent {
-                        return previous.observation
-                    }
+                    // A control the newer read saw outranks this walk's answer: it may have moved since.
+                    if case .present = previous.observation { return previous.observation }
                     return observation
                 }
                 return previous.observation
@@ -178,6 +174,14 @@ public nonisolated extension MenuBarItemAXProvider {
             }
             memo[display] = entry
             return observation
+        }
+    }
+
+    /// A full read's answer while within its lifetime, else nil. Never walks or uses frames kept across a failed walk.
+    static func freshNativeOverflowObservation(on display: CGDirectDisplayID, now: ContinuousClock.Instant = .now) -> NativeOverflowObservation? {
+        overflowObservationMemo.withLock { memo in
+            guard let entry = memo[display], let fullReadAt = entry.fullReadAt, now - fullReadAt < overflowObservationLifetime else { return nil }
+            return entry.observation
         }
     }
 
@@ -227,8 +231,10 @@ public nonisolated extension MenuBarItemAXProvider {
 
         func observation(on display: CGDirectDisplayID, bypassMemo: Bool = false) async -> NativeOverflowObservation {
             if bypassMemo {
-                if let existing = inFlightFresh[display] {
-                    return await existing.value
+                // A walk in flight began before this caller asked, so it is waited out, not joined.
+                while let earlier = inFlightFresh[display] {
+                    _ = await earlier.value
+                    if inFlightFresh[display] == earlier { inFlightFresh[display] = nil }
                 }
                 let walk = Task.detached(priority: Task.currentPriority) {
                     MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
@@ -237,7 +243,7 @@ public nonisolated extension MenuBarItemAXProvider {
                 }
                 inFlightFresh[display] = walk
                 let observation = await walk.value
-                inFlightFresh[display] = nil
+                if inFlightFresh[display] == walk { inFlightFresh[display] = nil }
                 return observation
             }
             if let existing = inFlight[display] {

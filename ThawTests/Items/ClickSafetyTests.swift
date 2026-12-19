@@ -111,7 +111,7 @@ struct ClickSafetyTests {
             destinationNotchMaxX: 3416
         ) == CGPoint(x: 3752, y: 307))
         // A mirrored frame starting at the chevron's leading edge and running past it still has its click
-        // centre inside the chevron (971...995 -> centre 983 inside 971...989) and must be refused.
+        // centre inside the chevron (3531...3555 -> centre 3543 inside 3531...3549) and must be refused.
         let straddlingExternal = CGRect(x: 2019, y: 5, width: 24, height: 24)
         #expect(ClickTargetCheck.verifiedClickPoint(
             for: straddlingExternal,
@@ -127,6 +127,14 @@ struct ClickSafetyTests {
             displays: displays,
             overflow: .present([builtInChevron])
         ) == sameBarLeft.center)
+        // A seated item that only grazes the chevron keeps its click: the centre decides, not the overlap.
+        let grazing = CGRect(x: 3547.5, y: 294.5, width: 24, height: 24)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: grazing,
+            destinationDisplay: builtIn,
+            displays: displays,
+            overflow: .present([builtInChevron])
+        ) == grazing.center)
         // Previously folded provenance refuses .unavailable overflow, but allows confirmed .absent.
         let unfolded = CGRect(x: 3661, y: 294.5, width: 84, height: 24)
         #expect(ClickTargetCheck.verifiedClickPoint(
@@ -149,6 +157,14 @@ struct ClickSafetyTests {
             for: seatedExternal,
             destinationDisplay: unplugged,
             displays: displays,
+            overflow: .absent
+        ) == nil)
+        // Farther from the trailing edge than a narrower destination is wide, a frame rebases onto the neighbour's bar.
+        let narrow = CGRect(x: 2560, y: 0, width: 1280, height: 800)
+        #expect(ClickTargetCheck.verifiedClickPoint(
+            for: CGRect(x: 1000, y: 5, width: 24, height: 24),
+            destinationDisplay: narrow,
+            displays: [external, narrow],
             overflow: .absent
         ) == nil)
     }

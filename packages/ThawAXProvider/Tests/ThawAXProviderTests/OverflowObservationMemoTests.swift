@@ -151,6 +151,18 @@ struct OverflowObservationMemoTests {
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: elsewhere.midX, y: elsewhere.midY), now: at(10)) == nil)
     }
 
+    @Test("An ordinary click reads a full read only within its lifetime, never the frames kept across a failed walk")
+    func freshObservationExpires() {
+        let display = CGDirectDisplayID.max - 76
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(0)) == nil)
+        fullRead(.present([Self.arrow]), at: 0, on: display)
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(100)) == .present([Self.arrow]))
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(300)) == nil)
+        fullRead(.unavailable, at: 300, on: display)
+        #expect(frames(on: display, at: 310) == [Self.arrow])
+        #expect(MenuBarItemAXProvider.freshNativeOverflowObservation(on: display, now: at(310)) == .unavailable)
+    }
+
     @Test("bypassMemo ignores a recent .absent memo so folded clicks observe fresh overflow")
     func bypassMemoReadsFreshOverflow() {
         let display = CGDirectDisplayID.max - 72
@@ -190,6 +202,18 @@ struct OverflowObservationMemoTests {
             return .absent
         }
         #expect(failClosedOverRace == .present([Self.arrow]))
+
+        // A newer read that saw the control elsewhere outranks the bypassed walk's older frame.
+        let movedRaceDisplay = CGDirectDisplayID.max - 75
+        let newerGeometry = MenuBarItemAXProvider.nativeOverflowObservation(
+            on: movedRaceDisplay,
+            now: at(240),
+            bypassMemo: true
+        ) {
+            fullRead(.present([Self.moved]), at: 250, on: movedRaceDisplay)
+            return .present([Self.arrow])
+        }
+        #expect(newerGeometry == .present([Self.moved]))
 
         // While masked (e.g. Thaw owns the menu bar), bypassMemo refuses cached hint/absence unless the
         // live walk explicitly ruled the chevron out.

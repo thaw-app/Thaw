@@ -75,14 +75,21 @@ nonisolated enum MenuBarItemDirectPresser {
     /// Where to hit-test for item: where it is drawn, as the real click aims. Nil for a parked,
     /// off-bar or overflow-folded frame, where an open window of the same app would pass the process check.
     private static func pressPoint(for item: MenuBarItem) async -> CGPoint? {
-        await pressPoint(
+        let displays = BarAxis.liveDisplayBounds()
+        let point = await pressPoint(
             for: item,
-            displays: BarAxis.liveDisplayBounds(),
+            displays: displays,
             drawnEntries: { await MenuBarItemAXProvider.drawnBarConcurrent() },
             overflowOnDisplay: {
                 await ClickTargetCheck.liveOverflow(on: $0, walkingAfresh: item.isFoldedBehindNativeOverflow)
             }
         )
+        // The lookups wait on other processes, and a point worked out for displays that changed meanwhile is stale.
+        guard BarAxis.liveDisplayBounds() == displays else {
+            diagLog.info("press: \(item.logString) displays changed during the lookup; not pressing")
+            return nil
+        }
+        return point
     }
 
     /// Pure-injectable press target resolver so tests exercise the full drawn-seat and overflow path.

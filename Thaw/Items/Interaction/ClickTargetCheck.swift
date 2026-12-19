@@ -118,29 +118,14 @@ nonisolated enum ClickTargetCheck {
             overflowFrames = []
         }
 
-        let sourceDisplay = displays.first { $0.contains(bounds.center) }
-        let resolvedDestination: CGRect?
-        if let destinationDisplay {
-            guard displays.contains(destinationDisplay) else { return nil }
-            resolvedDestination = destinationDisplay
-        } else {
-            resolvedDestination = nil
-        }
-        let isMirrored = sourceDisplay != nil && resolvedDestination != nil && sourceDisplay != resolvedDestination
-        let destinationFrame: CGRect
-        if isMirrored {
-            let laneMinX = overflowFrames.map(\.minX).min() ?? destinationNotchMaxX
-            guard let drawn = MirroredBarGeometry.drawnFrame(
-                bounds,
-                on: resolvedDestination,
-                displayBounds: displays,
-                laneMinX: laneMinX
-            ) else {
-                return nil
-            }
-            destinationFrame = drawn
-        } else {
-            destinationFrame = MirroredBarGeometry.frame(bounds, on: resolvedDestination, displayBounds: displays)
+        if let destinationDisplay, !displays.contains(destinationDisplay) { return nil }
+        guard let destinationFrame = destinationFrame(
+            for: bounds,
+            on: destinationDisplay,
+            displays: displays,
+            laneMinX: overflowFrames.map(\.minX).min() ?? destinationNotchMaxX
+        ) else {
+            return nil
         }
 
         guard rejection(
@@ -156,6 +141,20 @@ nonisolated enum ClickTargetCheck {
             return nil
         }
         return center
+    }
+
+    /// bounds where the destination's bar draws them. Nil when a mirrored frame starts before the
+    /// drawable lane, or rebases past a narrower destination onto its neighbour's bar.
+    private static func destinationFrame(
+        for bounds: CGRect, on destination: CGRect?, displays: [CGRect], laneMinX: CGFloat?
+    ) -> CGRect? {
+        let source = displays.first { $0.contains(bounds.center) }
+        let isMirrored = source != nil && destination != nil && source != destination
+        let frame = isMirrored
+            ? MirroredBarGeometry.drawnFrame(bounds, on: destination, displayBounds: displays, laneMinX: laneMinX)
+            : MirroredBarGeometry.frame(bounds, on: destination, displayBounds: displays)
+        guard let frame, destination?.contains(frame.center) != false else { return nil }
+        return frame
     }
 
     /// The CoreGraphics display holding `bounds.center`, usable off the main actor.
@@ -214,11 +213,13 @@ nonisolated enum ClickTargetCheck {
     }
 
     /// The overflow controls a click is checked against. Only a folded item's click waits on the
-    /// walk. An ordinary one reads the memo, and the walk it starts is for the click after it.
+    /// walk. An ordinary one is checked against a full read still within its lifetime, or goes
+    /// unchecked as it did before; an older frame could refuse an item now seated where the control was.
+    /// The walk it starts is for the click after it.
     static func liveOverflow(on display: CGDirectDisplayID, walkingAfresh: Bool) async -> NativeOverflowObservation {
         guard walkingAfresh else {
             Task { _ = await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display) }
-            return MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display)
+            return MenuBarItemAXProvider.freshNativeOverflowObservation(on: display) ?? .unavailable
         }
         return await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display, bypassMemo: true)
     }
