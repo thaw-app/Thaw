@@ -108,6 +108,8 @@ struct NotShownOnBarTests {
             among: [seated],
             screens: Self.screens
         ) == .none)
+        let markedFolded = seated.replacing(tag: seated.tag, isFoldedBehindNativeOverflow: true)
+        #expect(NotShownOnBar.parkingEvidence(markedFolded, among: [markedFolded], screens: Self.screens) == .definite)
     }
 
     @Test("visibleOnBarPeers keeps only visible unconcealed on-bar items on the active display")
