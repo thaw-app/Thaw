@@ -116,21 +116,20 @@ extension PunktoPanel {
             PanelAccessRow(
                 title: "Accessibility",
                 systemImage: "accessibility",
-                state: model.hasAccessibility ? .granted : model.accessibilityIsLimited ? .limited : .missing,
+                state: model.accessibilityAccess,
                 grant: model.grantAccessibility
             )
             PanelAccessRow(
                 title: "Menu Bar Layout Table",
                 systemImage: "list.number",
-                // Control Center's list also narrows the panel's list, but reordering still needs this file.
-                state: model.hasLayoutTable ? .granted : .missing,
+                state: model.layoutTableAccess,
                 grant: { Task { await model.narrowList() } }
             )
-            if model.hidingMethod == .native {
+            if let appListAccess = model.appListAccess {
                 PanelAccessRow(
                     title: "Control Center's App List",
                     systemImage: "switch.2",
-                    state: model.status == .needsAppListAccess ? .missing : .granted,
+                    state: appListAccess,
                     grant: model.grantAppListAccess
                 )
             }
@@ -213,15 +212,9 @@ struct PanelLinkChip: View {
 
 /// Something Punkto needs from macOS: granted, limited, or a button to grant it.
 struct PanelAccessRow: View {
-    enum State {
-        case granted
-        case limited
-        case missing
-    }
-
     let title: LocalizedStringKey
     let systemImage: String
-    let state: State
+    let state: PunktoModel.Access
     let grant: () -> Void
 
     var body: some View {
