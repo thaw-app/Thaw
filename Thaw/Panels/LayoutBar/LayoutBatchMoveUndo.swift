@@ -13,20 +13,25 @@ import MenuBarModel
 @MainActor
 enum LayoutBatchMoveUndo {
     static func register(forward: LayoutBatchMove, restoring: [LayoutBatchMove], appState: AppState) {
-        guard !restoring.isEmpty else { return }
+        register(forward: [forward], restoring: restoring, appState: appState)
+    }
+
+    /// One step for several moves made together, such as a boundary dragged across a run of items.
+    static func register(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], appState: AppState) {
+        guard !forward.isEmpty, !restoring.isEmpty else { return }
         appState.layoutUndo.registerUndo(withTarget: appState) { appState in
             registerRedo(forward: forward, restoring: restoring, appState: appState)
             run(restoring, appState: appState)
         }
-        appState.layoutUndo.setActionName(actionName(count: forward.itemIDs.count))
+        appState.layoutUndo.setActionName(actionName(count: forward.map(\.itemIDs.count).reduce(0, +)))
     }
 
-    private static func registerRedo(forward: LayoutBatchMove, restoring: [LayoutBatchMove], appState: AppState) {
+    private static func registerRedo(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], appState: AppState) {
         appState.layoutUndo.registerUndo(withTarget: appState) { appState in
             register(forward: forward, restoring: restoring, appState: appState)
-            run([forward], appState: appState)
+            run(forward, appState: appState)
         }
-        appState.layoutUndo.setActionName(actionName(count: forward.itemIDs.count))
+        appState.layoutUndo.setActionName(actionName(count: forward.map(\.itemIDs.count).reduce(0, +)))
     }
 
     private static func run(_ moves: [LayoutBatchMove], appState: AppState) {

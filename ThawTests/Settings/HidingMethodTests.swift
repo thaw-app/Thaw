@@ -44,12 +44,23 @@ struct HidingMethodTests {
 }
 
 @MainActor
-@Suite("A failed start of native hiding does not lose the user's choice")
+@Suite("A failed start of native hiding does not lose the user's choice", .scratchDefaults)
 struct NativeHidingStartTests {
-    @Test("A start that fails at launch keeps the choice; one the user just asked for goes back to off")
+    @Test("A start that fails at launch keeps the choice; one the user just asked for goes back to off, unless there is no Full to fall back to")
     func failedStartKeepsOnlyTheLaunchChoice() {
-        #expect(NativeHidingStart.keepsChoice(afterFailedStartAtLaunch: true))
-        #expect(!NativeHidingStart.keepsChoice(afterFailedStartAtLaunch: false))
+        #expect(NativeHidingStart.keepsChoice(afterFailedStartAtLaunch: true, fullAvailable: true))
+        #expect(!NativeHidingStart.keepsChoice(afterFailedStartAtLaunch: false, fullAvailable: true))
+        #expect(NativeHidingStart.keepsChoice(afterFailedStartAtLaunch: false, fullAvailable: false))
+    }
+
+    @Test("Without Full, a stored Full is stored as Native; with Full, the choice stays", arguments: [true, false])
+    func storesNativeWithoutFull(fullAvailable: Bool) {
+        let settings = AppState().settings.layout
+        settings.enableNativeAppHiding = false
+        #expect(NativeHidingStart.storesNative(in: settings, fullAvailable: fullAvailable) == !fullAvailable)
+        #expect(settings.enableNativeAppHiding == !fullAvailable)
+        settings.enableNativeAppHiding = true
+        #expect(!NativeHidingStart.storesNative(in: settings, fullAvailable: fullAvailable), "Native needs no rewrite")
     }
 
     @Test("A failed start says why, or that macOS gave no reason")

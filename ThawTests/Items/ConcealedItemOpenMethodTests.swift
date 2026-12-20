@@ -5,10 +5,11 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Testing
 @testable import Thaw
 
-/// Pins the order ConcealedItemOpenMethod.openAttempts(for:learned:onAnotherDisplay:) tries
+/// Pins the order ConcealedItemOpenMethod.openAttempts(for:learned:onAnotherDisplay:pressEndsApp:) tries
 /// the ways of opening a concealed item.
 @MainActor
 struct ConcealedItemOpenMethodTests {
@@ -76,6 +77,24 @@ struct ConcealedItemOpenMethodTests {
                 ConcealedItemOpenMethod.openAttempts(for: .right, learned: learned, onAnotherDisplay: true)
                     == [[.revealAndClick], [.showMenuInPlace]]
             )
+        }
+    }
+
+    @Test("an item whose app quit right after a press gets only the real click")
+    func pressEndingTheAppLeavesOnlyTheClick() {
+        for learned in [nil] + ConcealedItemOpenMethod.allCases.map(Optional.some) {
+            for button in [CGMouseButton.left, .right] {
+                for onAnotherDisplay in [false, true] {
+                    #expect(
+                        ConcealedItemOpenMethod.openAttempts(
+                            for: button,
+                            learned: learned,
+                            onAnotherDisplay: onAnotherDisplay,
+                            pressEndsApp: true
+                        ) == [[.revealAndClick]]
+                    )
+                }
+            }
         }
     }
 }

@@ -30,6 +30,7 @@ extension MenuBarSearchPanel {
     /// The one place the panel's keys are read, as in Floe: a second handler
     /// wrote a stale highlight back on held-arrow repeats. Nil when handled.
     func handleKeyDown(_ event: NSEvent) -> NSEvent? {
+        model.pointerRest.rest()
         guard !isComposingText else { return event }
         if handleListMove(event) || handleSectionJump(event) || handleReturn(event) {
             return nil
@@ -37,8 +38,9 @@ extension MenuBarSearchPanel {
         return handleCommandShortcut(event)
     }
 
-    /// Return, or the keypad's Enter, opens the highlighted row. A rename
-    /// keeps them, for its own field.
+    /// Return, or the keypad's Enter, opens the highlighted row, and with no
+    /// row to open is refused while the keys drive the list. A rename keeps
+    /// them, for its own field.
     private func handleReturn(_ event: NSEvent) -> Bool {
         let key = KeyCode(rawValue: Int(event.keyCode))
         guard
@@ -52,7 +54,12 @@ extension MenuBarSearchPanel {
             model.refresh(from: DisplayedItemInventory.cache(appState: appState), sections: appState.searchSections)
             model.selectFirstRow()
         }
-        guard let item = model.selectedResult?.item else { return false }
+        guard let item = model.selectedResult?.item else {
+            guard keyboardIsOnTheList else { return false }
+            model.returnRefusal.refuse()
+            AccessibilityAnnouncements.post(MenuBarSearchAnnouncement.results(model.results))
+            return true
+        }
         activate(item)
         return true
     }

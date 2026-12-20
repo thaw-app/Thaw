@@ -144,7 +144,7 @@ struct NativeVisibilityRecoveryModelTests {
         let harness = Harness()
         let model = harness.model()
         await model.load()
-        harness.conflicts = ["Bartender"]
+        harness.conflicts = ["Thaw"]
         await model.restore()
         #expect(harness.restored == nil)
         #expect(model.errorMessage != nil)
@@ -330,7 +330,7 @@ struct NativeVisibilityRecoveryModelTests {
         harness.bypassAvailable = true
         let model = harness.model()
         await model.load()
-        harness.conflicts = ["Bartender"]
+        harness.conflicts = ["Thaw"]
 
         model.bypassRecovery()
 

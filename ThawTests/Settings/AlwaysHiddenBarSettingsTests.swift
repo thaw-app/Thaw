@@ -20,14 +20,14 @@ struct AlwaysHiddenBarSettingsTests {
             let view = ThawForm {
                 ThawSection("Behavior") {
                     ThawBarConfigurationControls(
-                        alwaysShowHiddenItems: .constant(true),
-                        useThawBar: .constant(useThawBar),
-                        location: .constant(.dynamic),
-                        layout: .constant(.grid),
-                        gridColumns: .constant(4),
-                        itemScale: .constant(1),
-                        itemSpacing: .constant(8),
-                        trimsItemMargins: .constant(false),
+                        bindings: .constant(
+                            .defaultConfiguration
+                                .withAlwaysShowHiddenItems(true)
+                                .withUseThawBar(useThawBar)
+                                .withThawBarLayout(.grid)
+                                .withThawBarItemScale(1)
+                                .withThawBarItemSpacing(8)
+                        ),
                         shortcutPlacement: .constant(.pointer),
                         useThawBarForAlwaysHidden: alwaysHidden,
                         context: .display

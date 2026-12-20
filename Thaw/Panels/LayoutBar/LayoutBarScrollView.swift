@@ -33,6 +33,15 @@ final class LayoutBarScrollView: NSScrollView {
         paddingView.subviews.firstNonNil { $0 as? LayoutBarContainer }
     }
 
+    var section: MenuBarSection.Name {
+        paddingView.container.section
+    }
+
+    /// Where a drop away from every item lands, in window coordinates.
+    var leadingDropLocation: NSPoint {
+        paddingView.container.leadingDropLocation
+    }
+
     /// Creates a layout bar scroll view with the given app state, section, and spacing.
     ///
     /// - Parameters:
@@ -202,8 +211,8 @@ extension LayoutBarScrollView: NSDraggingSource {
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         takesDraggedSelection = sender.draggingSource is LayoutBarScrollView && container?.acceptsSelection() == true
-        if takesDraggedSelection, let section = container?.section {
-            LayoutDragHaptics.enter(section)
+        if let section = container?.section {
+            LayoutDragHaptics.enter(section, accepts: takesDraggedSelection)
         }
         return selectionDragOperation(sender)
     }
@@ -221,11 +230,10 @@ extension LayoutBarScrollView: NSDraggingSource {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard takesDraggedSelection, let container else { return false }
+        guard takesDraggedSelection, let container else { return LayoutDragHaptics.dropping(false) }
         container.groupDropMarkerX = nil
         container.dropSelection(at: sender.draggingLocation)
-        ThawHaptics.land()
-        return true
+        return LayoutDragHaptics.dropping(true)
     }
 
     /// Shows where the selection would land, or the no-drop cursor when this section cannot take all of it.

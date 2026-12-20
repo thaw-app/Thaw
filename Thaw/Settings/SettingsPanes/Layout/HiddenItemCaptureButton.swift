@@ -52,30 +52,26 @@ struct HiddenItemCaptureButton: View {
     @State private var flagsMonitor: Any?
 
     var body: some View {
-        Button(action: capture) {
-            Label {
-                Text(Self.title(retakingAll: isOptionDown))
-            } icon: {
-                // A capture can take seconds, so the icon turns into a spinner until it ends.
+        Button(Self.title(retakingAll: isOptionDown), action: capture)
+            .buttonStyle(.settingsGlass)
+            .disabled(isCapturing)
+            // A capture can take seconds, so a spinner takes the button's place until it ends, as Apply's does.
+            .opacity(isCapturing ? 0 : 1)
+            .overlay {
                 if isCapturing {
                     ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: "camera.viewfinder")
                 }
             }
-        }
-        .buttonStyle(.settingsGlass)
-        .disabled(isCapturing)
-        .help("Takes pictures of your Hidden and Always Hidden items that have none or a poor one. Hold Option to retake every picture. They may appear in the menu bar for a moment, and with the Native hiding method other icons can move.")
-        .onAppear(perform: watchOption)
-        .onDisappear(perform: stopWatchingOption)
-        .popover(isPresented: isShowingResult) {
-            Text(result ?? "")
-                .font(ThawType.detail)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 280, alignment: .leading)
-                .padding(ThawSpacing.base)
-        }
+            .help("Takes pictures of your Hidden and Always Hidden items that have none or a poor one. Hold Option to retake every picture. They may appear in the menu bar for a moment, and with the Native hiding method other icons can move.")
+            .onAppear(perform: watchOption)
+            .onDisappear(perform: stopWatchingOption)
+            .popover(isPresented: isShowingResult) {
+                Text(result ?? "")
+                    .font(ThawType.detail)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 280, alignment: .leading)
+                    .padding(ThawSpacing.base)
+            }
     }
 
     private var isShowingResult: Binding<Bool> {

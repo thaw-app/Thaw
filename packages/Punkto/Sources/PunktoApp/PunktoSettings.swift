@@ -43,8 +43,10 @@ nonisolated enum PunktoSettings {
         Set(defaults.stringArray(forKey: hiddenKey) ?? [])
     }
 
-    static func hidingMethod(in defaults: UserDefaults) -> PunktoHidingMethod {
-        defaults.string(forKey: hidingMethodKey).flatMap(PunktoHidingMethod.init(rawValue:)) ?? .full
+    /// Without Full, Native is the method whatever an older version or Thaw stored.
+    static func hidingMethod(in defaults: UserDefaults, fullAvailable: Bool = PunktoHidingMethod.isFullAvailable) -> PunktoHidingMethod {
+        guard fullAvailable else { return .native }
+        return defaults.string(forKey: hidingMethodKey).flatMap(PunktoHidingMethod.init(rawValue:)) ?? .full
     }
 
     static func hiddenOrder(in defaults: UserDefaults) -> [String] {
@@ -104,7 +106,7 @@ nonisolated enum PunktoSettings {
     }
 }
 
-/// How Punkto's own item looks on the bar.
+/// How the panel lists the apps.
 nonisolated enum PunktoAppListLayout: String, CaseIterable, Equatable {
     /// One app per row, with its name.
     case list
@@ -134,6 +136,11 @@ nonisolated enum PunktoHidingMethod: String, CaseIterable, Equatable {
     case full
     /// macOS's own per-app switch, the one in System Settings > Menu Bar.
     case native
+
+    /// False from macOS 27.4, which refuses Full's restriction to apps outside Apple. Native is the only method there.
+    static let isFullAvailable = !ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        OperatingSystemVersion(majorVersion: 27, minorVersion: 4, patchVersion: 0)
+    )
 
     /// Whether the method can hide Apple's own items, Clock, Control Center and Siri among them.
     /// As in Thaw, they need the restriction Native doesn't hold.

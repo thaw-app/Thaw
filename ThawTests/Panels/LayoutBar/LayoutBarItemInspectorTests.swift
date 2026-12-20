@@ -11,6 +11,7 @@ import PlatformRuntimeKit
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawUI
 
 /// The item inspector popover and the icon picker, rendered off screen against throwaway settings.
 @MainActor
@@ -18,22 +19,25 @@ import Testing
 struct LayoutBarItemInspectorTests {
     private typealias World = LayoutEditorWorld
 
+    private static let iconNote = String(localized: "The \(Constants.displayName) icon has to stay in Visible.")
+
     private func inspector(
         _ item: MenuBarItem,
         orderedItems: [MenuBarItem],
         world: World,
-        onShowAllActions: @escaping () -> Void = {}
+        section: MenuBarSection.Name = .hidden,
+        onClose: @escaping (Bool) -> Void = { _ in }
     ) -> some View {
         LayoutBarItemInspector(
             item: item,
-            section: .hidden,
+            section: section,
             orderedItems: orderedItems,
             appState: world.appState,
-            onShowAllActions: onShowAllActions
+            onClose: onClose
         )
     }
 
-    @Test("The inspector lays out at its fixed width and grows a line for the item's position")
+    @Test("The inspector lays out at its base width and grows a line for the item's position")
     func inspectorLayout() throws {
         let world = World()
         let alpha = World.item("Alpha")
@@ -62,6 +66,18 @@ struct LayoutBarItemInspectorTests {
         #expect(stored != plain)
     }
 
+    @Test("The inspector's column stays at its base width, and widens for a section picker that needs more room")
+    func columnWidth() {
+        let picker = ThawPillPicker(
+            selection: .constant(MenuBarSection.Name.hidden),
+            options: MenuBarSection.Name.allCases.map { ThawPillPicker.Option($0, title: $0.localized) }
+        )
+        let natural = NSHostingView(rootView: picker).fittingSize.width
+        #expect(natural > 240, "Always Hidden's title makes the three pills wider than the room inside the padding")
+        #expect(NSHostingView(rootView: AtLeastWidth(268) { Divider().padding(14) }).fittingSize.width == 268)
+        #expect(NSHostingView(rootView: AtLeastWidth(268) { VStack { picker; Divider() }.padding(14) }).fittingSize.width == natural + 28)
+    }
+
     @Test("Closing the inspector keeps a name the user did not change")
     func closingKeepsTheName() async {
         let world = World()
@@ -71,6 +87,58 @@ struct LayoutBarItemInspectorTests {
         render.host.rootView = AnyView(EmptyView())
         await render.settle(within: .milliseconds(200)) { false }
         #expect(alpha.customName == "Kept")
+    }
+
+    @Test("Visibility offers the sections that are on and says why macOS keeps an item out of one, before anyone tries")
+    func visibilityChoices() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        let free = LayoutVisibilityChoices(item: alpha, section: .hidden, appState: world.appState)
+        #expect(free.options.map(\.section) == MenuBarSearchItemActions.moveDestinations(appState: world.appState).compactMap(\.self))
+        #expect(free.canMove && free.note == nil && free.allows(.visible) && !free.allows(.hidden))
+
+        let icon = LayoutVisibilityChoices(item: World.item(.visibleControlItem), section: .visible, appState: world.appState)
+        #expect(!icon.canMove && !icon.allows(.hidden))
+        #expect(icon.note == Self.iconNote)
+
+        let clock = World.item(.clock)
+        world.appState.settings.layout.enableNativeAppHiding = true
+        try #require(!world.appState.settings.layout.enableExperimentalSystemItemHiding)
+        try #require(!MenuBarBackendProvider.current.canAssign(clock, to: .hidden, experimentalSystemItemHiding: false))
+        let apple = LayoutVisibilityChoices(item: clock, section: .visible, appState: world.appState)
+        let refusal = MenuBarSearchItemActions.assignmentRefusal(for: clock, to: .hidden, experimentalSystemItemHiding: false)
+        #expect(apple.options.first { $0.section == .hidden }?.reason == refusal.message, "in the words a refused move posts")
+        #expect(!apple.allows(.hidden))
+    }
+
+    @Test("The inspector's choice and All Actions close it only when they do something")
+    func visibilityControl() async throws {
+        let world = World()
+        var closes = [Bool]()
+        let icon = World.item(.visibleControlItem)
+        let locked = OffscreenRender(inspector(icon, orderedItems: [icon], world: world, section: .visible) { closes.append($0) }, size: CGSize(width: 268, height: 400))
+        #expect(await locked.texts(once: Self.iconNote).contains(Self.iconNote))
+        for section in [MenuBarSection.Name.visible, .hidden] {
+            let segment = try #require(locked.elements(role: .radioButton, label: section.localizedName).first)
+            OffscreenAccessibility.press(segment)
+        }
+        #expect(closes.isEmpty, "the icon stays, and the popover with it")
+        try locked.press("All Actions…")
+        #expect(closes == [true])
+    }
+
+    @Test("The inspector has a recorder for the item's shortcut in Full Mode, and none in Simple Mode")
+    func shortcut() async {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.appState.menuBarManager.itemHotkeys[alpha.uniqueIdentifier] = Hotkey(action: .openMenuBarItem)
+        let texts = { () async -> [String] in
+            let render = OffscreenRender(inspector(alpha, orderedItems: [alpha], world: world), size: CGSize(width: 268, height: 500))
+            return await render.texts(once: "Show when its icon changes")
+        }
+        #expect(await texts().contains("Record Shortcut"))
+        world.appState.settings.general.simpleMode = true
+        #expect(await !texts().contains("Record Shortcut"))
     }
 
     @Test("The icon picker offers the app's icons, or says it found none")
@@ -105,7 +173,7 @@ struct LayoutBarItemInspectorHeaderTests {
 
     private func render(_ item: MenuBarItem, world: World) -> OffscreenRender<LayoutBarItemInspector> {
         OffscreenRender(
-            LayoutBarItemInspector(item: item, section: .visible, orderedItems: [item], appState: world.appState) {},
+            LayoutBarItemInspector(item: item, section: .visible, orderedItems: [item], appState: world.appState) { _ in },
             size: Self.size
         )
     }

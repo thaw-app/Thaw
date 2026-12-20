@@ -26,23 +26,29 @@ struct MenuOpenMonitorDiscoveryTests {
         var items: [MenuBarItem] = []
         var windows: [WindowInfo] = []
         var strips: [CGRect] = [mainBarStrip]
+        var bundleIDs: [pid_t: String] = [:]
+        private(set) var lookups: [Set<pid_t>] = []
 
         func monitor() -> MenuOpenMonitor {
             MenuOpenMonitor(
                 onScreenItems: { self.items },
                 cacheFreshness: .zero,
                 windowSnapshot: { await self.windows },
-                menuBarStrips: { self.strips }
+                menuBarStrips: { self.strips },
+                bundleIdentifiers: { pids in
+                    self.lookups.append(pids)
+                    return self.bundleIDs.filter { pids.contains($0.key) }
+                }
             )
         }
     }
 
-    private func item() -> MenuBarItem {
+    private func item(sourcePID: pid_t? = 123_456) -> MenuBarItem {
         MenuBarItem(
             tag: MenuBarItemTag(namespace: .null, title: "panel-owner"),
             windowID: 900,
             ownerPID: 123_456,
-            sourcePID: 123_456,
+            sourcePID: sourcePID,
             bounds: CGRect(x: 1400, y: 0, width: 24, height: 24),
             title: "panel-owner",
             isOnScreen: true
@@ -364,5 +370,23 @@ extension MenuOpenMonitorDiscoveryTests {
         scene.windows = [panel(id: 2)]
         #expect(await monitor.isMenuOpen(ownedBy: [123_456]))
         #expect(await monitor.isMenuOpen(ownedBy: [654_321]) == false)
+    }
+
+    @Test("Owners are looked up once a menu-level window is up, and a Control Center menu does not count")
+    func ownerLookupDecidesTheMenu() async {
+        let scene = Scene()
+        scene.items = [item(sourcePID: nil)]
+        scene.bundleIDs = [123_456: MenuBarItemTag.Namespace.controlCenter.description]
+        let monitor = scene.monitor()
+        #expect(await monitor.isAnyMenuOpen() == false)
+        #expect(scene.lookups.isEmpty)
+
+        scene.windows = [panel(id: 6)]
+        #expect(await monitor.isAnyMenuOpen() == false)
+        #expect(scene.lookups == [[123_456]])
+
+        scene.bundleIDs = [123_456: "another.app"]
+        scene.windows = [panel(id: 7)]
+        #expect(await monitor.isAnyMenuOpen())
     }
 }

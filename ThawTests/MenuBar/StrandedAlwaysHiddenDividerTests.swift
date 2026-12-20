@@ -44,7 +44,7 @@ struct StrandedAlwaysHiddenDividerTests {
             "status:com.microsoft.teams2::Item-0",
         ]
         let positions = [
-            "status:Bartender 7::GoldenGateBar": 909,
+            "status:com.example.menubar::Item-0": 909,
             staleAlwaysHidden: 867,
             "status:com.jamf.connect::connectMenu": 837,
             "status:MiddleClick::Item-0": 780,

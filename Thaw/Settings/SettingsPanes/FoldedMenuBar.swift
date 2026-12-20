@@ -25,13 +25,17 @@ struct FoldedMenuBar: View {
 
     /// Drag target published by LayoutBarContainer through layoutBarDragTargetChanged.
     @State private var dragTargetSection: MenuBarSection.Name?
+    /// The menu bar width a drag over Visible's bar would add to it.
+    @State private var incomingVisibleWidth: CGFloat = 0
 
     /// The items selected across this surface's bars, unless a host shares its own.
     @State private var ownSelection = LayoutSelectionModel(onMultiSelect: { FeatureTips.shared.noteMultiSelect() })
     /// The Layout window's selection, shared with its item list; nil uses this surface's own.
     var sharedSelection: LayoutSelectionModel?
-    /// Spaced bars wrap their items onto rows instead of scrolling, as the Layout window's do.
+    /// The bars wrap their items onto rows instead of scrolling, as the Layout page's and window's do.
     var wrapsRows = false
+    /// macOS is leaving items off the bar, as the hosting page's warning has settled it.
+    var isOutOfRoom = false
 
     private var selection: LayoutSelectionModel {
         sharedSelection ?? ownSelection
@@ -61,17 +65,20 @@ struct FoldedMenuBar: View {
     }
 
     private var spaced: some View {
-        VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
+        let counts = LayoutSectionCounts.counts(in: enabledSections, appState: appState)
+        return VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
             ForEach(enabledSections, id: \.self) { section in
+                let count = counts[section] ?? 0
                 VStack(alignment: .leading, spacing: ThawSpacing.compact) {
                     HStack(alignment: .firstTextBaseline) {
-                        sectionName(section)
+                        LayoutSectionTitle(section: section, count: count, room: room(for: section), isDropTarget: dragTargetSection == section)
                         Spacer(minLength: ThawSpacing.base)
                         sortMenu(section)
                     }
                     .padding(.horizontal, ThawSpacing.tight)
-                    LayoutBar(imageCache: appState.imageCache, section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows)
+                    LayoutBar(imageCache: appState.imageCache, section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
                 }
+                .background(LayoutSectionDropZone(section: section))
                 .onReceive(
                     NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged)
                 ) { note in
@@ -80,15 +87,29 @@ struct FoldedMenuBar: View {
             }
         }
         .layoutBarsLoading(itemManager: itemManager)
+        .onReceive(NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged), perform: noteIncomingWidth)
+    }
+
+    private func noteIncomingWidth(_ note: Notification) {
+        if let width = LayoutDragTarget.incomingWidth(after: note, for: .visible) {
+            incomingVisibleWidth = width
+        }
+    }
+
+    /// The menu bar's room, in Visible's heading only.
+    private func room(for section: MenuBarSection.Name) -> LayoutRoom? {
+        guard section == .visible else { return nil }
+        return LayoutRoom.live(appState: appState, incomingWidth: incomingVisibleWidth, isOutOfRoom: isOutOfRoom)
     }
 
     private var folded: some View {
-        VStack(spacing: 0) {
+        let counts = LayoutSectionCounts.counts(in: enabledSections, appState: appState)
+        return VStack(spacing: 0) {
             ForEach(Array(enabledSections.enumerated()), id: \.element) { index, section in
                 if index > 0 {
                     foldLine
                 }
-                row(section)
+                row(section, count: counts[section] ?? 0)
             }
         }
         .menuBarItemContainer(appState: appState)
@@ -101,6 +122,16 @@ struct FoldedMenuBar: View {
         }
         .thawShadow(.raised)
         .layoutBarsLoading(itemManager: itemManager)
+        .onReceive(NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged), perform: noteIncomingWidth)
+    }
+
+    private var barInk: ColorScheme {
+        let prefersDarkInk = MenuBarStyleTint.prefersDarkInk(
+            appState.menuBarManager.averageColorInfo,
+            tintedBy: appState.appearanceManager.configuration.current,
+            screen: nil
+        )
+        return prefersDarkInk ? .light : .dark
     }
 
     private var foldLine: some View {
@@ -109,33 +140,23 @@ struct FoldedMenuBar: View {
             .frame(height: 0.5)
     }
 
-    private func row(_ section: MenuBarSection.Name) -> some View {
+    private func row(_ section: MenuBarSection.Name, count: Int) -> some View {
         HStack(spacing: 0) {
-            sectionName(section)
-                .frame(minWidth: gutterWidth, alignment: .leading)
+            LayoutSectionTitle(section: section, count: count, room: room(for: section), isDropTarget: dragTargetSection == section, stacksCount: true)
+                .frame(width: gutterWidth, alignment: .leading)
                 .padding(.leading, ThawSpacing.inset)
-            LayoutBar(imageCache: appState.imageCache, section: section, chrome: .bare, selection: selection)
+            LayoutBar(imageCache: appState.imageCache, section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
             sortMenu(section)
                 .padding(.horizontal, ThawSpacing.row)
+                // A borderless menu draws in its color scheme's ink and ignores foregroundStyle, so it takes the bar's scheme.
+                .environment(\.colorScheme, barInk)
         }
+        .background(LayoutSectionDropZone(section: section))
         .onReceive(
             NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged)
         ) { note in
             noteDragTarget(note, for: section)
         }
-    }
-
-    /// The section's name, on an accent wash while a drag hovers its bar.
-    private func sectionName(_ section: MenuBarSection.Name) -> some View {
-        Text(section.localized)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.primary)
-            .background(
-                Color.accentColor.opacity(dragTargetSection == section ? 0.22 : 0),
-                in: RoundedRectangle(cornerRadius: ThawRadius.small)
-            )
-            .fixedSize()
-            .accessibilityAddTraits(.isHeader)
     }
 
     private func sortMenu(_ section: MenuBarSection.Name) -> some View {

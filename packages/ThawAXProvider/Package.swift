@@ -16,7 +16,7 @@ let package = Package(
         .package(path: "../MenuBarModel"),
         .package(path: "../ThawAX"),
         .package(path: "../ThawConcurrency"),
-        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.23"),
+        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.26"),
         .package(url: "https://github.com/apple/swift-algorithms", exact: "1.2.1"),
         .package(url: "https://github.com/apple/swift-async-algorithms", exact: "1.1.7"),
     ],

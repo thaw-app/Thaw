@@ -169,26 +169,37 @@ struct PunktoPanel: View {
                 PanelIcon(systemName: "eye.slash.fill", isActive: false)
                 Text("Hiding", bundle: .module)
                 Spacer(minLength: ThawSpacing.base)
-                ThawPillPicker(
-                    LocalizedStringResource("Hiding", bundle: .module),
-                    selection: Binding(
-                        get: { model.hidingMethod },
-                        set: { model.setHidingMethod($0) }
-                    ),
-                    options: [
-                        ThawSegment(PunktoHidingMethod.full, title: LocalizedStringResource("Full", bundle: .module)),
-                        ThawSegment(PunktoHidingMethod.native, title: LocalizedStringResource("Native", bundle: .module)),
-                    ]
-                )
-                .labelsHidden()
+                if PunktoHidingMethod.isFullAvailable {
+                    ThawPillPicker(
+                        LocalizedStringResource("Hiding", bundle: .module),
+                        selection: Binding(
+                            get: { model.hidingMethod },
+                            set: { model.setHidingMethod($0) }
+                        ),
+                        options: [
+                            ThawSegment(PunktoHidingMethod.full, title: LocalizedStringResource("Full", bundle: .module)),
+                            ThawSegment(PunktoHidingMethod.native, title: LocalizedStringResource("Native", bundle: .module)),
+                        ]
+                    )
+                    .labelsHidden()
+                } else {
+                    // From macOS 27.4 Native is the only method, so there is nothing to choose.
+                    Text("Native", bundle: .module)
+                        .foregroundStyle(ThawInk.supporting)
+                }
             }
-            Text(model.hidingMethod == .native
-                ? "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden."
-                : "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden.", bundle: .module)
-                .font(.caption)
-                .foregroundStyle(ThawInk.supporting)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, PanelMetrics.textInset)
+            Group {
+                Text(model.hidingMethod == .native
+                    ? "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden."
+                    : "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden.", bundle: .module)
+                if !PunktoHidingMethod.isFullAvailable {
+                    Text("Starting with macOS 27.4, the Full hiding method isn't available and will be removed.", bundle: .module)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(ThawInk.supporting)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, PanelMetrics.textInset)
         }
         .padding(.horizontal, ThawSpacing.inset)
         .padding(.vertical, ThawSpacing.tight)
@@ -229,7 +240,7 @@ extension PunktoPanel {
             narrowed: Bool = false,
             appCount: Int = 5
         ) -> PunktoModel {
-            let names = ["1Password", "Bartender Buddy", "Dropbox", "Fantastical", "Slack", "VPN", "Zoom"]
+            let names = ["1Password", "Amphetamine", "Dropbox", "Fantastical", "Slack", "VPN", "Zoom"]
                 + (0 ..< max(0, appCount - 7)).map { "Helper \($0 + 1)" }
             let apps = names.prefix(appCount).map {
                 HideableApp(bundleID: "com.example.\($0.lowercased().replacingOccurrences(of: " ", with: ""))", name: $0)

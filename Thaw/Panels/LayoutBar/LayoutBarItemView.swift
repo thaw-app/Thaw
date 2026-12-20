@@ -467,10 +467,10 @@ final class LayoutBarItemView: LayoutBarArrangedView {
                 section: container.section,
                 orderedItems: container.orderedItemsForMenu(),
                 appState: appState,
-                onShowAllActions: { [weak self] in
+                onClose: { [weak self] showsAllActions in
                     // Close first so the popover cannot swallow the menu's dismissal click.
                     self?.closeInspector()
-                    self?.showItemMenu()
+                    if showsAllActions { self?.showItemMenu() }
                 }
             )
         )
@@ -794,10 +794,9 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     }
 
     private func refuseDrag(_ refusal: LayoutBarFeedbackCenter.Refusal) {
-        guard !didRefuseDrag else {
-            return
-        }
+        guard !didRefuseDrag else { return }
         didRefuseDrag = true
+        ThawHaptics.play(.refuse)
         appState?.layoutFeedback.post(refusal)
     }
 

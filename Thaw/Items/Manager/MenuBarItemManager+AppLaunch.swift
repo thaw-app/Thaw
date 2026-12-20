@@ -19,6 +19,7 @@ extension MenuBarItemManager {
             for app in change.terminated {
                 // At once, so a relaunch re-reads the icon and Layout drops the rows without waiting.
                 OverflowFallbackIcon.forgetIcon(forPID: app.processIdentifier)
+                ItemPressWatch.noteQuit(pid: app.processIdentifier)
                 self?.purgeItemsOwnedBy(app)
             }
             // Noted as they arrive: the refresh is debounced, and keeping only the last launch of a

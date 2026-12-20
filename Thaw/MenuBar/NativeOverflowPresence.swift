@@ -14,14 +14,19 @@ import Observation
 @MainActor
 @Observable
 final class NativeOverflowPresence {
-    private(set) var displayIDs: Set<CGDirectDisplayID> = []
+    /// When the arrow appeared on each display that shows it, so a warning can wait out a short spell.
+    private var shownSince: [CGDirectDisplayID: ContinuousClock.Instant] = [:]
+
+    var displayIDs: Set<CGDirectDisplayID> {
+        Set(shownSince.keys)
+    }
 
     /// Rereads the engine's answer for every connected display.
-    func refresh(displays: Set<CGDirectDisplayID>, isActive: (CGDirectDisplayID) -> Bool) {
+    func refresh(displays: Set<CGDirectDisplayID>, now: ContinuousClock.Instant = .now, isActive: (CGDirectDisplayID) -> Bool) {
         let active = displays.filter(isActive)
         // Observation notifies on every write, so an equal set is not written back.
         if active != displayIDs {
-            displayIDs = active
+            shownSince = Dictionary(uniqueKeysWithValues: active.map { ($0, shownSince[$0] ?? now) })
         }
     }
 
@@ -30,8 +35,8 @@ final class NativeOverflowPresence {
         refresh(displays: displays, isActive: controller.isNativeOverflowActive(on:))
     }
 
-    /// Whether macOS's overflow is showing on displayID. False when there is no display.
-    func isPresent(on displayID: CGDirectDisplayID?) -> Bool {
-        displayID.map(displayIDs.contains) ?? false
+    /// When macOS's overflow appeared on displayID, or nil while it isn't showing there or there is no display.
+    func since(on displayID: CGDirectDisplayID?) -> ContinuousClock.Instant? {
+        displayID.flatMap { shownSince[$0] }
     }
 }

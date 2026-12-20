@@ -253,6 +253,30 @@ struct LayoutBarSelectionTests {
         #expect(bar.commands.first?.section == .visible)
     }
 
+    @Test("A selection dropped on Visible's header goes to its left end in one batch")
+    func headerDropMovesTheBatch() async throws {
+        let items = ["Alpha", "Beta", "Gamma"].map(World.item)
+        let bar = try Bar(items)
+        let views = try items.map(bar.view)
+        _ = try bar.click(views[1])
+        _ = try bar.click(views[2], flags: .command)
+        let zone = LayoutSectionDropZoneView(section: .visible)
+        bar.scrollView.addSubview(zone)
+        let pasteboard = NSPasteboard.withUniqueName()
+        pasteboard.clearContents()
+        pasteboard.setData(Data(), forType: .layoutBarSelection)
+        let drop = TestDrag(source: bar.scrollView, pasteboard: pasteboard)
+
+        #expect(zone.draggingEntered(drop) == .move)
+        #expect(bar.container.groupDropMarkerX != nil)
+        #expect(zone.performDragOperation(drop))
+        zone.draggingEnded(drop)
+        await bar.settle()
+
+        #expect(bar.commands.first?.itemIDs == [items[1], items[2]].map(\.uniqueIdentifier))
+        #expect(bar.commands.first?.placement == .start)
+    }
+
     @Test("A drag that is not a selection is refused by the selection drop")
     func otherDragsAreRefused() throws {
         let item = World.item("Alpha")

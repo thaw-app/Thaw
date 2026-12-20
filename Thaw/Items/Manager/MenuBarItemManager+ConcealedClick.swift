@@ -42,7 +42,7 @@ extension MenuBarItemManager {
         guard section != .visible || isEffectivelyConcealed || isNotShown else {
             // Electron/Chromium tray items ignore a synthetic click wherever they
             // sit and take an AX press; other apps' normal click preserves their toggle.
-            if mouseButton == .left, isElectronItem(item), await pressItemViaAccessibility(item) {
+            if mouseButton == .left, isElectronItem(item), beginPress(on: item), await pressItemViaAccessibility(item) {
                 MenuBarItemManager.diagLog.info(
                     "clickConcealedItem: opened visible \(item.logString) via AX press"
                 )
@@ -138,7 +138,7 @@ extension MenuBarItemManager {
         windowsBefore: Set<CGWindowID>,
         waitsForLateOpen: Bool
     ) async -> ShownItemPress {
-        guard let press = await MenuBarItemDirectPresser.press(item: item) else {
+        guard beginPress(on: item), let press = await MenuBarItemDirectPresser.press(item: item) else {
             return .missed
         }
         if press.didReact || ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {
@@ -184,7 +184,13 @@ extension MenuBarItemManager {
         // the first one the owner reacts to, and start there next time.
         let identity = openMethodIdentity(for: item)
         let learned = LearnedOpenMethods.standard.method(for: identity)
-        for attempt in ConcealedItemOpenMethod.openAttempts(for: mouseButton, learned: learned, onAnotherDisplay: otherDisplay != nil) {
+        let pressEndsApp = LearnedOpenMethods.standard.pressEndsApp(identity)
+        for attempt in ConcealedItemOpenMethod.openAttempts(
+            for: mouseButton,
+            learned: learned,
+            onAnotherDisplay: otherDisplay != nil,
+            pressEndsApp: pressEndsApp
+        ) {
             let opened: ConcealedItemOpenMethod? = switch attempt[0] {
             case .pressInPlace, .showMenuInPlace:
                 await revealAndPressConcealedItem(item, method: attempt[0], controller: controller) ? attempt[0] : nil
@@ -285,6 +291,9 @@ extension MenuBarItemManager {
     private func pressConcealedItemInPlace(_ item: MenuBarItem, method: ConcealedItemOpenMethod = .pressInPlace) async -> Bool {
         if method == .showMenuInPlace {
             return await InPlaceMenuOpener.showMenu(for: item, pid: resolvedPID(for: item))
+        }
+        guard beginPress(on: item) else {
+            return false
         }
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         let ownPress = await pressItemViaAccessibility(item)

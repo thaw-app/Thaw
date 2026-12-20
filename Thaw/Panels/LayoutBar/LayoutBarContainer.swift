@@ -386,7 +386,7 @@ final class LayoutBarContainer: NSView {
             uniquingKeysWith: { first, _ in first }
         )
         let clusterLeaders = Set(clusters.compactMap(\.memberIndices.first))
-        let flow = LayoutBarRowFlow(
+        let flow = rowFlow(
             widths: arrangedViews.map(\.bounds.width),
             leads: arrangedViews.indices.map { clusterLeaders.contains($0) ? GroupChrome.handleReservation : 0 },
             rowHeight: rowHeight,
@@ -765,7 +765,7 @@ final class LayoutBarContainer: NSView {
             if !arrangedViews.contains(sourceView) {
                 animatesNextLayoutPass = false
             }
-            setIsDropTarget(true)
+            setIsDropTarget(true, incoming: sourceView)
             return handleDrag(draggingInfo, phase: .updated)
         case .exited:
             setIsDropTarget(false)
@@ -798,7 +798,7 @@ final class LayoutBarContainer: NSView {
         }
     }
 
-    private func setIsDropTarget(_ active: Bool) {
+    private func setIsDropTarget(_ active: Bool, incoming: LayoutBarArrangedView? = nil) {
         guard isDropTarget != active else { return }
         isDropTarget = active
         // Light up the matching gutter title in the enclosing SwiftUI strip
@@ -807,7 +807,7 @@ final class LayoutBarContainer: NSView {
         NotificationCenter.default.post(
             name: .layoutBarDragTargetChanged,
             object: nil,
-            userInfo: ["section": section.rawValue, "active": active]
+            userInfo: ["section": section.rawValue, "active": active, "incomingWidth": incomingWidth(of: incoming)]
         )
     }
 

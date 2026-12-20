@@ -34,11 +34,17 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     ///
     /// A press opens the menu on the active menu bar, so an item opened from another display
     /// takes the real click on that display's bar first and keeps its in-place method as a fallback.
+    ///
+    /// An item whose app quit right after a press gets only the real click.
     static func openAttempts(
         for mouseButton: CGMouseButton,
         learned: ConcealedItemOpenMethod?,
-        onAnotherDisplay: Bool = false
+        onAnotherDisplay: Bool = false,
+        pressEndsApp: Bool = false
     ) -> [[ConcealedItemOpenMethod]] {
+        if pressEndsApp {
+            return [[.revealAndClick]]
+        }
         if onAnotherDisplay {
             return [[.revealAndClick], [mouseButton == .right ? .showMenuInPlace : .pressInPlace]]
         }

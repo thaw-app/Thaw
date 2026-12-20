@@ -172,7 +172,7 @@ struct ProfileLayoutDiffTests {
 
 /// The profile preview drawn off screen.
 @MainActor
-@Suite("Profile preview view", .serialized)
+@Suite("Profile preview view", .serialized, .scratchDefaults)
 struct ProfilePreviewViewTests {
     private static func profile() throws -> Profile {
         var profile = try JSONDecoder().decode(Profile.self, from: Data(#"{"name": "Preview"}"#.utf8))
@@ -186,7 +186,7 @@ struct ProfilePreviewViewTests {
     }
 
     private func height(_ view: some View) -> CGFloat {
-        let host = NSHostingView(rootView: view.frame(width: 420))
+        let host = NSHostingView(rootView: view.environment(AppState()).frame(width: 420))
         host.frame = CGRect(x: 0, y: 0, width: 420, height: 800)
         host.layoutSubtreeIfNeeded()
         return host.fittingSize.height

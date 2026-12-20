@@ -6,34 +6,14 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import PlatformRuntimeKit
 
 /// Detects other running menu bar management apps that may conflict with Thaw.
 enum ConflictingAppDetector {
-    private static let knownConflictingApps: [String: String] = [
-        "com.jordanbaird.Ice": "Ice",
-        "com.surteesstudios.Bartender": "Bartender",
-        "com.dwarvesv.minimalbar": "Hidden Bar",
-        "com.macpaw.CleanMyMac-setapp": "CleanMyMac Menu",
-        "com.gaosun.BarTender": "iBar",
-        "com.HyperartFlow.Barbee": "Barbee",
-        "com.sanebar.app": "SaneBar",
-        "com.mrmango1.Glow": "Glow",
-    ]
-
     /// Returns display names rather than bundle IDs for the conflict warning.
     @MainActor
     static func detectConflictingApps() -> [String] {
-        let runningApps = NSWorkspace.shared.runningApplications
-        var conflicts: [String] = []
-
-        for app in runningApps {
-            guard let bundleID = app.bundleIdentifier else { continue }
-            if let name = knownConflictingApps[bundleID], !app.isTerminated {
-                conflicts.append(name)
-            }
-        }
-
-        return conflicts
+        RunningAppRules.menuBarManagers(among: RunningAppRules.running())
     }
 
     /// Returns true with no conflicts or if the user continues; choosing Quit requests termination.

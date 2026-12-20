@@ -110,6 +110,7 @@ final class PunktoOrderKeeper {
         let current = store.readPositions()
         let store = store
         let owners = PunktoInventory.ownerResolver()
+        lazy var mapper = ownerMapper(owners: owners)
         var table = PunktoOrder.restored(
             current: current,
             remembered: remembered,
@@ -122,14 +123,14 @@ final class PunktoOrderKeeper {
                 hidden,
                 own: own,
                 in: table,
-                owner: ownerMapper(),
+                owner: mapper,
                 isParked: store.isParkedWeight,
                 isParticipant: Self.isParticipant
             ) ?? current
         }
         if let visible = visibleOrder {
             // The apps are back on the bar now, so the order they were dropped in can be placed.
-            table = PunktoOrder.arranged(visible, in: table, owner: ownerMapper(), isParked: store.isParkedWeight) ?? table
+            table = PunktoOrder.arranged(visible, in: table, owner: mapper, isParked: store.isParkedWeight) ?? table
         }
         restoring.subtract(putBack)
         guard table != current else { return }
@@ -149,8 +150,7 @@ final class PunktoOrderKeeper {
 
     /// Maps a table key to the row it belongs to. Apple's items share a few owners, such as Control
     /// Center, so each is its own entry, under the panel's row for it when the bar has one.
-    private func ownerMapper() -> (String) -> String? {
-        let owners = PunktoInventory.ownerResolver()
+    private func ownerMapper(owners: @escaping (String) -> String) -> (String) -> String? {
         let store = store
         let rows = systemRows()
         return { key in
@@ -170,7 +170,7 @@ final class PunktoOrderKeeper {
         pendingVisible = restoresListed ? visible : nil
         guard store.positionsDomainIsAccessible() else { return }
         let table = store.readPositions()
-        let mapper = ownerMapper()
+        let mapper = ownerMapper(owners: PunktoInventory.ownerResolver())
         // The host rewrites the table all the time, so the edit is made on a fresh read.
         var arranged = PunktoOrder.arranged(visible, in: table, owner: mapper, isParked: store.isParkedWeight) ?? table
         if restoring.isEmpty, let own {

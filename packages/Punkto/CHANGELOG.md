@@ -12,6 +12,20 @@ the GitHub Release and the appcast, and refuses to run without one unless the
 Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 `### Known issues`, leaving out any that would be empty.
 
+## [Unreleased]
+
+### New
+
+- **Punkto can hide the System & App Protection Override indicator with Native hiding.**
+
+### Changed
+
+- **Copy Details and Save Logs now check whether Thaw is running and which permissions Punkto has** each time you use them. The report distinguishes limited Accessibility access from none and lists Menu Bar Layout and Control Center app list access separately.
+
+### Fixed
+
+- **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**
+
 ## [punkto-0.1.2] - 2026-12-11
 
 ### New
