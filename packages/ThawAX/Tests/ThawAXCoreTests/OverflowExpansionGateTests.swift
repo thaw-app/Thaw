@@ -58,7 +58,46 @@ struct OverflowExpansionGateTests {
         }
         sharedRelease.yield()
         #expect(await second.value)
-        #expect(await first.value)
+        #expect(await first.value == false)
+    }
+
+    @Test
+    func `a cancelled caller stops waiting while the press goes on for the others`() async {
+        let gate = OverflowExpansionGate()
+        let events = Events()
+        let (started, starting) = AsyncStream<Void>.makeStream()
+        var starts = started.makeAsyncIterator()
+        let (go, release) = AsyncStream<Void>.makeStream()
+
+        let leaving = Task {
+            let expanded = await gate.expand(on: 4) {
+                starting.yield()
+                var next = go.makeAsyncIterator()
+                _ = await next.next()
+                return !Task.isCancelled
+            }
+            await events.add("left")
+            return expanded
+        }
+        _ = await starts.next()
+        let staying = Task {
+            await gate.expand(on: 4) { false }
+        }
+        while await gate.waiters(on: 4) < 2 {
+            await Task.yield()
+        }
+        leaving.cancel()
+
+        let deadline = ContinuousClock.now + .seconds(2)
+        while await events.list.isEmpty, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(await events.list == ["left"], "the cancelled caller is still waiting on the press")
+        #expect(await gate.waiters(on: 4) == 1)
+
+        release.yield()
+        #expect(await staying.value)
+        #expect(await leaving.value == false)
     }
 
     private actor Events {
