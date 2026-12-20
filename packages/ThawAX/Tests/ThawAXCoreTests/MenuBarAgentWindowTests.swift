@@ -114,6 +114,24 @@ struct MenuBarAgentWindowTests {
     }
 
     @Test
+    func `a Command-drag window cannot replace the bar or move its leading edge`() {
+        let display = CGRect(x: 0, y: 0, width: 2992, height: 1934)
+        let bar = CGRect(x: 0, y: 0, width: 2992, height: 56)
+        let icon = CGRect(x: 2261, y: 0, width: 72, height: 56)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [icon, bar]) == 1)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [bar, icon]) == 0)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [icon, nil]) == nil)
+    }
+
+    @Test
+    func `the bar may round at either edge on a vertically stacked display`() {
+        let upper = CGRect(x: -320, y: -1080, width: 1920, height: 1080)
+        let lowerBar = CGRect(x: -320, y: 0, width: 1920, height: 30)
+        let upperBar = CGRect(x: -319.5, y: -1080, width: 1919, height: 30)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: upper, among: [lowerBar, upperBar]) == 1)
+    }
+
+    @Test
     func `finds no window for a display without a bar, or among frames that could not be read`() {
         let main = CGRect(x: 0, y: 0, width: 1920, height: 1080)
         #expect(MenuBarAgentWindow.windowIndex(onDisplay: main, among: [CGRect(x: -2048, y: 0, width: 2048, height: 30)]) == nil)

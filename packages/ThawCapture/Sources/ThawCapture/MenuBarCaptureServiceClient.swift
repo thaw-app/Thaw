@@ -116,6 +116,14 @@ public actor MenuBarCaptureServiceClient {
         )?.visibleItemBounds
     }
 
+    public func captureDragSource(displayID: CGDirectDisplayID, bounds: CGRect) async -> ScreenCapture.MenuBarHostingCapture? {
+        await performCapture(.menuBarDragSource(displayID: displayID, bounds: bounds), visibilityGeneration: nil)?.frame?.makeHostingCapture()
+    }
+
+    public func dragPreview() async -> ScreenCapture.DragPreview? {
+        await performCapture(.menuBarDragPreview, visibilityGeneration: nil)?.dragPreview
+    }
+
     /// Captures the on-screen menu bar strip out of process. Mirrors
     /// ScreenCapture.captureMenuBarDisplayStripAsync(displayID:).
     public func captureMenuBarDisplayStrip(
