@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ### New
 
-- Layout has a switch that hides the System & App Protection Override indicator. It needs Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- Layout has a switch that hides the System & App Protection Override indicator. It needs access to one file you pick, or Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 
 ### Fixed
 

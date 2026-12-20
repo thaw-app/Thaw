@@ -27,4 +27,14 @@ extension PickedFileAccess {
         message: String(localized: "Select “group.com.apple.controlcenter.plist” to restore app visibility. Recovery will not change saved item positions."),
         prompt: String(localized: "Grant Access")
     )
+
+    /// The file macOS keeps the override indicator's Live Activity switches in. Anything may
+    /// read it; writing takes this grant or Full Disk Access.
+    static let overrideIndicatorSwitches = PickedFileAccess(
+        fileURL: OverrideIndicatorQuiet.fileURL,
+        bookmarkKey: "OverrideIndicatorSwitchesBookmark",
+        title: String(localized: "Grant Access to the Override Indicator's Settings"),
+        message: String(localized: "Select “com.apple.universalaccess.plist” to let \(Constants.displayName) keep the override indicator hidden. \(Constants.displayName) is granted access to this one file only."),
+        prompt: String(localized: "Grant Access")
+    )
 }

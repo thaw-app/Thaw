@@ -45,8 +45,8 @@ nonisolated enum OverrideIndicatorQuiet {
     }
 
     /// The key the person's go-ahead is kept under, in the domain of the switches themselves.
-    /// cfprefsd takes a write there only from a process with Full Disk Access, so a value under it
-    /// says the switch in Thaw's settings was turned on. Thaw's own defaults cannot say that:
+    /// cfprefsd takes a write there only from a process the user gave the file or Full Disk Access,
+    /// so a value under it says the switch in Thaw's settings was turned on. Thaw's own defaults cannot say that:
     /// anything running as the user can write them.
     static let consentKey = "\(Bundle.main.bundleIdentifier ?? "com.stonerl.Thaw").HidesOverrideIndicator"
 
@@ -78,8 +78,8 @@ nonisolated enum OverrideIndicatorQuiet {
     }
 
     /// Whether Thaw has Full Disk Access. cfprefsd takes this domain only from a process that has
-    /// it (System Settings, or Terminal with the grant); without it the write is refused as if the
-    /// app were sandboxed.
+    /// it (System Settings, or Terminal with the grant) or was given the file in an open panel;
+    /// otherwise the write is refused as if the app were sandboxed.
     static func hasFullDiskAccess() -> Bool {
         fullDiskAccessProbes.contains { path in
             var isDirectory: ObjCBool = false
@@ -91,6 +91,15 @@ nonisolated enum OverrideIndicatorQuiet {
             try? handle.close()
             return true
         }
+    }
+
+    /// Whether Thaw may change the switches: the file picked in an open panel, or Full Disk Access.
+    @MainActor
+    static func canWriteSwitches(
+        file: PickedFileAccess = .overrideIndicatorSwitches,
+        hasFullDiskAccess: () -> Bool = hasFullDiskAccess
+    ) -> Bool {
+        file.hasReadWriteAccess || hasFullDiskAccess()
     }
 
     /// Opens the Full Disk Access list in System Settings.
@@ -108,15 +117,16 @@ nonisolated enum OverrideIndicatorQuiet {
     }
 
     /// Sets one key of the domain, or removes it when `value` is nil. The write goes through
-    /// cfprefsd, which takes it with Full Disk Access; should it refuse, the file is rewritten
-    /// with this one key changed, which cfprefsd picks up as it does any outside edit.
+    /// cfprefsd, which takes it with the picked file or Full Disk Access; should it refuse, the
+    /// file is rewritten with this one key changed, which cfprefsd picks up as it does any outside edit.
     private static func write<Value: Equatable>(_ value: Value?, forKey key: String) -> Bool {
         CFPreferencesSetValue(key as CFString, value.map { $0 as AnyObject }, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         let stored = { CFPreferencesCopyValue(key as CFString, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? Value }
         if CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost), stored() == value {
             return true
         }
-        return writeFile(value, forKey: key)
+        // Replacing the file would drop a grant made for that one file, so only Full Disk Access rewrites it.
+        return hasFullDiskAccess() && writeFile(value, forKey: key)
     }
 
     private static func writeFile<Value: Equatable>(_ value: Value?, forKey key: String) -> Bool {
@@ -152,7 +162,8 @@ nonisolated enum OverrideIndicatorQuiet {
     /// Everything that could use the override: the apps running now, Thaw itself, and every client
     /// macOS has granted the override to, which includes tools without a bundle (a script run from a
     /// terminal, an SSH session) that no app list ever shows. The grants are read from the TCC
-    /// database, which Full Disk Access opens; a Mac that refuses the read falls back to the apps.
+    /// database, which Full Disk Access opens; without it, the picked file included, the read is
+    /// refused and the apps are all there is.
     @MainActor
     static func candidates() async -> Set<String> {
         var ids = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
