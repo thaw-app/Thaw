@@ -32,6 +32,8 @@ final class PunktoFake {
     var iconStyle = PunktoIconStyle.dot
     var hasCustomIcon = false
     var accessibility = true
+    /// Granted with Choose Apps rather than All Apps.
+    var accessibilityLimited = false
     var accessibilityRequests = 0
     var accessibilityAsked = false
     var picksAnImage = true
@@ -135,6 +137,7 @@ final class PunktoFake {
         }
         environment.hidingFailed = { fake.lastHideFailed }
         environment.canReorder = { fake.orderFileReadable }
+        environment.accessibilityIsLimited = { fake.accessibilityLimited }
     }
 }
 
