@@ -222,17 +222,6 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         })
     }
 
-    /// The panel's pin keeps it open through the end of the menu bar item's session.
-    private func observePanelPin() {
-        for (signal, isPinned) in [(PunktoSignal.pinned, true), (.unpinned, false)] {
-            observers.append(DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.statusItem?.panelPinned(isPinned)
-                }
-            })
-        }
-    }
-
     /// The panel saved a new order. Both consumers place only the items a fresh read finds on the bar.
     private func panelOrderChanged() {
         let visible = PunktoSettings.visibleOrder(in: .standard)
@@ -307,6 +296,17 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension PunktoAppDelegate {
+    /// The panel's pin keeps it open through the end of the menu bar item's session.
+    private func observePanelPin() {
+        for (signal, isPinned) in [(PunktoSignal.pinned, true), (.unpinned, false)] {
+            observers.append(DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.statusItem?.panelPinned(isPinned)
+                }
+            })
+        }
+    }
+
     /// The bar opens items through the same hiders the model hides with, and lists what Full last read.
     private static func makeBar(
         hider: PunktoHider,
