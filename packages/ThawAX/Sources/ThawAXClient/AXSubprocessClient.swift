@@ -320,13 +320,13 @@ extension AXSubprocessClient {
     }
 
     /// The captured tail as text. Skips the continuation bytes a cut leaves at
-    /// the start; bytes that still aren't UTF-8 are read as Latin-1, which
-    /// never fails, so the readable part of the message survives.
+    /// the start. The decode is lossy on purpose: a byte that still isn't UTF-8
+    /// becomes U+FFFD and the text around it stays as written, where a failable
+    /// decode would lose the whole message.
     static func standardErrorText(_ tail: Data) -> String {
         let start = tail.drop { $0 & 0b1100_0000 == 0b1000_0000 }
-        return String(bytes: start, encoding: .utf8)
-            ?? String(bytes: start, encoding: .isoLatin1)
-            ?? ""
+        // swiftlint:disable:next optional_data_string_conversion
+        return String(decoding: start, as: UTF8.self)
     }
 
     /// Reads reply frames until the helper's output ends, then fails whatever

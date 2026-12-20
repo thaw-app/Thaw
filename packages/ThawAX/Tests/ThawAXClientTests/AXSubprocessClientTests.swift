@@ -23,10 +23,9 @@ struct AXSubprocessClientTests {
     }
 
     @Test func standardErrorTextKeepsTheReadablePartOfInvalidUTF8() {
-        let invalid = Data(Array("boom ".utf8) + [0xFF] + Array(" later".utf8))
-        let text = AXSubprocessClient.standardErrorText(invalid)
-        #expect(text.hasPrefix("boom "))
-        #expect(text.hasSuffix(" later"))
+        // 0xFF is never valid; the lone 0xC3 is an "é" the helper didn't finish writing.
+        let invalid = Data(Array("“Café”".utf8) + [0xFF] + Array(" später ".utf8) + [0xC3])
+        #expect(AXSubprocessClient.standardErrorText(invalid) == "“Café”\u{FFFD} später \u{FFFD}")
     }
 
     /// A helper that notes each launch in a log and never replies, so every
