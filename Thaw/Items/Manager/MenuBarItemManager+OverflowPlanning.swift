@@ -170,9 +170,12 @@ extension MenuBarItemManager {
         return (resolved.0, protected.result, accepted, isPending)
     }
 
-    /// Defers cache-backed observation rebalances when a stale read lands before execution.
-    static nonisolated func shouldDeferStaleOverflowRebalance(usesCacheInventory: Bool, permitsOrderEnforcement: Bool, hasFreshKnownInventory: Bool) -> Bool {
-        usesCacheInventory && !permitsOrderEnforcement && !hasFreshKnownInventory
+    /// Defers a cache-backed observation rebalance its last read can't carry: a read that missed more than
+    /// apps that aren't answering, or a stale one while a parked confirmation counts reads, which it would wipe.
+    /// A read that missed only an unresponsive app still plans, without learning, or one hung app would stop overflow.
+    static nonisolated func shouldDeferStaleOverflowRebalance(usesCacheInventory: Bool, permitsOrderEnforcement: Bool, read: BarReadRecord, hasPendingConfirmation: Bool) -> Bool {
+        guard usesCacheInventory, !permitsOrderEnforcement, !read.hasFreshKnownInventory else { return false }
+        return !read.hasSteadyKnownInventory || hasPendingConfirmation
     }
 
     private static nonisolated func reserveFailedAndConcealedUIDs(rawOverflow: [String], failedUIDs: Set<String>, concealedCanonical: Set<String>, parkedUIDs: Set<String>, seatedUIDs: Set<String>) -> Set<String> {

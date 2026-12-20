@@ -120,12 +120,10 @@ extension MenuBarItemManager {
         }
 
         let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
-        if Self.shouldDeferStaleOverflowRebalance(
-            usesCacheInventory: usesCacheInventory,
-            permitsOrderEnforcement: reason.permitsOrderEnforcement,
-            hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory
-        ) {
+        if Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
+            // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
             cacheCycleState.pendingDeferredOverflowRebalance = true
+            aftermath?.needsCachePass = true
             return false
         }
         let items: [MenuBarItem] = if let liveItems {
@@ -252,6 +250,13 @@ extension MenuBarItemManager {
             .map(\.uniqueIdentifier)
             .filter { !savedVisible.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
 
+        // A zero/negative/non-finite budget means screen geometry is unsettled,
+        // not that every automatically overflowed item suddenly fits.
+        guard let availableWidth, availableWidth.isFinite, availableWidth > 0 else {
+            overflowDeficits.clearPendingObservation()
+            return false
+        }
+
         let display = OverflowDeficits.Display(id: screen.displayID, width: capacity.displayBounds.width)
         let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
@@ -284,13 +289,6 @@ extension MenuBarItemManager {
             uidWidths[visibleCtrl.uniqueIdentifier] = visibleCtrl.bounds.width
         }
         let trailingLaneItemWidth = uidWidths.values.reduce(0, +)
-
-        // A zero/negative/non-finite budget means screen geometry is unsettled,
-        // not that every automatically overflowed item suddenly fits.
-        guard let availableWidth, availableWidth.isFinite, availableWidth > 0 else {
-            overflowDeficits.clearPendingObservation()
-            return false
-        }
 
         let stableReferenceBudget = if let referenceBudget, referenceBudget.isFinite, referenceBudget > 0 {
             referenceBudget

@@ -57,6 +57,14 @@ extension MenuBarItemManager {
         pending && hasFreshKnownInventory
     }
 
+    /// Whether a coalesced rerun reads the bar again. A changed bar always does. An unchanged one ends the
+    /// chain, except when a deferred overflow rebalance is waiting: this fetch is never published, so the
+    /// rebalance needs a pass of its own, which consumes it on publication. After a stale read the chain
+    /// still ends, since nothing could consume it.
+    static nonisolated func coalescedRerunTakesPass(signatureChanged: Bool, pendingDeferredRebalance: Bool, hasFreshKnownInventory: Bool) -> Bool {
+        signatureChanged || canConsumeDeferredOverflowRebalance(pending: pendingDeferredRebalance, hasFreshKnownInventory: hasFreshKnownInventory)
+    }
+
     /// Consumes a deferred overflow rebalance once a fresh read (complete or fresh merged) publishes.
     func consumePendingDeferredOverflowRebalanceIfFresh() {
         guard Self.canConsumeDeferredOverflowRebalance(

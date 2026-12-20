@@ -87,6 +87,10 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     /// missing control items required merging older cached entries (for example when macOS folds
     /// Thaw's own control item behind its native overflow chevron).
     private(set) var hasFreshKnownInventory = false
+    /// The same, except for apps that aren't answering and whose items are already known. Unlike
+    /// isSteady it holds for a read merged with older items, so it says the read covered the bar's
+    /// owners, not that every frame in the cache is current.
+    private(set) var hasSteadyKnownInventory = false
     /// False until a first read, and after a read with stale owners or a merge with older items.
     private(set) var isComplete = false
     /// Complete, or missing only apps that aren't answering and whose items are already known.
@@ -172,6 +176,7 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
             publishedGeneration &+= 1
         }
         hasFreshKnownInventory = read.hasFreshKnownInventory
+        hasSteadyKnownInventory = read.hasSteadyKnownInventory
         isComplete = read.hasFreshKnownInventory && !read.mergedWithOlderItems
         isSteady = read.hasSteadyKnownInventory && !read.mergedWithOlderItems
         freshCanonicalUIDs = read.freshCanonicalUIDs

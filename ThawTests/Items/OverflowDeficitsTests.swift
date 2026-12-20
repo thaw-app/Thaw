@@ -2201,28 +2201,23 @@ struct OverflowDeficitsTests {
         #expect(grownRead5.overflowUIDs == [itemAUID])
     }
 
-    @Test("Stale reads during pending confirmation defer execution and fresh merged reads consume deferred rebalances")
+    @Test("A cache-backed observation rebalance waits out a read that missed part of the bar, or a stale one during confirmation; fresh merged reads consume it")
     func stalePendingRebalanceDeferralAndFreshMergedConsumption() {
-        #expect(MenuBarItemManager.shouldDeferStaleOverflowRebalance(
-            usesCacheInventory: true,
-            permitsOrderEnforcement: false,
-            hasFreshKnownInventory: false
-        ))
-        #expect(!MenuBarItemManager.shouldDeferStaleOverflowRebalance(
-            usesCacheInventory: true,
-            permitsOrderEnforcement: false,
-            hasFreshKnownInventory: true
-        ))
-        #expect(!MenuBarItemManager.shouldDeferStaleOverflowRebalance(
-            usesCacheInventory: true,
-            permitsOrderEnforcement: true,
-            hasFreshKnownInventory: false
-        ))
-        #expect(!MenuBarItemManager.shouldDeferStaleOverflowRebalance(
-            usesCacheInventory: false,
-            permitsOrderEnforcement: false,
-            hasFreshKnownInventory: false
-        ))
+        func defers(cache: Bool = true, enforcing: Bool = false, _ read: BarReadRecord.Read, pending: Bool = false) -> Bool {
+            var record = BarReadRecord()
+            record.note(read)
+            return MenuBarItemManager.shouldDeferStaleOverflowRebalance(usesCacheInventory: cache, permitsOrderEnforcement: enforcing, read: record, hasPendingConfirmation: pending)
+        }
+        let truncated = BarReadRecord.Read(hasFreshKnownInventory: false)
+        let hungApp = BarReadRecord.Read(hasFreshKnownInventory: false, hasSteadyKnownInventory: true)
+        #expect(defers(truncated))
+        #expect(defers(.failedAttempt))
+        #expect(!defers(hungApp), "one app that isn't answering doesn't stop overflow")
+        #expect(defers(hungApp, pending: true), "a stale read would wipe the confirmation's count")
+        #expect(!defers(.init(hasFreshKnownInventory: true), pending: true))
+        #expect(!defers(.init(hasFreshKnownInventory: true, mergedWithOlderItems: true)))
+        #expect(!defers(enforcing: true, truncated))
+        #expect(!defers(cache: false, truncated))
 
         #expect(MenuBarItemManager.canConsumeDeferredOverflowRebalance(pending: true, hasFreshKnownInventory: true))
         #expect(!MenuBarItemManager.canConsumeDeferredOverflowRebalance(pending: true, hasFreshKnownInventory: false))
