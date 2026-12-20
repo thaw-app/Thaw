@@ -10,6 +10,23 @@ import Foundation
 @testable import MenuBarModel
 import Testing
 
+@Suite("Folded native-overflow boundaries")
+struct FoldedNativeOverflowBoundaryTests {
+    @Test("Trailing-edge tolerance, exact coverage threshold and vertical touch boundaries")
+    func boundaryConditions() {
+        let overflow = CGRect(x: 971, y: 1, width: 18, height: 30)
+        // Trailing edge within +1 pt tolerance matches; +1.1 pt exceeds tolerance.
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 906, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 906.1, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        // Exactly 50% horizontal coverage (9 pt of 18 pt) does not match (> 0.5 required); 9.1 pt matches.
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962.1, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
+        // Vertically touching (zero vertical intersection) or empty overflow bounds do not match.
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 31, width: 84, height: 24), overflowBounds: [overflow]))
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 4.5, width: 84, height: 24), overflowBounds: []))
+    }
+}
+
 @Suite("Shared bar axis")
 struct BarAxisTests {
     private static var arrangements: [[CGRect]] {
