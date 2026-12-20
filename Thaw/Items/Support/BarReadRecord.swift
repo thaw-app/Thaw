@@ -159,6 +159,8 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
                 staleUIDs.insert(canonical)
             }
         }
+        // Downstream consumers filter by canonical UID, so conservatively drop any UID that
+        // appears on both a fresh entry and a retained stale entry to avoid poisoning peers.
         return (uids.subtracting(staleUIDs), matchedCount)
     }
 

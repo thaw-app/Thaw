@@ -445,7 +445,8 @@ extension MenuBarItemManager {
             let skipRecentMoveCheck = coalescedCacheRerun.takeSkip()
             let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
             guard signature != self.cacheCycleState.cachedItemSignature else {
-                // Bar has settled, stop the chain rather than recache no-op work.
+                // Bar has settled, stop the chain rather than recache no-op work, while letting any deferred overflow rebalance run on the fresh snapshot.
+                self.consumePendingDeferredOverflowRebalanceIfFresh()
                 return
             }
             await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
