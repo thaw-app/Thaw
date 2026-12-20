@@ -7,6 +7,7 @@
 
 import Cocoa
 import MenuBarModel
+import ThawUI
 
 /// Updates older settings and removes data for retired features.
 /// There are no Ice migrations: the app only reads its own defaults domain.
@@ -22,15 +23,22 @@ struct MigrationManager {
 extension MigrationManager {
     /// Runs every outstanding migration and logs whatever each one reported.
     func migrateAll() {
-        removeMenuBarHistory(from: Defaults.store)
         removeAXBridgeLogs()
+        migrateSettings()
+    }
+
+    /// The migrations of stored settings, which settings imported from an older version need as a launch does.
+    func migrateSettings(spaces: [Bridging.ManagedSpace] = Bridging.getManagedSpaces()) {
+        removeMenuBarHistory(from: Defaults.store)
         removeReorderEditorFlag(from: Defaults.store)
         removeShowClickedItemsOption(from: Defaults.store)
         removeStatusMenuPanelOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
-        migrateSpaceAppearanceKeys(in: Defaults.store, spaces: Bridging.getManagedSpaces())
+        migrateSpaceAppearanceKeys(in: Defaults.store, spaces: spaces)
         resetRecordingAlertsOnReturn(in: Defaults.store)
+        keepRightClickMenuForUpdaters(in: Defaults.store)
+        keepFullHidingForUpdaters(in: Defaults.store)
         let results = [
             migratePerDisplayThawBar(),
         ]
@@ -173,6 +181,49 @@ extension MigrationManager {
         }
         defaults.removeObject(forKey: Defaults.Key.enableRecordingWatch.rawValue)
         defaults.set(true, forKey: Self.recordingAlertsReturnedKey)
+    }
+}
+
+// MARK: - Keep 3.0's Right-Click Menu and Hiding Method for Updaters
+
+extension MigrationManager {
+    /// The first version whose right click opens the pane.
+    static let rightClickPaneIntroducedIn = "3.1.0-alpha.1"
+
+    /// Someone updating from a version whose right click opened the menu keeps it until they choose the pane in
+    /// General. Runs before What's New records this version; a new install has no last version and gets the pane.
+    func keepRightClickMenuForUpdaters(in defaults: UserDefaults) {
+        guard
+            defaults.object(forKey: Defaults.Key.rightClickOpensMenu.rawValue) == nil,
+            updates(from: Self.rightClickPaneIntroducedIn, in: defaults)
+        else {
+            return
+        }
+        defaults.set(true, forKey: Defaults.Key.rightClickOpensMenu.rawValue)
+    }
+
+    /// The first version that starts with the Native hiding method where Full is available.
+    static let nativeHidingDefaultIntroducedIn = "3.1.0-alpha.1"
+
+    /// Someone updating from a version that hid with Full unless they chose Native keeps Full until they choose
+    /// Native in Layout. From macOS 27.4 Native is the only method, so there is nothing to keep.
+    func keepFullHidingForUpdaters(in defaults: UserDefaults, fullAvailable: Bool = HidingMethod.isFullAvailable) {
+        guard
+            fullAvailable,
+            defaults.object(forKey: Defaults.Key.enableNativeAppHiding.rawValue) == nil,
+            updates(from: Self.nativeHidingDefaultIntroducedIn, in: defaults)
+        else {
+            return
+        }
+        defaults.set(false, forKey: Defaults.Key.enableNativeAppHiding.rawValue)
+    }
+
+    /// Whether this launch updates from a version before the one given. A new install has no last version.
+    private func updates(from version: String, in defaults: UserDefaults) -> Bool {
+        guard let previous = defaults.string(forKey: Defaults.Key.lastWhatsNewVersion.rawValue), !previous.isEmpty else {
+            return false
+        }
+        return ReleaseVersionOrder.precedes(previous, version)
     }
 }
 

@@ -26,6 +26,19 @@ struct LayoutSpacersRows: View {
         ForEach(spacerManager.spacers) { spacer in
             LabeledContent {
                 HStack(spacing: ThawSpacing.inset) {
+                    ThawPicker(
+                        "Spacer mark",
+                        selection: Binding(
+                            get: { spacer.mark },
+                            set: { spacerManager.setMark($0, for: spacer.id, undoManager: undoManager) }
+                        )
+                    ) {
+                        ForEach(MenuBarSpacer.Mark.allCases) { mark in
+                            Text(mark.title).tag(mark)
+                        }
+                    }
+                    .labelsHidden()
+                    .help("Show a line, a dot or a symbol in the spacer instead of an empty gap.")
                     ColorPicker(
                         "Spacer color",
                         selection: Binding(
@@ -37,7 +50,11 @@ struct LayoutSpacersRows: View {
                         supportsOpacity: true
                     )
                     .labelsHidden()
-                    .help("Fill the spacer with a color. Fully transparent renders as an empty gap.")
+                    .help(
+                        spacer.mark == .empty
+                            ? Text("Fill the spacer with a color. Fully transparent renders as an empty gap.")
+                            : Text("Color the spacer’s mark. Fully transparent uses the menu bar’s color.")
+                    )
                     ThawSlider(
                         value: Binding(get: { Double(spacer.width) }, set: { spacerManager.setWidth(CGFloat($0), for: spacer.id, undoManager: undoManager) }),
                         in: Double(MenuBarSpacer.minWidth) ... Double(MenuBarSpacer.maxWidth),

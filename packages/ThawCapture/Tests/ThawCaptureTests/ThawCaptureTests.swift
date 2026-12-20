@@ -354,7 +354,7 @@ extension ThawCaptureTests {
         #expect(capture.visibleItemBounds(on: capture.windowFrame, menuEnd: 20, notch: nil) == nil)
     }
 
-    private func hostingCapture(drawing: (CGContext) -> Void) throws -> ScreenCapture.MenuBarHostingCapture {
+    func hostingCapture(drawing: (CGContext) -> Void) throws -> ScreenCapture.MenuBarHostingCapture {
         let frame = CGRect(x: 0, y: 0, width: 100, height: 10)
         let context = try #require(CGContext(
             data: nil,

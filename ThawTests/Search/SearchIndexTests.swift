@@ -153,3 +153,12 @@ struct SearchIndexDisclosureTests {
         #expect(group.id == .hotkeys)
     }
 }
+
+@Suite("Search terms")
+struct SearchTermsTests {
+    @Test func aKeywordListIsOneStringSplitAtItsCommas() {
+        #expect("browser, web browser, default app".searchTerms == ["browser", "web browser", "default app"])
+        #expect("navegador，red、 enlaces ،web,".searchTerms == ["navegador", "red", "enlaces", "web"], "a translator's own commas separate too")
+        #expect("".searchTerms.isEmpty)
+    }
+}

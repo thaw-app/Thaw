@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import ApplicationServices
 import CoreGraphics
 import Testing
 @testable import ThawAXCore
@@ -26,9 +27,17 @@ struct MenuBarAgentWindowTests {
         #expect(MenuBarAgentWindow.isOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: "com.apple.menuextra.clock"))
         #expect(!MenuBarAgentWindow.isOverflowIndicator(identifier: nil))
+        #expect(MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: "menu-bar-overflow-indicator-expanded"))
+        #expect(!MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: nil))
 
-        let arrows = MenuBarAgentWindow.Entry(ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), isOverflowIndicator: true)
+        let arrows = MenuBarAgentWindow.Entry(
+            ownerPID: 1, frame: CGRect(x: 855.5, y: 1, width: 18, height: 27), agentIdentifier: "menu-bar-overflow-indicator-expanded"
+        )
         let leaving = MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, isOverflowIndicator: true)
+        #expect(leaving == MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero, agentIdentifier: "menu-bar-overflow-indicator"))
+        #expect(arrows.isExpandedOverflowIndicator)
+        #expect(!leaving.isExpandedOverflowIndicator)
         #expect(MenuBarAgentWindow.overflowIndicatorFrames(in: [entry(10), arrows, leaving]) == [arrows.frame])
         #expect(MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), leaving]))
         #expect(!MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: [entry(10), arrows]))
@@ -102,6 +111,24 @@ struct MenuBarAgentWindowTests {
         let bars: [CGRect?] = [CGRect(x: -2048, y: 0, width: 2048, height: 30), CGRect(x: 0, y: 0, width: 1920, height: 30)]
         #expect(MenuBarAgentWindow.windowIndex(onDisplay: main, among: bars) == 1)
         #expect(MenuBarAgentWindow.windowIndex(onDisplay: left, among: bars) == 0)
+    }
+
+    @Test
+    func `a Command-drag window cannot replace the bar or move its leading edge`() {
+        let display = CGRect(x: 0, y: 0, width: 2992, height: 1934)
+        let bar = CGRect(x: 0, y: 0, width: 2992, height: 56)
+        let icon = CGRect(x: 2261, y: 0, width: 72, height: 56)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [icon, bar]) == 1)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [bar, icon]) == 0)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: display, among: [icon, nil]) == nil)
+    }
+
+    @Test
+    func `the bar may round at either edge on a vertically stacked display`() {
+        let upper = CGRect(x: -320, y: -1080, width: 1920, height: 1080)
+        let lowerBar = CGRect(x: -320, y: 0, width: 1920, height: 30)
+        let upperBar = CGRect(x: -319.5, y: -1080, width: 1919, height: 30)
+        #expect(MenuBarAgentWindow.windowIndex(onDisplay: upper, among: [lowerBar, upperBar]) == 1)
     }
 
     @Test
@@ -184,7 +211,9 @@ struct MenuBarAgentWindowTests {
     func `only a confirmed ownerless child with zero size can be skipped during reflow`() {
         let placed = CGRect(x: 100, y: 0, width: 24, height: 30)
         func placeholder(owner: pid_t?, frame: CGRect?, overflow: Bool = false) -> Bool {
-            MenuBarAgentWindow.Entry(resolvedOwnerPID: owner, agentPID: 1, frame: frame, isOverflowIndicator: overflow).isDepartingPlaceholder
+            MenuBarAgentWindow.Entry(
+                resolvedOwnerPID: owner, agentPID: 1, frame: frame, agentIdentifier: overflow ? "menu-bar-overflow-indicator" : nil
+            ).isDepartingPlaceholder
         }
         #expect(placeholder(owner: 1, frame: .zero))
         #expect(!placeholder(owner: 1, frame: nil))
@@ -192,5 +221,21 @@ struct MenuBarAgentWindowTests {
         #expect(!placeholder(owner: 42, frame: .zero))
         #expect(!placeholder(owner: 1, frame: placed))
         #expect(!placeholder(owner: 1, frame: .zero, overflow: true))
+    }
+
+    @Test
+    func `the chevron is pressed only while a fresh read still says it's collapsed, and a failed read is left to the retry`() {
+        var presses = 0
+        let press: () -> AXError = {
+            presses += 1
+            return .success
+        }
+        let collapsed = "menu-bar-overflow-indicator"
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .cannotComplete, identifier: nil, perform: press) == .lookupUnavailable)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed + "-expanded", perform: press) == .notAtPoint)
+        #expect(presses == 0)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed, perform: press) == .pressed)
+        #expect(presses == 1)
+        #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed) { .cannotComplete } == .actionFailed(.cannotComplete))
     }
 }

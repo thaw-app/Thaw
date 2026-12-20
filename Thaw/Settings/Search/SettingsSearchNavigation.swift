@@ -17,11 +17,38 @@ enum SettingsSearchNavigation {
         query: inout String
     ) {
         navigationState.requestedSettingsDisclosure = entry.disclosure
+        navigationState.requestedSettingsSelection = nil
+        // A whole page has no row to scroll to. Set ahead of the page, so a page Simple Mode
+        // shows inside another scrolls to this row rather than to where the page starts.
+        navigationState.requestedSettingsRow = entry.id.hasPrefix("pane.") ? nil : entry.id
         navigationState.settingsNavigationIdentifier = entry.pane
         navigationState.requestedSettingsSection = entry.sectionText
-        // A whole page has no row to scroll to.
-        navigationState.requestedSettingsRow = entry.id.hasPrefix("pane.") ? nil : entry.id
         query = ""
+    }
+
+    /// Opens a setting's page and tab and scrolls to its row, as its search result does, for a button that points at it.
+    /// A selection has the page open on that display or profile.
+    static func showSetting(
+        _ id: String,
+        selecting selection: AppNavigationState.SettingsSelection? = nil,
+        navigationState: AppNavigationState
+    ) {
+        guard let entry = SearchIndex.entry(withID: id) else { return }
+        var query = ""
+        selectSearchResult(entry, navigationState: navigationState, query: &query)
+        navigationState.requestedSettingsSelection = selection
+    }
+
+    /// The requested selection, once, if the page has a use for it.
+    static func consumeSelection<Selected>(
+        navigationState: AppNavigationState,
+        matching: (AppNavigationState.SettingsSelection) -> Selected?
+    ) -> Selected? {
+        guard let selection = navigationState.requestedSettingsSelection, let selected = matching(selection) else {
+            return nil
+        }
+        navigationState.requestedSettingsSelection = nil
+        return selected
     }
 
     static func selectSidebarPane(
@@ -34,6 +61,7 @@ enum SettingsSearchNavigation {
         navigationState.requestedSettingsDisclosure = nil
         navigationState.requestedSettingsSection = nil
         navigationState.requestedSettingsRow = nil
+        navigationState.requestedSettingsSelection = nil
         navigationState.settingsNavigationIdentifier = pane
     }
 

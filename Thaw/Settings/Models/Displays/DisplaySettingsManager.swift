@@ -462,7 +462,7 @@ extension DisplaySettingsManager {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = String(localized: "Apply menu bar spacing change?")
-        alert.informativeText = String(localized: "Applying spacing relaunches apps with menu bar items so they can read the saved value. Save your work first; unsaved input or progress may be lost.")
+        alert.informativeText = Self.spacingRelaunchPromptText(simpleMode: Defaults.bool(forKey: .simpleMode))
         let applyButton = alert.addButton(withTitle: String(localized: "Apply"))
         let cancelButton = alert.addButton(withTitle: String(localized: "Cancel"))
         // The alert arrives unasked, on a display change, and Apply can cost

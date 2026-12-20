@@ -13,6 +13,7 @@ import ThawUI
 
 struct ToolsSettingsPane: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var settings: ToolsSettings
     /// How the page reaches the running app from its settings process. Nil in the app, where it acts itself.
     var remote = SettingsRemote.current
@@ -33,62 +34,70 @@ struct ToolsSettingsPane: View {
     @State private var tab = TroubleshootingTab.diagnostics
 
     var body: some View {
-        ThawForm {
-            // Diagnostics first, then tools that delete or reset something, with a full reset last.
-            SettingsPaneTabs(
+        SettingsPageForm {
+            // What someone sees first, then diagnostics, then tools that delete or reset something, with a full reset last.
+            TroubleshootingSymptomsSection(
+                remote: remote,
+                restoreMissingItems: { confirmsVisibilityRecovery = true },
+                rebuildSavedLayout: { pendingAction = .resetMenuBarLayoutPositions }
+            )
+            .disabled(isBusy)
+            SettingsTabbedRows(
                 selection: $tab,
                 tabs: TroubleshootingTab.allCases,
                 tabForSection: TroubleshootingTab.init(section:)
-            )
-            switch tab {
-            case .diagnostics:
-                diagnosticsTab
-            case .repair:
-                repairTab
-            case .reset:
-                resetTab
-            }
-        }
-        .disabled(isBusy)
-        .task(id: settings.enableDiagnosticLogging) {
-            // The settings process hears from the app which file it writes, and asks it to look again.
-            remote?.perform(ToolsLink.refresh)
-            try? await Task.sleep(for: .milliseconds(50))
-            currentLogFileName = (
-                DiagnosticLogger.shared.currentLogFile
-                    ?? DiagnosticLogger.shared.latestLogFile
-            )?.lastPathComponent
-        }
-        .confirmationDialog(
-            pendingAction?.confirmationTitle ?? "",
-            item: $pendingAction,
-            titleVisibility: .visible
-        ) { action in
-            Button(action.confirmationButtonTitle, role: .destructive) {
-                Task { await perform(action) }
-            }
-            Button("Cancel", role: .cancel) { /* The dialog dismisses itself; cancelling needs no other work. */ }
-        } message: { action in
-            Text(action.confirmationMessage)
-        }
-        .confirmationDialog("Open visibility recovery?", isPresented: $confirmsVisibilityRecovery, titleVisibility: .visible) {
-            Button("Quit \(Constants.displayName) and Open Recovery") {
-                Task {
-                    isBusy = true
-                    defer { isBusy = false }
-                    do {
-                        try await ToolsTasks.perform(.openRecovery, appState: appState, remote: remote)
-                    } catch {
-                        failedAction = nil
-                        errorMessage = error.localizedDescription
-                    }
+            ) { tab in
+                switch tab {
+                case .diagnostics:
+                    diagnosticsTab
+                case .repair:
+                    repairTab
+                case .reset:
+                    resetTab
                 }
             }
-            Button("Cancel", role: .cancel) { /* The dialog dismisses itself; cancelling needs no other work. */ }
-        } message: {
-            Text("\(Constants.displayName) will quit normal mode so neither hiding mechanism can interfere. Your saved layout is kept. Native hiding will remain off after recovery.")
+            .disabled(isBusy)
+        } chrome: {
+            $0.task(id: settings.enableDiagnosticLogging) {
+                // The settings process hears from the app which file it writes, and asks it to look again.
+                remote?.perform(ToolsLink.refresh)
+                try? await Task.sleep(for: .milliseconds(50))
+                currentLogFileName = (
+                    DiagnosticLogger.shared.currentLogFile
+                        ?? DiagnosticLogger.shared.latestLogFile
+                )?.lastPathComponent
+            }
+            .confirmationDialog(
+                pendingAction?.confirmationTitle ?? "",
+                item: $pendingAction,
+                titleVisibility: .visible
+            ) { action in
+                Button(action.confirmationButtonTitle, role: .destructive) {
+                    Task { await perform(action) }
+                }
+                Button("Cancel", role: .cancel) { /* The dialog dismisses itself; cancelling needs no other work. */ }
+            } message: { action in
+                Text(action.confirmationMessage(simpleMode: isSimpleMode))
+            }
+            .confirmationDialog("Open visibility recovery?", isPresented: $confirmsVisibilityRecovery, titleVisibility: .visible) {
+                Button("Quit \(Constants.displayName) and Open Recovery") {
+                    Task {
+                        isBusy = true
+                        defer { isBusy = false }
+                        do {
+                            try await ToolsTasks.perform(.openRecovery, appState: appState, remote: remote)
+                        } catch {
+                            failedAction = nil
+                            errorMessage = error.localizedDescription
+                        }
+                    }
+                }
+                Button("Cancel", role: .cancel) { /* The dialog dismisses itself; cancelling needs no other work. */ }
+            } message: {
+                Text("\(Constants.displayName) will quit normal mode so neither hiding mechanism can interfere. Your saved layout is kept. Native hiding will remain off after recovery.")
+            }
+            .errorAlert(failedAction?.errorTitle ?? "Couldn’t run tool", message: $errorMessage, role: .cancel)
         }
-        .errorAlert(failedAction?.errorTitle ?? "Couldn’t run tool", message: $errorMessage, role: .cancel)
     }
 
     // MARK: Tabs
@@ -99,6 +108,7 @@ struct ToolsSettingsPane: View {
             diagnosticLoggingToggle
             if settings.enableDiagnosticLogging {
                 DiagnosticLogRotationRows(settings: settings)
+                    .fullModeOnly()
                 if let logFileName {
                     LabeledContent("Current file") {
                         Text(logFileName)
@@ -114,6 +124,7 @@ struct ToolsSettingsPane: View {
         // the log is being written.
         if settings.enableDiagnosticLogging {
             MoveInspectorSection()
+                .fullModeOnly()
         }
     }
 
@@ -123,7 +134,8 @@ struct ToolsSettingsPane: View {
     }
 
     /// These delete preferences or quit apps. The positions reset writes the
-    /// backups listed below them, and its text points down to them.
+    /// backups listed below them, and its text points down to them, or to All
+    /// Settings in Simple Mode, which leaves the list out.
     @ViewBuilder
     private var repairTab: some View {
         ThawSection("Repair") {
@@ -147,7 +159,7 @@ struct ToolsSettingsPane: View {
 
             toolRow(
                 title: "macOS's saved layout",
-                detail: "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups below.",
+                detail: Self.rebuildDetail(simpleMode: isSimpleMode),
                 buttonTitle: "Rebuild Saved Layout…",
                 role: .destructive,
                 statusFor: .resetMenuBarLayoutPositions
@@ -169,10 +181,13 @@ struct ToolsSettingsPane: View {
             // Reduced mode is off the visible UI until it moves to its own app; the task stays for the link.
         }
         MenuBarLayoutBackupsSection(refreshToken: backupsRefreshToken, remote: remote)
+            .fullModeOnly()
     }
 
     private var resetTab: some View {
         ThawSection("Reset") {
+            SettingsBackupRow(remote: remote)
+                .settingsSearchAnchor("tools.settingsBackup")
             toolRow(
                 title: "All settings",
                 detail: "Restore every setting to its default and clear the apps allowed to change them, the welcome and What's New, dismissed tips and item pictures. Your menu bar layout and saved profiles stay. This can't be undone.",
@@ -189,14 +204,7 @@ struct ToolsSettingsPane: View {
     private var diagnosticLoggingToggle: some View {
         Toggle("Detailed logging", isOn: $settings.enableDiagnosticLogging)
             .annotation {
-                Text(
-                    """
-                    Writes a detailed log to ~/Library/Logs/Thaw/ for troubleshooting, \
-                    and lists recent item moves below. Turn it off when you are done \
-                    to avoid needless disk writes. Short crash reports are saved even \
-                    when this is off.
-                    """
-                )
+                Text(Self.loggingNote(simpleMode: isSimpleMode))
             }
             .settingsSearchAnchor("advanced.enableDiagnosticLogging")
     }
@@ -250,6 +258,28 @@ struct ToolsSettingsPane: View {
     private func reportSuccess(_ message: String) {
         statusMessage = message
         AccessibilityAnnouncements.post(message)
+    }
+}
+
+/// Simple Mode leaves out recent item moves and layout backups, so its words don't point to them.
+extension ToolsSettingsPane {
+    static func loggingNote(simpleMode: Bool) -> LocalizedStringResource {
+        if simpleMode {
+            return "Writes a detailed log to ~/Library/Logs/Thaw/ for troubleshooting. Turn it off when you are done to avoid needless disk writes. Short crash reports are saved even when this is off."
+        }
+        return """
+        Writes a detailed log to ~/Library/Logs/Thaw/ for troubleshooting, \
+        and lists recent item moves below. Turn it off when you are done \
+        to avoid needless disk writes. Short crash reports are saved even \
+        when this is off.
+        """
+    }
+
+    static func rebuildDetail(simpleMode: Bool) -> LocalizedStringResource {
+        if simpleMode {
+            return "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups in All Settings \(Constants.menuArrow) Troubleshooting."
+        }
+        return "Delete the menu bar layout macOS keeps and restart the menu bar so macOS builds a new one. Use this when items won't come back to the menu bar after you move them. To move every item into one section instead, use Reset Layout on the Layout page. A backup is saved first; restore it from Layout backups below."
     }
 }
 
@@ -312,6 +342,12 @@ extension MaintenanceToolAction {
         case .enterReducedMode:
             "\(ReducedModeOfferButton.consequence) \(Constants.displayName) relaunches as one icon; switch back from its menu."
         }
+    }
+
+    /// Simple Mode has no Layout backups on the page, so the rebuild says where its backup is restored.
+    func confirmationMessage(simpleMode: Bool) -> LocalizedStringResource {
+        guard simpleMode, self == .resetMenuBarLayoutPositions else { return confirmationMessage }
+        return "Every menu bar item's saved position will be deleted and the menu bar will restart, so your whole arrangement is rebuilt from scratch. A backup is saved first; restore it from Layout backups in All Settings \(Constants.menuArrow) Troubleshooting. \(Constants.displayName) relaunches afterward."
     }
 }
 

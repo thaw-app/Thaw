@@ -85,11 +85,16 @@ public nonisolated extension MenuBarItem {
     /// An evicted item can keep its last AX frame while something else is drawn
     /// there, and a drag aimed at it grabs the wrong item. Detected as a shared
     /// minX or large overlap; system clones and slivers are not peers.
+    ///
+    /// An item folded behind the native overflow control is a phantom on its own,
+    /// since the control is drawn there, and it takes no seat from a peer.
     func hasPhantomFrame(among peers: [MenuBarItem]) -> Bool {
         guard !isSystemClone, bounds.width > 0, bounds.height > 0 else { return false }
+        if isFoldedBehindNativeOverflow { return true }
         return peers.contains { peer in
             guard peer.windowID != windowID,
                   !peer.isSystemClone,
+                  !peer.isFoldedBehindNativeOverflow,
                   peer.bounds.width >= MenuBarItemGeometry.phantomFramePeerMinimumWidth,
                   peer.bounds.height > 0,
                   abs(peer.bounds.midY - bounds.midY) <= MenuBarItemGeometry.maxDistanceFromBarMidY

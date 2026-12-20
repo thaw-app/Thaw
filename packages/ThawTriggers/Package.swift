@@ -30,7 +30,11 @@ let package = Package(
         ),
         .testTarget(
             name: "TriggersCoreTests",
-            dependencies: ["TriggersCore", .product(name: "ThawModuleTestSupport", package: "ThawModuleKit")],
+            dependencies: [
+                "TriggersCore",
+                .product(name: "ThawModuleKit", package: "ThawModuleKit"),
+                .product(name: "ThawModuleTestSupport", package: "ThawModuleKit"),
+            ],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
     ]

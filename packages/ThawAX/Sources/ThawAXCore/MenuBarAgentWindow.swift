@@ -15,27 +15,41 @@ import CoreGraphics
 /// says which apps have something on the bar, without asking any of them. Hidden items are not
 /// in it.
 public enum MenuBarAgentWindow {
+    private static let overflowIdentifier = "menu-bar-overflow-indicator"
+
     public struct Entry: Equatable, Sendable {
         public let ownerPID: pid_t
         public let frame: CGRect
-        /// Whether the child is the agent's overflow control: the arrows standing for the items that did not fit.
-        public let isOverflowIndicator: Bool
-
+        /// Only MenuBarAgent's own controls are asked for an identifier.
+        public let agentIdentifier: String?
         public let isDepartingPlaceholder: Bool
 
+        public var isOverflowIndicator: Bool { MenuBarAgentWindow.isOverflowIndicator(identifier: agentIdentifier) }
+        public var isExpandedOverflowIndicator: Bool { agentIdentifier == "menu-bar-overflow-indicator-expanded" }
+
         public init(ownerPID: pid_t, frame: CGRect, isOverflowIndicator: Bool = false, isDepartingPlaceholder: Bool = false) {
+            self.init(
+                ownerPID: ownerPID,
+                frame: frame,
+                agentIdentifier: isOverflowIndicator ? MenuBarAgentWindow.overflowIdentifier : nil,
+                isDepartingPlaceholder: isDepartingPlaceholder
+            )
+        }
+
+        public init(ownerPID: pid_t, frame: CGRect, agentIdentifier: String?, isDepartingPlaceholder: Bool = false) {
             self.ownerPID = ownerPID
             self.frame = frame
-            self.isOverflowIndicator = isOverflowIndicator
+            self.agentIdentifier = agentIdentifier
             self.isDepartingPlaceholder = isDepartingPlaceholder
         }
 
-        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, isOverflowIndicator: Bool) {
+        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, agentIdentifier: String?) {
             self.init(
                 ownerPID: resolvedOwnerPID ?? agentPID,
                 frame: frame ?? .zero,
-                isOverflowIndicator: isOverflowIndicator,
-                isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero && !isOverflowIndicator
+                agentIdentifier: agentIdentifier,
+                isDepartingPlaceholder: resolvedOwnerPID == agentPID && frame?.size == .zero
+                    && !MenuBarAgentWindow.isOverflowIndicator(identifier: agentIdentifier)
             )
         }
     }
@@ -44,7 +58,12 @@ public enum MenuBarAgentWindow {
     /// of each display whose bar overflows, while the extras bar lists only the focused display's. Its identifier
     /// is menu-bar-overflow-indicator, with a suffix while the items behind it are shown.
     public static func isOverflowIndicator(identifier: String?) -> Bool {
-        identifier?.hasPrefix("menu-bar-overflow-indicator") ?? false
+        identifier?.hasPrefix(overflowIdentifier) ?? false
+    }
+
+    /// Whether identifier names the collapsed native overflow control (not already expanded).
+    public static func isCollapsedOverflowIndicator(identifier: String?) -> Bool {
+        identifier == "menu-bar-overflow-indicator"
     }
 
     public enum OverflowPressResult: Equatable, Sendable {
@@ -66,6 +85,15 @@ public enum MenuBarAgentWindow {
     static func pressOverflowIndicator(frame: CGRect?, at point: CGPoint, perform: () -> AXError) -> OverflowPressResult {
         guard let frame, !frame.isEmpty else { return .lookupUnavailable }
         guard frame.contains(point) else { return .notAtPoint }
+        let error = perform()
+        return error == .success ? .pressed : .actionFailed(error)
+    }
+
+    /// Presses the collapsed control after re-reading its identifier. A failed read can be retried; a control that
+    /// expanded in the meantime is left alone, since pressing it would collapse the items behind it.
+    static func pressCollapsedOverflowIndicator(identifierRead: AXError, identifier: String?, perform: () -> AXError) -> OverflowPressResult {
+        guard identifierRead == .success else { return .lookupUnavailable }
+        guard isCollapsedOverflowIndicator(identifier: identifier) else { return .notAtPoint }
         let error = perform()
         return error == .success ? .pressed : .actionFailed(error)
     }
@@ -110,11 +138,14 @@ public enum MenuBarAgentWindow {
         return entries
     }
 
-    /// Which of the agent's windows is the bar of display: the first whose middle lies on it. A nil frame matches
-    /// none. Apple documents no window order, and on the one Mac checked the first was not the main display's.
+    /// MenuBarAgent can list the moving icon's window first during a Command-drag.
+    /// Only the bar spans the display. Allow a point of rounding at either end.
     public static func windowIndex(onDisplay display: CGRect, among frames: [CGRect?]) -> Int? {
         frames.firstIndex { frame in
-            frame.map { display.contains(CGPoint(x: $0.midX, y: $0.midY)) } ?? false
+            guard let frame else { return false }
+            return display.contains(CGPoint(x: frame.midX, y: frame.midY))
+                && abs(frame.minX - display.minX) <= 1
+                && abs(frame.maxX - display.maxX) <= 1
         }
     }
 
@@ -177,6 +208,22 @@ public extension AXPrimitives {
         }
     }
 
+    /// Expands macOS's native overflow control (`«`) on `display` when it is currently collapsed.
+    /// Never presses an already-expanded control so it cannot accidentally collapse open items.
+    @concurrent
+    static func expandCollapsedMenuBarAgentOverflow(
+        on display: CGDirectDisplayID
+    ) async -> Bool {
+        await OverflowExpansionGate.shared.expand(on: display) {
+            let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
+                autoreleasepool {
+                    expandCollapsedLiveOverflow(on: display)
+                }
+            }
+            return result == .pressed
+        }
+    }
+
     private static func pressLiveOverflow(
         at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
     ) -> MenuBarAgentWindow.OverflowPressResult {
@@ -203,6 +250,42 @@ public extension AXPrimitives {
             guard pid == agentPID else { return .notAtPoint }
             // A window has at most one named overflow control. Do not look for another target if it moved.
             return MenuBarAgentWindow.pressOverflowIndicator(frame: frame(of: child), at: point) {
+                AXUIElementPerformAction(child, kAXPressAction as CFString)
+            }
+        }
+        return incomplete ? .lookupUnavailable : .notAtPoint
+    }
+
+    private static func expandCollapsedLiveOverflow(
+        on display: CGDirectDisplayID
+    ) -> MenuBarAgentWindow.OverflowPressResult {
+        guard let agentPID = menuBarAgentPID(),
+              let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.1),
+              let children = menuBarAgentChildElements(window)
+        else { return .lookupUnavailable }
+
+        var incomplete = false
+        for child in children {
+            var value: CFTypeRef?
+            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
+            case .success: break
+            case .noValue, .attributeUnsupported: continue
+            default:
+                incomplete = true
+                continue
+            }
+            guard MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: value as? String) else { continue }
+            guard let pid = pid(of: child) else {
+                incomplete = true
+                continue
+            }
+            guard pid == agentPID else { return .notAtPoint }
+            guard let rect = frame(of: child), !rect.isEmpty else { return .lookupUnavailable }
+            guard !Task.isCancelled else { return .notAtPoint }
+            // Re-read the identifier immediately before pressing to narrow the race with an external expand.
+            var current: CFTypeRef?
+            let read = AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &current)
+            return MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: read, identifier: current as? String) {
                 AXUIElementPerformAction(child, kAXPressAction as CFString)
             }
         }
@@ -241,14 +324,12 @@ public extension AXPrimitives {
     private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
         children(of: window).map { child in
             let owner = MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
-            // Only the agent's own children are asked, so no other app is messaged for it.
-            let isOverflowIndicator = (owner == nil || owner == agentPID)
-                && MenuBarAgentWindow.isOverflowIndicator(identifier: copyAttribute(child, kAXIdentifierAttribute) as? String)
+            let identifier = (owner == nil || owner == agentPID) ? copyAttribute(child, kAXIdentifierAttribute) as? String : nil
             return MenuBarAgentWindow.Entry(
                 resolvedOwnerPID: owner,
                 agentPID: agentPID,
                 frame: frame(of: child),
-                isOverflowIndicator: isOverflowIndicator
+                agentIdentifier: identifier
             )
         }
     }

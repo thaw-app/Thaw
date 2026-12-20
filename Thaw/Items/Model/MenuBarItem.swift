@@ -28,7 +28,7 @@ extension MenuBarItem {
         if let folder = GroupFolders.label(for: tag) {
             return folder
         }
-        if let label = ItemStandInSlot.label(for: tag) {
+        if let label = ItemStandInSlot.label(for: tag) ?? CustomItemSlot.label(for: tag) {
             return label
         }
 

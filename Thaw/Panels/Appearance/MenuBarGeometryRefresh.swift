@@ -147,12 +147,11 @@ final class MenuBarGeometryRefresh {
         startVisibleSampling(from: requestedAt, fastUntil: deadline, overflowFollow: isRevealed() ? .reveal : .conceal)
     }
 
-    /// A menu bar click can move status items even without a notch or a Thaw section change.
-    func followNativeOverflowClick(inMenuBar: Bool) {
-        guard !isFollowingSectionVisibility, inMenuBar || hasOverflow(on: notchFrame()) else { return }
+    /// Sampling ordinary menu clicks can make MenuBarAgent miss the next click on macOS 27.3.
+    func followNativeOverflowClick(at point: CGPoint) {
+        guard !isFollowingSectionVisibility, nativeOverflowBounds().contains(where: { $0.contains(point) }) else { return }
         let clickedAt = now()
-        // A release or second click extends the sampling window without
-        // cancelling an in-flight frame from the first press.
+        // Extend the window without cancelling a frame from the first press.
         let wasFast = nativeFastUntil.map { clickedAt < $0 } ?? false
         let fastUntil = clickedAt + Event.visibilityChanged.delay
         nativeFastUntil = fastUntil

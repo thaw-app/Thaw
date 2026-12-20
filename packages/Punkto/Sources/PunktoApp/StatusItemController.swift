@@ -7,6 +7,7 @@
 
 import AppKit
 import Observation
+import PunktoEngine
 
 /// Punkto's one status item. The panel opens in a macOS 27 expanded interface session, so the bar
 /// lights the item while it's open; the panel itself runs in PunktoPanelProcess, never loaded here.
@@ -17,6 +18,8 @@ final class StatusItemController: NSObject {
     private static let sessionTimeout = Duration.milliseconds(300)
 
     private let model: PunktoModel
+    /// The hidden apps' Dock badges, which put a dot on the icon.
+    private let badges: PunktoHiddenAppBadges?
     private let statusItem: NSStatusItem
     /// The Hidden divider, present only while the order engine is on.
     private let divider: PunktoDividerItem?
@@ -25,6 +28,8 @@ final class StatusItemController: NSObject {
     /// Set while the panel's file picker is open: the picker can end the session, and the panel
     /// process must outlive that.
     private var panelIsPickingFile = false
+    /// Set while the panel is pinned: a click elsewhere ends the session but leaves the panel open.
+    private var panelIsPinned = false
     private var rightClickMonitor: Any?
     private var observers: [any NSObjectProtocol] = []
     private var appearanceObservation: NSKeyValueObservation?
@@ -53,8 +58,9 @@ final class StatusItemController: NSObject {
         set { divider?.onWindowsChange = newValue }
     }
 
-    init(model: PunktoModel, defaults: UserDefaults = .standard) {
+    init(model: PunktoModel, badges: PunktoHiddenAppBadges? = nil, defaults: UserDefaults = .standard) {
         self.model = model
+        self.badges = badges
         let usesEngine = PunktoSettings.usesOrderEngine(in: defaults)
         if usesEngine { PunktoDividerItem.prepareDefaults(in: defaults) }
         let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -188,6 +194,7 @@ final class StatusItemController: NSObject {
         do {
             try panel.run()
             self.panel = panel
+            panelIsPinned = PunktoSettings.panelPinned(in: .standard)
         } catch {
             PunktoModel.log.error("panel didn't start: \(error.localizedDescription, privacy: .public)")
             statusItem.expandedInterfaceSession?.cancel()
@@ -205,22 +212,24 @@ final class StatusItemController: NSObject {
         panelIsPickingFile = false
     }
 
+    /// The panel's pin was switched. Unpinned, the panel closes itself.
+    func panelPinned(_ isPinned: Bool) {
+        panelIsPinned = isPinned
+    }
+
     private func panelEnded(_ ended: Process) {
         guard panel === ended else { return }
         panel = nil
         panelIsPickingFile = false
+        panelIsPinned = false
         openedBeforeSession = false
         statusItem.expandedInterfaceSession?.cancel()
     }
 
-    /// Ends the session when there is one, which closes the panel through
-    /// statusItemDidEndExpandedInterfaceSession.
+    /// The item's own click: closes the panel, pinned or not, and ends the session when there is one.
     private func dismiss() {
-        if let session = statusItem.expandedInterfaceSession {
-            session.cancel()
-        } else {
-            closePanel()
-        }
+        closePanel()
+        statusItem.expandedInterfaceSession?.cancel()
     }
 
     private func closePanel() {
@@ -261,7 +270,7 @@ final class StatusItemController: NSObject {
     /// A filled dot while apps are hidden, an empty one while everything is on the bar.
     private func trackIcon() {
         withObservationTracking {
-            _ = (model.iconStyle, model.iconRevision, model.isHidingSomething)
+            _ = (model.iconStyle, model.iconRevision, model.isHidingSomething, badges?.isEmpty)
         } onChange: { [weak self] in
             Task { @MainActor in self?.trackIcon() }
         }
@@ -291,16 +300,18 @@ final class StatusItemController: NSObject {
         // A copy each time, so the menu bar draws it again rather than keeping the old rendering.
         let fresh = style == .none ? nil : image?.copy() as? NSImage
         fresh?.isTemplate = true
-        statusItem.button?.image = fresh
+        statusItem.button?.image = BadgeDot.badged(fresh, showsDot: badges?.isEmpty == false)
     }
 }
 
 extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate {
     func statusItem(_: NSStatusItem, didBegin _: NSStatusItemExpandedInterfaceSession) {
-        if openedBeforeSession, panel != nil {
+        if panel != nil {
+            let late = openedBeforeSession
             openedBeforeSession = false
-            // A late session for the panel already open stays with it; a left click closes the panel.
-            if [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) {
+            // A late session for the panel already open stays with it, and a left click closes the panel. A
+            // pinned panel outlives its session, so a new one is a click on the item, which closes it.
+            if !late || [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) {
                 dismiss()
             }
             return
@@ -320,7 +331,9 @@ extension StatusItemController: @MainActor NSStatusItemExpandedInterfaceDelegate
         }
     }
 
+    /// macOS ends the session on a click elsewhere, which a pinned panel stays open through.
     func statusItemDidEndExpandedInterfaceSession(_: NSStatusItem, animated _: Bool) {
+        guard !panelIsPinned else { return }
         closePanel()
     }
 }

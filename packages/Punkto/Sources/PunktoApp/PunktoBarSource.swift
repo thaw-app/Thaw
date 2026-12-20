@@ -16,8 +16,15 @@ final class PunktoBarSource: ThawBarSource {
     private let hiddenItems: [String: PunktoHiddenItem]
     private let icons: [String: NSImage]
     private let opener: PunktoItemOpener
+    /// The Dock badge of the app with a bundle identifier.
+    private let badge: (String) -> String?
 
-    init(entries: [PunktoHiddenItem], opener: PunktoItemOpener, icon: (PunktoHiddenItem) -> NSImage?) {
+    init(
+        entries: [PunktoHiddenItem],
+        opener: PunktoItemOpener,
+        icon: (PunktoHiddenItem) -> NSImage?,
+        badge: @escaping (String) -> String? = { _ in nil }
+    ) {
         var listed: [ThawBarEntry] = []
         var hiddenItems: [String: PunktoHiddenItem] = [:]
         var icons: [String: NSImage] = [:]
@@ -33,6 +40,7 @@ final class PunktoBarSource: ThawBarSource {
         self.hiddenItems = hiddenItems
         self.icons = icons
         self.opener = opener
+        self.badge = badge
     }
 
     /// Native entries and Full's stand-ins have no item on the bar, but a bar entry needs one.
@@ -73,6 +81,10 @@ final class PunktoBarSource: ThawBarSource {
             PunktoModel.log.error("bar couldn't open \(hiddenItem.id, privacy: .public)")
         }
         return opened
+    }
+
+    func badge(for entry: ThawBarEntry) -> String? {
+        hiddenItems[entry.id].flatMap { badge($0.bundleID) }
     }
 
     func menu(for _: ThawBarEntry) -> NSMenu? {

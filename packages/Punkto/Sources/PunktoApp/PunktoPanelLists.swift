@@ -12,7 +12,7 @@ import ThawUI
 extension PunktoPanel {
     var appList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelListArea(scrollsByCount: listRowCount > Self.rowsBeforeScrolling, room: room, focusedApp: model.focusedApp) {
+            PanelListArea(scrollsByCount: listRowCount > Self.rowsBeforeScrolling, room: room, focusedApp: model.focusedApp, fills: fillsRoom) {
                 lists
             }
             if model.reorderNeedsAccess {
@@ -37,13 +37,31 @@ extension PunktoPanel {
         }
     }
 
+    /// As a sidebar, the panel runs to the bottom of the screen and the lists take the extra height.
+    var fillsRoom: Bool {
+        placement == .sidebar
+    }
+
+    /// The pin, beside the list switch or on a page's title.
+    var pinToggle: some View {
+        PanelPinToggle(isPinned: Binding(get: { isPinned }, set: { pinned in
+            isPinned = pinned
+            pinChanged(pinned)
+        }), words: .punkto)
+    }
+
+    /// A sidebar's icons sit in Thaw's larger sidebar cells.
+    private var iconGrid: PanelIconGrid {
+        PanelIconGrid.placed(placement)
+    }
+
     /// Rows as the scroll threshold counts them: an app each, or a line of icons each.
     private var listRowCount: Int {
         switch appListLayout {
         case .list:
             model.visibleApps.count + model.hiddenApps.count
         case .icons:
-            PanelIconMetrics.rows(model.visibleApps.count) + PanelIconMetrics.rows(model.hiddenApps.count)
+            iconGrid.rows(model.visibleApps.count) + iconGrid.rows(model.hiddenApps.count)
         }
     }
 
@@ -67,32 +85,16 @@ extension PunktoPanel {
             }
         }
         .overlay(alignment: .topTrailing) {
-            layoutToggle
+            HStack(spacing: 0) {
+                PanelLayoutToggle(layout: $appListLayout, words: .punkto)
+                pinToggle
+            }
         }
         // A click on an empty spot clears the selection, as in Thaw's Layout.
         .contentShape(Rectangle())
         .onTapGesture {
             model.clearSelection()
         }
-    }
-
-    /// Shows the layout it switches to, at the end of the Visible header.
-    private var layoutToggle: some View {
-        let next: PunktoAppListLayout = appListLayout == .list ? .icons : .list
-        let title = next == .icons ? String(localized: "Show as Icons", bundle: .module) : String(localized: "Show as List", bundle: .module)
-        return Button {
-            appListLayout = next
-        } label: {
-            Image(systemName: next == .icons ? "square.grid.3x3" : "list.bullet")
-                .font(.callout)
-                .foregroundStyle(ThawInk.supporting)
-                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
-        .padding(.trailing, ThawSpacing.tight)
     }
 
     @ViewBuilder
@@ -105,9 +107,9 @@ extension PunktoPanel {
             }
         case .icons:
             if !apps.isEmpty {
-                LazyVGrid(columns: PanelIconMetrics.columns, alignment: .leading, spacing: PanelIconMetrics.gap) {
+                PanelIconGridView(grid: iconGrid, spans: apps.map { _ in 1 }) {
                     ForEach(apps) { app in
-                        PanelAppIcon(app: app, actions: actions(for: app, hides: hides))
+                        PanelAppIcon(app: app, actions: actions(for: app, hides: hides), grid: iconGrid)
                             .id(app.bundleID)
                     }
                 }
@@ -132,6 +134,7 @@ extension PunktoPanel {
             moving: moving,
             moveTitle: title,
             lockReason: hides ? model.lockReason(for: app.bundleID) : nil,
+            badge: badge(app.bundleID),
             select: { model.select(app, kind: $0) },
             move: { model.setHidden(hides, for: moving) },
             // A Visible app's action hides, so a drop on it keeps the apps in that list, and the reverse.
@@ -150,52 +153,5 @@ extension PunktoPanel {
 
     private func narrowList() {
         Task { await model.narrowList() }
-    }
-}
-
-/// The lists at their own height while the panel fits under Punkto's item, scrolling past that. Until the panel
-/// is measured, or on a screen without room for more, they scroll past `rowsBeforeScrolling` apps at the default height.
-struct PanelListArea<Lists: View>: View {
-    let scrollsByCount: Bool
-    let room: CGFloat?
-    let focusedApp: String?
-    @ViewBuilder let lists: Lists
-
-    @State private var listsHeight: CGFloat?
-    /// The panel's height outside the lists: everything above and below them.
-    @State private var restHeight: CGFloat?
-
-    var body: some View {
-        let roomyHeight = PanelMetrics.roomyListHeight(room: room, rest: restHeight)
-        let scrolls = if let roomyHeight, let listsHeight { listsHeight > roomyHeight } else { scrollsByCount }
-        Group {
-            if scrolls {
-                ScrollViewReader { scroller in
-                    ScrollView {
-                        measuredLists
-                    }
-                    // The arrow keys can move past the visible part; the list follows them.
-                    .onChange(of: focusedApp) { _, focused in
-                        guard let focused else { return }
-                        scroller.scrollTo(focused)
-                    }
-                }
-                .frame(height: roomyHeight ?? PanelMetrics.listHeight)
-            } else {
-                measuredLists
-            }
-        }
-        // One reading gives both heights, so the rest stays the same while the lists grow.
-        .onGeometryChange(for: CGFloat?.self) { proxy in
-            proxy.bounds(of: .named(PanelMetrics.panelSpace)).map { $0.height - proxy.size.height }
-        } action: { rest in
-            restHeight = rest
-        }
-    }
-
-    private var measuredLists: some View {
-        lists.onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
-            listsHeight = height
-        }
     }
 }

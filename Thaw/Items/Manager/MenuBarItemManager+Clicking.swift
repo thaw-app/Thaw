@@ -85,28 +85,28 @@ extension MenuBarItemManager {
         // reflowed, and clicking a stale rectangle hits a neighbour. On
         // macOS 27 the refreshed frame is stated in one display's space, so it
         // is rebased onto the bar under the cursor before the warp below.
-        let resolvedBounds = try await ClickBoundsRead.current(for: item)
+        let resolved = try await ClickBoundsRead.currentItem(for: item)
         // The re-read can still land on a parked or phantom frame mid-reflow.
         let displays = BarAxis.liveDisplayBounds()
         if let rejection = ClickTargetCheck.rejection(
-            for: resolvedBounds,
-            barWidth: ClickTargetCheck.barWidth(for: resolvedBounds, displays: displays),
+            for: resolved.bounds,
+            barWidth: ClickTargetCheck.barWidth(for: resolved.bounds, displays: displays),
             displays: displays
         ) {
-            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolvedBounds) is \(rejection.rawValue); not clicking")
+            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) is \(rejection.rawValue); not clicking")
             throw EventError.missingItemBounds(item)
         }
         // A revealed item's frame can be a seat another app's item is drawn in: aim where it is drawn.
-        guard let aimedBounds = await DrawnItemFrame.clickFrame(for: resolvedBounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, in: MenuBarItemAXProvider.drawnBarConcurrent(), displays: displays) else {
-            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolvedBounds) sits on another app's item and it is not drawn; not clicking")
+        guard let aimedBounds = await DrawnItemFrame.clickFrame(for: resolved.bounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, in: MenuBarItemAXProvider.drawnBarConcurrent(), displays: displays, requireDrawnVerification: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else {
+            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) sits on another app's item and it is not drawn; not clicking")
             throw EventError.missingItemBounds(item)
         }
-        MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolvedBounds), aiming at \(aimedBounds)")
+        MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolved.bounds), aiming at \(aimedBounds)")
+        guard let clickPoint = await ClickTargetCheck.liveClickPoint(for: aimedBounds, requireOverflowConfirmation: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else { throw EventError.missingItemBounds(item) }
         guard SyntheticClickBudgetStore.shared.take() else {
             MenuBarItemManager.diagLog.error("postClickEvents: synthetic click budget spent; not clicking \(item.logString)")
             throw EventError.cannotComplete
         }
-        let clickPoint = ClickAim.point(for: aimedBounds)
         let restoreLocation = try getMouseLocation()
         let source = try getEventSource()
 
@@ -351,34 +351,19 @@ extension MenuBarItemManager {
         throw EventError.cannotComplete
     }
 
-    /// Reveals item at its own menu bar position, tries the methods of one attempt there in turn,
-    /// then schedules the re-conceal. Returns the method the owner was seen reacting to.
-    ///
-    /// Reveal and press presses the element drawn at the item's spot; reveal and click clicks it
-    /// for real, without that press first. No move, so it works for items the move path cannot
-    /// seat. It is also the only way to right-click: AXPress opens the default action, not the
-    /// secondary menu. The real click aims at displayID's bar, or at the pointer's when it is nil.
-    func revealInPlaceAndClick(
-        item: MenuBarItem,
-        with mouseButton: CGMouseButton,
-        on displayID: CGDirectDisplayID?,
-        trying methods: [ConcealedItemOpenMethod],
-        controller: any MenuBarSectionControlling
-    ) async -> ConcealedItemOpenMethod? {
+    /// Reveals item in place (no move), tries each method in `methods`, and schedules re-conceal.
+    /// Reveal-and-press presses the drawn element; reveal-and-click posts a real click (required for
+    /// right-click), aiming at `displayID`'s bar or the pointer's bar when nil.
+    func revealInPlaceAndClick(item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?, trying methods: [ConcealedItemOpenMethod], alreadyRevealed: Bool = false, keepRevealOnFailure: Bool = false, controller: any MenuBarSectionControlling) async -> ConcealedItemOpenMethod? {
         let identifier = item.uniqueIdentifier
-        controller.revealItemTemporarily(identifier)
-        // The runtime drops a reveal that undoes a recent conceal as a flap; this one answers a click.
-        controller.refresh(forceRestrictionPulse: false, forceReapply: true)
-
-        // Same settle the prewarm uses so the AX bounds are valid. Not gated on
-        // isWindowOnScreen: macOS 27 status items carry synthetic window IDs.
-        await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
-
-        // Only the drawn-element press needs the frame now; the real click re-reads it. Without a fresh
-        // item that is surely this one (ClickBoundsRead.pressTarget), nothing is pressed.
-        var pressTarget: MenuBarItem?
-        if methods.contains(.revealAndPress), let fresh = await ClickBoundsRead.ownApp(of: item) {
-            pressTarget = ClickBoundsRead.pressTarget(for: item, among: fresh)
+        let targetDisplayID = displayID ?? ClickAim.pointerBarDisplay() ?? Bridging.activeMenuBarDisplayID
+        // Best-effort wait for overflow expansion and settle; synthetic clicks still re-read and validate bounds.
+        _ = await waitForRevealedItem(item, on: targetDisplayID, alreadyRevealed: alreadyRevealed, controller: controller)
+        let needsResolvedTarget = methods.contains(.revealAndPress) || hasMultipleOwnedItems(item)
+        let pressTarget = (!Task.isCancelled && needsResolvedTarget) ? await resolvedRevealedPressTarget(for: item) : nil
+        guard !Task.isCancelled else {
+            if !keepRevealOnFailure { controller.concealTemporarilyRevealedItemUnlessHeld(identifier) }
+            return nil
         }
 
         var opened: ConcealedItemOpenMethod?
@@ -389,29 +374,24 @@ extension MenuBarItemManager {
             failureLedger.recordSuccess(for: pressTarget)
             opened = .revealAndPress
         } else if methods.contains(.revealAndClick) {
-            // A click on another display's bar makes it active; the repair pass must not read that as a topology change.
-            if displayID != nil {
-                barSettling.note(.thawPressFlipsDisplay)
-            }
-            do {
-                let reaction = try await ClickAim.$barDisplay.withValue(displayID) {
-                    try await click(item: pressTarget ?? item, with: mouseButton, requireObservedReaction: true, pressFirst: false)
+            if let clickTarget = hasMultipleOwnedItems(item) ? pressTarget : (pressTarget ?? item) {
+                if displayID != nil { barSettling.note(.thawPressFlipsDisplay) }
+                do {
+                    let reaction = try await ClickAim.$barDisplay.withValue(displayID) {
+                        try await click(item: clickTarget, with: mouseButton, requireObservedReaction: true, pressFirst: false)
+                    }
+                    opened = reaction.didReact ? .revealAndClick : nil
+                } catch {
+                    MenuBarItemManager.diagLog.error("revealInPlaceAndClick: click failed for \(item.logString): \(error)")
                 }
-                opened = reaction.didReact ? .revealAndClick : nil
-            } catch {
-                MenuBarItemManager.diagLog.error(
-                    "revealInPlaceAndClick: click failed for \(item.logString): \(error)"
-                )
+            } else {
+                MenuBarItemManager.diagLog.debug("Skipping click for \(item.logString): multi-item owner has no matching revealed target")
             }
         }
         guard opened != nil else {
-            // Nothing opened, so nothing to wait for; the next method starts
-            // from a concealed item.
-            controller.concealTemporarilyRevealedItemUnlessHeld(identifier)
+            if !keepRevealOnFailure { controller.concealTemporarilyRevealedItemUnlessHeld(identifier) }
             return nil
         }
-
-        // Let the opened menu settle before scheduling the re-conceal.
         await eventSleep(for: Constants.MenuBarTuning.thawBarPostClickSettle)
         controller.scheduleTemporaryItemConcealUnlessHeld(identifier)
         return opened

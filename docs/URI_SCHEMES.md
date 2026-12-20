@@ -122,6 +122,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `enableDiagnosticLogging`                 | Bool | Enable debug logging                         |
 | `customThawIconIsTemplate`                | Bool | Custom icon renders as template              |
 | `showThawIcon`                            | Bool | Show the Thaw icon in menu bar               |
+| `showHiddenAppBadges`                     | Bool | Show hidden apps' Dock badges as a dot on the Thaw icon, and in the Thaw Bar and the right-click pane (default: true) |
 | `simpleMode`                              | Bool | Show only the essential settings in Settings |
 | `showSettingDescriptions`                 | Bool | Explain each setting beneath it in Settings (default: true) |
 | `showDockIconWithSettings`                | Bool | Show the Dock icon while Settings is open (default: true) |
@@ -175,7 +176,7 @@ These settings affect specific displays based on context. The **Scope** column i
 | `alwaysShowHiddenItems`  | Bool | All displays without Thaw Bar | Show hidden items inline when Thaw Bar is disabled |
 | `thawBarLayout`           | String | All displays with Thaw Bar enabled | Thaw Bar layout: `horizontal`, `vertical`, or `grid` |
 | `gridColumns`            | Int | All displays with Thaw Bar enabled | Maximum items per row in grid layout (2 to 10) |
-| `thawBarItemScale`       | Double | All displays with Thaw Bar enabled | How large the Thaw Bar draws items: 0.6 to 1, where 1 is the menu bar's size |
+| `thawBarItemScale`       | Double | All displays with Thaw Bar enabled | How large the Thaw Bar draws items: 0.6 to 2, where 1 is the menu bar's size |
 | `thawBarItemSpacing`     | Double | All displays with Thaw Bar enabled | Space added between items in the Thaw Bar, from 0 to 24 points. It doesn't change the menu bar spacing |
 | `thawBarTrimsItemMargins` | Bool | All displays with Thaw Bar enabled | Remove the empty space around each item in the Thaw Bar, so items are spaced evenly |
 | `itemSpacingOffset`      | Double | Active display only | Menu bar item spacing for the display, from -16 to 16 points; applied when it has the active menu bar. A link can't ask first, so while **When spacing changes** is set to **Ask before restarting menu bar apps**, the value is saved and each app picks it up when it next starts |
@@ -557,13 +558,14 @@ Settings URI requests fail silently when the feature is disabled, the requesting
  "data":{"version":1,"colorScheme":"dark","shape":"full","hasRoundedShape":true,"hasShadow":true,
   "border":{"color":{"red":0,"green":0,"blue":0,"alpha":1},"width":1,"style":"solid"},
   "tint":{"kind":"solid","opacity":0.2,"color":{"red":0,"green":0,"blue":0,"alpha":1}},
-  "background":{"kind":"none","opacity":1}}}
+  "background":{"kind":"none","opacity":1},"beam":"off"}}
 ```
 
 - `shape` is `none`, `full`, `split` or `notch`.
 - A fill's `kind` is `none`, `solid`, `gradient`, `glass`, `adaptive` or (tint only) `adaptiveGradient`. The adaptive kinds follow the wallpaper and carry no color. `color` is present for `solid` and for colored glass, `stops` (each with `color` and `location` from 0 to 1) and `angle` (degrees: 0 runs top to bottom, 90 leading to trailing) for `gradient`, and `glassStyle` (`regular`, `clear`, `liquid`, `dynamic`) with `glassIsColored` for `glass`.
 - Colors are sRGB components from 0 to 1.
 - `border` is omitted when the border is off; its `style` is `solid`, `dashed` or `dotted`.
+- `beam` is the light along the shape's border: `off`, `colorful`, `mono`, `ocean` or `sunset`. Thaw draws it only along a shape, so with `shape` `none` it shows nowhere.
 
 Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` when the appearance changes. It carries no payload: fetch again. The values are for one color scheme, so also fetch again when the system switches between light and dark.
 

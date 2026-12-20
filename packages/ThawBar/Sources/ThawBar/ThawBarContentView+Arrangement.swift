@@ -36,7 +36,7 @@ extension ThawBarContentView {
                             itemView(for: item, image: images[item.tag], at: index)
                         }
                     }
-                    .frame(height: contentHeight)
+                    .frame(height: barHeight)
                 }
                 .environment(\.isScrollEnabled, frame.width == screen.frame.width)
                 .defaultScrollAnchor(.trailing)

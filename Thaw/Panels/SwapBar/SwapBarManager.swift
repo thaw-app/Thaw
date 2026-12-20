@@ -183,15 +183,15 @@ final class SwapBarPanel: NSPanel {
 
     func present(_ rootView: SwapBarView) {
         if let existing = contentView as? SwapBarHostingView {
-            existing.rootView = rootView
+            existing.rootView = AnyView(rootView.thawTextSize())
         } else {
-            contentView = SwapBarHostingView(rootView: rootView)
+            contentView = SwapBarHostingView(rootView: AnyView(rootView.thawTextSize()))
         }
     }
 }
 
 /// Accepts the first click, so a press acts before the panel is key.
-private final class SwapBarHostingView: NSHostingView<SwapBarView> {
+private final class SwapBarHostingView: NSHostingView<AnyView> {
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
         true
     }
@@ -210,6 +210,8 @@ struct SwapBarView: View {
     /// Bumped whenever a section is revealed or hidden, since isHidden itself
     /// is not observed.
     @State private var sectionRevision = 0
+    @ThawScaledMetric private var dividerHeight: CGFloat = 18
+    @ThawScaledMetric private var closeSide: CGFloat = 26
 
     /// Every signal that can change a section's hidden state, merged: the
     /// runtime controller's revealed-section publisher on macOS 27, and the
@@ -252,24 +254,17 @@ struct SwapBarView: View {
         HStack(spacing: ThawSpacing.tight) {
             swapControl
 
-            Divider()
-                .frame(height: 18)
-                .padding(.horizontal, ThawSpacing.tight)
+            divider
 
             sectionToggle(.hidden, symbol: "eye", label: "Hidden items")
             sectionToggle(.alwaysHidden, symbol: "eye.slash", label: "Always Hidden items")
             zenToggle
 
-            Divider()
-                .frame(height: 18)
-                .padding(.horizontal, ThawSpacing.tight)
+            divider
 
             if appState.profilesFeature.isOn {
                 profileMenu
-
-                Divider()
-                    .frame(height: 18)
-                    .padding(.horizontal, ThawSpacing.tight)
+                divider
             }
 
             closeButton
@@ -283,6 +278,10 @@ struct SwapBarView: View {
         .onReceive(sectionStateChanges) { _ in
             sectionRevision &+= 1
         }
+    }
+
+    private var divider: some View {
+        Divider().frame(height: dividerHeight).padding(.horizontal, ThawSpacing.tight)
     }
 
     /// One press trades the two groups, the next trades them back. Labeled,
@@ -324,7 +323,7 @@ struct SwapBarView: View {
             Image(systemName: "xmark")
                 .font(ThawType.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-                .frame(width: 26, height: 26)
+                .frame(width: closeSide, height: closeSide)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -407,13 +406,14 @@ private struct SwapBarButton: View {
     let label: LocalizedStringKey
     let isOn: Bool
     let action: () -> Void
+    @ThawScaledMetric private var side: CGFloat = 30
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(ThawType.symbol.weight(.medium))
                 .foregroundStyle(isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
-                .frame(width: 30, height: 30)
+                .frame(width: side, height: side)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

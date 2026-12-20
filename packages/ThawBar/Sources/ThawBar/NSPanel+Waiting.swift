@@ -10,11 +10,12 @@ import SwiftUI
 import ThawConcurrency
 
 extension NSPanel {
-    /// Waits until the panel is no longer visible, or until timeout elapses.
+    /// Waits until the panel is no longer visible, or until timeout elapses. A panel whose glass is closing
+    /// counts as closed: it is still on screen but takes no input.
     /// Observes isVisible with KVO rather than polling the main thread.
     @MainActor
     public func waitUntilClosed(timeout: Duration = .milliseconds(200)) async {
-        guard isVisible else { return }
+        guard isVisible, (self as? any MorphingPanel)?.morph.isClosing != true else { return }
 
         // The wait observes cancellation, so the timeout ends it.
         try? await Task<Void, any Error>.withTimeout(timeout) {

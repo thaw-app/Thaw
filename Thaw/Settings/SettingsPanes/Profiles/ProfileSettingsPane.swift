@@ -47,6 +47,8 @@ struct ProfileSettingsPane: View {
 
     var body: some View {
         ThawForm {
+            ActiveProfileCard(profileManager: profileManager) { selectedProfileID = $0 }
+
             ThawSection {
                 Text("Profiles")
             } content: {
@@ -87,6 +89,22 @@ struct ProfileSettingsPane: View {
         .onChange(of: selectedProfile?.id, initial: true) { _, id in
             if let id {
                 previewProfile(id: id)
+            }
+        }
+        .onChange(of: appState.navigationState.requestedProfileID, initial: true) { _, id in
+            guard let id else { return }
+            appState.navigationState.requestedProfileID = nil
+            selectedProfileID = id
+            // Where the profile's display, Space and Focus rules are.
+            appState.navigationState.requestedSettingsRow = "profiles.switching"
+        }
+        // The Displays overview opens this page on the profile a display switches to.
+        .onChange(of: appState.navigationState.requestedSettingsSelection, initial: true) {
+            let requested = SettingsSearchNavigation.consumeSelection(navigationState: appState.navigationState) { selection in
+                if case let .profile(id) = selection { id } else { nil }
+            }
+            if let requested {
+                selectedProfileID = requested
             }
         }
         .errorAlert("Couldn’t complete the profile action", message: $errorMessage)
@@ -208,28 +226,12 @@ struct ProfileSettingsPane: View {
 
         HStack {
             Spacer()
-            Button {
-                importProfile()
-            } label: {
-                HStack(spacing: ThawSpacing.tight) {
-                    Image(systemName: "square.and.arrow.down")
-                        .frame(width: 14, height: 14)
-                    Text("Import Profiles…")
-                }
-            }
-            .buttonStyle(.settingsGlass)
+            Button("Import Profiles…", action: importProfile)
+                .buttonStyle(.settingsGlass)
 
             if !profileManager.profiles.isEmpty {
-                Button {
-                    exportAllProfiles()
-                } label: {
-                    HStack(spacing: ThawSpacing.tight) {
-                        Image(systemName: "square.and.arrow.up")
-                            .frame(width: 14, height: 14)
-                        Text("Export Profiles…")
-                    }
-                }
-                .buttonStyle(.settingsGlass)
+                Button("Export Profiles…", action: exportAllProfiles)
+                    .buttonStyle(.settingsGlass)
             }
         }
     }

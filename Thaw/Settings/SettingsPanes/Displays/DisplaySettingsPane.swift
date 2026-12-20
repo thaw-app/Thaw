@@ -12,6 +12,7 @@ import ThawUI
 /// Internal @State lets sibling-file extensions share it; callers use its defaults.
 struct DisplaySettingsPane: View {
     @Environment(AppState.self) var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var displaySettings: DisplaySettingsManager
     /// Nil answers show the alerts below; see Confirmations.
     var confirmations = Confirmations()
@@ -28,11 +29,12 @@ struct DisplaySettingsPane: View {
     @State var selectedDisplayID: String?
     /// Non-nil while forgetting a disconnected display awaits confirmation.
     @State var displayToForget: DisplaySettingsManager.DisplayInfo?
+    @State var isComparing = false
 
     @State private var tab = DisplaysTab.spacing
 
     var body: some View {
-        ThawForm {
+        SettingsPageForm {
             // didSet cannot throw; surface write failures so unsaved values do not silently vanish on relaunch.
             if let failure = displaySettings.lastPersistenceFailure {
                 SettingsWarningPill(
@@ -44,25 +46,33 @@ struct DisplaySettingsPane: View {
             }
 
             // The arrangement selects the display edited below.
-            if selectedDisplay != nil {
+            if let selectedDisplay {
                 ThawSection {
                     displaySelector
                 }
+                overviewSection(for: selectedDisplay)
+                    .fullModeOnly()
             }
 
-            SettingsPaneTabs(
-                selection: $tab,
-                tabs: DisplaysTab.allCases,
-                tabForSection: DisplaysTab.init(section:)
-            )
+            let tabs = DisplaysTab.offered(simpleMode: isSimpleMode)
+            if tabs.count > 1 {
+                SettingsPaneTabs(
+                    selection: $tab,
+                    tabs: tabs,
+                    tabForSection: DisplaysTab.init(section:)
+                )
+            }
 
-            switch tab {
+            switch tabs.contains(tab) ? tab : .spacing {
             case .spacing:
                 // The relaunch notice and choice sit with spacing, since they decide when spacing edits apply.
-                ThawSection("Menu bar item spacing") {
+                // Anchored on the heading: a form scrolls to a row, not to a whole section.
+                ThawSection {
+                    Text("Menu bar item spacing")
+                        .settingsSearchAnchor("displays.itemSpacing")
+                } content: {
                     confirmSpacingRelaunchControls
                 }
-                .settingsSearchAnchor("displays.itemSpacing")
                 if selectedDisplay != nil {
                     ThawSection {
                         Text("Per display")
@@ -83,55 +93,59 @@ struct DisplaySettingsPane: View {
             case .wideDisplays:
                 WideDisplayRuleSection(rule: displaySettings.wideDisplayRule)
             }
+        } chrome: {
+            $0.alert(
+                String(localized: "Apply spacing change?"),
+                item: $pendingSpacingApply,
+                actions: { pending in spacingConfirmationButtons(for: pending) },
+                message: { pending in Text(spacingConfirmationMessage(for: pending)) }
+            )
+            .alert(
+                String(localized: "Apply template to all displays?"),
+                item: $pendingGlobalApply,
+                actions: { pending in globalConfirmationButtons(for: pending) },
+                message: { pending in Text(globalConfirmationMessage(for: pending)) }
+            )
+            .alert(
+                String(localized: "Forget this display?"),
+                item: $displayToForget,
+                actions: { display in
+                    Button("Forget", role: .destructive) {
+                        displaySettings.forgetDisplay(uuid: display.id)
+                        selectedDisplayID = nil
+                    }
+                    Button("Cancel", role: .cancel) {
+                        // The alert dismisses itself.
+                    }
+                },
+                message: { display in
+                    Text("\(display.name)’s settings are removed. If it connects again, it starts from the template for new displays.")
+                }
+            )
+            .errorAlert("Couldn’t save display settings", message: $errorMessage)
+            .sheet(isPresented: $isComparing) { compareSheet }
         }
-        .alert(
-            String(localized: "Apply spacing change?"),
-            item: $pendingSpacingApply,
-            actions: { pending in spacingConfirmationButtons(for: pending) },
-            message: { pending in Text(spacingConfirmationMessage(for: pending)) }
-        )
-        .alert(
-            String(localized: "Apply template to all displays?"),
-            item: $pendingGlobalApply,
-            actions: { pending in globalConfirmationButtons(for: pending) },
-            message: { pending in Text(globalConfirmationMessage(for: pending)) }
-        )
-        .alert(
-            String(localized: "Forget this display?"),
-            item: $displayToForget,
-            actions: { display in
-                Button("Forget", role: .destructive) {
-                    displaySettings.forgetDisplay(uuid: display.id)
-                    selectedDisplayID = nil
-                }
-                Button("Cancel", role: .cancel) {
-                    // The alert dismisses itself.
-                }
-            },
-            message: { display in
-                Text("\(display.name)’s settings are removed. If it connects again, it starts from the template for new displays.")
-            }
-        )
-        .errorAlert("Couldn’t save display settings", message: $errorMessage)
     }
 
     @ViewBuilder
     private var confirmSpacingRelaunchControls: some View {
-        // The pane's one full relaunch warning; other spacing controls keep short notes.
+        // The pane's one full account of a relaunch; other spacing controls keep short notes.
         let notice = spacingApplyChoice.wrappedValue.relaunchNotice
-        SettingsWarningPill(
-            title: notice.title,
-            message: notice.message,
-            systemImage: spacingApplyChoice.wrappedValue == .waitForRestart ? "info.circle.fill" : "exclamationmark.triangle.fill",
-            tint: spacingApplyChoice.wrappedValue == .waitForRestart ? .accentColor : .orange
-        )
-
-        ThawPicker("When spacing changes", selection: spacingApplyChoice) {
-            Text("Ask before restarting menu bar apps").tag(SpacingApplyChoice.askFirst)
-            Text("Restart menu bar apps right away").tag(SpacingApplyChoice.relaunchNow)
-            Text("Wait until the apps restart").tag(SpacingApplyChoice.waitForRestart)
+        if spacingApplyChoice.wrappedValue == .relaunchNow {
+            // Unsaved work can be lost with nothing asked first, so this stays on screen even without descriptions.
+            SettingsWarningPill(
+                title: notice.title,
+                message: notice.message,
+                systemImage: "exclamationmark.triangle.fill",
+                tint: .orange
+            )
+            spacingApplyPicker
+                .fullModeOnly()
+        } else {
+            spacingApplyPicker
+                .annotation(notice.title, more: notice.message)
+                .fullModeOnly()
         }
-        .settingsSearchAnchor("displays.spacingApplyMode")
 
         // Without a question to ask, the change needs to know which profiles it is saved to.
         // Waiting asks nothing for one display either, so it needs the choice too.
@@ -141,7 +155,17 @@ struct DisplaySettingsPane: View {
                 set: { displaySettings.unconfirmedSpacingProfileScope = $0 ? .allProfiles : .activeProfile }
             ))
             .annotation("When a profile is active and this is off, a spacing change saves to that profile only.")
+            .fullModeOnly()
         }
+    }
+
+    private var spacingApplyPicker: some View {
+        ThawPicker("When spacing changes", selection: spacingApplyChoice) {
+            Text("Ask before restarting menu bar apps").tag(SpacingApplyChoice.askFirst)
+            Text("Restart menu bar apps right away").tag(SpacingApplyChoice.relaunchNow)
+            Text("Wait until the apps restart").tag(SpacingApplyChoice.waitForRestart)
+        }
+        .settingsSearchAnchor("displays.spacingApplyMode")
     }
 
     private var spacingApplyChoice: Binding<SpacingApplyChoice> {
@@ -186,6 +210,11 @@ nonisolated enum DisplaysTab: CaseIterable, ThawTab {
     case template
     case spaces
     case wideDisplays
+
+    /// The tabs the page shows. Simple Mode keeps spacing only.
+    static func offered(simpleMode: Bool) -> [DisplaysTab] {
+        simpleMode ? [.spacing] : allCases
+    }
 
     /// The tab holding a search result's section.
     init?(section: String) {

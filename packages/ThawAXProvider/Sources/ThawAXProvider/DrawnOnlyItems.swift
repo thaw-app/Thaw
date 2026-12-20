@@ -7,8 +7,34 @@
 
 import Cocoa
 import MenuBarModel
-import Synchronization
 import ThawAXCore
+
+public extension MenuBarItemAXProvider {
+    struct RawItem: Equatable, Sendable {
+        public let namespace: MenuBarItemTag.Namespace
+        public let identityTitle: String
+        public let displayTitle: String
+        public let bounds: CGRect
+        public let ownerPID: pid_t
+        public let isFoldedBehindNativeOverflow: Bool
+
+        public init(
+            namespace: MenuBarItemTag.Namespace,
+            identityTitle: String,
+            displayTitle: String,
+            bounds: CGRect,
+            ownerPID: pid_t,
+            isFoldedBehindNativeOverflow: Bool = false
+        ) {
+            self.namespace = namespace
+            self.identityTitle = identityTitle
+            self.displayTitle = displayTitle
+            self.bounds = bounds
+            self.ownerPID = ownerPID
+            self.isFoldedBehindNativeOverflow = isFoldedBehindNativeOverflow
+        }
+    }
+}
 
 /// Status items that MenuBarAgent's window lists but whose app's own tree does not.
 ///
@@ -36,6 +62,12 @@ public nonisolated enum DrawnOnlyItems {
         public let owners: [pid_t: Entry]
         /// Owners left out because they have more than one drawn entry.
         public let multiEntryOwners: Set<pid_t>
+        /// Selected owners whose drawn entry is parked behind macOS's native overflow indicator.
+        public let foldedBehindOverflow: Set<pid_t>
+
+        public init(owners: [pid_t: Entry], multiEntryOwners: Set<pid_t>, foldedBehindOverflow: Set<pid_t> = []) {
+            self.owners = owners; self.multiEntryOwners = multiEntryOwners; self.foldedBehindOverflow = foldedBehindOverflow
+        }
     }
 
     /// How a pass records an owner whose empty answer waited on the drawn read.
@@ -75,6 +107,8 @@ public nonisolated enum DrawnOnlyItems {
     /// An owner qualifies when it answered empty this pass (not skipped, timed out or cooling down),
     /// is not excluded, is a running app with a bundle id outside this app's and MenuBarAgent's
     /// namespaces, and its entry is not mostly covered by an AX item read this pass.
+    /// Entries folded behind macOS's native overflow control share the overflow stack's coordinates
+    /// with neighbouring AX items, so overlap with another app's AX item does not mean they were read.
     public static func silentDrawnOwners(
         entries: [Entry],
         answeredEmpty: Set<pid_t>,
@@ -82,22 +116,27 @@ public nonisolated enum DrawnOnlyItems {
         apps: [pid_t: App],
         axItems: [RawItem]
     ) -> Selection {
+        let overflowFrames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
+        let observedOwners = Set(axItems.map(\.ownerPID))
         let grouped = Dictionary(grouping: entries.filter { entry in
-            answeredEmpty.contains(entry.ownerPID) && !excluded.contains(entry.ownerPID)
-                && apps[entry.ownerPID].map(ownsStatusItems) == true
+            answeredEmpty.contains(entry.ownerPID) && !observedOwners.contains(entry.ownerPID)
+                && !excluded.contains(entry.ownerPID) && apps[entry.ownerPID].map(ownsStatusItems) == true
         }, by: \.ownerPID)
         var owners: [pid_t: Entry] = [:]
         var multiEntryOwners = Set<pid_t>()
+        var foldedBehindOverflow = Set<pid_t>()
         for (owner, ownerEntries) in grouped {
             guard ownerEntries.count == 1, let entry = ownerEntries.first else {
                 multiEntryOwners.insert(owner)
                 continue
             }
-            if !axItems.contains(where: { covers($0.bounds, entry.frame) }) {
+            let isFolded = MenuBarItemGeometry.isFoldedBehindNativeOverflow(entry.frame, overflowBounds: overflowFrames, minimumCoverage: overlapThreshold)
+            if isFolded || !axItems.contains(where: { covers($0.bounds, entry.frame) }) {
                 owners[owner] = entry
+                if isFolded { foldedBehindOverflow.insert(owner) }
             }
         }
-        return Selection(owners: owners, multiEntryOwners: multiEntryOwners)
+        return Selection(owners: owners, multiEntryOwners: multiEntryOwners, foldedBehindOverflow: foldedBehindOverflow)
     }
 
     private static func ownsStatusItems(_ app: App) -> Bool {
@@ -114,7 +153,13 @@ public nonisolated enum DrawnOnlyItems {
     }
 
     /// The item an extras-bar child of the app would give, with the saved identity when there is one.
-    public static func rawItem(ownerPID: pid_t, app: App, frame: CGRect, savedTitle: String? = nil) -> RawItem? {
+    public static func rawItem(
+        ownerPID: pid_t,
+        app: App,
+        frame: CGRect,
+        savedTitle: String? = nil,
+        isFoldedBehindNativeOverflow: Bool = false
+    ) -> RawItem? {
         let namespace = MenuBarItemAXProvider.namespace(forBundleIdentifier: app.bundleID, localizedName: app.localizedName)
         guard let item = MenuBarItemAXProvider.rawItem(
             namespace: namespace,
@@ -128,7 +173,8 @@ public nonisolated enum DrawnOnlyItems {
             identityTitle: savedTitle ?? item.identityTitle,
             displayTitle: app.localizedName ?? savedTitle ?? item.displayTitle,
             bounds: frame,
-            ownerPID: ownerPID
+            ownerPID: ownerPID,
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow
         )
     }
 
@@ -176,7 +222,14 @@ public nonisolated enum DrawnOnlyItems {
         now: ContinuousClock.Instant = .now
     ) -> Resolution {
         guard let read else {
-            return Resolution(answers: pending.reduce(into: [:]) { $0[$1] = .keepPrior }, newlyConfirmed: [], newlySkipped: [])
+            let observed = Set(pass.axItems.map(\.ownerPID))
+            if !observed.isEmpty {
+                _ = ledger.confirm(silent: [], answered: observed, running: Set(pass.apps.keys), now: now)
+            }
+            let answers = pending.reduce(into: [pid_t: Answer]()) { result, owner in
+                result[owner] = observed.contains(owner) ? .record([]) : .keepPrior
+            }
+            return Resolution(answers: answers, newlyConfirmed: [], newlySkipped: [])
         }
         let selection = silentDrawnOwners(
             entries: read, answeredEmpty: pending, excluded: pass.excluded, apps: pass.apps, axItems: pass.axItems
@@ -185,12 +238,13 @@ public nonisolated enum DrawnOnlyItems {
             silent: Set(selection.owners.keys),
             answered: pending.union(pass.axItems.map(\.ownerPID)),
             running: Set(pass.apps.keys),
+            immediatelyConfirmed: selection.foldedBehindOverflow,
             now: now
         )
         var answers: [pid_t: Answer] = [:]
         for owner in pending {
             guard confirmation.confirmed.contains(owner), let entry = selection.owners[owner],
-                  let item = item(for: owner, entry: entry, pass: pass)
+                  let item = item(for: owner, entry: entry, pass: pass, isFoldedBehindNativeOverflow: selection.foldedBehindOverflow.contains(owner))
             else {
                 answers[owner] = .record([])
                 continue
@@ -204,102 +258,37 @@ public nonisolated enum DrawnOnlyItems {
         )
     }
 
-    /// The items a walk that doesn't report empty answers adds, such as the helper process's walk.
-    ///
-    /// Each owner the in-process walk confirmed adds its item when this walk found no items for it.
-    /// The selection is the same, so an owner with several entries, or whose entry an item covers, adds nothing.
-    public static func confirmedItems(confirmed: Set<pid_t>, read: [Entry], pass: Pass) -> [RawItem] {
-        let silent = confirmed.subtracting(pass.axItems.map(\.ownerPID))
+    /// The items a walk without empty answers adds (e.g. helper walk); `immediateOnly` owners require folded geometry.
+    public static func confirmedItems(
+        confirmed: Set<pid_t>,
+        immediateOnly: Set<pid_t> = [],
+        read: [Entry],
+        pass: Pass
+    ) -> [RawItem] {
+        let silent = confirmed.union(immediateOnly).subtracting(pass.axItems.map(\.ownerPID))
         guard !silent.isEmpty else { return [] }
         let selection = silentDrawnOwners(
             entries: read, answeredEmpty: silent, excluded: pass.excluded, apps: pass.apps, axItems: pass.axItems
         )
+        let allowed = confirmed.union(immediateOnly.intersection(selection.foldedBehindOverflow))
         return selection.owners.sorted { $0.key < $1.key }.compactMap { owner, entry in
-            item(for: owner, entry: entry, pass: pass)
+            guard allowed.contains(owner) else { return nil }
+            return item(for: owner, entry: entry, pass: pass, isFoldedBehindNativeOverflow: selection.foldedBehindOverflow.contains(owner))
         }
     }
 
     /// The item an owner's drawn entry stands for, sized to the band this pass's items sit in.
-    private static func item(for owner: pid_t, entry: Entry, pass: Pass) -> RawItem? {
+    private static func item(for owner: pid_t, entry: Entry, pass: Pass, isFoldedBehindNativeOverflow: Bool) -> RawItem? {
         guard let app = pass.apps[owner] else { return nil }
         let band = band(of: pass.axItems, around: entry.frame, screens: pass.screens)
         let frame = normalizedFrame(entry: entry.frame, band: band, ceiling: pass.ceiling)
-        return rawItem(ownerPID: owner, app: app, frame: frame, savedTitle: app.bundleID.flatMap { pass.savedTitles[$0] })
-    }
-}
-
-/// Owners found drawn and silent, and since when.
-///
-/// An owner must stay drawn and silent for the confirmation delay before its item is synthesized, so
-/// an app that publishes its items a moment after drawing them is read the normal way. An owner that
-/// answers with items, or is no longer drawn, leaves; one that quits is dropped.
-public nonisolated final class DrawnOnlyOwnerLedger: Sendable {
-    public static let confirmationDelay = Duration.seconds(2)
-
-    /// Whether an owner first seen silent at start has stayed silent for the confirmation delay.
-    public static func hasStayedSilent(since start: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Bool {
-        guard let start else { return false }
-        return now - start >= confirmationDelay
-    }
-
-    public struct Confirmation: Equatable, Sendable {
-        public let confirmed: Set<pid_t>
-        public let newlyConfirmed: Set<pid_t>
-    }
-
-    private struct State {
-        var silentSince: [pid_t: ContinuousClock.Instant] = [:]
-        var confirmed: Set<pid_t> = []
-        var skipped: Set<pid_t> = []
-    }
-
-    private let state = Mutex(State())
-
-    /// The owners being watched, confirmed or not.
-    public var owners: Set<pid_t> {
-        state.withLock { Set($0.silentSince.keys) }
-    }
-
-    /// The owners silent for at least the confirmation delay as of now.
-    public func confirmedOwners(now: ContinuousClock.Instant = .now) -> Set<pid_t> {
-        state.withLock { state in
-            Set(state.silentSince.filter { Self.hasStayedSilent(since: $0.value, now: now) }.keys)
-        }
-    }
-
-    /// Records one pass and returns the owners silent for at least the confirmation delay.
-    ///
-    /// - Parameters:
-    ///   - silent: Owners drawn and silent this pass.
-    ///   - answered: Owners that answered this pass. Those not silent leave.
-    ///   - running: The running pids. Every other owner is dropped.
-    public func confirm(
-        silent: Set<pid_t>,
-        answered: Set<pid_t>,
-        running: Set<pid_t>,
-        now: ContinuousClock.Instant = .now
-    ) -> Confirmation {
-        state.withLock { state in
-            let leaving = answered.subtracting(silent)
-            state.silentSince = state.silentSince.filter { running.contains($0.key) && !leaving.contains($0.key) }
-            state.skipped.formIntersection(running)
-            for owner in silent where state.silentSince[owner] == nil {
-                state.silentSince[owner] = now
-            }
-            let confirmed = Set(silent.filter { Self.hasStayedSilent(since: state.silentSince[$0], now: now) })
-            let newlyConfirmed = confirmed.subtracting(state.confirmed)
-            state.confirmed = state.confirmed.intersection(state.silentSince.keys).union(confirmed)
-            return Confirmation(confirmed: confirmed, newlyConfirmed: newlyConfirmed)
-        }
-    }
-
-    /// The owners among skipped not reported before, so each skip is logged once per process.
-    public func firstSkips(of skipped: Set<pid_t>) -> Set<pid_t> {
-        state.withLock { state in
-            let fresh = skipped.subtracting(state.skipped)
-            state.skipped.formUnion(fresh)
-            return fresh
-        }
+        return rawItem(
+            ownerPID: owner,
+            app: app,
+            frame: frame,
+            savedTitle: app.bundleID.flatMap { pass.savedTitles[$0] },
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow
+        )
     }
 }
 
@@ -341,7 +330,11 @@ public nonisolated final class DrawnOnlyInventory: Sendable {
         if let read {
             diagnostics.note(drawn: read, answeredEmpty: answeredEmpty, apps: apps)
         }
-        guard !pending.isEmpty else { return [:] }
+        if pending.isEmpty {
+            guard !ledger.owners.isEmpty else { return [:] }
+            _ = ledger.confirm(silent: [], answered: Set(axItems.map(\.ownerPID)), running: Set(apps.keys))
+            return [:]
+        }
         let pass = pass(apps: apps, excluded: excluded, axItems: axItems)
         let resolution = DrawnOnlyItems.resolve(pending: pending, read: read, pass: pass, ledger: ledger)
         let name = { (pid: pid_t) in pass.apps[pid]?.bundleID ?? "(pid \(pid))" }
@@ -366,9 +359,14 @@ public nonisolated final class DrawnOnlyInventory: Sendable {
         excluded: Set<pid_t>,
         axItems: [DrawnOnlyItems.RawItem]
     ) -> [DrawnOnlyItems.RawItem] {
-        let confirmed = ledger.confirmedOwners()
-        guard !confirmed.isEmpty, let read else { return [] }
-        return DrawnOnlyItems.confirmedItems(confirmed: confirmed, read: read, pass: pass(apps: apps, excluded: excluded, axItems: axItems))
+        let snapshot = ledger.confirmedSnapshot()
+        guard !snapshot.isEmpty, let read else { return [] }
+        return DrawnOnlyItems.confirmedItems(
+            confirmed: snapshot.matured,
+            immediateOnly: snapshot.immediateOnly,
+            read: read,
+            pass: pass(apps: apps, excluded: excluded, axItems: axItems)
+        )
     }
 
     private func pass(

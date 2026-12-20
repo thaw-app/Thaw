@@ -78,13 +78,11 @@ final class PunktoModel {
     private(set) var accessibilityIsLimited = false
     /// Set when a reorder was refused for want of the menu bar's order file, so the panel offers it.
     var reorderNeedsAccess = false
-    /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧
-    /// extends, a plain click selects one.
+    /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧ extends, a plain click selects one.
     private(set) var selection = LayoutSelection()
     /// The app the arrow keys are on, drawn with a focus ring. Nil while the pointer is in charge.
     private(set) var focusedApp: String?
-    /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves
-    /// the bar to Thaw.
+    /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves the bar to Thaw.
     @ObservationIgnored private var applied: Set<String> = []
     /// Counts the shows, so a timer from an earlier one doesn't hide the apps.
     @ObservationIgnored private(set) var shows = 0
@@ -107,6 +105,11 @@ final class PunktoModel {
     /// Whether there are chosen apps to show or hide.
     var canToggle: Bool {
         status == .ready && !hidden.isEmpty
+    }
+
+    /// The apps whose Dock badges Punkto shows: the chosen apps, while Punkto is the one hiding them.
+    var badgedApps: Set<String> {
+        status == .ready ? hidden : []
     }
 
     func isHidden(_ app: HideableApp) -> Bool {
@@ -301,8 +304,7 @@ final class PunktoModel {
         applyHiding()
     }
 
-    /// What a drag or a context menu on the app moves: the whole selection when the app is in
-    /// it, or the app alone.
+    /// What a drag or a context menu on the app moves: the whole selection when the app is in it, or the app alone.
     func appsMoving(with app: HideableApp) -> [String] {
         guard selection.contains(app.bundleID) else { return [app.bundleID] }
         return selection.itemIDs.values.flatMap(\.self).sorted()

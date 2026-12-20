@@ -9,6 +9,7 @@ extension SettingsURIHandler {
     /// The General page's keys, merged into keyTable.
     static let generalKeyTable: [String: SettingURIEntry] = [
         "showThawIcon": SettingURIEntry(defaultsKey: .showThawIcon, kind: .boolean, isWritable: true),
+        "showHiddenAppBadges": SettingURIEntry(defaultsKey: .showHiddenAppBadges, kind: .boolean, isWritable: true),
         "customThawIconIsTemplate": SettingURIEntry(defaultsKey: .customThawIconIsTemplate, kind: .boolean, isWritable: true),
         "simpleMode": SettingURIEntry(defaultsKey: .simpleMode, kind: .boolean, isWritable: true),
         "showSettingDescriptions": SettingURIEntry(defaultsKey: .showSettingDescriptions, kind: .boolean, isWritable: true),

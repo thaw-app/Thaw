@@ -37,6 +37,12 @@ struct MenuBarLayoutBackupsSection: View {
         ThawSection {
             Text("Layout backups")
         } content: {
+            // First, so it is read before anything here is saved or restored.
+            Text("A backup holds only the files where macOS saves menu bar positions. \(Constants.displayName)'s settings, profiles and the section each item is in aren't part of it, so restoring one leaves them as they are.")
+                .font(ThawType.detail)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             if backups.isEmpty {
                 Text("No backups yet. \(Constants.displayName) saves one before it resets saved item positions, and again before it restores one.")
                     .font(ThawType.detail)
@@ -89,8 +95,6 @@ struct MenuBarLayoutBackupsSection: View {
                     .foregroundStyle(ThawInk.supporting)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-        } footer: {
-            Text("A backup holds macOS's saved menu bar layout and the per-Mac preference files a positions reset deletes. It does not hold \(Constants.displayName)'s own settings, profiles, or which section an item is in.")
         }
         .disabled(isWorking)
         .thawAnimation(ThawMotion.settle, value: statusMessage)
@@ -107,7 +111,7 @@ struct MenuBarLayoutBackupsSection: View {
             }
             Button("Cancel", role: .cancel) { /* The alert dismisses itself; cancelling needs no other work. */ }
         } message: { _ in
-            Text("The saved positions in this backup replace the ones in use now. \(Constants.displayName) backs up the current positions first, so you can restore your way back. The menu bar restarts, and \(Constants.displayName) has to relaunch afterward.")
+            Text("The saved positions in this backup replace the ones in use now. Nothing else changes: \(Constants.displayName)'s settings, profiles and the section each item is in stay as they are. \(Constants.displayName) backs up the current positions first, so you can restore your way back. The menu bar restarts, and \(Constants.displayName) has to relaunch afterward.")
         }
         .confirmationDialog(
             "Delete this backup?",

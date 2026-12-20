@@ -47,8 +47,10 @@ nonisolated struct NewIconArrivals {
         let known = Set(current).union(MenuBarItemTag.canonicalPersistentIdentifiers(saved)).subtracting(arrivals)
         seen.formUnion(arrivals)
         return arrivals.compactMap { arrival in
-            // A stand-in is placed by its launcher, in the slot of the original it replaces.
-            guard let app = Self.app(of: arrival), !SharedConstants.isAppleBundleIdentifier(app), !SystemExtraStandIn.owns(bundleIdentifier: app)
+            // A stand-in is placed by its launcher, in the slot of the original it replaces, and
+            // the user's own items where they were made.
+            guard let app = Self.app(of: arrival), !SharedConstants.isAppleBundleIdentifier(app),
+                  !SystemExtraStandIn.owns(bundleIdentifier: app), !CustomItemSlot.owns(bundleIdentifier: app)
             else { return nil }
             let appIcons = known.filter { Self.app(of: $0) == app }
             // A new app's icon goes where Layout's New Items placeholder says. On macOS 27

@@ -191,6 +191,9 @@
     "It goes online only to check for updates, when Automatic Updates is on or when you choose Check for Updates." : {
 
     },
+    "Keep Open" : {
+
+    },
     "Launch at Login" : {
 
     },
@@ -276,6 +279,9 @@
 
     },
     "Other Copies of %@ Are Running" : {
+
+    },
+    "Panel" : {
 
     },
     "Privacy" : {
@@ -365,6 +371,9 @@
     "Shows your hidden apps in a bar below the menu bar." : {
 
     },
+    "Sidebar" : {
+
+    },
     "Source Code" : {
 
     },
@@ -393,6 +402,12 @@
 
     },
     "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app." : {
+
+    },
+    "Under Icon" : {
+
+    },
+    "Unpin and Close" : {
 
     },
     "Uses System Settings' switches. Live Activities stay, but a few apps, such as Zoom, can't be hidden." : {

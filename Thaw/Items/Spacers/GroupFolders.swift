@@ -14,22 +14,6 @@ import Observation
 @MainActor
 @Observable
 final class GroupFolders {
-    struct Style: Equatable {
-        static let defaultSymbol = "folder"
-
-        /// Public SF Symbols legible at menu bar size, with folder-like shapes first.
-        static let symbols = [
-            "folder", "folder.fill", "tray.full", "archivebox", "shippingbox",
-            "briefcase", "bag", "star", "heart", "bolt", "flag", "tag",
-            "bookmark", "bell", "gearshape", "hammer", "paintbrush", "music.note",
-            "gamecontroller", "cloud", "leaf", "circle.grid.2x2", "square.stack",
-        ]
-
-        var symbol = defaultSymbol
-        /// nil draws the icon as a template, in the menu bar's own color.
-        var color: NSColor?
-    }
-
     /// Thaw.Proxy. excludes folder icons from new-item relocation and search.
     static nonisolated let autosavePrefix = "Thaw.Proxy.Folder."
     /// Autosave name to the folder's name, readable off the main actor for
@@ -67,10 +51,7 @@ final class GroupFolders {
         var styles: [UUID: Style] = [:]
         for (key, entry) in stored {
             guard let id = UUID(uuidString: key) else { continue }
-            styles[id] = Style(
-                symbol: entry["symbol"] ?? Style.defaultSymbol,
-                color: entry["color"].flatMap(NSColor.init(hexString:))
-            )
+            styles[id] = Style(storedEntry: entry)
         }
         return styles
     }
@@ -169,25 +150,14 @@ final class GroupFolders {
         Defaults.store.set(folderIDs.map(\.uuidString).sorted(), forKey: Self.foldersKey)
         var stored: [String: [String: String]] = [:]
         for (id, style) in styles where folderIDs.contains(id) {
-            var entry = ["symbol": style.symbol]
-            entry["color"] = style.color?.hexString
-            stored[id.uuidString] = entry
+            stored[id.uuidString] = style.storedEntry
         }
         Defaults.store.set(stored, forKey: Self.stylesKey)
     }
 
     private func applyStyle(to id: UUID) {
         guard let button = statusItems[id]?.button else { return }
-        let style = style(for: id)
-        var image = NSImage(systemSymbolName: style.symbol, accessibilityDescription: nil)
-            ?? NSImage(systemSymbolName: Style.defaultSymbol, accessibilityDescription: nil)
-        if let color = style.color {
-            image = image?.withSymbolConfiguration(.init(paletteColors: [color]))
-            image?.isTemplate = false
-        } else {
-            image?.isTemplate = true
-        }
-        button.image = OwnStatusItemSpacing.padded(image)
+        button.image = OwnStatusItemSpacing.padded(style(for: id).menuBarImage())
     }
 
     private func reconcile() {
@@ -280,27 +250,6 @@ final class GroupFolders {
             presentation: .folder,
             folderMembers: group.memberIdentifiers,
             openedFrom: appState.itemManager.barBounds(ofThawItemNamed: Self.autosaveName(for: id))
-        )
-    }
-}
-
-private extension NSColor {
-    /// #RRGGBB in sRGB, for storing a color in defaults.
-    var hexString: String? {
-        guard let rgb = usingColorSpace(.sRGB) else { return nil }
-        let components = [rgb.redComponent, rgb.greenComponent, rgb.blueComponent]
-            .map { Int(($0 * 255).rounded()).clamped(to: 0 ... 255) }
-        return String(format: "#%02X%02X%02X", components[0], components[1], components[2])
-    }
-
-    convenience init?(hexString: String) {
-        let hex = hexString.hasPrefix("#") ? String(hexString.dropFirst()) : hexString
-        guard hex.count == 6, let value = Int(hex, radix: 16) else { return nil }
-        self.init(
-            srgbRed: CGFloat((value >> 16) & 0xFF) / 255,
-            green: CGFloat((value >> 8) & 0xFF) / 255,
-            blue: CGFloat(value & 0xFF) / 255,
-            alpha: 1
         )
     }
 }

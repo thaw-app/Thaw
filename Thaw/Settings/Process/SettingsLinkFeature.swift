@@ -92,6 +92,12 @@ final class SettingsRemote {
         send(.storeChanged(store: store))
     }
 
+    /// Has the app open Settings on this pane, once it has read what this process just saved, such as Simple Mode.
+    func openInApp(pane: String) {
+        send(.settingsChanged)
+        send(.openInApp(pane: pane))
+    }
+
     /// Asks the app and returns its answer. Throws the app's error, or noAnswer once patience runs out.
     func request<Answer: Decodable>(
         _ name: String, _ payload: some Encodable, patience: Duration = SettingsRequestError.patience
@@ -159,6 +165,8 @@ enum SettingsLinkFeatures {
             .hotkeys(appState),
             ProfilesLink.app(appState),
             OnboardingLink.app(appState),
+            VisibilitySettingsLink.app(appState.menuBarManager),
+            AutomationLink.app(.shared),
             SettingsMenuLink.app(appState.menuBarManager),
         ]
     }
@@ -175,6 +183,8 @@ enum SettingsLinkFeatures {
             .hotkeys(appState),
             .triggers(appState),
             ProfilesLink.child(profiles: appState.profileManager),
+            VisibilitySettingsLink.child(appState.menuBarManager),
+            AutomationLink.child(.shared),
             SettingsMenuLink.child(),
         ]
     }

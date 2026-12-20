@@ -53,6 +53,11 @@ struct MenuBarSearchContentViewTests {
         MenuBarSearchModel.ItemID(item)
     }
 
+    /// Candidates named by their titles, as the harness names its items.
+    private static func candidates(_ items: [MenuBarItem]) -> [PaletteCandidate] {
+        items.map { PaletteCandidate(item: $0, displayName: $0.title ?? "", ownerName: "", identityKey: $0.uniqueIdentifier) }
+    }
+
     @Test("Every item is listed under its section before anything is typed, and the first is highlighted")
     func listsEverythingBeforeTyping() async {
         let alpha = World.item("Alpha")
@@ -76,9 +81,7 @@ struct MenuBarSearchContentViewTests {
         cache[.visible] = [alpha, beta]
         cache[.hidden] = [gamma]
         cache[.alwaysHidden] = [delta]
-        let candidates = [alpha, beta, gamma, delta].map {
-            PaletteCandidate(item: $0, displayName: $0.title ?? "", ownerName: "", identityKey: $0.uniqueIdentifier)
-        }
+        let candidates = Self.candidates([alpha, beta, gamma, delta])
 
         let all = MenuBarSearchModel.grouped([], in: cache, sections: MenuBarSection.Name.allCases, candidates: candidates)
         #expect(all.map(\.id) == [beta, alpha, gamma, delta].map(Self.itemID))
@@ -91,6 +94,26 @@ struct MenuBarSearchContentViewTests {
         #expect(withoutAlwaysHidden.first?.section == String(localized: "Recent"))
     }
 
+    @Test("A row names its item's section where no heading does: under Recent and among ranked matches")
+    func rowsNameTheirSection() {
+        let alpha = World.item("Alpha")
+        let gamma = World.item("Gamma")
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[.visible] = [alpha]
+        cache[.hidden] = [gamma]
+        let candidates = Self.candidates([alpha, gamma])
+        let hidden = MenuBarSection.Name.hidden.localizedName
+
+        let grouped = MenuBarSearchModel.grouped([gamma], in: cache, sections: MenuBarSection.Name.allCases, candidates: candidates)
+        #expect(grouped.map(\.section) == [String(localized: "Recent"), MenuBarSection.Name.visible.localizedName])
+        #expect(grouped.map(\.sectionLabel) == [hidden, nil], "a row under its section's heading needs no label")
+
+        let ranked = MenuBarSearchModel.ranked(matching: "Gamma", in: cache, candidates: candidates, using: PaletteCandidate.matcher())
+        #expect(ranked.first?.id == Self.itemID(gamma))
+        #expect(ranked.first?.sectionLabel == hidden)
+        #expect(MenuBarSearchResult(item: gamma, ownerName: nil, section: nil).sectionLabel == nil, "an item in no section shows none")
+    }
+
     @Test("An item caught mid-move in two sections is listed once, so the arrows don't stall on it")
     func duplicateRowIsListedOnce() {
         let alpha = World.item("Alpha")
@@ -99,9 +122,7 @@ struct MenuBarSearchContentViewTests {
         // The cache can hold the same item in its old and new section until the move settles.
         cache[.visible] = [alpha]
         cache[.hidden] = [alpha, beta]
-        let candidates = [alpha, beta].map {
-            PaletteCandidate(item: $0, displayName: $0.title ?? "", ownerName: "", identityKey: $0.uniqueIdentifier)
-        }
+        let candidates = Self.candidates([alpha, beta])
 
         let results = MenuBarSearchModel.grouped([], in: cache, sections: MenuBarSection.Name.allCases, candidates: candidates)
 

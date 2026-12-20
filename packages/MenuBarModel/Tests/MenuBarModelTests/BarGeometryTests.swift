@@ -10,7 +10,7 @@ import Foundation
 @testable import MenuBarModel
 import Testing
 
-@Suite("Folded native-overflow boundaries")
+@Suite("Folded native-overflow boundaries and provenance persistence")
 struct FoldedNativeOverflowBoundaryTests {
     @Test("Trailing-edge tolerance, exact coverage threshold and vertical touch boundaries")
     func boundaryConditions() {
@@ -21,9 +21,32 @@ struct FoldedNativeOverflowBoundaryTests {
         // Exactly 50% horizontal coverage (9 pt of 18 pt) does not match (> 0.5 required); 9.1 pt matches.
         #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
         #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 962.1, y: 4.5, width: 18, height: 24), overflowBounds: [overflow]))
-        // Vertically touching (zero vertical intersection) or empty overflow bounds do not match.
+        // Vertically touching (zero vertical intersection) does not match.
         #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 31, width: 84, height: 24), overflowBounds: [overflow]))
-        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 4.5, width: 84, height: 24), overflowBounds: []))
+    }
+
+    @Test("MenuBarItem Codable round-trips folded provenance and defaults missing field to false")
+    func foldedProvenanceCodableCompatibility() throws {
+        let folded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Status"),
+            windowID: 42,
+            ownerPID: 100,
+            sourcePID: 100,
+            bounds: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        let encoded = try JSONEncoder().encode(folded)
+        let decoded = try JSONDecoder().decode(MenuBarItem.self, from: encoded)
+        #expect(decoded == folded)
+        #expect(decoded.isFoldedBehindNativeOverflow)
+
+        var legacyObject = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        legacyObject.removeValue(forKey: "isFoldedBehindNativeOverflow")
+        let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+        let legacyDecoded = try JSONDecoder().decode(MenuBarItem.self, from: legacyData)
+        #expect(!legacyDecoded.isFoldedBehindNativeOverflow)
     }
 }
 
@@ -357,5 +380,21 @@ struct ParkedOffMenuBarBandTests {
     func yBandIsParked(screens: [CGRect]) {
         let collateral = item(CGRect(x: 1200, y: 1400, width: 24, height: 22))
         #expect(collateral.isParkedOffMenuBarBand(among: [control, collateral], screens: screens))
+    }
+
+    @Test("Folded native-overflow geometry matches both wide and narrow parked frames on the same row")
+    func foldedBehindNativeOverflowGeometry() {
+        let overflow = CGRect(x: 971, y: 1, width: 18, height: 30)
+        // Standard-width item parked right-aligned to overflow.maxX - 1
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 4.5, width: 84, height: 24), overflowBounds: [overflow]))
+        // Narrow 8 pt indicator lying fully inside the 18 pt overflow arrow
+        #expect(MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 980, y: 4.5, width: 8, height: 24), overflowBounds: [overflow]))
+        // Seated neighbour beside overflow or grazing by 2 pt
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 1101, y: 4.5, width: 68, height: 24), overflowBounds: [overflow]))
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 987, y: 4.5, width: 30, height: 24), overflowBounds: [overflow]))
+        // A wide seated item that starts over the control and runs past it
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 975, y: 4.5, width: 400, height: 24), overflowBounds: [overflow]))
+        // Different display row does not match
+        #expect(!MenuBarItemGeometry.isFoldedBehindNativeOverflow(CGRect(x: 904, y: 1084.5, width: 84, height: 24), overflowBounds: [overflow]))
     }
 }

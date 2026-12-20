@@ -31,6 +31,7 @@ final class HIDEventManager {
 
     /// The cached item under the last command-press, which decides its drag.
     @ObservationIgnored var pressedItemTag: MenuBarItemTag?
+    let dragPreview = MenuBarDragPreview()
 
     /// The app-wide state this manager reads settings and sections from.
     /// Weak, because the app state owns the manager.
@@ -205,6 +206,7 @@ final class HIDEventManager {
                 // release once the monitors are down; drop it.
                 pendingControlItemContextMenu = nil
                 pendingBlankMenuBarPress = nil
+                handleMenuBarItemDragStop()
                 // Forget which display the pointer was last on, so the next
                 // enable recomputes it instead of trusting stale geometry.
                 lastMouseScreenID = nil
@@ -372,10 +374,7 @@ final class HIDEventManager {
     private(set) lazy var mouseDraggedMonitor = EventMonitor.universal(
         for: .leftMouseDragged
     ) { [weak self] event in
-        self?.pendingBlankMenuBarPress = nil
-        if let self, isEnabled, Self.dragMayMoveItem(modifiers: event.modifierFlags, isDragging: isDraggingMenuBarItem), let appState, NSScreen.activeMenuBarScreenOrMain != nil {
-            handleMenuBarItemDragStart(with: event, appState: appState)
-        }
+        self?.receiveMouseDragged(event)
         return event
     }
 

@@ -72,6 +72,26 @@ final class SearchModel {
         }
     }
 
+    /// Turned-off pages that one result offers to turn on when the query matches a row of theirs.
+    var offeredPanes: Set<SettingsNavigationIdentifier> = [] {
+        didSet {
+            guard oldValue != offeredPanes else { return }
+            updateDisplayedItems()
+        }
+    }
+
+    /// Simple Mode hides rows on the pages it keeps, so search leaves those out too. It has no
+    /// search field either, so a query typed in the full settings ends with the switch.
+    var isSimpleMode = false {
+        didSet {
+            guard oldValue != isSimpleMode else { return }
+            if isSimpleMode {
+                searchText = ""
+            }
+            updateDisplayedItems()
+        }
+    }
+
     @ObservationIgnored
     let fuse = Fuse(threshold: 0.5)
 
@@ -79,10 +99,13 @@ final class SearchModel {
     @ObservationIgnored
     private let searchItems: [SearchItem]
 
+    /// In Simple Mode, a result on a folded page is grouped under the page that shows it, where it opens.
     @ObservationIgnored
     private lazy var model = SettingsSearchModel<SettingsNavigationIdentifier, SearchEntry>(
         entries: [],
-        pane: \.pane,
+        pane: { [unowned self] entry in
+            isSimpleMode ? SettingsSidebarPanes.simpleModeFolds[entry.pane] ?? entry.pane : entry.pane
+        },
         score: { [unowned self] query, _ in scored(query) }
     )
 
@@ -102,12 +125,15 @@ final class SearchModel {
         // nor one that exists only where Built-in display only is offered.
         let showsLogSettings = Defaults.bool(forKey: .enableDiagnosticLogging)
         let offersBuiltInDisplayOnly = NSScreen.offersBuiltInDisplayOnly(isOn: Defaults.bool(forKey: .showLookOnBuiltInDisplayOnly))
-        return fuseResults.compactMap { result in
+        let matches = fuseResults.compactMap { result -> (item: SearchEntry, diffScore: Double)? in
             let item = searchItems[result.index]
             guard showsLogSettings || !item.entry.needsDiagnosticLogging else { return nil }
             guard offersBuiltInDisplayOnly || !item.entry.needsBuiltInDisplayOffer else { return nil }
-            guard !turnedOffPanes.contains(item.entry.pane) else { return nil }
+            guard !isSimpleMode || !SearchIndex.fullModeOnlyIDs.contains(item.entry.id) else { return nil }
             return (item: item.entry, diffScore: result.diffScore)
         }
+        // A page that is off shows none of its rows, only the offer to turn it on, which Simple Mode leaves out with the modules.
+        let shown = matches.filter { !turnedOffPanes.contains($0.item.pane) }
+        return shown + ModuleOffer.entries(for: matches, offered: isSimpleMode ? [] : offeredPanes.intersection(turnedOffPanes))
     }
 }
