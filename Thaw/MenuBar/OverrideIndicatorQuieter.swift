@@ -20,8 +20,8 @@ import MenuBarModel
 /// then, and Native hiding puts it away.
 ///
 /// Nothing is switched off on the stored choice alone, which anything running as the user can
-/// set. It takes Full Disk Access and the go-ahead, which only the switch in Thaw's settings puts
-/// on record (OverrideIndicatorQuiet.consentKey).
+/// set. It takes the picked file or Full Disk Access, and the go-ahead, which only the switch in
+/// Thaw's settings puts on record (OverrideIndicatorQuiet.consentKey).
 @MainActor
 final class OverrideIndicatorQuieter {
     static let standard = OverrideIndicatorQuieter()
@@ -48,7 +48,7 @@ final class OverrideIndicatorQuieter {
     private let readList: () -> [String]
     private let writeList: ([String]) async -> Bool
     private let candidates: @MainActor () async -> Set<String>
-    private let hasAccess: () -> Bool
+    private let hasAccess: @MainActor () -> Bool
     private let hasConsent: () -> Bool
     private let writeConsent: (Bool) async -> Bool
     private let rehideDelay: Duration
@@ -75,7 +75,7 @@ final class OverrideIndicatorQuieter {
         readList: @escaping () -> [String] = OverrideIndicatorQuiet.readList,
         writeList: @escaping ([String]) async -> Bool = OverrideIndicatorQuiet.writeList,
         candidates: @escaping @MainActor () async -> Set<String> = OverrideIndicatorQuiet.candidates,
-        hasAccess: @escaping () -> Bool = OverrideIndicatorQuiet.hasFullDiskAccess,
+        hasAccess: @escaping @MainActor () -> Bool = { OverrideIndicatorQuiet.canWriteSwitches() },
         hasConsent: @escaping () -> Bool = OverrideIndicatorQuiet.hasConsent,
         writeConsent: @escaping (Bool) async -> Bool = OverrideIndicatorQuiet.writeConsent,
         rehideDelay: Duration = OverrideIndicatorQuieter.rehideDelay,
@@ -225,7 +225,7 @@ final class OverrideIndicatorQuieter {
         // The setting alone does not arm the write: the stored value can be set from outside the
         // app. The grant cannot, and neither can the go-ahead the switch in settings recorded.
         guard hasAccess() else {
-            Self.log.debug("no Full Disk Access; the Live Activity switches are left alone")
+            Self.log.debug("no access to the switches file; the Live Activity switches are left alone")
             return 0
         }
         guard hasConsent() else {
@@ -294,7 +294,7 @@ final class OverrideIndicatorQuieter {
 
     /// Tries again what turning the setting off could not write: the restore, which leaves the
     /// journal naming switches that are still off while the setting is, and the go-ahead, which
-    /// stays on record. The usual cause is Full Disk Access taken away before the setting was
+    /// stays on record. The usual cause is the access taken away before the setting was
     /// turned off, so this is called at launch and when Settings comes forward.
     func retryPendingRestore() {
         guard keepsSwitches, !isRunning, hasAccess(), !journal.isEmpty || hasConsent() else { return }

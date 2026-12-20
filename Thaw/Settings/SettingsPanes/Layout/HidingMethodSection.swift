@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import MenuBarModel
 import SwiftUI
 import ThawUI
 
@@ -17,7 +18,7 @@ struct HidingMethodSection: View {
     @Environment(AppState.self) private var appState
     @State private var confirmsSetAside = false
     @State private var setAsideError: String?
-    @State private var hasFullDiskAccess = false
+    @State private var canWriteSwitches = false
 
     private var experiment: NativeAppHidingExperiment {
         appState.menuBarManager.nativeAppHidingExperiment
@@ -60,9 +61,9 @@ struct HidingMethodSection: View {
                 PreviousSessionRecoveryNotice()
             }
         }
-        .onAppear(perform: refreshFullDiskAccess)
+        .onAppear(perform: refreshSwitchAccess)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshFullDiskAccess()
+            refreshSwitchAccess()
         }
     }
 
@@ -90,9 +91,9 @@ struct HidingMethodSection: View {
     /// Probed when the section appears and when the app comes forward, not as the state's initial
     /// value: that expression runs on every init of the view, and without the grant each probe is a
     /// refused open. Coming back with the grant also retries a restore that could not write.
-    private func refreshFullDiskAccess() {
-        hasFullDiskAccess = OverrideIndicatorQuiet.hasFullDiskAccess()
-        if hasFullDiskAccess {
+    private func refreshSwitchAccess() {
+        canWriteSwitches = OverrideIndicatorQuiet.canWriteSwitches()
+        if canWriteSwitches {
             OverrideIndicatorQuieter.standard.retryPendingRestore()
         }
     }
@@ -100,7 +101,8 @@ struct HidingMethodSection: View {
     /// The indicator is a Live Activity while any app with Live Activities on uses the override, and a
     /// Live Activity cannot be hidden. With every app's switch off it is an icon that can, and it goes
     /// to Always Hidden. Only this indicator's Live Activity is touched; deliveries, timers and the
-    /// rest stay on the menu bar. The switches live in a file macOS lets only Full Disk Access write.
+    /// rest stay on the menu bar. The switches live in a file macOS lets Thaw write once the user
+    /// picks it in an open panel, or with Full Disk Access.
     @ViewBuilder
     private var overrideIndicatorToggle: some View {
         Toggle(
@@ -108,16 +110,19 @@ struct HidingMethodSection: View {
             isOn: Binding(get: { settings.hideOverrideIndicator }, set: { settings.chooseHideOverrideIndicator($0) })
         )
         .settingsSearchAnchor("advanced.hideOverrideIndicator")
-        .disabled(!hasFullDiskAccess && !settings.hideOverrideIndicator)
+        .disabled(!canWriteSwitches && !settings.hideOverrideIndicator)
         .annotation("While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: \(Constants.displayName) switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them.")
-        if !hasFullDiskAccess {
+        if !canWriteSwitches {
             SettingsWarningPill(
-                title: "Full Disk Access needed",
-                message: "macOS keeps those switches in a file only Full Disk Access can change. Add \(Constants.displayName) under System Settings › Privacy & Security › Full Disk Access, then come back here.",
+                title: "Access to one file needed",
+                message: "macOS keeps those switches in one protected file. In the file window that opens, choose “com.apple.universalaccess.plist”, and \(Constants.displayName) gets access to it alone. Full Disk Access works too, and also covers command-line tools that hold the override.",
                 tint: .orange,
-                actionTitle: "Open Full Disk Access"
+                actionTitle: "Choose File…"
             ) {
-                if let url = OverrideIndicatorQuiet.fullDiskAccessSettingsURL {
+                // The one file first. Full Disk Access is for a pick that was declined or did not unlock writing.
+                _ = PickedFileAccess.overrideIndicatorSwitches.requestAccessViaOpenPanel()
+                refreshSwitchAccess()
+                if !canWriteSwitches, let url = OverrideIndicatorQuiet.fullDiskAccessSettingsURL {
                     NSWorkspace.shared.open(url)
                 }
             }

@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import MenuBarModel
 import Testing
 @testable import Thaw
 
@@ -173,6 +174,27 @@ struct OverrideIndicatorQuietTests {
         defer { quieter.stop(restoring: false) }
         #expect(await quieter.pass() == 0)
         #expect(scratch.list.value.isEmpty)
+    }
+
+    @Test("The picked file or Full Disk Access is enough to write the switches; neither is not")
+    @MainActor
+    func eitherGrantWritesTheSwitches() throws {
+        let scratch = FileManager.default.temporaryDirectory.appending(path: "OverrideIndicatorGrant.\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let suite = scratch.appending(path: "defaults").path
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: scratch)
+        }
+        let file = scratch.appending(path: "switches.plist")
+        try #require(NSDictionary(dictionary: [:]).write(to: file, atomically: true))
+        let picked = PickedFileAccess(fileURL: file, bookmarkKey: "bookmark", title: "", message: "", prompt: "", defaults: defaults)
+
+        #expect(!OverrideIndicatorQuiet.canWriteSwitches(file: picked, hasFullDiskAccess: { false }))
+        #expect(OverrideIndicatorQuiet.canWriteSwitches(file: picked, hasFullDiskAccess: { true }))
+        defaults.set(try (try? file.bookmarkData(options: [.withSecurityScope])) ?? file.bookmarkData(), forKey: "bookmark")
+        #expect(OverrideIndicatorQuiet.canWriteSwitches(file: picked, hasFullDiskAccess: { false }))
     }
 
     @Test("A pass asked of a stopped quieter switches nothing off")
