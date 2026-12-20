@@ -13,6 +13,12 @@ included:
   - packages/ThawConcurrency
   - targets/ThawControls
   - packages/ThawExtras
+  - packages/ThawAX
+  - packages/PunktoEngine/Sources/PunktoEngine/Seams
+  - packages/PunktoEngine/Sources/PunktoEngine/PunktoClockBridge.swift
+  - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngine.swift
+  - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngineState.swift
+  - packages/PunktoEngine/Sources/PunktoEngine/Vendored/App/AppState+ItemManager+Live.swift
   - targets/MenuBarCaptureService
 
 excluded:
@@ -28,6 +34,7 @@ excluded:
   - packages/ThawAXProvider/.build
   - packages/ThawConcurrency/.build
   - packages/ThawExtras/.build
+  - packages/ThawAX/.build
   - packages/Punkto/App/Icon
   - ThawTests
   - packages/ThawAutomation/Tests
@@ -47,6 +54,7 @@ excluded:
   - packages/ThawAXProvider/Package.swift
   - packages/ThawConcurrency/Package.swift
   - packages/ThawExtras/Package.swift
+  - packages/ThawAX/Package.swift
 
 disabled_rules:
   - function_parameter_count
