@@ -112,6 +112,40 @@ struct DragRevealDecisionTests {
     }
 
     @MainActor
+    @Test func aFailedSampleCanRecoverDuringTheSamePress() async {
+        var samples: [ScreenCapture.DragPreview?] = [nil, .awaitingWindow, .empty(42)]
+        let id = await MenuBarDragPreview.replacementWindowID(whilePressed: { true }) {
+            samples.isEmpty ? .visible : samples.removeFirst()
+        }
+        #expect(id == 42)
+    }
+
+    @MainActor
+    @Test func persistentCaptureFailureStopsWithoutDrawing() async {
+        var samples: [ScreenCapture.DragPreview?] = [nil, nil, .empty(42)]
+        let id = await MenuBarDragPreview.replacementWindowID(whilePressed: { true }) {
+            samples.removeFirst()
+        }
+        #expect(id == nil)
+    }
+
+    @Test func aDrawnSeatAloneCannotSupplyADragPreview() {
+        let point = CGPoint(x: 100, y: 10)
+        let bounds = CGRect(x: 90, y: 0, width: 24, height: 24)
+        let seat = (windowID: CGWindowID(7), bounds: bounds)
+        let item = MenuBarItem(
+            tag: appItem, windowID: 7, ownerPID: 100, sourcePID: 100,
+            bounds: bounds.offsetBy(dx: 1000, dy: 0), title: "Item", isOnScreen: true
+        )
+        #expect(MenuBarDragPreview.source(at: point, item: nil, seat: seat) == nil)
+        #expect(MenuBarDragPreview.source(at: point, item: item, seat: (8, bounds)) == nil)
+        #expect(MenuBarDragPreview.source(at: point, item: item, seat: seat)?.bounds == bounds)
+        #expect(MenuBarDragPreview.source(at: point, item: item, seat: nil) == nil)
+        let original = CGPoint(x: 1100, y: 10)
+        #expect(MenuBarDragPreview.source(at: original, item: item, seat: nil)?.bounds == item.bounds)
+    }
+
+    @MainActor
     @Test func dropWhileWaitingForTheImageCannotReviveThePreviousDrag() async {
         var down = true
         let id = await MenuBarDragPreview.replacementWindowID(whilePressed: { down }) {

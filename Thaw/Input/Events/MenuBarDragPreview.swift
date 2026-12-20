@@ -17,6 +17,17 @@ final class MenuBarDragPreview {
     private var preview: Task<Void, Never>?
     private var panel: NSPanel?
 
+    /// A recent seat can outlive its item. Never pair its pixels with a different item's cached icon.
+    nonisolated static func source(
+        at point: CGPoint, item: MenuBarItem?, seat: (windowID: CGWindowID, bounds: CGRect)?
+    ) -> (tag: MenuBarItemTag, bounds: CGRect)? {
+        guard let item else { return nil }
+        if let seat, seat.windowID != item.windowID { return nil }
+        let bounds = seat?.bounds ?? item.bounds
+        guard bounds.contains(point) else { return nil }
+        return (item.tag, bounds)
+    }
+
     /// Read the seat before the system lifts the icon and its neighbors slide across.
     func prepare(displayID: CGDirectDisplayID, bounds: CGRect, cached: MenuBarItemGlyphCapture?) {
         source = Task {
@@ -65,11 +76,12 @@ final class MenuBarDragPreview {
     }
 
     /// A slow move may send several mouse-dragged events before macOS lifts the icon.
-    /// Wait only for that window, never sample a visible preview a second time.
+    /// Retry a failed capture once per press, but never sample a visible preview again.
     static func replacementWindowID(
         whilePressed: () -> Bool,
         sample: () async -> ScreenCapture.DragPreview?
     ) async -> CGWindowID? {
+        var canRetry = true
         while !Task.isCancelled {
             try? await Task.sleep(for: .milliseconds(45))
             guard !Task.isCancelled, whilePressed() else { return nil }
@@ -78,7 +90,10 @@ final class MenuBarDragPreview {
             switch preview {
             case .awaitingWindow: continue
             case let .empty(id): return id
-            case .visible, nil: return nil
+            case .visible: return nil
+            case nil:
+                guard canRetry else { return nil }
+                canRetry = false
             }
         }
         return nil

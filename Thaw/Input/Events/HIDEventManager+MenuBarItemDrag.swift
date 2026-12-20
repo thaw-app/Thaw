@@ -49,9 +49,9 @@ extension HIDEventManager {
         let item = managedItem(appState: appState, at: point)
         pressedItemTag = item?.tag
         guard ScreenCapture.hasCachedScreenRecordingPermission,
-              let bounds = drawnSeat(at: point)?.bounds ?? item?.bounds, bounds.contains(point),
+              let source = MenuBarDragPreview.source(at: point, item: item, seat: drawnSeat(at: point)),
               let screen = NSScreen.screen(containingCGPoint: point) else { return }
-        dragPreview.prepare(displayID: screen.displayID, bounds: bounds, cached: item.flatMap { appState.imageCache.image(for: $0.tag) })
+        dragPreview.prepare(displayID: screen.displayID, bounds: source.bounds, cached: appState.imageCache.image(for: source.tag))
     }
 
     func receiveMouseDragged(_ event: NSEvent) {
