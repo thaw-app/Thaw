@@ -378,10 +378,6 @@ extension MenuBarOverlayPanel {
         let key: CGWindowLevelKey = isFullscreenSpace ? .mainMenuWindow : .statusWindow
         return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(key)) - 1)
     }
-
-    fileprivate func updateTintRecoveryVisibility() {
-        tintRecovery.setShown(isVisible && alphaValue > 0 && appState?.isDraggingMenuBarItem != true)
-    }
 }
 
 // MARK: - Content View
@@ -404,31 +400,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     private var cancellables = Set<AnyCancellable>()
     private var isSamplingVisibleMenuBar = false
-
-    /// macOS 27 NSView animator alpha finishes in one frame regardless of duration or layer backing; window alpha still works.
-    /// Set model alpha directly and use CABasicAnimation opacity for the fade.
-    private func fadeAlpha(to target: CGFloat) {
-        overlayPanel?.updateTintRecoveryVisibility()
-        wantsLayer = true
-        guard let layer else {
-            alphaValue = target
-            return
-        }
-        let from = layer.presentation()?.opacity ?? Float(alphaValue)
-        alphaValue = target
-        guard abs(from - Float(target)) > 0.001 else {
-            layer.removeAnimation(forKey: Self.alphaFadeKey)
-            return
-        }
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = from
-        fade.toValue = Float(target)
-        fade.duration = OverlayDragFade.duration(from: from, to: Float(target), reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        fade.timingFunction = OverlayDragFade.timing
-        layer.add(fade, forKey: Self.alphaFadeKey)
-    }
-
-    private static let alphaFadeKey = "thawAlphaFade"
 
     private lazy var tintGlassView: NSGlassEffectView = {
         let view = NSGlassEffectView()
@@ -567,6 +538,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        wantsLayer = true
         configureCancellables()
     }
 
@@ -631,18 +603,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
                     }
                 }
                 AnyCancellable { palettesTask.cancel() }
-                    .store(in: &subscriptions)
-
-                // Hide during drags so the real menu bar remains visible.
-                let dragTask = Task { @MainActor [weak self, weak appState] in
-                    guard let appState else { return }
-                    let changes = Observations { appState.isDraggingMenuBarItem }.removeDuplicates()
-                    for await isDragging in changes {
-                        guard let self else { return }
-                        fadeAlpha(to: isDragging ? 0 : 1)
-                    }
-                }
-                AnyCancellable { dragTask.cancel() }
                     .store(in: &subscriptions)
 
                 for section in appState.menuBarManager.sections {
@@ -1166,7 +1126,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             usesSystemBackground: MenuBarBackgroundSetting.isOn()
         )
         overlayPanel.tintRecovery.update(owner: overlayPanel, path: path, fill: recoveryFill)
-        overlayPanel.updateTintRecoveryVisibility()
+        overlayPanel.tintRecovery.setShown(overlayPanel.showsMenuBarGeometry)
         updateTintGlass()
 
         // Draw the full-area background behind shapes.
@@ -1188,14 +1148,16 @@ private extension MenuBarOverlayPanel {
             ?? contentView?.subviews.firstNonNil { $0 as? MenuBarOverlayPanelContentView }
     }
 
+    /// MenuBarAgent draws a dragged item above both panels, so the bar can keep its tint during a move.
     var showsMenuBarGeometry: Bool {
         isVisible && alphaValue > 0
     }
 
     func applyVisibility() {
         alphaValue = hasMenuBarToCover ? 1 : 0
-        drawingView?.menuBarVisibilityChanged(showsMenuBarGeometry)
-        updateTintRecoveryVisibility()
+        let isShown = showsMenuBarGeometry
+        drawingView?.menuBarVisibilityChanged(isShown)
+        tintRecovery.setShown(isShown)
         updateMissionControlProbePolling()
     }
 }

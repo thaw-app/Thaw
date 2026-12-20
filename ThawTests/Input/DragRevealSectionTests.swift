@@ -10,6 +10,7 @@ import CoreGraphics
 import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawCapture
 
 @MainActor
 @Suite("A ⌘-drag opens the deepest section there is")
@@ -83,6 +84,59 @@ struct DragRevealDecisionTests {
     @Test func findsNoItemWhereNothingIsCached() {
         let appState = AppState()
         #expect(appState.hidEventManager.managedItem(appState: appState, at: CGPoint(x: 10, y: 5)) == nil)
+    }
+
+    @MainActor
+    @Test func repeatDragsWithCommandHeldStartAfterEachRelease() {
+        let manager = AppState().hidEventManager
+        for _ in 0 ..< 3 {
+            #expect(HIDEventManager.dragMayMoveItem(modifiers: .command, isDragging: manager.isDraggingMenuBarItem))
+            manager.pressedItemTag = appItem
+            manager.isDraggingMenuBarItem = true
+            manager.handleMenuBarItemDragStop()
+            #expect(manager.pressedItemTag == nil)
+        }
+    }
+
+    @MainActor
+    @Test func delayedDragWindowIsDifferentFromAVisiblePreview() async {
+        var samples: [ScreenCapture.DragPreview] = [.awaitingWindow, .empty(42), .visible, .empty(43)]
+        func next() async -> ScreenCapture.DragPreview? {
+            samples.isEmpty ? nil : samples.removeFirst()
+        }
+        let first = await MenuBarDragPreview.replacementWindowID(whilePressed: { true }, sample: next)
+        #expect(first == 42)
+        let second = await MenuBarDragPreview.replacementWindowID(whilePressed: { true }, sample: next)
+        #expect(second == nil)
+        #expect(samples == [.empty(43)])
+    }
+
+    @MainActor
+    @Test func dropWhileWaitingForTheImageCannotReviveThePreviousDrag() async {
+        var down = true
+        let id = await MenuBarDragPreview.replacementWindowID(whilePressed: { down }) {
+            down = false
+            return .empty(42)
+        }
+        #expect(id == nil)
+    }
+
+    @MainActor
+    @Test func freshIconWinsOverAStaleNeighborUnlessTheSystemAlreadyLiftedIt() throws {
+        let frame = CGRect(x: 0, y: 0, width: 30, height: 24)
+        let context = try #require(CGContext(
+            data: nil, width: 30, height: 24, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.clear(frame)
+        let lifted = ScreenCapture.MenuBarHostingCapture(image: try #require(context.makeImage()), windowFrame: frame, scale: 1)
+        context.fill(CGRect(x: 4, y: 3, width: 10, height: 15))
+        let cached = MenuBarItemGlyphCapture(cgImage: try #require(context.makeImage()), scale: 1)
+        context.fill(CGRect(x: 16, y: 5, width: 6, height: 10))
+        let current = ScreenCapture.MenuBarHostingCapture(image: try #require(context.makeImage()), windowFrame: frame, scale: 1)
+        #expect(MenuBarDragPreview.sourceImage(seat: current, cached: cached)?.cgImage === current.image)
+        #expect(MenuBarDragPreview.sourceImage(seat: lifted, cached: cached) == cached)
+        #expect(MenuBarDragPreview.sourceImage(seat: lifted, cached: nil) == nil)
     }
 
     /// A press without ⌘ is not the start of a move, so it forgets any item

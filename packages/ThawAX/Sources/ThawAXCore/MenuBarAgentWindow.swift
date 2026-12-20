@@ -137,11 +137,14 @@ public enum MenuBarAgentWindow {
         return entries
     }
 
-    /// Which of the agent's windows is the bar of display: the first whose middle lies on it. A nil frame matches
-    /// none. Apple documents no window order, and on the one Mac checked the first was not the main display's.
+    /// MenuBarAgent can list the moving icon's window first during a Command-drag.
+    /// Only the bar spans the display. Allow a point of rounding at either end.
     public static func windowIndex(onDisplay display: CGRect, among frames: [CGRect?]) -> Int? {
         frames.firstIndex { frame in
-            frame.map { display.contains(CGPoint(x: $0.midX, y: $0.midY)) } ?? false
+            guard let frame else { return false }
+            return display.contains(CGPoint(x: frame.midX, y: frame.midY))
+                && abs(frame.minX - display.minX) <= 1
+                && abs(frame.maxX - display.maxX) <= 1
         }
     }
 
