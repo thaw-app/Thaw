@@ -15,8 +15,10 @@ included:
   - packages/ThawExtras
   - packages/ThawAX
   - packages/PunktoEngine/Sources/PunktoEngine/Seams
+  - packages/PunktoEngine/Sources/PunktoEngine/PunktoClockBridge.swift
   - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngine.swift
   - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngineState.swift
+  - packages/PunktoEngine/Sources/PunktoEngine/Vendored/App/AppState+ItemManager+Live.swift
   - targets/MenuBarCaptureService
 
 excluded:
