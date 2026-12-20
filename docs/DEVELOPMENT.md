@@ -33,6 +33,17 @@ Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs 
 
 `./scripts/devrun.sh --app punkto` builds Punkto instead and installs it as `/Applications/Punkto Debug.app` (`org.thaw.punkto.debug`). Like Thaw Debug, it stops a running copy and launches the new one, and it changes your real menu bar, so an agent asks before running it, as the [agent workflow](../AGENTS.md#build-and-run) says for Thaw.
 
+### Punkto's order engine
+
+Punkto can keep the menu bar order with Thaw's order engine (`packages/PunktoEngine`) instead of its own `PunktoOrderKeeper`. Settings has no switch for it: a hidden `UseOrderEngine` key turns it on, and Punkto reads it once at launch.
+
+```sh
+defaults write org.thaw.punkto.debug UseOrderEngine -bool true   # Punkto Debug; org.thaw.punkto for a release
+defaults delete org.thaw.punkto.debug UseOrderEngine             # Back to PunktoOrderKeeper
+```
+
+Then quit Punkto and open it again. With the key on, Punkto adds the Hidden divider the engine needs and runs it. The engine places items around a reveal, as Thaw does, and applies the order chosen in the panel. Punkto's hider still decides which apps are hidden. The engine doesn't start while Punkto's status says Thaw is running, since both write the same order table. Punkto only reports that status when it can hide apps, so with hiding unavailable (for example Native hiding without access to the app list) the engine can start next to a running Thaw. With the key off, `PunktoOrderKeeper` and `PunktoOrder` remember and restore the order instead. They are to be removed.
+
 ## Xcode previews
 
 Open `Thaw.xcodeproj`, select the Thaw scheme with the Debug configuration, and open a file containing `#Preview`. Show Xcode's Canvas and resume the preview. Use the canvas appearance controls to check both light and dark mode. A preview builds the view without installing or launching Thaw Debug through `devrun.sh`.

@@ -60,6 +60,45 @@ struct PickedFileAccessTests {
         }
     }
 
+    @Test("A diagnostic read leaves bookmark repair to the process that owns the grant")
+    func diagnosticReadPreservesBookmark() throws {
+        try withFixture { file, defaults in
+            let invalid = Data("invalid bookmark".utf8)
+            defaults.set(invalid, forKey: bookmarkKey)
+            let picked = access(to: file, defaults: defaults)
+            let invalidProbe = picked.diagnosticProbe
+            #expect(invalidProbe())
+            #expect(defaults.data(forKey: bookmarkKey) == invalid)
+
+            let replacement = try bookmark(for: file)
+            defaults.set(replacement, forKey: bookmarkKey)
+            let probe = picked.diagnosticProbe
+            #expect(probe())
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+            try FileManager.default.removeItem(at: file)
+            #expect(!probe())
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+        }
+    }
+
+    @Test("A diagnostic probe reports actual access and leaves a newer grant alone")
+    func diagnosticProbeUsesOnlyItsSnapshot() throws {
+        try withFixture { file, defaults in
+            let original = try bookmark(for: file)
+            let replacement = Data("replacement".utf8)
+            defaults.set(original, forKey: bookmarkKey)
+            let snapshot = defaults.data(forKey: bookmarkKey)
+            let granted = PickedFileAccess.checkForDiagnostics(bookmark: snapshot) {
+                defaults.set(replacement, forKey: bookmarkKey)
+                return false
+            }
+            #expect(!granted)
+            #expect(defaults.data(forKey: bookmarkKey) == replacement)
+            #expect(PickedFileAccess.checkForDiagnostics(bookmark: nil) { true })
+            #expect(!PickedFileAccess.checkForDiagnostics(bookmark: replacement) { false })
+        }
+    }
+
     @Test("Read/write access needs this access's own bookmark, not just a readable file")
     func readWriteAccessNeedsItsOwnGrant() throws {
         try withFixture { file, defaults in

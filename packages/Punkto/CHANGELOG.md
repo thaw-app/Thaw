@@ -25,6 +25,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 - **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
 - **A new install hides with Native on every macOS 27 version, and if you're updating, Punkto keeps the hiding method you had.**
 
+### Changed
+
+- **Copy Details and Save Logs now check whether Thaw is running and which permissions Punkto has** each time you use them. The report distinguishes limited Accessibility access from none and lists Menu Bar Layout and Control Center app list access separately.
+
 ### Fixed
 
 - **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**

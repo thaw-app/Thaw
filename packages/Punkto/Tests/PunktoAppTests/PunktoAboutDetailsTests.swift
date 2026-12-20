@@ -5,6 +5,7 @@
 //  Copyright (Punkto) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Foundation
 @testable import PunktoApp
 import Testing
@@ -24,7 +25,13 @@ struct PunktoAboutDetailsTests {
             "ThawVersion": "3.0.0", "GitCommitSHA": "b7a2ecf",
         ]
 
-        let details = PunktoAboutDetails.read(info: info, defaults: settings, accessibilityGranted: false, macOS: "Version 27.3")
+        let details = PunktoAboutDetails.read(
+            versionInfo: .init(info: info),
+            defaults: settings,
+            thawIsRunning: true,
+            access: .init(accessibility: .limited, menuBarLayout: true, controlCenterAppList: false),
+            macOS: "Version 27.3"
+        )
 
         #expect(details.text == """
         Punkto 0.1.0 (1)
@@ -35,7 +42,10 @@ struct PunktoAboutDetailsTests {
         Hidden apps: 2
         Punkto Bar: on
         Order engine: off
-        Accessibility: not granted
+        Thaw running: yes
+        Accessibility: limited
+        Menu Bar Layout: granted
+        Control Center app list: not granted
         """)
     }
 
@@ -44,11 +54,78 @@ struct PunktoAboutDetailsTests {
         let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
         let settings = try #require(UserDefaults(suiteName: suite))
         defer { settings.removePersistentDomain(forName: suite) }
-        let details = PunktoAboutDetails.read(info: [:], defaults: settings, accessibilityGranted: true, macOS: "x")
+        let details = PunktoAboutDetails.read(
+            versionInfo: .init(info: [:]),
+            defaults: settings,
+            thawIsRunning: false,
+            access: .init(accessibility: .granted, menuBarLayout: false, controlCenterAppList: true),
+            macOS: "x"
+        )
 
         #expect(details.hidingMethod == .native)
         #expect(details.hiddenCount == 0)
         #expect(details.text.hasPrefix("Punkto ? (?)"))
+        #expect(details.text.hasSuffix("""
+        Thaw running: no
+        Accessibility: granted
+        Menu Bar Layout: not granted
+        Control Center app list: granted
+        """))
+    }
+
+    @Test
+    func `missing Accessibility is distinct from a limited grant`() throws {
+        let suite = "org.thaw.punkto.tests.\(UUID().uuidString)"
+        let settings = try #require(UserDefaults(suiteName: suite))
+        defer { settings.removePersistentDomain(forName: suite) }
+        let details = PunktoAboutDetails.read(
+            versionInfo: .init(info: [:]),
+            defaults: settings,
+            thawIsRunning: false,
+            access: .init(accessibility: .missing, menuBarLayout: false, controlCenterAppList: false)
+        )
+        #expect(details.text.contains("Accessibility: not granted\n"))
+    }
+
+    @Test
+    @MainActor
+    func `both file probes run off the main thread for each report`() async {
+        for granted in [false, true] {
+            let access = await PunktoAboutDetails.Access.read(
+                accessibility: .limited,
+                menuBarLayout: {
+                    #expect(!Thread.isMainThread)
+                    return granted
+                },
+                controlCenterAppList: {
+                    #expect(!Thread.isMainThread)
+                    return !granted
+                }
+            )
+            #expect(access == .init(accessibility: .limited, menuBarLayout: granted, controlCenterAppList: !granted))
+        }
+    }
+
+    @Test
+    @MainActor
+    func `copy keeps the clipboard intact while reading and respects a later copy`() async {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setString("original", forType: .string)
+
+        let superseded = await PunktoAbout.copy(to: pasteboard, ifUnchangedSince: pasteboard.changeCount) {
+            #expect(pasteboard.string(forType: .string) == "original")
+            pasteboard.clearContents()
+            pasteboard.setString("newer", forType: .string)
+            return "stale report"
+        }
+        #expect(!superseded)
+        #expect(pasteboard.string(forType: .string) == "newer")
+
+        let copied = await PunktoAbout.copy(to: pasteboard, ifUnchangedSince: pasteboard.changeCount) { "report" }
+        #expect(copied)
+        #expect(pasteboard.string(forType: .string) == "report")
     }
 
     @Test

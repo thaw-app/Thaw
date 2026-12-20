@@ -132,6 +132,12 @@ extension PunktoModel.Environment {
         return environment
     }
 
+    static var isThawRunning: Bool {
+        PunktoSettings.thawBundleIDs.contains { bundleID in
+            NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { !$0.isTerminated }
+        }
+    }
+
     private static func shared(defaults: UserDefaults) -> PunktoModel.Environment {
         var environment = PunktoModel.Environment(
             hidingIsAvailable: {
@@ -139,11 +145,7 @@ extension PunktoModel.Environment {
                     ? PunktoNativeHider.appListAccess.hasAccess
                     : RuntimeSessionController.isAvailable
             },
-            thawIsRunning: {
-                PunktoSettings.thawBundleIDs.contains { bundleID in
-                    NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { !$0.isTerminated }
-                }
-            },
+            thawIsRunning: { isThawRunning },
             hide: { _ in true },
             rememberOrder: {},
             restoreOrder: { _ in },
