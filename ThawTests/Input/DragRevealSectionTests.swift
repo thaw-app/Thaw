@@ -143,6 +143,29 @@ struct DragRevealDecisionTests {
         #expect(MenuBarDragPreview.source(at: point, item: item, seat: nil) == nil)
         let original = CGPoint(x: 1100, y: 10)
         #expect(MenuBarDragPreview.source(at: original, item: item, seat: nil)?.bounds == item.bounds)
+        let displays = [CGRect(x: 0, y: 0, width: 1000, height: 800), CGRect(x: 1000, y: 0, width: 1000, height: 800)]
+        #expect(MenuBarDragPreview.source(at: point, item: item, seat: nil, display: (displays[0], displays, nil))?.bounds == bounds)
+    }
+
+    @MainActor
+    @Test func aRestingOrFruitlessPressStopsAskingForTheDragWindow() async {
+        var asked = 0
+        var rounds = 0
+        let resting = await MenuBarDragPreview.replacementWindowID(whilePressed: {
+            rounds += 1
+            return rounds < 4
+        }, isMoving: { false }, sample: {
+            asked += 1
+            return .empty(42)
+        })
+        #expect(resting == nil)
+        #expect(asked == 0)
+        let fruitless = await MenuBarDragPreview.replacementWindowID(whilePressed: { true }, awaitingLimit: 3) {
+            asked += 1
+            return .awaitingWindow
+        }
+        #expect(fruitless == nil)
+        #expect(asked == 3)
     }
 
     @MainActor

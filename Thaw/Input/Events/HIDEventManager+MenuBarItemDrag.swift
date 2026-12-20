@@ -49,7 +49,9 @@ extension HIDEventManager {
         let item = managedItem(appState: appState, at: point)
         pressedItemTag = item?.tag
         guard ScreenCapture.hasCachedScreenRecordingPermission,
-              let source = MenuBarDragPreview.source(at: point, item: item, seat: drawnSeat(at: point)),
+              let source = MenuBarDragPreview.source(
+                  at: point, item: item, seat: drawnSeat(at: point), display: Self.displayContext(for: point)
+              ),
               let screen = NSScreen.screen(containingCGPoint: point) else { return }
         dragPreview.prepare(displayID: screen.displayID, bounds: source.bounds, cached: appState.imageCache.image(for: source.tag))
     }

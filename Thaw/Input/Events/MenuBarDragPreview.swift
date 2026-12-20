@@ -16,15 +16,24 @@ final class MenuBarDragPreview {
     private var source: Task<MenuBarItemGlyphCapture?, Never>?
     private var preview: Task<Void, Never>?
     private var panel: NSPanel?
+    private var lastMove = ContinuousClock.now
+
+    /// About three seconds of pointer movement without a drag window.
+    static let awaitingLimit = 66
 
     /// A recent seat can outlive its item. Never pair its pixels with a different item's cached icon.
+    /// Without a seat the item's frame is rebased to the pointer's display, like the hit test that found it.
     nonisolated static func source(
-        at point: CGPoint, item: MenuBarItem?, seat: (windowID: CGWindowID, bounds: CGRect)?
+        at point: CGPoint,
+        item: MenuBarItem?,
+        seat: (windowID: CGWindowID, bounds: CGRect)?,
+        display: (destination: CGRect?, all: [CGRect], laneMinX: CGFloat?) = (nil, [], nil)
     ) -> (tag: MenuBarItemTag, bounds: CGRect)? {
         guard let item else { return nil }
         if let seat, seat.windowID != item.windowID { return nil }
-        let bounds = seat?.bounds ?? item.bounds
-        guard bounds.contains(point) else { return nil }
+        guard let bounds = seat?.bounds ?? MirroredBarGeometry.drawnFrame(
+            item.bounds, on: display.destination, displayBounds: display.all, laneMinX: display.laneMinX
+        ), bounds.contains(point) else { return nil }
         return (item.tag, bounds)
     }
 
@@ -48,6 +57,7 @@ final class MenuBarDragPreview {
 
     func move() {
         guard let source else { return }
+        lastMove = .now
         if let panel {
             followPointer(panel)
             return
@@ -57,6 +67,8 @@ final class MenuBarDragPreview {
             guard let image = await source.value,
                   let id = await Self.replacementWindowID(whilePressed: {
                       CGEventSource.buttonState(.combinedSessionState, button: .left)
+                  }, isMoving: {
+                      self.map { ContinuousClock.now - $0.lastMove < .seconds(1) } ?? false
                   }, sample: {
                       await ScreenCapture.withOneshotCaptureTicket {
                           await MenuBarCaptureServiceClient.liveGeometry.dragPreview()
@@ -77,18 +89,23 @@ final class MenuBarDragPreview {
 
     /// A slow move may send several mouse-dragged events before macOS lifts the icon.
     /// Retry a failed capture once per press, but never sample a visible preview again.
+    /// A held press asks nothing while the pointer rests, and a press that never gets a drag window stops asking.
     static func replacementWindowID(
         whilePressed: () -> Bool,
+        isMoving: () -> Bool = { true },
+        awaitingLimit: Int = awaitingLimit,
         sample: () async -> ScreenCapture.DragPreview?
     ) async -> CGWindowID? {
         var canRetry = true
-        while !Task.isCancelled {
+        var awaited = 0
+        while !Task.isCancelled, awaited < awaitingLimit {
             try? await Task.sleep(for: .milliseconds(45))
             guard !Task.isCancelled, whilePressed() else { return nil }
+            guard isMoving() else { continue }
             let preview = await sample()
             guard !Task.isCancelled, whilePressed() else { return nil }
             switch preview {
-            case .awaitingWindow: continue
+            case .awaitingWindow: awaited += 1
             case let .empty(id): return id
             case .visible: return nil
             case nil:
