@@ -50,6 +50,9 @@
         }
       }
     },
+    "%@ %@ Items" : {
+
+    },
     "%@ %@ Section" : {
       "comment" : "A menu item title that toggles the visibility of a section in the menu bar. The argument is the name of the section.",
       "localizations" : {
@@ -9128,6 +9131,9 @@
         }
       }
     },
+    "**The System & App Protection Override indicator:** while an app that still has Live Activities on is using the override, macOS shows the indicator as a Live Activity and puts it back whenever %@ hides it. Turn on Hide the System & App Protection Override indicator above (it needs Full Disk Access), or turn Live Activities off for each app under System Settings › Privacy & Security › System & App Protection Override, and the indicator becomes an icon %@ can hide." : {
+
+    },
     "**Wi-Fi, Bluetooth and Sound:** with the Native hiding method, they stay hidden even when you show hidden items. To reach them, turn on Replace Control Center items in the Apple’s Items tab and choose them there." : {
       "localizations" : {
         "cs" : {
@@ -10811,6 +10817,9 @@
           }
         }
       }
+    },
+    "Access to one file needed" : {
+
     },
     "Access to the layout table was not granted" : {
       "localizations" : {
@@ -54906,6 +54915,9 @@
         }
       }
     },
+    "Grant Access to the Override Indicator's Settings" : {
+
+    },
     "Grant Full Disk Access" : {
       "localizations" : {
         "cs" : {
@@ -58565,6 +58577,9 @@
           }
         }
       }
+    },
+    "Hide the System & App Protection Override indicator" : {
+
     },
     "Hide the menu bar" : {
       "localizations" : {
@@ -66282,6 +66297,9 @@
           }
         }
       }
+    },
+    "Keeps the Live Activities setting under System & App Protection Override off for every app, and the indicator in Always Hidden. Other Live Activities still show." : {
+
     },
     "Keeps the group's items in Hidden and puts a folder icon in the menu bar that opens them." : {
       "localizations" : {
@@ -109706,6 +109724,9 @@
         }
       }
     },
+    "Select “com.apple.universalaccess.plist” to let %@ keep the override indicator hidden. %@ is granted access to this one file only." : {
+
+    },
     "Select “group.com.apple.controlcenter.plist” to let %@ hide apps the way System Settings does. %@ is granted access to this one file only." : {
       "localizations" : {
         "cs" : {
@@ -141633,6 +141654,9 @@
         }
       }
     },
+    "While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: %@ switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them." : {
+
+    },
     "While you share your screen or mirror a display. macOS offers no way to see that another app is recording the screen, so recordings are not covered." : {
       "localizations" : {
         "cs" : {
@@ -146842,6 +146866,9 @@
           }
         }
       }
+    },
+    "macOS keeps those switches in one protected file. In the file window that opens, choose “com.apple.universalaccess.plist”, and %@ gets access to it alone. Full Disk Access works too, and also covers command-line tools that hold the override." : {
+
     },
     "macOS leaves %@ off the menu bar while other items are hidden, and %@ can’t change that. Choose the Native hiding method to keep it in the menu bar." : {
       "localizations" : {

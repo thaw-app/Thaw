@@ -24,22 +24,7 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### New
-
-- Layout has a switch that hides the System & App Protection Override indicator. It needs access to one file you pick, or Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
-
-### Fixed
-
-- Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27.
-- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
-- With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
-- With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
-- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
-- On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app’s menu. The background fits the visible icons as the overflow arrows open and close and privacy indicators come and go.
-- Clicking an icon revealed by the menu bar’s overflow arrows no longer opens the Thaw Bar on top of the icon’s menu.
-- The menu bar background stays visible while you Command-drag an icon. With Screen Recording access, Thaw also shows the icon when macOS leaves the drag image blank, even on repeated drags with Command held down.
-
-## [3.1.0-alpha.1] - 2026-12-17
+## [3.1.0-alpha.1] - 2026-12-20
 
 **macOS 27 only · Build 140**
 
@@ -80,6 +65,7 @@ the items under New and Fixed.
 - A group folder's icon can be one of Thaw's icons or an image you pick, and a picked image can follow the menu bar's light or dark look. Suggested by @p3P4 in [#1880](https://github.com/thaw-app/Thaw/issues/1880).
 - In Settings › Layout › Spacers, a spacer can show a line, dot, slash, star, diamond or heart instead of an empty gap, in its own color or the menu bar's.
 - The Time Machine replacement shows your latest backup at the top of its menu.
+- Layout has a switch that hides the System & App Protection Override indicator. It needs access to one file you pick, or Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
 
 #### Search
 
@@ -113,10 +99,23 @@ the items under New and Fixed.
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - With Native hiding, clicking a hidden item in the Thaw Bar opens its menu on a nearly full menu bar, including when macOS puts the item behind its overflow arrow. By @EncodeTS in [#1920](https://github.com/thaw-app/Thaw/pull/1920).
+- Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27. By @EncodeTS in [#1927](https://github.com/thaw-app/Thaw/pull/1927).
+- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- The menu background fits the visible icons as the overflow arrows open and close and privacy indicators come and go. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- Clicking an icon revealed by the menu bar's overflow arrows no longer opens the Thaw Bar on top of the icon's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- The menu bar background stays visible while you Command-drag an icon. By @jon-hotaisle in [#1940](https://github.com/thaw-app/Thaw/pull/1940).
+- With Screen Recording access, Thaw shows the icon when macOS leaves the drag image blank, even on repeated drags with Command held down. By @jon-hotaisle in [#1940](https://github.com/thaw-app/Thaw/pull/1940).
 
 ### Thanks
 
-- @EncodeTS made hidden items open from the Thaw Bar on a nearly full menu bar ([#1920](https://github.com/thaw-app/Thaw/pull/1920)).
+- @EncodeTS made hidden items open from the Thaw Bar on a nearly full menu bar ([#1920](https://github.com/thaw-app/Thaw/pull/1920)) and kept items folded behind the overflow arrow in Layout ([#1927](https://github.com/thaw-app/Thaw/pull/1927)).
+- @mackid1993 made Native hiding keep each app on its section's side of Thaw's icon and added the switch for the Protection Override indicator ([#1929](https://github.com/thaw-app/Thaw/pull/1929)).
+- @jon-hotaisle kept clicks and the menu background in step with the visible menus on macOS 27.3 ([#1931](https://github.com/thaw-app/Thaw/pull/1931)) and kept the icon and background visible during a Command-drag ([#1940](https://github.com/thaw-app/Thaw/pull/1940)).
 
 ## [3.0.2-beta] - 2026-12-17
 
