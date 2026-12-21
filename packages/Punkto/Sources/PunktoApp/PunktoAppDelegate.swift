@@ -137,34 +137,34 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     /// Quitting shows every hidden app, so it waits for them to be back, and a moment more to put
     /// them in their places.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if let engineHost {
-            return terminateWithEngine(engineHost, sender)
-        }
-        guard let model, model.release() else { return .terminateNow }
+        let released = model?.release() ?? false
+        let quit = PunktoLifecycle.quit(hasEngine: engineHost != nil, released: released)
+        guard quit != .now else { return .terminateNow }
         Task {
-            // Showing them reads the bar first, so it would still be under way.
-            await model.finishReleasing()
-            if let orderKeeper, orderKeeper.canRestore {
-                await orderKeeper.restoreAfterSettling(showingAll: true)
-            }
+            await finishQuitting(quit)
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
     }
 
-    /// With the engine: show every app, give macOS a moment to put them back, then stop the engine so
-    /// nothing writes the order table afterwards. The engine kept the order while the apps were hidden.
-    private func terminateWithEngine(_ host: PunktoEngineHost, _ sender: NSApplication) -> NSApplication.TerminateReply {
-        let released = model?.release() ?? false
-        Task {
-            if released {
+    /// Showing the apps reads the bar first, so it would still be under way. With the engine, it
+    /// kept the order while the apps were hidden, so it only needs to stop after they settle.
+    private func finishQuitting(_ quit: PunktoLifecycle.Quit) async {
+        switch quit {
+        case .now:
+            break
+        case .afterRestoringOrder:
+            await model?.finishReleasing()
+            if let orderKeeper, orderKeeper.canRestore {
+                await orderKeeper.restoreAfterSettling(showingAll: true)
+            }
+        case let .afterStoppingEngine(waitForApps):
+            if waitForApps {
                 await model?.finishReleasing()
                 try? await Task.sleep(for: Self.settleBeforeStop)
             }
-            await host.stop()
-            sender.reply(toApplicationShouldTerminate: true)
+            await engineHost?.stop()
         }
-        return .terminateLater
     }
 
     func applicationWillTerminate(_: Notification) {
@@ -222,28 +222,19 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         })
     }
 
-    /// The panel's pin keeps it open through the end of the menu bar item's session.
-    private func observePanelPin() {
-        for (signal, isPinned) in [(PunktoSignal.pinned, true), (.unpinned, false)] {
-            observers.append(DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.statusItem?.panelPinned(isPinned)
-                }
-            })
-        }
-    }
-
     /// The panel saved a new order. Both consumers place only the items a fresh read finds on the bar.
     private func panelOrderChanged() {
-        // Thaw rewrites the bar's order itself while it runs.
-        guard let orderKeeper, model?.status == .ready else { return }
         let visible = PunktoSettings.visibleOrder(in: .standard)
         let hidden = PunktoSettings.hiddenOrder(in: .standard)
-        if let engineHost {
-            engineHost.applyPanelOrder(visible: visible, hidden: hidden, moved: PunktoSettings.movedRows(in: .standard))
-            return
+        switch PunktoLifecycle.panelOrder(status: model?.status, hasOrderKeeper: orderKeeper != nil, hasEngine: engineHost != nil) {
+        case .ignore:
+            break
+        case .engine:
+            engineHost?.applyPanelOrder(visible: visible, hidden: hidden, moved: PunktoSettings.movedRows(in: .standard))
+        case .orderKeeper:
+            guard let orderKeeper else { return }
+            Task { await orderKeeper.arrange(visible: visible, hidden: hidden) }
         }
-        Task { await orderKeeper.arrange(visible: visible, hidden: hidden) }
     }
 
     /// SIGTERM quits the normal way, so hidden apps come back in their places. The panel's Quit
@@ -281,11 +272,10 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     private func thawChanged() {
         model?.refresh()
-        guard let engineHost else { return }
-        if model?.status == .thawIsRunning, engineHost.started {
-            relaunch()
-        } else {
-            engineHost.startIfReady()
+        switch PunktoLifecycle.thawChange(hasEngine: engineHost != nil, status: model?.status, engineStarted: engineHost?.started == true) {
+        case .nothing: break
+        case .relaunchWithoutEngine: relaunch()
+        case .startEngineIfReady: engineHost?.startIfReady()
         }
     }
 
@@ -306,6 +296,17 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension PunktoAppDelegate {
+    /// The panel's pin keeps it open through the end of the menu bar item's session.
+    private func observePanelPin() {
+        for (signal, isPinned) in [(PunktoSignal.pinned, true), (.unpinned, false)] {
+            observers.append(DistributedNotificationCenter.default().addObserver(forName: signal.name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.statusItem?.panelPinned(isPinned)
+                }
+            })
+        }
+    }
+
     /// The bar opens items through the same hiders the model hides with, and lists what Full last read.
     private static func makeBar(
         hider: PunktoHider,

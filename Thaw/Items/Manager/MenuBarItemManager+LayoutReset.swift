@@ -112,12 +112,20 @@ extension MenuBarItemManager {
 
         // Explicit requests and dependent probe transitions bypass the observation rate limit.
         if !immediate, !reason.permitsOrderEnforcement,
+           !overflowDeficits.hasPendingConfirmation,
            let last = lastOverflowRebalance,
            last.duration(to: .now) < .seconds(2)
         {
             return false
         }
 
+        let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
+        if Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
+            // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
+            cacheCycleState.pendingDeferredOverflowRebalance = true
+            aftermath?.needsCachePass = true
+            return false
+        }
         let items: [MenuBarItem] = if let liveItems {
             liveItems.filter { !$0.isSystemClone && !$0.isNativeOverflowControl }
         } else if !itemCache.managedItems.isEmpty {
@@ -162,6 +170,9 @@ extension MenuBarItemManager {
         }
 
         let overflowControlBounds = controller.nativeOverflowControlBounds(on: screen.displayID)
+        let referenceBudget = MenuBarCapacitySnapshot
+            .capture(on: screen, items: items, overflowControlBounds: [])
+            .availableWidth(applicationMenus: .visible, reserving: permanentNonProfileBounds)
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
             items: items,
@@ -239,6 +250,20 @@ extension MenuBarItemManager {
             .map(\.uniqueIdentifier)
             .filter { !savedVisible.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
 
+        // A zero/negative/non-finite budget means screen geometry is unsettled,
+        // not that every automatically overflowed item suddenly fits.
+        guard let availableWidth, availableWidth.isFinite, availableWidth > 0 else {
+            overflowDeficits.clearPendingObservation()
+            return false
+        }
+
+        let display = OverflowDeficits.Display(id: screen.displayID, width: capacity.displayBounds.width)
+        let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
+        overflowDeficits.pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: usesCacheInventory && cacheCycleState.lastRead.isComplete, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
+        let allowPendingTrustedWidth = usesCacheInventory && cacheCycleState.lastRead.hasFreshKnownInventory
+        let readGeneration: UInt64? = usesCacheInventory ? cacheCycleState.lastRead.generation : nil
+
         // macOS 27 collapses hidden/overflow AX widths to about 2 pt; floor them to avoid underbudgeting.
         // visibleLive excludes controls, which retain their true thin widths.
         var uidWidths = [String: CGFloat]()
@@ -248,101 +273,57 @@ extension MenuBarItemManager {
             if MenuBarItemImageCache.isCollapsedWidth(measured) {
                 collapsedWidthCount += 1
             }
-            uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(forMeasuredWidth: measured)
+            let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+            let trustedWidth = overflowDeficits.trustedWidth(
+                forCanonicalUID: canonicalUID,
+                on: screen.displayID,
+                readGeneration: readGeneration,
+                allowPending: allowPendingTrustedWidth
+            )
+            uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(
+                forMeasuredWidth: measured,
+                trustedWidth: trustedWidth
+            )
         }
         if let visibleCtrl {
             uidWidths[visibleCtrl.uniqueIdentifier] = visibleCtrl.bounds.width
         }
         let trailingLaneItemWidth = uidWidths.values.reduce(0, +)
 
-        MenuBarItemManager.diagLog.debug(
-            """
-            macOS 27 overflow budget: display=\(screen.displayID) \
-            trailingBoundary=\(String(describing: capacity.trailingBoundary)) \
-            availableWidth=\(String(describing: availableWidth)) \
-            visibleCount=\(visibleLive.count) unmanagedCount=\(unmanagedUIDs.count) \
-            trailingLaneItemWidth=\(trailingLaneItemWidth) collapsedWidthCount=\(collapsedWidthCount)
-            """
-        )
-
-        // A zero/negative/non-finite budget means screen geometry is unsettled,
-        // not that every automatically overflowed item suddenly fits.
-        guard let availableWidth, availableWidth.isFinite, availableWidth > 0 else {
-            return false
+        let stableReferenceBudget = if let referenceBudget, referenceBudget.isFinite, referenceBudget > 0 {
+            referenceBudget
+        } else {
+            availableWidth
         }
 
-        // Native overflow proves the modeled headroom is wrong; subtract its control width plus one nominal item.
-        // The probe remeasures each cycle; a modest deficit avoids Visible/Hidden oscillation.
-        var effectiveAvailableWidth = availableWidth
         let isNativeOverflowActive = controller.isNativeOverflowActive(on: screen.displayID)
-        if isNativeOverflowActive {
-            let controlWidth = controller.nativeOverflowControlBounds(on: screen.displayID)
-                .map(\.width).max() ?? 0
-            let deficit = controlWidth + OverflowDeficits.nominalStatusItemWidth
-            effectiveAvailableWidth = max(1, availableWidth - deficit)
-        }
-
-        // A notch-covered control proves the budget is too large; only concealing more items makes room, not order repair.
-        let occlusionDeficit = overflowDeficits.updateNotchOcclusion(
-            occludedControlWidth: items
-                .filter { $0.isControlItem && MenuBarNotchGeometry.isOccluded($0, by: MenuBarNotchGeometry.rects) }
-                .map(\.bounds.width)
-                .reduce(0, +),
-            visibleUIDs: Set(visibleLive.map(\.uniqueIdentifier)),
-            overflowUIDs: controller.overflowHiddenIdentifiers
-        )
-        if occlusionDeficit.changed {
-            MenuBarItemManager.diagLog.info(
-                "macOS 27 overflow: notch occlusion deficit \(occlusionDeficit.width ?? 0) pt (was \(occlusionDeficit.previousWidth ?? 0))"
-            )
-        }
-        if let width = occlusionDeficit.width {
-            effectiveAvailableWidth = max(1, effectiveAvailableWidth - width)
-        }
-
-        // Visible items macOS left off the bar, parked or behind its arrow, mean it had no room for them.
-        // Only on a settled, concealed bar: a reveal fills the bar with hidden
-        // items, or with whole apps under native hiding, and macOS parks Visible
-        // items that fit again once it closes. Counting them hid them for good.
-        let overflowIdentifiers = controller.overflowHiddenIdentifiers
-        let concealedIdentifiers = controller.effectivelyConcealedIdentifiers
-        let isBarSettled = controller.revealedSection == nil
-            && !barSettling.isRevealTransitionActive
-        let parkedWidths = !isBarSettled ? [] : visibleLive
-            .filter { [screens = BarAxis.liveDisplayBounds()] item in
-                NotShownOnBar.isLeftOffTheBar(item, among: visibleLive, screens: screens)
-                    && !ItemConcealment.isConcealed(item.uniqueIdentifier, in: overflowIdentifiers)
-                    && !ItemConcealment.isConcealed(item.uniqueIdentifier, in: concealedIdentifiers)
-            }
-            .map(\.bounds.width)
-        let parkedDeficit = overflowDeficits.updateParkedLane(
-            parkedWidths: parkedWidths,
-            isNativeOverflowActive: isNativeOverflowActive,
-            modeledHeadroom: effectiveAvailableWidth - trailingLaneItemWidth,
-            display: .init(id: screen.displayID, width: capacity.displayBounds.width)
-        )
-        if parkedDeficit.changed {
-            MenuBarItemManager.diagLog.info(
-                "macOS 27 overflow: \(parkedWidths.count) visible item(s) left off the bar; deficit \(parkedDeficit.width ?? 0) pt (was \(parkedDeficit.previousWidth ?? 0))"
-            )
-        }
-        if !parkedWidths.isEmpty, !isNativeOverflowActive {
-            MenuBarItemManager.diagLog.debug(
-                "macOS 27 overflow: \(parkedWidths.count) visible item(s) off the bar without native overflow; not counted as a full bar"
-            )
-        }
-        if let width = parkedDeficit.width {
-            effectiveAvailableWidth = max(1, effectiveAvailableWidth - width)
-        }
-
-        let overflowResult = LayoutSolver.planNotchOverflow(
-            desiredFiltered: desiredFiltered,
-            unmanagedUIDs: unmanagedUIDs,
-            controlUIDs: controlUIDs,
-            sectionMap: sectionMap,
-            uidWidths: uidWidths,
-            availableWidth: effectiveAvailableWidth,
-            groups: Self.groupPolicySet(for: visibleLive, groupSet: host.groupSet())
+        // capacity.availableWidth already reserves measured overflowControlBounds once; only fall back
+        // to a nominal width when native overflow is active without a measured indicator frame.
+        let geometricAvailableWidth = (isNativeOverflowActive && overflowControlBounds.isEmpty)
+            ? max(1, availableWidth - OverflowDeficits.nominalStatusItemWidth)
+            : availableWidth
+        let overflowResult = planMacOS27Overflow(
+            context: .init(
+                display: display,
+                capacity: capacity,
+                referenceBudget: stableReferenceBudget,
+                availableWidth: availableWidth,
+                geometricAvailableWidth: geometricAvailableWidth,
+                overflowControlBounds: overflowControlBounds,
+                isNativeOverflowActive: isNativeOverflowActive,
+                usesCacheInventory: usesCacheInventory,
+                items: items,
+                visibleLive: visibleLive,
+                visibleControlWidth: visibleCtrl?.bounds.width ?? 0,
+                desiredFiltered: desiredFiltered,
+                unmanagedUIDs: unmanagedUIDs,
+                controlUIDs: controlUIDs,
+                sectionMap: sectionMap,
+                uidWidths: uidWidths,
+                trailingLaneItemWidth: trailingLaneItemWidth,
+                collapsedWidthCount: collapsedWidthCount
+            ),
+            controller: controller
         )
         Self.logOverflowDiagnostics(overflowResult)
 
@@ -419,7 +400,7 @@ extension MenuBarItemManager {
 
         persistProfileStateOnSuccess(source: source, controller: controller)
         clearProfileState(source: source)
-        scheduleDeferredCacheRefresh()
+        scheduleDeferredCacheRefresh(rebalanceOverflowAfterwards: true)
         return true
     }
 
@@ -639,10 +620,17 @@ extension MenuBarItemManager {
 
     /// Defer cache refresh, relocation, persistence, image cleanup, and notification until the outer cacheGate is released.
     /// Inline recursion is rejected and leaves stale items; uiSettleDelay lets WindowServer settle moves and windowID churn.
-    private func scheduleDeferredCacheRefresh() {
+    private func scheduleDeferredCacheRefresh(rebalanceOverflowAfterwards: Bool = false) {
+        let startingLayoutGeneration = layoutPublication.generation
         Task { [weak self] in
             try? await Task.sleep(for: MenuBarItemManager.uiSettleDelay)
             guard let self else { return }
+            if rebalanceOverflowAfterwards,
+               self.layoutPublication.generation == startingLayoutGeneration,
+               self.configuration.enableMenuBarItemOverflow == true
+            {
+                self.cacheCycleState.pendingDeferredOverflowRebalance = true
+            }
             // Skip reapplying to avoid a windowID-churn dispatch loop; uncheckedCacheItems still updates and saves.
             await self.cacheItemsRegardless(
                 skipRecentMoveCheck: true,

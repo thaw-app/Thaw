@@ -35,28 +35,34 @@ struct PlanSectionOrderTests {
                     continue
                 }
             }
-            var insertAt = identifiers.count
-            var foundForward = false
-            if oldIdx + 1 < oldSavedForSection.count {
-                for candidate in oldSavedForSection[(oldIdx + 1)...] {
-                    if let anchorIdx = identifiers.firstIndex(of: candidate) {
-                        insertAt = anchorIdx
-                        foundForward = true
-                        break
-                    }
-                }
-            }
-            if !foundForward, oldIdx > 0 {
-                for i in stride(from: oldIdx - 1, through: 0, by: -1) {
-                    if let anchorIdx = identifiers.firstIndex(of: oldSavedForSection[i]) {
-                        insertAt = anchorIdx + 1
-                        break
-                    }
-                }
-            }
+            let insertAt = insertionIndex(of: oldIdx, in: oldSavedForSection, among: identifiers)
             identifiers.insert(savedUID, at: insertAt)
         }
         return identifiers
+    }
+
+    /// Where a closed app's saved entry goes: before its closest present
+    /// successor, else after its closest present predecessor, else at the end.
+    private static func insertionIndex(
+        of oldIdx: Int,
+        in oldSavedForSection: [String],
+        among identifiers: [String]
+    ) -> Int {
+        if oldIdx + 1 < oldSavedForSection.count {
+            for candidate in oldSavedForSection[(oldIdx + 1)...] {
+                if let anchorIdx = identifiers.firstIndex(of: candidate) {
+                    return anchorIdx
+                }
+            }
+        }
+        if oldIdx > 0 {
+            for i in stride(from: oldIdx - 1, through: 0, by: -1) {
+                if let anchorIdx = identifiers.firstIndex(of: oldSavedForSection[i]) {
+                    return anchorIdx + 1
+                }
+            }
+        }
+        return identifiers.count
     }
 
     /// A deterministic generator so a failing case can be replayed.

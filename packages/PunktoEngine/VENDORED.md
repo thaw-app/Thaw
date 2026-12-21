@@ -31,8 +31,9 @@ under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
   find packages/PunktoEngine/Sources/PunktoEngine/Vendored -type f
   ```
 
-SwiftFormat skips links and SwiftLint doesn't cover this package, so the linked files are formatted and
-linted once, as Thaw's.
+SwiftFormat skips links, and SwiftLint covers only this package's own source files (`Seams/`,
+`PunktoEngine.swift`, `PunktoClockBridge.swift`, `PunktoEngineState.swift` and the trimmed copy), so the
+linked files are formatted and linted once, as Thaw's.
 
 ## Edits to vendored files
 
