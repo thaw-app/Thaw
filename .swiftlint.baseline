@@ -105,36 +105,6 @@
   }
  },
  {
-  "text": "final nonisolated class EventTap: @unchecked Sendable {",
-  "violation": {
-   "location": {
-    "character": 19,
-    "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 23
-   },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 278 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 445
-   },
-   "reason": "File should contain 400 lines or less: currently contains 445",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    func configureCancellables() {",
   "violation": {
    "location": {
