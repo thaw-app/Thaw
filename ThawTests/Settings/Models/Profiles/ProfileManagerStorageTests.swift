@@ -554,6 +554,19 @@ struct ProfileManagerStorageTests {
         }
     }
 
+    @Test("A profile that could not be saved in an update across every profile is left out of its undo")
+    func bulkUpdateUndoSkipsUnsavedProfiles() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A", "B"]) { manager, _ in
+            let locked = manager.profileURL(for: manager.profiles[0].id).path
+            try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
+            defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked) }
+
+            let result = manager.updateConfigurationInEveryProfile(from: AppState())
+            #expect(result.failed == 1)
+            #expect(result.previous.map(\.id) == [manager.profiles[1].id])
+        }
+    }
+
     @Test("Layout behavior changes only the switches it is given and ignores unknown profiles")
     func layoutBehavior() throws {
         try ProfileTestDirectory.withManager(seeding: ["A"]) { manager, tmp in
