@@ -124,6 +124,18 @@ nonisolated extension SearchIndex {
             property: .general("showHiddenAppBadges")
         ),
         SearchEntry(
+            id: "general.iconLibrary",
+            title: "Icon packs",
+            descriptionText: String(localized: "Icons you add here can be chosen wherever you pick an image for the menu bar."),
+            pane: .general,
+            section: "Your icons",
+            keywords: String(
+                localized: "icon, pack, library, image, custom, import, folder, svg, png",
+                comment: "Words that find the Icon packs setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "general.searchOnThawIconClick",
             titleKey: "Click the \(Constants.displayName) icon to search",
             titleText: "Click the \(Constants.displayName) icon to search",

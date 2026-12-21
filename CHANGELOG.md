@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### New
 
 - Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
+- Settings › General has icon packs: add a folder or images once, then pick them wherever you choose an icon for the menu bar.
 
 ### Fixed
 

@@ -37,12 +37,15 @@ enum ScratchDefaults {
     /// The spacing stores installStore(named:) replaced, with their values, most recent last.
     private static var replacedSpacing: [(store: SystemSpacingStore, values: ScratchSpacingValues?)] = []
 
+    /// The icon libraries installStore(named:) replaced, most recent last.
+    private static var replacedIconLibraries: [IconLibrary] = []
+
     /// The menu bar spacing of the innermost scratch store, or nil outside one. Starts unset,
     /// as on a Mac whose spacing was never changed.
     private(set) static var spacingValues: ScratchSpacingValues?
 
-    /// Points Defaults at the suite name, and the menu bar spacing at new scratch values, so a
-    /// test never changes the user's spacing. On the main actor, since pointing Defaults
+    /// Points Defaults at the suite name, the menu bar spacing at new scratch values and the icon
+    /// library at an empty folder, so a test never changes the user's spacing or sees their icons. On the main actor, since pointing Defaults
     /// somewhere new registers defaults, which the app observes there.
     static func installStore(named name: String) throws {
         guard let store = UserDefaults(suiteName: name) else {
@@ -54,6 +57,9 @@ enum ScratchDefaults {
         replacedSpacing.append((SystemSpacingStore.current, spacingValues))
         spacingValues = values
         SystemSpacingStore.current = values.store
+        replacedIconLibraries.append(IconLibrary.shared)
+        let icons = FileManager.default.temporaryDirectory.appending(path: "ThawTestIcons/\(UUID().uuidString)", directoryHint: .isDirectory)
+        IconLibrary.shared = IconLibrary(directory: icons) { try FileManager.default.removeItem(at: $0) }
     }
 
     /// Puts back the stores installStore(named:) replaced and deletes the suite.
@@ -64,6 +70,9 @@ enum ScratchDefaults {
         if let previous = replacedSpacing.popLast() {
             SystemSpacingStore.current = previous.store
             spacingValues = previous.values
+        }
+        if let previous = replacedIconLibraries.popLast() {
+            IconLibrary.shared = previous
         }
         remove(name)
     }

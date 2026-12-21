@@ -240,7 +240,7 @@ nonisolated enum SearchIndex {
     /// added since Thaw 1.0.0 that macOS 27 doesn't need, their shortcuts, and every Displays
     /// tab but spacing.
     static let fullModeOnlyIDs: Set<String> = [
-        "general.showDockIconWithSettings", "general.showSettingDescriptions", "lab.enableDesktopMenuHiding",
+        "general.showDockIconWithSettings", "general.showSettingDescriptions", "general.iconLibrary", "lab.enableDesktopMenuHiding",
         "visibility.swapOnThawIconClick", "advanced.showAlwaysHiddenOnIconDoubleClick",
         "layout.spacers", "layout.yourItems", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
         "advanced.autoZenWhileSharingScreen", "lab.zenModeWhileRecording", "visibility.enableRecordingWatch",
