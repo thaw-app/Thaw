@@ -203,8 +203,13 @@ final class IconLibraryChanges {
                 AttributedString(localized: "^[\(summary.skipped) file](inflect: true) couldn’t be read as an image.").characters
             ))
         }
+        let limits = IconLibraryFolder.Limits.standard
+        if summary.tooLarge > 0 {
+            sentences.append(String(AttributedString(
+                localized: "Skipped ^[\(summary.tooLarge) file](inflect: true) larger than \(limits.sourceByteCount / 1024 / 1024) MB."
+            ).characters))
+        }
         if summary.overLimit > 0 {
-            let limits = IconLibraryFolder.Limits.standard
             sentences.append(String(localized: """
             \(iconCount(summary.overLimit)) didn’t fit: a pack holds up to \(limits.iconsPerPack) icons \
             and the library up to \(limits.libraryByteCount / 1024 / 1024) MB.

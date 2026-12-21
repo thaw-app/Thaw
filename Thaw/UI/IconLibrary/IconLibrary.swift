@@ -42,6 +42,9 @@ final class IconLibrary {
     /// The reading under way, which every picker appearing at the same time waits for.
     @ObservationIgnored private var reloading: Task<Void, Never>?
 
+    /// The change under way. The next one waits for it, since each reads the folder before it writes.
+    @ObservationIgnored private var changing: Task<Void, Never>?
+
     init(directory: URL, trash: @escaping @Sendable (URL) throws -> Void = IconLibraryFolder.moveToTrash) {
         self.directory = directory
         self.trash = trash
@@ -63,24 +66,38 @@ final class IconLibrary {
     }
 
     func importFolder(_ folder: URL) async throws -> ImportSummary {
-        let summary = try await Self.run { [directory] in
+        try await change { [directory] in
             try IconLibraryFolder.importFolder(folder, into: directory)
         }
-        await read()
-        return summary
     }
 
     func importFiles(_ files: [URL], intoPackNamed name: String) async throws -> ImportSummary {
-        let summary = try await Self.run { [directory] in
+        try await change { [directory] in
             try IconLibraryFolder.importFiles(files, intoPackNamed: name, in: directory)
         }
-        await read()
-        return summary
     }
 
     func remove(_ pack: Pack) async throws {
-        try await Self.run { [trash] in try IconLibraryFolder.removePack(pack, trash: trash) }
-        await read()
+        try await change { [trash] in try IconLibraryFolder.removePack(pack, trash: trash) }
+    }
+
+    /// Runs a change to the folder after any change before it, then reads the packs again. A change
+    /// that throws is read too: an import can fail after it added some of its icons.
+    private func change<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        let earlier = changing
+        let task = Task { () -> Result<T, any Error> in
+            await earlier?.value
+            let result: Result<T, any Error>
+            do {
+                result = try await .success(Self.run(work))
+            } catch {
+                result = .failure(error)
+            }
+            await self.read()
+            return result
+        }
+        changing = Task { _ = await task.value }
+        return try await task.value.get()
     }
 
     private func read() async {

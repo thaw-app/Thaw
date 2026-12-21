@@ -42,6 +42,42 @@ struct IconLibraryTests {
         #expect(!library.hasIcons)
     }
 
+    @Test("A change that fails after it altered the folder is still read")
+    func failedChangeIsRead() async throws {
+        struct Failed: Error {}
+        _ = try await library()
+        let failing = IconLibrary(directory: fixtures.library) {
+            try FileManager.default.removeItem(at: $0)
+            throw Failed()
+        }
+        await failing.reload()
+        let pack = try #require(failing.packs.first)
+        await #expect(throws: Failed.self) { try await failing.remove(pack) }
+        #expect(failing.packs.isEmpty)
+    }
+
+    @Test("Changes run one after another, so two imports of one folder make two packs")
+    func changesRunInTurn() async throws {
+        let library = fixtures.makeLibrary()
+        let folder = try fixtures.mixedFolder()
+        async let first = library.importFolder(folder)
+        async let second = library.importFolder(folder)
+        let added = try await [first.added, second.added]
+        #expect(added == [3, 3])
+        #expect(library.packs.map(\.name) == ["Glyphs", "Glyphs 2"])
+    }
+
+    @Test("A scratch store takes its icon folder with it")
+    func scratchIconFolderIsRemoved() throws {
+        var folder: URL?
+        try ScratchDefaults.withStore(named: "IconLibraryTests") { _ in
+            folder = IconLibrary.shared.directory
+            try FileManager.default.createDirectory(at: IconLibrary.shared.directory, withIntermediateDirectories: true)
+        }
+        let removed = try #require(folder)
+        #expect(!FileManager.default.fileExists(atPath: removed.path))
+    }
+
     private struct StoredItemIcon: Decodable {
         let png: Data
         let isTemplate: Bool
@@ -129,6 +165,31 @@ struct IconLibraryTests {
         #expect(IconLibraryGrid.filtered(library.packs, by: "moon").isEmpty)
     }
 
+    @Test("A second press replaces the first, so only the icon pressed last is handed on")
+    func lastPressWins() async throws {
+        let library = fixtures.makeLibrary()
+        let folder = try fixtures.folder("Pack", files: [
+            "star.png": IconLibraryFixtures.png(pixels: 64, color: .black),
+            "dot.png": IconLibraryFixtures.png(pixels: 64, color: .systemRed),
+        ])
+        _ = try await library.importFolder(folder)
+        let icons = try #require(library.packs.first?.icons)
+        var chosen: [IconLibrary.Choice] = []
+        let render = OffscreenRender(
+            IconLibrarySheet(library: library) { chosen.append($0) },
+            size: CGSize(width: 460, height: 420)
+        )
+        _ = await render.texts(once: "Pack")
+        try render.press("star")
+        try render.press("dot")
+        await render.settle { !chosen.isEmpty }
+        var expected: [IconLibrary.Choice] = []
+        for icon in icons {
+            try await expected.append(library.choice(for: icon))
+        }
+        #expect(chosen == [expected[0]], "the read of the first press has ended by now too")
+    }
+
     @Test("The item picker offers the library under the app's icons, or alone when the app has none")
     func itemPicker() async throws {
         let (library, _, _) = try await library()
@@ -143,9 +204,10 @@ struct IconLibraryTests {
 
     @Test("An import says what it added, skipped and left out")
     func importMessage() {
-        let full = IconLibraryChanges.message(for: .init(packName: "Glyphs", added: 2, skipped: 1, overLimit: 3))
+        let full = IconLibraryChanges.message(for: .init(packName: "Glyphs", added: 2, skipped: 1, tooLarge: 2, overLimit: 3))
         #expect(full.contains("Added 2 icons to Glyphs."))
         #expect(full.contains("1 file couldn’t be read"))
+        #expect(full.contains("Skipped 2 files larger than 10 MB."))
         #expect(full.contains("3 icons didn’t fit"))
         #expect(IconLibraryChanges.message(for: .init(packName: "Glyphs")) == "No images were found.")
     }

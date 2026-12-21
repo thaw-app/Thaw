@@ -37,8 +37,8 @@ enum ScratchDefaults {
     /// The spacing stores installStore(named:) replaced, with their values, most recent last.
     private static var replacedSpacing: [(store: SystemSpacingStore, values: ScratchSpacingValues?)] = []
 
-    /// The icon libraries installStore(named:) replaced, most recent last.
-    private static var replacedIconLibraries: [IconLibrary] = []
+    /// The icon libraries installStore(named:) replaced, each with the scratch folder put in its place, most recent last.
+    private static var replacedIconLibraries: [(library: IconLibrary, scratchFolder: URL)] = []
 
     /// The menu bar spacing of the innermost scratch store, or nil outside one. Starts unset,
     /// as on a Mac whose spacing was never changed.
@@ -57,8 +57,8 @@ enum ScratchDefaults {
         replacedSpacing.append((SystemSpacingStore.current, spacingValues))
         spacingValues = values
         SystemSpacingStore.current = values.store
-        replacedIconLibraries.append(IconLibrary.shared)
         let icons = FileManager.default.temporaryDirectory.appending(path: "ThawTestIcons/\(UUID().uuidString)", directoryHint: .isDirectory)
+        replacedIconLibraries.append((IconLibrary.shared, icons))
         IconLibrary.shared = IconLibrary(directory: icons) { try FileManager.default.removeItem(at: $0) }
     }
 
@@ -72,7 +72,8 @@ enum ScratchDefaults {
             spacingValues = previous.values
         }
         if let previous = replacedIconLibraries.popLast() {
-            IconLibrary.shared = previous
+            IconLibrary.shared = previous.library
+            try? FileManager.default.removeItem(at: previous.scratchFolder)
         }
         remove(name)
     }

@@ -16,6 +16,8 @@ struct IconLibraryGrid: View {
 
     @State private var filter = ""
     @State private var chooseError: LocalizedErrorWrapper?
+    /// The icon being read for the host. A newer press or the grid going away drops it.
+    @State private var choosing: Task<Void, Never>?
 
     private let columns = [GridItem(.adaptive(minimum: 56, maximum: 72), spacing: ThawSpacing.base)]
 
@@ -54,6 +56,9 @@ struct IconLibraryGrid: View {
             }
         }
         .refreshesIconLibrary(library)
+        .onDisappear {
+            choosing?.cancel()
+        }
         .errorAlert($chooseError)
     }
 
@@ -70,9 +75,12 @@ struct IconLibraryGrid: View {
     }
 
     private func choose(_ icon: IconLibrary.Icon) {
-        Task {
+        choosing?.cancel()
+        choosing = Task {
             do {
-                try await onChoose(library.choice(for: icon))
+                let choice = try await library.choice(for: icon)
+                guard !Task.isCancelled else { return }
+                onChoose(choice)
             } catch {
                 chooseError = LocalizedErrorWrapper(error)
             }

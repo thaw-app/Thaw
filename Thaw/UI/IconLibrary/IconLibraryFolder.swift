@@ -64,6 +64,8 @@ nonisolated enum IconLibraryFolder {
         var added = 0
         /// Files that couldn't be read as images.
         var skipped = 0
+        /// Files larger than an import reads.
+        var tooLarge = 0
         /// Images left out because the pack or the library was full.
         var overLimit = 0
     }
@@ -160,7 +162,14 @@ nonisolated enum IconLibraryFolder {
                 summary.overLimit += 1
                 continue
             }
-            guard let png = normalizedImage(at: file, maximumByteCount: limits.sourceByteCount) else {
+            let png: Choice
+            switch source(at: file, maximumByteCount: limits.sourceByteCount) {
+            case let .image(choice):
+                png = choice
+            case .tooLarge:
+                summary.tooLarge += 1
+                continue
+            case .unreadable:
                 summary.skipped += 1
                 continue
             }
@@ -182,23 +191,33 @@ nonisolated enum IconLibraryFolder {
         return summary
     }
 
-    private static func normalizedImage(at file: URL, maximumByteCount: Int) -> Choice? {
-        try? withAccess(to: file) {
-            guard fileSize(file) <= maximumByteCount,
-                  let png = try? StoredImageData.normalizedPNG(Data(contentsOf: file)),
-                  let image = NSImage(data: png)
-            else { return nil }
-            return Choice(data: png, isTemplate: image.isSingleInk)
-        }
+    /// What an import makes of one file.
+    private enum Source {
+        case image(Choice)
+        case tooLarge
+        case unreadable
     }
 
-    private static func iconName(_ file: URL) -> String {
-        var base = file.deletingPathExtension().lastPathComponent.replacingOccurrences(of: ":", with: "-")
-        if base.hasSuffix(templateSuffix), base.count > templateSuffix.count {
-            base.removeLast(templateSuffix.count)
+    private static func source(at file: URL, maximumByteCount: Int) -> Source {
+        let source = try? withAccess(to: file) { () -> Source in
+            guard fileSize(file) <= maximumByteCount else { return .tooLarge }
+            guard let png = try? StoredImageData.normalizedPNG(Data(contentsOf: file)), let image = NSImage(data: png) else {
+                return .unreadable
+            }
+            return .image(Choice(data: png, isTemplate: image.isSingleInk))
         }
-        let trimmed = base.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "." }
-        return trimmed.isEmpty ? "Icon" : String(trimmed.prefix(80))
+        return source ?? .unreadable
+    }
+
+    /// The file's name without any Template ending. One left on would be read back as the template mark,
+    /// and "starTemplate" in color would land on the file of a one-ink "star".
+    private static func iconName(_ file: URL) -> String {
+        let base = file.deletingPathExtension().lastPathComponent.replacingOccurrences(of: ":", with: "-")
+        var name = String(base.trimmingCharacters(in: .whitespacesAndNewlines).drop { $0 == "." }.prefix(80))
+        while name.hasSuffix(templateSuffix), name.count > templateSuffix.count {
+            name = String(name.dropLast(templateSuffix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return name.isEmpty ? "Icon" : name
     }
 
     /// The name itself, or the name with the first free number after it.

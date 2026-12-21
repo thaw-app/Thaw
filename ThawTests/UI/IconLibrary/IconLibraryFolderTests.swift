@@ -60,6 +60,19 @@ struct IconLibraryFolderTests {
         #expect(icons.map(\.isTemplate) == [true, false], "the flag comes from the pixels, not the file name")
     }
 
+    @Test("A name keeps no Template ending, so a color image is not stored over a one-ink one or read as a template")
+    func templateEndingsInNames() throws {
+        let folder = try fixtures.folder("Stars", files: [
+            "star.png": IconLibraryFixtures.png(pixels: 16, color: .black),
+            "starTemplateTemplate.png": IconLibraryFixtures.png(pixels: 16, color: .systemBlue),
+        ])
+        let summary = try IconLibraryFolder.importFolder(folder, into: fixtures.library)
+        #expect(summary.added == 2)
+        let icons = try pack("Stars").icons
+        #expect(icons.map(\.name) == ["star", "star 2"])
+        #expect(icons.map(\.isTemplate) == [true, false])
+    }
+
     @Test("An empty name means the default pack, and a pack that gets nothing is not left behind")
     func packNames() throws {
         #expect(IconLibraryFolder.packName(" .. ") == IconLibraryFolder.defaultPackName)
@@ -86,7 +99,7 @@ struct IconLibraryFolderTests {
 
         let tiny = IconLibraryFolder.Limits(sourceByteCount: 8)
         let third = try IconLibraryFolder.importFolder(folder, into: fixtures.library, limits: tiny)
-        #expect(third.skipped == 3)
+        #expect(third == .init(packName: "Many 2", tooLarge: 3))
     }
 
     @Test("Removing a pack moves its folder away, and a failed move leaves it in place")
