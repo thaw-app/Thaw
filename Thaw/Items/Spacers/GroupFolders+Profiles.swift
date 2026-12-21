@@ -22,7 +22,7 @@ nonisolated struct GroupFolderState: Codable, Equatable {
 }
 
 extension GroupFolders {
-    /// Applies a profile's groups and folders. An older profile stores no folders and leaves them as they are.
+    /// Applies a profile's groups and folders. A profile from before folders stores none: a folder stays while its group does.
     func apply(_ layout: MenuBarLayoutSnapshot, to groupManager: MenuBarItemGroupManager) {
         // The groups first: a folder without its group is dropped.
         groupManager.apply(layout.itemGroups)

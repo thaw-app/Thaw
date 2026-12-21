@@ -30,6 +30,8 @@ struct ThawBarItemThroughSourceTests {
         let opens: AsyncStream<Open>
         private let openContinuation: AsyncStream<Open>.Continuation
         var menu: NSMenu?
+        var keepsOpen = false
+        private(set) var openCount = 0
         private(set) var menuRequests: [ThawBarEntry] = []
 
         init() {
@@ -48,6 +50,7 @@ struct ThawBarItemThroughSourceTests {
         }
 
         func open(_ entry: ThawBarEntry, with button: CGMouseButton, on display: CGDirectDisplayID) async -> Bool {
+            openCount += 1
             openContinuation.yield(Open(entry: entry, button: button, display: display))
             return true
         }
@@ -59,6 +62,10 @@ struct ThawBarItemThroughSourceTests {
 
         func name(for entry: ThawBarEntry) -> String {
             entry.item.title ?? entry.id
+        }
+
+        func keepsBarOpen(for _: ThawBarEntry) -> Bool {
+            keepsOpen
         }
 
         var emptyState: ThawBarEmptyState? {
@@ -98,6 +105,15 @@ struct ThawBarItemThroughSourceTests {
         view.clickAction(with: .right)()
         var opens = source.opens.makeAsyncIterator()
         #expect(await opens.next() == Open(entry: entry, button: .right, display: 7))
+    }
+
+    @Test("VoiceOver's Right-click on an entry that keeps the bar open, a folder, asks for its menu and doesn't open it")
+    func secondaryActionOnFolderAsksForMenu() async throws {
+        source.keepsOpen = true
+        view.clickAction(with: .right)()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(source.menuRequests == [entry])
+        #expect(source.openCount == 0)
     }
 
     @Test("Option-right-click shows the source's menu for the entry, or the app's own when it has none")

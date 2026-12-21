@@ -106,15 +106,25 @@ extension GroupFolders {
         }
     }
 
-    /// Lists the folder after those items in Hidden, as one undo step.
-    func setHiddenPlace(_ place: [String]?, for id: UUID, name: String, undoManager: UndoManager?) {
-        let previous = style(for: id).hiddenPlace
-        guard previous != place else { return }
-        var updated = style(for: id)
-        updated.hiddenPlace = place
-        setStyle(updated, for: id)
+    /// Notes where each kept folder is in an order of Hidden that a folder's drop made, as one undo step.
+    /// Every folder is noted, since a folder dropped in front of another changes the items before that one too.
+    func setPlaces(inHiddenOrder identifiers: [String], name: String, undoManager: UndoManager?) {
+        let kept = folderIDs.filter { isKeptInHidden($0) }
+        let places = kept.map { ($0, Self.hiddenPlace(of: $0, in: identifiers) ?? style(for: $0).hiddenPlace) }
+        setPlaces(Dictionary(uniqueKeysWithValues: places), name: name, undoManager: undoManager)
+    }
+
+    /// Lists each folder after the items its place names, as one undo step.
+    func setPlaces(_ places: [UUID: [String]?], name: String, undoManager: UndoManager?) {
+        let previous = Dictionary(uniqueKeysWithValues: places.keys.map { ($0, style(for: $0).hiddenPlace) })
+        guard previous != places else { return }
+        for (id, place) in places {
+            var updated = style(for: id)
+            updated.hiddenPlace = place
+            setStyle(updated, for: id)
+        }
         undoManager?.registerUndo(withTarget: self) { [weak undoManager] folders in
-            folders.setHiddenPlace(previous, for: id, name: name, undoManager: undoManager)
+            folders.setPlaces(previous, name: name, undoManager: undoManager)
         }
         undoManager?.setActionName(String(localized: "Move \(name)"))
     }

@@ -161,6 +161,42 @@ struct LayoutBarPaddingViewTests {
         #expect(try shown(in: .hidden) == nil)
     }
 
+    @Test("A folder's icon dropped in front of another folder in Hidden notes both places, as one undo step")
+    func folderIconBeforeAnotherFolder() throws {
+        let members = ["A", "B"].map(World.item)
+        let others = ["C", "D"].map(World.item)
+        let bars = try Bars(members + others, sections: [.visible, .hidden])
+        let appState = bars.world.appState
+        let folders = appState.groupFolders
+        let groups = try [members, others].map { items in
+            try #require(appState.itemGroupManager.createGroup(name: items[0].title ?? "", items: items))
+        }
+        groups.forEach { folders.restoreFolder($0.id) }
+        let (moved, kept) = (groups[0].id, groups[1].id)
+        folders.setStyle(GroupFolders.Style(keepsInHidden: true, hiddenPlace: []), for: kept)
+        let icon = World.item(MenuBarItemTag(namespace: .thaw, title: GroupFolders.autosaveName(for: moved)))
+        bars.world.seat(members + others + [icon])
+        try bars.container().rebuildViews()
+        try bars.container(.hidden).rebuildViews()
+        let keptEntry = try #require(try bars.itemViews(.hidden).first { GroupFolders.folderID(for: $0.item.tag) == kept })
+        let shownIcon = try #require(try bars.itemViews().first { GroupFolders.folderID(for: $0.item.tag) == moved })
+        appState.layoutUndo.removeAllActions()
+
+        let drag = TestDrag(source: shownIcon, location: bars.point(on: keptEntry))
+        #expect(try bars.padding(.hidden).draggingEntered(drag) == .move)
+        let shown = try bars.container(.hidden).orderedItemsForMenu().map(\.uniqueIdentifier)
+        let place = { (id: UUID) in GroupFolders.hiddenPlace(of: id, in: shown) }
+        try #require(place(kept) == [GroupFolders.entryItem(for: moved).canonicalIdentifier], "the icon lands in front")
+        #expect(try bars.padding(.hidden).performDragOperation(drag))
+        #expect(folders.style(for: moved).hiddenPlace == place(moved))
+        #expect(folders.style(for: kept).hiddenPlace == place(kept), "the folder it passed moves on too")
+
+        appState.layoutUndo.undo()
+        #expect(!folders.isKeptInHidden(moved))
+        #expect(folders.style(for: moved).hiddenPlace == nil)
+        #expect(folders.style(for: kept).hiddenPlace == [])
+    }
+
     @Test("Always Hidden doesn't take a folder's icon")
     func folderIconRefusedByAlwaysHidden() throws {
         let bars = try Bars(["A", "B"].map(World.item), sections: [.visible, .hidden, .alwaysHidden])

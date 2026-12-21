@@ -431,17 +431,17 @@ struct GroupFoldersTests {
         let undo = UndoManager()
         undo.groupsByEvent = false
         undo.beginUndoGrouping()
-        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: dropped.map(\.uniqueIdentifier)), for: folder, name: "Duo", undoManager: undo)
+        folders.setPlaces([folder: GroupFolders.hiddenPlace(of: folder, in: dropped.map(\.uniqueIdentifier))], name: "Duo", undoManager: undo)
         undo.endUndoGrouping()
         #expect(undo.undoActionName == "Move Duo")
         #expect(folders.style(for: folder).hiddenPlace == [others[0].canonicalIdentifier])
         #expect(folders.listing(others, in: .hidden, listing) == dropped)
         #expect(GroupFolders().style(for: folder).hiddenPlace == [others[0].canonicalIdentifier], "the place is saved")
 
-        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: ([entry] + others).map(\.uniqueIdentifier)), for: folder, name: "Duo", undoManager: nil)
+        folders.setPlaces([folder: GroupFolders.hiddenPlace(of: folder, in: ([entry] + others).map(\.uniqueIdentifier))], name: "Duo", undoManager: nil)
         #expect(folders.listing(others, in: .hidden, listing) == [entry] + others, "dropped first, it stays first")
 
-        folders.setHiddenPlace([others[0].canonicalIdentifier], for: folder, name: "Duo", undoManager: nil)
+        folders.setPlaces([folder: [others[0].canonicalIdentifier]], name: "Duo", undoManager: nil)
         undo.undo()
         #expect(folders.listing(others, in: .hidden, listing) == others + [entry])
     }

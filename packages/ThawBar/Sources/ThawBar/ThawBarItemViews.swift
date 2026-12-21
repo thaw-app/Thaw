@@ -77,6 +77,8 @@ struct ThawBarItemView: View {
             let panel = panel
             panel?.noteClick(onItemAt: frameInPanel)
             if source.keepsBarOpen(for: entry) {
+                // VoiceOver's Right-click shows a folder's menu, as a right-click with the mouse does.
+                guard button == .left else { return ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
                 Task { await source.open(entry, with: button, on: displayID) }
                 return
             }
