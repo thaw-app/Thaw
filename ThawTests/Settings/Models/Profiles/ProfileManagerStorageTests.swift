@@ -65,7 +65,7 @@ struct ProfileManagerStorageTests {
         manager.rebuildProfileHotkeys()
         #expect(HotkeyBindingStore.profiles.rawBindings() == shortcuts, "no profile is listed, but none was deleted")
 
-        #expect(throws: (any Error).self) {
+        #expect(throws: DecodingError.self) {
             try manager.saveProfile(name: "New", from: appState)
         }
         #expect(try Data(contentsOf: tmp.appendingPathComponent("profiles.json")) == unreadable)
