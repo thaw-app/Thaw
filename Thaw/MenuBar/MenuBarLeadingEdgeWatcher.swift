@@ -184,9 +184,9 @@ final class MenuBarLeadingEdgeWatcher {
         guard !Task.isCancelled, followers.isFollowed, let current = self.anchor,
               current.screen == anchor.screen, CFEqual(current.element, anchor.element)
         else { return }
-        if edge == nil {
+        if edge == nil, anchorTask == nil {
             // The anchor left the bar or was re-created: find it again, and
-            // report the change so followers re-measure.
+            // report the change so followers re-measure. As above, a search in flight is left to finish.
             refindAnchor()
         }
         let sample = edge.map { MenuBarLeadingEdgeSample(x: $0, screenFrame: anchor.screen) }
