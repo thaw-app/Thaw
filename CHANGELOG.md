@@ -29,6 +29,7 @@ the items under New and Fixed.
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
 - When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- After a display is disconnected, as when a MacBook's lid is closed, the closed Thaw Bar no longer keeps asking macOS about it, which could make the Mac lag while an app is in full screen. Reported by @HarryWang29 in [#1950](https://github.com/thaw-app/Thaw/issues/1950).
 
 ## [3.0.2-beta] - 2026-12-17
 
