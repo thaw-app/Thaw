@@ -16,24 +16,16 @@ extension GroupFolders {
         let groups: [MenuBarItemGroup]
         /// Every item found in the menu bar, whatever its section.
         let allItems: [MenuBarItem]
-        /// Hidden's saved order, which a kept folder's entry has a place in.
-        let hiddenOrder: [String]
 
         @MainActor
         init(appState: AppState) {
             groups = appState.itemGroupManager.groupSet.groups
             allItems = appState.itemManager.managedItems
-            hiddenOrder = appState.menuBarManager.sectionController.sectionItemOrder[.hidden] ?? []
-        }
-
-        init(groups: [MenuBarItemGroup], allItems: [MenuBarItem], hiddenOrder: [String]) {
-            self.groups = groups
-            self.allItems = allItems
-            self.hiddenOrder = hiddenOrder
         }
     }
 
-    /// A section's items with an entry in Hidden for each kept folder that has a member running.
+    /// A section's items with an entry in Hidden for each kept folder that has a member running, at the place it
+    /// was dropped. Hidden's saved order can't hold it: the runtime keeps only items in the menu bar there.
     /// The Thaw Bar also leaves out members still in Hidden, as all are while Always Hidden is off.
     func listing(_ items: [MenuBarItem], in section: MenuBarSection.Name, _ listing: @autoclosure () -> Listing, hidesMembers: Bool = false) -> [MenuBarItem] {
         guard keepsAnyInHidden else { return items }
@@ -47,7 +39,9 @@ extension GroupFolders {
             listed.removeAll { item in kept.contains { $0.contains(item.canonicalIdentifier) } }
         }
         for group in kept where listing.allItems.contains(where: { group.contains($0.canonicalIdentifier) }) {
-            listed = Self.placing(Self.entryItem(for: group.id), in: listed, order: listing.hiddenOrder)
+            let entry = Self.entryItem(for: group.id)
+            let order = style(for: group.id).hiddenPlace.map { $0 + [entry.canonicalIdentifier] } ?? []
+            listed = Self.placing(entry, in: listed, order: order)
         }
         return listed
     }
@@ -83,6 +77,25 @@ extension GroupFolders {
             folders.setKeptInHidden(!isKept, for: id, name: name, undoManager: undoManager)
         }
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
+    }
+
+    /// The identifiers of the items before the folder's entry in a section's order.
+    static func hiddenPlace(of id: UUID, in ordered: [MenuBarItem]) -> [String] {
+        guard let index = ordered.firstIndex(where: { folderID(for: $0.tag) == id }) else { return [] }
+        return ordered[..<index].map(\.canonicalIdentifier)
+    }
+
+    /// Lists the folder after those items in Hidden, as one undo step.
+    func setHiddenPlace(_ place: [String]?, for id: UUID, name: String, undoManager: UndoManager?) {
+        let previous = style(for: id).hiddenPlace
+        guard previous != place else { return }
+        var updated = style(for: id)
+        updated.hiddenPlace = place
+        setStyle(updated, for: id)
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] folders in
+            folders.setHiddenPlace(previous, for: id, name: name, undoManager: undoManager)
+        }
+        undoManager?.setActionName(String(localized: "Move \(name)"))
     }
 
     /// The badge on a kept folder's entry, for the apps of its members.

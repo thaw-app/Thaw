@@ -407,6 +407,45 @@ struct GroupFoldersTests {
         world.appState.settings.displaySettings.globalConfiguration = .defaultConfiguration.withUseThawBar(true)
     }
 
+    @Test("A folder's place in Hidden is stored with its look and read back, and old entries have none")
+    func hiddenPlaceRoundTrip() {
+        var style = GroupFolders.Style(keepsInHidden: true)
+        #expect(GroupFolders.Style(storedEntry: style.storedEntry).hiddenPlace == nil, "a folder that was never dropped has no place")
+        style.hiddenPlace = []
+        #expect(GroupFolders.Style(storedEntry: style.storedEntry) == style, "first in Hidden is a place too")
+        style.hiddenPlace = ["com.example.Alpha:Alpha", "com.example.Beta:Beta"]
+        #expect(GroupFolders.Style(storedEntry: style.storedEntry) == style)
+    }
+
+    @Test("A folder dropped in Hidden is listed where it was dropped, and ⌘Z puts it back")
+    func entryKeepsItsDroppedPlace() throws {
+        let (world, _, folder) = try duo()
+        let folders = world.appState.groupFolders
+        folders.setStyle(GroupFolders.Style(keepsInHidden: true), for: folder)
+        let others = ["X", "Y", "Z"].map(LayoutEditorWorld.item)
+        let entry = GroupFolders.entryItem(for: folder)
+        let listing = GroupFolders.Listing(appState: world.appState)
+        #expect(folders.listing(others, in: .hidden, listing) == others + [entry], "a folder with no place yet goes last")
+
+        let dropped = [others[0], entry, others[1], others[2]]
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: dropped), for: folder, name: "Duo", undoManager: undo)
+        undo.endUndoGrouping()
+        #expect(undo.undoActionName == "Move Duo")
+        #expect(folders.style(for: folder).hiddenPlace == [others[0].canonicalIdentifier])
+        #expect(folders.listing(others, in: .hidden, listing) == dropped)
+        #expect(GroupFolders().style(for: folder).hiddenPlace == [others[0].canonicalIdentifier], "the place is saved")
+
+        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: [entry] + others), for: folder, name: "Duo", undoManager: nil)
+        #expect(folders.listing(others, in: .hidden, listing) == [entry] + others, "dropped first, it stays first")
+
+        folders.setHiddenPlace([others[0].canonicalIdentifier], for: folder, name: "Duo", undoManager: nil)
+        undo.undo()
+        #expect(folders.listing(others, in: .hidden, listing) == others + [entry])
+    }
+
     @Test("A folder's entry takes its saved place in Hidden, or the end when it has none")
     func entryPlacement() {
         let items = ["Alpha", "Beta", "Gamma"].map(LayoutEditorWorld.item)

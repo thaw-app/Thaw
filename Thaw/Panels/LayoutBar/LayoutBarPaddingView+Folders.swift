@@ -69,7 +69,9 @@ extension LayoutBarPaddingView {
             let folders = appState.groupFolders
             folders.setKeptInHidden(container.section == .hidden, for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
             if drop.isIcon, container.section == .hidden {
-                appState.menuBarManager.sectionController.setSectionOrder(from: container.orderedItemsForMenu(), for: .hidden)
+                let ordered = container.orderedItemsForMenu()
+                folders.setHiddenPlace(GroupFolders.hiddenPlace(of: drop.folder, in: ordered), for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
+                appState.menuBarManager.sectionController.setSectionOrder(from: ordered, for: .hidden)
             }
         }
         view?.oldContainerInfo = nil

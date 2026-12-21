@@ -146,6 +146,7 @@ struct LayoutBarPaddingViewTests {
         #expect(try bars.padding(.hidden).draggingEntered(there) == .move, "Hidden takes the icon while it hovers")
         #expect(try bars.padding(.hidden).performDragOperation(there))
         #expect(folders.isKeptInHidden(group.id))
+        #expect(folders.style(for: group.id).hiddenPlace == [], "it is first in Hidden")
         #expect(try shown(in: .visible) == nil)
         #expect(try bars.container().acceptsViewUpdates && bars.container(.hidden).acceptsViewUpdates)
 

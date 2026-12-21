@@ -36,6 +36,9 @@ extension GroupFolders {
         var lastCustomImage: Data?
         /// Lists the folder in Hidden instead of putting its icon in the menu bar.
         var keepsInHidden = false
+        /// The items before the folder in Hidden, which has no saved place for it: Thaw's icons have none there.
+        /// Nil until it is first dropped there; empty when it is first.
+        var hiddenPlace: [String]?
 
         mutating func choose(_ newImage: ControlItemImage) {
             if case let .data(data) = newImage {
@@ -109,6 +112,7 @@ extension GroupFolders.Style {
         color = entry["color"].flatMap(NSColor.init(hexString:))
         customIsTemplate = entry["template"] == "true"
         keepsInHidden = entry["keepsInHidden"] == "true"
+        hiddenPlace = entry["hiddenAfter"].map { $0.split(separator: "\n").map(String.init) }
     }
 
     /// Strings only, so a build that knows just symbol and color still reads the entry and draws a folder.
@@ -128,6 +132,7 @@ extension GroupFolders.Style {
         if keepsInHidden {
             entry["keepsInHidden"] = "true"
         }
+        entry["hiddenAfter"] = hiddenPlace?.joined(separator: "\n")
         return entry
     }
 }
