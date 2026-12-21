@@ -79,10 +79,31 @@ extension GroupFolders {
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
     }
 
-    /// The identifiers of the items before the folder's entry in a section's order.
-    static func hiddenPlace(of id: UUID, in ordered: [MenuBarItem]) -> [String] {
-        guard let index = ordered.firstIndex(where: { folderID(for: $0.tag) == id }) else { return [] }
-        return ordered[..<index].map(\.canonicalIdentifier)
+    /// The items before the folder's entry or icon in an order of Hidden, nil when the order doesn't have it.
+    static func hiddenPlace(of id: UUID, in identifiers: [String]) -> [String]? {
+        let ordered = identifiers.map(MenuBarItemTag.canonicalPersistentIdentifier)
+        guard let index = ordered.firstIndex(of: entryItem(for: id).canonicalIdentifier) else { return nil }
+        return Array(ordered[..<index])
+    }
+
+    /// Notes where each kept folder is in an order of Hidden that Layout saves, which the runtime saves without it.
+    /// Without an undo step: undoing the edit that saved the order saves the old order, and notes the old places.
+    func notePlaces(inHiddenOrder identifiers: [String]) {
+        guard keepsAnyInHidden else { return }
+        for id in folderIDs where isKeptInHidden(id) {
+            guard let place = Self.hiddenPlace(of: id, in: identifiers), place != style(for: id).hiddenPlace else { continue }
+            var updated = style(for: id)
+            updated.hiddenPlace = place
+            setStyle(updated, for: id)
+        }
+    }
+
+    /// Saves an order Layout made for a section, and notes where the folders in Hidden are in it.
+    func save(_ order: [MenuBarItem], of section: MenuBarSection.Name, to controller: any MenuBarSectionControlling) {
+        controller.setSectionOrder(from: order, for: section)
+        if section == .hidden {
+            notePlaces(inHiddenOrder: order.map(\.uniqueIdentifier))
+        }
     }
 
     /// Lists the folder after those items in Hidden, as one undo step.

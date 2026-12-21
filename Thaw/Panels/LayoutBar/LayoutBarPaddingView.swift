@@ -204,7 +204,7 @@ final class LayoutBarPaddingView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         // A drop is the user arranging in Layout, the one move Manual allows.
-        LayoutDragHaptics.dropping(ExplicitLayoutEdit.perform { performFolderDrop(sender) ?? performLayoutDrop(sender) })
+        LayoutDragHaptics.dropping(ExplicitLayoutEdit.perform { performFolderDrop(sender) ?? notingFolderPlaces { performLayoutDrop(sender) } })
     }
 
     private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {
@@ -867,7 +867,7 @@ final class LayoutBarPaddingView: NSView {
             return true
         }
 
-        controller.setSectionOrder(from: reordered, for: container.section)
+        appState.groupFolders.save(reordered, of: container.section, to: controller)
         appState.itemManager.scheduleSectionOrderApply(for: container.section)
         LayoutReorderUndo.registerGroupReorder(reordered, dragStart: dragStartOrder, section: container.section, appState: appState)
         Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
@@ -995,10 +995,10 @@ final class LayoutBarPaddingView: NSView {
                 )
             }
 
-            let sectionController = appState.menuBarManager.sectionController
-            sectionController.setSectionOrder(
-                from: sectionOrderToCommit,
-                for: section
+            appState.groupFolders.save(
+                sectionOrderToCommit,
+                of: section,
+                to: appState.menuBarManager.sectionController
             )
             if !isPlaced() {
                 // An explicitly requested group order still needs convergence.

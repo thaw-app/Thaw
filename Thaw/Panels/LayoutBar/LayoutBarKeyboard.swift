@@ -379,7 +379,7 @@ extension LayoutBarKeyboard {
             undoManager.setActionName(actionName)
         }
         let controller = appState.menuBarManager.sectionController
-        controller.setSectionOrder(from: order, for: section)
+        appState.groupFolders.save(order, of: section, to: controller)
         // Marked here rather than at the key handler so undo and redo are explicit edits too.
         ExplicitLayoutEdit.perform {
             appState.itemManager.scheduleSectionOrderApply(for: section)

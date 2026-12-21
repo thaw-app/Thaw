@@ -63,6 +63,7 @@ extension LayoutBatchMoveExecutor {
                     else { return false }
                 }
                 appState.groupFolders.setPlaces(move.places)
+                appState.groupFolders.notePlaces(inHiddenOrder: plan.target == .hidden ? plan.targetOrder : [])
                 return true
             },
             barFollows: verifiesBar ? { plan in await Self.visibleOrderReachesBar(plan, appState: appState) } : nil,

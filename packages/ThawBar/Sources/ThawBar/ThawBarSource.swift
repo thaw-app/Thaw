@@ -90,9 +90,7 @@ public extension ThawBarSource {
     func badge(for _: ThawBarEntry) -> String? {
         nil
     }
-}
 
-public extension ThawBarSource {
     func keepsBarOpen(for _: ThawBarEntry) -> Bool {
         false
     }

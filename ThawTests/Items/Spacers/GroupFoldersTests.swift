@@ -431,19 +431,54 @@ struct GroupFoldersTests {
         let undo = UndoManager()
         undo.groupsByEvent = false
         undo.beginUndoGrouping()
-        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: dropped), for: folder, name: "Duo", undoManager: undo)
+        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: dropped.map(\.uniqueIdentifier)), for: folder, name: "Duo", undoManager: undo)
         undo.endUndoGrouping()
         #expect(undo.undoActionName == "Move Duo")
         #expect(folders.style(for: folder).hiddenPlace == [others[0].canonicalIdentifier])
         #expect(folders.listing(others, in: .hidden, listing) == dropped)
         #expect(GroupFolders().style(for: folder).hiddenPlace == [others[0].canonicalIdentifier], "the place is saved")
 
-        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: [entry] + others), for: folder, name: "Duo", undoManager: nil)
+        folders.setHiddenPlace(GroupFolders.hiddenPlace(of: folder, in: ([entry] + others).map(\.uniqueIdentifier)), for: folder, name: "Duo", undoManager: nil)
         #expect(folders.listing(others, in: .hidden, listing) == [entry] + others, "dropped first, it stays first")
 
         folders.setHiddenPlace([others[0].canonicalIdentifier], for: folder, name: "Duo", undoManager: nil)
         undo.undo()
         #expect(folders.listing(others, in: .hidden, listing) == others + [entry])
+    }
+
+    @Test("A reorder of Hidden notes each kept folder's place, and its undo puts the place back")
+    func reorderNotesPlaces() throws {
+        let (world, _, folder) = try duo()
+        let appState = world.appState
+        let folders = appState.groupFolders
+        folders.setStyle(GroupFolders.Style(keepsInHidden: true), for: folder)
+        let others = ["X", "Y"].map(LayoutEditorWorld.item)
+        let entry = GroupFolders.entryItem(for: folder)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+
+        undo.beginUndoGrouping()
+        LayoutBarKeyboard.applySectionOrder(
+            [others[0], entry, others[1]], previousOrder: others + [entry], section: .hidden, appState: appState, undoManager: undo, actionName: "Move"
+        )
+        undo.endUndoGrouping()
+        #expect(folders.style(for: folder).hiddenPlace == [others[0].canonicalIdentifier])
+
+        undo.undo()
+        #expect(folders.style(for: folder).hiddenPlace == others.map(\.canonicalIdentifier))
+
+        LayoutBarKeyboard.applySectionOrder([entry] + others, previousOrder: others, section: .visible, appState: appState, undoManager: nil, actionName: "Move")
+        #expect(folders.style(for: folder).hiddenPlace == others.map(\.canonicalIdentifier), "only Hidden's order places a folder")
+        LayoutBarKeyboard.applySectionOrder(others, previousOrder: others, section: .hidden, appState: appState, undoManager: nil, actionName: "Move")
+        #expect(folders.style(for: folder).hiddenPlace == others.map(\.canonicalIdentifier), "an order without the folder leaves its place")
+    }
+
+    @Test("A folder that isn't kept in Hidden gets no place from Hidden's order")
+    func onlyKeptFoldersArePlaced() throws {
+        let (world, _, folder) = try duo()
+        let folders = world.appState.groupFolders
+        folders.notePlaces(inHiddenOrder: [GroupFolders.entryItem(for: folder).uniqueIdentifier])
+        #expect(folders.style(for: folder).hiddenPlace == nil)
     }
 
     @Test("A folder's entry takes its saved place in Hidden, or the end when it has none")

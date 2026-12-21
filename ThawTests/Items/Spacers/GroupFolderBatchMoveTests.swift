@@ -103,6 +103,29 @@ struct GroupFolderBatchMoveTests {
         #expect(folder.controller.sectionAssignments.isEmpty, "macOS can't hide one of Thaw's icons")
     }
 
+    @Test("A folder's icon moved into Hidden among other items is listed where it was put")
+    func iconPlacedInHidden() async throws {
+        let folder = try Folder(keptInHidden: false)
+        let appState = folder.world.appState
+        let outcome = await LayoutBatchMoveExecutor(appState: appState)
+            .run(LayoutBatchMove(itemIDs: [folder.icon.uniqueIdentifier], section: .hidden, placement: .after(folder.members[0].uniqueIdentifier)))
+        #expect(isMoved(outcome), "\(outcome)")
+        #expect(folder.isKept)
+        let listed = appState.groupFolders.listing([folder.other], in: .hidden, .init(appState: appState))
+        #expect(listed == [GroupFolders.entryItem(for: folder.id), folder.other])
+    }
+
+    @Test("A folder in Hidden moved with a selection keeps its new place")
+    func keptIconReordered() async throws {
+        let folder = try Folder(keptInHidden: true)
+        let entry = GroupFolders.entryItem(for: folder.id)
+        let folders = folder.world.appState.groupFolders
+        folders.setStyle(GroupFolders.Style(keepsInHidden: true, hiddenPlace: [folder.other.canonicalIdentifier]), for: folder.id)
+        _ = await LayoutBatchMoveExecutor(appState: folder.world.appState)
+            .run(LayoutBatchMove(itemIDs: [entry.uniqueIdentifier], section: .hidden, placement: .start))
+        #expect(folders.style(for: folder.id).hiddenPlace == [])
+    }
+
     @Test("Layout offers a folder only the sections it can be in")
     func offeredSections() throws {
         let kept = try Folder(keptInHidden: true)

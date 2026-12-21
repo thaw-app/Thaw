@@ -70,7 +70,7 @@ extension LayoutBarPaddingView {
             folders.setKeptInHidden(container.section == .hidden, for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
             if drop.isIcon, container.section == .hidden {
                 let ordered = container.orderedItemsForMenu()
-                folders.setHiddenPlace(GroupFolders.hiddenPlace(of: drop.folder, in: ordered), for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
+                folders.setHiddenPlace(GroupFolders.hiddenPlace(of: drop.folder, in: ordered.map(\.uniqueIdentifier)) ?? [], for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
                 appState.menuBarManager.sectionController.setSectionOrder(from: ordered, for: .hidden)
             }
         }
@@ -80,5 +80,16 @@ extension LayoutBarPaddingView {
             bar.rebuildViews()
         }
         return drop.isAdmitted
+    }
+
+    /// Runs a drop of anything else and, once it is accepted, notes the places of the folders in Hidden it passed.
+    /// The bar shows the dropped order until it rebuilds, so it is read first.
+    func notingFolderPlaces(_ drop: () -> Bool) -> Bool {
+        let order = container.orderedItemsForMenu()
+        guard drop() else { return false }
+        if container.section == .hidden {
+            container.appState?.groupFolders.notePlaces(inHiddenOrder: order.map(\.uniqueIdentifier))
+        }
+        return true
     }
 }

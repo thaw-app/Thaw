@@ -178,6 +178,27 @@ struct LayoutBarPaddingViewTests {
         #expect(try bars.container(.alwaysHidden).acceptsViewUpdates)
     }
 
+    @Test("An item dropped beside a folder in Hidden leaves the folder where it shows")
+    func dropBesideFolderNotesItsPlace() throws {
+        let members = ["A", "B"].map(World.item)
+        let other = World.item("C")
+        let bars = try Bars(members + [other], sections: [.visible, .hidden])
+        let appState = bars.world.appState
+        let group = try #require(appState.itemGroupManager.createGroup(name: "Duo", items: members))
+        let folders = appState.groupFolders
+        folders.restoreFolder(group.id)
+        folders.setStyle(GroupFolders.Style(keepsInHidden: true), for: group.id)
+        try bars.container(.hidden).rebuildViews()
+        let entry = try #require(try bars.itemViews(.hidden).first { GroupFolders.isEntry($0.item) })
+        let dragged = try #require(try bars.itemViews().first { $0.item == other })
+
+        let drag = TestDrag(source: dragged, location: bars.point(on: entry))
+        #expect(try bars.padding(.hidden).draggingEntered(drag) == .move)
+        let shown = try bars.container(.hidden).orderedItemsForMenu().map(\.uniqueIdentifier)
+        #expect(try bars.padding(.hidden).performDragOperation(drag))
+        #expect(folders.style(for: group.id).hiddenPlace == GroupFolders.hiddenPlace(of: group.id, in: shown))
+    }
+
     @Test("A folder's group handle moves the folder with it")
     func folderHandleMovesFolder() throws {
         let members = ["A", "B"].map(World.item)
