@@ -130,7 +130,10 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     func badge(for entry: ThawBarEntry) -> String? {
-        appState.hiddenAppBadges.label(for: entry.item)
+        if let folder = GroupFolders.folderID(for: entry.item.tag) {
+            return appState.groupFolders.badge(for: folder, from: appState.hiddenAppBadges, appState: appState)
+        }
+        return appState.hiddenAppBadges.label(for: entry.item)
     }
 
     /// Hidden and Always Hidden say they're empty and offer Layout; other sections wait for items.

@@ -40,6 +40,13 @@ nonisolated enum HiddenAppBadgeRules {
         }
         return labels
     }
+
+    /// One badge for several apps: the total of their counts, or a dot when a badge isn't a plain number.
+    static func combined(_ labels: [String]) -> String? {
+        guard labels.count > 1 else { return labels.first }
+        let counts = labels.compactMap { Int($0) }
+        return counts.count == labels.count ? String(counts.reduce(0, +)) : "•"
+    }
 }
 
 // MARK: - DockBadgeReader
@@ -92,6 +99,12 @@ final class HiddenAppBadges {
 
     func label(for item: MenuBarItem) -> String? {
         bundleIDForItem(item.tag).flatMap { labels[$0] }
+    }
+
+    /// One badge for the apps the items belong to, each app counted once.
+    func label(forAppsOf items: [MenuBarItem]) -> String? {
+        let bundleIDs = Set(items.compactMap { bundleIDForItem($0.tag) })
+        return HiddenAppBadgeRules.combined(bundleIDs.compactMap { labels[$0] })
     }
 
     /// The badge of an app, hidden or among the others.

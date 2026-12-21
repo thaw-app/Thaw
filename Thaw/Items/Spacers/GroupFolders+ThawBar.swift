@@ -85,6 +85,12 @@ extension GroupFolders {
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
     }
 
+    /// The badge on a kept folder's entry, for the apps of its members.
+    func badge(for id: UUID, from badges: HiddenAppBadges, appState: AppState) -> String? {
+        guard let group = appState.itemGroupManager.groupSet.groups.first(where: { $0.id == id }) else { return nil }
+        return badges.label(forAppsOf: appState.itemManager.managedItems.filter { group.contains($0.canonicalIdentifier) })
+    }
+
     /// The folder a tag names, for a folder icon in the menu bar or an entry in Hidden.
     static nonisolated func folderID(for tag: MenuBarItemTag) -> UUID? {
         guard tag.isThawOwnedNamespace, tag.title.hasPrefix(autosavePrefix) else { return nil }
