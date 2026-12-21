@@ -193,7 +193,11 @@ struct LeadingEdgeAnchorTests {
         var count = 0
         /// Set to hold every search open until release().
         var isHeld = false
+        /// What a search finds, when it should find something.
+        var found: LeadingEdgeAnchor?
         private var held = [CheckedContinuation<Void, Never>]()
+
+        var isHolding: Bool { !held.isEmpty }
 
         func run() async {
             count += 1
@@ -217,7 +221,7 @@ struct LeadingEdgeAnchorTests {
         try place(on: appState, atOffset: 100)
         let watcher = MenuBarLeadingEdgeWatcher(idleGate: gate) { [searches] _, _, _ in
             await searches.run()
-            return nil
+            return searches.found
         }
         watcher.performSetup(with: appState)
         return watcher
@@ -266,6 +270,23 @@ struct LeadingEdgeAnchorTests {
         await waitUntil { searches.count == 1 }
         try await Task.sleep(for: .milliseconds(300))
         #expect(searches.count == 1, "several polls passed while the one search was in flight")
+        searches.release()
+        follow.cancel()
+    }
+
+    @Test("A search for an element that stopped answering is left to finish too")
+    func staleAnchorSearchIsNotRestarted() async throws {
+        let appState = AppState()
+        let watcher = try watcher(over: appState)
+        // An application element has no position, so every read of it fails.
+        searches.found = try LeadingEdgeAnchor(element: AXUIElementCreateApplication(getpid()), screen: #require(NSScreen.screens.first).cgFrame)
+        let follow = watcher.follow { _ in }
+        await waitUntil { searches.count > 0 }
+        searches.isHeld = true
+        await waitUntil { searches.isHolding }
+        let inFlight = searches.count
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(searches.count == inFlight, "several polls passed while the one search was in flight")
         searches.release()
         follow.cancel()
     }

@@ -389,12 +389,11 @@ extension MenuBarItemManager {
     private nonisolated func makeContinuationTask(
         eventTaps: [EventTap],
         entryEvent: CGEvent,
-        ownerLocation: EventTap.Location
+        ownerLocation: EventTap.Location,
+        outcome: OneShotContinuation<Void, any Error>
     ) -> Task<Void, Never> {
         Task {
-            for eventTap in eventTaps {
-                eventTap.enable()
-            }
+            guard eventTaps.allSatisfy({ $0.enable() }) else { return outcome.settle(.failure(EventError.cannotComplete)) }
             entryEvent.post(to: ownerLocation)
         }
     }
@@ -512,7 +511,8 @@ extension MenuBarItemManager {
             let innerTask = makeContinuationTask(
                 eventTaps: continuationEventTaps,
                 entryEvent: context.entryEvent,
-                ownerLocation: context.ownerLocation
+                ownerLocation: context.ownerLocation,
+                outcome: state.outcome
             )
             state.innerTaskHolder.withLock { $0 = innerTask }
             if Task.isCancelled {
