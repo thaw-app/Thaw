@@ -28,12 +28,24 @@ public nonisolated enum DrawnItemFrame {
         in entries: [MenuBarAgentWindow.Entry]?,
         displays: [CGRect] = []
     ) -> CGRect? {
+        guard let drawn = drawnEntry(for: axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) else {
+            return nil
+        }
+        return CGRect(x: drawn.frame.minX, y: axFrame.minY, width: drawn.frame.width, height: axFrame.height)
+    }
+
+    private static func drawnEntry(
+        for axFrame: CGRect,
+        ownerPID: pid_t,
+        sourcePID: pid_t?,
+        in entries: [MenuBarAgentWindow.Entry]?,
+        displays: [CGRect] = []
+    ) -> MenuBarAgentWindow.Entry? {
         guard let entries = entries.flatMap(MenuBarAgentWindow.settled),
               let app = processes(ownerPID: ownerPID, sourcePID: sourcePID).first
         else { return nil }
         let own = onDisplay(of: axFrame, entries, displays: displays).filter { $0.ownerPID == app }
-        guard own.count == 1, let drawn = own.first else { return nil }
-        return CGRect(x: drawn.frame.minX, y: axFrame.minY, width: drawn.frame.width, height: axFrame.height)
+        return own.count == 1 ? own.first : nil
     }
 
     /// Whether axFrame sits on an item another app has drawn: a shared left edge or a large
@@ -62,28 +74,151 @@ public nonisolated enum DrawnItemFrame {
 
     /// Where a real click should land: its drawn frame, else axFrame unless phantom/folded or
     /// `requireDrawnVerification` demands positive settled drawn confirmation of an unfolded seat.
+    /// When `destinationDisplay` names a different display than `axFrame`, aims directly at the
+    /// unique unfolded drawn seat on `destinationDisplay` so cross-display clicks onto an expanded
+    /// overflow bar do not suffer mirrored-offset drift or collapsed-lane clipping.
     public static func clickFrame(
         for axFrame: CGRect,
         ownerPID: pid_t,
         sourcePID: pid_t?,
         in entries: [MenuBarAgentWindow.Entry]?,
         displays: [CGRect] = [],
+        destinationDisplay: CGRect? = nil,
+        isMultiItemOwner: Bool = false,
+        isTransientIndicator: Bool = false,
         requireDrawnVerification: Bool = false
     ) -> CGRect? {
-        let overflowBounds = entries
-            .flatMap(MenuBarAgentWindow.settled)
-            .map { MenuBarAgentWindow.overflowIndicatorFrames(in: onDisplay(of: axFrame, $0, displays: displays)) } ?? []
-        if let drawn = drawnFrame(for: axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) {
-            guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(drawn, overflowBounds: overflowBounds) else {
+        let read: MenuBarAgentWindow.SettledRead = entries.flatMap(MenuBarAgentWindow.settled).map { .settled($0) } ?? .unavailable
+        return clickFrame(
+            for: axFrame,
+            ownerPID: ownerPID,
+            sourcePID: sourcePID,
+            in: read,
+            displays: displays,
+            destinationDisplay: destinationDisplay,
+            isMultiItemOwner: isMultiItemOwner,
+            isTransientIndicator: isTransientIndicator,
+            requireDrawnVerification: requireDrawnVerification
+        )
+    }
+
+    /// Settled-read variant of `clickFrame` that fails closed when per-Space windows on the target
+    /// display disagree on drawn layout.
+    public static func clickFrame(
+        for axFrame: CGRect,
+        ownerPID: pid_t,
+        sourcePID: pid_t?,
+        in read: MenuBarAgentWindow.SettledRead,
+        displays: [CGRect] = [],
+        destinationDisplay: CGRect? = nil,
+        isMultiItemOwner: Bool = false,
+        isTransientIndicator: Bool = false,
+        requireDrawnVerification: Bool = false
+    ) -> CGRect? {
+        let entries: [MenuBarAgentWindow.Entry]?
+        switch read {
+        case let .settled(settledEntries):
+            entries = settledEntries
+        case .disagreed:
+            return nil
+        case .unavailable:
+            entries = nil
+        }
+        if let destinationDisplay,
+           displays.first(where: { $0.contains(CGPoint(x: axFrame.midX, y: axFrame.midY)) }) != destinationDisplay
+        {
+            return crossDisplayClickFrame(
+                for: axFrame,
+                ownerPID: ownerPID,
+                sourcePID: sourcePID,
+                in: entries,
+                on: destinationDisplay,
+                displays: displays,
+                isMultiItemOwner: isMultiItemOwner,
+                isTransientIndicator: isTransientIndicator,
+                requireDrawnVerification: requireDrawnVerification
+            )
+        }
+        let displayEntries = entries.map { onDisplay(of: axFrame, $0, displays: displays) } ?? []
+        if !isMultiItemOwner,
+           let entry = drawnEntry(for: axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays)
+        {
+            let drawn = CGRect(x: entry.frame.minX, y: axFrame.minY, width: entry.frame.width, height: axFrame.height)
+            guard !isHiddenByOverflow(
+                frame: drawn,
+                isTransient: isTransientIndicator || entry.isTransientIndicator,
+                in: displayEntries
+            ) else {
                 return nil
             }
             return drawn
         }
         guard !requireDrawnVerification else { return nil }
-        guard !MenuBarItemGeometry.isFoldedBehindNativeOverflow(axFrame, overflowBounds: overflowBounds) else {
+        guard !isHiddenByOverflow(frame: axFrame, isTransient: isTransientIndicator, in: displayEntries) else {
             return nil
         }
         return isPhantom(axFrame, ownerPID: ownerPID, sourcePID: sourcePID, in: entries, displays: displays) ? nil : axFrame
+    }
+
+    private static func crossDisplayClickFrame(
+        for axFrame: CGRect,
+        ownerPID: pid_t,
+        sourcePID: pid_t?,
+        in entries: [MenuBarAgentWindow.Entry]?,
+        on destination: CGRect,
+        displays: [CGRect],
+        isMultiItemOwner: Bool,
+        isTransientIndicator: Bool,
+        requireDrawnVerification: Bool
+    ) -> CGRect? {
+        guard let settled = entries,
+              let app = processes(ownerPID: ownerPID, sourcePID: sourcePID).first
+        else {
+            return requireDrawnVerification ? nil : axFrame
+        }
+        let onDestination = settled.filter { destination.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+        guard !onDestination.isEmpty else {
+            return nil
+        }
+        let own = onDestination.filter { !$0.isOverflowIndicator && $0.ownerPID == app }
+        if !isMultiItemOwner, own.count == 1, let drawn = own.first {
+            guard !isHiddenByOverflow(
+                frame: drawn.frame,
+                isTransient: isTransientIndicator || drawn.isTransientIndicator,
+                in: onDestination
+            ) else {
+                return nil
+            }
+            return drawn.frame
+        }
+        if own.isEmpty {
+            return nil
+        }
+        guard !requireDrawnVerification else { return nil }
+        let mirrored = MirroredBarGeometry.frame(axFrame, on: destination, displayBounds: displays)
+        guard !isHiddenByOverflow(frame: mirrored, isTransient: isTransientIndicator, in: onDestination),
+              !isPhantom(mirrored, ownerPID: ownerPID, sourcePID: sourcePID, in: onDestination, displays: displays)
+        else {
+            return nil
+        }
+        return axFrame
+    }
+
+    /// Whether `frame` is folded onto an overflow control or sits in a slot hidden alongside it
+    /// (regular items left of a collapsed chevron, or transient pills left of an expanded chevron).
+    private static func isHiddenByOverflow(
+        frame: CGRect,
+        isTransient: Bool,
+        in displayEntries: [MenuBarAgentWindow.Entry]
+    ) -> Bool {
+        let overflowBounds = MenuBarAgentWindow.overflowIndicatorFrames(in: displayEntries)
+        if MenuBarItemGeometry.isFoldedBehindNativeOverflow(frame, overflowBounds: overflowBounds) {
+            return true
+        }
+        let controls = displayEntries.filter { $0.isOverflowIndicator && !$0.frame.isEmpty }
+        return controls.contains { control in
+            frame.minX < control.frame.minX && isTransient == control.isExpandedOverflowIndicator
+        }
     }
 
     /// How far apart, in points, the centres of an item's drawn and Accessibility frames may be before its

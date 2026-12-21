@@ -85,7 +85,8 @@ extension MenuBarItemManager {
         // reflowed, and clicking a stale rectangle hits a neighbour. On
         // macOS 27 the refreshed frame is stated in one display's space, so it
         // is rebased onto the bar under the cursor before the warp below.
-        let resolved = try await ClickBoundsRead.currentItem(for: item)
+        let isMultiItemOwner = hasMultipleOwnedItems(item)
+        let resolved = try await ClickBoundsRead.currentItem(for: item, exactMatchingAmong: isMultiItemOwner ? itemCache.managedItems : nil)
         // The re-read can still land on a parked or phantom frame mid-reflow.
         let displays = BarAxis.liveDisplayBounds()
         if let rejection = ClickTargetCheck.rejection(
@@ -96,13 +97,12 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) is \(rejection.rawValue); not clicking")
             throw EventError.missingItemBounds(item)
         }
-        // A revealed item's frame can be a seat another app's item is drawn in: aim where it is drawn.
-        guard let aimedBounds = await DrawnItemFrame.clickFrame(for: resolved.bounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, in: MenuBarItemAXProvider.drawnBarConcurrent(), displays: displays, requireDrawnVerification: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else {
-            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) sits on another app's item and it is not drawn; not clicking")
+        // Verify both drawn seat and destination overflow against one revalidated destination snapshot.
+        let requireConfirmation = item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow
+        guard let clickPoint = await ClickTargetCheck.liveClickPoint(for: resolved.bounds, ownerPID: item.ownerPID, sourcePID: item.sourcePID, isMultiItemOwner: isMultiItemOwner, isTransientIndicator: item.tag.isTransientIndicator, requireOverflowConfirmation: requireConfirmation) else {
+            MenuBarItemManager.diagLog.warning("postClickEvents: \(item.logString) frame \(resolved.bounds) failed drawn-seat or overflow verification; not clicking")
             throw EventError.missingItemBounds(item)
         }
-        MenuBarItemManager.diagLog.debug("postClickEvents: \(item.logString) frame \(resolved.bounds), aiming at \(aimedBounds)")
-        guard let clickPoint = await ClickTargetCheck.liveClickPoint(for: aimedBounds, requireOverflowConfirmation: item.isFoldedBehindNativeOverflow || resolved.isFoldedBehindNativeOverflow) else { throw EventError.missingItemBounds(item) }
         guard SyntheticClickBudgetStore.shared.take() else {
             MenuBarItemManager.diagLog.error("postClickEvents: synthetic click budget spent; not clicking \(item.logString)")
             throw EventError.cannotComplete
@@ -273,7 +273,7 @@ extension MenuBarItemManager {
         // An owner marked unresponsive is deliberately not skipped here: the
         // mark records that it drops synthetic events, which is the case this
         // path is most likely to succeed at.
-        if pressFirst, mouseButton == .left, beginPress(on: item), let reaction = await MenuBarItemDirectPresser.press(item: item) {
+        if pressFirst, mouseButton == .left, beginPress(on: item), let reaction = await MenuBarItemDirectPresser.press(item: item, isMultiItemOwner: hasMultipleOwnedItems(item)) {
             // Some owners accept the press and open nothing. Callers that
             // need a reaction post a real click; a second activation would re-toggle the rest.
             let outcome = ClickAttemptPolicy.pressOutcome(
@@ -368,7 +368,7 @@ extension MenuBarItemManager {
 
         var opened: ConcealedItemOpenMethod?
         if methods.contains(.revealAndPress), mouseButton == .left, let pressTarget, beginPress(on: pressTarget),
-           await MenuBarItemDirectPresser.press(item: pressTarget)?.didReact == true
+           await MenuBarItemDirectPresser.press(item: pressTarget, isMultiItemOwner: hasMultipleOwnedItems(pressTarget))?.didReact == true
         {
             MenuBarItemManager.diagLog.debug("Opened \(item.logString) without synthesizing events")
             failureLedger.recordSuccess(for: pressTarget)

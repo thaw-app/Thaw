@@ -179,9 +179,11 @@ public nonisolated enum MenuBarAXQueries {
         guard !Task.isCancelled else { return false }
         return MenuBarItemAXProvider.pressHostedItem(sourcePID: sourcePID)
     }
+}
 
-    // MARK: Revealed items
+// MARK: - Revealed items
 
+nonisolated extension MenuBarAXQueries {
     enum RevealedSeatState: Equatable, Sendable {
         case waiting
         case folded
@@ -268,16 +270,44 @@ public nonisolated enum MenuBarAXQueries {
         guard !ownEntries.isEmpty else { return .waiting }
         let overflowFrames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
         guard !overflowFrames.isEmpty else { return .unfolded }
-        let foldedCount = ownEntries.filter {
-            MenuBarItemGeometry.isFoldedBehindNativeOverflow($0.frame, overflowBounds: overflowFrames)
+        let collapsedControls = entries.filter {
+            $0.isOverflowIndicator && !$0.isExpandedOverflowIndicator && !$0.frame.isEmpty
+        }
+        let expandedControls = entries.filter {
+            $0.isOverflowIndicator && $0.isExpandedOverflowIndicator && !$0.frame.isEmpty
+        }
+        let foldedCount = ownEntries.filter { entry in
+            MenuBarItemGeometry.isFoldedBehindNativeOverflow(entry.frame, overflowBounds: overflowFrames)
+                || collapsedControls.contains { !entry.isVisible(alongside: $0) }
         }.count
         if foldedCount == 0 {
+            let hiddenByExpanded = ownEntries.contains { entry in
+                expandedControls.contains { !entry.isVisible(alongside: $0) }
+            }
+            if hiddenByExpanded { return .waiting }
             return .unfolded
         }
         if foldedCount == ownEntries.count || expandPartiallyFolded {
             return .folded
         }
         return .unfolded
+    }
+
+    /// Aggregates `revealedSeatState` across every per-Space bar window of a display.
+    /// Any folded Space keeps the state `.folded` so an inactive expanded Space never masks
+    /// a collapsed active Space. Unreadable or unsettled Spaces keep the state `.waiting`
+    /// unless another Space is already confirmed `.folded`.
+    static func revealedSeatState(
+        for pid: pid_t,
+        across windowEntrySets: [[MenuBarAgentWindow.Entry]?]?,
+        expandPartiallyFolded: Bool = false
+    ) -> RevealedSeatState {
+        guard let windowEntrySets, !windowEntrySets.isEmpty else { return .waiting }
+        let states = windowEntrySets.map {
+            revealedSeatState(for: pid, in: $0, expandPartiallyFolded: expandPartiallyFolded)
+        }
+        if states.contains(.folded) { return .folded }
+        return states.allSatisfy { $0 == .unfolded } ? .unfolded : .waiting
     }
 
     private static func liveSeatState(
@@ -287,7 +317,7 @@ public nonisolated enum MenuBarAXQueries {
     ) -> RevealedSeatState {
         seatState(
             for: pid,
-            in: displayID.flatMap { AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds($0)) },
+            across: displayID.flatMap { AXPrimitives.menuBarAgentWindowEntrySets(onDisplay: CGDisplayBounds($0)) },
             expandPartiallyFolded: expandPartiallyFolded,
             isDrawn: { isDrawn(pid: pid) }
         )
@@ -300,8 +330,27 @@ public nonisolated enum MenuBarAXQueries {
         expandPartiallyFolded: Bool,
         isDrawn: () -> Bool
     ) -> RevealedSeatState {
-        guard let entries else { return isDrawn() ? .unfolded : .waiting }
-        return revealedSeatState(for: pid, in: entries, expandPartiallyFolded: expandPartiallyFolded)
+        seatState(
+            for: pid,
+            across: entries.map { [$0] },
+            expandPartiallyFolded: expandPartiallyFolded,
+            isDrawn: isDrawn
+        )
+    }
+
+    /// Multi-Space variant of `seatState(for:in:expandPartiallyFolded:isDrawn:)`.
+    static func seatState(
+        for pid: pid_t,
+        across windowEntrySets: [[MenuBarAgentWindow.Entry]?]?,
+        expandPartiallyFolded: Bool,
+        isDrawn: () -> Bool
+    ) -> RevealedSeatState {
+        guard let windowEntrySets else { return isDrawn() ? .unfolded : .waiting }
+        return revealedSeatState(
+            for: pid,
+            across: windowEntrySets,
+            expandPartiallyFolded: expandPartiallyFolded
+        )
     }
 
     private static func isDrawn(pid: pid_t) -> Bool {

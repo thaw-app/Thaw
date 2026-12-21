@@ -16,6 +16,7 @@ import CoreGraphics
 /// in it.
 public enum MenuBarAgentWindow {
     private static let overflowIdentifier = "menu-bar-overflow-indicator"
+    private static let revealShieldIdentifier = "MenuBarRevealShield"
 
     public struct Entry: Equatable, Sendable {
         public let ownerPID: pid_t
@@ -54,6 +55,68 @@ public enum MenuBarAgentWindow {
         }
     }
 
+    /// Metadata describing one window exposed by MenuBarAgent, used to filter out non-bar
+    /// overlays such as MenuBarRevealShield and Command-drag preview windows.
+    struct WindowCandidate: Equatable, Sendable {
+        let frame: CGRect?
+        let subrole: String?
+        let identifier: String?
+        let hasChildren: Bool?
+
+        init(
+            frame: CGRect?,
+            subrole: String? = nil,
+            identifier: String? = nil,
+            hasChildren: Bool? = nil
+        ) {
+            self.frame = frame
+            self.subrole = subrole
+            self.identifier = identifier
+            self.hasChildren = hasChildren
+        }
+    }
+
+    static func isRevealShield(identifier: String?) -> Bool {
+        identifier == revealShieldIdentifier
+    }
+
+    static func frameMatchesDisplay(_ frame: CGRect?, display: CGRect) -> Bool {
+        guard let frame, !frame.isEmpty else { return false }
+        return display.contains(CGPoint(x: frame.midX, y: frame.midY))
+            && abs(frame.minX - display.minX) <= 1
+            && abs(frame.maxX - display.maxX) <= 1
+    }
+
+    /// Result of reading a display's settled MenuBarAgent bar across per-Space windows.
+    public enum SettledRead: Equatable, Sendable {
+        case settled([Entry])
+        /// Readable per-Space windows on the same display disagreed on drawn layout.
+        case disagreed
+        case unavailable
+    }
+
+    /// Returns settled entries when every per-Space window read on a display succeeded, is settled,
+    /// and agrees on drawn layout. Returns `.disagreed` when settled windows diverge so clicks never
+    /// aim at an inactive Space's coordinates, even when another Space's read was unavailable.
+    public static func agreedSettledEntries(across windowEntrySets: [[Entry]?]?) -> SettledRead {
+        guard let windowEntrySets, !windowEntrySets.isEmpty else { return .unavailable }
+        var firstSettled: [Entry]?
+        var hadUnavailable = false
+        for entries in windowEntrySets {
+            guard let settled = entries.flatMap(settled) else {
+                hadUnavailable = true
+                continue
+            }
+            if let first = firstSettled {
+                if settled != first { return .disagreed }
+            } else {
+                firstSettled = settled
+            }
+        }
+        guard !hadUnavailable, let firstSettled else { return .unavailable }
+        return .settled(firstSettled)
+    }
+
     /// Whether identifier names the agent's overflow control. On macOS 27.3 the control is a child of the window
     /// of each display whose bar overflows, while the extras bar lists only the focused display's. Its identifier
     /// is menu-bar-overflow-indicator, with a suffix while the items behind it are shown.
@@ -79,6 +142,59 @@ public enum MenuBarAgentWindow {
         // Only retry before an action could have run. Read the new hierarchy instead of reusing the element.
         guard result == .lookupUnavailable, (try? await Task.sleep(for: .milliseconds(16))) != nil else { return result }
         return attempt()
+    }
+
+    /// Aggregates per-window results when expanding collapsed overflow controls across
+    /// multiple per-Space MenuBarAgent windows on the same display.
+    /// `.actionFailed` outranks `.lookupUnavailable` so an attempted AX action that timed out
+    /// is never downgraded into an unresolved retry or replay.
+    static func combineOverflowExpansionResults(_ results: [OverflowPressResult]) -> OverflowPressResult {
+        guard !results.isEmpty else { return .lookupUnavailable }
+        if results.contains(.pressed) { return .pressed }
+        if let failure = results.first(where: { if case .actionFailed = $0 { true } else { false } }) {
+            return failure
+        }
+        if results.contains(.lookupUnavailable) { return .lookupUnavailable }
+        return .notAtPoint
+    }
+
+    /// Expands every collapsed overflow indicator across matching per-Space windows on a display.
+    /// Tracks attempted windows by identity so any window that already received `.pressed` or
+    /// `.actionFailed` is never pressed a second time during the 16 ms retry of unresolved windows.
+    static func expandCollapsedAcrossWindows<Key: Hashable>(
+        sleep: () async -> Bool = { (try? await Task.sleep(for: .milliseconds(16))) != nil },
+        windows: () -> [Key],
+        expand: (Key) -> OverflowPressResult
+    ) async -> OverflowPressResult {
+        guard !Task.isCancelled else { return .lookupUnavailable }
+        var attempted = Set<Key>()
+        var recorded: [OverflowPressResult] = []
+        let firstKeys = windows()
+        var hasUnresolved = firstKeys.isEmpty
+        for key in firstKeys {
+            let result = expand(key)
+            recorded.append(result)
+            if isTerminalOverflowAttempt(result) { attempted.insert(key) }
+            if result == .lookupUnavailable { hasUnresolved = true }
+        }
+        guard hasUnresolved, await sleep(), !Task.isCancelled else {
+            return combineOverflowExpansionResults(recorded)
+        }
+        let secondKeys = windows()
+        let secondResults = secondKeys.filter { !attempted.contains($0) }.map(expand)
+        let priorTerminal = recorded.filter(isTerminalOverflowAttempt)
+        let finalResults = priorTerminal + secondResults
+        if finalResults.isEmpty {
+            return secondKeys.isEmpty ? .lookupUnavailable : combineOverflowExpansionResults(recorded)
+        }
+        return combineOverflowExpansionResults(finalResults)
+    }
+
+    private static func isTerminalOverflowAttempt(_ result: OverflowPressResult) -> Bool {
+        switch result {
+        case .pressed, .actionFailed: true
+        case .lookupUnavailable, .notAtPoint: false
+        }
     }
 
     /// Only invoke AXPress for the named control's live frame. An unreadable or unplaced frame is not a miss.
@@ -138,15 +254,54 @@ public enum MenuBarAgentWindow {
         return entries
     }
 
-    /// MenuBarAgent can list the moving icon's window first during a Command-drag.
-    /// Only the bar spans the display. Allow a point of rounding at either end.
+    /// Frame-only window selector kept for compatibility. Cannot distinguish `MenuBarRevealShield`
+    /// overlays from real bars; live AX reads use `windowIndices(onDisplay:among:)`.
     public static func windowIndex(onDisplay display: CGRect, among frames: [CGRect?]) -> Int? {
-        frames.firstIndex { frame in
-            guard let frame else { return false }
-            return display.contains(CGPoint(x: frame.midX, y: frame.midY))
-                && abs(frame.minX - display.minX) <= 1
-                && abs(frame.maxX - display.maxX) <= 1
+        windowIndices(onDisplay: display, among: frames.map { WindowCandidate(frame: $0) }).first
+    }
+
+    /// All bar window indices matching `display` (or any display when nil), excluding
+    /// `MenuBarRevealShield` and empty `AXUnknown` overlays when real bar windows are present.
+    /// On macOS 27.3, a display with multiple Spaces exposes one `AXDialog` bar window per Space.
+    static func windowIndices(onDisplay display: CGRect?, among candidates: [WindowCandidate]) -> [Int] {
+        selectWindows(onDisplay: display, among: candidates).indices
+    }
+
+    /// Result of filtering MenuBarAgent's windows for a display, preserving whether any
+    /// candidate could not be classified because its frame, subrole, or children read failed.
+    struct WindowSelection: Equatable, Sendable {
+        let indices: [Int]
+        let hadUnreadableCandidate: Bool
+    }
+
+    static func selectWindows(onDisplay display: CGRect?, among candidates: [WindowCandidate]) -> WindowSelection {
+        let unreadableFrame = candidates.contains { $0.frame == nil }
+        let matching = candidates.indices.filter { index in
+            let candidate = candidates[index]
+            guard !isRevealShield(identifier: candidate.identifier),
+                  let frame = candidate.frame, !frame.isEmpty
+            else { return false }
+            return display.map { frameMatchesDisplay(frame, display: $0) } ?? true
         }
+        let dialogs = matching.filter { candidates[$0].subrole == kAXDialogSubrole }
+        if !dialogs.isEmpty {
+            let unreadable = unreadableFrame || matching.contains { candidates[$0].subrole == nil }
+            return WindowSelection(indices: dialogs, hadUnreadableCandidate: unreadable)
+        }
+        let populated = matching.filter { candidates[$0].hasChildren == true }
+        if !populated.isEmpty {
+            let unreadable = unreadableFrame || matching.contains { candidates[$0].hasChildren == nil }
+            return WindowSelection(indices: populated, hadUnreadableCandidate: unreadable)
+        }
+        let fallback = matching.filter { index in
+            let candidate = candidates[index]
+            return !(candidate.subrole == kAXUnknownSubrole && candidate.hasChildren == false)
+        }
+        let unreadable = unreadableFrame || matching.contains { index in
+            let candidate = candidates[index]
+            return candidate.subrole == nil || (candidate.subrole == kAXUnknownSubrole && candidate.hasChildren == nil)
+        }
+        return WindowSelection(indices: fallback, hadUnreadableCandidate: unreadable)
     }
 
     /// The process that owns the item inside one child of the window, or the agent if the owner cannot be read.
@@ -179,182 +334,5 @@ public enum MenuBarAgentWindow {
             guard let next = children.first else { return agentPID }
             element = next
         }
-    }
-}
-
-public extension AXPrimitives {
-    /// One entry per child of MenuBarAgent's window, or nil when the agent or its window cannot be read.
-    /// The window is the agent's first, which can be any display's bar, unless display names the bar to read.
-    static func menuBarAgentWindowEntries(
-        onDisplay display: CGRect? = nil,
-        messagingTimeout: Float = defaultMessagingTimeout
-    ) -> [MenuBarAgentWindow.Entry]? {
-        autoreleasepool {
-            guard let (window, agentPID) = menuBarAgentWindow(onDisplay: display, messagingTimeout: messagingTimeout) else { return nil }
-            return menuBarAgentEntries(in: window, agentPID: agentPID)
-        }
-    }
-
-    /// Rechecks the named control's live frame under the release point. The seat
-    /// may move between the press, the release, and this off-main lookup.
-    @concurrent
-    static func pressMenuBarAgentOverflow(
-        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
-    ) async -> MenuBarAgentWindow.OverflowPressResult {
-        await MenuBarAgentWindow.retryUnresolvedOverflowPress {
-            autoreleasepool {
-                pressLiveOverflow(at: point, on: display, agentPID: agentPID)
-            }
-        }
-    }
-
-    /// Expands macOS's native overflow control (`«`) on `display` when it is currently collapsed.
-    /// Never presses an already-expanded control so it cannot accidentally collapse open items.
-    @concurrent
-    static func expandCollapsedMenuBarAgentOverflow(
-        on display: CGDirectDisplayID
-    ) async -> Bool {
-        await OverflowExpansionGate.shared.expand(on: display) {
-            let result = await MenuBarAgentWindow.retryUnresolvedOverflowPress {
-                autoreleasepool {
-                    expandCollapsedLiveOverflow(on: display)
-                }
-            }
-            return result == .pressed
-        }
-    }
-
-    private static func pressLiveOverflow(
-        at point: CGPoint, on display: CGDirectDisplayID, agentPID: pid_t
-    ) -> MenuBarAgentWindow.OverflowPressResult {
-        guard menuBarAgentPID() == agentPID else { return .notAtPoint }
-        guard let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
-              let children = menuBarAgentChildElements(window)
-        else { return .lookupUnavailable }
-
-        var incomplete = false
-        for child in children {
-            var value: CFTypeRef?
-            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
-            case .success: break
-            case .noValue, .attributeUnsupported: continue
-            default:
-                incomplete = true
-                continue
-            }
-            guard MenuBarAgentWindow.isOverflowIndicator(identifier: value as? String) else { continue }
-            guard let pid = pid(of: child) else {
-                incomplete = true
-                continue
-            }
-            guard pid == agentPID else { return .notAtPoint }
-            // A window has at most one named overflow control. Do not look for another target if it moved.
-            return MenuBarAgentWindow.pressOverflowIndicator(frame: frame(of: child), at: point) {
-                AXUIElementPerformAction(child, kAXPressAction as CFString)
-            }
-        }
-        return incomplete ? .lookupUnavailable : .notAtPoint
-    }
-
-    private static func expandCollapsedLiveOverflow(
-        on display: CGDirectDisplayID
-    ) -> MenuBarAgentWindow.OverflowPressResult {
-        guard let agentPID = menuBarAgentPID(),
-              let window = menuBarAgentWindow(for: agentPID, onDisplay: CGDisplayBounds(display), messagingTimeout: 0.1),
-              let children = menuBarAgentChildElements(window)
-        else { return .lookupUnavailable }
-
-        var incomplete = false
-        for child in children {
-            var value: CFTypeRef?
-            switch AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &value) {
-            case .success: break
-            case .noValue, .attributeUnsupported: continue
-            default:
-                incomplete = true
-                continue
-            }
-            guard MenuBarAgentWindow.isCollapsedOverflowIndicator(identifier: value as? String) else { continue }
-            guard let pid = pid(of: child) else {
-                incomplete = true
-                continue
-            }
-            guard pid == agentPID else { return .notAtPoint }
-            guard let rect = frame(of: child), !rect.isEmpty else { return .lookupUnavailable }
-            guard !Task.isCancelled else { return .notAtPoint }
-            // Re-read the identifier immediately before pressing to narrow the race with an external expand.
-            var current: CFTypeRef?
-            let read = AXUIElementCopyAttributeValue(child, kAXIdentifierAttribute as CFString, &current)
-            return MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: read, identifier: current as? String) {
-                AXUIElementPerformAction(child, kAXPressAction as CFString)
-            }
-        }
-        return incomplete ? .lookupUnavailable : .notAtPoint
-    }
-
-    private static func menuBarAgentWindow(onDisplay display: CGRect?, messagingTimeout: Float) -> (AXUIElement, pid_t)? {
-        guard let pid = menuBarAgentPID() else { return nil }
-        return menuBarAgentWindow(for: pid, onDisplay: display, messagingTimeout: messagingTimeout).map { ($0, pid) }
-    }
-
-    private static func menuBarAgentWindow(for pid: pid_t, onDisplay display: CGRect?, messagingTimeout: Float) -> AXUIElement? {
-        let agent = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(agent, messagingTimeout)
-        let windows = copyAttribute(agent, kAXWindowsAttribute) as? [AXUIElement] ?? []
-        let index = display.map { MenuBarAgentWindow.windowIndex(onDisplay: $0, among: windows.map(frame(of:))) } ?? windows.indices.first
-        return index.map { windows[$0] }
-    }
-
-    /// One Bar per window of MenuBarAgent, or nil when the agent cannot be read. For a diagnostic report:
-    /// a bar mid-change is included as it is.
-    static func menuBarAgentBars(
-        messagingTimeout: Float = defaultMessagingTimeout
-    ) -> [MenuBarAgentWindow.Bar]? {
-        autoreleasepool {
-            guard let agentPID = menuBarAgentPID() else { return nil }
-            let agent = AXUIElementCreateApplication(agentPID)
-            AXUIElementSetMessagingTimeout(agent, messagingTimeout)
-            guard let windows = copyAttribute(agent, kAXWindowsAttribute) as? [AXUIElement] else { return nil }
-            return windows.map { window in
-                MenuBarAgentWindow.Bar(frame: frame(of: window), entries: menuBarAgentEntries(in: window, agentPID: agentPID))
-            }
-        }
-    }
-
-    private static func menuBarAgentEntries(in window: AXUIElement, agentPID: pid_t) -> [MenuBarAgentWindow.Entry] {
-        children(of: window).map { child in
-            let owner = MenuBarAgentWindow.resolvedOwnerPID(of: child, agentPID: agentPID, pid: pid(of:), children: menuBarAgentChildElements)
-            let identifier = (owner == nil || owner == agentPID) ? copyAttribute(child, kAXIdentifierAttribute) as? String : nil
-            return MenuBarAgentWindow.Entry(
-                resolvedOwnerPID: owner,
-                agentPID: agentPID,
-                frame: frame(of: child),
-                agentIdentifier: identifier
-            )
-        }
-    }
-
-    private static func menuBarAgentChildElements(_ element: AXUIElement) -> [AXUIElement]? {
-        var value: CFTypeRef?
-        switch AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) {
-        case .success: return value as? [AXUIElement]
-        case .noValue, .attributeUnsupported: return []
-        default: return nil
-        }
-    }
-
-    /// The bar as MenuBarAgent draws it right now, or nil when it could not be read or is mid-change.
-    static func menuBarAgentSettledEntries(
-        onDisplay display: CGRect? = nil,
-        messagingTimeout: Float = defaultMessagingTimeout
-    ) -> [MenuBarAgentWindow.Entry]? {
-        menuBarAgentWindowEntries(onDisplay: display, messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.settled)
-    }
-
-    /// See MenuBarAgentWindow.drawnOwners(in:).
-    static func menuBarAgentDrawnOwners(
-        messagingTimeout: Float = defaultMessagingTimeout
-    ) -> Set<pid_t>? {
-        menuBarAgentWindowEntries(messagingTimeout: messagingTimeout).flatMap(MenuBarAgentWindow.drawnOwners(in:))
     }
 }

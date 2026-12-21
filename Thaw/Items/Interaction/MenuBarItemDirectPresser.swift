@@ -27,13 +27,13 @@ nonisolated enum MenuBarItemDirectPresser {
     /// @concurrent keeps the blocking hit-test and press off the main actor,
     /// where a hung app would hold the desktop's input.
     @concurrent
-    static func press(item: MenuBarItem) async -> ClickReactionVerifier.Reaction? {
+    static func press(item: MenuBarItem, isMultiItemOwner: Bool = false) async -> ClickReactionVerifier.Reaction? {
         guard AXHelpers.isProcessTrusted() else {
             diagLog.info("press: not trusted for accessibility")
             return nil
         }
 
-        guard let point = await pressPoint(for: item) else {
+        guard let point = await pressPoint(for: item, isMultiItemOwner: isMultiItemOwner) else {
             return nil
         }
         // Logged at info because debug messages are not persisted. Can drop to
@@ -74,12 +74,14 @@ nonisolated enum MenuBarItemDirectPresser {
 
     /// Where to hit-test for item: where it is drawn, as the real click aims. Nil for a parked,
     /// off-bar or overflow-folded frame, where an open window of the same app would pass the process check.
-    private static func pressPoint(for item: MenuBarItem) async -> CGPoint? {
+    private static func pressPoint(for item: MenuBarItem, isMultiItemOwner: Bool = false) async -> CGPoint? {
         let displays = BarAxis.liveDisplayBounds()
+        let itemDisplay = displays.first { $0.contains(item.bounds.center) }
         let point = await pressPoint(
             for: item,
             displays: displays,
-            drawnEntries: { await MenuBarItemAXProvider.drawnBarConcurrent() },
+            isMultiItemOwner: isMultiItemOwner,
+            drawnRead: { await MenuBarItemAXProvider.drawnBarReadConcurrent(onDisplay: itemDisplay) },
             overflowOnDisplay: {
                 await ClickTargetCheck.liveOverflow(on: $0, walkingAfresh: item.isFoldedBehindNativeOverflow)
             }
@@ -96,7 +98,29 @@ nonisolated enum MenuBarItemDirectPresser {
     static func pressPoint(
         for item: MenuBarItem,
         displays: [CGRect],
+        isMultiItemOwner: Bool = false,
         drawnEntries: () async -> [MenuBarAgentWindow.Entry]?,
+        overflowOnDisplay: (CGDirectDisplayID) async -> NativeOverflowObservation,
+        displayForFrame: (CGRect) -> CGDirectDisplayID? = ClickTargetCheck.displayID(holding:)
+    ) async -> CGPoint? {
+        await pressPoint(
+            for: item,
+            displays: displays,
+            isMultiItemOwner: isMultiItemOwner,
+            drawnRead: {
+                await drawnEntries().flatMap(MenuBarAgentWindow.settled).map { .settled($0) } ?? .unavailable
+            },
+            overflowOnDisplay: overflowOnDisplay,
+            displayForFrame: displayForFrame
+        )
+    }
+
+    /// Settled-read variant of `pressPoint` that fails closed when per-Space windows disagree.
+    static func pressPoint(
+        for item: MenuBarItem,
+        displays: [CGRect],
+        isMultiItemOwner: Bool = false,
+        drawnRead: () async -> MenuBarAgentWindow.SettledRead,
         overflowOnDisplay: (CGDirectDisplayID) async -> NativeOverflowObservation,
         displayForFrame: (CGRect) -> CGDirectDisplayID? = ClickTargetCheck.displayID(holding:)
     ) async -> CGPoint? {
@@ -109,21 +133,23 @@ nonisolated enum MenuBarItemDirectPresser {
             return nil
         }
         let requireDrawnVerification = item.isFoldedBehindNativeOverflow
+        let overflow: NativeOverflowObservation = if let displayID = displayForFrame(item.bounds) {
+            await overflowOnDisplay(displayID)
+        } else {
+            .unavailable
+        }
         guard let aimed = DrawnItemFrame.clickFrame(
             for: item.bounds,
             ownerPID: item.ownerPID,
             sourcePID: item.sourcePID,
-            in: await drawnEntries(),
+            in: await drawnRead(),
             displays: displays,
+            isMultiItemOwner: isMultiItemOwner,
+            isTransientIndicator: item.tag.isTransientIndicator,
             requireDrawnVerification: requireDrawnVerification
         ) else {
             diagLog.info("press: \(item.logString) frame \(item.bounds) sits on another app's item or is folded; not pressing")
             return nil
-        }
-        let overflow: NativeOverflowObservation = if let displayID = displayForFrame(aimed) {
-            await overflowOnDisplay(displayID)
-        } else {
-            .unavailable
         }
         guard let point = ClickTargetCheck.verifiedClickPoint(
             for: aimed,

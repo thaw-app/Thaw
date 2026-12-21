@@ -123,7 +123,9 @@ public nonisolated extension MenuBarItemAXProvider {
     @concurrent
     static func refreshPlacedNativeOverflow(on display: CGDirectDisplayID) async {
         let readAt = ContinuousClock.now
-        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
+        guard case let .settled(entries) = AXPrimitives.menuBarAgentAgreedSettledEntries(
+                  onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05
+              ),
               !Task.isCancelled
         else { return }
         recordPlacedNativeOverflow(in: entries, on: display, readAt: readAt)

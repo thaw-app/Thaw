@@ -21,11 +21,15 @@ nonisolated enum ClickBoundsRead {
     }
 
     /// The resolved fresh item now, preserving folded-synthesis provenance.
-    static func currentItem(for item: MenuBarItem) async throws -> MenuBarItem {
+    /// When `exactMatchingAmong` is provided (for multi-item owners), requires an exact identity
+    /// match with unchanged same-title sibling count so a disappearing sibling cannot shift
+    /// positional `instanceIndex` onto another item.
+    static func currentItem(for item: MenuBarItem, exactMatchingAmong held: [MenuBarItem]? = nil) async throws -> MenuBarItem {
         try await resolvedItem(
             for: item,
+            exactMatchingAmong: held,
             ownApp: { _ in await ownApp(of: item) },
-            everyApp: { await MenuBarItem.getMenuBarItems() }
+            everyApp: { await MenuBarItem.getMenuBarItems(freshOnly: held != nil) }
         )
     }
 
@@ -120,9 +124,23 @@ nonisolated enum ClickBoundsRead {
     /// The fresh item from its own app's read, or from every app's when that read is nil or lacks it.
     static func resolvedItem(
         for item: MenuBarItem,
+        exactMatchingAmong held: [MenuBarItem]? = nil,
         ownApp: (Set<pid_t>) async -> [MenuBarItem]?,
         everyApp: () async -> [MenuBarItem]
     ) async throws -> MenuBarItem {
+        if let held {
+            let twins = max(1, held.count { sharesTitle($0, with: item) })
+            let owners = item.reactionPIDs.filter { $0 > 0 }
+            guard let matched = await exactTarget(
+                for: item,
+                twins: twins,
+                ownApp: { owners.isEmpty ? nil : await ownApp(owners) },
+                everyApp: everyApp
+            ) else {
+                throw MenuBarItemManager.EventError.missingItemBounds(item)
+            }
+            return matched
+        }
         let owners = item.reactionPIDs.filter { $0 > 0 }
         if !owners.isEmpty, let items = await ownApp(owners),
            let matched = try? MenuBarItemManager.currentItem(for: item, among: items)

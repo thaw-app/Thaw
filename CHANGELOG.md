@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Fixed clicking hidden items from the Thaw Bar on a notched display with multiple Spaces or an external monitor failing to expand native overflow and open the item's menu on macOS 27.3.
 - Fixed items dragged back to Visible returning to Hidden after a wide menu bar item fails to fit beside the notch on macOS 27. By @EncodeTS in [#1944](https://github.com/thaw-app/Thaw/pull/1944).
 
 ## [3.1.0-alpha.1] - 2026-12-20
