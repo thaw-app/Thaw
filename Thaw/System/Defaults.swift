@@ -119,8 +119,7 @@ nonisolated enum Defaults {
             .customThawIconIsTemplate: DefaultValue.customThawIconIsTemplate,
             .simpleMode: DefaultValue.simpleMode,
             .showSettingDescriptions: DefaultValue.showSettingDescriptions,
-            // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu,
-            // .enableNativeAppHiding.
+            // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu, .enableNativeAppHiding.
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
@@ -156,6 +155,7 @@ nonisolated enum Defaults {
             .menuBarArrangementMode: DefaultValue.menuBarArrangementMode.rawValue,
             .enableExperimentalOverflowPrevention: DefaultValue.enableExperimentalOverflowPrevention,
             .alwaysUseAppIconForMenuBarItems: DefaultValue.alwaysUseAppIconForMenuBarItems,
+            .captureHiddenItemsAutomatically: DefaultValue.captureHiddenItemsAutomatically,
             .enableMenuBarItemDescenders: DefaultValue.enableMenuBarItemDescenders,
             // .enableSwapBar
             // Not registered: the legacy-key migration runs only while this
@@ -267,8 +267,7 @@ extension Defaults {
 
         case hotkeys = "Hotkeys"
         case profileHotkeys = "ProfileHotkeys"
-        /// Triggers saved before they moved to the Triggers module. Thaw only
-        /// checks whether any exist, to start that module switched on.
+        /// Triggers saved before they moved to the Triggers module. Thaw only checks whether any exist, to start that module switched on.
         case appRunningTriggers = "AppRunningTriggersV1"
         case menuBarItemHotkeys = "MenuBarItemHotkeys"
 
@@ -300,6 +299,7 @@ extension Defaults {
         case menuBarArrangementMode = "MenuBarArrangementMode"
         case enableExperimentalOverflowPrevention = "EnableExperimentalOverflowPrevention"
         case alwaysUseAppIconForMenuBarItems = "AlwaysUseAppIconForMenuBarItems"
+        case captureHiddenItemsAutomatically = "CaptureHiddenItemsAutomatically"
         case menuBarOrderFulfillmentTimeout = "MenuBarOrderFulfillmentTimeout"
         /// Routes menu bar item captures through the MenuBarCaptureService
         /// XPC helper instead of in-process ScreenCaptureKit, containing

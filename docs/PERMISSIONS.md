@@ -68,7 +68,7 @@ You can refuse this one. Hiding, revealing and moving items in the menu bar work
 
 With it, when you open a hidden item from the Thaw Bar, Thaw takes a new picture of the item once its menu closes, so macOS shows its screen recording indicator for a moment.
 
-Thaw shows hidden items on the menu bar to take their pictures only when you press **Capture Hidden Items** in Layout, whichever hiding method you use. Until then, an item without a picture shows as its app's icon.
+Thaw shows hidden items on the menu bar to take their pictures only when you press **Capture Hidden Items** in Layout, whichever hiding method you use. Until then, an item without a picture shows as its app's icon. If you turn on **Capture hidden items automatically** in Layout, Thaw also does this on its own while you're away from your Mac.
 
 Without it:
 

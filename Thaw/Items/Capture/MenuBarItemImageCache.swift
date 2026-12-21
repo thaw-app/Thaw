@@ -140,8 +140,7 @@ final class MenuBarItemImageCache: @unchecked Sendable {
     /// produces several blank captures cannot blacklist an item on its own.
     static nonisolated let minimumFailureSpacingSeconds: TimeInterval = 0.5
 
-    /// Weak so the cache never keeps the app alive; every method that needs it
-    /// bails out quietly when it has gone.
+    /// Weak so the cache never keeps the app alive; every method that needs it bails out quietly when it has gone.
     weak var appState: AppState?
 
     /// Captured at activate(with:) so recapture paths can refuse to act on
@@ -345,6 +344,7 @@ extension MenuBarItemImageCache {
                 }
                 .store(in: &installed)
 
+            startAutomaticCapture(for: appState, itemChanges: itemCacheChangeSubject).store(in: &installed)
             observeNavigationAndLayoutSettings(appState: appState)
         }
 

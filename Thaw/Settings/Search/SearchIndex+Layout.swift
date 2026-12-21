@@ -24,6 +24,18 @@ nonisolated extension SearchIndex {
             property: .layout("showAllSectionsOnUserDrag")
         ),
         SearchEntry(
+            id: "layout.captureHiddenItemsAutomatically",
+            title: "Capture hidden items automatically",
+            descriptionText: String(localized: "Take the pictures your hidden items are missing while you’re away from your Mac."),
+            pane: .menuBarLayout,
+            section: "Sections",
+            keywords: String(
+                localized: "capture, automatic, screenshot, picture, images, hidden, always hidden, icons, app icon, color",
+                comment: "Words that find the Capture hidden items automatically setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: .layout("captureHiddenItemsAutomatically")
+        ),
+        SearchEntry(
             id: "advanced.enableAlwaysHiddenSection",
             title: "Always Hidden",
             descriptionText: String(localized: "Adds a third section for items you rarely need. They stay out of sight when you show your Hidden items."),

@@ -92,6 +92,7 @@ struct RevealCapturePrewarmTests {
 
         world.sections[.alwaysHidden] = [missing]
         #expect(world.prewarm().hiddenItemsNeedPictures)
+        #expect(world.prewarm().itemsNeedingPictures == [missing.tag.tagIdentifier])
 
         world.blacklisted = [missing.tag]
         #expect(!world.prewarm().hiddenItemsNeedPictures, "an item that keeps failing isn't offered again")

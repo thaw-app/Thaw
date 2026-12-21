@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
+
 ### Fixed
 
 - Fixed items dragged back to Visible returning to Hidden after a wide menu bar item fails to fit beside the notch on macOS 27. By @EncodeTS in [#1944](https://github.com/thaw-app/Thaw/pull/1944).

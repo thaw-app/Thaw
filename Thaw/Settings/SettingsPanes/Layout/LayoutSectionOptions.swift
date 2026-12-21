@@ -44,6 +44,13 @@ struct LayoutSectionOptions: View {
             Toggle("Show every section while dragging", isOn: $settings.showAllSectionsOnUserDrag)
                 .settingsSearchAnchor("layout.showAllSectionsOnUserDrag")
                 .annotation("While you ⌘-drag an item in the menu bar, hidden sections open so you can drop it into any of them.")
+            Toggle("Capture hidden items automatically", isOn: $settings.captureHiddenItemsAutomatically)
+                .settingsSearchAnchor("layout.captureHiddenItemsAutomatically")
+                .annotation(
+                    "Take the pictures your hidden items are missing while you’re away from your Mac.",
+                    more: "\(Constants.displayName) waits until the keyboard and pointer have been still for half a minute. The items appear in the menu bar for a moment, and with the Native hiding method other icons can move."
+                )
+                .disabled(settings.alwaysUseAppIconForMenuBarItems)
         } footer: {
             if isHidingUnavailable {
                 SettingsWarningPill(

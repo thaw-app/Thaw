@@ -141,6 +141,12 @@ final class PresentationMonitor {
 
     // MARK: - Signals
 
+    /// Whether the screen is mirrored or shared right now, whatever the setting says. Sharing walks
+    /// the process table, so ask rarely.
+    static var isScreenShownToOthers: Bool {
+        isMirroring() || isScreenBeingShared()
+    }
+
     /// Whether any active display is part of a mirror set.
     private static func isMirroring() -> Bool {
         NSScreen.screens.contains { CGDisplayIsInMirrorSet($0.displayID) != 0 }

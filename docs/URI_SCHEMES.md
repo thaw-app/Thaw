@@ -130,6 +130,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `enableExperimentalOverflowPrevention`    | Bool | Experimental. Give hidden items extreme weights so native overflow collapses them first on notched displays. Not in Settings |
 | `enableExperimentalSystemItemHiding`      | Bool | Read-only. `true` when the hiding method can hide Apple's own items |
 | `alwaysUseAppIconForMenuBarItems`         | Bool | Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot |
+| `captureHiddenItemsAutomatically`         | Bool | Take the pictures hidden items are missing while the Mac is left alone |
 | `enableSwapBar`                           | Bool | Show the Swap Bar, a strip under the menu bar that trades shown and hidden items in one click |
 | `swapOnThawIconClick`                     | Bool | Clicking the Thaw icon swaps shown and hidden items |
 | `searchOnThawIconClick`                   | Bool | Clicking the Thaw icon opens Search Menu Bar Items |

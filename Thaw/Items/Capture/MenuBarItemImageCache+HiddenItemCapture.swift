@@ -40,7 +40,8 @@ nonisolated struct HiddenItemCaptureResult: Equatable {
 }
 
 extension MenuBarItemImageCache {
-    /// The only pass that reveals hidden items for a picture, with either hiding method.
+    /// The only pass that reveals hidden items for a picture, with either hiding method, unless the
+    /// automatic capture is on. See captureMissingHiddenItemPictures().
     /// Under Native hiding each reveal makes macOS rebuild the bar.
     @MainActor
     func captureHiddenItems(retakingAll: Bool = false) async -> HiddenItemCaptureResult? {
