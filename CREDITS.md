@@ -13,6 +13,7 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇮🇩 Bahasa Indonesia
 
+- Adrao Apxan (aarspar)
 - Fauzan Alfi (fauzanalfi)
 - volcbs
 
@@ -51,7 +52,9 @@ Listed alphabetically within each language, not by volume.
 - Alox (alox92)
 - baguettepowered
 - Cor (corwrt)
+- Corentin Cras-Méneur (cortig)
 - Dahu-l-Arthropode
+- DaSNyB
 - fxmallen74
 - Jeyh
 - Mathieu Dubart (MathieuDubart)
@@ -165,6 +168,7 @@ Listed alphabetically within each language, not by volume.
 - hyhcrh
 - jerrys (jerrys1599)
 - Liu Weifeng (liuweifeng)
+- Max Zhang (hqc8848)
 - Noella (nonocut)
 - omegax86
 - pengcai (pengcai6)
@@ -190,6 +194,7 @@ Listed alphabetically within each language, not by volume.
 - Vail (VailElla)
 - Waynexxxx (wayne0926)
 - Zhu (zhulameow)
+- 謝昀捷 (jay950618)
 - 阿子 (zivalin)
 
 ---

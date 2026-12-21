@@ -24,6 +24,13 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.0.2-rc] - 2026-12-21
+
+**macOS 27 only · Build 135**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### Fixed
 
 - With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
@@ -35,6 +42,14 @@ the items under New and Fixed.
 - After you undo saving a layout into the active profile, new menu bar items are placed by the layout you went back to.
 - Turning off Accessibility for Thaw while it is running no longer blocks your keyboard and mouse. Reported by @arcaartem in [#1930](https://github.com/thaw-app/Thaw/issues/1930).
 - When another app asks Thaw about your menu bar items, Thaw's answer no longer brings that app to the front, which could leave extra copies of its icon in the Dock.
+
+### Thanks
+
+- @elior-esh brought ThawAX, ThawLayout and PunktoEngine's own files under SwiftLint and split the layout solver by planner ([#1906](https://github.com/thaw-app/Thaw/pull/1906), [#1907](https://github.com/thaw-app/Thaw/pull/1907)).
+- @yatping moved Punkto's decisions out of its app delegate ([#1939](https://github.com/thaw-app/Thaw/pull/1939)), corrected its comments and documented `UseOrderEngine` ([#1928](https://github.com/thaw-app/Thaw/pull/1928)), and cleaned up the SonarQube settings ([#1911](https://github.com/thaw-app/Thaw/pull/1911)).
+- @rodrigomcps added Thaw's and the permissions' state to Punkto's Copy Details ([#1933](https://github.com/thaw-app/Thaw/pull/1933)).
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by ChartFreak into German, by Corentin Cras-Méneur and DaSNyB into French, by Ryuichi Arafune and Takeshi Nishimura into Japanese, by shiQi (smile7pc) and Max Zhang into Simplified Chinese, by shiQi (smile7pc) and 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, and by Adrao Apxan into Indonesian.
 
 ## [3.0.2-beta] - 2026-12-17
 
