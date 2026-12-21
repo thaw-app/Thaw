@@ -93,6 +93,22 @@ struct SettingsSectionRenderTests {
         #expect(!page.texts().contains { $0.contains("dynamic appearance") }, "a built-in icon has no appearance switch")
     }
 
+    @Test("The icon packs section lists each pack with its count and opens the library folder")
+    func iconLibrarySection() async throws {
+        let fixtures = IconLibraryFixtures()
+        let library = fixtures.makeLibrary()
+        let folder = try fixtures.folder("Glyphs", files: ["star.png": IconLibraryFixtures.png(pixels: 16, color: .black)])
+        _ = try await library.importFolder(folder)
+        var opened: [URL] = []
+        let page = page(ThawForm { IconLibrarySection(library: library) { opened.append($0) } }, appState: AppState())
+
+        let texts = await page.texts(once: "Glyphs")
+        #expect(texts.contains("Glyphs"))
+        #expect(texts.contains("1 icon"))
+        try page.press("Show in Finder")
+        #expect(opened == [fixtures.library])
+    }
+
     // MARK: Tools
 
     /// Stand-ins for everything the diagnostics buttons reach, recording what they were asked.

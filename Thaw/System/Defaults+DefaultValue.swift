@@ -44,6 +44,7 @@ extension Defaults {
         static let menuBarArrangementMode = MenuBarArrangementMode.automatic
         static let enableExperimentalOverflowPrevention = false
         static let alwaysUseAppIconForMenuBarItems = false
+        static let captureHiddenItemsAutomatically = false
         static let enableMenuBarItemDescenders = false
         static let enableSwapBar = false
         static let swapOnThawIconClick = false

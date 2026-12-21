@@ -18,8 +18,10 @@ struct MenuBarIconControls: View {
     /// The icon of the app the item opens, offered as one more choice when there is one.
     var appIcon: NSImage?
     var usesAppIcon: Binding<Bool> = .constant(false)
+    var library = IconLibrary.shared
 
     @State private var isImporting = false
+    @State private var isChoosingFromLibrary = false
     @State private var presentedError: LocalizedErrorWrapper?
 
     private enum Choice: Hashable {
@@ -57,14 +59,27 @@ struct MenuBarIconControls: View {
         .padding(.leading, ThawSpacing.inset)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.image]) { result in
             do {
-                let data = try StoredImageData.prepared(result.get().contentsOfPickedFile())
-                usesAppIcon.wrappedValue = false
-                style.choose(.data(data))
+                try choosePicked(result.get().contentsOfPickedFile())
             } catch {
                 presentedError = LocalizedErrorWrapper(error)
             }
         }
+        .iconLibrarySheet(isPresented: $isChoosingFromLibrary, library: library) { choice in
+            do {
+                try choosePicked(choice.data, isTemplate: choice.isTemplate)
+            } catch {
+                presentedError = LocalizedErrorWrapper(error)
+            }
+        }
+        .refreshesIconLibrary(library)
         .errorAlert($presentedError)
+    }
+
+    private func choosePicked(_ data: Data, isTemplate: Bool? = nil) throws {
+        var picked = style
+        try picked.choosePicked(data, isTemplate: isTemplate)
+        usesAppIcon.wrappedValue = false
+        style = picked
     }
 
     private var iconMenu: some View {
@@ -116,6 +131,11 @@ struct MenuBarIconControls: View {
 
             Button("Choose image…") {
                 isImporting = true
+            }
+            if library.hasIcons {
+                Button("Choose from your icons…") {
+                    isChoosingFromLibrary = true
+                }
             }
         } title: {
             Label {

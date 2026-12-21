@@ -120,30 +120,9 @@ enum BundledStatusIcon {
 
     /// Files omit code-assigned template flags; infer them for single-grey-ink images while preserving coloured icons.
     private static func markTemplateIfSingleInk(_ image: NSImage) {
-        guard !image.isTemplate,
-              let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let context = CGContext(
-                  data: nil,
-                  width: cgImage.width,
-                  height: cgImage.height,
-                  bitsPerComponent: 8,
-                  bytesPerRow: cgImage.width * 4,
-                  space: CGColorSpaceCreateDeviceRGB(),
-                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-              ),
-              let data = context.data
-        else { return }
-        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
-        let pixels = data.bindMemory(to: UInt8.self, capacity: cgImage.width * cgImage.height * 4)
-        var inked = 0
-        for index in stride(from: 0, to: cgImage.width * cgImage.height * 4, by: 4) where pixels[index + 3] > 32 {
-            let red = Int(pixels[index])
-            let green = Int(pixels[index + 1])
-            let blue = Int(pixels[index + 2])
-            guard max(red, green, blue) - min(red, green, blue) <= 24 else { return }
-            inked += 1
+        if !image.isTemplate, image.isSingleInk {
+            image.isTemplate = true
         }
-        image.isTemplate = inked > 0
     }
 
     /// A menu bar slot's height, and no wider than a short title.

@@ -42,6 +42,15 @@ extension GroupFolders {
             image = newImage
         }
 
+        /// Picked image data as the icon, kept small enough for preferences. A library icon also
+        /// sets whether it draws in one color; a picked file leaves that as it is.
+        mutating func choosePicked(_ data: Data, isTemplate: Bool? = nil) throws {
+            try choose(.data(StoredImageData.prepared(data)))
+            if let isTemplate {
+                customIsTemplate = isTemplate
+            }
+        }
+
         var showsPickedImage: Bool {
             if case .data = image { true } else { false }
         }

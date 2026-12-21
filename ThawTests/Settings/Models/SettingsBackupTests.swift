@@ -79,6 +79,13 @@ final class BackupScratch {
         }
         return "[\(entries.joined(separator: ", "))]"
     }
+
+    static func profileFiles(count: Int) -> [String: String] {
+        Dictionary(uniqueKeysWithValues: (0 ..< count).map { _ in
+            let id = UUID()
+            return ("\(id.uuidString).json", profileJSON(id: id, name: "P"))
+        })
+    }
 }
 
 @MainActor
@@ -144,7 +151,7 @@ struct SettingsBackupTests {
             "ThawDebugFeedURL", "MenuBarLayoutTableBookmark", "NativeVisibilityRecoveryFileBookmark", "SettingsURIEnabled",
             "SettingsURIWhitelist", "hasSeenOnboarding", "hasCompletedFirstLaunch", "UnresponsiveMenuBarItems",
             "MenuBarSearchPanelFrame_1", "MenuBarItemManager.pendingRelocations", "ManualBarAtQuit", "SwapActive",
-            "GlobalPreProfileHook", "GlobalPostProfileHook",
+            "GlobalPreProfileHook", "GlobalPostProfileHook", "OverrideIndicatorSwitchedOff", "OverrideIndicatorSectionsBefore",
         ]
         let source = try scratch.makePlace()
         for key in local {
@@ -206,14 +213,39 @@ struct SettingsBackupTests {
     @Test("A file with more profiles than an import takes is refused")
     func tooManyProfilesRefused() throws {
         let count = ProfileImportPolicy.maxEntries + 1
-        let profiles = Dictionary(uniqueKeysWithValues: (0 ..< count).map { _ in
-            let id = UUID()
-            return ("\(id.uuidString).json", BackupScratch.profileJSON(id: id, name: "P"))
-        })
-        let file = try scratch.writeFile(profiles: profiles)
+        let file = try scratch.writeFile(profiles: BackupScratch.profileFiles(count: count))
         #expect(throws: ProfileImportPolicy.ImportError.tooManyProfiles(count)) {
             try SettingsBackup.read(from: file)
         }
+    }
+
+    @Test("Export doesn't write a file Import would refuse for its profile count or its size")
+    func exportKeepsToImportLimits() throws {
+        let source = try scratch.makePlace()
+        let count = ProfileImportPolicy.maxEntries + 1
+        try scratch.writeProfiles(BackupScratch.profileFiles(count: count), to: source)
+        #expect(throws: ProfileImportPolicy.ImportError.tooManyProfiles(count)) {
+            try SettingsBackup.capture(from: source).encoded()
+        }
+
+        var large = try SettingsBackup.capture(from: scratch.makePlace())
+        large.settings["Large"] = Data(count: 32 * 1024 * 1024)
+        #expect(throws: POSIXError.self) { try large.encoded() }
+    }
+
+    @Test("A profile the list names without its file is left out when the export is imported")
+    func listedProfileWithoutFileLeftOut() throws {
+        let source = try scratch.makePlace()
+        let kept = UUID()
+        try scratch.writeProfiles([
+            SettingsBackup.profileListName: BackupScratch.listJSON([(kept, "Kept"), (UUID(), "Gone")]),
+            "\(kept.uuidString).json": BackupScratch.profileJSON(id: kept, name: "Kept"),
+        ], to: source)
+        let file = try scratch.write(SettingsBackup.capture(from: source).encoded())
+
+        let target = try scratch.makePlace()
+        try SettingsBackup.importFile(at: file, into: target) { /* No settings to migrate. */ }
+        #expect(ProfileManager(profilesDirectory: target.profilesDirectory).profiles.map(\.name) == ["Kept"])
     }
 
     @Test("An export from an older version comes in through the migrations a launch runs", .scratchDefaults)

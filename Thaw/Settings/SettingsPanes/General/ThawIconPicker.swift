@@ -14,8 +14,10 @@ import ThawUI
 struct ThawIconPicker: View {
     @Environment(AppState.self) private var appState
     @Bindable var settings: GeneralSettings
+    var library = IconLibrary.shared
 
     @State private var isImportingCustomThawIcon = false
+    @State private var isChoosingFromLibrary = false
     @State private var presentedError: LocalizedErrorWrapper?
 
     var body: some View {
@@ -44,6 +46,11 @@ struct ThawIconPicker: View {
             Button("Choose image…") {
                 isImportingCustomThawIcon = true
             }
+            if library.hasIcons {
+                Button("Choose from your icons…") {
+                    isChoosingFromLibrary = true
+                }
+            }
         } title: {
             menuItem(for: settings.thawIcon)
         }
@@ -53,13 +60,17 @@ struct ThawIconPicker: View {
             allowedContentTypes: [.image]
         ) { result in
             do {
-                let data = try result.get().contentsOfPickedFile()
-                settings.thawIcon = ControlItemImageSet(name: .custom, image: .data(data))
+                try Self.choose(result.get().contentsOfPickedFile(), settings: settings)
                 reportIconPersistenceFailure()
             } catch {
                 presentedError = LocalizedErrorWrapper(error)
             }
         }
+        .iconLibrarySheet(isPresented: $isChoosingFromLibrary, library: library) { choice in
+            Self.choose(choice.data, isTemplate: choice.isTemplate, settings: settings)
+            reportIconPersistenceFailure()
+        }
+        .refreshesIconLibrary(library)
         .errorAlert($presentedError)
 
         if case .custom = settings.thawIcon.name {
@@ -76,6 +87,15 @@ struct ThawIconPicker: View {
                     .padding(.trailing, 50)
                 }
         }
+    }
+
+    /// Makes picked image data the custom icon. A library icon also sets whether it draws in
+    /// the menu bar's own color; a picked file leaves that switch as it is.
+    static func choose(_ data: Data, isTemplate: Bool? = nil, settings: GeneralSettings) {
+        if let isTemplate {
+            settings.customThawIconIsTemplate = isTemplate
+        }
+        settings.thawIcon = ControlItemImageSet(name: .custom, image: .data(data))
     }
 
     /// Reports an icon the settings model could not write. Without this the

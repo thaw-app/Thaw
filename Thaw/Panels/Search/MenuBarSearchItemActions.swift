@@ -50,6 +50,11 @@ enum MenuBarSearchItemActions {
         }
 
         menu.addItem(.separator())
+        if offersCapture(for: item, appState: appState) {
+            menu.addItem(ClosureMenuItem(title: HiddenItemCaptureButton.title(retakingAll: false)) {
+                captureHiddenItems(appState: appState)
+            })
+        }
         let settingsEntry = ClosureMenuItem(title: String(localized: "Open Layout Settings…")) {
             openSettings()
         }
@@ -58,6 +63,22 @@ enum MenuBarSearchItemActions {
         menu.addItem(settingsEntry)
 
         return menu
+    }
+
+    /// Whether the item draws its app icon for want of a picture that Capture Hidden Items could take now.
+    static func offersCapture(for item: MenuBarItem, appState: AppState) -> Bool {
+        !appState.settings.layout.alwaysUseAppIconForMenuBarItems
+            && appState.imageCache.hiddenItemsCapturableNow.contains(item.tag.tagIdentifier)
+    }
+
+    /// The capture the button in Layout runs. The menu can be the only Thaw surface open, so the pass
+    /// holds its own allowance to capture.
+    private static func captureHiddenItems(appState: AppState) {
+        Task {
+            appState.navigationState.beginBackgroundCapture()
+            defer { appState.navigationState.endBackgroundCapture() }
+            _ = await appState.imageCache.captureHiddenItems()
+        }
     }
 
     /// The sections a move can target, in the order their ⌘-number shortcuts

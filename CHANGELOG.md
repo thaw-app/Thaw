@@ -24,10 +24,17 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
+- Settings › General has icon packs: add a folder or images once, then pick them wherever you choose an icon for the menu bar.
+
 ### Fixed
 
 - Fixed clicking hidden items from the Thaw Bar on a notched display with multiple Spaces or an external monitor failing to expand native overflow and open the item's menu on macOS 27.3.
 - Fixed items dragged back to Visible returning to Hidden after a wide menu bar item fails to fit beside the notch on macOS 27. By @EncodeTS in [#1944](https://github.com/thaw-app/Thaw/pull/1944).
+- Importing settings from another Mac no longer replaces what Thaw recorded on this Mac to put the Live Activities settings back after hiding the System & App Protection Override indicator.
+- Settings export no longer saves a file that import refuses for holding more than 100 profiles or being larger than 32 MB, and import leaves out a profile that is listed without its file.
 
 ## [3.1.0-alpha.1] - 2026-12-20
 

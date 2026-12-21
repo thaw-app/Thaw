@@ -159,14 +159,24 @@ struct RevealCapturePrewarm {
     /// Whether a Hidden or Always Hidden item still draws its app icon for want of a picture that a capture
     /// would try to take. Items that keep failing are left out, so a capture that can't help isn't offered.
     var hiddenItemsNeedPictures: Bool {
-        [MenuBarSection.Name.hidden, .alwaysHidden].contains { section in
-            (sectionItems(section) ?? []).contains { item in
-                !Self.skips(item) && MenuBarItemImageCache.prewarmNeedsCapture(
-                    cachedImage: cachedImage(item.tag),
-                    wouldAttemptCapture: wouldAttemptCapture(item)
-                )
+        !itemsNeedingPictures.isEmpty
+    }
+
+    /// Those items, by tag identifier, which outlives a rebuilt menu bar.
+    var itemsNeedingPictures: Set<String> {
+        [MenuBarSection.Name.hidden, .alwaysHidden].reduce(into: []) { identifiers, section in
+            for item in sectionItems(section) ?? [] where !Self.skips(item) && MenuBarItemImageCache.prewarmNeedsCapture(
+                cachedImage: cachedImage(item.tag),
+                wouldAttemptCapture: wouldAttemptCapture(item)
+            ) {
+                identifiers.insert(item.tag.tagIdentifier)
             }
         }
+    }
+
+    /// Those a capture started now would reveal: none without leave to reveal, or while macOS has no room on the bar.
+    var itemsCapturableNow: Set<String> {
+        mayReveal() && !isNativeOverflowActive(displayID()) ? itemsNeedingPictures : []
     }
 
     /// Whether a prewarm leaves this item out: a switched-off Control Center module never draws.

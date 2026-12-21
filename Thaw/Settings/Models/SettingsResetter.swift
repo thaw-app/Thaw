@@ -83,6 +83,7 @@ extension AppSettings {
         layout.enableMenuBarItemOverflow = Defaults.DefaultValue.enableMenuBarItemOverflow
         layout.enableExperimentalOverflowPrevention = Defaults.DefaultValue.enableExperimentalOverflowPrevention
         layout.alwaysUseAppIconForMenuBarItems = Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems
+        layout.captureHiddenItemsAutomatically = Defaults.DefaultValue.captureHiddenItemsAutomatically
         layout.enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding
         layout.chooseHideOverrideIndicator(false)
         layout.enableModuleStandIns = Defaults.DefaultValue.enableModuleStandIns

@@ -6,7 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 /// Decides whether Capture Hidden Items may reveal hidden items to photograph them.
-/// Nothing else reveals them for a picture.
+/// Nothing else reveals them for a picture, but the automatic capture when its setting is on, which asks here too.
 nonisolated enum ConcealedPrewarmGate {
     /// The decision for the app as it is now.
     @MainActor

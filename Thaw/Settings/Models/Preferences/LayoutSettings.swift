@@ -150,6 +150,15 @@ final class LayoutSettings: SettingsURIHandling {
         }
     }
 
+    /// Shows hidden items on the menu bar for their missing pictures while nobody is using the Mac.
+    /// Off leaves that to Capture Hidden Items.
+    var captureHiddenItemsAutomatically = Defaults.DefaultValue.captureHiddenItemsAutomatically {
+        didSet {
+            guard oldValue != captureHiddenItemsAutomatically else { return }
+            Defaults.set(captureHiddenItemsAutomatically, forKey: .captureHiddenItemsAutomatically)
+        }
+    }
+
     /// Movable, hideable stand-ins replace Focus, AirDrop, Now Playing, and Fast User Switching.
     /// macOS hides their originals whenever another item is hidden, even if assigned Visible.
     var enableModuleStandIns = Defaults.DefaultValue.enableModuleStandIns {
@@ -245,6 +254,7 @@ final class LayoutSettings: SettingsURIHandling {
         quieter.retryPendingRestore()
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
+        Defaults.ifPresent(key: .captureHiddenItemsAutomatically, assign: &captureHiddenItemsAutomatically)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)
         skippedModuleStandIns = Defaults.stringArray(forKey: .skippedModuleStandIns).map(Set.init) ?? skippedModuleStandIns
         Defaults.ifPresent(key: .enableTimeMachineTakeover, assign: &enableTimeMachineTakeover)
@@ -273,6 +283,7 @@ final class LayoutSettings: SettingsURIHandling {
         "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
         "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
         "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
+        "captureHiddenItemsAutomatically": \.captureHiddenItemsAutomatically,
     ]
 
     /// The thaw:// keys of this page's Double settings.

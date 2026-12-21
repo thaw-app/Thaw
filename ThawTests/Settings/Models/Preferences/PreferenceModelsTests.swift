@@ -252,6 +252,7 @@ struct PreferenceModelsTests {
         layout.enableTextInputTakeover = !Defaults.DefaultValue.enableTextInputTakeover
         layout.enableExperimentalOverflowPrevention = !Defaults.DefaultValue.enableExperimentalOverflowPrevention
         layout.alwaysUseAppIconForMenuBarItems = !Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems
+        layout.captureHiddenItemsAutomatically = !Defaults.DefaultValue.captureHiddenItemsAutomatically
         layout.menuBarOrderFulfillmentTimeout = 9
         let privacy = PrivacySettings()
         privacy.fetchReleaseNotes = !Defaults.DefaultValue.fetchReleaseNotes
@@ -281,6 +282,7 @@ struct PreferenceModelsTests {
         #expect(reloadedLayout.enableTextInputTakeover == layout.enableTextInputTakeover)
         #expect(reloadedLayout.enableExperimentalOverflowPrevention == layout.enableExperimentalOverflowPrevention)
         #expect(reloadedLayout.alwaysUseAppIconForMenuBarItems == layout.alwaysUseAppIconForMenuBarItems)
+        #expect(reloadedLayout.captureHiddenItemsAutomatically == layout.captureHiddenItemsAutomatically)
         #expect(reloadedLayout.menuBarOrderFulfillmentTimeout == 9)
 
         let reloadedPrivacy = PrivacySettings()
@@ -335,6 +337,7 @@ struct PreferenceModelsTests {
             "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
             "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
             "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
+            "captureHiddenItemsAutomatically": \.captureHiddenItemsAutomatically,
         ]
         for (key, path) in bools {
             let flipped = !layout[keyPath: path]
