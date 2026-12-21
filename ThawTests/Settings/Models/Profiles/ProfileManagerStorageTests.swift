@@ -49,6 +49,36 @@ struct ProfileManagerStorageTests {
         #expect(ProfileManager(profilesDirectory: tmp).profiles.isEmpty)
     }
 
+    @Test("A manifest that cannot be read keeps its file and the saved profile shortcuts")
+    func unreadableManifestIsKept() throws {
+        let tmp = try ProfileTestDirectory.make(seeding: [])
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let unreadable = Data("garbage".utf8)
+        try unreadable.write(to: tmp.appendingPathComponent("profiles.json"))
+        let shortcuts = [UUID().uuidString: Data([1])]
+        HotkeyBindingStore.profiles.setRawBindings(shortcuts)
+        let manager = ProfileManager(profilesDirectory: tmp)
+        let appState = AppState()
+        manager.appState = appState
+
+        manager.rebuildProfileHotkeys()
+        #expect(HotkeyBindingStore.profiles.rawBindings() == shortcuts, "no profile is listed, but none was deleted")
+
+        #expect(throws: (any Error).self) {
+            try manager.saveProfile(name: "New", from: appState)
+        }
+        #expect(try Data(contentsOf: tmp.appendingPathComponent("profiles.json")) == unreadable)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: tmp.path) == ["profiles.json"])
+    }
+
+    @Test("A directory with no manifest yet takes its first profile")
+    func firstProfileWithoutManifest() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let id = try ProfileManager(profilesDirectory: tmp).saveProfile(name: "First", from: AppState())
+        #expect(try Self.manifest(in: tmp).map(\.id) == [id])
+    }
+
     @Test("Saving captures the current settings and adds the profile to the manifest")
     func saveCapturesCurrentState() throws {
         try ProfileTestDirectory.withManager(seeding: []) { manager, tmp in

@@ -46,7 +46,7 @@ final class ProfileManager {
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
     private let profilesDirectory: URL
-    private let manifestURL: URL
+    @ObservationIgnored private var manifest: ProfileManifestFile
     weak var appState: AppState?
     private var cancellables = Set<AnyCancellable>()
     /// Tracks the last seen active Space key for auto-switch debouncing.
@@ -116,8 +116,7 @@ final class ProfileManager {
             self.profilesDirectory = appSupport
                 .appendingPathComponent("Thaw/Profiles", isDirectory: true)
         }
-        manifestURL = self.profilesDirectory
-            .appendingPathComponent("profiles.json")
+        manifest = ProfileManifestFile(url: self.profilesDirectory.appendingPathComponent("profiles.json"))
 
         ensureDirectoryExists()
         loadManifest()
@@ -201,24 +200,15 @@ extension ProfileManager {
     }
 
     private func loadManifest() {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: manifestURL.path) else {
-            profiles = []
-            return
-        }
-        do {
-            let data = try Data(contentsOf: manifestURL)
-            profiles = try decoder.decode([ProfileMetadata].self, from: data)
-        } catch {
-            diagLog.error("Failed to load profiles manifest: \(error)")
-            profiles = []
+        profiles = manifest.load(using: decoder)
+        if let error = manifest.loadError {
+            diagLog.error("Failed to load profiles manifest: \(error). The file and the saved profile shortcuts are left as they are.")
         }
     }
 
     /// Throw manifest failures so profile edits cannot appear saved in the pane but disappear on relaunch.
     private func saveManifest() throws {
-        let data = try encoder.encode(profiles)
-        try data.write(to: manifestURL, options: .atomic)
+        try manifest.save(profiles, using: encoder)
     }
 
     /// Binding-driven association setters cannot throw; expose save failures through lastManifestError for the pane.
@@ -242,6 +232,7 @@ extension ProfileManager {
     /// - Returns: The identifier of the newly created profile.
     @discardableResult
     func saveProfile(name: String, from appState: AppState) throws -> UUID {
+        try manifest.requireReadable()
         let profile = Profile(name: name, content: capturedContent(from: appState))
 
         let data = try encoder.encode(profile)
@@ -843,7 +834,8 @@ extension ProfileManager {
         let store = HotkeyBindingStore.profiles
         let everySaved = store.rawBindings()
         let saved = everySaved.filter { profileIDs.contains($0.key) }
-        if saved.count != everySaved.count {
+        // An unreadable manifest lists no profiles, yet none of them was deleted.
+        if saved.count != everySaved.count, manifest.loadError == nil {
             store.setRawBindings(saved)
         }
 
@@ -968,6 +960,7 @@ extension ProfileManager {
     /// Imports profiles from a file.
     /// Profiles are staged in memory and published once, so the hotkey rebuild and the manifest write run once per file.
     func importProfile(from url: URL) throws {
+        try manifest.requireReadable()
         let data = try Data(contentsOf: url)
         let bundle = try decoder.decode(ProfileExportBundle.self, from: data)
         try ProfileImportPolicy.validate(bundle)

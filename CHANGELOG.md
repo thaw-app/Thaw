@@ -31,6 +31,7 @@ the items under New and Fixed.
 - Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
 - After a display is disconnected, as when a MacBook's lid is closed, the closed Thaw Bar no longer keeps asking macOS about it, which could make the Mac lag while an app is in full screen. Reported by @HarryWang29 in [#1950](https://github.com/thaw-app/Thaw/issues/1950).
 - A menu bar shape drawn around the icons no longer falls behind the bar when the leftmost icon's app is slow to answer.
+- When Thaw can't read its list of profiles, it leaves the list and the profile shortcuts as they are instead of removing the shortcuts and replacing the list.
 
 ## [3.0.2-beta] - 2026-12-17
 
