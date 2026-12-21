@@ -420,15 +420,15 @@ final nonisolated class EventTap: @unchecked Sendable {
         teardownPort()
     }
 
-    /// Switches the tap on and attaches it to the run loop, unless its pass has lapsed.
-    func enable() {
-        guard pass.holds(for: creationOption) else { return }
-        state.withLock { state in
-            guard let machPort = state.machPort, let source = state.source else {
-                return
-            }
+    /// Switches the tap on and attaches it to the run loop. Returns false when its pass has lapsed or it has no port.
+    @discardableResult
+    func enable() -> Bool {
+        guard pass.holds(for: creationOption) else { return false }
+        return state.withLock { state in
+            guard let machPort = state.machPort, let source = state.source else { return false }
             CFRunLoopAddSource(runLoop, source, .commonModes)
             CGEvent.tapEnable(tap: machPort, enable: true)
+            return true
         }
     }
 

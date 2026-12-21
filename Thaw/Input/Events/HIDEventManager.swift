@@ -702,7 +702,7 @@ extension EventTap: EventMonitorProtocol {
             return false
         }
         if !isEnabled {
-            enable()
+            return enable()
         }
         return true
     }
