@@ -91,7 +91,9 @@ extension SettingsBackup {
     }
 
     /// The file as an XML property list, with each profile file as its JSON text so it stays readable.
+    /// Keeps to Import's limits on profiles and size, so Export never writes a file that Import refuses for them.
     func encoded() throws -> Data {
+        try Self.checkProfileCount(profileFiles.keys)
         var files = [String: String]()
         for (name, data) in profileFiles {
             guard let text = String(data: data, encoding: .utf8) else {
@@ -108,7 +110,9 @@ extension SettingsBackup {
             Field.settings: settings,
             Field.profiles: files,
         ]
-        return try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        guard data.count <= Self.maxFileSize else { throw POSIXError(.EFBIG) }
+        return data
     }
 
     static func suggestedFileName(now: Date = .now) -> String {
@@ -218,20 +222,20 @@ extension SettingsBackup {
 
     /// Each profile file decoded, so a damaged one refuses the file before anything is written.
     private static func checkedProfiles(_ files: [String: String]) throws -> [String: Data] {
-        let profileCount = files.keys.count { $0 != profileListName }
-        guard profileCount <= ProfileImportPolicy.maxEntries else {
-            throw ProfileImportPolicy.ImportError.tooManyProfiles(profileCount)
-        }
+        try checkProfileCount(files.keys)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let carried = Set(files.keys.compactMap(profileID(fileName:)))
         var checked = [String: Data]()
         for (name, text) in files {
             let data = Data(text.utf8)
-            if name == profileListName, (try? decoder.decode([ProfileMetadata].self, from: data)) != nil {
-                checked[name] = data
+            if name == profileListName, let list = try? decoder.decode([ProfileMetadata].self, from: data) {
+                // A profile listed without its file can't be applied, so the list comes in without it.
+                let listed = list.filter { carried.contains($0.id) }
+                checked[name] = listed.count == list.count ? data : try encoder.encode(listed)
             } else if let id = profileID(fileName: name), let profile = try? decoder.decode(Profile.self, from: data) {
                 let safe = Profile(
                     id: id,
@@ -246,6 +250,13 @@ extension SettingsBackup {
             }
         }
         return checked
+    }
+
+    private static func checkProfileCount(_ names: some Collection<String>) throws {
+        let profileCount = names.count { $0 != profileListName }
+        guard profileCount <= ProfileImportPolicy.maxEntries else {
+            throw ProfileImportPolicy.ImportError.tooManyProfiles(profileCount)
+        }
     }
 }
 
