@@ -44431,6 +44431,12 @@
             "value" : "Elemente hierher ziehen, um sie immer zu verstecken."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les éléments ici pour toujours les masquer."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44454,6 +44460,12 @@
             "value" : "Elemente hierher ziehen, um sie auszublenden."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les éléments ici pour les masquer."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44475,6 +44487,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Elemente hierher ziehen, um sie anzuzeigen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites glisser les éléments ici pour les afficher."
           }
         },
         "zh-Hans" : {
@@ -46428,6 +46446,12 @@
             "value" : "Die aktuelle Menüleiste bearbeiten"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la barre de menu active"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46642,6 +46666,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das aktuelle Layout bearbeiten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modification de la mise en page actuelle"
           }
         },
         "ru" : {
