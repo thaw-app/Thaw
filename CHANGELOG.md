@@ -32,6 +32,7 @@ the items under New and Fixed.
 - After a display is disconnected, as when a MacBook's lid is closed, the closed Thaw Bar no longer keeps asking macOS about it, which could make the Mac lag while an app is in full screen. Reported by @HarryWang29 in [#1950](https://github.com/thaw-app/Thaw/issues/1950).
 - A menu bar shape drawn around the icons no longer falls behind the bar when the leftmost icon's app is slow to answer.
 - When Thaw can't read its list of profiles, it leaves the list and the profile shortcuts as they are instead of removing the shortcuts and replacing the list.
+- After you undo saving a layout into the active profile, new menu bar items are placed by the layout you went back to.
 
 ## [3.0.2-beta] - 2026-12-17
 

@@ -700,7 +700,7 @@ extension ProfileManager {
 
     /// Sync the active profile's cached spec after fresh layout capture so New Items placement uses it without reapply.
     /// The captured layout already matches the bar; move nothing and no-op for inactive profiles.
-    private func rearmActiveLayoutIfNeeded(
+    func rearmActiveLayoutIfNeeded(
         updatedID: UUID,
         scope: ProfileUpdateScope,
         layout: MenuBarLayoutSnapshot,

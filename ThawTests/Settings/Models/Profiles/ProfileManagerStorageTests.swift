@@ -354,6 +354,29 @@ struct ProfileManagerStorageTests {
         }
     }
 
+    @Test("Undoing and redoing a layout save of the active profile hands New Items placement that saved order")
+    func undoLayoutSaveRearmsActiveLayout() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A"]) { manager, _ in
+            let id = manager.profiles[0].id
+            var original = try manager.loadProfile(id: id)
+            original.menuBarLayout.itemOrder = ["visible": ["test.first", "test.second"]]
+            try manager.replaceProfile(original)
+            let appState = AppState()
+            manager.appState = appState
+            manager.activeProfileID = id
+
+            let saved = try ProfilePagePerformer(profileManager: manager, appState: appState).perform(.update(id: id, scope: .layoutOnly))
+            let savedOrder = try #require(appState.itemManager.activeProfileLayout?.itemOrder)
+            try #require(savedOrder != original.menuBarLayout.itemOrder)
+
+            let redo = try #require(saved.undo).apply(to: manager)
+            #expect(appState.itemManager.activeProfileLayout?.itemOrder == original.menuBarLayout.itemOrder)
+
+            _ = try redo.apply(to: manager)
+            #expect(appState.itemManager.activeProfileLayout?.itemOrder == savedOrder)
+        }
+    }
+
     @Test("Restoring a deleted profile puts it back at its old place and reclaims its display")
     func restoreProfile() throws {
         try ProfileTestDirectory.withManager(seeding: ["A", "B", "C"]) { manager, _ in
