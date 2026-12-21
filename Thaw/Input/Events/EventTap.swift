@@ -153,7 +153,7 @@ final nonisolated class EventTap: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(uncheckedState: TapState())
     private let runLoop: CFRunLoop
     private let callback: (EventTap, CGEvent) -> CGEvent?
-    /// Lapses when the tap may no longer filter events. openPort() renews it.
+    /// Lapses when the tap may no longer filter events. openPort() renews it before it asks for a port.
     private let pass = EventTapTrust.Pass()
 
     /// Stored creation parameters for tap recreation.
@@ -302,6 +302,7 @@ final nonisolated class EventTap: @unchecked Sendable {
             return .poolExhausted
         }
 
+        pass.renew()
         let retained = Unmanaged.passRetained(self)
         guard
             let machPort = creationLocation.openMachPort(
@@ -321,7 +322,6 @@ final nonisolated class EventTap: @unchecked Sendable {
         // otherwise conditional startup mistakes an unserviced tap for ready.
         CGEvent.tapEnable(tap: machPort, enable: false)
         Self.registerTap(self)
-        pass.renew()
 
         // withLockUnchecked (not withLock) because machPort/source
         // are CFMachPort/CFRunLoopSource, non-Sendable types that

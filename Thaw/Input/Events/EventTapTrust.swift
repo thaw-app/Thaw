@@ -31,7 +31,7 @@ nonisolated enum EventTapTrust {
     }
 
     /// Whether an active tap may filter: the process is trusted, and no permission has changed since
-    /// the window server last agreed to open the tap's port.
+    /// the tap last asked the window server to open its port.
     ///
     /// AXIsProcessTrusted() can keep answering true in a running process after the permission is
     /// gone, so trust alone is not enough. A port opened after the change is one the window server
@@ -84,7 +84,8 @@ nonisolated enum EventTapTrust {
             self.isTrusted = isTrusted
         }
 
-        /// Call when the window server has just opened a port for the tap.
+        /// Call just before asking the window server for a port. A change counted while the port opens
+        /// then lapses the pass. Renewing once it is open would vouch for a port from before the change.
         func renew() {
             openedAt.store(EventTapTrust.accessChangeCount, ordering: .relaxed)
         }
