@@ -272,6 +272,8 @@ extension SettingsBackup {
         "ResetsTipsAtNextLaunch",
         "FocusFilterRequestedProfileID",
         "ManualBarAtQuit",
+        "OverrideIndicatorSwitchedOff",
+        "OverrideIndicatorSectionsBefore",
         "MenuBarItemManager.knownItemIdentifiers",
         "MenuBarItemManager.expectedMenuBarHosts",
         "MenuBarItemManager.learnedOpenMethods",

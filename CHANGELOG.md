@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - Fixed items dragged back to Visible returning to Hidden after a wide menu bar item fails to fit beside the notch on macOS 27. By @EncodeTS in [#1944](https://github.com/thaw-app/Thaw/pull/1944).
+- Importing settings from another Mac no longer replaces what Thaw recorded on this Mac to put the Live Activities settings back after hiding the System & App Protection Override indicator.
 
 ## [3.1.0-alpha.1] - 2026-12-20
 

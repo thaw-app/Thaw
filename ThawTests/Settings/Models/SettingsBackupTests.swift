@@ -144,7 +144,7 @@ struct SettingsBackupTests {
             "ThawDebugFeedURL", "MenuBarLayoutTableBookmark", "NativeVisibilityRecoveryFileBookmark", "SettingsURIEnabled",
             "SettingsURIWhitelist", "hasSeenOnboarding", "hasCompletedFirstLaunch", "UnresponsiveMenuBarItems",
             "MenuBarSearchPanelFrame_1", "MenuBarItemManager.pendingRelocations", "ManualBarAtQuit", "SwapActive",
-            "GlobalPreProfileHook", "GlobalPostProfileHook",
+            "GlobalPreProfileHook", "GlobalPostProfileHook", "OverrideIndicatorSwitchedOff", "OverrideIndicatorSectionsBefore",
         ]
         let source = try scratch.makePlace()
         for key in local {
