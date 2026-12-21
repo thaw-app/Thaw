@@ -25,6 +25,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 ### Fixed
 
 - **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**
+- **Turning off Accessibility for Punkto while it is running no longer blocks your keyboard and mouse** with Full hiding.
 
 ## [punkto-0.1.2] - 2026-12-11
 
