@@ -197,6 +197,20 @@ struct ThawBarHostTests {
         #expect(asks == 1)
     }
 
+    @Test("A folder bar that is replaced no longer hangs from the bar")
+    func replacedFolderBarLetsGo() {
+        let bar = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        let first = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        let second = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        bar.folderBar = first
+        #expect(first.parentBar === bar)
+        bar.folderBar = second
+        #expect(first.parentBar == nil)
+        #expect(second.parentBar === bar)
+        bar.folderBar = nil
+        #expect(second.parentBar == nil)
+    }
+
     @Test("Space and display changes close a shown bar only once")
     func spaceOrDisplayChangesDoNotCloseAnAlreadyClosedBarAgain() async throws {
         let screen = try #require(NSScreen.main)

@@ -41,11 +41,16 @@ nonisolated enum HiddenAppBadgeRules {
         return labels
     }
 
-    /// One badge for several apps: the total of their counts, or a dot when a badge isn't a plain number.
+    /// One badge for several apps: the total of their counts, or a dot when a badge isn't a plain number or the
+    /// total is too large to hold.
     static func combined(_ labels: [String]) -> String? {
         guard labels.count > 1 else { return labels.first }
         let counts = labels.compactMap { Int($0) }
-        return counts.count == labels.count ? String(counts.reduce(0, +)) : "•"
+        guard counts.count == labels.count else { return "•" }
+        let total = counts.reduce(Int?.some(0)) { total, count in
+            total.flatMap { $0.addingReportingOverflow(count) }.flatMap { $0.overflow ? nil : $0.partialValue }
+        }
+        return total.map(String.init) ?? "•"
     }
 }
 

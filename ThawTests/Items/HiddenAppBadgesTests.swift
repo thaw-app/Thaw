@@ -14,7 +14,7 @@ import Testing
 @MainActor
 struct HiddenAppBadgesTests {
     @Test("Several badges add up, and a badge that isn't a number turns them into a dot", arguments: [
-        ([], nil), (["3"], "3"), (["3", "2"], "5"), (["•"], "•"), (["99+"], "99+"), (["•", "2"], "•"), (["99+", "2"], "•"), (["!", "!"], "•"),
+        ([], nil), (["3"], "3"), (["3", "2"], "5"), (["•"], "•"), (["99+"], "99+"), (["•", "2"], "•"), (["99+", "2"], "•"), (["!", "!"], "•"), ([String(Int.max), "1"], "•"),
     ] as [([String], String?)])
     func combinesBadges(labels: [String], expected: String?) {
         #expect(HiddenAppBadgeRules.combined(labels) == expected)

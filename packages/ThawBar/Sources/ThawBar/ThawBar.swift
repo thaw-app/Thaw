@@ -44,7 +44,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
     /// The bar that opens this one's folders. It has no section, state or dismissal of its own.
     public var folderBar: ThawBarPanel? {
-        didSet { folderBar?.parentBar = self }
+        didSet { hang(folderBar, replacing: oldValue) }
     }
 
     /// The bar this one hangs from, for a folder bar.
@@ -369,5 +369,15 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         }
         // Reopening on another screen still needs placement when size is unchanged.
         updateOrigin(for: screen)
+    }
+}
+
+private extension ThawBarPanel {
+    /// Hangs a folder bar from this one. A bar that no longer opens the folders hangs from nothing.
+    func hang(_ bar: ThawBarPanel?, replacing old: ThawBarPanel?) {
+        if old !== bar, old?.parentBar === self {
+            old?.parentBar = nil
+        }
+        bar?.parentBar = self
     }
 }
