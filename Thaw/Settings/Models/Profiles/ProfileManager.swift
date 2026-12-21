@@ -43,7 +43,7 @@ final class ProfileManager {
     }
 
     let diagLog = DiagLog(category: "ProfileManager")
-    private let encoder: JSONEncoder
+    let encoder: JSONEncoder
     private let decoder: JSONDecoder
     private let profilesDirectory: URL
     @ObservationIgnored private var manifest: ProfileManifestFile
@@ -207,7 +207,7 @@ extension ProfileManager {
     }
 
     /// Throw manifest failures so profile edits cannot appear saved in the pane but disappear on relaunch.
-    private func saveManifest() throws {
+    func saveManifest() throws {
         try manifest.save(profiles, using: encoder)
     }
 
@@ -221,7 +221,7 @@ extension ProfileManager {
         }
     }
 
-    private func profileURL(for id: UUID) -> URL {
+    func profileURL(for id: UUID) -> URL {
         profilesDirectory.appendingPathComponent("\(id.uuidString).json")
     }
 
@@ -633,7 +633,7 @@ extension ProfileManager {
     }
 
     /// Applies the current configuration (settings, hotkeys, appearance) to a profile, keeping its layout and script hooks.
-    private func applyCurrentConfiguration(to profile: inout Profile, from appState: AppState) {
+    func applyCurrentConfiguration(to profile: inout Profile, from appState: AppState) {
         var content = capturedContent(from: appState, menuBarLayout: profile.menuBarLayout)
         content.automation = profile.automation
         profile = Profile(id: profile.id, name: profile.name, createdAt: profile.createdAt, modifiedAt: profile.modifiedAt, content: content)
@@ -767,11 +767,11 @@ extension ProfileManager {
             let data = try encoder.encode(profile)
             try data.write(to: profileURL(for: profile.id), options: .atomic)
         }
-        for profile in pending {
-            if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
-                profiles[index].modifiedAt = profile.modifiedAt
-            }
+        var staged = profiles
+        for index in staged.indices {
+            staged[index].modifiedAt = now
         }
+        profiles = staged
         try saveManifest()
     }
 

@@ -7,6 +7,7 @@
 
 import Foundation
 import MenuBarModel
+import Observation
 import Testing
 @testable import Thaw
 import ThawModuleKit
@@ -536,6 +537,23 @@ struct ProfileManagerStorageTests {
         }
     }
 
+    /// Each time the list is published, every profile shortcut is rebuilt.
+    @Test("An update across every profile publishes the profile list once")
+    func bulkUpdatesPublishOnce() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A", "B", "C"]) { manager, _ in
+            let appState = AppState()
+            manager.appState = appState
+            let published = ObservedChangeCount()
+            published.watch { _ = manager.profiles }
+
+            _ = try ProfilePagePerformer(profileManager: manager, appState: appState).perform(.updateSettingsInEveryProfile)
+            #expect(published.count == 1)
+
+            try manager.updateAllProfilesItemSpacingOffset(displayUUID: "DISPLAY", offset: 4)
+            #expect(published.count == 2)
+        }
+    }
+
     @Test("Layout behavior changes only the switches it is given and ignores unknown profiles")
     func layoutBehavior() throws {
         try ProfileTestDirectory.withManager(seeding: ["A"]) { manager, tmp in
@@ -735,5 +753,20 @@ struct ProfileManagerStorageTests {
         await manager.applyFocusFilterProfile(requested: id.uuidString)
         #expect(manager.activeProfileID == nil)
         #expect(!manager.focusFilterActive)
+    }
+}
+
+/// Counts every change to what `read` reads, watching again after each one.
+@MainActor
+private final class ObservedChangeCount {
+    private(set) var count = 0
+
+    func watch(_ read: @escaping @MainActor () -> Void) {
+        withObservationTracking(read) {
+            MainActor.assumeIsolated {
+                self.count += 1
+                self.watch(read)
+            }
+        }
     }
 }
