@@ -58,10 +58,18 @@ public protocol ThawBarSource: AnyObject {
     /// While false, a bar with entries shows a loading row, then a failure row once loading times out.
     var canShowPictures: Bool { get }
 
-    /// Called once the bar has closed; returns whether the entry opened.
+    /// Whether the bar stays open when the entry is clicked, as for a folder that opens under it. Defaults to false.
+    func keepsBarOpen(for entry: ThawBarEntry) -> Bool
+
+    /// Whether what the entry opens under the bar is showing, so the bar marks it. Read while the bar draws.
+    /// Defaults to false.
+    func isOpen(_ entry: ThawBarEntry) -> Bool
+
+    /// Called once the bar has closed, unless the entry keeps it open; returns whether the entry opened.
     func open(_ entry: ThawBarEntry, with button: CGMouseButton, on display: CGDirectDisplayID) async -> Bool
 
-    /// Nil leaves Option-right-click to the item's app.
+    /// Nil leaves Option-right-click to the item's app. An entry that keeps the bar open has no app, so a plain
+    /// right-click shows its menu too.
     func menu(for entry: ThawBarEntry) -> NSMenu?
 
     /// The item's name for its tooltip and accessibility label. Read while the bar draws, so keep it cheap.
@@ -81,5 +89,15 @@ public protocol ThawBarSource: AnyObject {
 public extension ThawBarSource {
     func badge(for _: ThawBarEntry) -> String? {
         nil
+    }
+}
+
+public extension ThawBarSource {
+    func keepsBarOpen(for _: ThawBarEntry) -> Bool {
+        false
+    }
+
+    func isOpen(_: ThawBarEntry) -> Bool {
+        false
     }
 }
