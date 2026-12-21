@@ -33,6 +33,7 @@ the items under New and Fixed.
 - A menu bar shape drawn around the icons no longer falls behind the bar when the leftmost icon's app is slow to answer.
 - When Thaw can't read its list of profiles, it leaves the list and the profile shortcuts as they are instead of removing the shortcuts and replacing the list.
 - After you undo saving a layout into the active profile, new menu bar items are placed by the layout you went back to.
+- Turning off Accessibility for Thaw while it is running no longer blocks your keyboard and mouse. Reported by @arcaartem in [#1930](https://github.com/thaw-app/Thaw/issues/1930).
 
 ## [3.0.2-beta] - 2026-12-17
 

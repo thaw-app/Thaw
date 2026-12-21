@@ -153,6 +153,8 @@ final nonisolated class EventTap: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(uncheckedState: TapState())
     private let runLoop: CFRunLoop
     private let callback: (EventTap, CGEvent) -> CGEvent?
+    /// Lapses when the tap may no longer filter events. openPort() renews it.
+    private let pass = EventTapTrust.Pass()
 
     /// Stored creation parameters for tap recreation.
     private let creationTypes: [CGEventType]
@@ -276,20 +278,17 @@ final nonisolated class EventTap: @unchecked Sendable {
     /// callback, or nil to take the event out of the stream.
     private func process(_ event: CGEvent, of type: CGEventType) -> Unmanaged<CGEvent>? {
         if Self.disableNotices.contains(type) {
-            // The window server switched us off. Turn the tap back on and
-            // swallow the notification, which is not a real event.
+            // The window server switched us off. Swallow the notice; enable() acts only while the pass holds.
             let reason = type == .tapDisabledByTimeout ? "timeout" : "user input"
             Self.diagLog.warning("Event tap \"\(label)\" was disabled by \(reason), re-enabling")
             enable()
             return nil
         }
-        guard isEnabled else {
+        // A filter whose pass lapsed leaves the stream: the window server refuses what it hands back.
+        guard isEnabled, pass.holds(for: creationOption, otherwise: disable) else {
             return Unmanaged.passUnretained(event)
         }
-        guard let forwarded = callback(self, event) else {
-            return nil
-        }
-        return Unmanaged.passUnretained(forwarded)
+        return callback(self, event).map { Unmanaged.passUnretained($0) }
     }
 
     /// Opens the Mach port and run loop source for the stored creation
@@ -322,6 +321,7 @@ final nonisolated class EventTap: @unchecked Sendable {
         // otherwise conditional startup mistakes an unserviced tap for ready.
         CGEvent.tapEnable(tap: machPort, enable: false)
         Self.registerTap(self)
+        pass.renew()
 
         // withLockUnchecked (not withLock) because machPort/source
         // are CFMachPort/CFRunLoopSource, non-Sendable types that
@@ -358,13 +358,12 @@ final nonisolated class EventTap: @unchecked Sendable {
         }
     }
 
-    /// Checks whether the tap is still valid and attempts to recreate
-    /// it if the Mach port has been invalidated. Returns true if the
-    /// tap is valid after this call (either already valid or successfully
-    /// recreated).
+    /// Checks whether the tap is still valid and its pass holds, and attempts to recreate
+    /// it otherwise, which takes a lapsed filter out of the stream. Returns true if the
+    /// tap is valid after this call (either already valid or successfully recreated).
     @discardableResult
     func ensureValid() -> Bool {
-        if isValid {
+        if isValid, pass.holds(for: creationOption) {
             return true
         }
         let tapLabel = self.label
@@ -376,7 +375,7 @@ final nonisolated class EventTap: @unchecked Sendable {
             return false
         }
         if hasMachPort {
-            Self.diagLog.warning("Event tap \"\(tapLabel)\" Mach port is invalid, attempting recreation")
+            Self.diagLog.warning("Event tap \"\(tapLabel)\" Mach port is invalid or its pass lapsed, attempting recreation")
         } else {
             // Tap was never successfully created.
             Self.diagLog.warning("Event tap \"\(tapLabel)\" has no Mach port, attempting creation")
@@ -421,8 +420,9 @@ final nonisolated class EventTap: @unchecked Sendable {
         teardownPort()
     }
 
-    /// Switches the tap on and attaches it to the run loop.
+    /// Switches the tap on and attaches it to the run loop, unless its pass has lapsed.
     func enable() {
+        guard pass.holds(for: creationOption) else { return }
         state.withLock { state in
             guard let machPort = state.machPort, let source = state.source else {
                 return
