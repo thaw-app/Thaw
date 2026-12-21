@@ -21,6 +21,12 @@ extension MenuBarItemImageCache {
         appState == nil ? [] : concealedPrewarm().itemsNeedingPictures
     }
 
+    /// Those of them Capture Hidden Items would reveal if it ran now.
+    @MainActor
+    var hiddenItemsCapturableNow: Set<String> {
+        appState == nil ? [] : concealedPrewarm().itemsCapturableNow
+    }
+
     /// The pass the automatic capture runs: only the pictures that are missing, and nothing reported back.
     /// No Thaw window is open then, so the pass holds its own allowance to capture.
     @MainActor
@@ -31,18 +37,35 @@ extension MenuBarItemImageCache {
         await concealedPrewarm().capture(sections: [.hidden, .alwaysHidden], onlyMissingImages: true, tally: nil)
     }
 
-    /// Starts the automatic capture over this cache and the live bar. It looks for missing pictures when its
-    /// settings change and after itemChanges, and lives until the token is released.
+    /// Starts the automatic capture over this cache and the live bar. It lives until the token is released.
     @MainActor
     func startAutomaticCapture(for appState: AppState, itemChanges: some Publisher<Void, Never>) -> AnyCancellable {
-        let capture = AutomaticHiddenItemCapture(environment: automaticCaptureEnvironment(for: appState))
+        Self.keepLooking(
+            AutomaticHiddenItemCapture(environment: automaticCaptureEnvironment(for: appState)),
+            layout: appState.settings.layout,
+            screenRecording: appState.permissions.screenRecording,
+            itemChanges: itemChanges
+        )
+    }
+
+    /// Has the capture look for missing pictures when its settings or the Screen Recording grant change,
+    /// and after itemChanges. Nothing else wakes a capture that waits for one of them.
+    @MainActor
+    static func keepLooking(
+        _ capture: AutomaticHiddenItemCapture,
+        layout: LayoutSettings,
+        screenRecording: Permission,
+        itemChanges: some Publisher<Void, Never>
+    ) -> AnyCancellable {
         // Slower than the recapture's debounce: nothing on screen is waiting for these pictures.
         let items = itemChanges
             .debounce(for: .seconds(2), scheduler: DispatchQueue.main)
             .sink { capture.noteChange() }
-        let task = Task { @MainActor [layout = appState.settings.layout] in
+        let task = Task { @MainActor in
             var wasEnabled = false
-            let changes = Observations { [layout.captureHiddenItemsAutomatically, layout.alwaysUseAppIconForMenuBarItems] }
+            let changes = Observations {
+                [layout.captureHiddenItemsAutomatically, layout.alwaysUseAppIconForMenuBarItems, screenRecording.hasPermission]
+            }
             for await settings in changes {
                 // Turning it on is asking again, so an item tried before gets another try.
                 if settings[0], !wasEnabled {

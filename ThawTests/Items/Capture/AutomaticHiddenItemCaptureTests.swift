@@ -26,13 +26,20 @@ struct AutomaticHiddenItemCaptureTests {
         var isMenuOpen = false
         var isScreenShared = false
         var now = ContinuousClock.now
+        /// Runs while the saved pictures load.
+        var duringLoad: @MainActor () -> Void = {}
         /// Runs inside the pass, before it photographs anything.
         var duringPass: @MainActor () async -> Void = {}
+        let inputPollInterval: Duration
 
         var loads = 0
         var releases = 0
         var passes = 0
         var isTimerArmed = false
+
+        init(inputPollInterval: Duration) {
+            self.inputPollInterval = inputPollInterval
+        }
 
         private(set) lazy var capture = AutomaticHiddenItemCapture(environment: .init(
             isEnabled: { self.isEnabled },
@@ -51,6 +58,7 @@ struct AutomaticHiddenItemCaptureTests {
             isScreenShared: { self.isScreenShared },
             loadSavedPictures: {
                 self.loads += 1
+                self.duringLoad()
                 self.needing.subtract(self.savedOnDisk)
             },
             capture: {
@@ -65,12 +73,12 @@ struct AutomaticHiddenItemCaptureTests {
                 self.isTimerArmed = true
                 return AnyCancellable { self.isTimerArmed = false }
             },
-            inputPollInterval: .milliseconds(1)
+            inputPollInterval: self.inputPollInterval
         ))
 
         /// A world whose launch delay is over.
-        static func started() -> World {
-            let world = World()
+        static func started(inputPollInterval: Duration = .milliseconds(1)) -> World {
+            let world = World(inputPollInterval: inputPollInterval)
             _ = world.capture
             world.now += AutomaticCaptureRules.startDelay
             return world
@@ -174,6 +182,41 @@ struct AutomaticHiddenItemCaptureTests {
         #expect(world.passes == 2 && world.needing.isEmpty)
     }
 
+    @Test("Input that arrives as a pass ends leaves it finished, so its items are not tried again")
+    func inputAfterThePassLeavesItFinished() async {
+        let world = World.started(inputPollInterval: .seconds(3600))
+        world.photographed = []
+        world.duringPass = {
+            await Task.yield()
+            world.now += .seconds(1)
+            world.secondsSinceInput = 0
+        }
+        world.capture.noteChange()
+        await world.capture.tick()
+        #expect(world.passes == 1 && !world.isTimerArmed)
+    }
+
+    @Test("Someone back at the Mac, or a screen shared, while the saved pictures load holds the pass", arguments: [true, false])
+    func lastLooksAreRepeatedAfterTheLoad(isInput: Bool) async {
+        let world = World.started()
+        world.duringLoad = {
+            if isInput {
+                world.secondsSinceInput = 0
+            } else {
+                world.isScreenShared = true
+            }
+        }
+        world.capture.noteChange()
+        await world.capture.tick()
+        #expect(world.passes == 0 && world.releases == 1 && world.isTimerArmed)
+
+        world.duringLoad = {}
+        world.secondsSinceInput = 600
+        world.isScreenShared = false
+        await world.capture.tick()
+        #expect(world.passes == 1)
+    }
+
     @Test("An open menu or a shared screen holds the pass without spending the try")
     func lastLooksHoldThePass() async {
         let world = World.started()
@@ -212,5 +255,43 @@ struct AutomaticCaptureWiringTests {
         #expect(!environment.isCaptureRunning() && !environment.isZenModeActive())
         #expect(!environment.isMenuBarHidden() && !environment.isMenuBarFull())
         #expect(environment.secondsSinceInput() >= 0)
+    }
+
+    @Test("A Screen Recording grant makes it look for missing pictures again")
+    func looksAgainAfterAGrant() async {
+        let appState = LayoutEditorWorld().appState
+        let grant = PreviewGrant()
+        let permission = ScreenRecordingPermission(stub: OnboardingPreview.stub(grant, .grants))
+        defer { permission.stopCheck() }
+        var looks = 0
+        var isWaiting = false
+        var environment = appState.imageCache.automaticCaptureEnvironment(for: appState)
+        environment.isEnabled = {
+            looks += 1
+            return true
+        }
+        environment.mayReveal = { permission.hasPermission }
+        environment.itemsNeedingPictures = { ["a"] }
+        environment.repeating = { _ in
+            isWaiting = true
+            return AnyCancellable { isWaiting = false }
+        }
+        let token = MenuBarItemImageCache.keepLooking(
+            AutomaticHiddenItemCapture(environment: environment),
+            layout: appState.settings.layout, screenRecording: permission, itemChanges: Empty()
+        )
+        defer { token.cancel() }
+        await waitUntil { looks > 0 }
+        #expect(!isWaiting, "nothing to wait for without the grant")
+
+        permission.performRequest()
+        await waitUntil { isWaiting }
+        #expect(isWaiting)
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async {
+        for _ in 0 ..< 500 where !condition() {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 }

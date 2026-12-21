@@ -94,6 +94,14 @@ struct RevealCapturePrewarmTests {
         #expect(world.prewarm().hiddenItemsNeedPictures)
         #expect(world.prewarm().itemsNeedingPictures == [missing.tag.tagIdentifier])
 
+        #expect(world.prewarm().itemsCapturableNow == [missing.tag.tagIdentifier])
+        world.nativeOverflow = true
+        #expect(world.prewarm().itemsCapturableNow.isEmpty, "a full bar leaves a capture nothing to reveal")
+        world.nativeOverflow = false
+        world.mayReveal = false
+        #expect(world.prewarm().itemsCapturableNow.isEmpty)
+        world.mayReveal = true
+
         world.blacklisted = [missing.tag]
         #expect(!world.prewarm().hiddenItemsNeedPictures, "an item that keeps failing isn't offered again")
 

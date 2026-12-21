@@ -174,6 +174,11 @@ struct RevealCapturePrewarm {
         }
     }
 
+    /// Those a capture started now would reveal: none without leave to reveal, or while macOS has no room on the bar.
+    var itemsCapturableNow: Set<String> {
+        mayReveal() && !isNativeOverflowActive(displayID()) ? itemsNeedingPictures : []
+    }
+
     /// Whether a prewarm leaves this item out: a switched-off Control Center module never draws.
     /// A blank item is kept, since Native hiding parks an app with no size until this capture reveals it.
     static nonisolated func skips(_ item: MenuBarItem) -> Bool {

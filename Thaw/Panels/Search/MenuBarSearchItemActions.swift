@@ -68,8 +68,7 @@ enum MenuBarSearchItemActions {
     /// Whether the item draws its app icon for want of a picture that Capture Hidden Items could take now.
     static func offersCapture(for item: MenuBarItem, appState: AppState) -> Bool {
         !appState.settings.layout.alwaysUseAppIconForMenuBarItems
-            && ConcealedPrewarmGate.mayReveal(for: appState)
-            && appState.imageCache.hiddenItemsNeedingPictures.contains(item.tag.tagIdentifier)
+            && appState.imageCache.hiddenItemsCapturableNow.contains(item.tag.tagIdentifier)
     }
 
     /// The capture the button in Layout runs. The menu can be the only Thaw surface open, so the pass

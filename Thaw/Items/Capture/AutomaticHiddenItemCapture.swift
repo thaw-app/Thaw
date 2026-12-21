@@ -142,6 +142,11 @@ final class AutomaticHiddenItemCapture {
         }
         await environment.loadSavedPictures()
         defer { environment.releasePictures() }
+        // Asked again: the looks above take a while, and someone may have come back or begun sharing meanwhile.
+        if let hold = AutomaticCaptureRules.hold(for: conditions()) ?? (environment.isScreenShared() ? .screenShared : nil) {
+            log(hold)
+            return false
+        }
         // Looked up again: with the saved pictures in, or one taken since, there may be nothing left to do.
         let wanted = untriedItems()
         guard !wanted.isEmpty else { return true }
@@ -156,8 +161,8 @@ final class AutomaticHiddenItemCapture {
 
         let pass = Task { await environment.capture() }
         let watcher = Task { [environment] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: environment.inputPollInterval)
+            // The sleep is cancelled once the pass is over, and input from then on interrupts nothing.
+            while (try? await Task.sleep(for: environment.inputPollInterval)) != nil {
                 let sinceStart = environment.now() - started
                 if AutomaticCaptureRules.inputInterrupts(
                     secondsSinceInput: environment.secondsSinceInput(),
