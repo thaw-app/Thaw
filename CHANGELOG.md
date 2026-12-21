@@ -28,7 +28,7 @@ the items under New and Fixed.
 
 - Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
 - Settings › General has icon packs: add a folder or images once, then pick them wherever you choose an icon for the menu bar.
-- A group shown as a folder can be kept in Hidden: drag its icon to the place you want in Hidden in Settings › Layout. Click it in the Thaw Bar and its items open underneath, while the Thaw Bar stays open. Until then they wait in Always Hidden, if you use that section. The folder shows the badges of the apps in it as one. On a Mac with a display where Hidden opens in the menu bar, the folder keeps its menu bar icon too.
+- A group shown as a folder can be kept in Hidden: drag its icon to the place you want in Hidden in Settings › Layout. Click it in the Thaw Bar and its items open underneath, while the Thaw Bar stays open. Until then they wait in Always Hidden, if you use that section. The folder shows the badges of the apps in it as one. On a Mac with a display where Hidden opens in the menu bar, the folder keeps its menu bar icon too. Suggested by @MattyB95 in [#1960](https://github.com/orgs/thaw-app/discussions/1960).
 - Profiles remember which groups are folders, how they look and whether they are in Hidden.
 - Turning a folder on or off in the Groups tab can be undone.
 
