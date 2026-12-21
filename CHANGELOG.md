@@ -48,8 +48,9 @@ the items under New and Fixed.
 - @elior-esh brought ThawAX, ThawLayout and PunktoEngine's own files under SwiftLint and split the layout solver by planner ([#1906](https://github.com/thaw-app/Thaw/pull/1906), [#1907](https://github.com/thaw-app/Thaw/pull/1907)).
 - @yatping moved Punkto's decisions out of its app delegate ([#1939](https://github.com/thaw-app/Thaw/pull/1939)), corrected its comments and documented `UseOrderEngine` ([#1928](https://github.com/thaw-app/Thaw/pull/1928)), and cleaned up the SonarQube settings ([#1911](https://github.com/thaw-app/Thaw/pull/1911)).
 - @rodrigomcps added Thaw's and the permissions' state to Punkto's Copy Details ([#1933](https://github.com/thaw-app/Thaw/pull/1933)).
+- @arcaartem moved the event tap's location type into its own file ([#1951](https://github.com/thaw-app/Thaw/pull/1951)).
 
-Translated on [Crowdin](https://crowdin.com/project/thaw) by ChartFreak into German, by Corentin Cras-Méneur and DaSNyB into French, by Ryuichi Arafune and Takeshi Nishimura into Japanese, by shiQi (smile7pc) and Max Zhang into Simplified Chinese, by shiQi (smile7pc) and 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, and by Adrao Apxan into Indonesian.
+Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) into all 19 languages, by ChartFreak into German, by Corentin Cras-Méneur and DaSNyB into French, by Ryuichi Arafune and Takeshi Nishimura into Japanese, by Max Zhang into Simplified Chinese, by 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, and by Adrao Apxan into Indonesian.
 
 ## [3.0.2-beta] - 2026-12-17
 
