@@ -239,3 +239,142 @@ struct MenuBarAgentWindowTests {
         #expect(MenuBarAgentWindow.pressCollapsedOverflowIndicator(identifierRead: .success, identifier: collapsed) { .cannotComplete } == .actionFailed(.cannotComplete))
     }
 }
+
+struct MenuBarAgentWindowMultiSpaceTests {
+    private func entry(_ pid: pid_t, x: CGFloat = 100, width: CGFloat = 24) -> MenuBarAgentWindow.Entry {
+        .init(ownerPID: pid, frame: CGRect(x: x, y: 0, width: width, height: 30))
+    }
+
+    @Test
+    func `skips MenuBarRevealShield and empty unknown overlays while keeping every per-Space bar window`() {
+        let display = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let extended = CGRect(x: 60, y: -720, width: 1280, height: 720)
+        let barFrame = CGRect(x: 0, y: 0, width: 1512, height: 33)
+        let extBarFrame = CGRect(x: 60, y: -720, width: 1280, height: 30)
+
+        let candidates: [MenuBarAgentWindow.WindowCandidate] = [
+            .init(frame: barFrame, subrole: kAXUnknownSubrole, identifier: "MenuBarRevealShield", hasChildren: false),
+            .init(frame: barFrame, subrole: kAXDialogSubrole, identifier: nil, hasChildren: nil),
+            .init(frame: barFrame, subrole: kAXDialogSubrole, identifier: nil, hasChildren: nil),
+            .init(frame: barFrame, subrole: kAXDialogSubrole, identifier: nil, hasChildren: nil),
+            .init(frame: extBarFrame, subrole: kAXDialogSubrole, identifier: nil, hasChildren: nil),
+        ]
+
+        #expect(MenuBarAgentWindow.windowIndices(onDisplay: display, among: candidates) == [1, 2, 3])
+        #expect(MenuBarAgentWindow.windowIndices(onDisplay: extended, among: candidates) == [4])
+        #expect(MenuBarAgentWindow.windowIndices(onDisplay: nil, among: candidates) == [1, 2, 3, 4])
+
+        // Even without its identifier, an empty AXUnknown overlay loses to real AXDialog bars and cannot stand alone.
+        let namelessShield = MenuBarAgentWindow.WindowCandidate(
+            frame: barFrame, subrole: kAXUnknownSubrole, identifier: nil, hasChildren: false
+        )
+        #expect(MenuBarAgentWindow.windowIndices(onDisplay: display, among: [namelessShield]) == [])
+        #expect(MenuBarAgentWindow.windowIndices(onDisplay: display, among: [namelessShield, candidates[1]]) == [1])
+
+        // Failed frame or subrole reads flag hadUnreadableCandidate so callers never assume unanimous agreement.
+        let unreadableFrame = MenuBarAgentWindow.WindowCandidate(frame: nil)
+        let unreadableSubrole = MenuBarAgentWindow.WindowCandidate(frame: barFrame, subrole: nil, hasChildren: true)
+        let cleanSelection = MenuBarAgentWindow.selectWindows(onDisplay: display, among: candidates)
+        #expect(cleanSelection == .init(indices: [1, 2, 3], hadUnreadableCandidate: false))
+        #expect(MenuBarAgentWindow.selectWindows(onDisplay: display, among: [candidates[1], unreadableFrame]) == .init(indices: [0], hadUnreadableCandidate: true))
+        #expect(MenuBarAgentWindow.selectWindows(onDisplay: display, among: [candidates[1], unreadableSubrole]) == .init(indices: [0], hadUnreadableCandidate: true))
+    }
+
+    @Test
+    func `multi-window overflow expansion combines results and skips already-pressed windows on retry`() async {
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([]) == .lookupUnavailable)
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([.notAtPoint, .pressed, .lookupUnavailable]) == .pressed)
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([.notAtPoint, .lookupUnavailable]) == .lookupUnavailable)
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([.notAtPoint, .actionFailed(.cannotComplete)]) == .actionFailed(.cannotComplete))
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([.actionFailed(.cannotComplete), .lookupUnavailable]) == .actionFailed(.cannotComplete))
+        #expect(MenuBarAgentWindow.combineOverflowExpansionResults([.notAtPoint, .notAtPoint]) == .notAtPoint)
+
+        // Partial success with window reordering on retry: already-pressed "space1" is skipped on pass 2.
+        var partialCalls: [String: Int] = [:]
+        var partialPasses = 0
+        let partialRetry = await MenuBarAgentWindow.expandCollapsedAcrossWindows(
+            sleep: { true },
+            windows: {
+                partialPasses += 1
+                return partialPasses == 1 ? ["space1", "space2"] : ["space2", "space1"]
+            },
+            expand: { key in
+                partialCalls[key, default: 0] += 1
+                if key == "space1" { return .pressed }
+                return partialPasses == 1 ? .lookupUnavailable : .pressed
+            }
+        )
+        #expect(partialPasses == 2)
+        #expect(partialRetry == .pressed)
+        #expect(partialCalls["space1"] == 1)
+        #expect(partialCalls["space2"] == 2)
+    }
+
+    @Test
+    func `multi-window overflow expansion never double-presses timed-out windows or retries resolved passes`() async {
+        // Timed-out action on "space1" + unresolved "space2": "space1" is never pressed a second time,
+        // and the failed action outranks non-press outcomes from the retried window.
+        var failedCalls: [String: Int] = [:]
+        var failedPasses = 0
+        let failedRetry = await MenuBarAgentWindow.expandCollapsedAcrossWindows(
+            sleep: { true },
+            windows: {
+                failedPasses += 1
+                return ["space1", "space2"]
+            },
+            expand: { key in
+                failedCalls[key, default: 0] += 1
+                if key == "space1" { return .actionFailed(.cannotComplete) }
+                return failedPasses == 1 ? .lookupUnavailable : .notAtPoint
+            }
+        )
+        #expect(failedPasses == 2)
+        #expect(failedRetry == .actionFailed(.cannotComplete))
+        #expect(failedCalls["space1"] == 1)
+        #expect(failedCalls["space2"] == 2)
+
+        // When all windows resolve on pass 1 (including .actionFailed alone), no sleep or second pass occurs.
+        var resolvedPasses = 0
+        let noRetryNeeded = await MenuBarAgentWindow.expandCollapsedAcrossWindows(
+            sleep: { true },
+            windows: {
+                resolvedPasses += 1
+                return ["space1", "space2", "space3"]
+            },
+            expand: { key in
+                key == "space2" ? .pressed : .notAtPoint
+            }
+        )
+        #expect(resolvedPasses == 1)
+        #expect(noRetryNeeded == .pressed)
+
+        var standaloneFailPasses = 0
+        let standaloneFail = await MenuBarAgentWindow.expandCollapsedAcrossWindows(
+            sleep: { true },
+            windows: {
+                standaloneFailPasses += 1
+                return ["space1"]
+            },
+            expand: { _ in .actionFailed(.cannotComplete) }
+        )
+        #expect(standaloneFailPasses == 1)
+        #expect(standaloneFail == .actionFailed(.cannotComplete))
+    }
+
+    @Test
+    func `agreed settled entries require every per-Space window to succeed, settle, and match`() {
+        let barA = [entry(10, x: 920), entry(20, x: 1100)]
+        let barB = [entry(10, x: 960), entry(20, x: 1100)]
+        let departing = [entry(10, x: 920), MenuBarAgentWindow.Entry(ownerPID: 1, frame: .zero)]
+
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, barA]) == .settled(barA))
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, barB]) == .disagreed)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, barB, nil]) == .disagreed)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, nil, barB]) == .disagreed)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, nil]) == .unavailable)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, departing]) == .unavailable)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: [barA, []]) == .unavailable)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: []) == .unavailable)
+        #expect(MenuBarAgentWindow.agreedSettledEntries(across: nil) == .unavailable)
+    }
+}

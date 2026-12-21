@@ -23,8 +23,18 @@ public nonisolated extension MenuBarItemAXProvider {
     /// The extras bar lists only the focused display's control, so another display's is found here.
     /// A control listed without a usable frame leaves the read incomplete: it cannot be ruled out.
     static func windowOverflowFrames(displayBounds: CGRect) -> (frames: [CGRect], wasRead: Bool) {
-        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: displayBounds) else { return ([], false) }
-        return (MenuBarAgentWindow.overflowIndicatorFrames(in: entries), !MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: entries))
+        guard let result = AXPrimitives.menuBarAgentOverflowIndicators(onDisplay: displayBounds) else { return ([], false) }
+        return (result.frames, result.wasComplete)
+    }
+
+    /// The bar as MenuBarAgent draws it on `displayBounds`, read off the main actor.
+    /// Requires per-Space windows on `displayBounds` to agree so clicks never aim at an inactive Space's seat.
+    @concurrent
+    static func drawnBarReadConcurrent(onDisplay displayBounds: CGRect?) async -> MenuBarAgentWindow.SettledRead {
+        if let displayBounds {
+            return AXPrimitives.menuBarAgentAgreedSettledEntries(onDisplay: displayBounds)
+        }
+        return await drawnBarConcurrent().map(MenuBarAgentWindow.SettledRead.settled) ?? .unavailable
     }
 
     /// The chevron frames of the extras-bar walk and of MenuBarAgent's window, or the strip hit-test's when

@@ -264,4 +264,175 @@ struct DrawnItemFrameTests {
             requireDrawnVerification: true
         ) == unfoldedBounds)
     }
+
+    @Test("Cross-display click aims directly at the destination display's unfolded drawn seat and refuses folded or absent seats")
+    func crossDisplayClickFrame() {
+        let appPID: pid_t = 100
+        let peerPID: pid_t = 200
+        let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let extended = CGRect(x: 60, y: -720, width: 1280, height: 720)
+        let displays = [builtIn, extended]
+        let extendedAX = CGRect(x: 801, y: -717, width: 31, height: 24)
+        let expandedChevron = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 979, y: 1, width: 18, height: 30),
+            agentIdentifier: "menu-bar-overflow-indicator-expanded"
+        )
+        let unfoldedOnBuiltIn = MenuBarAgentWindow.Entry(ownerPID: appPID, frame: CGRect(x: 920, y: 0, width: 31, height: 33))
+        let foldedOnBuiltIn = MenuBarAgentWindow.Entry(ownerPID: appPID, frame: CGRect(x: 965, y: 0, width: 31, height: 33))
+
+        let aimed = DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [expandedChevron, unfoldedOnBuiltIn],
+            displays: displays,
+            destinationDisplay: builtIn
+        )
+        #expect(aimed == unfoldedOnBuiltIn.frame)
+
+        let blockedFolded = DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [expandedChevron, foldedOnBuiltIn],
+            displays: displays,
+            destinationDisplay: builtIn
+        )
+        #expect(blockedFolded == nil)
+
+        let blockedAbsent = DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [expandedChevron, Self.entry(peerPID, x: 1050, width: 24)],
+            displays: displays,
+            destinationDisplay: builtIn
+        )
+        #expect(blockedAbsent == nil)
+
+        // A retained AX slot left of a collapsed chevron is hidden on both same-display and cross-display clicks.
+        let collapsedChevron = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 979, y: 1, width: 18, height: 30),
+            isOverflowIndicator: true
+        )
+        let retainedLeftEntry = MenuBarAgentWindow.Entry(ownerPID: appPID, frame: CGRect(x: 920, y: 0, width: 31, height: 33))
+        #expect(DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [collapsedChevron, retainedLeftEntry],
+            displays: displays,
+            destinationDisplay: builtIn
+        ) == nil)
+        #expect(DrawnItemFrame.clickFrame(
+            for: CGRect(x: 920, y: 4.5, width: 31, height: 24),
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [collapsedChevron, retainedLeftEntry],
+            displays: displays
+        ) == nil)
+
+        // Transient pills left of a collapsed chevron stay clickable, but are hidden when the chevron expands.
+        let pillFrame = CGRect(x: 905, y: 4.5, width: 50, height: 24)
+        let pillEntry = MenuBarAgentWindow.Entry(
+            ownerPID: Self.agent,
+            frame: CGRect(x: 905, y: 0, width: 50, height: 33),
+            agentIdentifier: "live-activity-pill-com.example.live"
+        )
+        let agentClock = Self.entry(Self.agent, x: 1400, width: 40)
+        #expect(DrawnItemFrame.clickFrame(
+            for: pillFrame,
+            ownerPID: Self.agent,
+            sourcePID: nil,
+            in: [collapsedChevron, pillEntry, agentClock],
+            displays: displays,
+            isTransientIndicator: true
+        ) == pillFrame)
+        #expect(DrawnItemFrame.clickFrame(
+            for: pillFrame,
+            ownerPID: Self.agent,
+            sourcePID: nil,
+            in: [expandedChevron, pillEntry, agentClock],
+            displays: displays,
+            isTransientIndicator: true
+        ) == nil)
+
+        // Disagreed per-Space windows fail closed on both same-display and cross-display clicks.
+        #expect(DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: MenuBarAgentWindow.SettledRead.disagreed,
+            displays: displays,
+            destinationDisplay: builtIn
+        ) == nil)
+        #expect(DrawnItemFrame.clickFrame(
+            for: CGRect(x: 1100, y: 4.5, width: 31, height: 24),
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: MenuBarAgentWindow.SettledRead.disagreed,
+            displays: displays
+        ) == nil)
+    }
+
+    @Test("Multi-item owners never snap to a sole drawn sibling and validate mirrored seats against phantoms")
+    func multiItemOwnerCrossDisplayAndSameDisplaySafety() {
+        let appPID: pid_t = 100
+        let peerPID: pid_t = 200
+        let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let extended = CGRect(x: 60, y: -720, width: 1280, height: 720)
+        let displays = [builtIn, extended]
+        // extended maxX = 1340; extendedAX at x=1100 sits 240 pt from trailing edge -> mirrored on builtIn at x=1272.
+        let extendedAX = CGRect(x: 1100, y: -717, width: 30, height: 24)
+        let soleSiblingOnBuiltIn = MenuBarAgentWindow.Entry(ownerPID: appPID, frame: CGRect(x: 1020, y: 0, width: 30, height: 33))
+        let foreignAtMirrored = MenuBarAgentWindow.Entry(ownerPID: peerPID, frame: CGRect(x: 1272, y: 0, width: 30, height: 33))
+
+        // Cross-display multi-item owner with only 1 drawn entry does not redirect to sibling at x=1020,
+        // and rejects when a foreign item occupies the mirrored coordinate (x=1272).
+        #expect(DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [soleSiblingOnBuiltIn, foreignAtMirrored],
+            displays: displays,
+            destinationDisplay: builtIn,
+            isMultiItemOwner: true
+        ) == nil)
+
+        // When the mirrored seat is clear and unfolded, it preserves axFrame for mirroring rather than snapping to sibling.
+        #expect(DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [soleSiblingOnBuiltIn],
+            displays: displays,
+            destinationDisplay: builtIn,
+            isMultiItemOwner: true
+        ) == extendedAX)
+
+        // Folded provenance (requireDrawnVerification) refuses multi-item fallback without unique identity.
+        #expect(DrawnItemFrame.clickFrame(
+            for: extendedAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [soleSiblingOnBuiltIn],
+            displays: displays,
+            destinationDisplay: builtIn,
+            isMultiItemOwner: true,
+            requireDrawnVerification: true
+        ) == nil)
+
+        // Same-display multi-item owner likewise keeps its clear axFrame instead of snapping to a sole drawn sibling.
+        let clearSameBarAX = CGRect(x: 1272, y: 4.5, width: 30, height: 24)
+        #expect(DrawnItemFrame.clickFrame(
+            for: clearSameBarAX,
+            ownerPID: appPID,
+            sourcePID: nil,
+            in: [soleSiblingOnBuiltIn],
+            displays: displays,
+            isMultiItemOwner: true
+        ) == clearSameBarAX)
+    }
 }

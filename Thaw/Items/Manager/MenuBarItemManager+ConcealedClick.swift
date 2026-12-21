@@ -138,7 +138,7 @@ extension MenuBarItemManager {
         windowsBefore: Set<CGWindowID>,
         waitsForLateOpen: Bool
     ) async -> ShownItemPress {
-        guard beginPress(on: item), let press = await MenuBarItemDirectPresser.press(item: item) else {
+        guard beginPress(on: item), let press = await MenuBarItemDirectPresser.press(item: item, isMultiItemOwner: hasMultipleOwnedItems(item)) else {
             return .missed
         }
         if press.didReact || ClickAttemptPolicy.closedAWindow(before: windowsBefore, after: ownerWindowIDs(item)) {

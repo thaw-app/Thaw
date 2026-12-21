@@ -213,6 +213,168 @@ struct ClickSafetyTests {
         #expect(sourceResized == nil)
     }
 
+    @Test("Unified live click verification resolves cross-display expanded seats and fails closed on disagreement or display drift")
+    func resolvedLiveClickPointWithDrawnBarAndDisagreement() async {
+        let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let extended = CGRect(x: 60, y: -720, width: 1280, height: 720)
+        let displays = [builtIn, extended]
+        let extendedAX = CGRect(x: 801, y: -717, width: 31, height: 24)
+        let chevronFrame = CGRect(x: 979, y: 1, width: 18, height: 30)
+        let expandedChevron = MenuBarAgentWindow.Entry(
+            ownerPID: 678,
+            frame: chevronFrame,
+            agentIdentifier: "menu-bar-overflow-indicator-expanded"
+        )
+        let collapsedChevron = MenuBarAgentWindow.Entry(
+            ownerPID: 678,
+            frame: chevronFrame,
+            isOverflowIndicator: true
+        )
+        let seatOnBuiltIn = MenuBarAgentWindow.Entry(
+            ownerPID: 500,
+            frame: CGRect(x: 920, y: 0, width: 31, height: 33)
+        )
+
+        // Cross-display single-item unfolded seat on an expanded overflow bar clicks the drawn seat directly,
+        // and reads overflow before the drawn bar so a fresh overflow walk cannot outlive the drawn snapshot.
+        var readOrder: [String] = []
+        let expandedClick = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: extendedAX,
+            ownerPID: 500,
+            sourcePID: 500,
+            readDestination: { (1, builtIn, 856, displays) },
+            readDrawnBar: { _ in
+                readOrder.append("drawn")
+                return .settled([expandedChevron, seatOnBuiltIn])
+            },
+            readOverflow: { _ in
+                readOrder.append("overflow")
+                return .present([chevronFrame])
+            }
+        )
+        #expect(expandedClick == seatOnBuiltIn.frame.center)
+        #expect(readOrder == ["overflow", "drawn"])
+
+        // Same coordinate left of a collapsed chevron is refused.
+        let collapsedClick = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: extendedAX,
+            ownerPID: 500,
+            sourcePID: 500,
+            readDestination: { (1, builtIn, 856, displays) },
+            readDrawnBar: { _ in .settled([collapsedChevron, seatOnBuiltIn]) },
+            readOverflow: { _ in .present([chevronFrame]) }
+        )
+        #expect(collapsedClick == nil)
+
+        // Disagreed per-Space windows refuse the click.
+        let disagreedClick = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: extendedAX,
+            ownerPID: 500,
+            sourcePID: 500,
+            readDestination: { (1, builtIn, 856, displays) },
+            readDrawnBar: { _ in .disagreed },
+            readOverflow: { _ in .present([chevronFrame]) }
+        )
+        #expect(disagreedClick == nil)
+
+        // Destination change during the drawn-bar await aborts instead of using a stale bar snapshot.
+        var reads = 0
+        let shiftedDuringDrawnRead = await ClickTargetCheck.resolvedLiveClickPoint(
+            for: extendedAX,
+            ownerPID: 500,
+            sourcePID: 500,
+            readDestination: {
+                reads += 1
+                return reads == 1 ? (1, builtIn, 856, displays) : (2, extended, nil, displays)
+            },
+            readDrawnBar: { _ in .settled([expandedChevron, seatOnBuiltIn]) },
+            readOverflow: { _ in .present([chevronFrame]) }
+        )
+        #expect(shiftedDuringDrawnRead == nil)
+
+        // Direct presser also fails closed when per-Space windows disagree.
+        let item = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.disagreed"), title: "Status"),
+            windowID: 12,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: CGRect(x: 1100, y: 4.5, width: 31, height: 24),
+            title: "Status",
+            isOnScreen: true
+        )
+        let disagreedPress = await MenuBarItemDirectPresser.pressPoint(
+            for: item,
+            displays: displays,
+            drawnRead: { .disagreed },
+            overflowOnDisplay: { _ in .absent },
+            displayForFrame: { _ in 1 }
+        )
+        #expect(disagreedPress == nil)
+
+        // Direct presser respects isMultiItemOwner, reads overflow before drawn bar, and never redirects onto a sole drawn sibling.
+        let siblingEntry = MenuBarAgentWindow.Entry(ownerPID: 500, frame: CGRect(x: 1020, y: 0, width: 31, height: 33))
+        var pressReadOrder: [String] = []
+        let multiItemPress = await MenuBarItemDirectPresser.pressPoint(
+            for: item,
+            displays: displays,
+            isMultiItemOwner: true,
+            drawnRead: {
+                pressReadOrder.append("drawn")
+                return .settled([siblingEntry])
+            },
+            overflowOnDisplay: { _ in
+                pressReadOrder.append("overflow")
+                return .absent
+            },
+            displayForFrame: { _ in 1 }
+        )
+        #expect(multiItemPress == item.bounds.center)
+        #expect(pressReadOrder == ["overflow", "drawn"])
+
+        // Multi-item final bounds re-read rejects same-title sibling shift when one of two twins disappears.
+        let twin0 = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 0),
+            windowID: 20,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: CGRect(x: 1110, y: 4.5, width: 31, height: 24),
+            title: "Status",
+            isOnScreen: true
+        )
+        let twin1 = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 1),
+            windowID: 21,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: CGRect(x: 1150, y: 4.5, width: 31, height: 24),
+            title: "Status",
+            isOnScreen: true
+        )
+        let shiftedSibling = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 0),
+            windowID: 20,
+            ownerPID: 500,
+            sourcePID: 500,
+            bounds: CGRect(x: 1150, y: 4.5, width: 31, height: 24),
+            title: "Status",
+            isOnScreen: true
+        )
+        let rejectedShift = try? await ClickBoundsRead.resolvedItem(
+            for: twin0,
+            exactMatchingAmong: [twin0, twin1],
+            ownApp: { _ in [shiftedSibling] },
+            everyApp: { [shiftedSibling] }
+        )
+        #expect(rejectedShift == nil)
+        let matchedTwin = try? await ClickBoundsRead.resolvedItem(
+            for: twin0,
+            exactMatchingAmong: [twin0, twin1],
+            ownApp: { _ in [twin0, twin1] },
+            everyApp: { [twin0, twin1] }
+        )
+        #expect(matchedTwin?.windowID == 20)
+    }
+
     @Test("Direct presser refuses folded provenance without settled drawn and overflow confirmation, while preserving ordinary fallback")
     func directPresserFoldedProvenanceAndStaleCorrection() async {
         let display = CGRect(x: 0, y: 0, width: 1512, height: 982)
