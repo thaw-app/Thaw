@@ -137,6 +137,20 @@ final class LayoutBarFeedbackCenter {
         )
     }
 
+    /// A folder's icon, or an item of a folder kept in Hidden, sent somewhere the folder can't go.
+    static nonisolated func folderBelongsInHidden(name: String, section: MenuBarSection.Name) -> Refusal {
+        Refusal(
+            title: String(
+                localized: "“\(name)” couldn’t move to \(section.localizedName)",
+                comment: "Title shown when an item cannot be assigned to a section"
+            ),
+            message: String(
+                localized: "A folder can be in Visible or Hidden. In Hidden, its items wait in Always Hidden until you open it.",
+                comment: "Explanation shown when a folder, or an item of one, is moved to a section that doesn't take it"
+            )
+        )
+    }
+
     /// A drag started on an item macOS does not let anything move.
     static nonisolated func itemNotMovable(itemName: String) -> Refusal {
         Refusal(

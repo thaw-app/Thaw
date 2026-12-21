@@ -34,6 +34,8 @@ extension GroupFolders {
         var customIsTemplate = false
         /// The last picked image, still offered after another icon is chosen.
         var lastCustomImage: Data?
+        /// Lists the folder in Hidden instead of putting its icon in the menu bar.
+        var keepsInHidden = false
 
         mutating func choose(_ newImage: ControlItemImage) {
             if case let .data(data) = newImage {
@@ -106,6 +108,7 @@ extension GroupFolders.Style {
         }
         color = entry["color"].flatMap(NSColor.init(hexString:))
         customIsTemplate = entry["template"] == "true"
+        keepsInHidden = entry["keepsInHidden"] == "true"
     }
 
     /// Strings only, so a build that knows just symbol and color still reads the entry and draws a folder.
@@ -121,6 +124,9 @@ extension GroupFolders.Style {
         entry["color"] = color?.hexString
         if customIsTemplate {
             entry["template"] = "true"
+        }
+        if keepsInHidden {
+            entry["keepsInHidden"] = "true"
         }
         return entry
     }

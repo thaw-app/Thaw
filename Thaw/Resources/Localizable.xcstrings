@@ -9714,6 +9714,9 @@
         }
       }
     },
+    "A folder can be in Visible or Hidden. In Hidden, its items wait in Always Hidden until you open it." : {
+      "comment" : "Explanation shown when a folder, or an item of one, is moved to a section that doesn't take it"
+    },
     "A Space" : {
       "localizations" : {
         "cs" : {
@@ -55428,6 +55431,9 @@
           }
         }
       }
+    },
+    "Group folders" : {
+
     },
     "Group Items" : {
       "localizations" : {

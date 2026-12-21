@@ -6,10 +6,12 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Combine
 import MenuBarModel
 import Observation
 
-/// Folder groups move members to Hidden and open them in a dedicated Thaw Bar; their Thaw-owned icons cannot hide individually.
+/// Folder groups move members to Hidden and open them in a dedicated Thaw Bar; their Thaw-owned icons cannot hide individually,
+/// so a folder kept in Hidden has no icon in the menu bar; see GroupFolders+ThawBar.
 /// Folder state stays outside MenuBarItemGroup to preserve the prebuilt runtime kit's layout.
 @MainActor
 @Observable
@@ -19,21 +21,37 @@ final class GroupFolders {
     /// Autosave name to the folder's name, readable off the main actor for
     /// MenuBarItem.displayName.
     static nonisolated let labelsKey = "MenuBarItemGroupManager.folderLabels"
-    private static let foldersKey = "MenuBarItemGroupManager.folderGroups"
+    static nonisolated let foldersKey = "MenuBarItemGroupManager.folderGroups"
 
-    private static let stylesKey = "MenuBarItemGroupManager.folderStyles"
+    static nonisolated let stylesKey = "MenuBarItemGroupManager.folderStyles"
 
     @ObservationIgnored private let diagLog = DiagLog(category: "GroupFolders")
-    @ObservationIgnored private weak var appState: AppState?
-    private var folderIDs: Set<UUID>
-    private var styles: [UUID: Style]
+    @ObservationIgnored private(set) weak var appState: AppState?
+    private(set) var folderIDs: Set<UUID>
+    private(set) var styles: [UUID: Style]
     @ObservationIgnored private var statusItems: [UUID: NSStatusItem] = [:]
-    @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var observationTasks: [Task<Void, Never>] = []
+    @ObservationIgnored private var displayChanges: AnyCancellable?
+    /// The folder open under the Thaw Bar.
+    var openFolder: UUID?
 
     init() {
-        let stored = Defaults.store.stringArray(forKey: Self.foldersKey) ?? []
-        folderIDs = Set(stored.compactMap(UUID.init(uuidString:)))
+        folderIDs = Self.loadFolderIDs()
         styles = Self.loadStyles()
+    }
+
+    /// Takes a profile's folders in place of the current ones, without moving any item.
+    func restore(_ state: GroupFolderState) {
+        Defaults.store.set(state.folders, forKey: Self.foldersKey)
+        Defaults.store.set(state.styles, forKey: Self.stylesKey)
+        folderIDs = Self.loadFolderIDs()
+        styles = Self.loadStyles()
+        reconcileAndReread()
+        statusItems.keys.forEach(applyStyle)
+    }
+
+    private static func loadFolderIDs() -> Set<UUID> {
+        Set(GroupFolderState.saved().folders.compactMap(UUID.init(uuidString:)))
     }
 
     func style(for id: UUID) -> Style {
@@ -41,15 +59,18 @@ final class GroupFolders {
     }
 
     func setStyle(_ style: Style, for id: UUID) {
+        let movesIcon = style.keepsInHidden != self.style(for: id).keepsInHidden
         styles[id] = style == Style() ? nil : style
         persist()
         applyStyle(to: id)
+        guard movesIcon else { return }
+        reconcile()
+        rereadBar()
     }
 
     private static func loadStyles() -> [UUID: Style] {
-        let stored = Defaults.store.dictionary(forKey: stylesKey) as? [String: [String: String]] ?? [:]
         var styles: [UUID: Style] = [:]
-        for (key, entry) in stored {
+        for (key, entry) in GroupFolderState.saved().styles {
             guard let id = UUID(uuidString: key) else { continue }
             styles[id] = Style(storedEntry: entry)
         }
@@ -58,11 +79,24 @@ final class GroupFolders {
 
     func performSetup(with appState: AppState) {
         self.appState = appState
-        observationTask = Task { @MainActor [weak self, groupManager = appState.itemGroupManager] in
-            for await _ in Observations({ groupManager.groupSet }) {
-                self?.reconcile()
-            }
-        }
+        let groupManager = appState.itemGroupManager
+        let displaySettings = appState.settings.displaySettings
+        let layout = appState.settings.layout
+        observationTasks = [
+            Task { @MainActor [weak self] in
+                for await _ in Observations({ (groupManager.groupSet, displaySettings.configurations, displaySettings.globalConfiguration) }) {
+                    self?.reconcileAndReread()
+                }
+            },
+            // Turning Always Hidden on or off changes where a kept folder's items wait.
+            Task { @MainActor [weak self] in
+                for await _ in Observations({ layout.isAlwaysHiddenSectionEnabled }).removeDuplicates().dropFirst() {
+                    guard let self else { return }
+                    folderIDs.filter(isKeptInHidden).forEach(moveMembers)
+                }
+            },
+        ]
+        displayChanges = appState.displayEnvironment.settlements.sink { [weak self] _ in self?.reconcileAndReread() }
     }
 
     static nonisolated func label(for tag: MenuBarItemTag) -> String? {
@@ -78,9 +112,9 @@ final class GroupFolders {
 
     /// Turns a group into a folder, moving its items to Hidden, or back into
     /// a plain group, moving them to Visible. A new folder also takes the other
-    /// items of its members' apps. Returns the items it moved.
+    /// items of its members' apps, and starts in the menu bar unless keptInHidden. Returns the items it moved.
     @discardableResult
-    func setFolder(_ isFolder: Bool, for origin: MenuBarItemGroupOrigin, members: [MenuBarItem]) -> [MenuBarItem] {
+    func setFolder(_ isFolder: Bool, for origin: MenuBarItemGroupOrigin, members: [MenuBarItem], keptInHidden: Bool = false) -> [MenuBarItem] {
         guard let appState else { return [] }
         let groupManager = appState.itemGroupManager
         // macOS hides an app as a whole, so an app left partly outside the folder would show in two places.
@@ -92,36 +126,14 @@ final class GroupFolders {
         } else {
             folderIDs.remove(id)
         }
+        if style(for: id).keepsInHidden != keptInHidden {
+            styles[id, default: Style()].keepsInHidden = keptInHidden
+        }
         persist()
         reconcile()
-        MenuBarSearchItemActions.move(moving, to: isFolder ? .hidden : .visible, appState: appState)
+        MenuBarSearchItemActions.move(moving, to: isFolder ? memberSection(of: id) : .visible, appState: appState)
         diagLog.info("Group \(id.uuidString) is \(isFolder ? "now" : "no longer") a folder")
         return moving
-    }
-
-    /// When group id is a folder, brings the other items of the joined items'
-    /// apps into it too and moves them to the folder's section, so each app
-    /// hides and shows in one place. Call after the joined items were added;
-    /// the moves get a Layout undo step.
-    func takeAppSiblings(of joined: [MenuBarItem], into id: UUID) {
-        guard let appState, folderIDs.contains(id), let first = joined.first else { return }
-        let controller = appState.menuBarManager.sectionController
-        let section = controller.section(for: first)
-        let batch = AppSiblingSections.withAppSiblings(joined, among: appState.itemManager.managedItems)
-        addMissing(batch, to: id, groupManager: appState.itemGroupManager)
-        let outside = batch.filter { controller.section(for: $0) != section }
-        guard !outside.isEmpty else { return }
-        let sources = Dictionary(grouping: outside) { controller.section(for: $0) }.mapValues { $0.map(\.tag) }
-        LayoutSectionMoveUndo.registerMoves(back: sources, forward: [section: outside.map(\.tag)], appState: appState)
-        MenuBarSearchItemActions.move(outside, to: section, appState: appState)
-    }
-
-    /// Adding a member again would move it to the group's end.
-    private func addMissing(_ items: [MenuBarItem], to id: UUID, groupManager: MenuBarItemGroupManager) {
-        guard let group = groupManager.groupSet.groups.first(where: { $0.id == id }) else { return }
-        for item in items where !group.contains(item.uniqueIdentifier) {
-            groupManager.add(item, to: id)
-        }
     }
 
     func ownsWindowID(_ windowID: CGWindowID) -> Bool {
@@ -160,6 +172,18 @@ final class GroupFolders {
         button.image = OwnStatusItemSpacing.padded(style(for: id).menuBarImage())
     }
 
+    /// Whether the folder has no menu bar icon: it is kept in Hidden, and Hidden can show it on every display.
+    private func hidesIcon(_ id: UUID) -> Bool {
+        guard isKeptInHidden(id), let appState else { return false }
+        return Self.opensHiddenInThawBar(on: NSScreen.screens.map(\.displayID), settings: appState.settings.displaySettings)
+    }
+
+    private func reconcileAndReread() {
+        let icons = Set(statusItems.keys)
+        reconcile()
+        if icons != Set(statusItems.keys) { rereadBar() }
+    }
+
     private func reconcile() {
         guard let appState else { return }
         let groups = appState.itemGroupManager.groupSet.groups
@@ -169,17 +193,18 @@ final class GroupFolders {
             styles = styles.filter { folderIDs.contains($0.key) }
             persist()
         }
-        for (id, statusItem) in statusItems where !folderIDs.contains(id) {
+        for (id, statusItem) in statusItems where !folderIDs.contains(id) || hidesIcon(id) {
             NSStatusBar.system.removeStatusItem(statusItem)
             statusItems[id] = nil
         }
         var labels: [String: String] = [:]
         for group in groups where folderIDs.contains(group.id) {
             let name = folderName(for: group)
+            labels[Self.autosaveName(for: group.id)] = name
+            guard !hidesIcon(group.id) else { continue }
             let statusItem = statusItems[group.id] ?? makeStatusItem(for: group.id)
             statusItem.button?.toolTip = name
             statusItem.button?.setAccessibilityLabel(name)
-            labels[Self.autosaveName(for: group.id)] = name
         }
         Defaults.store.set(labels, forKey: Self.labelsKey)
     }
@@ -197,7 +222,7 @@ final class GroupFolders {
             : ListFormatter.localizedString(byJoining: Array(names.prefix(3)))
     }
 
-    private static func autosaveName(for id: UUID) -> String {
+    static func autosaveName(for id: UUID) -> String {
         autosavePrefix + id.uuidString
     }
 

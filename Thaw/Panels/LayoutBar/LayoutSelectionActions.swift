@@ -131,11 +131,15 @@ struct LayoutSelectionActions {
         let forward = selection.command(to: target, placement: placement)
         let selection = selection
         let appState = appState
+        let groups = appState.itemGroupManager.groupSet.groups
+        let kept = appState.groupFolders.keptFolders(in: groups)
         ExplicitLayoutEdit.task {
             let result = await selection.moveRestoringUnmoved(to: target, placement: placement, using: selection.makeMover(appState))
             let outcome = result?.outcome
             if LayoutBatchMoveUndo.records(outcome), let forward {
-                LayoutBatchMoveUndo.register(forward: forward, restoring: restoring, appState: appState)
+                let changed = kept.symmetricDifference(appState.groupFolders.keptFolders(in: groups))
+                let places = Dictionary(uniqueKeysWithValues: changed.map { ($0, kept.contains($0)) })
+                LayoutBatchMoveUndo.register(forward: forward, restoring: restoring, folders: places, appState: appState)
             }
             if case .moved = outcome, let forward {
                 AccessibilityAnnouncements.post(LayoutSelectionModel.movedAnnouncement(count: forward.itemIDs.count, to: target))
@@ -144,12 +148,25 @@ struct LayoutSelectionActions {
                 }
                 onMoved(forward.itemIDs)
             }
+            if let refusal = Self.folderRefusal(for: outcome, in: appState) {
+                appState.layoutFeedback.post(refusal)
+                return
+            }
             guard let outcome, let refusal = LayoutSelectionModel.refusal(for: outcome, section: target, selectionRestored: result?.restored == true, itemName: { Self.displayName(ofItem: $0, in: appState) })
             else {
                 return
             }
             appState.layoutFeedback.post(refusal)
         }
+    }
+
+    /// Why a folder's icon or items couldn't move, nil when the outcome isn't about a folder.
+    private static func folderRefusal(for outcome: LayoutBatchMoveOutcome?, in appState: AppState) -> LayoutBarFeedbackCenter.Refusal? {
+        guard case let .refused(.notMovable(id, section)) = outcome,
+              let item = LayoutBatchMoveExecutor.editorItems(appState: appState).values.joined().first(where: { $0.uniqueIdentifier == id }),
+              appState.groupFolders.folder(movedBy: item, groups: appState.itemGroupManager.groupSet.groups) != nil
+        else { return nil }
+        return LayoutBarFeedbackCenter.folderBelongsInHidden(name: item.displayName, section: section)
     }
 
     private static func displayName(ofItem id: String, in appState: AppState) -> String? {

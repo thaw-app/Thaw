@@ -124,6 +124,85 @@ struct LayoutBarPaddingViewTests {
         #expect(refusal.title.contains(MenuBarSection.Name.visible.localizedName))
     }
 
+    @Test("A folder's icon can be dragged from Visible to Hidden and back, through every step of the drag")
+    func folderIconDrag() throws {
+        let members = ["A", "B"].map(World.item)
+        let bars = try Bars(members + [World.item("C")], sections: [.visible, .hidden])
+        let appState = bars.world.appState
+        let group = try #require(appState.itemGroupManager.createGroup(name: "Duo", items: members))
+        let folders = appState.groupFolders
+        folders.restoreFolder(group.id)
+        let icon = World.item(MenuBarItemTag(namespace: .thaw, title: GroupFolders.autosaveName(for: group.id)))
+        bars.world.seat(members + [World.item("C"), icon])
+        try bars.container().rebuildViews()
+        func shown(in section: MenuBarSection.Name) throws -> LayoutBarItemView? {
+            try bars.itemViews(section).first { GroupFolders.folderID(for: $0.item.tag) == group.id }
+        }
+
+        let shownIcon = try #require(try shown(in: .visible))
+        let there = TestDrag(source: shownIcon)
+        #expect(try bars.padding().draggingEntered(there) == .move)
+        try bars.padding().draggingExited(there)
+        #expect(try bars.padding(.hidden).draggingEntered(there) == .move, "Hidden takes the icon while it hovers")
+        #expect(try bars.padding(.hidden).performDragOperation(there))
+        #expect(folders.isKeptInHidden(group.id))
+        #expect(try shown(in: .visible) == nil)
+        #expect(try bars.container().acceptsViewUpdates && bars.container(.hidden).acceptsViewUpdates)
+
+        let entry = try #require(try shown(in: .hidden))
+        #expect(entry.isEnabled, "the entry can be picked up again")
+        let back = TestDrag(source: entry)
+        #expect(try bars.padding(.hidden).draggingEntered(back) == .move)
+        try bars.padding(.hidden).draggingExited(back)
+        #expect(try bars.padding().draggingEntered(back) == .move)
+        #expect(try bars.padding().performDragOperation(back))
+        #expect(!folders.isKeptInHidden(group.id))
+        #expect(try shown(in: .hidden) == nil)
+    }
+
+    @Test("Always Hidden doesn't take a folder's icon")
+    func folderIconRefusedByAlwaysHidden() throws {
+        let bars = try Bars(["A", "B"].map(World.item), sections: [.visible, .hidden, .alwaysHidden])
+        let appState = bars.world.appState
+        let group = try #require(appState.itemGroupManager.createGroup(name: "Duo", items: appState.itemManager.managedItems))
+        appState.groupFolders.restoreFolder(group.id)
+        appState.groupFolders.setStyle(GroupFolders.Style(keepsInHidden: true), for: group.id)
+        try bars.container(.hidden).rebuildViews()
+        let icon = try #require(try bars.itemViews(.hidden).first { GroupFolders.isEntry($0.item) })
+        let drag = TestDrag(source: icon)
+
+        #expect(try bars.padding(.alwaysHidden).draggingEntered(drag) == [])
+        #expect(try !bars.padding(.alwaysHidden).performDragOperation(drag))
+        #expect(appState.groupFolders.isKeptInHidden(group.id))
+        #expect(try bars.container(.alwaysHidden).acceptsViewUpdates)
+    }
+
+    @Test("A folder's group handle moves the folder with it")
+    func folderHandleMovesFolder() throws {
+        let members = ["A", "B"].map(World.item)
+        let bars = try Bars(members, sections: [.visible, .hidden, .alwaysHidden])
+        let appState = bars.world.appState
+        let group = try #require(appState.itemGroupManager.createGroup(name: "Duo", items: members))
+        let folders = appState.groupFolders
+        folders.restoreFolder(group.id)
+        func drag(from section: MenuBarSection.Name) throws -> TestDrag {
+            try TestDrag(source: LayoutBarGroupHandleView(
+                sourceContainer: bars.container(section), sourceSection: section, memberIdentifiers: members.map(\.uniqueIdentifier)
+            ))
+        }
+
+        let toHidden = try drag(from: .visible)
+        #expect(try bars.padding(.hidden).draggingEntered(toHidden) == .move)
+        #expect(try bars.padding(.hidden).performDragOperation(toHidden))
+        #expect(folders.isKeptInHidden(group.id))
+
+        let back = try drag(from: .alwaysHidden)
+        #expect(try bars.padding(.hidden).draggingUpdated(back) == [], "its folder is in Hidden already")
+        #expect(try bars.padding().draggingUpdated(back) == .move)
+        #expect(try bars.padding().performDragOperation(back))
+        #expect(!folders.isKeptInHidden(group.id))
+    }
+
     @Test("A drag over a section's header or empty space lands at the section's left end")
     func headerDrop() throws {
         let bars = try Bars(["A", "B"].map(World.item), sections: [.visible, .hidden])

@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Combine
 import MenuBarModel
 import os
 import Testing
@@ -180,5 +181,119 @@ struct ThawBarItemSourceTests {
         let source = ThawBarItemSource(appState: world.appState, section: .hidden)
         let menu = try #require(source.menu(for: ThawBarEntry(item: World.item("Alpha"))))
         #expect(menu.items.last?.title == String(localized: "Open Layout Settings…"))
+    }
+
+    /// Alpha, Beta, Gamma and Delta in Hidden, with Beta and Delta in a folder.
+    private func folderWorld(keepsInHidden: Bool) throws -> (world: World, items: [MenuBarItem], folder: UUID) {
+        let world = World()
+        let items = ["Alpha", "Beta", "Gamma", "Delta"].map(World.item)
+        world.seat(items, in: .hidden)
+        let group = try #require(world.appState.itemGroupManager.createGroup(name: "Duo", items: [items[1], items[3]]))
+        world.appState.groupFolders.restoreFolder(group.id)
+        world.appState.groupFolders.setStyle(GroupFolders.Style(image: .symbol("star"), keepsInHidden: keepsInHidden), for: group.id)
+        return (world, items, group.id)
+    }
+
+    @Test("A folder kept in Hidden is listed in place of its items, whether they are in Hidden or Always Hidden")
+    func listsKeptFolder() throws {
+        let (world, items, folder) = try folderWorld(keepsInHidden: true)
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden, foldsKeptFolders: true)
+        let expected = [items[0], items[2], GroupFolders.entryItem(for: folder)]
+        #expect(source.entries(on: CGMainDisplayID()).map(\.item) == expected)
+
+        world.seat([items[0], items[2]], in: .hidden)
+        world.seat([items[1], items[3]], in: .alwaysHidden)
+        #expect(source.entries(on: CGMainDisplayID()).map(\.item) == expected)
+        let alwaysHidden = ThawBarItemSource(appState: world.appState, section: .alwaysHidden, foldsKeptFolders: true)
+        #expect(alwaysHidden.entries(on: CGMainDisplayID()).map(\.item) == [items[1], items[3]])
+
+        world.seat([], in: .alwaysHidden)
+        #expect(source.entries(on: CGMainDisplayID()).count == 2, "a folder with nothing running isn't listed")
+    }
+
+    @Test("thaw:// requests and folders with a menu bar icon keep listing every item")
+    func listsMembersOtherwise() throws {
+        let kept = try folderWorld(keepsInHidden: true)
+        let requests = ThawBarItemSource(appState: kept.world.appState, section: .hidden)
+        #expect(requests.entries(on: CGMainDisplayID()).map(\.item) == kept.items)
+
+        let shown = try folderWorld(keepsInHidden: false)
+        let bar = ThawBarItemSource(appState: shown.world.appState, section: .hidden, foldsKeptFolders: true)
+        #expect(bar.entries(on: CGMainDisplayID()).map(\.item) == shown.items)
+    }
+
+    @Test("A folder in Hidden opens under its icon on the open bar, and a second click closes only the folder")
+    func folderHangsFromTheBar() async throws {
+        let screen = try #require(NSScreen.main)
+        let (world, items, folder) = try folderWorld(keepsInHidden: true)
+        let manager = world.appState.menuBarManager
+        let bar = manager.thawBarPanel
+        defer { bar.close() }
+        for panel in [bar, manager.folderBarPanel] {
+            panel.dismissesOnOutsideClick = false
+            panel.performSetup(
+                with: world.appState,
+                displayInvalidations: Empty<Void, Never>(completeImmediately: false),
+                displaySettlements: Empty<EnvironmentChange, Never>(completeImmediately: false)
+            )
+        }
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden, foldsKeptFolders: true)
+        let entry = ThawBarEntry(item: GroupFolders.entryItem(for: folder))
+        #expect(source.keepsBarOpen(for: entry))
+        #expect(!source.keepsBarOpen(for: ThawBarEntry(item: items[0])))
+        let openedWithoutBar = await source.open(entry, with: .left, on: screen.displayID)
+        #expect(!openedWithoutBar, "a folder has no bar to hang from")
+
+        bar.show(section: .hidden, on: screen)
+        let iconX = screen.frame.minX + screen.frame.width * 0.4
+        bar.clickedItemFrame = CGRect(x: iconX - 12, y: 0, width: 24, height: 24)
+        let opened = await source.open(entry, with: .left, on: screen.displayID)
+        #expect(opened)
+
+        let hanging = try #require(bar.openFolderBar)
+        #expect(bar.isVisible && bar.currentSection == .hidden && bar.presentation == .section)
+        #expect(hanging.folderMemberIdentifiers == [items[1], items[3]].map(\.canonicalIdentifier))
+        #expect(abs(hanging.frame.midX - iconX) < 1)
+        #expect(source.isOpen(entry) && !source.isOpen(ThawBarEntry(item: items[0])))
+        #expect(hanging.frame.maxY <= bar.frame.minY, "the folder is below the bar")
+        #expect(bar.covers(CGPoint(x: hanging.frame.midX, y: hanging.frame.midY)), "a click on the folder isn't outside the bar")
+
+        let closed = await source.open(entry, with: .left, on: screen.displayID)
+        #expect(closed)
+        #expect(bar.openFolderBar == nil && bar.isVisible)
+        #expect(!source.isOpen(entry))
+        #expect(world.appState.navigationState.isThawBarPresented, "closing the folder leaves the bar presented")
+
+        let others = try #require(world.appState.itemGroupManager.createGroup(name: "Others", items: [items[0], items[2]]))
+        world.appState.groupFolders.restoreFolder(others.id)
+        world.appState.groupFolders.setStyle(GroupFolders.Style(keepsInHidden: true), for: others.id)
+        let other = ThawBarEntry(item: GroupFolders.entryItem(for: others.id))
+        _ = await source.open(entry, with: .left, on: screen.displayID)
+        _ = await source.open(other, with: .left, on: screen.displayID)
+        #expect(bar.openFolderBar?.folderMemberIdentifiers == others.memberIdentifiers, "another folder takes the open one's place")
+        #expect(source.isOpen(other) && !source.isOpen(entry))
+        bar.close()
+        #expect(!hanging.isOpen && !bar.isOpen, "closing the bar closes its folder")
+        #expect(!world.appState.navigationState.isThawBarPresented)
+    }
+
+    @Test("A folder's entry has its icon, name and own menu, and doesn't open once its group is gone")
+    func folderEntry() async throws {
+        let (world, _, folder) = try folderWorld(keepsInHidden: true)
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden, foldsKeptFolders: true)
+        let entry = try #require(source.entries(on: CGMainDisplayID()).last)
+        Defaults.store.set([entry.item.tag.title: "Duo"], forKey: GroupFolders.labelsKey)
+
+        guard case let .icon(image) = source.picture(for: entry) else {
+            Issue.record("a folder should show its symbol")
+            return
+        }
+        #expect(image.isTemplate)
+        #expect(source.name(for: entry) == "Duo")
+        #expect(source.menu(for: entry)?.items.filter { !$0.isSeparatorItem }.count == 3)
+
+        world.appState.itemGroupManager.ungroup(.user(folder))
+        let opened = await source.open(entry, with: .left, on: CGMainDisplayID())
+        #expect(!opened)
     }
 }

@@ -356,6 +356,9 @@ struct LayoutVisibilityChoices {
                 comment: "Explanation shown when the Thaw control icon is dropped outside the Visible section"
             )
         }
+        if GroupFolders.folderID(for: item.tag) != nil {
+            return target == .alwaysHidden ? LayoutBarFeedbackCenter.folderBelongsInHidden(name: item.displayName, section: target).message : nil
+        }
         guard !MenuBarBackendProvider.current.canAssign(item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
             return nil
         }

@@ -76,11 +76,15 @@ struct MenuBarLayoutGroupsSection: View {
     }
 
     private func toggleFolder(_ group: MenuBarItemGroup) {
-        let members = group.memberIdentifiers.compactMap(liveItem)
-        appState.groupFolders.setFolder(
-            !appState.groupFolders.isFolder(.user(group.id)),
+        let folders = appState.groupFolders
+        LayoutEditUndo.setFolder(
+            !folders.isFolder(.user(group.id)),
             for: .user(group.id),
-            members: members
+            members: group.memberIdentifiers.compactMap(liveItem),
+            name: folders.folderName(for: group),
+            manager: appState.itemGroupManager,
+            folders: folders,
+            undoManager: appState.layoutUndo
         )
     }
 

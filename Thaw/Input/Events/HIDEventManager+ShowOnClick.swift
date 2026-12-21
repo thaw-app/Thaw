@@ -366,7 +366,9 @@ extension HIDEventManager {
             {
                 return false
             }
-            if let thawBarPanel = appState.menuBarManager.thawBarPanelIfCreated, event.window === thawBarPanel {
+            if let thawBarPanel = appState.menuBarManager.thawBarPanelIfCreated,
+               event.window === thawBarPanel || thawBarPanel.openFolderBar.map({ event.window === $0 }) == true
+            {
                 return false
             }
 
