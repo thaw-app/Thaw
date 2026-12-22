@@ -112,7 +112,7 @@
     "file": "Thaw/Input/Events/HIDEventManager+Lifecycle.swift",
     "line": 17
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 98 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 90 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -125,9 +125,9 @@
    "location": {
     "character": 7,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 26
+    "line": 27
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 378 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 370 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -140,9 +140,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 709
+    "line": 693
    },
-   "reason": "File should contain 400 lines or less: currently contains 709",
+   "reason": "File should contain 400 lines or less: currently contains 693",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -230,9 +230,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 774
+    "line": 756
    },
-   "reason": "File should contain 400 lines or less: currently contains 774",
+   "reason": "File should contain 400 lines or less: currently contains 756",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -950,24 +950,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 767
+    "line": 747
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 17",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    private func observeSettings(appState: AppState) {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 767
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 72 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 54 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -995,9 +980,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 1520
+    "line": 1493
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1520",
+   "reason": "File should contain 1000 lines or less: currently contains 1493",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1310,9 +1295,9 @@
    "location": {
     "character": 7,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 17
+    "line": 18
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 744 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 711 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1325,24 +1310,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 571
+    "line": 536
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    private func configureObservations() {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 571
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 75 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 55 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -1370,9 +1340,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 998
+    "line": 956
    },
-   "reason": "File should contain 400 lines or less: currently contains 998",
+   "reason": "File should contain 400 lines or less: currently contains 956",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

@@ -10,6 +10,7 @@ import Cocoa
 import Combine
 import MenuBarModel
 import SwiftUI
+import ThawConcurrency
 
 // MARK: - LayoutBarItemView
 
@@ -36,28 +37,10 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// adopt so a recycled row never keeps more than one alive.
     private var controlItemStateSubscription: AnyCancellable?
 
-    /// Observes only this item's capture slot.
-    private var imageObservationTask: Task<Void, Never>?
-
-    /// Task observing the menu bar's average brightness, which decides the
-    /// tint used for template images.
-    private var brightnessObservationTask: Task<Void, Never>?
-
-    /// Observes the app-icon preference through Observation.
-    private var alwaysUseAppIconObservationTask: Task<Void, Never>?
-
-    /// Observes experimental system-item hiding.
-    private var systemItemHidingObservationTask: Task<Void, Never>?
-
-    /// Observes the chosen Thaw icon and its template flag.
-    private var thawIconObservationTask: Task<Void, Never>?
+    /// Follows this item's capture, the menu bar's brightness and the settings a tile draws from.
+    private let observations = ObservationTasks()
 
     isolated deinit {
-        imageObservationTask?.cancel()
-        brightnessObservationTask?.cancel()
-        alwaysUseAppIconObservationTask?.cancel()
-        systemItemHidingObservationTask?.cancel()
-        thawIconObservationTask?.cancel()
         controlItemStateSubscription?.cancel()
         // Recycling can drop a view with an open popover; close it to avoid an orphaned anchor.
         inspectorPopover?.performClose(nil)
@@ -193,13 +176,8 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// Re-points a recycled view at a refreshed item. A refresh can hand back the
     /// same canonical item under a new uniqueIdentifier, so init's work repeats.
     func adopt(item: MenuBarItem, appState: AppState) {
-        // configureObservations() cancels each task inline but only once it holds
-        // an appState, so cancel up front in case the rebuild below bails.
-        imageObservationTask?.cancel()
-        brightnessObservationTask?.cancel()
-        alwaysUseAppIconObservationTask?.cancel()
-        systemItemHidingObservationTask?.cancel()
-        thawIconObservationTask?.cancel()
+        // Up front, so none of the old item's observations runs during the rebuild below.
+        observations.cancelAll()
 
         self.item = item
 
@@ -558,60 +536,45 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     private func configureObservations() {
         if let appState {
             // Hold this item's slot so one animated glyph does not wake every editor tile.
-            imageObservationTask?.cancel()
-            imageObservationTask = Task { @MainActor [weak self, slot = appState.imageCache.glyphSlot(for: item.tag)] in
-                let changes = Observations { slot.capture }
-                for await image in changes {
-                    guard let self else { return }
-                    cachedImage = image
-                }
+            let slot = appState.imageCache.glyphSlot(for: item.tag)
+            observations.observe(Observations { slot.capture }) { [weak self] image in
+                self?.cachedImage = image
             }
 
             let layoutSettings = appState.settings.layout
-            alwaysUseAppIconObservationTask?.cancel()
-            alwaysUseAppIconObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }.removeDuplicates()
-                for await alwaysUseAppIcon in changes {
-                    guard let self else { return }
-                    let oldSize = frame.size
-                    let newSize = preferredSizeForCurrentDisplayMode(cachedImage)
-                    setFrameSize(newSize)
-                    if oldSize != newSize {
-                        (superview as? LayoutBarContainer)?.itemPreferredSizeDidChange(self)
-                    }
-                    needsDisplay = true
+            observations.observe(Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }.removeDuplicates()) { [weak self] _ in
+                guard let self else { return }
+                let oldSize = frame.size
+                let newSize = preferredSizeForCurrentDisplayMode(cachedImage)
+                setFrameSize(newSize)
+                if oldSize != newSize {
+                    (superview as? LayoutBarContainer)?.itemPreferredSizeDidChange(self)
                 }
+                needsDisplay = true
             }
 
             // Observe system-item hiding so draggability follows setting changes and corrects init before preferences load.
-            systemItemHidingObservationTask?.cancel()
-            systemItemHidingObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations { layoutSettings.enableExperimentalSystemItemHiding }.removeDuplicates()
-                for await enabled in changes {
-                    guard let self else { return }
-                    self.isEnabled = LayoutBarPaddingView.acceptsLayoutDrag(of: self.item) &&
-                        self.item.isMovable(experimentalSystemItemHiding: enabled)
-                    self.configureAccessibility()
-                    self.needsDisplay = true
-                }
+            observations.observe(Observations { layoutSettings.enableExperimentalSystemItemHiding }.removeDuplicates()) { [weak self] enabled in
+                guard let self else { return }
+                isEnabled = LayoutBarPaddingView.acceptsLayoutDrag(of: item) &&
+                    item.isMovable(experimentalSystemItemHiding: enabled)
+                configureAccessibility()
+                needsDisplay = true
             }
 
             // Only brightness flips matter.
-            brightnessObservationTask?.cancel()
-            brightnessObservationTask = Task { @MainActor [weak self, menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
-                // Tint can change ink preference even when the sampled background is unchanged.
-                let changes = Observations {
-                    MenuBarStyleTint.prefersDarkInk(
-                        menuBarManager.averageColorInfo,
-                        tintedBy: appearanceManager.configuration.current,
-                        screen: nil
-                    )
-                }.removeDuplicates()
-                for await isBright in changes {
-                    guard let self else { return }
-                    tintedImageCache.removeAll()
-                    needsDisplay = true
-                }
+            // Tint can change ink preference even when the sampled background is unchanged.
+            let prefersDarkInk = Observations { [menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
+                MenuBarStyleTint.prefersDarkInk(
+                    menuBarManager.averageColorInfo,
+                    tintedBy: appearanceManager.configuration.current,
+                    screen: nil
+                )
+            }
+            observations.observe(prefersDarkInk.removeDuplicates()) { [weak self] _ in
+                guard let self else { return }
+                tintedImageCache.removeAll()
+                needsDisplay = true
             }
 
             if item.tag.matchesVisibleControlItem,
@@ -628,16 +591,11 @@ final class LayoutBarItemView: LayoutBarArrangedView {
                     }
 
                 let generalSettings = appState.settings.general
-                thawIconObservationTask?.cancel()
-                thawIconObservationTask = Task { @MainActor [weak self] in
-                    let changes = Observations {
-                        (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate)
-                    }
-                    for await _ in changes {
-                        guard let self else { return }
-                        refreshLivePlaceholderImage()
-                        needsDisplay = true
-                    }
+                let icon = Observations { (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate) }
+                observations.observe(icon) { [weak self] _ in
+                    guard let self else { return }
+                    refreshLivePlaceholderImage()
+                    needsDisplay = true
                 }
             }
         }
