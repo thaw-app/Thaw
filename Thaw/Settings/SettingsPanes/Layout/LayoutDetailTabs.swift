@@ -36,30 +36,32 @@ struct LayoutDetailTabs: View {
                 tabForDisclosure: { LayoutDetailTab.tab(for: $0) }
             )
         }
-        switch selected {
-        case .groups:
-            MenuBarLayoutGroupsSection(navigation: groupNavigation)
-        case .spacers:
-            ThawSection("Spacers") {
-                LayoutSpacersRows(spacerManager: appState.spacerManager, undoManager: appState.layoutUndo)
-            }
-            .thawAnimation(ThawMotion.settle, value: appState.spacerManager.spacers.map(\.id))
-            .settingsSearchAnchor("layout.spacers")
-        case .appleItems:
-            ControlCenterReplacementsSection(settings: settings)
-        case .yourItems:
-            CustomMenuBarItemsSection(customItems: appState.customItems)
-        case .options:
-            LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
-            HidingMethodSection(settings: settings)
-            LayoutOverflowSection(settings: settings)
-                .fullModeOnly()
-            if canArrangeLayout {
-                LayoutResetControls(
-                    itemManager: itemManager,
-                    controlItemsDisabled: itemManager.areControlItemsMissing,
-                    alwaysHiddenEnabled: settings.enableAlwaysHiddenSection
-                )
+        ThawPageSwap(index: tabs.firstIndex(of: selected) ?? 0) {
+            switch selected {
+            case .groups:
+                MenuBarLayoutGroupsSection(navigation: groupNavigation)
+            case .spacers:
+                ThawSection("Spacers") {
+                    LayoutSpacersRows(spacerManager: appState.spacerManager, undoManager: appState.layoutUndo)
+                }
+                .thawAnimation(ThawMotion.settle, value: appState.spacerManager.spacers.map(\.id))
+                .settingsSearchAnchor("layout.spacers")
+            case .appleItems:
+                ControlCenterReplacementsSection(settings: settings)
+            case .yourItems:
+                CustomMenuBarItemsSection(customItems: appState.customItems)
+            case .options:
+                LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
+                HidingMethodSection(settings: settings)
+                LayoutOverflowSection(settings: settings)
+                    .fullModeOnly()
+                if canArrangeLayout {
+                    LayoutResetControls(
+                        itemManager: itemManager,
+                        controlItemsDisabled: itemManager.areControlItemsMissing,
+                        alwaysHiddenEnabled: settings.enableAlwaysHiddenSection
+                    )
+                }
             }
         }
     }
