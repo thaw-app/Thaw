@@ -7,6 +7,7 @@
 
 import Cocoa
 import MenuBarModel
+import ThawConcurrency
 
 extension MenuBarItemImageCache {
     // MARK: Disk Persistence
@@ -14,7 +15,10 @@ extension MenuBarItemImageCache {
     /// Persists what is currently trusted for a faster restart. The file,
     /// its format, and the save queue live on MenuBarItemImageCacheDiskStore.
     func saveToDisk() {
-        saveToDisk(concealedIdentifiers: appState.map(concealedIdentifiers(in:)) ?? [])
+        let concealed = appState.map {
+            concealedIdentifiers(in: $0, candidateIdentifiers: capturesByTag.keys.map(\.tagIdentifier))
+        } ?? []
+        saveToDisk(concealedIdentifiers: concealed)
     }
 
     private func saveToDisk(concealedIdentifiers: Set<String>) {
@@ -41,7 +45,8 @@ extension MenuBarItemImageCache {
         let before = capturesByTag
         let didChange = commitRecapturePass(pass, admission: admission, ignoreRecentMove: ignoreRecentMove, appState: appState)
         guard didChange else { return false }
-        let concealed = concealedIdentifiers(in: appState)
+        let candidates = Set(capturesByTag.keys.map(\.tagIdentifier)).union(pass.captured.keys.map(\.tagIdentifier))
+        let concealed = concealedIdentifiers(in: appState, candidateIdentifiers: candidates)
         let after = capturesByTag
         let shouldSave = ConcealedCapturePersistence.shouldSave(capturedTags: pass.captured.keys, concealedIdentifiers: concealed) {
             !MenuBarItemGlyphCapture.isVisuallyEqual(before[$0], after[$0])
@@ -52,23 +57,34 @@ extension MenuBarItemImageCache {
         return didChange
     }
 
-    /// The identifiers of the items the item cache places outside the visible section, keyed as the disk file
-    /// keys them. This is section membership by tagIdentifier, not the section controller's effective
-    /// concealment by uniqueIdentifier.
-    func concealedIdentifiers(in appState: AppState) -> Set<String> {
-        Set(
-            MenuBarSection.Name.allCases
-                .filter { $0 != .visible }
-                .flatMap { appState.itemManager.itemCache[$0] }
-                .map(\.tag.tagIdentifier)
+    /// Canonical tag identifiers currently outside the visible section, keyed as the disk file keys them.
+    /// Reads the section controller when operational so cold-start loads and saves still know hidden items
+    /// before the first AX walk populates itemCache.
+    func concealedIdentifiers(
+        in appState: AppState,
+        candidateIdentifiers: some Sequence<String> = EmptyCollection<String>()
+    ) -> Set<String> {
+        let controller = appState.menuBarManager.sectionController
+        let membership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: appState.itemManager.itemCache,
+            usesSectionController: controller.isOperational,
+            sectionItemOrder: controller.sectionItemOrder,
+            assignedSnapshotTags: controller.assignedSnapshotTags,
+            overflowHiddenIdentifiers: controller.overflowHiddenIdentifiers,
+            authoredSection: { controller.authoredSection(for: $0) },
+            savedSectionOrder: appState.itemManager.savedSectionOrder
         )
+        return ConcealedCapturePersistence.hiddenIdentifiers(in: membership, candidateIdentifiers: candidateIdentifiers)
     }
 
     /// Volatility for a disk load, with every item hidden now aged as stable.
-    func diskLoadClassifications() -> [String: MenuBarItemVolatilityIndex.Volatility] {
-        ConcealedCapturePersistence.loadClassifications(
+    func diskLoadClassifications(
+        for candidateIdentifiers: some Sequence<String> = EmptyCollection<String>()
+    ) -> [String: MenuBarItemVolatilityIndex.Volatility] {
+        let hidden = appState.map { concealedIdentifiers(in: $0, candidateIdentifiers: candidateIdentifiers) } ?? []
+        return ConcealedCapturePersistence.loadClassifications(
             volatilityIndex.classificationsByKey(),
-            hiddenIdentifiers: appState.map(concealedIdentifiers(in:)) ?? []
+            hiddenIdentifiers: hidden
         )
     }
 
@@ -95,6 +111,34 @@ extension MenuBarItemImageCache {
         await diskStore.queuedSavesLanded()
     }
 
+    /// Persists live captures on normal quit when the cache holds pictures or a disk load is in flight,
+    /// cancelling idle trim and revalidating disk-load state across suspensions. Bounded so termination never stalls.
+    @MainActor
+    func saveToDiskIfPopulatedAndLand(timeout: Duration = .milliseconds(400)) async {
+        idleTrimTask?.cancel()
+        idleTrimTask = nil
+        guard !capturesByTag.isEmpty || diskLoad.isInFlight else { return }
+        _ = try? await withAbandoningTimeout(timeout) { [weak self] in
+            await self?.savePopulatedAndLand()
+        }
+    }
+
+    @MainActor
+    private func savePopulatedAndLand() async {
+        idleTrimTask?.cancel()
+        idleTrimTask = nil
+        while !hasLoadedFromDisk || diskLoad.isInFlight {
+            guard !capturesByTag.isEmpty || diskLoad.isInFlight else { return }
+            if !hasLoadedFromDisk, !diskLoad.isInFlight { loadFromDiskIfNeeded() }
+            guard let load = diskLoadTask else { break }
+            await load.value
+            finishDiskLoad(load)
+        }
+        guard hasLoadedFromDisk, !capturesByTag.isEmpty else { return }
+        saveToDisk()
+        await diskStore.queuedSavesLanded()
+    }
+
     /// Reads and merges the file on the calling thread, for a save that is about to replace it.
     @MainActor
     private func loadFromDiskNow() {
@@ -102,7 +146,7 @@ extension MenuBarItemImageCache {
         diskStore.waitForQueuedSaves()
         guard let file = diskStore.readSaveFile(), let decoded = decodeGapFill(
             file,
-            classifications: diskLoadClassifications(),
+            classifications: diskLoadClassifications(for: file.entries.keys),
             occupiedIdentifiers: Set(capturesByTag.keys.map(\.tagIdentifier))
         )
         else { return }
@@ -219,10 +263,11 @@ extension MenuBarItemImageCache {
         let load = Task.detached(priority: .background) { [weak self] in
             guard let self else { return }
             guard let file = await self.diskStore.readSaveFileAfterQueuedWork() else { return }
+            let fileKeys = Array(file.entries.keys)
 
             let (classifications, occupiedIdentifiers) = await MainActor.run {
                 (
-                    self.diskLoadClassifications(),
+                    self.diskLoadClassifications(for: fileKeys),
                     Set(self.capturesByTag.keys.map(\.tagIdentifier))
                 )
             }
@@ -270,7 +315,13 @@ extension MenuBarItemImageCache {
         var parsed = [(tag: MenuBarItemTag, entry: [String: Any])]()
         for (tagString, entry) in file.entries {
             let wasConcealed = entry["concealed"] as? Bool ?? false
-            guard file.age <= diskStore.diskCacheTTL(for: classifications[tagString], wasConcealed: wasConcealed) else {
+            let canonicalKey = MenuBarItemTag.canonicalPersistentIdentifier(tagString)
+            let volatility: MenuBarItemVolatilityIndex.Volatility? = if classifications[canonicalKey] == .stable {
+                .stable
+            } else {
+                classifications[tagString] ?? classifications[canonicalKey]
+            }
+            guard file.age <= diskStore.diskCacheTTL(for: volatility, wasConcealed: wasConcealed) else {
                 expiredCount += 1
                 continue
             }

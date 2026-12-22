@@ -5,6 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
+import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
@@ -87,6 +89,271 @@ struct ConcealedCapturePersistenceTests {
     func hiddenNowWithoutRecordAgesAsStable() {
         let loaded = ConcealedCapturePersistence.loadClassifications([:], hiddenIdentifiers: [hidden.tagIdentifier])
         #expect(loaded[hidden.tagIdentifier] == .stable)
+    }
+
+    @Test("A hidden canonical identifier overrides a live volatility record stored under a raw alias")
+    func hiddenCanonicalOverridesRawAliasLiveVolatility() {
+        let bundle = "com.bjango.istatmenus-setapp.status"
+        let rawAlias = "\(bundle):CPU 42%"
+        let canonical = "\(bundle):CPU #%"
+        let loaded = ConcealedCapturePersistence.loadClassifications(
+            [rawAlias: .live, visible.tagIdentifier: .live],
+            hiddenIdentifiers: [canonical]
+        )
+        #expect(loaded[rawAlias] == .stable)
+        #expect(loaded[canonical] == .stable)
+        #expect(loaded[visible.tagIdentifier] == .live)
+    }
+
+    @Test("Cold start with an empty itemCache still finds hidden items via the operational section controller")
+    func coldStartUsesOperationalSectionController() {
+        let fromOrder = Self.tag("com.example.ordered")
+        let fromSnapshot = Self.tag("com.example.snapshot")
+        let fromCandidate = Self.tag("com.example.assigned")
+        let overflowed = Self.tag("com.example.overflow")
+        let assignments: [String: MenuBarSectionName] = [
+            fromOrder.tagIdentifier: .hidden,
+            fromSnapshot.tagIdentifier: .alwaysHidden,
+            fromCandidate.tagIdentifier: .hidden,
+            visible.tagIdentifier: .visible,
+            overflowed.tagIdentifier: .visible,
+        ]
+        let membership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: MenuBarItemCache(displayID: nil),
+            usesSectionController: true,
+            sectionItemOrder: [.hidden: [fromOrder.tagIdentifier], .visible: [visible.tagIdentifier]],
+            assignedSnapshotTags: [fromSnapshot],
+            overflowHiddenIdentifiers: [overflowed.tagIdentifier],
+            authoredSection: { assignments[$0] ?? .visible },
+            savedSectionOrder: [:]
+        )
+
+        let result = ConcealedCapturePersistence.hiddenIdentifiers(
+            in: membership,
+            candidateIdentifiers: [fromCandidate.tagIdentifier, visible.tagIdentifier]
+        )
+
+        #expect(result == [
+            fromOrder.tagIdentifier,
+            fromSnapshot.tagIdentifier,
+            fromCandidate.tagIdentifier,
+            overflowed.tagIdentifier,
+        ])
+    }
+
+    @Test("An item moved back to visible is not treated as concealed even while itemCache is stale")
+    func movedToVisibleOverridesStaleItemCache() {
+        var staleCache = MenuBarItemCache(displayID: 1)
+        staleCache[.hidden] = [
+            ItemsFixture.item("Item-0", tag: visible, x: 500, windowID: 10),
+            ItemsFixture.item("Item-0", tag: hidden, x: 520, windowID: 11),
+        ]
+
+        let assignments: [String: MenuBarSectionName] = [
+            visible.tagIdentifier: .visible,
+            hidden.tagIdentifier: .hidden,
+        ]
+        let membership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: staleCache,
+            usesSectionController: true,
+            sectionItemOrder: [.hidden: [visible.tagIdentifier, hidden.tagIdentifier]],
+            assignedSnapshotTags: [visible, hidden],
+            overflowHiddenIdentifiers: [],
+            authoredSection: { assignments[$0] ?? .visible },
+            savedSectionOrder: [:]
+        )
+
+        let result = ConcealedCapturePersistence.hiddenIdentifiers(
+            in: membership,
+            candidateIdentifiers: [visible.tagIdentifier, hidden.tagIdentifier]
+        )
+
+        #expect(result == [hidden.tagIdentifier])
+    }
+
+    @Test("When the section controller is inert, empty itemCache falls back to savedSectionOrder and populated itemCache wins")
+    func inertControllerColdStartAndPopulatedCache() {
+        let emptyMembership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: MenuBarItemCache(displayID: nil),
+            usesSectionController: false,
+            sectionItemOrder: [:],
+            assignedSnapshotTags: [],
+            overflowHiddenIdentifiers: [],
+            authoredSection: { _ in .visible },
+            savedSectionOrder: [
+                MenuBarSectionName.hidden.rawValue: [hidden.tagIdentifier],
+                MenuBarSectionName.visible.rawValue: [visible.tagIdentifier],
+            ]
+        )
+        #expect(ConcealedCapturePersistence.hiddenIdentifiers(in: emptyMembership) == [hidden.tagIdentifier])
+
+        var populated = MenuBarItemCache(displayID: 1)
+        populated[.visible] = [ItemsFixture.item("Item-0", tag: visible, x: 500, windowID: 12)]
+        let populatedMembership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: populated,
+            usesSectionController: false,
+            sectionItemOrder: [:],
+            assignedSnapshotTags: [],
+            overflowHiddenIdentifiers: [],
+            authoredSection: { _ in .visible },
+            savedSectionOrder: [MenuBarSectionName.hidden.rawValue: [hidden.tagIdentifier]]
+        )
+        #expect(ConcealedCapturePersistence.hiddenIdentifiers(in: populatedMembership).isEmpty)
+    }
+}
+
+@Suite("Image cache cold-start hidden TTL")
+@MainActor
+struct MenuBarItemImageCacheHiddenTTLTests {
+    private static func tag(_ bundle: String, _ title: String) -> MenuBarItemTag {
+        MenuBarItemTag(namespace: .string(bundle), title: title, windowID: nil, instanceIndex: 0)
+    }
+
+    private static func capture() throws -> MenuBarItemGlyphCapture {
+        try ItemsFixture.glyph(width: 10, height: 10, scale: 2, color: CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+    }
+
+    private static func makeAppState(authored: [String: MenuBarSectionName]) -> AppState {
+        let appState = AppState()
+        let controller = RecordingSectionController()
+        controller.authoredSections = authored
+        appState.menuBarManager.sectionController = controller
+        return appState
+    }
+
+    @Test("Cold-start disk load keeps an unflagged hidden item past the unclassified TTL")
+    func coldStartDiskLoadKeepsVisibleSavedHiddenItemPastShortTTL() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("ColdStartHiddenTTL"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "ColdStartHiddenTTL")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let hiddenTag = Self.tag("com.example.cloud", "Account")
+        let visibleTag = Self.tag("com.example.live", "Live")
+        try store.enqueueSave([hiddenTag: Self.capture(), visibleTag: Self.capture()], concealedIdentifiers: [])
+        queue.sync {}
+
+        let appState = Self.makeAppState(authored: [hiddenTag.tagIdentifier: .hidden, visibleTag.tagIdentifier: .visible])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+
+        let saved = try #require(store.readSaveFile())
+        let aged = MenuBarItemImageCacheDiskStore.SaveFileContents(entries: saved.entries, age: 420, isLegacyJSON: false)
+        let classifications = cache.diskLoadClassifications(for: aged.entries.keys)
+        let decoded = try #require(cache.decodeGapFill(aged, classifications: classifications, occupiedIdentifiers: []))
+
+        #expect(decoded.images[hiddenTag] != nil)
+        #expect(decoded.images[visibleTag] == nil)
+        #expect(decoded.expiredCount == 1)
+    }
+
+    @Test("decodeGapFill lets canonical stable classification beat a raw-key live volatility entry")
+    func decodeGapFillCanonicalStableBeatsRawLive() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("CanonicalStableWins"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "CanonicalStableWins")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let rawKey = "com.bjango.istatmenus-setapp.status:CPU 42%"
+        let canonicalKey = MenuBarItemTag.canonicalPersistentIdentifier(rawKey)
+        let png = try #require(Self.capture().cgImage.pngData())
+        let aged = MenuBarItemImageCacheDiskStore.SaveFileContents(
+            entries: [rawKey: ["png": png, "scale": 2.0]],
+            age: 420,
+            isLegacyJSON: false
+        )
+        let cache = MenuBarItemImageCache(diskStore: store)
+        let decoded = try #require(cache.decodeGapFill(
+            aged,
+            classifications: [rawKey: .live, canonicalKey: .stable],
+            occupiedIdentifiers: []
+        ))
+        #expect(decoded.images.count == 1)
+        #expect(decoded.expiredCount == 0)
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand skips writing an empty unloaded cache")
+    func saveOnQuitSkipsEmptyCache() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitEmpty"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveOnQuitEmpty")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let url = try #require(store.cacheFileURL)
+        let cache = MenuBarItemImageCache(diskStore: store)
+
+        await cache.saveToDiskIfPopulatedAndLand()
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand merges disk-only entries after idle trim and stamps concealed flags")
+    func saveOnQuitMergesAfterIdleTrimAndStampsConcealed() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitTrimMerge"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveOnQuitTrimMerge")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let diskOnlyTag = Self.tag("com.example.diskonly", "DiskOnly")
+        let survivorTag = Self.tag("com.example.survivor", "Survivor")
+        let visibleTag = Self.tag("com.example.visible", "Visible")
+        try store.enqueueSave(
+            [diskOnlyTag: Self.capture(), survivorTag: Self.capture(), visibleTag: Self.capture()],
+            concealedIdentifiers: [diskOnlyTag.tagIdentifier]
+        )
+        queue.sync {}
+
+        let appState = Self.makeAppState(authored: [
+            diskOnlyTag.tagIdentifier: .hidden,
+            survivorTag.tagIdentifier: .hidden,
+            visibleTag.tagIdentifier: .visible,
+        ])
+        // Simulate post-idle-trim state: hasLoadedFromDisk == false while a concealed survivor remains in memory.
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([survivorTag: Self.capture()])
+
+        await cache.saveToDiskIfPopulatedAndLand()
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[diskOnlyTag.tagIdentifier]?["concealed"] as? Bool == true)
+        #expect(saved.entries[survivorTag.tagIdentifier]?["concealed"] as? Bool == true)
+        #expect(saved.entries[visibleTag.tagIdentifier]?["concealed"] as? Bool == nil)
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand re-merges disk entries if an idle trim invalidates the load mid-wait")
+    func saveOnQuitRecoversFromConcurrentTrimInvalidation() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitConcurrentTrim"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveOnQuitConcurrentTrim")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let diskOnlyTag = Self.tag("com.example.diskonly", "DiskOnly")
+        let survivorTag = Self.tag("com.example.survivor", "Survivor")
+        try store.enqueueSave([diskOnlyTag: Self.capture(), survivorTag: Self.capture()], concealedIdentifiers: [diskOnlyTag.tagIdentifier])
+        queue.sync {}
+
+        let appState = Self.makeAppState(authored: [diskOnlyTag.tagIdentifier: .hidden, survivorTag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([survivorTag: Self.capture()])
+
+        let gate = DispatchSemaphore(value: 0)
+        queue.async { gate.wait() }
+        cache.loadFromDiskIfNeeded()
+        let quitTask = Task { @MainActor in await cache.saveToDiskIfPopulatedAndLand(timeout: .seconds(2)) }
+        await Task.yield()
+        cache.hasLoadedFromDisk = false
+        cache.invalidateDiskLoad()
+        gate.signal()
+        await quitTask.value
+
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[diskOnlyTag.tagIdentifier]?["concealed"] as? Bool == true)
+        #expect(saved.entries[survivorTag.tagIdentifier]?["concealed"] as? Bool == true)
     }
 }
 

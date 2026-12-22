@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Hidden menu bar items now keep their captured icons more reliably after restarting Thaw.
+
 ## [3.0.2-rc] - 2026-12-21
 
 **macOS 27 only · Build 135**
