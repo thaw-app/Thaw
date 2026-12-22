@@ -53,11 +53,7 @@ struct DisplaySpatialSelectorTests {
     }
 
     private func drawn(_ page: Page) async {
-        await page.settle { (try? page.pixels())?.contains { $0 != 0 } == true }
-    }
-
-    private func isEnabled(_ element: NSObject) -> Bool {
-        (element.value(forKey: "accessibilityEnabled") as? Bool) == true
+        await page.settle { !page.elements(role: .button, label: "Identify").isEmpty }
     }
 
     /// The Disconnected Displays menu, found by its help: a menu's title isn't in the off-screen accessibility tree.
@@ -72,21 +68,25 @@ struct DisplaySpatialSelectorTests {
     func disconnectedMenu() async throws {
         let selection = Selection()
         let page = render([Self.studio, Self.office], selection: selection)
-        await drawn(page)
         await page.settle { !disconnectedMenu(on: page).isEmpty }
         #expect(disconnectedMenu(on: page).count == 1)
         #expect(page.elements(role: .button, label: "Office").isEmpty, "nothing is chosen, so nothing is drawn")
         let identify = try #require(page.elements(role: .button, label: "Identify").first)
-        #expect(!isEnabled(identify), "with nothing connected there is nothing to flash")
+        #expect(!OffscreenAccessibility.isEnabled(identify), "with nothing connected there is nothing to flash")
 
         selection.id = Self.office.id
         await page.settle { !page.elements(role: .button, label: "Office").isEmpty }
         #expect(page.elements(role: .button, label: "Office").count == 1, "the chosen saved display is drawn")
         #expect(page.elements(role: .button, label: "Studio").isEmpty)
 
+        selection.id = Self.studio.id
+        await page.settle { !page.elements(role: .button, label: "Studio").isEmpty }
+        let studio = try #require(page.elements(role: .button, label: "Studio").first)
+        #expect(OffscreenAccessibility.string("accessibilityValue", of: studio) == "Notch, Disconnected", "it says it has a notch")
+
         selection.id = "unknown"
-        await page.settle { page.elements(role: .button, label: "Office").isEmpty }
-        #expect(page.elements(role: .button, label: "Office").isEmpty, "a choice that is not a saved display draws no outline")
+        await page.settle { page.elements(role: .button, label: "Studio").isEmpty }
+        #expect(page.elements(role: .button, label: "Studio").isEmpty, "a choice that is not a saved display draws no outline")
     }
 
     @Test("With every display connected there is no menu for saved ones")
@@ -109,7 +109,7 @@ struct DisplaySpatialSelectorTests {
         let page = render(connected + [Self.studio], selection: selection)
         await drawn(page)
         let identify = try #require(page.elements(role: .button, label: "Identify").first)
-        #expect(isEnabled(identify))
+        #expect(OffscreenAccessibility.isEnabled(identify))
 
         for display in connected {
             // Two displays can share a name, so the thumbnail is found by its number too.

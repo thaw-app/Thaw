@@ -67,7 +67,7 @@ struct ThawBarPreviewTests {
     func emptyPreview() async throws {
         let world = World()
         let page = preview(world)
-        _ = try await drawn(page)
+        _ = await page.texts(once: "Nothing in Hidden")
         let message = "Nothing in Hidden to preview. Drag items into Hidden in Layout to see them here."
         #expect(page.texts().contains(message))
 
@@ -158,13 +158,13 @@ struct ThawBarPreviewTests {
     func footerWithoutDisplay() async throws {
         let world = World()
         let none = render(ThawBarPreviewFooter(useThawBar: true, displayID: nil), appState: world.appState)
-        _ = try await drawn(none)
+        _ = await none.texts(once: "Preview uses the current")
         #expect(none.texts().contains("Pick a connected display to open the \(Constants.displayName) Bar."))
         #expect(none.texts().contains("Preview uses the current hidden section. The real \(Constants.displayName) Bar opens on a connected display."))
         #expect(none.elements().allSatisfy { OffscreenAccessibility.role(of: $0) != .button }, "there is nothing to open")
 
         let gone = render(ThawBarPreviewFooter(useThawBar: true, displayID: Self.missingDisplay), appState: world.appState)
-        _ = try await drawn(gone)
+        _ = await gone.texts(once: "Preview uses the current")
         #expect(gone.texts().contains("Reconnect this display to open the \(Constants.displayName) Bar."))
         #expect(gone.elements().allSatisfy { OffscreenAccessibility.role(of: $0) != .button })
 
@@ -172,7 +172,7 @@ struct ThawBarPreviewTests {
             ThawBarPreviewFooter(useThawBar: false, displayID: Self.missingDisplay, alwaysHiddenOnly: true),
             appState: world.appState
         )
-        _ = try await drawn(alwaysOnly)
+        _ = await alwaysOnly.texts(once: "Preview uses the current")
         #expect(alwaysOnly.texts().contains(
             "Preview uses the current Always Hidden section. The real \(Constants.displayName) Bar opens on a connected display."
         ))
@@ -184,13 +184,13 @@ struct ThawBarPreviewTests {
         let world = World()
         let displayID = try #require(NSScreen.screens.first?.displayID)
         let on = render(ThawBarPreviewFooter(useThawBar: true, displayID: displayID), appState: world.appState)
-        _ = try await drawn(on)
+        _ = await on.texts(once: "Preview uses the current")
         #expect(!on.elements(role: .button, label: "Open \(Constants.displayName) Bar").isEmpty)
         #expect(on.elements(role: .button, label: "Turn On & Open").isEmpty)
         #expect(on.texts().contains("Preview uses the current hidden section. Open the real \(Constants.displayName) Bar to use it."))
 
         let off = render(ThawBarPreviewFooter(useThawBar: false, displayID: displayID), appState: world.appState)
-        _ = try await drawn(off)
+        _ = await off.texts(once: "Preview uses the current")
         #expect(!off.elements(role: .button, label: "Turn On & Open").isEmpty)
         #expect(off.elements(role: .button, label: "Open \(Constants.displayName) Bar").isEmpty)
         #expect(off.texts().contains("Preview uses the current hidden section. The \(Constants.displayName) Bar is off on this display."))
@@ -217,7 +217,7 @@ struct ThawBarPreviewTests {
         let world = World()
         let displayID = try #require(NSScreen.screens.first?.displayID)
         let hidden = render(ThawBarPreviewFooter(useThawBar: true, displayID: displayID), appState: world.appState)
-        _ = try await drawn(hidden)
+        _ = await hidden.texts(once: "Preview uses the current")
         let opened = try pressWithLink("Open \(Constants.displayName) Bar", on: hidden)
         #expect(opened.map(\.section) == [.hidden])
         #expect(opened.map(\.displayID) == [displayID])
@@ -226,7 +226,7 @@ struct ThawBarPreviewTests {
             ThawBarPreviewFooter(useThawBar: false, displayID: displayID, alwaysHiddenOnly: true),
             appState: world.appState
         )
-        _ = try await drawn(alwaysHidden)
+        _ = await alwaysHidden.texts(once: "Preview uses the current")
         #expect(alwaysHidden.texts().contains { $0.contains("current Always Hidden section") })
         let openedAlwaysHidden = try pressWithLink("Open \(Constants.displayName) Bar", on: alwaysHidden)
         #expect(openedAlwaysHidden.map(\.section) == [.alwaysHidden], "Always Hidden opens without the bar being on for Hidden")
@@ -241,7 +241,7 @@ struct ThawBarPreviewTests {
         let uuid = try #require(Bridging.getDisplayUUIDString(for: displayID))
         settings.updateConfiguration(forDisplayUUID: uuid) { $0.withUseThawBar(false) }
         let page = render(ThawBarPreviewFooter(useThawBar: false, displayID: displayID), appState: world.appState)
-        _ = try await drawn(page)
+        _ = await page.texts(once: "Preview uses the current")
 
         let opened = try pressWithLink("Turn On & Open", on: page)
         #expect(settings.configuration(forUUID: uuid).useThawBar)

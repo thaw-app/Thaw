@@ -39,13 +39,6 @@ struct ProfileSwitchesSectionTests {
         return render
     }
 
-    /// What the section's two pickers show as chosen: the display, then the Space.
-    private func pickerValues(in render: OffscreenRender<AnyView>) -> [String] {
-        render.elements()
-            .filter { OffscreenAccessibility.role(of: $0) == .popUpButton }
-            .compactMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
-    }
-
     @Test("The shortcut recorder shows only once the profile has a hotkey to record into")
     func shortcutRecorder() async throws {
         let tmp = try ProfileTestDirectory.make(seeding: ["Work"])
@@ -80,12 +73,12 @@ struct ProfileSwitchesSectionTests {
         let appState = AppState()
 
         let chosen = await render(manager, manager.profiles[0], appState: appState)
-        await chosen.settle { pickerValues(in: chosen).count == 2 }
-        #expect(pickerValues(in: chosen) == ["Studio · Disconnected", "Desktop 9 · Missing"])
+        await chosen.settle { chosen.popUpValues().count == 2 }
+        #expect(chosen.popUpValues() == ["Studio · Disconnected", "Desktop 9 · Missing"])
 
         let unchosen = await render(manager, manager.profiles[1], appState: appState)
-        await unchosen.settle { pickerValues(in: unchosen).count == 2 }
-        #expect(pickerValues(in: unchosen) == ["None", "None"], "another profile's display and Space are not this one's")
+        await unchosen.settle { unchosen.popUpValues().count == 2 }
+        #expect(unchosen.popUpValues() == ["None", "None"], "another profile's display and Space are not this one's")
     }
 
     /// The section as a plain value, with what it reports to the page kept in a box the test can read.
