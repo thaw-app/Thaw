@@ -185,30 +185,13 @@ extension MenuBarItemImageCache {
         return MenuBarItemTag(namespace: .string(namespace), title: title, windowID: nil, instanceIndex: index)
     }
 
-    /// Collapses the live cache to one capture per disk key (tagIdentifier).
-    /// Most recently accessed tag wins, with windowID breaking ties toward the newer window.
-    static nonisolated func diskPersistableCaptures(
-        capturesByTag: [MenuBarItemTag: MenuBarItemGlyphCapture],
-        accessTimestamps: [MenuBarItemTag: UInt64]
-    ) -> [MenuBarItemTag: MenuBarItemGlyphCapture] {
-        var winnersByIdentifier = [String: (tag: MenuBarItemTag, rank: (UInt64, CGWindowID))]()
-        winnersByIdentifier.reserveCapacity(capturesByTag.count)
-
-        for tag in capturesByTag.keys {
-            let rank = (accessTimestamps[tag] ?? 0, tag.windowID ?? 0)
-            let identifier = tag.tagIdentifier
-            if let incumbent = winnersByIdentifier[identifier], incumbent.rank >= rank {
-                continue
-            }
-            winnersByIdentifier[identifier] = (tag, rank)
-        }
-
-        return winnersByIdentifier.values.reduce(into: [:]) { result, winner in
-            result[winner.tag] = capturesByTag[winner.tag]
-        }
-    }
-
-    /// Loads cached images from disk once per open cycle; re-armed by idle trim or a prior read failure.
+    /// Loads cached images from disk the first time a consumer opens.
+    ///
+    /// Defers the decoded-CGImage resident cost from bootstrap to the first
+    /// Thaw Bar / Search / layout-pane open. Subsequent calls are no-ops:
+    /// once loaded, the images live in capturesByTag until the idle trim
+    /// drops them. The trim re-arms this so a reopen reads disk again
+    /// (gap-filling only, TTL applied) before the live capture path runs. A failed read re-arms it too.
     @MainActor
     func loadFromDiskIfNeeded(priority: TaskPriority = .background) {
         guard !hasLoadedFromDisk || (diskLoad.readFailed && !diskLoad.isInFlight) else { return }
@@ -216,23 +199,15 @@ extension MenuBarItemImageCache {
         loadFromDisk(priority: priority)
     }
 
-    /// Selects disk entries that fill a real gap by tagIdentifier (ignoring windowID) without overwriting live captures.
-    static nonisolated func diskGapFillSelections(
-        loaded: [MenuBarItemTag: MenuBarItemGlyphCapture],
-        cachedTags: some Sequence<MenuBarItemTag>
-    ) -> [MenuBarItemTag: MenuBarItemGlyphCapture] {
-        var occupied = Set(cachedTags.map(\.tagIdentifier))
-        var selections = [MenuBarItemTag: MenuBarItemGlyphCapture]()
-
-        for tag in loaded.keys.sorted(by: { $0.tagIdentifier < $1.tagIdentifier })
-            where occupied.insert(tag.tagIdentifier).inserted
-        {
-            selections[tag] = loaded[tag]
-        }
-        return selections
-    }
-
-    /// Loads cached images from disk off the main actor, gating merges and failure notes on load generation.
+    /// Loads cached images from disk.
+    ///
+    /// The load is tracked rather than fired and forgotten. It decodes on a
+    /// background task and merges back on the main actor, and in between the
+    /// cache can be emptied on purpose by a reset or by the idle trim that
+    /// exists precisely to hand those pages back. A load in flight across
+    /// either one would restore the images that were just released, so the
+    /// task is held for cancellation and its merge is gated on the generation
+    /// it started in.
     @MainActor
     private func loadFromDisk(priority: TaskPriority = .background) {
         diskLoadTask?.cancel()

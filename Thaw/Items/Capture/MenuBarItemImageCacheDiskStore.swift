@@ -331,18 +331,33 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
     }
 
     /// Reads the save file, deleting it when another version wrote it or every
-    /// classification it could serve has expired; reads the legacy JSON once.
+    /// classification it could serve has expired; reads the legacy JSON once. A damaged file
+    /// counts as absent, so the next save replaces it; one that can't be read may be fine later.
     nonisolated func readSaveFileResult() -> ReadResult {
+        let fileData: Data
+        let readFile: URL
+        let isLegacyJSON: Bool
+        switch readExistingSaveFileData() {
+        case .success(nil):
+            return .absent
+        case let .success(existing?):
+            (fileData, readFile, isLegacyJSON) = existing
+        case let .failure(error):
+            Self.diagLog.error("Failed to read image cache from disk: \(error)")
+            return .failed
+        }
+
         do {
-            guard let existing = try readExistingSaveFileData().get() else { return .absent }
-            let (fileData, readFile, isLegacyJSON) = existing
             let root: [String: Any] = if isLegacyJSON {
                 try JSONSerialization.jsonObject(with: fileData) as? [String: Any] ?? [:]
             } else {
                 try PropertyListSerialization.propertyList(from: fileData, format: nil) as? [String: Any] ?? [:]
             }
             guard let timestamp = root["timestamp"] as? TimeInterval,
-                  let imagesDict = root["images"] as? [String: [String: Any]] else { return .failed }
+                  let imagesDict = root["images"] as? [String: [String: Any]]
+            else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
 
             let version = root["version"] as? Int
             let build = root["build"] as? String
@@ -367,8 +382,8 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
 
             return .loaded(SaveFileContents(entries: entries, age: age, isLegacyJSON: isLegacyJSON))
         } catch {
-            Self.diagLog.error("Failed to load image cache from disk: \(error)")
-            return .failed
+            Self.diagLog.error("Image cache on disk is damaged: \(error)")
+            return .absent
         }
     }
 }

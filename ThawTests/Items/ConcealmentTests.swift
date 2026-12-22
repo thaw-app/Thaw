@@ -402,8 +402,9 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
         let url = try #require(store.cacheFileURL)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let malformed = Data("not-a-valid-plist".utf8)
-        try malformed.write(to: url)
+        let contents = Data("locked".utf8)
+        try contents.write(to: url)
+        try Self.setReadable(false, url)
 
         let survivorTag = Self.tag("com.example.survivor", "Survivor")
         let appState = Self.makeAppState(authored: [survivorTag.tagIdentifier: .hidden])
@@ -412,7 +413,8 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         try cache.mergeDiskCaptures([survivorTag: Self.capture()])
 
         await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
-        #expect(try Data(contentsOf: url) == malformed)
+        try Self.setReadable(true, url)
+        #expect(try Data(contentsOf: url) == contents)
 
         // Once the file is replaced with a valid cache (or removed), a subsequent load and save succeeds.
         try FileManager.default.removeItem(at: url)
@@ -432,8 +434,9 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
         let url = try #require(store.cacheFileURL)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let malformed = Data("corrupt-cache-bytes".utf8)
-        try malformed.write(to: url)
+        let contents = Data("locked".utf8)
+        try contents.write(to: url)
+        try Self.setReadable(false, url)
 
         let tag = Self.tag("com.example.owed", "Owed")
         let appState = Self.makeAppState(authored: [tag.tagIdentifier: .hidden])
@@ -446,7 +449,37 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         cache.saveToDisk()
         queue.resume()
         await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
-        #expect(try Data(contentsOf: url) == malformed)
+        try Self.setReadable(true, url)
+        #expect(try Data(contentsOf: url) == contents)
+    }
+
+    private static func setReadable(_ readable: Bool, _ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: readable ? 0o600 : 0], ofItemAtPath: url.path)
+    }
+
+    @Test("A damaged cache file is replaced by the next save", arguments: [
+        "not-a-valid-plist",
+        #"<plist version="1.0"><dict><key>images</key><dict/></dict></plist>"#,
+    ])
+    func damagedFileIsReplaced(contents: String) async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("DamagedCache"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: DispatchQueue(label: "DamagedCache"))
+        let url = try #require(store.cacheFileURL)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(contents.utf8).write(to: url)
+
+        let tag = Self.tag("com.example.damaged", "Damaged")
+        let appState = Self.makeAppState(authored: [tag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([tag: Self.capture()])
+
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[tag.tagIdentifier] != nil)
     }
 
     @Test("saveToDiskIfPopulatedAndLand honors its timeout when the disk queue is stalled")
