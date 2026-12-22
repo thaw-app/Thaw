@@ -290,6 +290,22 @@ struct SystemExtraStandInLauncherTests {
         #expect(gaveUp == [.timer])
     }
 
+    @Test("A stand-in that exits and can't be opened again gives the original back")
+    func failedRestartAfterExitGivesUp() async throws {
+        struct OpenFailed: Error {}
+        let (launcher, _) = makeLauncher()
+        var gaveUp: [SystemExtraStandIn] = []
+        launcher.onGaveUp = { gaveUp.append($0) }
+        try await launcher.launch(.timer, replacing: original, in: .hidden)
+        fake.openError = OpenFailed()
+
+        try #require(fake.startedProcesses.only).exit()
+        await waitUntil { !gaveUp.isEmpty }
+
+        #expect(gaveUp == [.timer])
+        #expect(fake.opens.count == 2)
+    }
+
     /// Stands in for turning the stand-in off and on while its first open waits, then fails that open.
     private func relaunchDuringFirstOpen(_ launcher: SystemExtraStandInLauncher) {
         struct OpenFailed: Error {}

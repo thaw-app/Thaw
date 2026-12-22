@@ -20,6 +20,12 @@ struct OverflowOrderPersistenceTests {
         ItemsFixture.item(title, x: x, windowID: UInt32(x) + 1)
     }
 
+    private let a = Self.item("A", x: 10)
+    private let b = Self.item("B", x: 40)
+    private let c = Self.item("C", x: 70)
+    private let d = Self.item("D", x: 100)
+    private let e = Self.item("E", x: 130)
+
     private static func transientItem(_ title: String, x: CGFloat) -> MenuBarItem {
         ItemsFixture.item(title, tag: MenuBarItemTag(namespace: .menuBarAgent, title: title, instanceIndex: 0), x: x, windowID: UInt32(x) + 1)
     }
@@ -37,9 +43,8 @@ struct OverflowOrderPersistenceTests {
 
     @Test("An overflowed Visible item keeps its Visible slot in the persisted order")
     func overflowedVisibleItemKeepsItsSlot() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
+        // Also the state right after overflow clears: the cache still files B under Hidden until the next
+        // inventory walk, and a profile capture in that window must not record B as Hidden.
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.itemCache[.hidden] = [b]
@@ -54,11 +59,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("Multiple overflowed Visible items reinsert at their recorded slots")
     func multipleOverflowedItemsKeepTheirSlots() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
-        let d = Self.item("D", x: 100)
-        let e = Self.item("E", x: 130)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c, e]
         manager.itemCache[.hidden] = [b, d]
@@ -71,9 +71,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("A truly authored-Hidden item stays Hidden")
     func authoredHiddenItemStaysHidden() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.itemCache[.hidden] = [b]
@@ -90,10 +87,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("An explicitly hidden former overflow item persists Hidden")
     func explicitlyHiddenFormerOverflowPersistsHidden() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
-        let d = Self.item("D", x: 100)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.itemCache[.hidden] = [b, d]
@@ -111,8 +104,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("An always-hidden item stays in the backend's bucket while Visible overflow is projected")
     func alwaysHiddenMembershipFollowsBackendBucket() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
         let alwaysHidden = Self.item("AH", x: 70)
         let manager = MenuBarItemManager()
         // allowsAlwaysHidden == false: the backend filed AH under Hidden.
@@ -132,9 +123,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("A closed app keeps its slot while a Visible item is overflowed")
     func closedAppSlotSurvivesAlongsideOverflow() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
         let closed = Self.item("Closed", x: 0).uniqueIdentifier
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
@@ -153,7 +141,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("Transient Control Center widgets stay out of the projected order")
     func transientWidgetsStayExcluded() {
-        let a = Self.item("A", x: 10)
         let transient = Self.transientItem("Item-0", x: 40)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, transient]
@@ -166,45 +153,8 @@ struct OverflowOrderPersistenceTests {
         #expect(order[MenuBarSectionName.visible.rawValue] == [a.uniqueIdentifier])
     }
 
-    @Test("Clearing overflow restores presentation without changing saved layout")
-    func clearingOverflowLeavesSavedLayoutUnchanged() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
-        let manager = MenuBarItemManager()
-        manager.itemCache[.visible] = [a, b, c]
-        manager.authoredLayoutSourceOverride = Self.source(order: [a, b, c].map(\.uniqueIdentifier))
-
-        let order = manager.computeSectionOrder(from: manager.itemCache)
-
-        #expect(order[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
-    }
-
-    @Test("A stale cache after overflow clears still keeps the item Visible")
-    func staleCacheAfterOverflowClearKeepsItemVisible() {
-        // The controller has already cleared its overflow set, but the
-        // effective cache still files B under Hidden until the next inventory
-        // walk. A profile capture in that window must not record B as Hidden.
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
-        let manager = MenuBarItemManager()
-        manager.itemCache[.visible] = [a, c]
-        manager.itemCache[.hidden] = [b]
-        manager.savedSectionOrder = [MenuBarSectionName.visible.rawValue: [a, b, c].map(\.uniqueIdentifier)]
-        manager.authoredLayoutSourceOverride = Self.source(order: [a, b, c].map(\.uniqueIdentifier))
-
-        let order = manager.computeSectionOrder(from: manager.itemCache)
-
-        #expect(order[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
-        #expect(order[MenuBarSectionName.hidden.rawValue] == nil)
-    }
-
     @Test("Within-section reordering survives while another item is overflowed")
     func withinSectionReorderPreservedWhileOverflowConceals() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
         let manager = MenuBarItemManager()
         // The user command-dragged C ahead of A; B is still overflowed.
         manager.itemCache[.visible] = [c, a]
@@ -220,8 +170,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("A runtime whose cache agrees with its assignment uses legacy semantics")
     func runtimeWithAgreeingCacheKeepsLegacySemantics() {
-        let a = Self.item("A", x: 10)
-        let c = Self.item("C", x: 70)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.authoredLayoutSourceOverride = Self.source(order: [a, c].map(\.uniqueIdentifier))
@@ -234,9 +182,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("Repeated capture is idempotent and leaves the presentation cache untouched")
     func repeatedCaptureIsIdempotent() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.itemCache[.hidden] = [b]
@@ -252,9 +197,6 @@ struct OverflowOrderPersistenceTests {
 
     @Test("No runtime keeps the effective cache as authority")
     func noRuntimeKeepsLegacySemantics() {
-        let a = Self.item("A", x: 10)
-        let b = Self.item("B", x: 40)
-        let c = Self.item("C", x: 70)
         let manager = MenuBarItemManager()
         manager.itemCache[.visible] = [a, c]
         manager.itemCache[.hidden] = [b]

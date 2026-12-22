@@ -160,6 +160,28 @@ struct SystemExtraTakeoverCoordinatorTests {
         #expect(rig.coordinator.status(for: .textInput) == .off)
     }
 
+    @Test("A Time Machine stand-in that keeps exiting gives its original back")
+    func crashingTakeoverReturnsOriginal() async throws {
+        let rig = TakeoverRig()
+        rig.settings.enableModuleStandIns = false
+        rig.settings.enableTimeMachineTakeover = true
+        rig.start()
+        await rig.drain()
+        #expect(rig.coordinator.status(for: .timeMachine).phase == .active)
+
+        for _ in 1 ... 4 {
+            let count = rig.fake.startedProcesses.count
+            try #require(rig.fake.startedProcesses.last).exit()
+            await waitUntil { rig.fake.startedProcesses.count > count || rig.journal.entries.isEmpty }
+        }
+        await rig.drain()
+
+        #expect(rig.switches[.timeMachine]?.writes.last == .value(1))
+        #expect(rig.journal.entries.isEmpty)
+        #expect(rig.coordinator.status(for: .timeMachine) == .off)
+        #expect(rig.fake.opened(.timeMachine) == 4, "three restarts, then no more")
+    }
+
     @Test("Shutting down restores originals, quits stand-ins and stops following settings")
     func terminationRestoresAndStops() async throws {
         let rig = TakeoverRig()

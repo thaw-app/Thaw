@@ -37,24 +37,7 @@ struct NotificationCenterLayoutHoldTests {
         #expect(hold.isHeld)
     }
 
-    @Test("A settle is handed the token of the hold it ends, and stays held while it waits")
-    func settleReceivesTheCurrentToken() {
-        var hold = NotificationCenterLayoutHold()
-        hold.begin()
-        var handed: UUID?
-
-        let task = hold.settle { token in
-            handed = token
-            return pendingSettle(token)
-        }
-        defer { task.cancel() }
-
-        #expect(handed != nil)
-        #expect(hold.isHeld)
-        #expect(hold.isSettling)
-    }
-
-    @Test("The settle that is still current releases the hold")
+    @Test("The settle that is still current releases the hold, once, and it stays held until then")
     func currentSettleReleases() {
         var hold = NotificationCenterLayoutHold()
         hold.begin()
@@ -65,11 +48,17 @@ struct NotificationCenterLayoutHoldTests {
         }
         defer { task.cancel() }
 
-        let released = hold.release(ifCurrent: handed)
+        #expect(handed != nil)
+        #expect(hold.isHeld)
+        #expect(hold.isSettling)
 
+        let released = hold.release(ifCurrent: handed)
         #expect(released)
         #expect(!hold.isHeld)
         #expect(!hold.isSettling)
+
+        let again = hold.release(ifCurrent: handed)
+        #expect(!again)
     }
 
     @Test("A begin during the settle cancels it, and its token no longer releases anything")
@@ -111,23 +100,6 @@ struct NotificationCenterLayoutHoldTests {
         #expect(!second.isCancelled)
         #expect(tokens.count == 2)
         #expect(tokens.first == tokens.last)
-    }
-
-    @Test("A hold released once is not released again by the same token")
-    func releaseHappensOnce() {
-        var hold = NotificationCenterLayoutHold()
-        hold.begin()
-        var handed: UUID?
-        let task = hold.settle { token in
-            handed = token
-            return pendingSettle(token)
-        }
-        defer { task.cancel() }
-        hold.release(ifCurrent: handed)
-
-        let again = hold.release(ifCurrent: handed)
-
-        #expect(!again)
     }
 
     @Test("A settle with nothing held is handed no token and releases nothing")

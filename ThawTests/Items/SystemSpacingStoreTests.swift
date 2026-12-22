@@ -56,9 +56,7 @@ struct SystemSpacingStoreTests {
         try #require(appState.spacingManager.spacingApplyMode == .writeOnly)
         // A display without an entry of its own takes the default template, offset 0.
         displaySettings.configurations = ["Test display": .defaultConfiguration]
-        for _ in 0 ..< 100 where scratch[Self.spacing] != 16 {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await waitUntil { scratch[Self.spacing] == 16 }
 
         #expect(scratch[Self.spacing] == 16)
         #expect(scratch[Self.padding] == 16)
