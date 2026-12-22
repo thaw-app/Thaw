@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Algorithms
 import Foundation
 
 // MARK: - MicrophoneUser
@@ -34,7 +35,7 @@ nonisolated struct MicrophoneUser: Equatable, Identifiable, Sendable {
     /// that is only named like an app, with no Contents in it, is not one.
     static func containingAppName(executablePath: String) -> String? {
         let parts = executablePath.split(separator: "/")
-        return zip(parts, parts.dropFirst())
+        return parts.adjacentPairs()
             .first { $0.count > 4 && $0.lowercased().hasSuffix(".app") && $1 == "Contents" }
             .map { String($0.0.dropLast(4)) }
     }
