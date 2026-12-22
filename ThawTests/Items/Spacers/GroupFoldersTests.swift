@@ -145,7 +145,7 @@ struct GroupFoldersTests {
     }
 
     @Test("Undoing an ungroup makes the group a folder again, with its style, and saves both")
-    func undoneUngroupRestoresFolder() throws {
+    func undoneUngroupRestoresFolder() async throws {
         let items = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
         let world = LayoutEditorWorld()
         world.seat(items)
@@ -162,9 +162,16 @@ struct GroupFoldersTests {
         UngroupUndo.ungroup(origin, name: "Duo", manager: manager, folders: folders, undoManager: undoManager)
         undoManager.endUndoGrouping()
         #expect(!manager.groupSet.groups.contains { $0.id == group.id })
-        // Without setup nothing drops the folder of a group that is gone, so the test does.
-        folders.setStyle(GroupFolders.Style(), for: group.id)
-        Defaults.store.removeObject(forKey: Self.foldersKey)
+        // An app state without the group makes the folders drop it. It is gone before the undo, so
+        // the restored folder gets no icon in the real menu bar.
+        do {
+            let withoutGroup = AppState()
+            folders.performSetup(with: withoutGroup)
+            await waitUntil { !folders.isFolder(origin) }
+            withExtendedLifetime(withoutGroup) {}
+        }
+        try #require(!folders.isFolder(origin))
+        #expect(folders.style(for: group.id) == GroupFolders.Style())
         undoManager.undo()
 
         #expect(manager.groupSet.groups.contains { $0.id == group.id })

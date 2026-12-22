@@ -27,17 +27,18 @@ struct SettingsSearchResultsTests {
         let searchModel = SearchModel()
         searchModel.searchText = "Simple Mode"
         let entries = searchModel.displayedGroups.flatMap(\.entries)
-        try #require(entries.contains { $0.id == "general.simpleMode" })
+        let title = try #require(entries.first { $0.id == "general.simpleMode" }).localizedTitle()
         let page = render(SettingsSearchResults(navigationState: navigation).environment(searchModel))
 
         let result = {
             page.elements().first {
                 OffscreenAccessibility.role(of: $0) == .button
-                    && OffscreenAccessibility.label(of: $0)?.hasPrefix("Simple Mode") == true
+                    && OffscreenAccessibility.label(of: $0)?.hasPrefix(title) == true
             }
         }
         await page.settle { result() != nil }
-        #expect(page.texts().contains { $0.hasPrefix("\(entries.count) result") })
+        let count = String(AttributedString(localized: "^[\(entries.count) result](inflect: true)").characters)
+        #expect(page.texts().contains { $0.hasPrefix(count) })
 
         OffscreenAccessibility.press(try #require(result()))
         #expect(navigation.settingsNavigationIdentifier == .general)
@@ -51,7 +52,7 @@ struct SettingsSearchResultsTests {
         searchModel.searchText = "zzzzzzzzzz"
         try #require(searchModel.displayedGroups.isEmpty)
         let page = render(SettingsSearchResults(navigationState: AppNavigationState()).environment(searchModel))
-        #expect(await page.texts(once: "zzzzzzzzzz").contains { $0.contains("No settings match “zzzzzzzzzz”") })
+        #expect(await page.texts(once: "zzzzzzzzzz").contains { $0.contains(String(localized: "No settings match “\("zzzzzzzzzz")”")) })
     }
 
     @Test("A page takes the row a result asks for, and marks it only for as long as it flashes")

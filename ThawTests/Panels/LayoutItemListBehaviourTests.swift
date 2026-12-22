@@ -186,6 +186,7 @@ struct LayoutItemListBehaviourTests {
             let landed = record.landed.count
             action()
             await waitUntil { record.landed.count > landed }
+            #expect(record.landed.count > landed, "the move is reported once it lands")
             return record.moves.last
         }
     }
@@ -271,6 +272,7 @@ struct LayoutItemListBehaviourTests {
         var landed = false
         LayoutItemVisibility.moveSelection(to: .hidden, selection: selection, appState: world.appState, keepsSelection: true) { _ in landed = true }
         await waitUntil { landed }
+        #expect(landed)
         #expect(selection.orderedItemIDs.isEmpty, "cleared while the bars catch up")
         // The bars report the item in its new section.
         selection.update(Self.units([ids[0]]), in: .visible)
