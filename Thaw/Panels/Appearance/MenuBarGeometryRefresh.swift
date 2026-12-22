@@ -7,7 +7,6 @@
 //
 
 import CoreGraphics
-import ThawCapture
 import ThawConcurrency
 
 /// Coalesces menu-bar geometry reads and publishes only the current request.
@@ -170,7 +169,9 @@ final class MenuBarGeometryRefresh {
         from requestedAt: ContinuousClock.Instant, fastUntil: ContinuousClock.Instant, overflowFollow: OverflowFollow
     ) {
         visibleSlot.replace { [weak self] ticket in
-            await self?.sampleVisibleBar(from: requestedAt, fastUntil: fastUntil, overflowFollow: overflowFollow, ticket: ticket)
+            await Self.withCaptureHelper {
+                await self?.sampleVisibleChanges(from: requestedAt, fastUntil: fastUntil, overflowFollow: overflowFollow, ticket: ticket)
+            }
         }
     }
 
@@ -301,18 +302,6 @@ private extension MenuBarGeometryRefresh {
         let followsNativeSlot = mode == .reveal && snapshot.hasInkBounds
             && (drewNativeOverflow || snapshot.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) != nil)
         displayVisibleSnapshot(snapshot, readAt: readAt, overflowOnly: !followsTrailing && !followsNativeSlot)
-    }
-
-    func sampleVisibleBar(
-        from requestedAt: ContinuousClock.Instant,
-        fastUntil: ContinuousClock.Instant,
-        overflowFollow: OverflowFollow,
-        ticket: TaskSlot.Ticket
-    ) async {
-        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
-        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
-        await sampleVisibleChanges(from: requestedAt, fastUntil: fastUntil, overflowFollow: overflowFollow, ticket: ticket)
-        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
     }
 
     func sampleVisibleChanges(
