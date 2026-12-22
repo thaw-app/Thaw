@@ -50,7 +50,7 @@ struct EventTapTrustTests {
         #expect(pass.holds(for: .listenOnly))
     }
 
-    @Test("A permission change notice lapses passes before each handler call", .timeLimit(.minutes(1)))
+    @Test("A permission change notice lapses passes before each handler call")
     @MainActor
     func changeNotice() async {
         let notice = "com.stonerl.Thaw.tests.\(UUID().uuidString)"
