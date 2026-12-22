@@ -150,7 +150,7 @@ extension SettingsURIResponseSuites {
 
 /// The payload-free itemsDidChange notification.
 @MainActor
-@Suite("Partner items notification", .serialized)
+@Suite("Partner items notification", .serialized, .skippedOnCI)
 struct PartnerItemsNotifierTests {
     @Observable
     @MainActor

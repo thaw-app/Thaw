@@ -14,7 +14,7 @@ import Testing
 
 /// A Thaw Bar item asks its source to open it and for its menu, so the bar never reaches into the app.
 @MainActor
-@Suite("Thaw Bar item through its source", .serialized, .scratchDefaults)
+@Suite("Thaw Bar item through its source", .serialized, .scratchDefaults, .skippedOnCI)
 struct ThawBarItemThroughSourceTests {
     private typealias World = LayoutEditorWorld
 

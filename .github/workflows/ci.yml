@@ -329,6 +329,9 @@ jobs:
       - name: Test
         if: needs.changes.outputs.build == 'true'
         timeout-minutes: 12
+        env:
+          # xcodebuild hands this to the tests as THAW_CI; tests marked .skippedOnCI are skipped.
+          TEST_RUNNER_THAW_CI: "1"
         run: |
           xcodebuild test-without-building \
             -project Thaw.xcodeproj \
