@@ -219,7 +219,7 @@ struct ConcealedCapturePersistenceTests {
     }
 }
 
-@Suite("Image cache cold-start hidden TTL")
+@Suite("Image cache cold-start hidden TTL", .scratchDefaults)
 @MainActor
 struct MenuBarItemImageCacheHiddenTTLTests {
     private static func tag(_ bundle: String, _ title: String) -> MenuBarItemTag {
@@ -453,8 +453,10 @@ struct MenuBarItemImageCacheHiddenTTLTests {
     func saveOnQuitHonorsTimeoutWhenQueueStalled() async throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: ScratchDefaults.name("SaveOnQuitTimeout"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
         let queue = DispatchQueue(label: "SaveOnQuitTimeout")
         let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let url = try #require(store.cacheFileURL)
         let tag = Self.tag("com.example.slow", "Slow")
         let appState = Self.makeAppState(authored: [tag.tagIdentifier: .hidden])
         let cache = MenuBarItemImageCache(diskStore: store)
@@ -464,9 +466,39 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         queue.suspend()
         await cache.saveToDiskIfPopulatedAndLand(timeout: .milliseconds(50))
         // Returned while the disk queue is still suspended; resume and drain before cleaning up.
+        #expect(!FileManager.default.fileExists(atPath: url.path))
         queue.resume()
         await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
-        try? FileManager.default.removeItem(at: directory)
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    @Test("saveToDiskAndWait during an in-flight expired-file load keeps the newly written snapshot")
+    func saveToDiskAndWaitSerializesWithExpiredBackgroundLoad() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveSyncExpiredRace"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveSyncExpiredRace")
+        let oldDate = Date(timeIntervalSinceNow: -(MenuBarItemImageCacheDiskStore.stableCacheAgeSeconds + 3600))
+        let oldStore = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, now: { oldDate }, queue: queue)
+        let staleTag = Self.tag("com.example.stale", "Stale")
+        try oldStore.enqueueSave([staleTag: Self.capture()], concealedIdentifiers: [staleTag.tagIdentifier])
+        queue.sync {}
+
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let liveTag = Self.tag("com.example.live", "Live")
+        let appState = Self.makeAppState(authored: [liveTag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([liveTag: Self.capture()])
+
+        cache.loadFromDiskIfNeeded()
+        cache.saveToDiskAndWait()
+        queue.sync {}
+
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[liveTag.tagIdentifier]?["concealed"] as? Bool == true)
+        #expect(saved.entries[staleTag.tagIdentifier] == nil)
     }
 }
 

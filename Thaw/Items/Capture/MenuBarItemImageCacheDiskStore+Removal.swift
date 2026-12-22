@@ -25,16 +25,21 @@ extension MenuBarItemImageCacheDiskStore {
         return file
     }
 
-    /// Result-preserving queued read; urgent callers (quit persistence) use a user-initiated fence.
+    /// Result-preserving queued read; runs reading and any stale-file removal on `queue`
+    /// so a stale delete cannot race a later save. Urgent callers use a user-initiated QoS.
     nonisolated func readSaveFileResultAfterQueuedWork(urgent: Bool = false) async -> ReadResult {
-        if urgent {
-            await queuedSavesLanded()
-        } else {
-            await withCheckedContinuation { continuation in
-                queue.async { continuation.resume() }
+        let qos: DispatchQoS = urgent ? .userInitiated : .unspecified
+        return await withCheckedContinuation { continuation in
+            queue.async(qos: qos) {
+                continuation.resume(returning: self.readSaveFileResult())
             }
         }
-        return readSaveFileResult()
+    }
+
+    /// Synchronously reads after queued work on `queue`, serializing stale-file removal
+    /// with any concurrent background read and subsequent save.
+    nonisolated func readSaveFileResultSync() -> ReadResult {
+        queue.sync { readSaveFileResult() }
     }
 
     /// Atomic, so a write cut off by the process exiting leaves the previous file, not half of this one.

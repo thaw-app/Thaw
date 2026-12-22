@@ -149,8 +149,7 @@ extension MenuBarItemImageCache {
     @MainActor
     private func loadFromDiskNow() {
         hasLoadedFromDisk = true
-        diskStore.waitForQueuedSaves()
-        let result = diskStore.readSaveFileResult()
+        let result = diskStore.readSaveFileResultSync()
         switch result {
         case .absent:
             diskLoad.clearReadFailure()
