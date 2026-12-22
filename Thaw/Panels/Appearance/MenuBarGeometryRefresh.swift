@@ -28,6 +28,7 @@ final class MenuBarGeometryRefresh {
     private let slot = TaskSlot()
     private let visibleSlot = TaskSlot()
     private let placedEdge = MenuBarPlacedStatusEdge()
+    private let commandDrag: MenuBarCommandDragPause
     private let readPlacedFrame: (@MainActor () async -> CGRect?)?
     private var deadline: ContinuousClock.Instant?
     private var visibleDeadline: ContinuousClock.Instant?
@@ -80,6 +81,7 @@ final class MenuBarGeometryRefresh {
         currentSnapshot: @escaping @MainActor () -> Snapshot,
         publish: @escaping @MainActor (Snapshot) -> Void,
         setPending: @escaping @MainActor (_ pending: Bool, _ displayImmediately: Bool) -> Void,
+        heldInput: @escaping @MainActor () -> MenuBarCommandDragPause.Input = { .current },
         now: @escaping () -> ContinuousClock.Instant = { .now },
         sleep: (@MainActor (Duration) async throws -> Void)? = nil
     ) {
@@ -95,6 +97,7 @@ final class MenuBarGeometryRefresh {
         self.setPending = setPending
         self.now = now
         self.sleep = sleep ?? { try await Task.sleep(for: $0) }
+        commandDrag = MenuBarCommandDragPause(input: heldInput, sleep: self.sleep)
     }
 
     func resume() {
@@ -147,7 +150,10 @@ final class MenuBarGeometryRefresh {
     }
 
     /// A menu bar click can move status items even without a notch or a Thaw section change.
-    func followNativeOverflowClick(inMenuBar: Bool) {
+    func followNativeOverflowClick(inMenuBar: Bool, withCommand: Bool = false) {
+        guard !commandDrag.defersClick(inMenuBar: inMenuBar, withCommand: withCommand, untilReleased: { [weak self] in
+            self?.followNativeOverflowClick(inMenuBar: $0)
+        }) else { return }
         guard !isFollowingSectionVisibility, inMenuBar || hasOverflow(on: notchFrame()) else { return }
         let clickedAt = now()
         // A release or second click extends the sampling window without
@@ -253,8 +259,9 @@ final class MenuBarGeometryRefresh {
     }
 
     private func readCurrentVisibleGeometry() async -> Snapshot? {
+        await commandDrag.waitUntilReleased()
         let generation = menuGeneration()
-        guard let drawn = await readVisible(), generation == menuGeneration() else { return nil }
+        guard !Task.isCancelled, let drawn = await readVisible(), generation == menuGeneration() else { return nil }
         return drawn
     }
 
@@ -262,6 +269,7 @@ final class MenuBarGeometryRefresh {
         slot.cancel()
         visibleSlot.cancel()
         placedEdge.cancel()
+        commandDrag.cancel()
         deadline = nil
         visibleDeadline = nil
         nativeFastUntil = nil
@@ -325,8 +333,8 @@ private extension MenuBarGeometryRefresh {
             let interval = overflowFollow.interval(isFast: isFast, inProbe: inProbe, hasOverflow: hasOverflow(on: notch))
                 ?? (followsTrailing ? .milliseconds(32) : nil)
             guard sampleOnResume || interval != nil else { break }
-            let generation = menuGeneration()
             let snapshot = await readCurrentVisibleGeometry()
+            let generation = menuGeneration()
             if overflowFollow == .reveal, followsTrailing, let snapshot, isFreshEnoughToDraw(readAt),
                snapshot.nativeOverflowSlot(notch: notch, frames: nativeOverflowBounds()) == nil
             {
