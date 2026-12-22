@@ -11,6 +11,42 @@ import ImageIO
 
 /// Reading one saved file's entries: which a build may use, and their pictures.
 extension MenuBarItemImageCacheDiskStore {
+    /// Distinguishes an absent or discarded save file from one that could not be read.
+    nonisolated enum ReadResult {
+        case loaded(SaveFileContents)
+        case absent
+        case failed
+    }
+
+    /// Convenience wrapper returning only loaded contents.
+    nonisolated func readSaveFile() -> SaveFileContents? {
+        guard case let .loaded(file) = readSaveFileResult() else { return nil }
+        return file
+    }
+
+    /// Reads whichever save file exists (current plist preferred over legacy JSON),
+    /// distinguishing genuinely missing files from inaccessible ones.
+    nonisolated func readExistingSaveFileData() -> Result<(data: Data, url: URL, isLegacyJSON: Bool)?, any Error> {
+        guard let url = cacheFileURL, let legacyURL = legacyCacheFileURL else { return .success(nil) }
+        for (candidate, isLegacyJSON) in [(url, false), (legacyURL, true)] {
+            do {
+                return .success((try Data(contentsOf: candidate), candidate, isLegacyJSON))
+            } catch where Self.isMissingFileError(error) {
+                continue
+            } catch {
+                return .failure(error)
+            }
+        }
+        return .success(nil)
+    }
+
+    static nonisolated func isMissingFileError(_ error: any Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == NSCocoaErrorDomain
+            && (nsError.code == NSFileReadNoSuchFileError || nsError.code == NSFileNoSuchFileError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+    }
+
     /// Decodes one file entry into a capture, or nil when its pixels cannot
     /// be read.
     nonisolated func decodeEntry(_ entry: [String: Any], legacyJSON: Bool) -> MenuBarItemGlyphCapture? {

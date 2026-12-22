@@ -12,9 +12,11 @@ nonisolated struct DiskLoadState: Equatable {
     private(set) var generation = 0
     private(set) var isInFlight = false
     private(set) var isSaveOwed = false
+    private(set) var readFailed = false
 
     mutating func began() {
         isInFlight = true
+        readFailed = false
     }
 
     /// Whether a save must wait for the load in flight; the save is then owed.
@@ -24,11 +26,22 @@ nonisolated struct DiskLoadState: Equatable {
         return true
     }
 
-    /// The load is done. Returns whether a save was held for it and should run now.
+    /// Records a read failure for the load started in generation, suppressing overwrites of the unreadable file.
+    mutating func noteReadFailed(generation loadGeneration: Int) {
+        guard loadGeneration == generation else { return }
+        readFailed = true
+    }
+
+    /// Clears a previous read failure after a synchronous load confirms the file is readable or absent.
+    mutating func clearReadFailure() {
+        readFailed = false
+    }
+
+    /// The load is done. Returns whether a save was held for it and should run now (never after a read failure).
     mutating func finished() -> Bool {
         defer { isSaveOwed = false }
         isInFlight = false
-        return isSaveOwed
+        return isSaveOwed && !readFailed
     }
 
     /// The cache was emptied on purpose: the load's result is refused, and nothing is left for a held save to protect.
@@ -36,5 +49,6 @@ nonisolated struct DiskLoadState: Equatable {
         generation &+= 1
         isInFlight = false
         isSaveOwed = false
+        readFailed = false
     }
 }
