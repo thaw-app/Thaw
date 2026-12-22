@@ -176,7 +176,7 @@ struct SettingsURIDispatchInventoryTests {
     @Test("Callback URLs still refuse the schemes that can run code or read files")
     func callbackSchemeBlocklistIsIntact() throws {
         // Callback responses open URLs as Thaw; scheme restrictions prevent arbitrary file or code handlers.
-        let lines = try RepositorySource.lines("Thaw/System/SettingsURIHandler.swift")
+        let lines = try RepositorySource.lines("Thaw/System/SettingsURIHandler+Response.swift")
         let declaration = try #require(
             lines.first { $0.contains("blockedCallbackSchemes") && $0.contains("=") },
             "blockedCallbackSchemes is gone; callback URLs are no longer filtered"

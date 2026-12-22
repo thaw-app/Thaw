@@ -34,7 +34,7 @@ struct ThawCtlKeyListTests {
 
     /// The names handleSingleKeyGet's switch spells out.
     private static func namedGetKeys() throws -> [String] {
-        try source("Thaw/System/SettingsURIHandler.swift", from: "func handleSingleKeyGet(", to: "default:")
+        try source("Thaw/System/SettingsURIHandler+Reading.swift", from: "func handleSingleKeyGet(", to: "default:")
             .matches(of: /case "(\w+)":/).map { String($0.1) }
     }
 

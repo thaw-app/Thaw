@@ -1402,7 +1402,7 @@
     "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
     "line": 14
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 638 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 635 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1440,6 +1440,21 @@
   }
  },
  {
+  "text": "}",
+  "violation": {
+   "location": {
+    "character": 1,
+    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
+    "line": 893
+   },
+   "reason": "File should contain 400 lines or less: currently contains 893",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
+   "severity": "warning"
+  }
+ },
+ {
   "text": "    private func moveGroupSequentially(",
   "violation": {
    "location": {
@@ -1466,21 +1481,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 897
-   },
-   "reason": "File should contain 400 lines or less: currently contains 897",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
    "severity": "warning"
   }
  },
@@ -1617,21 +1617,6 @@
    "ruleIdentifier": "nesting",
    "ruleName": "Nesting",
    "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 1070
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1070",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
   }
  },
  {
