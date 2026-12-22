@@ -76,7 +76,7 @@ struct SettingsPaneRenderTests {
         visibility.showOnClick = false
         visibility.showOnHover = false
         visibility.showOnScroll = false
-        visibility.autoRehide = true
+        visibility.autoRehide = false
         visibility.rehideStrategy = .smart
         appState.settings.layout.enableAlwaysHiddenSection = false
         let page = render(MenuBarAccessPane(settings: visibility), appState: appState)
@@ -94,7 +94,7 @@ struct SettingsPaneRenderTests {
         #expect(shows("Hover delay"))
         #expect(shows("The gestures turned on here"))
 
-        visibility.rehideStrategy = .timed
+        visibility.autoRehide = true
         await page.settle { shows("Hide after") }
         #expect(shows("Hide after"))
 

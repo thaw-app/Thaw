@@ -79,14 +79,20 @@ struct SettingsSectionRenderTests {
         #expect(shows("Hiding the icon also shrinks the section dividers"))
     }
 
-    @Test("The hide-again picker draws for each kind of choice")
+    @Test("The hide-again picker draws for each kind of choice, with the delay they all wait for")
     func rehideChoice() async {
         let appState = AppState()
         let visibility = appState.settings.visibility
-        let page = page(ThawForm { RehideChoiceRow(settings: visibility) }, appState: appState)
+        let page = page(ThawForm {
+            RehideChoiceRow(settings: visibility)
+            RehideDelayRow(settings: visibility)
+        }, appState: appState)
         visibility.autoRehide = false
-        await page.settle { page.elements(role: .popUpButton, label: "Hide items again").count == 1 }
+        await page.settle {
+            page.elements(role: .popUpButton, label: "Hide items again").count == 1 && !page.texts().contains("Hide after")
+        }
         #expect(page.elements(role: .popUpButton, label: "Hide items again").count == 1)
+        #expect(!page.texts().contains("Hide after"), "Never has no delay")
         func shown() -> String? {
             page.elements(role: .popUpButton, label: "Hide items again").first
                 .flatMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
@@ -96,7 +102,8 @@ struct SettingsSectionRenderTests {
             let before = shown()
             visibility.autoRehide = true
             visibility.rehideStrategy = strategy
-            await page.settle { shown() != before }
+            await page.settle { shown() != before && page.texts().contains("Hide after") }
+            #expect(page.texts().contains("Hide after"), "\(strategy) waits for the delay")
             choices.append(shown() ?? "")
         }
         #expect(Set(choices).count == 3, "each strategy shows its own choice: \(choices)")
