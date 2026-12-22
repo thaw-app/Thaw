@@ -34,6 +34,11 @@ the items under New and Fixed.
 - With the Split menu bar shape, a window manager's workspace bar that sits in the menu bar gets its own pill.
 - The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
 
+### Changed
+
+- While you record a shortcut, the keys you hold show as key caps.
+- Showing and hiding items in quick succession changes the message under the menu bar in place.
+
 ### Fixed
 
 - Fixed clicking hidden items from the Thaw Bar on a notched display with multiple Spaces or an external monitor failing to expand native overflow and open the item's menu on macOS 27.3.
@@ -45,6 +50,7 @@ the items under New and Fixed.
 - Turning on the switch that hides the System & App Protection Override indicator no longer moves the indicator when Thaw couldn't save your choice.
 - Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
+- The message under the menu bar no longer cuts off its last letters.
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
 - Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
