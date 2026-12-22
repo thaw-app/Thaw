@@ -27,10 +27,6 @@ final class LayoutBarPaddingView: NSView {
     private var containerLeadingInsetConstraint: NSLayoutConstraint?
     private var notchObservers = Set<AnyCancellable>()
 
-    private static func anchoredSystemItemsTrail(in items: [MenuBarItem]) -> [MenuBarItem] {
-        MenuBarBackendProvider.current.anchoredSystemItemsTrail(in: items)
-    }
-
     private func layoutWatchdogDuration() -> Duration {
         MenuBarItemManager.layoutWatchdogTimeout
     }

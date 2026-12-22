@@ -157,7 +157,7 @@ struct LayoutBarWrapTests {
     func hostedHeight() async throws {
         let world = World()
         world.seat((0 ..< 4).map { World.item("Hosted\($0)") }, in: .visible)
-        let bar = LayoutBar(imageCache: world.appState.imageCache, section: .visible, chrome: .bare, wrapsRows: true)
+        let bar = LayoutBar(section: .visible, chrome: .bare, wrapsRows: true)
             .frame(width: 300)
             .environment(world.appState)
         let host = NSHostingView(rootView: bar)

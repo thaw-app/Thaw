@@ -76,7 +76,7 @@ struct FoldedMenuBar: View {
                         sortMenu(section)
                     }
                     .padding(.horizontal, ThawSpacing.tight)
-                    LayoutBar(imageCache: appState.imageCache, section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
+                    LayoutBar(section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
                 }
                 .background(LayoutSectionDropZone(section: section))
                 .onReceive(
@@ -145,7 +145,7 @@ struct FoldedMenuBar: View {
             LayoutSectionTitle(section: section, count: count, room: room(for: section), isDropTarget: dragTargetSection == section, stacksCount: true)
                 .frame(width: gutterWidth, alignment: .leading)
                 .padding(.leading, ThawSpacing.inset)
-            LayoutBar(imageCache: appState.imageCache, section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
+            LayoutBar(section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
             sortMenu(section)
                 .padding(.horizontal, ThawSpacing.row)
                 // A borderless menu draws in its color scheme's ink and ignores foregroundStyle, so it takes the bar's scheme.
