@@ -1432,40 +1432,10 @@
     "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
     "line": 14
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 963 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 638 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "    private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 210
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 23",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "error"
-  }
- },
- {
-  "text": "    private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 210
-   },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 224 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
    "severity": "error"
   }
  },
@@ -1535,13 +1505,13 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 1315
+    "line": 897
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1315",
+   "reason": "File should contain 400 lines or less: currently contains 897",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {

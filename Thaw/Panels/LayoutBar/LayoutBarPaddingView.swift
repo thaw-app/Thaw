@@ -12,7 +12,7 @@ import MenuBarModel
 
 /// A Cocoa view that manages the menu bar layout interface.
 final class LayoutBarPaddingView: NSView {
-    private static let diagLog = DiagLog(category: "LayoutBarPaddingView")
+    static let diagLog = DiagLog(category: "LayoutBarPaddingView")
 
     let container: LayoutBarContainer
     private var isStabilizing = false
@@ -29,12 +29,6 @@ final class LayoutBarPaddingView: NSView {
 
     private static func anchoredSystemItemsTrail(in items: [MenuBarItem]) -> [MenuBarItem] {
         MenuBarBackendProvider.current.anchoredSystemItemsTrail(in: items)
-    }
-
-    /// Explains a refused drop into this bar's section rather than letting the item snap back in silence.
-    private func postAssignmentRefusal(for item: MenuBarItem, experimentalSystemItemHiding: Bool) {
-        guard let appState = container.appState else { return }
-        MenuBarSearchItemActions.postAssignmentRefusal(for: item, to: container.section, experimentalSystemItemHiding: experimentalSystemItemHiding, appState: appState)
     }
 
     private func layoutWatchdogDuration() -> Duration {
@@ -176,7 +170,7 @@ final class LayoutBarPaddingView: NSView {
     /// source is optional so this can be called from contexts (like the
     /// async move() task) that only know the source container, not the
     /// dragged view itself.
-    private func finishDrag(
+    func finishDrag(
         _ source: LayoutBarArrangedView?,
         sourceContainer: LayoutBarContainer?
     ) {
@@ -187,368 +181,29 @@ final class LayoutBarPaddingView: NSView {
         }
     }
 
-    /// The first hide teaches itself: a drop that carries an item out of the
-    /// visible section retires the layout hint and, the first time only,
-    /// confirms with the HUD. Called at the moment the drop is accepted, not
-    /// when the seat finishes, because the drop is the gesture the user made
-    /// and the acknowledgment belongs to it.
-    private func noteDropIntoHiddenSection(from sourceSection: MenuBarSection.Name) {
-        guard sourceSection != container.section,
-              container.section == .hidden || container.section == .alwaysHidden
-        else {
-            return
-        }
-        FirstRunHintStore.shared.dismiss(.hideByDrag)
-        FirstRunHintStore.shared.markFirstHide()
-    }
-
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         // A drop is the user arranging in Layout, the one move Manual allows.
         LayoutDragHaptics.dropping(ExplicitLayoutEdit.perform { performLayoutDrop(sender) })
     }
 
-    private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {
-        if let handle = sender.draggingSource as? LayoutBarGroupHandleView {
-            return performGroupHandleDrop(handle, sender: sender)
-        }
-
-        guard let draggingSource = sender.draggingSource as? LayoutBarArrangedView else {
-            container.acceptsViewUpdates = true
-            return false
-        }
-
-        let sourceContainer = draggingSource.oldContainerInfo?.container
-        var cleanupDeferredToMoveTask = false
-        defer {
-            if !cleanupDeferredToMoveTask {
-                finishDrag(draggingSource, sourceContainer: sourceContainer)
-            }
-        }
-
-        if case let .item(draggingItem) = draggingSource.kind,
-           draggingItem.tag.matchesVisibleControlItem,
-           container.section != .visible
-        {
-            container.appState?.layoutFeedback.post(
-                LayoutBarFeedbackCenter.Refusal(
-                    title: String(
-                        localized: "“\(Constants.displayName)” couldn’t move to \(MenuBarSection.Name.visible.localizedName)",
-                        comment: "Title shown when the Thaw control icon is dropped outside the Visible section"
-                    ),
-                    message: String(
-                        localized: "The \(Constants.displayName) icon has to stay in Visible.",
-                        comment: "Explanation shown when the Thaw control icon is dropped outside the Visible section"
-                    )
-                )
-            )
-
-            // Revert the visual state: remove the item from the container it was dropped into
-            // and set hasContainer to false so it snaps back to its original container.
-            container.handleDrag(sender, phase: .exited)
-            draggingSource.hasContainer = false
-
-            return false
-        }
-
-        // Concealment is assignment-backed, but the real divider is still the
-        // spatial boundary between sections. Cross-section drops first try to
-        // move the live item across that divider, then commit the new
-        // assignment whether or not the move landed: the assignment, not the
-        // position, decides what is hidden.
-        if draggingSource.isNewItemsBadge {
-            container.appState?.itemManager.updateNewItemsPlacement(
-                section: container.section,
-                arrangedViews: arrangedViews
-            )
-            sourceContainer?.rebuildViews()
-            if sourceContainer !== container {
-                container.rebuildViews()
-            }
-            return true
-        }
-
-        guard case let .item(item) = draggingSource.kind,
-              Self.acceptsLayoutDrag(of: item)
-        else {
-            return false
-        }
-
-        let controller = container.appState?.menuBarManager.sectionController
-        let sourceSection = sourceContainer?.section ?? container.section
-        let orderedItems = orderedLayoutItemsForSectionOrder()
-        let experimentalSystemItemHiding = container.appState?.settings.layout.enableExperimentalSystemItemHiding ?? false
-        let physicalOrderExperimentalSystemItemHiding = experimentalSystemItemHiding &&
-            Self.allowsAnchoredSystemItemReordering(appState: container.appState)
-
-        guard item.isPhysicallyOrderable(experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding) else {
-            guard MenuBarBackendProvider.current.canAssign(item, to: container.section, experimentalSystemItemHiding: experimentalSystemItemHiding),
-                  sourceSection != container.section || container.section != .visible
-            else {
-                Self.diagLog.warning("Ignoring drag for anchored system item \(item.logString)")
-                postAssignmentRefusal(for: item, experimentalSystemItemHiding: experimentalSystemItemHiding)
-                container.handleDrag(sender, phase: .exited)
-                draggingSource.hasContainer = false
-                return false
-            }
-
-            LayoutDropCommit.recordIntent(of: item, orderedAs: orderedItems, from: sourceSection, to: container.section, controller: controller, appState: container.appState, undoManager: container.appState?.layoutUndo)
-            if let appState = container.appState {
-                appState.itemManager.scheduleSectionOrderApply(for: container.section)
-                Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
-            }
-            noteDropIntoHiddenSection(from: sourceSection)
-            return true
-        }
-
-        if sourceSection != container.section {
-            // A physically-orderable item can still be un-hideable when its
-            // owner is on the hiding denylist. Reject a drop into a
-            // non-visible section and snap it back, rather than committing a
-            // hidden assignment the assertion can't honor.
-            guard MenuBarBackendProvider.current.canAssign(item, to: container.section, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
-                Self.diagLog.warning("Refusing to assign non-hideable \(item.logString) to \(container.section.logString)")
-                postAssignmentRefusal(for: item, experimentalSystemItemHiding: experimentalSystemItemHiding)
-                container.handleDrag(sender, phase: .exited)
-                draggingSource.hasContainer = false
-                return false
-            }
-
-            // Pre-seat, verification, and assignment share one mutation permit;
-            // another drop must not re-space the bar during verification.
-            //
-            // One section per group: an item in a multi-item bundle group moves
-            // with its whole group so a bundle never splits across sections.
-            // The batch setSection appends every member in group order, so the
-            // per-item order commit is skipped then.
-            //
-            // Seat the weights in the destination band before the assertion
-            // flips. MenuBarAgent republishes an item at the weight it already
-            // holds, so otherwise the icon reappears on its old side of the
-            // divider and the boundary repair drags it back seconds later.
-            let groupMembers = container.appState.flatMap {
-                MenuBarSearchItemActions.crossSectionGroupMembers(for: item, in: sourceSection, appState: $0)
-            }
-            // The seat moves an item leaving the visible bar behind the
-            // divider before it is concealed, so the assignment commit waits
-            // for it. The drop is accepted now; a
-            // group refusal is surfaced through the feedback centre as before.
-            let members = groupMembers ?? [item]
-            let targetSection = container.section
-            let orderedForCommit = orderedItems
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                await container.appState?.itemManager.seatItemsForSectionTransition(
-                    members,
-                    to: targetSection,
-                    orderedAs: orderedForCommit
-                ) {
-                    if let groupMembers {
-                        // Dragging one member moves the whole group, so this must be
-                        // atomic and must explain itself when it cannot apply.
-                        if let refusal = LayoutSectionMoveUndo.assignGroup(groupMembers, to: targetSection, from: sourceSection, appState: container.appState),
-                           let appState = container.appState
-                        {
-                            let sourceItems = appState.itemManager.itemCache
-                                .managedItems(for: sourceSection)
-                            appState.layoutFeedback.post(
-                                LayoutBarFeedbackCenter.blockedGroupMove(
-                                    groupName: MenuBarSearchItemActions.groupDisplayName(
-                                        for: groupMembers,
-                                        in: sourceItems,
-                                        appState: appState
-                                    ),
-                                    section: targetSection,
-                                    refusal: refusal
-                                )
-                            )
-                        }
-                    } else {
-                        LayoutSectionMoveUndo.setSection(targetSection, of: item, from: sourceSection, controller: controller, appState: container.appState, undoManager: container.appState?.layoutUndo)
-                        controller?.setSectionOrder(from: orderedForCommit, for: targetSection)
-                        container.appState?.itemManager.scheduleSectionOrderApply(for: targetSection)
-                    }
-                }
-                await container.appState?.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
-            }
-            noteDropIntoHiddenSection(from: sourceSection)
-            return true
-        }
-
-        if let index = arrangedViews.firstIndex(of: draggingSource) {
-            let previousOrder = LayoutReorderUndo.orderBeforeDrag(draggingSource.dragStartSectionOrder, matching: orderedItems)
-            if sectionIsPhysicallyLive(container.section, controller: controller) {
-                if container.section == .visible,
-                   let appState = container.appState
-                {
-                    // Concealed occupants of visible slots (parked
-                    // hiding-unsupported apps) are not draggable anchors;
-                    // planning against them strands the move.
-                    // A hidden Thaw icon has no tile, so it is absent from the
-                    // desired order; the planner refuses a live set it cannot order.
-                    let desiredIDs = orderedItems.map(\.uniqueIdentifier)
-                    let liveItems = appState.itemManager.managedItems(for: .visible)
-                        .filter { $0.isOnScreen && !$0.bounds.isEmpty }
-                        .filter { !$0.tag.matchesVisibleControlItem || desiredIDs.contains($0.uniqueIdentifier) }
-                    let achievableItems = MenuBarLayoutPlannerProvider.current.achievableOrderSegments(
-                        items: liveItems,
-                        desiredOrder: desiredIDs,
-                        experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                    ).flatMap(\.self)
-
-                    let destination = MenuBarLayoutPlannerProvider.current.achievableDestination(
-                        items: liveItems,
-                        item: item,
-                        desiredOrder: desiredIDs,
-                        experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                    ) ?? visibleThawControlNeighborDestination(
-                        for: item,
-                        at: index,
-                        experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                    )
-
-                    if let destination {
-                        draggingSource.oldContainerInfo = nil
-                        cleanupDeferredToMoveTask = true
-                        move(
-                            item: item,
-                            to: destination,
-                            sourceContainer: sourceContainer,
-                            sectionOrderToCommit: orderedItems,
-                            previousOrder: previousOrder,
-                            anchorFallbacks: anchorFallbackChain(
-                                for: destination,
-                                planningItems: liveItems,
-                                experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                            )
-                        )
-                    } else {
-                        // The requested order is either already live or would
-                        // cross a fixed anchor. Persist only its achievable
-                        // projection so reconciliation cannot retry forever.
-                        Self.diagLog.info(
-                            """
-                            Reorder of \(item.logString) has no achievable destination; \
-                            desired=\(desiredIDs) live=\(MenuBarLayoutPlannerProvider.current.orderDescription(liveItems))
-                            """
-                        )
-                        // Merged into the saved order so live items that are off
-                        // screen keep their slots instead of dropping out of it.
-                        let committed = LayoutEditorOrder.itemsMergingAchievableOrder(
-                            achievableItems.map(\.uniqueIdentifier),
-                            into: controller?.sectionItemOrder[.visible] ?? [],
-                            candidates: appState.itemManager.managedItems(for: .visible)
-                        )
-                        controller?.setSectionOrder(from: committed, for: .visible)
-                        Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
-                    }
-                    return true
-                }
-
-                let destination: MenuBarItemManager.MoveDestination? =
-                    if let target = nearestItem(
-                        toRightOf: index,
-                        requiringMovable: true,
-                        experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                    ) {
-                        .leftOfItem(target)
-                    } else if let target = nearestItem(
-                        toLeftOf: index,
-                        requiringMovable: true,
-                        experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                    ) {
-                        .rightOfItem(target)
-                    } else {
-                        nil
-                    }
-                if let destination {
-                    draggingSource.oldContainerInfo = nil
-                    cleanupDeferredToMoveTask = true
-                    move(
-                        item: item,
-                        to: destination,
-                        sourceContainer: sourceContainer,
-                        sectionOrderToCommit: orderedItems,
-                        previousOrder: previousOrder,
-                        anchorFallbacks: anchorFallbackChain(
-                            for: destination,
-                            planningItems: orderedItems,
-                            experimentalSystemItemHiding: physicalOrderExperimentalSystemItemHiding
-                        )
-                    )
-                    return true
-                }
-            }
-
-            // Non-live sections record intent, not a completed move. Visible
-            // intent needs an explicit apply; concealed sections wait for reveal.
-            LayoutDropCommit.recordIntent(of: item, orderedAs: orderedItems, from: sourceSection, to: container.section, controller: controller, appState: container.appState, undoManager: container.appState?.layoutUndo)
-
-            if let appState = container.appState {
-                LayoutReorderUndo.register(orderedItems, previous: previousOrder, of: item, section: container.section, appState: appState)
-                appState.itemManager.scheduleSectionOrderApply(for: container.section)
-                Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
-            }
-            return true
-        }
-
-        return false
-    }
-
-    /// The drop-time fallback chain for a planned move: the anchor's nearest
-    /// orderable neighbours, then the section boundary. Captured here, while
-    /// the drop's arrangement is still the truth, because the whole premise of
-    /// the chain is that the live scan may no longer be trustworthy by the
-    /// time the move runs.
-    private func anchorFallbackChain(
-        for destination: MenuBarItemManager.MoveDestination,
+    func startMove(
+        of drop: ItemDrop,
+        to destination: MenuBarItemManager.MoveDestination,
         planningItems: [MenuBarItem],
-        experimentalSystemItemHiding: Bool
-    ) -> [MenuBarItemManager.MoveDestination] {
-        let anchor = destination.targetItem
-        // Left-to-right regardless of the enumeration's native direction: the
-        // neighbour entries below name a slot by the edge it is read from.
-        let ordered = MenuBarItem.sortByLeadingEdge(planningItems)
-        guard let anchorIndex = ordered.firstIndex(where: {
-            $0.uniqueIdentifier == anchor.uniqueIdentifier
-        }) else {
-            return []
-        }
-
-        var chain: [MenuBarItemManager.MoveDestination] = []
-
-        // The anchor's left neighbour first: the slot the drop asked for is
-        // its right edge.
-        if let left = ordered[..<anchorIndex].last(where: {
-            Self.isUsableAnchor($0, experimentalSystemItemHiding: experimentalSystemItemHiding)
-        }) {
-            chain.append(.rightOfItem(left))
-        }
-
-        // Then the right neighbour, naming the same slot from the other side.
-        if anchorIndex + 1 < ordered.count,
-           let right = ordered[(anchorIndex + 1)...].first(where: {
-               Self.isUsableAnchor($0, experimentalSystemItemHiding: experimentalSystemItemHiding)
-           })
-        {
-            chain.append(.leftOfItem(right))
-        }
-
-        // Last, the leading edge of the section, next to the chevron the
-        // layout bar draws. The hidden dividers have no views here.
-        if let boundary = ordered.first(where: { $0.tag.matchesVisibleControlItem }) {
-            chain.append(.rightOfItem(boundary))
-        }
-
-        return chain
-    }
-
-    private static func isUsableAnchor(
-        _ item: MenuBarItem,
-        experimentalSystemItemHiding: Bool
-    ) -> Bool {
-        !item.isSystemClone &&
-            item.bounds.width > 0 &&
-            item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding)
+        previousOrder: [MenuBarItem]?
+    ) {
+        move(
+            item: drop.item,
+            to: destination,
+            sourceContainer: drop.sourceContainer,
+            sectionOrderToCommit: drop.orderedItems,
+            previousOrder: previousOrder,
+            anchorFallbacks: anchorFallbackChain(
+                for: destination,
+                planningItems: planningItems,
+                experimentalSystemItemHiding: drop.physicalOrderExperimentalSystemItemHiding
+            )
+        )
     }
 
     private func move(
@@ -722,7 +377,7 @@ final class LayoutBarPaddingView: NSView {
     }
 
     /// Whether items in the section currently have live AX elements to reorder.
-    private func sectionIsPhysicallyLive(
+    func sectionIsPhysicallyLive(
         _ section: MenuBarSection.Name,
         controller: (any MenuBarSectionControlling)?
     ) -> Bool {
@@ -777,7 +432,7 @@ final class LayoutBarPaddingView: NSView {
     /// uses). Across sections it relocates every member, honoring "one section
     /// per group". Either way the group stays intact, individual items never
     /// fall out of a handle drag.
-    private func performGroupHandleDrop(_ handle: LayoutBarGroupHandleView, sender: NSDraggingInfo) -> Bool {
+    func performGroupHandleDrop(_ handle: LayoutBarGroupHandleView, sender: NSDraggingInfo) -> Bool {
         if handle.sourceSection == container.section {
             let dropX = container.sweepX(at: sender.draggingLocation)
             // The reorder path restores view updates itself (immediately for a
@@ -1058,79 +713,6 @@ final class LayoutBarPaddingView: NSView {
         }
         noteDropIntoHiddenSection(from: handle.sourceSection)
         return true
-    }
-
-    private func orderedLayoutItemsForSectionOrder() -> [MenuBarItem] {
-        LayoutReorderUndo.sectionOrder(for: container)
-    }
-
-    /// Fallback move target for the visible Thaw control when the planner
-    /// cannot derive a destination from persisted order alone.
-    private func visibleThawControlNeighborDestination(
-        for item: MenuBarItem,
-        at index: Int,
-        experimentalSystemItemHiding: Bool
-    ) -> MenuBarItemManager.MoveDestination? {
-        guard item.tag.matchesVisibleControlItem else { return nil }
-        if let target = nearestItem(
-            toRightOf: index,
-            requiringMovable: true,
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) {
-            return .leftOfItem(target)
-        }
-        if let target = nearestItem(
-            toLeftOf: index,
-            requiringMovable: true,
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) {
-            return .rightOfItem(target)
-        }
-        return nil
-    }
-
-    private func nearestItem(
-        toRightOf index: Int,
-        requiringMovable: Bool = false,
-        experimentalSystemItemHiding: Bool = false
-    ) -> MenuBarItem? {
-        guard arrangedViews.indices.contains(index + 1) else {
-            return nil
-        }
-        for candidateIndex in (index + 1) ..< arrangedViews.count {
-            if case let .item(item) = arrangedViews[candidateIndex].kind {
-                if requiringMovable,
-                   item.isControlItem ||
-                   !item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding)
-                {
-                    continue
-                }
-                return item
-            }
-        }
-        return nil
-    }
-
-    private func nearestItem(
-        toLeftOf index: Int,
-        requiringMovable: Bool = false,
-        experimentalSystemItemHiding: Bool = false
-    ) -> MenuBarItem? {
-        guard arrangedViews.indices.contains(index - 1) else {
-            return nil
-        }
-        for candidateIndex in stride(from: index - 1, through: 0, by: -1) {
-            if case let .item(item) = arrangedViews[candidateIndex].kind {
-                if requiringMovable,
-                   item.isControlItem ||
-                   !item.isPhysicallyOrderable(experimentalSystemItemHiding: experimentalSystemItemHiding)
-                {
-                    continue
-                }
-                return item
-            }
-        }
-        return nil
     }
 
     /// Ensures the dragged item remains in the intended section and its icon appears.
