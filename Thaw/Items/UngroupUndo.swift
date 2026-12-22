@@ -38,6 +38,7 @@ enum UngroupUndo {
             undoManager?.setActionName(actionName(name))
         }
         undoManager.setActionName(actionName(name))
+        LayoutRemovalNotice.mark("“\(name)” ungrouped", on: undoManager)
     }
 
     nonisolated static func actionName(_ name: String) -> String {

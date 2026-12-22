@@ -198,6 +198,24 @@ struct LayoutUndoCoverageTests {
         spacers.removeSpacer(id: id)
     }
 
+    @Test("Undo is offered for a removal only while it is the latest step")
+    func removalNotice() throws {
+        let world = World()
+        let undoManager = history(world)
+        let spacers = world.appState.spacerManager
+        record(undoManager) { spacers.addSpacer(undoManager: undoManager) }
+        #expect(LayoutRemovalNotice.message(in: undoManager) == nil, "adding offers nothing")
+        let id = try #require(spacers.spacers.last?.id)
+        record(undoManager) { spacers.removeSpacer(id: id, undoManager: undoManager) }
+        #expect(LayoutRemovalNotice.message(in: undoManager) == "Spacer removed")
+        recordEarlierEdit(undoManager, in: world)
+        #expect(LayoutRemovalNotice.message(in: undoManager) == nil, "a newer edit is what undo would take back")
+        undoManager.undo()
+        undoManager.undo()
+        #expect(spacers.spacers.contains { $0.id == id }, "and undo still brings the spacer back")
+        spacers.removeSpacer(id: id)
+    }
+
     @Test("The order before a same-section drag is the captured drag-start order")
     func orderBeforeDrag() {
         let items = ["A", "B", "C"].map { World.item($0) }

@@ -33,6 +33,7 @@ the items under New and Fixed.
 - Turning a folder on or off in the Groups tab can be undone.
 - With the Split menu bar shape, a window manager's workspace bar that sits in the menu bar gets its own pill.
 - The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
+- Removing a spacer or ungrouping a group on the Layout page offers Undo for a few seconds.
 
 ### Changed
 
