@@ -163,7 +163,7 @@ final class MenuBarOverlayPanel: NSPanel {
             EventMonitor.publish(events: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp], scope: .universal)
                 .compactMap { [weak self] event -> Void? in
                     guard let self, isOnActiveSpace else { return nil }
-                    drawingView?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation)
+                    drawingView?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation, withCommand: event.modifierFlags.contains(.command))
                     return event.type == .leftMouseUp ? () : nil
                 }
         )
@@ -1201,11 +1201,11 @@ private extension MenuBarOverlayPanel {
 }
 
 private extension MenuBarOverlayPanelContentView {
-    func followNativeOverflowClick(at location: CGPoint?) {
+    func followNativeOverflowClick(at location: CGPoint?, withCommand: Bool = false) {
         guard let panel = overlayPanel, panel.showsMenuBarGeometry,
               fullConfiguration.shapeKind.followsItems
         else { return }
-        geometryRefresh.followNativeOverflowClick(inMenuBar: (location ?? MouseHelpers.locationAppKit).map(panel.frame.contains) ?? false)
+        geometryRefresh.followNativeOverflowClick(inMenuBar: (location ?? MouseHelpers.locationAppKit).map(panel.frame.contains) ?? false, withCommand: withCommand)
     }
 
     func menuBarVisibilityChanged(_ isShown: Bool) {

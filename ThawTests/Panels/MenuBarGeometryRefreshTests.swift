@@ -1296,6 +1296,135 @@ extension MenuBarGeometryRefreshTests {
         harness.refresh.acceptPlacedTrailingFrame(status)
         #expect(harness.publishedSnapshots.last?.itemBounds == [status.union(clock)])
     }
+
+    enum HeldRelease: CaseIterable {
+        case commandLast, buttonLast, commandUpBeforeThePressArrived
+    }
+
+    @Test("A ⌘-press starts no captures, and the pill follows once ⌘ and the button are up", arguments: HeldRelease.allCases)
+    func commandPressDefersSampling(release: HeldRelease) async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        let before = CGRect(x: 150, y: 0, width: 98, height: 30)
+        let after = CGRect(x: 180, y: 0, width: 68, height: 30)
+        harness.initialSnapshot = .init(itemBounds: [before], chevronFrame: .zero)
+        harness.readVisible = { .init(itemBounds: [after], chevronFrame: .zero, hasInkBounds: true) }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+        var publications = harness.publications.makeAsyncIterator()
+
+        harness.heldInput = .init(isCommandDown: release != .commandUpBeforeThePressArrived, isButtonDown: true)
+        harness.refresh.followNativeOverflowClick(inMenuBar: true, withCommand: true)
+        #expect(!harness.refresh.isFollowingVisibility)
+        for _ in 0 ..< 20 {
+            try #require(await sleeps.next() == .milliseconds(50))
+            harness.clock.advance(by: .milliseconds(50))
+        }
+        harness.heldInput = .init(isCommandDown: release == .commandLast, isButtonDown: release != .commandLast)
+        if release == .commandLast {
+            harness.refresh.followNativeOverflowClick(inMenuBar: false, withCommand: true)
+        }
+        for _ in 0 ..< 20 {
+            try #require(await sleeps.next() == .milliseconds(50))
+            harness.clock.advance(by: .milliseconds(50))
+        }
+        #expect(harness.visibleReadCount == 0)
+
+        try #require(await sleeps.next() == .milliseconds(50))
+        harness.heldInput = .init()
+        harness.clock.advance(by: .milliseconds(50))
+        #expect(await publications.next()?.itemBounds == [after])
+        #expect(harness.refresh.isFollowingVisibility)
+        try #require(await sleeps.next() == .milliseconds(16))
+    }
+
+    enum CaptureTrigger: CaseIterable {
+        case click, placedStatus, reveal, ownerRead
+    }
+
+    @Test("Captures already under way pause while ⌘ is down and read the bar again after it", arguments: CaptureTrigger.allCases)
+    func commandPausesRunningCaptures(trigger: CaptureTrigger) async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        harness.isRevealed = true
+        let before = CGRect(x: 150, y: 0, width: 98, height: 30)
+        let after = CGRect(x: 140, y: 0, width: 108, height: 30)
+        harness.initialSnapshot = .init(itemBounds: [before], chevronFrame: .zero)
+        harness.value = .init(itemBounds: [before], chevronFrame: .zero)
+        var drawn = [before]
+        harness.readVisible = { .init(itemBounds: drawn, chevronFrame: .zero, hasInkBounds: true) }
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+
+        switch trigger {
+        case .click: harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        case .placedStatus: harness.refresh.acceptPlacedTrailingFrame(before.insetBy(dx: -1, dy: 0))
+        case .ownerRead: harness.refresh.resume()
+        case .reveal: harness.refresh.schedule(.visibilityChanged)
+        }
+        while harness.visibleReadCount == 0 {
+            _ = try #require(await sleeps.next())
+        }
+        await harness.settle()
+        if trigger == .ownerRead {
+            harness.value.itemBounds = [after]
+            harness.refresh.schedule(.geometryChanged)
+        }
+        harness.heldInput.isCommandDown = true
+        let readsBeforeHold = harness.visibleReadCount
+        for _ in 0 ..< 60 {
+            harness.clock.advance(by: .milliseconds(50))
+            await harness.settle()
+        }
+        #expect(harness.visibleReadCount == readsBeforeHold)
+
+        drawn = [after]
+        harness.menuGeneration += 1
+        harness.heldInput.isCommandDown = false
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.visibleReadCount > readsBeforeHold)
+        #expect(harness.publishedSnapshots.last?.itemBounds.last?.minX == after.minX)
+    }
+
+    @Test("⌘ going down again just as the pause ends delays the follow instead of dropping it")
+    func commandReturningAtReleaseKeepsTheClick() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        let after = CGRect(x: 180, y: 0, width: 68, height: 30)
+        harness.readVisible = { .init(itemBounds: [after], chevronFrame: .zero, hasInkBounds: true) }
+        harness.heldInput = .init(isCommandDown: true)
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+
+        harness.refresh.followNativeOverflowClick(inMenuBar: true, withCommand: true)
+        try #require(await sleeps.next() == .milliseconds(50))
+        harness.nextHeldInputs = [.init(), .init(isCommandDown: true)]
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.nextHeldInputs.isEmpty)
+        #expect(harness.refresh.isFollowingVisibility)
+        #expect(harness.visibleReadCount == 0)
+
+        harness.heldInput = .init()
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.publishedSnapshots.last?.itemBounds == [after])
+    }
+
+    @Test("Closing the panel during a ⌘-press drops the click it was going to follow")
+    func cancelDropsDeferredClick() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        harness.heldInput = .init(isCommandDown: true, isButtonDown: true)
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+
+        harness.refresh.followNativeOverflowClick(inMenuBar: true, withCommand: true)
+        try #require(await sleeps.next() == .milliseconds(50))
+        harness.refresh.cancel()
+        harness.heldInput = .init()
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.visibleReadCount == 0)
+        #expect(!harness.refresh.isFollowingVisibility)
+    }
 }
 
 @MainActor
@@ -1306,6 +1435,9 @@ private final class GeometryRefreshHarness {
         chevronFrame: .zero
     )
     var readCount = 0
+    var visibleReadCount = 0
+    var heldInput = MenuBarCommandDragPause.Input()
+    var nextHeldInputs: [MenuBarCommandDragPause.Input] = []
     var readRequirements: [ContinuousClock.Instant?] = []
     var readsForceFresh: [Bool] = []
     var menuGeneration: UInt64 = 0
@@ -1347,7 +1479,10 @@ private final class GeometryRefreshHarness {
             }
             return value
         },
-        readVisible: { [weak self] in await self?.readVisible?() },
+        readVisible: { [weak self] in
+            self?.visibleReadCount += 1
+            return await self?.readVisible?()
+        },
         readPlacedFrame: readPlacedFrame,
         menuGeneration: { [weak self] in self?.menuGeneration },
         notchFrame: { [weak self] in self?.notchFrame },
@@ -1368,9 +1503,20 @@ private final class GeometryRefreshHarness {
                 self?.completionContinuation.yield()
             }
         },
+        heldInput: { [weak self] in
+            guard let self else { return .init() }
+            if !nextHeldInputs.isEmpty { heldInput = nextHeldInputs.removeFirst() }
+            return heldInput
+        },
         now: { [clock] in clock.now },
         sleep: { [clock] in try await clock.sleep(for: $0) }
     )
+
+    func settle() async {
+        for _ in 0 ..< 50 {
+            await Task.yield()
+        }
+    }
 
     func close() {
         refresh.cancel()

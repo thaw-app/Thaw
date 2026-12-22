@@ -7,10 +7,18 @@
 //
 
 import CoreGraphics
+import ThawCapture
 
 private typealias ItemSpans = MenuBarSplitPillGeometry.ItemSpans
 
 extension MenuBarGeometryRefresh {
+    static func withCaptureHelper(_ sample: @MainActor () async -> Void) async {
+        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
+        await sample()
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
+    }
+
     enum Event {
         case geometryChanged
         case visibilityChanged
