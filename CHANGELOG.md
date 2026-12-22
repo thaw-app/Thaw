@@ -39,6 +39,7 @@ the items under New and Fixed.
 - While you record a shortcut, the keys you hold show as key caps.
 - Showing and hiding items in quick succession changes the message under the menu bar in place.
 - The highlight in the Thaw Bar slides from icon to icon.
+- Icons you drag on the Layout page cast a shadow while you hold them.
 
 ### Fixed
 

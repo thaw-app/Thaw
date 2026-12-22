@@ -197,7 +197,7 @@ extension LayoutBarScrollView: NSDraggingSource {
             let marker = NSPasteboardItem()
             marker.setData(Data(), forType: .layoutBarSelection)
             let item = NSDraggingItem(pasteboardWriter: marker)
-            item.setDraggingFrame(view.convert(member.bounds, from: member), contents: member.draggingImage())
+            item.setLiftedFrame(view.convert(member.bounds, from: member), image: member.draggingImage())
             return item
         }
         guard !items.isEmpty else { return }

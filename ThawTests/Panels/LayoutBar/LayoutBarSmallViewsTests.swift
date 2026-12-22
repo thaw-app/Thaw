@@ -232,6 +232,9 @@ struct LayoutBarSmallViewsTests {
         let onBright = try pixels(of: badge, size: size)
         #expect(onDark != onBright)
         #expect(badge.draggingImage() != nil)
+        let tile = CGSize(width: 30, height: 20)
+        let lifted = LayoutDragLift.lifted(NSImage(size: tile), size: tile)
+        #expect(lifted.size == CGSize(width: 54, height: 44), "room for the shadow on every side")
 
         badge.isDraggingPlaceholder = true
         #expect(try !pixels(of: badge, size: size).contains { $0 != 0 }, "the placeholder leaves an empty slot")
