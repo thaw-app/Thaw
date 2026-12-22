@@ -69,8 +69,7 @@ struct DisplayProfileSwitchTests {
         let directory = try ProfileTestDirectory.make(seeding: ["Default"])
         defer { try? FileManager.default.removeItem(at: directory) }
         let profiles = ProfileManager(profilesDirectory: directory)
-        let manager = MenuBarItemManager()
-        let effects = MenuBarDisplayChangeEffects(itemManager: manager, repairs: manager.repairs, imageCache: MenuBarItemImageCache(), displaySettings: DisplaySettingsManager(), profiles: profiles, presentationMonitor: PresentationMonitor(), menuBarManager: MenuBarManager())
+        let effects = MenuBarDisplayChangeEffects(profiles: profiles)
 
         await effects.resolveDisplayProfile()
 
@@ -98,16 +97,19 @@ struct DisplayProfileSwitchTests {
         }
     }
 
-    @Test("The profile manager no longer observes screen-parameter changes itself")
-    func profilesHaveNoScreenObserver() throws {
+    @Test(
+        "The profiles and the display settings leave screen-parameter changes to the display environment",
+        arguments: ["Thaw/Settings/Models/Profiles", "Thaw/Settings/Models/Displays"]
+    )
+    func settingsHaveNoScreenObserver(path: String) throws {
         let folder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appendingPathComponent("Thaw/Settings/Models/Profiles", isDirectory: true)
+            .appendingPathComponent(path, isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "swift" }
-        #expect(!files.isEmpty, "the Profiles folder holds no Swift sources to scan")
+        #expect(!files.isEmpty, "\(path) holds no Swift sources to scan")
 
         let observers = try files.filter { file in
             try String(contentsOf: file, encoding: .utf8).contains("didChangeScreenParametersNotification")

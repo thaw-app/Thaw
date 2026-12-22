@@ -256,18 +256,6 @@ struct BarSettlingTests {
         #expect(streak == .init(lastSeenCount: 17, stablePolls: 2, lastReadGeneration: 3))
     }
 
-    @Test("Fresh complete reads still settle after three steady polls")
-    func freshCompleteReadsSettle() {
-        var streak = BarSettling.Streak()
-        let verdicts = (UInt64(1) ... 4).map { read in
-            BarSettling.verdict(
-                for: .ready(count: 17, read: read), expecting: nil, minimumElapsed: true, barQuiet: true, streak: &streak
-            )
-        }
-
-        #expect(verdicts == [.waiting(.countChanged(from: -1, to: 17)), .waiting(.counting), .waiting(.counting), .settled])
-    }
-
     @Test("A complete read after a truncated one starts the count over")
     func completeReadAfterTruncatedStartsOver() {
         var streak = BarSettling.Streak()

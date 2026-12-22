@@ -7,6 +7,7 @@
 
 import AppKit
 import CoreGraphics
+import MenuBarModel
 import Testing
 @testable import Thaw
 
@@ -204,6 +205,9 @@ struct MenuBarCapacitySnapshotTests {
         #expect(empty.displayID == screen.displayID)
         #expect(empty.displayBounds == bounds)
         #expect(empty.trailingBoundary == bounds.maxX, "with no Control Center the display's edge bounds the lane")
+        let controlCenter = ItemsFixture.item("ControlCenter", tag: .controlCenter, x: bounds.maxX - 100, y: bounds.minY)
+        let occupied = MenuBarCapacitySnapshot.capture(on: screen, items: [controlCenter])
+        #expect(occupied.trailingBoundary == controlCenter.bounds.minX)
         #expect(empty.notchFrame == screen.frameOfNotch)
         if screen.frameOfNotch == nil {
             #expect(!MenuBarCapacitySnapshot.applicationMenuWrapsPastNotch(on: screen))

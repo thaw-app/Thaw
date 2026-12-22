@@ -27,6 +27,15 @@ struct MultiBarFramesTests {
         )
     }
 
+    private static func divider(
+        x: CGFloat, y: CGFloat, width: CGFloat = 2, height: CGFloat = 24, isOnScreen: Bool = true
+    ) -> MenuBarItem {
+        ItemsFixture.item(
+            ControlItemIdentifier.hidden.rawValue, tag: .hiddenControlItem,
+            x: x, y: y, width: width, height: height, windowID: 9, ownerPID: 501, sourcePID: 501, isOnScreen: isOnScreen
+        )
+    }
+
     @Test("One item stated against the second bar is detected")
     func mixedBarsAreDetected() {
         let items = [Self.item(x: 1338, windowID: 1), Self.item(x: 1716, windowID: 2), Self.item(x: 3209, windowID: 3)]
@@ -95,15 +104,7 @@ struct MultiBarFramesTests {
         let visible = [Self.item(x: 3209, windowID: 1), Self.item(x: 3378, windowID: 2)]
         var cache = MenuBarItemCache(displayID: nil)
         cache[.visible] = visible
-        let parked = MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 9,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: 3100, y: 113.5, width: 2, height: 24),
-            title: ControlItemIdentifier.hidden.rawValue,
-            isOnScreen: true
-        )
+        let parked = Self.divider(x: 3100, y: 113.5)
         let manager = MenuBarItemManager()
         let saved = [MenuBarSectionName.visible.rawValue: visible.reversed().map(\.uniqueIdentifier)]
         manager.savedSectionOrder = saved
@@ -119,20 +120,14 @@ struct MultiBarFramesTests {
 
     @Test("A Hidden divider parked off the bar blocks order writes")
     func parkedDividerIsOffTheBar() {
-        func divider(y: CGFloat) -> MenuBarItem {
-            ItemsFixture.item(
-                ControlItemIdentifier.hidden.rawValue, tag: .hiddenControlItem,
-                x: -570.5, y: y, width: 2, windowID: 9, ownerPID: 501, sourcePID: 501
-            )
-        }
         // Frames from a reconnect: the dividers parked at y 113.5 while Stats
         // still read on the bar, so Stats looked stranded among hidden items.
         let stats = Self.item(x: -400, windowID: 1)
         let displays = [CGRect(x: -1920, y: 0, width: 1920, height: 1080)]
 
-        let parked = divider(y: 113.5)
+        let parked = Self.divider(x: -570.5, y: 113.5)
         #expect(ControlOrderRules.dividerIsOffTheBar(ControlItemPair(hidden: parked, alwaysHidden: nil), among: [parked, stats], displays: displays))
-        let onBar = divider(y: 4.5)
+        let onBar = Self.divider(x: -570.5, y: 4.5)
         #expect(!ControlOrderRules.dividerIsOffTheBar(ControlItemPair(hidden: onBar, alwaysHidden: nil), among: [onBar, stats], displays: displays))
     }
 
@@ -145,36 +140,15 @@ struct MultiBarFramesTests {
 
     @Test("A real Hidden divider at x -1 or with an empty frame is still refused")
     func realParkedDividerIsStillRefused() {
-        func divider(_ bounds: CGRect) -> ControlItemPair {
-            let hidden = MenuBarItem(
-                tag: .hiddenControlItem,
-                windowID: 9,
-                ownerPID: 501,
-                sourcePID: 501,
-                bounds: bounds,
-                title: ControlItemIdentifier.hidden.rawValue,
-                isOnScreen: false
-            )
-            return ControlItemPair(hidden: hidden, alwaysHidden: nil)
-        }
         let stats = Self.item(x: 3209, windowID: 1)
-        let atMinusOne = divider(CGRect(x: -1, y: 4.5, width: 2, height: 24))
-        let empty = divider(CGRect(x: 1920, y: 0, width: 0, height: 0))
+        let atMinusOne = ControlItemPair(hidden: Self.divider(x: -1, y: 4.5, isOnScreen: false), alwaysHidden: nil)
+        let empty = ControlItemPair(hidden: Self.divider(x: 1920, y: 0, width: 0, height: 0, isOnScreen: false), alwaysHidden: nil)
         #expect(ControlOrderRules.dividerIsOffTheBar(atMinusOne, among: [stats], displays: Self.displays))
         #expect(ControlOrderRules.dividerIsOffTheBar(empty, among: [stats], displays: Self.displays))
     }
 
     private static func hiddenDivider(x: CGFloat) -> ControlItemPair {
-        let hidden = MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 9,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 4.5, width: 2, height: 24),
-            title: ControlItemIdentifier.hidden.rawValue,
-            isOnScreen: true
-        )
-        return ControlItemPair(hidden: hidden, alwaysHidden: nil)
+        ControlItemPair(hidden: divider(x: x, y: 4.5), alwaysHidden: nil)
     }
 
     private static func anchored(_ title: String, x: CGFloat, width: CGFloat) -> MenuBarItem {
@@ -221,14 +195,9 @@ struct MultiBarFramesTests {
 
     @Test("A third-party item titled like the Clock says nothing about this divider")
     func clockTitleFromAnotherApp() {
-        let impostor = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.clock"), title: "com.apple.menuextra.clock"),
-            windowID: 30,
-            ownerPID: 600,
-            sourcePID: 600,
-            bounds: CGRect(x: 1700, y: 3.5, width: 56, height: 24),
-            title: "com.apple.menuextra.clock",
-            isOnScreen: true
+        let impostor = ItemsFixture.item(
+            "com.apple.menuextra.clock", bundle: "com.example.clock",
+            x: 1700, y: 3.5, width: 56, windowID: 30, ownerPID: 600, sourcePID: 600
         )
         let items = [Self.item(x: 1398, windowID: 1), impostor]
         #expect(!ControlOrderRules.dividerIsRightOfTrailingAnchors(Self.hiddenDivider(x: 1800), among: items, displays: Self.displays))

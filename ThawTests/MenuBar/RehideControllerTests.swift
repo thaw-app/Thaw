@@ -85,6 +85,13 @@ private final class RehideWorld {
         await mainActorQueueDrained()
     }
 
+    /// Returns once open menus have been asked about count times.
+    func reachMenuCheck(_ count: Int) async {
+        while menuChecks < count {
+            await settle()
+        }
+    }
+
     /// Ends every wait and returns once the rehides have run to the end.
     func finishWaits() async {
         let waits = held
@@ -175,9 +182,7 @@ struct RehideControllerTests {
         world.sleepsReturnAtOnce = true
         world.heldMenuCheck = 1
         world.controller.note(.focusChanged)
-        while world.menuChecks < 1 {
-            await world.settle()
-        }
+        await world.reachMenuCheck(1)
         world.controller.revealed()
         world.menuOpen = menuOpen
 
@@ -283,9 +288,7 @@ struct RehideControllerTests {
         } else {
             world.controller.note(.focusChanged)
         }
-        while world.menuChecks < 1 {
-            await world.settle()
-        }
+        await world.reachMenuCheck(1)
         world.settings.autoRehide = false
 
         await world.finishWaits()
@@ -548,9 +551,7 @@ struct SectionRehideTests {
         let world = world(.timed)
         world.heldMenuCheck = 9
         world.controller.revealed(.hidden)
-        while world.menuChecks < 9 {
-            await world.settle()
-        }
+        await world.reachMenuCheck(9)
         world.movePointer(over: .hidden, inArea: true)
         world.menuOpen = menuOpen
         await world.finishWaits()
@@ -608,9 +609,7 @@ struct SectionRehideTests {
         let world = world(.timed)
         world.heldMenuCheck = check
         world.controller.revealed(.hidden)
-        while world.menuChecks < check {
-            await world.settle()
-        }
+        await world.reachMenuCheck(check)
         world.settings.autoRehide = false
 
         await world.finishWaits()
@@ -663,9 +662,7 @@ struct SectionRehideTests {
         let world = world(.timed)
         world.heldMenuCheck = 8
         world.controller.revealed(.hidden)
-        while world.menuChecks < 8 {
-            await world.settle()
-        }
+        await world.reachMenuCheck(8)
         let starts = world.monitorStarts.count
         world.controller.hidden(.hidden)
         world.pointerInArea = true

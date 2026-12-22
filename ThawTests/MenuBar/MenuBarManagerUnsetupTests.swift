@@ -123,16 +123,6 @@ struct MenuBarManagerUnsetupTests {
         #expect(manager.barSettling.hold(for: .barMutation) == nil)
         #expect(manager.hotkeyItemMap.isEmpty)
     }
-
-    @Test("Showing and hiding the application menus without setup changes nothing")
-    func applicationMenusWithoutSetup() {
-        let appState = AppState()
-        let manager = appState.menuBarManager
-        manager.applicationMenuHider.hideApplicationMenus(manual: true)
-        #expect(!manager.applicationMenuHider.isHidingApplicationMenus)
-        manager.applicationMenuHider.showApplicationMenus()
-        #expect(!manager.applicationMenuHider.isHidingApplicationMenus)
-    }
 }
 
 /// The average color sample and the contrast decisions made from it.

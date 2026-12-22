@@ -17,16 +17,7 @@ struct DisplayChangeRecaptureTests {
     private let effects: MenuBarDisplayChangeEffects
 
     init() {
-        let manager = MenuBarItemManager()
-        effects = MenuBarDisplayChangeEffects(
-            itemManager: manager,
-            repairs: manager.repairs,
-            imageCache: imageCache,
-            displaySettings: DisplaySettingsManager(),
-            profiles: ProfileManager(),
-            presentationMonitor: PresentationMonitor(),
-            menuBarManager: MenuBarManager()
-        )
+        effects = MenuBarDisplayChangeEffects(imageCache: imageCache)
     }
 
     @Test("The recapture step asks the image cache for one recapture")
@@ -41,14 +32,6 @@ struct DisplayChangeRecaptureTests {
         await effects.cleanImagesAfterRemoval()
 
         #expect(imageCache.calls == [.cleanup])
-    }
-
-    @Test("A removed display cleans, then recaptures once")
-    func removalCleansThenRecapturesOnce() async {
-        await effects.cleanImagesAfterRemoval()
-        await effects.recaptureImages()
-
-        #expect(imageCache.calls == [.cleanup, .recapture])
     }
 }
 

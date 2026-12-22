@@ -19,15 +19,20 @@ struct SystemNotificationCenterHotkeyTests {
         flags: [.maskControl, .maskAlternate]
     )
 
-    @Test("Exact key and modifiers match")
-    func exactMatch() {
-        #expect(hotkey.matches(keyCode: 45, flags: [.maskControl, .maskAlternate]))
-    }
-
-    @Test("A different key does not match")
-    func differentKeyDoesNotMatch() {
-        let matches = hotkey.matches(keyCode: 46, flags: [.maskControl, .maskAlternate])
-        #expect(!matches)
+    @Test(
+        "Only the exact key and tracked modifiers match",
+        arguments: [
+            (45, [.maskControl, .maskAlternate], true),
+            // Caps Lock is not tracked.
+            (45, [.maskControl, .maskAlternate, .maskAlphaShift], true),
+            (46, [.maskControl, .maskAlternate], false),
+            (45, [.maskControl], false),
+            (45, [.maskControl, .maskAlternate, .maskCommand], false),
+            (45, [.maskControl, .maskAlternate, .maskSecondaryFn], false),
+        ] as [(CGKeyCode, CGEventFlags, Bool)]
+    )
+    func matching(keyCode: CGKeyCode, flags: CGEventFlags, expected: Bool) {
+        #expect(hotkey.matches(keyCode: keyCode, flags: flags) == expected)
     }
 
     @Test("Missing preferences use Fn-N without taking over the bare Globe key")
@@ -36,6 +41,7 @@ struct SystemNotificationCenterHotkeyTests {
         #expect(shortcut.matches(keyCode: 45, flags: [.maskSecondaryFn]))
         #expect(!shortcut.matches(keyCode: 63, flags: [.maskSecondaryFn]))
         #expect(!shortcut.matches(keyCode: 45, flags: []))
+        #expect(!shortcut.matches(keyCode: 45, flags: [.maskSecondaryFn, .maskShift]))
     }
 
     @Test("A custom shortcut keeps Fn-N available too")
@@ -64,41 +70,6 @@ struct SystemNotificationCenterHotkeyTests {
         let table: [String: Any] = ["163": ["enabled": true, "value": ["parameters": [UInt64(110), 45, flags]]]]
         let shortcut = try #require(SystemNotificationCenterHotkey.configured(from: table))
         #expect(shortcut == .systemDefault)
-    }
-
-    @Test("Fn-N matches the system Notification Center shortcut")
-    func functionModifierIsPreserved() {
-        let shortcut = SystemNotificationCenterHotkey(keyCode: 45, flags: [.maskSecondaryFn])
-        #expect(shortcut.matches(keyCode: 45, flags: [.maskSecondaryFn]))
-        #expect(!shortcut.matches(keyCode: 45, flags: []))
-        #expect(!shortcut.matches(keyCode: 45, flags: [.maskSecondaryFn, .maskShift]))
-    }
-
-    @Test("Fn does not turn an unrelated chord into the configured shortcut")
-    func functionModifierIsNotIgnored() {
-        #expect(!hotkey.matches(keyCode: 45, flags: [.maskControl, .maskAlternate, .maskSecondaryFn]))
-    }
-
-    @Test("A missing modifier does not match")
-    func missingModifierDoesNotMatch() {
-        let matches = hotkey.matches(keyCode: 45, flags: [.maskControl])
-        #expect(!matches)
-    }
-
-    @Test("An extra tracked modifier does not match")
-    func extraModifierDoesNotMatch() {
-        let matches = hotkey.matches(keyCode: 45, flags: [.maskControl, .maskAlternate, .maskCommand])
-        #expect(!matches)
-    }
-
-    @Test("Untracked modifiers are ignored")
-    func untrackedModifiersIgnored() {
-        #expect(
-            hotkey.matches(
-                keyCode: 45,
-                flags: [.maskControl, .maskAlternate, .maskAlphaShift]
-            )
-        )
     }
 
     @Test("An enabled flag stored as a number other than one still counts as enabled")

@@ -15,77 +15,30 @@ import Testing
 /// permutation.
 @MainActor
 struct ControlTrioOrderTests {
-    @Test("the canonical Always-Hidden | Hidden | Visible order is recognised")
-    func canonicalOrder() {
+    @Test(
+        "the controls are in order only as Always-Hidden | Hidden | Visible, from left to right",
+        arguments: [
+            (10, 20, 30, true),
+            (30, 20, 10, false),
+            (10, 30, 20, false),
+            (20, 10, 30, false),
+            // Without an Always-Hidden divider only Hidden before Visible is required.
+            (nil, 20, 30, true),
+            (nil, 30, 20, false),
+            // The one-pixel tie a reflow leaves behind.
+            (20, 20, 20, true),
+            // The frames logged right after turning Always Hidden on.
+            (1616.5, 1577.5, 1745.5, false),
+            // An Always-Hidden divider past the Visible control.
+            (1800, 1577.5, 1745.5, false),
+        ] as [(CGFloat?, CGFloat, CGFloat, Bool)]
+    )
+    func canonicalOrder(alwaysHidden: CGFloat?, hidden: CGFloat, visible: CGFloat, inOrder: Bool) {
         #expect(ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 10),
-            hidden: control(midX: 20),
-            visible: control(midX: 30)
-        ))
-    }
-
-    @Test("a reversed trio is not in order")
-    func reversedOrder() {
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 30),
-            hidden: control(midX: 20),
-            visible: control(midX: 10)
-        ))
-    }
-
-    @Test("a single inversion anywhere in the trio is rejected")
-    func partialInversion() {
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 10),
-            hidden: control(midX: 30),
-            visible: control(midX: 20)
-        ))
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 20),
-            hidden: control(midX: 10),
-            visible: control(midX: 30)
-        ))
-    }
-
-    @Test("without an Always-Hidden divider only Hidden before Visible is required")
-    func alwaysHiddenDisabled() {
-        #expect(ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: nil,
-            hidden: control(midX: 20),
-            visible: control(midX: 30)
-        ))
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: nil,
-            hidden: control(midX: 30),
-            visible: control(midX: 20)
-        ))
-    }
-
-    @Test("a one-pixel tie a reflow leaves behind still reads as in order")
-    func tieReadsAsInOrder() {
-        #expect(ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 20),
-            hidden: control(midX: 20),
-            visible: control(midX: 20)
-        ))
-    }
-
-    @Test("the frames logged right after turning Always Hidden on read as out of order")
-    func alwaysHiddenJustEnabled() {
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 1616.5),
-            hidden: control(midX: 1577.5),
-            visible: control(midX: 1745.5)
-        ))
-    }
-
-    @Test("an Always-Hidden divider past the Visible control is out of order")
-    func alwaysHiddenPastVisible() {
-        #expect(!ControlOrderRules.controlTrioInCanonicalOrder(
-            alwaysHidden: control(midX: 1800),
-            hidden: control(midX: 1577.5),
-            visible: control(midX: 1745.5)
-        ))
+            alwaysHidden: alwaysHidden.map { control(midX: $0) },
+            hidden: control(midX: hidden),
+            visible: control(midX: visible)
+        ) == inOrder)
     }
 
     private func control(midX: CGFloat) -> MenuBarItem {

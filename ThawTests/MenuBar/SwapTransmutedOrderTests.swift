@@ -23,17 +23,6 @@ struct SwapTransmutedOrderTests {
         #expect(result["alwaysHidden"] == ["z"])
     }
 
-    @Test("items that cannot be hidden stay visible, after the arriving group")
-    func keepsUnhideableVisible() {
-        let order = [
-            "visible": ["clock", "a", "b"],
-            "hidden": ["x"],
-        ]
-        let result = MenuBarManager.transmutedOrder(order) { $0 != "clock" }
-        #expect(result["visible"] == ["x", "clock"])
-        #expect(result["hidden"] == ["a", "b"])
-    }
-
     @Test("a missing section reads as empty and swaps to empty")
     func missingSections() {
         let result = MenuBarManager.transmutedOrder(["visible": ["a"]]) { _ in true }
@@ -46,6 +35,7 @@ struct SwapTransmutedOrderTests {
         let order = ["visible": ["clock", "a", "b"], "hidden": ["x"]]
         let once = MenuBarManager.transmutedOrder(order) { $0 != "clock" }
         #expect(once["visible"] == ["x", "clock"])
+        #expect(once["hidden"] == ["a", "b"])
         // macOS pins the clock at the right edge, so swapping back cannot restore its original left position.
         let twice = MenuBarManager.transmutedOrder(once) { $0 != "clock" }
         #expect(twice["visible"] == ["a", "b", "clock"])

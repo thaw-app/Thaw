@@ -16,7 +16,7 @@ struct DisplayChangeSpacingTests {
     @Test("The seed step seeds the display settings and applies nothing")
     func seedStepSeeds() {
         let spacing = RecordingSpacing()
-        let effects = makeEffects(spacing)
+        let effects = MenuBarDisplayChangeEffects(displaySettings: spacing)
 
         effects.seedDisplayConfigurations()
 
@@ -26,7 +26,7 @@ struct DisplayChangeSpacingTests {
     @Test("The spacing step applies the display settings' spacing and seeds nothing")
     func applyStepApplies() {
         let spacing = RecordingSpacing()
-        let effects = makeEffects(spacing)
+        let effects = MenuBarDisplayChangeEffects(displaySettings: spacing)
 
         effects.applyDisplaySpacing()
 
@@ -73,40 +73,21 @@ struct DisplayChangeSpacingTests {
         }
     }
 
-    /// The configurations are seeded for every display first, so neither setup nor a posting has
-    /// anything to seed, and the last applied display is the current one, so nothing is applied;
-    /// only the known-display cache would show a reaction.
-    @Test("The display settings no longer react to a raw screen-parameters posting", .scratchDefaults)
-    func noReactionToRawPosting() async throws {
+    /// Every display is seeded first, so setup has no spacing to apply to this Mac.
+    @Test("Setup hands on the saved spacing mode and records the connected displays", .scratchDefaults)
+    func setupRecordsDisplays() throws {
         let connected = namedConnectedDisplayUUIDs()
         try #require(!connected.isEmpty, "needs a connected display")
         let manager = DisplaySettingsManager()
+        manager.spacingApplyMode = .writeOnly
         manager.configurations = Dictionary(uniqueKeysWithValues: connected.map { ($0, manager.globalConfiguration) })
-        let appState = AppState()
-        manager.performSetup(with: appState)
-        manager.lastAppliedActiveDisplayUUID = Bridging.getActiveMenuBarDisplayUUID()
         manager.knownDisplays = [:]
-        // An observer that a task adds is only in place once that task has started.
-        try await Task.sleep(for: .milliseconds(200))
+        let appState = AppState()
 
-        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        try await Task.sleep(for: .milliseconds(1500))
+        manager.performSetup(with: appState)
 
-        #expect(manager.knownDisplays.isEmpty)
-        withExtendedLifetime(appState) {}
-    }
-
-    private func makeEffects(_ spacing: some DisplayChangeSpacing) -> MenuBarDisplayChangeEffects {
-        let manager = MenuBarItemManager()
-        return MenuBarDisplayChangeEffects(
-            itemManager: manager,
-            repairs: manager.repairs,
-            imageCache: MenuBarItemImageCache(),
-            displaySettings: spacing,
-            profiles: ProfileManager(),
-            presentationMonitor: PresentationMonitor(),
-            menuBarManager: MenuBarManager()
-        )
+        #expect(appState.spacingManager.spacingApplyMode == .writeOnly)
+        #expect(Set(manager.knownDisplays.keys) == Set(connected))
     }
 
     private func namedConnectedDisplayUUIDs() -> [String] {

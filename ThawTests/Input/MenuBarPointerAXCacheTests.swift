@@ -78,7 +78,7 @@ struct MenuBarPointerAXCacheTests {
     }
 
     @Test("A point asked for while a hit-test runs is answered after it")
-    func queuedHitTestRunsNext() async throws {
+    func queuedHitTestRunsNext() async {
         let tested = HitTestRecorder()
         let cache = MenuBarPointerAXCache(readDrawnBar: { [] }, hitTest: { @MainActor point in
             tested.points.append(point)
@@ -89,11 +89,7 @@ struct MenuBarPointerAXCacheTests {
         cache.refreshForeignWidget(at: first)
         cache.refreshForeignWidget(at: second)
         // Reading the recorder starts nothing, so only the queue can test the second point.
-        // Generous for a busy CI machine: the loop leaves as soon as the second point arrives.
-        let deadline = ContinuousClock.now + .seconds(30)
-        while tested.points.count < 2, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil(within: .seconds(30)) { tested.points.count >= 2 }
         #expect(tested.points == [first, second])
     }
 

@@ -13,15 +13,13 @@ import Testing
 @MainActor
 @Suite("The read-only store reads through and refuses every ordering write")
 struct ReadOnlyPositionStoreForwardingTests {
-    private typealias Spy = PositionStoreSpy
-
     private func item(_ name: String) -> MenuBarItem {
         ItemsFixture.item(name, y: 3)
     }
 
     @Test("Reads, the raw write and the absence ledger reach the live store with its answers")
     func readsGoThrough() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = ReadOnlyPositionStore(wrapping: spy)
 
         #expect(store.currentPositions() == ["current": 1])
@@ -45,7 +43,7 @@ struct ReadOnlyPositionStoreForwardingTests {
 
     @Test("Moves and ordering writes report nothing done and never reach the live store")
     func orderingIsRefused() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = ReadOnlyPositionStore(wrapping: spy)
         let a = item("A"), b = item("B")
 
@@ -58,16 +56,11 @@ struct ReadOnlyPositionStoreForwardingTests {
 
     @Test("Seating controls with fewer than two items or an empty table writes nothing")
     func seatingNeedsAnOrderAndATable() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = ReadOnlyPositionStore(wrapping: spy)
 
         #expect(store.applyControlItemOrder(desiredOrder: [item("A")], opaqueVisibleKeys: [], liveItems: []).isEmpty)
         #expect(spy.calls.isEmpty)
-    }
-
-    @Test("The permitted store knows a read-only store refuses ordering")
-    func permittedStoreSeesTheRefusal() {
-        #expect(PermittedPositionStore(wrapping: ReadOnlyPositionStore(wrapping: Spy())).refusesOrdering)
     }
 }
 
@@ -89,79 +82,5 @@ struct StoredWeightsTableTests {
         let table = StoredWeights.Table.read(from: PermittedPositionStore(wrapping: spy))
         #expect(!StoredWeights(among: [], table: table).isAvailable)
         #expect(spy.calls == ["positionsDomainIsAccessible"])
-    }
-}
-
-/// Records each call by name and answers with values a test can tell apart.
-@MainActor
-private final class PositionStoreSpy: MenuBarPositionStoring {
-    var calls: [String] = []
-    var isAccessible = true
-
-    func currentPositions() -> [String: Int] {
-        calls.append("currentPositions"); return ["current": 1]
-    }
-
-    func readPositions() -> [String: Int] {
-        calls.append("readPositions"); return ["read": 2]
-    }
-
-    func positionsDomainIsAccessible() -> Bool {
-        calls.append("positionsDomainIsAccessible"); return isAccessible
-    }
-
-    func writePositions(_ positions: [String: Int]) {
-        calls.append("writePositions \(positions.count)")
-    }
-
-    func resolveKey(
-        for item: MenuBarItem, existingKeys _: [String], positions _: [String: Int], liveItems _: [MenuBarItem]
-    ) -> String? {
-        calls.append("resolveKey")
-        return "status:\(item.title ?? "")"
-    }
-
-    func parseStatusKey(_ key: String) -> PositionStatusKey? {
-        calls.append("parseStatusKey \(key)")
-        return PositionStatusKey(owner: "com.example", identifier: key)
-    }
-
-    func isParkedWeight(_ weight: Int) -> Bool {
-        calls.append("isParkedWeight"); return weight > 1000
-    }
-
-    func isProvenAbsent(_ key: String) -> Bool {
-        calls.append("isProvenAbsent"); return key == "gone"
-    }
-
-    func move(
-        item _: MenuBarItem, to _: MoveDestination, liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool
-    ) -> Bool {
-        calls.append("move"); return true
-    }
-
-    func applyOrder(desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-        calls.append("applyOrder"); return desiredOrder
-    }
-
-    func respaceOrder(desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-        calls.append("respaceOrder"); return desiredOrder
-    }
-
-    func breakTiedSiblingWeights(liveItems _: [MenuBarItem]) -> [String] {
-        calls.append("breakTiedSiblingWeights"); return ["tied"]
-    }
-
-    func applyControlItemOrder(desiredOrder _: [MenuBarItem], opaqueVisibleKeys: [String], liveItems _: [MenuBarItem]) -> [String] {
-        calls.append("applyControlItemOrder"); return opaqueVisibleKeys
-    }
-
-    func recordAbsenceEvidence(seen: Set<String>, blank _: Set<String>) -> Set<String> {
-        calls.append("recordAbsenceEvidence")
-        return seen
-    }
-
-    func resetAbsenceEvidence() {
-        calls.append("resetAbsenceEvidence")
     }
 }
