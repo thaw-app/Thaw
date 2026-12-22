@@ -1200,21 +1200,6 @@
   }
  },
  {
-  "text": "final class LayoutBarContainer: NSView {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
-    "line": 20
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 677 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "    private func subscribeToModelUpdates() {",
   "violation": {
    "location": {
@@ -1245,6 +1230,21 @@
   }
  },
  {
+  "text": "}",
+  "violation": {
+   "location": {
+    "character": 1,
+    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "line": 539
+   },
+   "reason": "File should contain 400 lines or less: currently contains 539",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
+   "severity": "warning"
+  }
+ },
+ {
   "text": "    private func refreshArrangedViews(",
   "violation": {
    "location": {
@@ -1271,21 +1271,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
-    "line": 972
-   },
-   "reason": "File should contain 400 lines or less: currently contains 972",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
    "severity": "warning"
   }
  },
@@ -1380,36 +1365,6 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
-    "line": 536
-   },
-   "reason": "File should contain 400 lines or less: currently contains 536",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "final class LayoutBarPaddingView: NSView {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 14
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 635 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "    private func move(",
   "violation": {
    "location": {
@@ -1437,21 +1392,6 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "error"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 893
-   },
-   "reason": "File should contain 400 lines or less: currently contains 893",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
   }
  },
  {
@@ -1830,7 +1770,7 @@
   }
  },
  {
-  "text": "        enum Direction: String { case sent = \"→ SENT\", received = \"← GOT\" }",
+  "text": "        enum Direction: String { case sent = \"\u2192 SENT\", received = \"\u2190 GOT\" }",
   "violation": {
    "location": {
     "character": 9,
