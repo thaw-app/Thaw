@@ -16,9 +16,7 @@ import Testing
 struct ThawCtlKeyListTests {
     /// The part of a source file between two markers.
     private static func source(_ relativePath: String, from start: String, to end: String) throws -> Substring {
-        // ThawTests/System/<this file> -> repository root
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let text = try String(contentsOf: root.appendingPathComponent(relativePath), encoding: .utf8)
+        let text = try String(contentsOf: RepositorySource.root.appendingPathComponent(relativePath), encoding: .utf8)
         let from = try #require(text.range(of: start), "\(start) is gone from \(relativePath); update this test to follow it")
         let to = try #require(text.range(of: end, range: from.upperBound ..< text.endIndex))
         return text[from.upperBound ..< to.lowerBound]

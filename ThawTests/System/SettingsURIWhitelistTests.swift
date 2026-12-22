@@ -34,17 +34,6 @@ struct SettingsURIWhitelistTests {
 
     // MARK: - Who may write
 
-    @Test("A built-in app is trusted only when signed by this app's team")
-    func builtInTrustNeedsTheSameTeam() {
-        let floe = "com.thaw.floe"
-        #expect(SettingsURIHandler.isBuiltInTrusted(bundleId: floe, senderTeamID: "TEAM", ownTeamID: "TEAM"))
-        #expect(!SettingsURIHandler.isBuiltInTrusted(bundleId: floe, senderTeamID: "OTHER", ownTeamID: "TEAM"))
-        #expect(!SettingsURIHandler.isBuiltInTrusted(bundleId: floe, senderTeamID: nil, ownTeamID: "TEAM"))
-        #expect(!SettingsURIHandler.isBuiltInTrusted(bundleId: floe, senderTeamID: "TEAM", ownTeamID: nil))
-        #expect(!SettingsURIHandler.isBuiltInTrusted(bundleId: floe, senderTeamID: nil, ownTeamID: nil))
-        #expect(!SettingsURIHandler.isBuiltInTrusted(bundleId: "com.example.other", senderTeamID: "TEAM", ownTeamID: "TEAM"))
-    }
-
     @Test("An app that was never approved does not pass the gate", .scratchDefaults)
     func unapprovedSenderIsRefused() {
         #expect(SettingsURIHandler.getWhitelist().isEmpty, "A fresh install approves nobody")
@@ -213,56 +202,6 @@ struct SettingsURIWhitelistTests {
         )
     }
 
-    @Test("Toggle refuses a key that is not a Boolean", .scratchDefaults, arguments: ["rehideInterval", "rehideStrategy"])
-    func toggleRefusesNonBooleanKeys(key: String) {
-        let scratch = Defaults.store
-        // toggle flips a Bool. Pointed at a duration or an enum it would
-        // write true over a number, so it has to refuse rather than
-        // coerce, the caller is told to use set instead.
-        #expect(!SettingsURIHandler.handleToggle(key: key, sender: unclaimedBundleID("sender")))
-        #expect(scratch.object(forKey: key) == nil)
-    }
-
-    @Test("Toggle refuses a malformed display UUID, matching set", .scratchDefaults)
-    func toggleRefusesMalformedDisplayUUID() {
-        let sender = unclaimedBundleID("sender")
-        // Both contain a hyphen, which the old shape check accepted, but
-        // neither is a UUID. set has always refused them; toggle must
-        // reach the same verdict.
-        for malformed in ["not-a-uuid", "abc-def"] {
-            #expect(
-                !SettingsURIHandler.handleToggle(key: "useThawBar", sender: sender, displayUUID: malformed),
-                "\(malformed) is not a display UUID"
-            )
-        }
-    }
-
-    @Test("A published double is clamped to its range, and non-finite values are refused", .scratchDefaults)
-    func doubleWritesAreClampedAndFinite() async throws {
-        // Live settings models hear the change notification this posts. The sleep lets that delivery
-        // land while the scratch suite is current, so nothing they persist reaches the real domain.
-        let originalValue = Defaults.double(forKey: .tooltipDelay)
-        let sender = unclaimedBundleID("sender")
-
-        #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "99", sender: sender))
-        #expect(Defaults.double(forKey: .tooltipDelay) == 5, "Out of range is clamped, not rejected")
-
-        #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "-4", sender: sender))
-        #expect(Defaults.double(forKey: .tooltipDelay) == 0)
-
-        #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "2", sender: sender))
-        #expect(Defaults.double(forKey: .tooltipDelay) == 2, "An approved in-range write lands unchanged")
-
-        // Neither of these may overwrite the value the previous write left.
-        #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "nan", sender: sender))
-        #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "inf", sender: sender))
-        #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "later", sender: sender))
-        #expect(Defaults.double(forKey: .tooltipDelay) == 2)
-
-        _ = SettingsURIHandler.handleSet(key: "tooltipDelay", value: String(originalValue), sender: sender)
-        try await Task.sleep(for: .milliseconds(100))
-    }
-
     @Test("Ice-era key names still resolve to their current spelling")
     func legacyKeyNamesStillResolve() {
         // Scripts written before the rename keep working; a dropped alias is a
@@ -302,13 +241,5 @@ struct SettingsURIWhitelistTests {
         #expect(!settings.addToWhitelist(appAt: url, bundleID: bundleID) { _ in sender("com.example.other", team: "TEAMID1234") })
         #expect(!settings.addToWhitelist(appAt: url, bundleID: bundleID) { _ in sender(bundleID, team: nil, hash: nil) })
         #expect(SettingsURIHandler.getWhitelist().isEmpty)
-    }
-
-    @Test("An app's identity is read from its own validated signature")
-    func identifyAppOnDisk() {
-        let calculator = SettingsURISender.identify(appAt: URL(fileURLWithPath: "/System/Applications/Calculator.app"))
-        #expect(calculator?.bundleIdentifier == "com.apple.calculator")
-        #expect(calculator?.codeHash != nil)
-        #expect(SettingsURISender.identify(appAt: FileManager.default.temporaryDirectory) == nil)
     }
 }

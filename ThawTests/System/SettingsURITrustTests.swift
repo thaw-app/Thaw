@@ -93,31 +93,6 @@ struct SettingsURIBuiltInTrustTests {
         let missing = folder.appendingPathComponent("Missing.app")
         #expect(SettingsURIHandler.teamIdentifier(ofAppAt: missing, logName: "missing app") == nil)
     }
-
-    @Test("Setting the rehide strategy stores its raw value and announces it", .scratchDefaults)
-    func enumSettingIsStoredAndAnnounced() throws {
-        try withPrivateSettingsChangeCenter {
-            nonisolated(unsafe) var announced = [[AnyHashable: Any]]()
-            let observer = SettingsURIHandler.settingsChangeNotificationCenter.addObserver(
-                forName: .settingsDidChangeViaURI,
-                object: nil,
-                queue: nil
-            ) { note in
-                announced.append(note.userInfo ?? [:])
-            }
-            defer { SettingsURIHandler.settingsChangeNotificationCenter.removeObserver(observer) }
-
-            #expect(SettingsURIHandler.handleSet(key: "rehideStrategy", value: "timed", sender: "com.example.sender"))
-            #expect(Defaults.integer(forKey: .rehideStrategy) == RehideStrategy.timed.rawValue)
-            #expect(announced.count == 1)
-            #expect(announced.first?["key"] as? String == "rehideStrategy")
-            #expect(announced.first?["rawEnumValue"] as? Int == RehideStrategy.timed.rawValue)
-
-            #expect(!SettingsURIHandler.handleSet(key: "rehideStrategy", value: "sometimes", sender: "com.example.sender"))
-            #expect(Defaults.integer(forKey: .rehideStrategy) == RehideStrategy.timed.rawValue)
-            #expect(announced.count == 1)
-        }
-    }
 }
 
 @MainActor

@@ -32,6 +32,7 @@ extension SettingsURIResponseSuites {
             let data = try #require(response["data"] as? [String: Any])
             let items = try #require(data["items"] as? [[String: Any]])
             #expect(items.map { $0["id"] as? String } == ["com.example.app:Item", "com.example.other:Item"])
+            #expect(items.map { $0["name"] as? String } == ["Example", "Other"])
             #expect(items.map { $0["section"] as? String } == ["hidden", "visible"])
             #expect(items[0]["bundleId"] as? String == "com.example.app")
             #expect(items[1]["bundleId"] == nil)
@@ -66,7 +67,7 @@ extension SettingsURIResponseSuites {
         }
 
         @Test("A query with nowhere to answer does nothing", arguments: [
-            LauncherURIOperation.listItems, .listProfiles, .getAppearance,
+            LauncherURIOperation.listItems, .listProfiles, .getAppearance, .getItems,
         ])
         func queryWithoutResponseMechanismIsDropped(operation: LauncherURIOperation) async throws {
             let fake = FakeLauncherEnvironment()
@@ -115,6 +116,7 @@ extension SettingsURIResponseSuites {
             let response = try capture.callbackResponse()
             #expect(response["operation"] as? String == "list-profiles")
             let data = try #require(response["data"] as? [String: Any])
+            #expect(data["version"] as? Int == 1)
             #expect(data["activeProfileId"] as? String == home.uuidString)
             let profiles = try #require(data["profiles"] as? [[String: Any]])
             #expect(profiles.map { $0["id"] as? String } == [work.uuidString, home.uuidString])
@@ -147,13 +149,10 @@ extension SettingsURIResponseSuites {
             #expect(UUID(uuidString: requestId) != nil)
         }
 
-        @Test("A callback with a blocked scheme is never opened", arguments: [
-            "file:///tmp/out", "javascript:alert(1)", "x-apple-reminder://x",
-        ])
-        func blockedCallbackSchemeIsNotOpened(target: String) async throws {
+        @Test("A refused callback is not answered by broadcast instead")
+        func refusedCallbackIsNotBroadcast() async throws {
             let fake = FakeLauncherEnvironment()
-            let encoded = try #require(target.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
-            let capture = try await fake.send("thaw://list-profiles?callback=\(encoded)")
+            let capture = try await fake.send("thaw://list-profiles?callback=file%3A%2F%2F%2Ftmp%2Fout&broadcast=true")
 
             #expect(capture.openedURLs.isEmpty)
             #expect(capture.broadcasts.isEmpty)

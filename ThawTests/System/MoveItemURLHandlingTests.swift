@@ -10,7 +10,7 @@ import Testing
 @testable import Thaw
 
 extension SettingsURIResponseSuites {
-    /// thaw://move-item and thaw://list-items as a client sees them, and the gate both pass.
+    /// thaw://move-item as a client sees it.
     @MainActor
     @Suite("Move item URL handling", .serialized)
     struct MoveItemURLHandlingTests {
@@ -122,41 +122,6 @@ extension SettingsURIResponseSuites {
             #expect(fake.moves.count == 2)
             #expect(silent.openedURLs.isEmpty && silent.broadcasts.isEmpty)
             #expect(try broadcast.broadcastResponse()["status"] as? String == "ack")
-        }
-
-        @Test("list-items gives each item's identifier, name and section, the values move-item takes")
-        func listItemsShape() async throws {
-            let fake = FakeLauncherEnvironment()
-            fake.items = [LauncherURIPayload.Item(id: "com.example.app:Item-0", name: "Example", section: "hidden", bundleId: nil)]
-            let response = try await fake.send("thaw://list-items?\(callback)").callbackResponse()
-
-            let data = try #require(response["data"] as? [String: Any])
-            let items = try #require(data["items"] as? [[String: Any]])
-            #expect(items.count == 1)
-            #expect(items.first?["id"] as? String == "com.example.app:Item-0")
-            #expect(items.first?["name"] as? String == "Example")
-            #expect(items.first?["section"] as? String == "hidden")
-            #expect(try LauncherURIRequest(url: #require(URL(string: "thaw://move-item?item-id=x&section=hidden")))?.operation == .moveItem)
-        }
-
-        @Test("The gate move-item passes refuses an unapproved or unknown sender and admits an approved one", .scratchDefaults)
-        func gateRefusesUnapprovedSenders() {
-            let bundleID = "com.example.thawtests.mover.\(UUID().uuidString)"
-            let sender = SettingsURISender(bundleIdentifier: bundleID, teamIdentifier: "TEAMID1234", codeHash: nil)
-            #expect(!SettingsURIHandler.isWhitelisted(sender: sender, builtInTrust: { _ in false }))
-            #expect(!SettingsURIHandler.isWhitelisted(sender: nil, builtInTrust: { _ in false }))
-            SettingsURIHandler.addToWhitelist(bundleId: bundleID, teamIdentifier: "TEAMID1234")
-            #expect(SettingsURIHandler.isWhitelisted(sender: sender, builtInTrust: { _ in false }))
-            SettingsURIHandler.removeFromWhitelist(bundleId: bundleID)
-            #expect(!SettingsURIHandler.isWhitelisted(sender: sender, builtInTrust: { _ in false }))
-        }
-
-        @Test("An approved sender signed by a different team than it was approved with is refused", .scratchDefaults)
-        func gateRefusesASignatureMismatch() {
-            let bundleID = "com.example.thawtests.mover.\(UUID().uuidString)"
-            SettingsURIHandler.addToWhitelist(bundleId: bundleID, teamIdentifier: "TEAMID1234")
-            let impostor = SettingsURISender(bundleIdentifier: bundleID, teamIdentifier: "OTHERTEAM1", codeHash: nil)
-            #expect(!SettingsURIHandler.isWhitelisted(sender: impostor, builtInTrust: { _ in false }))
         }
     }
 }

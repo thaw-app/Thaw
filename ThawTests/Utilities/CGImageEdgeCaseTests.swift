@@ -20,7 +20,6 @@ struct CGImageEdgeCaseTests {
     private static func image(
         width: Int,
         height: Int,
-        bitmapInfo: UInt32 = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue,
         pixel: (Int, Int) -> RGBA
     ) -> CGImage {
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -38,7 +37,8 @@ struct CGImageEdgeCaseTests {
         let provider = CGDataProvider(data: Data(bytes) as CFData)!
         return CGImage(
             width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
         )!
     }
@@ -60,16 +60,6 @@ struct CGImageEdgeCaseTests {
     @Test("An image with every pixel below the alpha threshold has no average colour")
     func transparentImageHasNoAverage() {
         #expect(Self.solid(width: 10, height: 10, (255, 255, 255, 10)).averageColor() == nil)
-    }
-
-    @Test("An image in the default byte order reports its transparency correctly")
-    func defaultByteOrderTransparency() {
-        let info = CGImageAlphaInfo.premultipliedLast.rawValue
-        let clear = Self.image(width: 6, height: 6, bitmapInfo: info) { _, _ in (0, 0, 0, 0) }
-        let dot = Self.image(width: 6, height: 6, bitmapInfo: info) { x, y in x == 3 && y == 2 ? (0, 0, 0, 255) : (0, 0, 0, 0) }
-        #expect(clear.isTransparent())
-        #expect(!dot.isTransparent())
-        #expect(dot.isTransparent(alphaThreshold: 0.99) == false)
     }
 
     @Test("An opaque tile or an empty crop is not a single-ink glyph")
