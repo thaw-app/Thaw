@@ -50,22 +50,21 @@ struct EventTapTrustTests {
         #expect(pass.holds(for: .listenOnly))
     }
 
-    @Test("A permission change notice lapses passes before each handler call", .timeLimit(.minutes(1)))
+    @Test("A permission change notice lapses passes before each handler call")
     @MainActor
     func changeNotice() async {
         let notice = "com.stonerl.Thaw.tests.\(UUID().uuidString)"
         let pass = EventTapTrust.Pass { true }
         pass.renew()
-        let (calls, continuation) = AsyncStream.makeStream(of: Bool.self)
+        var held = [Bool]()
         let subscription = EventTapTrust.onAccessChange(notice: notice, delays: [.zero, .zero]) {
-            continuation.yield(pass.holds(for: .defaultTap))
+            held.append(pass.holds(for: .defaultTap))
             pass.renew()
         }
         defer { subscription.cancel() }
 
         notify_post(notice)
-        var held = calls.makeAsyncIterator()
-        #expect(await held.next() == false)
-        #expect(await held.next() == false)
+        await waitUntil { held.count >= 2 }
+        #expect(held == [false, false])
     }
 }

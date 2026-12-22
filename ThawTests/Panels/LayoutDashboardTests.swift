@@ -85,9 +85,7 @@ struct LayoutDashboardTests {
         #expect(model.pin.isEditable)
         current = Self.target(space: "S2", spaceName: "Desktop 2")
         changes.send()
-        for _ in 0 ..< 50 where model.pin.isEditable {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { !model.pin.isEditable }
         #expect(!model.pin.isEditable)
         model.retargetToCurrent()
         #expect(model.pin.isEditable)
@@ -129,21 +127,7 @@ struct LayoutDashboardTests {
         #expect(defaults.bool(forKey: "RememberSearchQuery"))
     }
 
-    // MARK: Pop Out
-
-    @Test("Pop Out opens the Layout window, and closing it ends the presentation")
-    func popOutOpensWindow() throws {
-        let world = LayoutEditorWorld()
-        let panel = MenuBarLayoutEditorPanel()
-        panel.performSetup(with: world.appState, displayInvalidations: PassthroughSubject<Void, Never>())
-        let screen = try #require(NSScreen.main)
-        panel.showWindow(on: screen)
-        #expect(panel.isShown)
-        #expect(world.appState.navigationState.isLayoutEditorPresented)
-        panel.close()
-        #expect(!panel.isShown)
-        #expect(!world.appState.navigationState.isLayoutEditorPresented)
-    }
+    // MARK: Window
 
     @Test("A toggle closes only a window that was in front before it: one a link's sender just raised counts as behind")
     func inFront() {
@@ -152,7 +136,7 @@ struct LayoutDashboardTests {
         #expect(!LayoutDashboardWindow.isInFront(isKey: false, activeFor: .seconds(5)))
     }
 
-    @Test("The shortcut opens the Layout window")
+    @Test("The shortcut opens the Layout window, and closing it ends the presentation")
     func shortcutOpensWindow() {
         let world = LayoutEditorWorld()
         let panel = MenuBarLayoutEditorPanel()
@@ -160,7 +144,10 @@ struct LayoutDashboardTests {
         world.appState.menuBarManager.layoutEditorPanelIfCreated = panel
         HotkeyAction.toggleLayoutWindow.perform(appState: world.appState)
         #expect(panel.isShown)
+        #expect(world.appState.navigationState.isLayoutEditorPresented)
         panel.close()
+        #expect(!panel.isShown)
+        #expect(!world.appState.navigationState.isLayoutEditorPresented)
     }
 
     @Test("A menu bar that hides automatically gets the notice in place of the bars and the list")
@@ -169,12 +156,7 @@ struct LayoutDashboardTests {
             let world = LayoutEditorWorld()
             world.seat(items)
             world.appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults = menuBarHides
-            let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
-            let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
-            let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
-            host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
-            host.layoutSubtreeIfNeeded()
-            return try host.cachedPixels()
+            return try world.dashboard().host.cachedPixels()
         }
         let alpha = [LayoutEditorWorld.item("Alpha")]
         let notice = try pixels(seating: alpha, menuBarHides: true)

@@ -52,74 +52,29 @@ struct MenuBarBoundsInclusionTests {
         MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
     }
 
-    @Test("A visible-authored item is included")
-    func visibleItemIncluded() {
-        let item = item(bundle: "com.example.app", title: "Alpha")
-        #expect(
-            HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(item, section: .visible, screens: Self.screens)
-        )
-    }
-
-    @Test("A concealed hidden item is excluded")
-    func concealedHiddenItemExcluded() {
-        let item = item(bundle: "com.example.app", title: "Alpha")
+    @Test(
+        "An item on the bar counts as occupied unless it is concealed or its frame is off the bar",
+        arguments: [
+            ("com.example.app", "Alpha", 0, .visible, false, true),
+            ("com.example.app", "Alpha", 0, .hidden, true, false),
+            ("com.example.app", "Alpha", 0, .hidden, false, true),
+            ("com.example.app", "Alpha", 0, .alwaysHidden, false, true),
+            // A system item that cannot be concealed is on the bar whatever its section says.
+            ("com.apple.systemuiserver", "Siri", 0, .hidden, true, true),
+            // A phantom frame off the menu bar's band.
+            ("com.example.app", "Alpha", 1400, .hidden, false, false),
+        ] as [(String, String, CGFloat, MenuBarSection.Name, Bool, Bool)]
+    )
+    func mainDisplayInclusion(
+        bundle: String, title: String, y: CGFloat, section: MenuBarSection.Name, isConcealed: Bool, expected: Bool
+    ) {
+        let item = item(bundle: bundle, title: title, y: y)
         let included = HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(
             item,
-            section: .hidden,
-            effectivelyConcealed: [canonicalIdentifier(item)],
+            section: section,
+            effectivelyConcealed: isConcealed ? [canonicalIdentifier(item)] : [],
             screens: Self.screens
         )
-        #expect(!included)
-    }
-
-    @Test("A revealed hidden item is included")
-    func revealedHiddenItemIncluded() {
-        let item = item(bundle: "com.example.app", title: "Alpha")
-        #expect(
-            HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(
-                item,
-                section: .hidden,
-                effectivelyConcealed: [],
-                screens: Self.screens
-            )
-        )
-    }
-
-    @Test("A revealed always-hidden item is included")
-    func revealedAlwaysHiddenItemIncluded() {
-        let item = item(bundle: "com.example.app", title: "Alpha")
-        #expect(
-            HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(
-                item,
-                section: .alwaysHidden,
-                effectivelyConcealed: [],
-                screens: Self.screens
-            )
-        )
-    }
-
-    @Test("A concealed non-concealable system item is still included")
-    func systemItemIncluded() {
-        let item = item(bundle: "com.apple.systemuiserver", title: "Siri")
-        #expect(
-            HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(
-                item,
-                section: .hidden,
-                effectivelyConcealed: [canonicalIdentifier(item)],
-                screens: Self.screens
-            )
-        )
-    }
-
-    @Test("A phantom off-band frame is excluded even when revealed")
-    func phantomFrameExcluded() {
-        let parked = item(bundle: "com.example.app", title: "Alpha", y: 1400)
-        let included = HIDEventManager.shouldIncludeItemInMenuBarBoundsLookup(
-            parked,
-            section: .hidden,
-            effectivelyConcealed: [],
-            screens: Self.screens
-        )
-        #expect(!included)
+        #expect(included == expected)
     }
 }

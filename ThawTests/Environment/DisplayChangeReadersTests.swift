@@ -20,11 +20,10 @@ struct DisplayChangeReadersTests {
     private let environment: DisplayEnvironment
 
     init() {
-        let arrangement = DisplayArrangement(frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982)], mainDisplayID: 1)
         environment = DisplayEnvironment(
             center: center,
-            baseline: arrangement,
-            read: { arrangement },
+            baseline: .single,
+            read: { .single },
             sleep: { [gate] _ in
                 await gate.pass()
                 try Task.checkCancellation()

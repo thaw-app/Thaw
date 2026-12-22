@@ -34,12 +34,12 @@ struct TooltipDelayRow: View {
     }
 }
 
-/// Any delay from 1 second to 5 minutes, beyond the menu's five. Only for a timed choice.
+/// Any delay from 1 second to 5 minutes, beyond the menu's five. Clicking elsewhere and switching apps wait for it too.
 struct RehideDelayRow: View {
     @Bindable var settings: VisibilitySettings
 
     var body: some View {
-        if settings.autoRehide, settings.rehideStrategy == .timed {
+        if settings.autoRehide {
             SecondsSliderRow("Hide after", value: $settings.rehideInterval, in: 1 ... 300, step: 1)
         }
     }

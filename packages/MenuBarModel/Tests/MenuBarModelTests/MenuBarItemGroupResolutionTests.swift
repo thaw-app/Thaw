@@ -86,7 +86,7 @@ struct MenuBarItemGroupResolutionTests {
         // The user group claims one item from each bundle, leaving each bundle
         // with a single unclaimed item, so neither automatic cluster forms.
         #expect(resolved.count == 1)
-        #expect(resolved[0].origin.isUserAuthored)
+        #expect(resolved[0].origin == .user(set.groups[0].id))
         #expect(resolved[0].displayName == "Work")
         #expect(resolved[0].memberIndices == [0, 2])
     }
@@ -106,7 +106,7 @@ struct MenuBarItemGroupResolutionTests {
         let resolved = MenuBarItemGroupResolver.resolve(tags: tags, groupSet: set)
 
         #expect(resolved.count == 2)
-        #expect(resolved[0].origin.isUserAuthored)
+        #expect(resolved[0].origin == .user(set.groups[0].id))
         #expect(resolved[0].memberIndices == [0, 3])
         // com.a keeps two unclaimed members, so its automatic cluster survives.
         #expect(resolved[1].origin == .automatic(.string("com.a")))

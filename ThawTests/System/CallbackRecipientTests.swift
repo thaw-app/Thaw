@@ -105,4 +105,10 @@ struct CallbackRecipientTests {
         let url = try #require(URL(string: "facetime:thaw-test"))
         #expect(CallbackRecipient.application(for: url, sender: stranger) == nil)
     }
+
+    @Test("A response to a scheme no installed app handles is reported as not opened")
+    func unhandledSchemeIsNotOpened() throws {
+        let url = try #require(URL(string: "thaw-test-\(UUID().uuidString.lowercased())://response"))
+        #expect(!CallbackRecipient.launch(url, with: nil))
+    }
 }

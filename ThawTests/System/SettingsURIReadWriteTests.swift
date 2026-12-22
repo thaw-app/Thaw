@@ -91,19 +91,24 @@ struct SettingsURIReadWriteTests {
         let posted = announcements {
             #expect(SettingsURIHandler.handleSet(key: "rehideInterval", value: "9999", sender: nil))
             #expect(SettingsURIHandler.handleSet(key: "tempShowInterval", value: "-4", sender: nil))
+            #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "99", sender: nil))
+            #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "2", sender: nil))
         }
         #expect(Defaults.double(forKey: .rehideInterval) == 300)
         #expect(Defaults.double(forKey: .tempShowInterval) == 0)
-        #expect(posted.compactMap { $0["doubleValue"] as? Double } == [300, 0])
+        #expect(Defaults.double(forKey: .tooltipDelay) == 2, "a value in range is kept")
+        #expect(posted.compactMap { $0["doubleValue"] as? Double } == [300, 0, 5, 2])
     }
 
     @Test("Numbers that are not numbers or not finite are refused")
     func setBadDouble() {
+        Defaults.set(2.0, forKey: .tooltipDelay)
         let posted = announcements {
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "soon", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "nan", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "inf", sender: nil))
         }
+        #expect(Defaults.double(forKey: .tooltipDelay) == 2)
         #expect(posted.isEmpty)
     }
 
@@ -115,17 +120,23 @@ struct SettingsURIReadWriteTests {
         }
         #expect(Defaults.integer(forKey: .rehideStrategy) == RehideStrategy.timed.rawValue)
         #expect(posted.count == 1)
+        #expect(posted.first?["key"] as? String == "rehideStrategy")
         #expect(posted.first?["rawEnumValue"] as? Int == RehideStrategy.timed.rawValue)
     }
 
     @Test("Unknown and read-only keys cannot be written")
     func setRefusedKeys() {
+        Defaults.set(45.0, forKey: .rehideInterval)
+        Defaults.set(RehideStrategy.focusedApp.rawValue, forKey: .rehideStrategy)
         let posted = announcements {
             #expect(!SettingsURIHandler.handleSet(key: "noSuchKey", value: "true", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "enableExperimentalSystemItemHiding", value: "true", sender: nil))
             #expect(!SettingsURIHandler.handleToggle(key: "noSuchKey", sender: nil))
             #expect(!SettingsURIHandler.handleToggle(key: "rehideInterval", sender: nil))
+            #expect(!SettingsURIHandler.handleToggle(key: "rehideStrategy", sender: nil))
         }
+        #expect(Defaults.double(forKey: .rehideInterval) == 45)
+        #expect(Defaults.integer(forKey: .rehideStrategy) == RehideStrategy.focusedApp.rawValue)
         #expect(posted.isEmpty)
     }
 
@@ -154,6 +165,9 @@ struct SettingsURIReadWriteTests {
 
     @Test("Per-display writes need a well-formed, known display")
     func perDisplayScope() {
+        for malformed in ["not-a-uuid", "abc-def"] {
+            #expect(!SettingsURIHandler.handleToggle(key: "useThawBar", sender: nil, displayUUID: malformed))
+        }
         #expect(!SettingsURIHandler.handleSet(key: "useThawBar", value: "true", sender: nil, displayUUID: "not-a-uuid"))
         #expect(!SettingsURIHandler.handleSet(key: "useThawBar", value: "true", sender: nil, displayUUID: UUID().uuidString))
         #expect(!SettingsURIHandler.handleToggle(key: "useThawBar", sender: nil, displayUUID: UUID().uuidString))
@@ -286,32 +300,5 @@ struct SettingsURIReadWriteTests {
         let uuid = try persistDisconnectedDisplay()
         #expect(!SettingsURIHandler.handleSet(key: "gridColumns", value: "lots", sender: nil, displayUUID: uuid))
         #expect(!SettingsURIHandler.handleSet(key: "thawBarLayout", value: "spiral", sender: nil, displayUUID: uuid))
-    }
-
-    // MARK: Delivery
-
-    @Test("Callbacks with a dangerous or missing scheme are never opened", arguments: [
-        "file:///tmp/x", "javascript:alert(1)", "x-apple-helpviewer://x", "no-scheme", "",
-    ])
-    func refusedCallbacks(callback: String) async {
-        let capture = URIDeliveryCapture()
-        let sent = await capture.run {
-            SettingsURIHandler.sendCallbackResponse(response: ["status": "success"], callback: callback, recipient: nil)
-        }
-        #expect(!sent)
-        #expect(capture.openedURLs.isEmpty)
-    }
-
-    @Test("A callback the system cannot open reports failure")
-    func callbackOpenFails() async {
-        let capture = URIDeliveryCapture()
-        capture.openSucceeds = false
-        let sent = await capture.run {
-            SettingsURIHandler.sendCallbackResponse(response: ["status": "success"], callback: "floe://x?keep=1", recipient: nil)
-        }
-        #expect(!sent)
-        let query = capture.openedURLs.first.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }
-        #expect(query?.contains { $0.name == "keep" } == true)
-        #expect(query?.contains { $0.name == "data" } == true)
     }
 }

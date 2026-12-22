@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - With the Split menu bar shape, you can move menu bar items by ⌘-dragging them again. Thaw stops reading the bar while you hold ⌘, and the shape catches up when you let go. Reported by @arcaartem in [#1964](https://github.com/thaw-app/Thaw/issues/1964).
+- Settings › Visibility shows Hide after for "When I click elsewhere" and "When I switch apps" too, since both wait that long before hiding your items. Reported by @aliafshany in [#1049](https://github.com/thaw-app/Thaw/issues/1049).
 
 ## [3.0.2-rc] - 2026-12-21
 

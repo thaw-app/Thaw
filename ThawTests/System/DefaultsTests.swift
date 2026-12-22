@@ -135,3 +135,32 @@ struct DefaultsCodableTests {
         #expect(try Defaults.decoded([String: Int].self, forKey: .knownDisplays) == ["a": 1])
     }
 }
+
+@MainActor
+@Suite("Defaults store changes", .scratchDefaults)
+struct DefaultsStoreTests {
+    @Test("A store the app moves to has the registered defaults")
+    func movedStoreHasRegisteredDefaults() {
+        #expect(Defaults.store !== UserDefaults.standard)
+        #expect(Defaults.store.object(forKey: Defaults.Key.showThawIcon.rawValue) != nil)
+    }
+
+    @Test("Removing a key announces a change only when it was set")
+    func removingAnAbsentKeyIsSilent() {
+        var changes = 0
+        let store = Defaults.store
+        let observer = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: store, queue: nil) { _ in
+            MainActor.assumeIsolated { changes += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        Defaults.removeObject(forKey: .hiddenSidebarPanes)
+        #expect(changes == 0)
+
+        Defaults.set(["a"], forKey: .hiddenSidebarPanes)
+        let afterSet = changes
+        Defaults.removeObject(forKey: .hiddenSidebarPanes)
+        #expect(changes > afterSet)
+        #expect(Defaults.object(forKey: .hiddenSidebarPanes) == nil)
+    }
+}

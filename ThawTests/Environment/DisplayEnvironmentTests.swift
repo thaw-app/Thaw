@@ -13,15 +13,9 @@ import Testing
 @MainActor
 @Suite("Display environment")
 struct DisplayEnvironmentTests {
-    private static let single = DisplayArrangement(frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982)], mainDisplayID: 1)
-    private static let docked = DisplayArrangement(
-        frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982), 2: CGRect(x: 1512, y: 0, width: 2560, height: 1440)],
-        mainDisplayID: 1
-    )
-
     @Test("A burst of five postings invalidates at once and publishes one snapshot")
     func burstPublishesOnce() async {
-        let harness = EnvironmentHarness(baseline: Self.single, reads: [Self.docked])
+        let harness = EnvironmentHarness(baseline: .single, reads: [.docked])
         var invalidations = 0
         var settles = [EnvironmentChange]()
         let invalidated = harness.environment.invalidations.sink { invalidations += 1 }
@@ -51,7 +45,7 @@ struct DisplayEnvironmentTests {
         let moving = (0 ..< 8).map { index in
             DisplayArrangement(frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982), 2: CGRect(x: 1512 + index, y: 0, width: 2560, height: 1440)], mainDisplayID: 1)
         }
-        let harness = EnvironmentHarness(baseline: Self.single, reads: moving)
+        let harness = EnvironmentHarness(baseline: .single, reads: moving)
 
         harness.environment.noteScreenParametersChanged()
         await harness.environment.waitUntilSettled()
@@ -64,7 +58,7 @@ struct DisplayEnvironmentTests {
 
     @Test("Each settled change raises the generation once, and an unchanged settle does not")
     func generationPerSettledChange() async {
-        let harness = EnvironmentHarness(baseline: Self.single, reads: [Self.docked, Self.docked, Self.docked, Self.docked, Self.single])
+        let harness = EnvironmentHarness(baseline: .single, reads: [.docked, .docked, .docked, .docked, .single])
 
         harness.environment.noteScreenParametersChanged()
         await harness.environment.waitUntilSettled()
@@ -77,12 +71,12 @@ struct DisplayEnvironmentTests {
         harness.environment.noteScreenParametersChanged()
         await harness.environment.waitUntilSettled()
         #expect(harness.environment.snapshot.generation == 2)
-        #expect(harness.environment.snapshot.arrangement == Self.single)
+        #expect(harness.environment.snapshot.arrangement == .single)
     }
 
     @Test("Readers hear every posting at once and one settle per burst, unchanged settles included")
     func publishersReportPostingsAndSettles() async {
-        let harness = EnvironmentHarness(baseline: Self.single, reads: [Self.docked, Self.docked, Self.docked, Self.docked])
+        let harness = EnvironmentHarness(baseline: .single, reads: [.docked, .docked, .docked, .docked])
         var invalidations = 0
         var settles = [EnvironmentChange]()
         let invalidated = harness.environment.invalidations.sink { invalidations += 1 }

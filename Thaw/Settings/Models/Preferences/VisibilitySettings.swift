@@ -182,8 +182,7 @@ final class VisibilitySettings: SettingsURIHandling {
         }
     }
 
-    /// A time interval for the auto-rehide feature when its rule
-    /// is RehideStrategy.timed.
+    /// How long the auto-rehide feature waits before hiding, under every RehideStrategy.
     var rehideInterval = Defaults.DefaultValue.rehideInterval {
         didSet {
             guard oldValue != rehideInterval else { return }

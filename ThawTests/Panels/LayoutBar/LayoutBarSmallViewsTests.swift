@@ -246,7 +246,7 @@ struct LayoutBarSmallViewsTests {
         world.seat([World.item("Alpha")], in: .visible)
         let size = CGSize(width: 300, height: 60)
         func render(_ chrome: LayoutBar.Chrome) throws -> Data {
-            let bar = LayoutBar(imageCache: world.appState.imageCache, section: .visible, chrome: chrome)
+            let bar = LayoutBar(section: .visible, chrome: chrome)
                 .environment(world.appState)
                 .frame(width: size.width, height: size.height)
             return try OffscreenRender(bar, size: size).pixels()

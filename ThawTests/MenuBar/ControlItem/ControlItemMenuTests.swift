@@ -186,6 +186,26 @@ struct ControlItemMenuTests {
         }
     }
 
+    @Test("Choosing a profile applies it once, and choosing the active one again does nothing")
+    func choosingAProfileAppliesIt() async throws {
+        let directory = try ProfileTestDirectory.make(seeding: [])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (appState, id) = try appStateWithSavedProfile(named: "Work", in: directory)
+        let manager = appState.profileManager
+        let controller = ControlItemMenuController(appState: appState)
+        let entries = try #require(item(controller.makeMenu(), titled: String(localized: "Profiles")).submenu)
+
+        entries.performActionForItem(at: 0)
+        await waitUntil { manager.activeProfileID == id }
+        #expect(manager.activeProfileID == id)
+        await manager.layoutTask?.value
+        let applies = manager.layoutGeneration
+
+        entries.performActionForItem(at: 0)
+        await mainActorQueueDrained()
+        #expect(manager.layoutGeneration == applies)
+    }
+
     @Test("Without profiles the menu has no Profiles entry")
     func noProfilesEntry() throws {
         try ProfileTestDirectory.withManager(seeding: []) { manager, _ in

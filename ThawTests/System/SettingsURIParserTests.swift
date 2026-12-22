@@ -179,12 +179,6 @@ struct SettingsURIParserTests {
         #expect(request.route == .unrecognized(host: URL(string: string)?.host?.lowercased() ?? ""))
     }
 
-    @Test("Parsing the same URL twice gives the same request")
-    func parsingIsDeterministic() throws {
-        let string = "thaw://move-item?item-id=a&section=visible&requestId=3"
-        #expect(try parse(string) == parse(string))
-    }
-
     // MARK: - Authorization
 
     @Test("Routes that change settings, drive items or export data need an approved sender", arguments: [

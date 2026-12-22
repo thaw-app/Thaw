@@ -17,13 +17,6 @@ public enum MenuBarItemGroupOrigin: Hashable, Sendable, CustomStringConvertible 
     /// Authored by the user and persisted in MenuBarItemGroupSet.
     case user(UUID)
 
-    public var isUserAuthored: Bool {
-        switch self {
-        case .automatic: false
-        case .user: true
-        }
-    }
-
     public var description: String {
         switch self {
         case let .automatic(namespace): "automatic:\(namespace.description)"

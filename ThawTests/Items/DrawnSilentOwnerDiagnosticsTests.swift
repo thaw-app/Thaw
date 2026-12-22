@@ -108,7 +108,7 @@ struct DrawnSilentOwnerDiagnosticsTests {
         await sleeps.waitForSleeps(1)
         #expect(sleeps.durations == [.milliseconds(10)])
         // The retry read follows on the probe's own task, which says nothing when it ends, so its
-        // end is waited for under the time limit rather than a deadline of its own.
+        // end is waited for without a deadline.
         while !diagnostics.probesInFlight.isEmpty {
             try await Task.sleep(for: .milliseconds(1))
         }

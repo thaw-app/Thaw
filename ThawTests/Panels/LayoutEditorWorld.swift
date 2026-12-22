@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import SwiftUI
 import Testing
 @testable import Thaw
 
@@ -32,6 +33,34 @@ struct LayoutEditorWorld {
 
     func seat(_ items: [MenuBarItem], in section: MenuBarSection.Name = .visible) {
         appState.itemManager.itemCache[section] = items
+    }
+
+    /// The Layout window's content at its smallest size, laid out off screen.
+    func dashboard() -> (model: LayoutDashboardModel, host: NSHostingView<LayoutDashboardView>) {
+        let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
+        let model = LayoutDashboardModel(undoManager: appState.layoutUndo, readTarget: { target })
+        let host = NSHostingView(rootView: LayoutDashboardView(appState: appState, model: model))
+        host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
+        host.layoutSubtreeIfNeeded()
+        return (model, host)
+    }
+
+    /// A selection whose moves are recorded instead of run, reporting each as done.
+    static func recordingSelection(_ moves: @escaping (LayoutBatchMove) -> Void) -> LayoutSelectionModel {
+        let selection = LayoutSelectionModel(announce: { _ in })
+        selection.makeMover = { _ in
+            { command in
+                moves(command)
+                return .moved(LayoutBatchMovePlan(
+                    itemIDs: command.itemIDs,
+                    source: .visible,
+                    target: command.section,
+                    previousTargetOrder: [],
+                    targetOrder: command.itemIDs
+                ))
+            }
+        }
+        return selection
     }
 }
 

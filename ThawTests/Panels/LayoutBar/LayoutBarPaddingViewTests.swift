@@ -296,9 +296,7 @@ struct LayoutBarPaddingViewTests {
         let beta = World.item("B")
         bars.world.appState.itemManager.itemCache[.visible] = bars.world.appState.itemManager.itemCache[.visible] + [beta]
         NotificationCenter.default.post(name: .menuBarAgentPositionsDidChange, object: nil)
-        for _ in 0 ..< 50 where try !bars.itemViews().contains(where: { $0.item.tag == beta.tag }) {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        await waitUntil { (try? bars.itemViews().contains { $0.item.tag == beta.tag }) == true }
         #expect(try bars.itemViews().contains { $0.item.tag == beta.tag })
         bars.window.contentView = nil
     }

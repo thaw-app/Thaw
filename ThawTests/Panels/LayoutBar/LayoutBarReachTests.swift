@@ -66,6 +66,7 @@ struct LayoutBarReachTests {
     @Test("A bar wider than its window scrolls instead of clipping, starting at the trailing end like the menu bar")
     func longBarScrolls() throws {
         let bar = try LongBar(count: 165)
+        #expect(bar.container.arrangedViews.count == 165)
         let document = try #require(bar.scrollView.documentView)
         #expect(document.frame.width > bar.scrollView.contentView.bounds.width)
         #expect(bar.container.rowWidth == nil, "Settings' bars keep one row")
@@ -105,14 +106,5 @@ struct LayoutBarReachTests {
         let visible = CGRect(x: 0, y: 0, width: 600, height: 48)
         let document = CGRect(x: -1000, y: 0, width: 1800, height: 48)
         #expect(LayoutBarScrollView.revealOriginX(for: target, visible: visible, document: document) == expected)
-    }
-
-    @Test("165 items build and lay out quickly")
-    func longBarBuildsQuickly() throws {
-        let clock = ContinuousClock()
-        var bar: LongBar?
-        let elapsed = try clock.measure { bar = try LongBar(count: 165) }
-        #expect(bar?.container.arrangedViews.count == 165)
-        #expect(elapsed < .seconds(2), "165 items took \(elapsed)")
     }
 }

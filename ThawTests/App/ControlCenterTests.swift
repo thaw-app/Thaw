@@ -87,10 +87,7 @@ struct ControlCenterBridgeTests {
 
         center.post(name: NSApplication.willTerminateNotification, object: nil)
         // The quit is received on the main queue, so wait for it rather than reading at once.
-        let deadline = ContinuousClock.now + .seconds(10)
-        while try stored(in: suite) != nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { (try? stored(in: suite)) == nil }
 
         #expect(try stored(in: suite) == nil)
     }
@@ -112,18 +109,6 @@ struct ControlCenterBridgeTests {
             "com.stonerl.Thaw.control.toggle-hidden",
             "com.stonerl.Thaw.control.toggle-zen",
         ])
-    }
-
-    @Test("Only the hidden-section toggle confirms, and only once there is a section")
-    func commandConfirmations() {
-        let appState = AppState()
-        #expect(ControlCommandObserver.Command.toggleZen.confirmation(appState: appState) == nil)
-        let confirmation = ControlCommandObserver.Command.toggleHidden.confirmation(appState: appState)
-        if let section = appState.menuBarManager.section(withName: .hidden) {
-            #expect(confirmation?.symbol == (section.isHidden ? "eye" : "eye.slash"))
-        } else {
-            #expect(confirmation == nil)
-        }
     }
 }
 

@@ -47,14 +47,52 @@ struct SettingsSectionRenderTests {
         #expect(ThawPlacementWarning.offersSystemSettings(for: .unknown))
     }
 
-    @Test("The hide-again picker draws for each kind of choice")
+    @Test("The icon row names what a click and a double-click do now, and warns once the icon is hidden")
+    func thawIconRow() async {
+        let appState = AppState()
+        let visibility = appState.settings.visibility
+        appState.settings.layout.enableAlwaysHiddenSection = true
+        visibility.showAlwaysHiddenOnIconDoubleClick = false
+        let page = page(ThawForm { ShowThawIconRow(settings: appState.settings.general) }, appState: appState)
+        let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
+
+        let clicks: [(swaps: Bool, searches: Bool, does: String)] = [
+            (false, false, "Click to show hidden items"),
+            (true, false, "Click to swap shown and hidden items"),
+            (false, true, "Click to search menu bar items"),
+        ]
+        for click in clicks {
+            visibility.swapOnThawIconClick = click.swaps
+            visibility.searchOnThawIconClick = click.searches
+            visibility.showAlwaysHiddenOnIconDoubleClick = false
+            await page.settle { shows("\(click.does) and right-click for settings.") }
+            #expect(shows("\(click.does) and right-click for settings."))
+
+            visibility.showAlwaysHiddenOnIconDoubleClick = true
+            await page.settle { shows("\(click.does), double-click for Always Hidden") }
+            #expect(shows("\(click.does), double-click for Always Hidden"))
+        }
+
+        #expect(!shows("Hiding the icon also shrinks the section dividers"))
+        appState.settings.general.showThawIcon = false
+        await page.settle { shows("Hiding the icon also shrinks the section dividers") }
+        #expect(shows("Hiding the icon also shrinks the section dividers"))
+    }
+
+    @Test("The hide-again picker draws for each kind of choice, with the delay they all wait for")
     func rehideChoice() async {
         let appState = AppState()
         let visibility = appState.settings.visibility
-        let page = page(ThawForm { RehideChoiceRow(settings: visibility) }, appState: appState)
+        let page = page(ThawForm {
+            RehideChoiceRow(settings: visibility)
+            RehideDelayRow(settings: visibility)
+        }, appState: appState)
         visibility.autoRehide = false
-        await page.settle { page.elements(role: .popUpButton, label: "Hide items again").count == 1 }
+        await page.settle {
+            page.elements(role: .popUpButton, label: "Hide items again").count == 1 && !page.texts().contains("Hide after")
+        }
         #expect(page.elements(role: .popUpButton, label: "Hide items again").count == 1)
+        #expect(!page.texts().contains("Hide after"), "Never has no delay")
         func shown() -> String? {
             page.elements(role: .popUpButton, label: "Hide items again").first
                 .flatMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
@@ -64,7 +102,8 @@ struct SettingsSectionRenderTests {
             let before = shown()
             visibility.autoRehide = true
             visibility.rehideStrategy = strategy
-            await page.settle { shown() != before }
+            await page.settle { shown() != before && page.texts().contains("Hide after") }
+            #expect(page.texts().contains("Hide after"), "\(strategy) waits for the delay")
             choices.append(shown() ?? "")
         }
         #expect(Set(choices).count == 3, "each strategy shows its own choice: \(choices)")

@@ -79,14 +79,7 @@ struct ThawIntentTests {
     func applyWithoutLayoutEngine() async throws {
         let directory = try ProfileTestDirectory.make(seeding: [])
         defer { try? FileManager.default.removeItem(at: directory) }
-        let appState = ProfileManager.$directoryOverride.withValue(directory) { AppState() }
-        // The profile is saved from this state and spacing is only ever written, so applying it changes nothing on disk.
-        let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
-        try #require(appState.spacingManager.isOnDisk(offset: offset))
-        appState.spacingManager.offset = offset
-        appState.spacingManager.spacingApplyMode = .writeOnly
-        appState.settings.displaySettings.spacingApplyMode = .writeOnly
-        let id = try appState.profileManager.saveProfile(name: "Work", from: appState)
+        let (appState, id) = try appStateWithSavedProfile(named: "Work", in: directory)
 
         await withIntentAppState(appState) {
             var intent = ApplyProfileIntent()
@@ -96,10 +89,24 @@ struct ThawIntentTests {
         #expect(appState.profileManager.activeProfileID == id, "its settings were still applied")
     }
 
+    @Test("With profiles switched off, applying one says so and applies nothing")
+    func applyWhileProfilesAreOff() async {
+        let appState = AppState()
+        appState.profilesFeature.isOn = false
+        let generation = appState.profileManager.layoutGeneration
+        await withIntentAppState(appState) {
+            var intent = ApplyProfileIntent()
+            intent.profile = ProfileEntity(id: UUID().uuidString, name: "Work")
+            await #expect(throws: ThawIntentError.profilesOff) { try await intent.perform() }
+        }
+        #expect(appState.profileManager.layoutGeneration == generation)
+    }
+
     @Test("The errors explain themselves to the user")
     func errorMessages() {
         #expect(String(localized: ThawIntentError.appNotReady.localizedStringResource).contains("isn't running"))
         #expect(String(localized: ThawIntentError.profileNotFound.localizedStringResource).contains("no longer exists"))
+        #expect(String(localized: ThawIntentError.profilesOff.localizedStringResource).contains("Profiles are off"))
         #expect(String(localized: ThawIntentError.layoutDidNotRun.localizedStringResource).contains("arrangement was not"))
     }
 

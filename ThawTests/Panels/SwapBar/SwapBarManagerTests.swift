@@ -42,13 +42,6 @@ struct SwapBarManagerTests {
         ProfileManager.$directoryOverride.withValue(directory) { AppState() }
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-    }
-
     @Test("Turning the switch on fills a panel, sizes it under the menu bar and starts watching the pointer, all without ordering it on screen")
     func switchOnShowsTheBar() async throws {
         let tmp = try ProfileTestDirectory.make(seeding: [])

@@ -77,7 +77,7 @@ struct IdleGateTests {
         token.cancel()
     }
 
-    @Test("Closing the gate cancels a tick still running", .timeLimit(.minutes(1)))
+    @Test("Closing the gate cancels a tick still running")
     func closingCancelsRunningTick() async {
         let (events, event) = AsyncStream.makeStream(of: String.self)
         let timer = IdleGatedTimer(interval: 0.01, tolerance: 0, mode: .default, onResume: nil) {

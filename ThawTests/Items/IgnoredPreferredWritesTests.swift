@@ -11,65 +11,40 @@ import Testing
 
 @Suite("A reveal skips an item whose preferred-position write was ignored, until something changes")
 struct IgnoredPreferredWritesTests {
-    private let item = "at.obdev.littlesnitch.agent:Item-0"
-    private let circumstances = IgnoredPreferredWrites.Circumstances(
-        layout: [.hidden: ["at.obdev.littlesnitch.agent:Item-0", "cc.ffitch.shottr:Item-0"]],
-        frame: CGRect(x: 1927, y: 0, width: 30, height: 24),
-        displayID: 1
-    )
+    private static let item = "at.obdev.littlesnitch.agent:Item-0"
+    private static let neighbour = "cc.ffitch.shottr:Item-0"
+
+    private static func circumstances(
+        hidden: [String] = [item, neighbour],
+        x: CGFloat = 1927,
+        displayID: CGDirectDisplayID = 1
+    ) -> IgnoredPreferredWrites.Circumstances {
+        IgnoredPreferredWrites.Circumstances(
+            layout: [.hidden: hidden],
+            frame: CGRect(x: x, y: 0, width: 30, height: 24),
+            displayID: displayID
+        )
+    }
 
     @Test("After an ignored write, the next reveal skips the item")
     func ignoredWriteIsSkipped() {
         var memory = IgnoredPreferredWrites()
-        memory.noteIgnored(item, under: circumstances)
-        let skipped = memory.skips(item, under: circumstances)
+        memory.noteIgnored(Self.item, under: Self.circumstances())
+        let skipped = memory.skips(Self.item, under: Self.circumstances())
 
         #expect(skipped)
     }
 
-    @Test("A layout change clears it, so the item is tried again")
-    func layoutChangeClears() {
+    @Test("A change of layout, frame or display clears it, so the item is tried again", arguments: [
+        circumstances(hidden: [neighbour, item]),
+        circumstances(x: 2034),
+        circumstances(displayID: 2),
+    ])
+    func changeClears(_ changed: IgnoredPreferredWrites.Circumstances) {
         var memory = IgnoredPreferredWrites()
-        memory.noteIgnored(item, under: circumstances)
-        let reordered = IgnoredPreferredWrites.Circumstances(
-            layout: [.hidden: ["cc.ffitch.shottr:Item-0", "at.obdev.littlesnitch.agent:Item-0"]],
-            frame: CGRect(x: 1927, y: 0, width: 30, height: 24),
-            displayID: 1
-        )
-        let skippedAfterChange = memory.skips(item, under: reordered)
-        let skippedOnReturn = memory.skips(item, under: circumstances)
-
-        #expect(!skippedAfterChange)
-        #expect(!skippedOnReturn)
-    }
-
-    @Test("A frame change clears it, so the item is tried again")
-    func frameChangeClears() {
-        var memory = IgnoredPreferredWrites()
-        memory.noteIgnored(item, under: circumstances)
-        let moved = IgnoredPreferredWrites.Circumstances(
-            layout: [.hidden: ["at.obdev.littlesnitch.agent:Item-0", "cc.ffitch.shottr:Item-0"]],
-            frame: CGRect(x: 2034, y: 0, width: 30, height: 24),
-            displayID: 1
-        )
-        let skippedAfterChange = memory.skips(item, under: moved)
-        let skippedOnReturn = memory.skips(item, under: circumstances)
-
-        #expect(!skippedAfterChange)
-        #expect(!skippedOnReturn)
-    }
-
-    @Test("A display change clears it, so the item is tried again")
-    func displayChangeClears() {
-        var memory = IgnoredPreferredWrites()
-        memory.noteIgnored(item, under: circumstances)
-        let otherDisplay = IgnoredPreferredWrites.Circumstances(
-            layout: [.hidden: ["at.obdev.littlesnitch.agent:Item-0", "cc.ffitch.shottr:Item-0"]],
-            frame: CGRect(x: 1927, y: 0, width: 30, height: 24),
-            displayID: 2
-        )
-        let skippedAfterChange = memory.skips(item, under: otherDisplay)
-        let skippedOnReturn = memory.skips(item, under: circumstances)
+        memory.noteIgnored(Self.item, under: Self.circumstances())
+        let skippedAfterChange = memory.skips(Self.item, under: changed)
+        let skippedOnReturn = memory.skips(Self.item, under: Self.circumstances())
 
         #expect(!skippedAfterChange)
         #expect(!skippedOnReturn)
