@@ -31,6 +31,7 @@ the items under New and Fixed.
 - A group shown as a folder can be kept in Hidden: drag its icon to the place you want in Hidden in Settings › Layout. Click it in the Thaw Bar and its items open underneath, while the Thaw Bar stays open. Until then they wait in Always Hidden, if you use that section. The folder shows the badges of the apps in it as one. On a Mac with a display where Hidden opens in the menu bar, the folder keeps its menu bar icon too. Suggested by @MattyB95 in [#1960](https://github.com/orgs/thaw-app/discussions/1960).
 - Profiles remember which groups are folders, how they look and whether they are in Hidden.
 - Turning a folder on or off in the Groups tab can be undone.
+- With the Split menu bar shape, a window manager's workspace bar that sits in the menu bar gets its own pill.
 
 ### Fixed
 

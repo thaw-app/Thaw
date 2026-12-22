@@ -243,7 +243,7 @@ enum MenuBarShapePathBuilder {
         )
     }
 
-    /// Builds the split shape from the application menu and the status groups.
+    /// Builds the split shape from the application menu, the status groups and any workspace bars between them.
     static func splitShapePath(
         _ bounds: MenuBarSplitPillGeometry.PillBounds,
         info: MenuBarSplitShapeInfo,
@@ -273,6 +273,9 @@ enum MenuBarShapePathBuilder {
             if !overflow.isEmpty { path.append(shapePath(in: overflow, caps: info.trailing, screen: screen)) }
         }
         if !trailing.isEmpty { path.append(shapePath(in: trailing, caps: info.trailing, screen: screen)) }
+        for bar in bounds.workspaceBars {
+            path.append(shapePath(in: bar, caps: info.outerEndCaps, screen: screen))
+        }
         return path
     }
 }

@@ -47,4 +47,36 @@ enum MenuBarOverlayShapeDrawing {
         borderColor.setStroke()
         path.stroke()
     }
+
+    /// Draws the background shadow at the top edge of the given rectangle.
+    static func drawBackgroundShadow(in rect: CGRect, configuration: MenuBarAppearancePartialConfiguration) {
+        guard configuration.backgroundHasShadow else { return }
+        guard let gradient = NSGradient(
+            colors: [
+                NSColor(white: 0.0, alpha: 0.0),
+                NSColor(white: 0.0, alpha: 0.2),
+            ]
+        ) else { return }
+        let shadowBounds = CGRect(
+            x: rect.minX,
+            y: rect.minY - 5,
+            width: rect.width,
+            height: 5
+        )
+        gradient.draw(in: shadowBounds, angle: 90)
+    }
+
+    /// Draws the background border at the top edge of the given rectangle.
+    static func drawBackgroundBorder(in rect: CGRect, configuration: MenuBarAppearancePartialConfiguration) {
+        guard configuration.backgroundHasBorder else { return }
+        guard let color = NSColor(cgColor: configuration.backgroundBorderColor) else { return }
+        let borderBounds = CGRect(
+            x: rect.minX,
+            y: rect.minY,
+            width: rect.width,
+            height: configuration.backgroundBorderWidth
+        )
+        color.setFill()
+        NSBezierPath(rect: borderBounds).fill()
+    }
 }

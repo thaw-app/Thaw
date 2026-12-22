@@ -139,6 +139,7 @@ nonisolated enum MenuBarSplitPillGeometry {
     struct PillBounds {
         var leading: CGRect = .zero
         var status = StatusBounds()
+        var workspaceBars: [CGRect] = []
     }
 
     static func followingVisibleEdge(
