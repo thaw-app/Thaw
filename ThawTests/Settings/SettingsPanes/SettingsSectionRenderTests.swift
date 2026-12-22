@@ -88,7 +88,9 @@ struct SettingsSectionRenderTests {
             RehideDelayRow(settings: visibility)
         }, appState: appState)
         visibility.autoRehide = false
-        await page.settle { page.elements(role: .popUpButton, label: "Hide items again").count == 1 }
+        await page.settle {
+            page.elements(role: .popUpButton, label: "Hide items again").count == 1 && !page.texts().contains("Hide after")
+        }
         #expect(page.elements(role: .popUpButton, label: "Hide items again").count == 1)
         #expect(!page.texts().contains("Hide after"), "Never has no delay")
         func shown() -> String? {
