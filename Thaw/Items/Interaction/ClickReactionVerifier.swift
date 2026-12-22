@@ -19,10 +19,10 @@ import ThawConcurrency
 /// a verified reaction may clear an unresponsive mark, or a dead owner is
 /// re-forgiven on every click and reruns the full retry loop.
 ///
-/// Evidence is a new owner window (menu, popover, panel) or the item's own
-/// window resizing or vanishing, or a known menu closing on a second click.
-/// No evidence is not failure (a mute toggle
-/// flips a glyph invisibly), so an unverified click never earns a mark.
+/// Evidence is a new owner window (menu, popover, panel), the item's own
+/// window resizing or vanishing, or the owner's menus closing on a second click.
+/// No evidence is not failure (a mute toggle flips a glyph invisibly), so an
+/// unverified click never earns a mark.
 nonisolated enum ClickReactionVerifier {
     // MARK: Reaction and Snapshot
 
@@ -132,7 +132,7 @@ nonisolated enum ClickReactionVerifier {
     }
 
     static func observe(_ snapshot: Snapshot, onScreen windowIDs: [CGWindowID]) -> Reaction? {
-        // An empty window list can mean the read failed. A submenu closing alone is also insufficient.
+        // An empty window list can mean the read failed.
         if !snapshot.closingMenuIDs.isEmpty, !windowIDs.isEmpty,
            snapshot.closingMenuIDs.isSubset(of: snapshot.onScreenWindowIDs),
            snapshot.closingMenuIDs.isDisjoint(with: windowIDs)

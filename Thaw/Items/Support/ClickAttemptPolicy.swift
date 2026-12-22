@@ -105,6 +105,14 @@ enum ClickAttemptPolicy {
         !before.isSubset(of: after)
     }
 
+    /// The menus a second click has to take off the screen, or nil when no menu an earlier click
+    /// opened is still up. Every menu the owner shows counts: the one recorded can be a submenu of
+    /// a menu that was already open, and a submenu closing alone does not close that menu.
+    static func menusToClose(opened: Set<CGWindowID>?, onScreen: Set<CGWindowID>) -> Set<CGWindowID>? {
+        guard let opened, !opened.isDisjoint(with: onScreen) else { return nil }
+        return onScreen
+    }
+
     /// Why a click attempt failed, as far as the retry decision cares.
     enum AttemptFailure: Equatable {
         /// The failure was thrown by the event path.

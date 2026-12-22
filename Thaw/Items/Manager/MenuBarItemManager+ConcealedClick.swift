@@ -61,9 +61,9 @@ extension MenuBarItemManager {
         // A second click closes the menu. Never fall through to a press that reopens it.
         let key = item.canonicalIdentifier
         let menusBefore = ownerMenuWindowIDs(item)
-        if mouseButton == .left, let opened = menusOpenedByClick[key], !opened.isDisjoint(with: menusBefore) {
+        if mouseButton == .left, let closing = ClickAttemptPolicy.menusToClose(opened: menusOpenedByClick[key], onScreen: menusBefore) {
             menusOpenedByClick[key] = nil
-            let reacted = await pressConcealedItemInPlace(item, closing: opened.intersection(menusBefore))
+            let reacted = await pressConcealedItemInPlace(item, closing: closing)
             MenuBarItemManager.diagLog.info(
                 "clickConcealedItem: \(item.logString) had its menu open; pressed once to close it"
             )
