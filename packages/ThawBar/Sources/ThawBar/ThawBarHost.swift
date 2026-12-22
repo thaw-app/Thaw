@@ -105,6 +105,10 @@ public protocol ThawBarHost: AnyObject {
     /// Defaults to a material backdrop with the system's ink.
     func chrome(_ content: some View, shape: ThawBarBorderShape, on screen: NSScreen) -> AnyView
 
+    /// The ink on the bar's items while the bar is inside the menu bar, where it has no backdrop of its own.
+    /// Defaults to the system's ink.
+    func menuBarChrome(_ content: some View, on screen: NSScreen) -> AnyView
+
     // MARK: The menu bar the bar hangs from: read while drawing and placing.
 
     /// Defaults to the height of the screen's menu bar window, looked up on each call.
@@ -115,6 +119,11 @@ public protocol ThawBarHost: AnyObject {
     // MARK: Placement: read on open and each time the bar is placed again.
 
     func location(on display: CGDirectDisplayID) -> ThawBarLocation
+    /// The x range, in screen coordinates, the bar may fill inside the screen's menu bar. Read once per open,
+    /// for the menu bar location. Nil, the default, opens the bar below the menu bar instead.
+    func menuBarSlot(on screen: NSScreen) -> ClosedRange<CGFloat>?
+    /// The bar outgrew its slot and moved below the menu bar; it stays open.
+    func barDidLeaveMenuBar()
     /// A shortcut opens the bar centered on the pointer instead of at its location.
     var opensAtPointerFromShortcut: Bool { get }
     /// Whether the anchor icon is shown; while it is off, Thaw icon placement uses the right edge.
@@ -159,6 +168,18 @@ public protocol ThawBarHost: AnyObject {
 public extension ThawBarHost {
     func chrome(_ content: some View, shape: ThawBarBorderShape, on _: NSScreen) -> AnyView {
         AnyView(content.background(.regularMaterial, in: shape))
+    }
+
+    func menuBarChrome(_ content: some View, on _: NSScreen) -> AnyView {
+        AnyView(content)
+    }
+
+    func menuBarSlot(on _: NSScreen) -> ClosedRange<CGFloat>? {
+        nil
+    }
+
+    func barDidLeaveMenuBar() {
+        // A host that offers no slot has nothing to put back.
     }
 
     /// The live menu bar window's height. Before it is listed, a notched menu bar is as tall as

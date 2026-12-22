@@ -32,6 +32,7 @@ the items under New and Fixed.
 - Profiles remember which groups are folders, how they look and whether they are in Hidden.
 - Turning a folder on or off in the Groups tab can be undone.
 - With the Split menu bar shape, a window manager's workspace bar that sits in the menu bar gets its own pill.
+- The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
 
 ### Fixed
 

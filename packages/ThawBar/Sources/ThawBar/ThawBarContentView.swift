@@ -31,6 +31,8 @@ struct ThawBarContentView: View {
     let section: MenuBarSectionName
     /// False once the bar has closed, so its beam stops with it and eases in again at the next open.
     var isOpen = true
+    /// Inside the menu bar the items stand in one row at the menu bar's own size, with no backdrop, border or beam.
+    var isInMenuBar = false
 
     private var outline: ThawBarOutline {
         host.outline
@@ -38,7 +40,12 @@ struct ThawBarContentView: View {
 
     /// The layout and item sizing saved for this bar's display.
     var arrangement: ThawBarArrangement {
-        host.arrangement(on: screen.thawBarDisplayID)
+        var arrangement = host.arrangement(on: screen.thawBarDisplayID)
+        if isInMenuBar {
+            arrangement.layout = .horizontal
+            arrangement.itemScale = 1
+        }
+        return arrangement
     }
 
     var layout: ThawBarLayout {
@@ -58,12 +65,12 @@ struct ThawBarContentView: View {
     }
 
     private var verticalPadding: CGFloat {
-        host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
+        !isInMenuBar && host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
     }
 
     var contentHeight: CGFloat {
         let menuBarHeight = host.menuBarHeight(on: screen)
-        if outline.notchInset > 0, host.hasNotch(screen) {
+        if !isInMenuBar, outline.notchInset > 0, host.hasNotch(screen) {
             return menuBarHeight - outline.notchInset * 2
         }
         return menuBarHeight
@@ -130,25 +137,22 @@ struct ThawBarContentView: View {
         let clipShape = self.clipShape
         ZStack {
             // The host's backdrop and ink, clipped here so its own view needn't.
-            host.chrome(
-                Group {
-                    if layout == .horizontal {
-                        content(items: items).frame(height: barHeight)
-                    } else {
-                        content(items: items)
-                            .frame(height: min(totalContentHeight(items: items), maxContentHeight))
-                    }
-                }
-                .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding)
-                // On the host's backdrop and under the items.
-                .background { beam(.spill, along: clipShape) },
-                shape: clipShape,
-                on: screen
-            )
-            .clipShape(clipShape)
+            if isInMenuBar {
+                host.menuBarChrome(paddedContent(items: items), on: screen)
+                    // Clicks fall through a window where it is fully clear.
+                    .background(Color.black.opacity(0.01))
+            } else {
+                host.chrome(
+                    paddedContent(items: items)
+                        // On the host's backdrop and under the items.
+                        .background { beam(.spill, along: clipShape) },
+                    shape: clipShape,
+                    on: screen
+                )
+                .clipShape(clipShape)
+            }
 
-            if let border = outline.border {
+            if !isInMenuBar, let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
                     height: barHeight,
@@ -164,7 +168,7 @@ struct ThawBarContentView: View {
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
         .onChange(of: outline.castsShadow) { _, castsShadow in
-            panel?.hasShadow = castsShadow
+            panel?.hasShadow = castsShadow && !isInMenuBar
             panel?.invalidateShadow()
         }
         .frame(maxWidth: screen.frame.width)
@@ -208,9 +212,22 @@ struct ThawBarContentView: View {
     /// The inset around the glass that makes it read as a floating bar.
     static let floatInset: CGFloat = 5
 
+    private func paddedContent(items: [MenuBarItem]) -> some View {
+        Group {
+            if layout == .horizontal {
+                content(items: items).frame(height: barHeight)
+            } else {
+                content(items: items)
+                    .frame(height: min(totalContentHeight(items: items), maxContentHeight))
+            }
+        }
+        .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, verticalPadding)
+    }
+
     @ViewBuilder
     private func beam(_ part: SearchFieldBeamView<ThawBarBorderShape>.Part, along shape: ThawBarBorderShape) -> some View {
-        if isOpen, outline.beam != .off {
+        if isOpen, !isInMenuBar, outline.beam != .off {
             SearchFieldBeamView(outline: shape, beam: outline.beam, part: part)
         }
     }

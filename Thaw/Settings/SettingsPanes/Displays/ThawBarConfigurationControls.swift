@@ -26,6 +26,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     @Binding var itemSpacing: Double
     @Binding var trimsItemMargins: Bool
 
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
+
     /// App-wide, so only the Thaw Bar page passes it; the template for new displays has no row for it.
     private let shortcutPlacement: Binding<ThawBarShortcutPlacement>?
     private let useThawBarForAlwaysHidden: Bool
@@ -73,7 +75,7 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 
         if useThawBar || useThawBarForAlwaysHidden {
             ThawPicker("Location", selection: $location) {
-                ForEach(ThawBarLocation.allCases) { location in
+                ForEach(ThawBarLocation.choices(isSimpleMode: isSimpleMode, current: location)) { location in
                     Text(location.localized).tag(location)
                 }
             }
@@ -164,6 +166,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             Text("Opens under the menu bar at the left edge of the display.")
         case .rightAligned:
             Text("Opens under the menu bar at the right edge of the display.")
+        case .menuBar:
+            Text("Opens in place of the front app’s menus, in one row at menu bar size. The menus return when it closes. Without enough room, it opens under the menu bar at the left edge.")
         }
     }
 

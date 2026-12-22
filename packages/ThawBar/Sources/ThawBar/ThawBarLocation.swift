@@ -26,6 +26,9 @@ public nonisolated enum ThawBarLocation: Int, CaseIterable, Codable, Identifiabl
     /// The Thaw Bar will appear aligned to the right edge of the display.
     case rightAligned = 4
 
+    /// Inside the menu bar, over the front app's menus. Without room there, aligned to the left edge below it.
+    case menuBar = 5
+
     public var id: Int {
         rawValue
     }
@@ -44,6 +47,8 @@ public nonisolated enum ThawBarLocation: Int, CaseIterable, Codable, Identifiabl
             return .leftAligned
         case "rightAligned", "4":
             return .rightAligned
+        case "menuBar", "5":
+            return .menuBar
         default:
             return nil
         }

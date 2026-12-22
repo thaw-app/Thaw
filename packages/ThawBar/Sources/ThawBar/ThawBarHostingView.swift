@@ -38,6 +38,7 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
         weak var panel: ThawBarPanel?
         let screen: NSScreen
         let section: MenuBarSectionName
+        let isInMenuBar: Bool
     }
 
     init(_ inputs: Inputs) {
@@ -56,13 +57,18 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
             keyboardFocus: inputs.keyboardFocus,
             panel: inputs.panel,
             screen: inputs.screen,
-            section: inputs.section
+            section: inputs.section,
+            isInMenuBar: inputs.isInMenuBar
         )
     }
 
     /// The bar has closed: its beam stops until the next showing replaces the inputs.
     func barDidClose() {
         rootView.isOpen = false
+    }
+
+    func leaveMenuBar() {
+        rootView.isInMenuBar = false
     }
 
     /// The name VoiceOver reads for the item at index among the bar's items.
@@ -84,5 +90,25 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
 
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
         return true
+    }
+}
+
+extension ThawBarPanel {
+    /// Show cached data immediately; Observation renders background updates as they arrive.
+    func installContent(host: any ThawBarHost, source: any ThawBarSource, screen: NSScreen, section: MenuBarSectionName) {
+        let inputs = ThawBarHostingView.Inputs(
+            host: host,
+            source: source,
+            keyboardFocus: keyboardFocus,
+            panel: self,
+            screen: screen,
+            section: section,
+            isInMenuBar: isInMenuBar
+        )
+        if let hostingView = contentView as? ThawBarHostingView {
+            hostingView.update(inputs)
+        } else {
+            contentView = ThawBarHostingView(inputs)
+        }
     }
 }

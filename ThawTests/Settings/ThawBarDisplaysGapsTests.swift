@@ -179,7 +179,7 @@ struct ThawBarDisplaysGapsTests {
 
         let location = try #require(PerDisplayURIKeys.key("thawBarLocation")).reading(config)
         #expect(location["rawValue"] as? Int == ThawBarLocation.leftAligned.rawValue)
-        #expect(location["validValues"] as? [String: Int] == ["dynamic": 0, "mousePointer": 1, "thawIcon": 2, "leftAligned": 3, "rightAligned": 4])
+        #expect(location["validValues"] as? [String: Int] == ["dynamic": 0, "mousePointer": 1, "thawIcon": 2, "leftAligned": 3, "rightAligned": 4, "menuBar": 5])
     }
 
     // MARK: Displays
