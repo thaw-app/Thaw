@@ -55,6 +55,9 @@ final class OverrideIndicatorQuieter {
     /// False in the settings process. It reads the same stored choice into its own settings, and a
     /// second quieter there would write the list and the journal alongside the app's.
     private let keepsSwitches: Bool
+    /// Whether app launches, new grants and switches flipped by hand run a pass too. Off, only start,
+    /// the recheck and callers do.
+    private let watchesSystem: Bool
     private var launches: RunningApplicationsWatch?
     private var grantsWatch: (any DispatchSourceFileSystemObject)?
     private var observesSwitches = false
@@ -79,7 +82,8 @@ final class OverrideIndicatorQuieter {
         hasConsent: @escaping () -> Bool = OverrideIndicatorQuiet.hasConsent,
         writeConsent: @escaping (Bool) async -> Bool = OverrideIndicatorQuiet.writeConsent,
         rehideDelay: Duration = OverrideIndicatorQuieter.rehideDelay,
-        keepsSwitches: Bool = !SettingsProcessApp.isRequested
+        keepsSwitches: Bool = !SettingsProcessApp.isRequested,
+        watchesSystem: Bool = true
     ) {
         self.defaults = defaults
         self.readList = readList
@@ -90,6 +94,7 @@ final class OverrideIndicatorQuieter {
         self.writeConsent = writeConsent
         self.rehideDelay = rehideDelay
         self.keepsSwitches = keepsSwitches
+        self.watchesSystem = watchesSystem
     }
 
     deinit {
@@ -145,17 +150,19 @@ final class OverrideIndicatorQuieter {
             await pass(ofRun: run)
         }
         scheduleRehide(force: true)
-        launches = RunningApplicationsWatch { [weak self] change in
-            guard !change.launched.isEmpty else { return }
-            Task { @MainActor in await self?.pass(ofRun: run) }
+        if watchesSystem {
+            launches = RunningApplicationsWatch { [weak self] change in
+                guard !change.launched.isEmpty else { return }
+                Task { @MainActor in await self?.pass(ofRun: run) }
+            }
+            watchGrants()
+            observeSwitches()
         }
-        watchGrants()
-        observeSwitches()
         recheck = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.recheckInterval)
                 guard !Task.isCancelled, let self else { return }
-                if grantsWatch == nil {
+                if watchesSystem, grantsWatch == nil {
                     watchGrants()
                 }
                 await pass(ofRun: run)
