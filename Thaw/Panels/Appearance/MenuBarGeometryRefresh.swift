@@ -151,9 +151,10 @@ final class MenuBarGeometryRefresh {
 
     /// A menu bar click can move status items even without a notch or a Thaw section change.
     func followNativeOverflowClick(inMenuBar: Bool, withCommand: Bool = false) {
-        guard !commandDrag.defersClick(inMenuBar: inMenuBar, withCommand: withCommand, untilReleased: { [weak self] in
-            self?.followNativeOverflowClick(inMenuBar: $0)
-        }) else { return }
+        commandDrag.followClick(inMenuBar: inMenuBar, withCommand: withCommand) { [weak self] in self?.followClick(inMenuBar: $0) }
+    }
+
+    private func followClick(inMenuBar: Bool) {
         guard !isFollowingSectionVisibility, inMenuBar || hasOverflow(on: notchFrame()) else { return }
         let clickedAt = now()
         // A release or second click extends the sampling window without

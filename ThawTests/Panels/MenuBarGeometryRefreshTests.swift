@@ -1385,6 +1385,30 @@ extension MenuBarGeometryRefreshTests {
         #expect(harness.publishedSnapshots.last?.itemBounds.last?.minX == after.minX)
     }
 
+    @Test("⌘ going down again just as the pause ends delays the follow instead of dropping it")
+    func commandReturningAtReleaseKeepsTheClick() async throws {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        let after = CGRect(x: 180, y: 0, width: 68, height: 30)
+        harness.readVisible = { .init(itemBounds: [after], chevronFrame: .zero, hasInkBounds: true) }
+        harness.heldInput = .init(isCommandDown: true)
+        var sleeps = harness.clock.requests.makeAsyncIterator()
+
+        harness.refresh.followNativeOverflowClick(inMenuBar: true, withCommand: true)
+        try #require(await sleeps.next() == .milliseconds(50))
+        harness.nextHeldInputs = [.init(), .init(isCommandDown: true)]
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.nextHeldInputs.isEmpty)
+        #expect(harness.refresh.isFollowingVisibility)
+        #expect(harness.visibleReadCount == 0)
+
+        harness.heldInput = .init()
+        harness.clock.advance(by: .milliseconds(50))
+        await harness.settle()
+        #expect(harness.publishedSnapshots.last?.itemBounds == [after])
+    }
+
     @Test("Closing the panel during a ⌘-press drops the click it was going to follow")
     func cancelDropsDeferredClick() async throws {
         let harness = GeometryRefreshHarness()
@@ -1413,6 +1437,7 @@ private final class GeometryRefreshHarness {
     var readCount = 0
     var visibleReadCount = 0
     var heldInput = MenuBarCommandDragPause.Input()
+    var nextHeldInputs: [MenuBarCommandDragPause.Input] = []
     var readRequirements: [ContinuousClock.Instant?] = []
     var readsForceFresh: [Bool] = []
     var menuGeneration: UInt64 = 0
@@ -1478,7 +1503,11 @@ private final class GeometryRefreshHarness {
                 self?.completionContinuation.yield()
             }
         },
-        heldInput: { [weak self] in self?.heldInput ?? .init() },
+        heldInput: { [weak self] in
+            guard let self else { return .init() }
+            if !nextHeldInputs.isEmpty { heldInput = nextHeldInputs.removeFirst() }
+            return heldInput
+        },
         now: { [clock] in clock.now },
         sleep: { [clock] in try await clock.sleep(for: $0) }
     )

@@ -41,12 +41,10 @@ final class MenuBarCommandDragPause {
         }
     }
 
-    func defersClick(
-        inMenuBar: Bool, withCommand: Bool, untilReleased follow: @escaping @MainActor (_ inMenuBar: Bool) -> Void
-    ) -> Bool {
-        guard withCommand || isActive else { return false }
+    func followClick(inMenuBar: Bool, withCommand: Bool, follow: @escaping @MainActor (_ inMenuBar: Bool) -> Void) {
+        guard withCommand || isActive else { return follow(inMenuBar) }
         pressedInMenuBar = pressedInMenuBar || inMenuBar
-        guard !press.isRunning else { return true }
+        guard !press.isRunning else { return }
         press.replace { [weak self] ticket in
             await self?.waitUntilReleased()
             guard let self, press.isCurrent(ticket) else { return }
@@ -54,7 +52,6 @@ final class MenuBarCommandDragPause {
             pressedInMenuBar = false
             follow(inMenuBar)
         }
-        return true
     }
 
     func cancel() {
