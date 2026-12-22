@@ -171,6 +171,23 @@ struct ConcealedCapturePersistenceTests {
         #expect(result == [hidden.tagIdentifier])
     }
 
+    @Test("Canonical visible assignment takes precedence over a raw-alias hidden assignment")
+    func canonicalVisibleOverridesRawAliasHidden() {
+        let bundle = "com.bjango.istatmenus-setapp.status"
+        let rawAlias = "\(bundle):CPU 42%"
+        let canonical = "\(bundle):CPU #%"
+        let membership = ConcealedCapturePersistence.SectionMembership(
+            itemCache: MenuBarItemCache(displayID: nil),
+            usesSectionController: true,
+            sectionItemOrder: [.hidden: [rawAlias]],
+            assignedSnapshotTags: [],
+            overflowHiddenIdentifiers: [],
+            authoredSection: { $0 == canonical ? .visible : .hidden },
+            savedSectionOrder: [:]
+        )
+        #expect(ConcealedCapturePersistence.hiddenIdentifiers(in: membership, candidateIdentifiers: [rawAlias]).isEmpty)
+    }
+
     @Test("When the section controller is inert, empty itemCache falls back to savedSectionOrder and populated itemCache wins")
     func inertControllerColdStartAndPopulatedCache() {
         let emptyMembership = ConcealedCapturePersistence.SectionMembership(
@@ -316,7 +333,7 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         cache.appState = appState
         try cache.mergeDiskCaptures([survivorTag: Self.capture()])
 
-        await cache.saveToDiskIfPopulatedAndLand()
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
         let saved = try #require(store.readSaveFile())
         #expect(saved.entries[diskOnlyTag.tagIdentifier]?["concealed"] as? Bool == true)
         #expect(saved.entries[survivorTag.tagIdentifier]?["concealed"] as? Bool == true)
@@ -341,19 +358,115 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         cache.appState = appState
         try cache.mergeDiskCaptures([survivorTag: Self.capture()])
 
-        let gate = DispatchSemaphore(value: 0)
-        queue.async { gate.wait() }
+        queue.suspend()
         cache.loadFromDiskIfNeeded()
-        let quitTask = Task { @MainActor in await cache.saveToDiskIfPopulatedAndLand(timeout: .seconds(2)) }
-        await Task.yield()
-        cache.hasLoadedFromDisk = false
-        cache.invalidateDiskLoad()
-        gate.signal()
-        await quitTask.value
+        let trim = Task { @MainActor in
+            cache.hasLoadedFromDisk = false
+            cache.invalidateDiskLoad()
+            queue.resume()
+        }
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        await trim.value
 
         let saved = try #require(store.readSaveFile())
         #expect(saved.entries[diskOnlyTag.tagIdentifier]?["concealed"] as? Bool == true)
         #expect(saved.entries[survivorTag.tagIdentifier]?["concealed"] as? Bool == true)
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand creates a cache file when none exists on disk")
+    func saveOnQuitWritesWhenFileAbsent() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitAbsent"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveOnQuitAbsent")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let hiddenTag = Self.tag("com.example.absent", "Hidden")
+        let appState = Self.makeAppState(authored: [hiddenTag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([hiddenTag: Self.capture()])
+
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[hiddenTag.tagIdentifier]?["concealed"] as? Bool == true)
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand leaves an unreadable cache file intact and recovers once readable")
+    func saveOnQuitPreservesUnreadableFileAndRecovers() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitReadFail"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "SaveOnQuitReadFail")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let url = try #require(store.cacheFileURL)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let malformed = Data("not-a-valid-plist".utf8)
+        try malformed.write(to: url)
+
+        let survivorTag = Self.tag("com.example.survivor", "Survivor")
+        let appState = Self.makeAppState(authored: [survivorTag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([survivorTag: Self.capture()])
+
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        #expect(try Data(contentsOf: url) == malformed)
+
+        // Once the file is replaced with a valid cache (or removed), a subsequent load and save succeeds.
+        try FileManager.default.removeItem(at: url)
+        cache.loadFromDiskIfNeeded()
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        let saved = try #require(store.readSaveFile())
+        #expect(saved.entries[survivorTag.tagIdentifier]?["concealed"] as? Bool == true)
+    }
+
+    @Test("A failed disk load suppresses a held save rather than overwriting the file")
+    func failedLoadSuppressesOwedSave() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("FailedLoadOwedSave"), directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let queue = DispatchQueue(label: "FailedLoadOwedSave")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let url = try #require(store.cacheFileURL)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let malformed = Data("corrupt-cache-bytes".utf8)
+        try malformed.write(to: url)
+
+        let tag = Self.tag("com.example.owed", "Owed")
+        let appState = Self.makeAppState(authored: [tag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([tag: Self.capture()])
+
+        queue.suspend()
+        cache.loadFromDiskIfNeeded()
+        cache.saveToDisk()
+        queue.resume()
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        #expect(try Data(contentsOf: url) == malformed)
+    }
+
+    @Test("saveToDiskIfPopulatedAndLand honors its timeout when the disk queue is stalled")
+    func saveOnQuitHonorsTimeoutWhenQueueStalled() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: ScratchDefaults.name("SaveOnQuitTimeout"), directoryHint: .isDirectory)
+        let queue = DispatchQueue(label: "SaveOnQuitTimeout")
+        let store = MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        let tag = Self.tag("com.example.slow", "Slow")
+        let appState = Self.makeAppState(authored: [tag.tagIdentifier: .hidden])
+        let cache = MenuBarItemImageCache(diskStore: store)
+        cache.appState = appState
+        try cache.mergeDiskCaptures([tag: Self.capture()])
+
+        queue.suspend()
+        await cache.saveToDiskIfPopulatedAndLand(timeout: .milliseconds(50))
+        // Returned while the disk queue is still suspended; resume and drain before cleaning up.
+        queue.resume()
+        await cache.saveToDiskIfPopulatedAndLand(timeout: nil)
+        try? FileManager.default.removeItem(at: directory)
     }
 }
 

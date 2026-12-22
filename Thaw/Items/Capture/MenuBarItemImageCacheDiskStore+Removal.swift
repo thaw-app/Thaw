@@ -21,10 +21,20 @@ extension MenuBarItemImageCacheDiskStore {
     /// Reads the save file once the disk work queued before this call has run. A load that starts
     /// right after removeCacheFiles() then finds the files gone, instead of reading them back first.
     nonisolated func readSaveFileAfterQueuedWork() async -> SaveFileContents? {
-        await withCheckedContinuation { continuation in
-            queue.async { continuation.resume() }
+        guard case let .loaded(file) = await readSaveFileResultAfterQueuedWork() else { return nil }
+        return file
+    }
+
+    /// Result-preserving queued read; urgent callers (quit persistence) use a user-initiated fence.
+    nonisolated func readSaveFileResultAfterQueuedWork(urgent: Bool = false) async -> ReadResult {
+        if urgent {
+            await queuedSavesLanded()
+        } else {
+            await withCheckedContinuation { continuation in
+                queue.async { continuation.resume() }
+            }
         }
-        return readSaveFile()
+        return readSaveFileResult()
     }
 
     /// Atomic, so a write cut off by the process exiting leaves the previous file, not half of this one.

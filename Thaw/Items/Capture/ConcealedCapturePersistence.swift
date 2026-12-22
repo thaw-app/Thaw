@@ -45,9 +45,7 @@ nonisolated enum ConcealedCapturePersistence {
         var hidden = Set(membership.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier))
         func insertIfAuthoredHidden(_ rawIdentifier: String) {
             let canonical = MenuBarItemTag.canonicalPersistentIdentifier(rawIdentifier)
-            if membership.authoredSection(canonical) != .visible
-                || (canonical != rawIdentifier && membership.authoredSection(rawIdentifier) != .visible)
-            {
+            if membership.authoredSection(canonical) != .visible {
                 hidden.insert(canonical)
             }
         }

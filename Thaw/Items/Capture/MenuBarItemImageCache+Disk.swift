@@ -24,7 +24,8 @@ extension MenuBarItemImageCache {
     private func saveToDisk(concealedIdentifiers: Set<String>) {
         guard !capturesByTag.isEmpty else { return }
         // A load in flight has not merged the file's pictures yet; saving now would drop them from disk.
-        guard !diskLoad.holdsSave() else { return }
+        // After a read failure, leave the existing file intact rather than replacing it with partial captures.
+        guard !diskLoad.holdsSave(), !diskLoad.readFailed else { return }
 
         diskStore.enqueueSave(
             Self.diskPersistableCaptures(
@@ -92,7 +93,8 @@ extension MenuBarItemImageCache {
     /// Loads the file first when it was never read, so the save keeps its pictures.
     @MainActor
     func saveToDiskAndWait() {
-        if !hasLoadedFromDisk {
+        if !hasLoadedFromDisk || diskLoad.readFailed || diskLoad.isInFlight {
+            invalidateDiskLoad()
             loadFromDiskNow()
         }
         saveToDisk()
@@ -114,10 +116,14 @@ extension MenuBarItemImageCache {
     /// Persists live captures on normal quit when the cache holds pictures or a disk load is in flight,
     /// cancelling idle trim and revalidating disk-load state across suspensions. Bounded so termination never stalls.
     @MainActor
-    func saveToDiskIfPopulatedAndLand(timeout: Duration = .milliseconds(400)) async {
+    func saveToDiskIfPopulatedAndLand(timeout: Duration? = .milliseconds(400)) async {
         idleTrimTask?.cancel()
         idleTrimTask = nil
         guard !capturesByTag.isEmpty || diskLoad.isInFlight else { return }
+        guard let timeout else {
+            await savePopulatedAndLand()
+            return
+        }
         _ = try? await withAbandoningTimeout(timeout) { [weak self] in
             await self?.savePopulatedAndLand()
         }
@@ -127,14 +133,14 @@ extension MenuBarItemImageCache {
     private func savePopulatedAndLand() async {
         idleTrimTask?.cancel()
         idleTrimTask = nil
-        while !hasLoadedFromDisk || diskLoad.isInFlight {
+        while (!hasLoadedFromDisk && !diskLoad.readFailed) || diskLoad.isInFlight {
             guard !capturesByTag.isEmpty || diskLoad.isInFlight else { return }
-            if !hasLoadedFromDisk, !diskLoad.isInFlight { loadFromDiskIfNeeded() }
+            if !hasLoadedFromDisk, !diskLoad.isInFlight { loadFromDiskIfNeeded(priority: .userInitiated) }
             guard let load = diskLoadTask else { break }
             await load.value
             finishDiskLoad(load)
         }
-        guard hasLoadedFromDisk, !capturesByTag.isEmpty else { return }
+        guard hasLoadedFromDisk, !diskLoad.readFailed, !capturesByTag.isEmpty else { return }
         saveToDisk()
         await diskStore.queuedSavesLanded()
     }
@@ -144,13 +150,23 @@ extension MenuBarItemImageCache {
     private func loadFromDiskNow() {
         hasLoadedFromDisk = true
         diskStore.waitForQueuedSaves()
-        guard let file = diskStore.readSaveFile(), let decoded = decodeGapFill(
-            file,
-            classifications: diskLoadClassifications(for: file.entries.keys),
-            occupiedIdentifiers: Set(capturesByTag.keys.map(\.tagIdentifier))
-        )
-        else { return }
-        mergeDiskCaptures(decoded.images)
+        let result = diskStore.readSaveFileResult()
+        switch result {
+        case .absent:
+            diskLoad.clearReadFailure()
+            return
+        case .failed:
+            diskLoad.noteReadFailed(generation: diskLoad.generation)
+            return
+        case let .loaded(file):
+            diskLoad.clearReadFailure()
+            guard let decoded = decodeGapFill(
+                file,
+                classifications: diskLoadClassifications(for: file.entries.keys),
+                occupiedIdentifiers: Set(capturesByTag.keys.map(\.tagIdentifier))
+            ) else { return }
+            mergeDiskCaptures(decoded.images)
+        }
     }
 
     /// The tag a disk entry was saved under, or nil when its identifier names no item.
@@ -170,20 +186,8 @@ extension MenuBarItemImageCache {
         return MenuBarItemTag(namespace: .string(namespace), title: title, windowID: nil, instanceIndex: index)
     }
 
-    /// Collapses the live cache to one capture per tagIdentifier, the key the
-    /// disk format is written under.
-    ///
-    /// capturesByTag is keyed by MenuBarItemTag, which carries the window ID
-    /// and literal title. tagIdentifier drops the window ID (so an entry
-    /// survives an app restart) and canonicalizes the title (so "CPU 42%" and
-    /// "CPU 43%" match). Two live tags therefore often share one identifier,
-    /// and projecting them straight into a dictionary keyed by identifier
-    /// traps on the duplicate key.
-    ///
-    /// The most recently accessed tag wins, since that is what live surfaces
-    /// draw; the window ID breaks a tie toward the newer window. Collapsing
-    /// first also spares the losers a PNG encode and keeps the store's
-    /// "encoded everything or write nothing" count check meaningful.
+    /// Collapses the live cache to one capture per disk key (tagIdentifier).
+    /// Most recently accessed tag wins, with windowID breaking ties toward the newer window.
     static nonisolated func diskPersistableCaptures(
         capturesByTag: [MenuBarItemTag: MenuBarItemGlyphCapture],
         accessTimestamps: [MenuBarItemTag: UInt64]
@@ -205,33 +209,15 @@ extension MenuBarItemImageCache {
         }
     }
 
-    /// Loads cached images from disk the first time a consumer opens.
-    ///
-    /// Defers the decoded-CGImage resident cost from bootstrap to the first
-    /// Thaw Bar / Search / layout-pane open. Subsequent calls are no-ops:
-    /// once loaded, the images live in capturesByTag until the idle trim
-    /// drops them. The trim re-arms this so a reopen reads disk again
-    /// (gap-filling only, TTL applied) before the live capture path runs.
+    /// Loads cached images from disk once per open cycle; re-armed by idle trim or a prior read failure.
     @MainActor
-    func loadFromDiskIfNeeded() {
-        guard !hasLoadedFromDisk else { return }
+    func loadFromDiskIfNeeded(priority: TaskPriority = .background) {
+        guard !hasLoadedFromDisk || (diskLoad.readFailed && !diskLoad.isInFlight) else { return }
         hasLoadedFromDisk = true
-        loadFromDisk()
+        loadFromDisk(priority: priority)
     }
 
-    /// Selects the disk entries that fill a real gap in the live cache.
-    ///
-    /// A gap is recognized by the disk key's identity, not MenuBarItemTag's.
-    /// A tag rebuilt from the file carries no window ID, so a plain
-    /// capturesByTag[tag] == nil check misses the live entry for the same item
-    /// and inserts a duplicate beside it. Both project to one identifier and
-    /// trap the save queue, and the recapture eviction filter (which ignores
-    /// window IDs so disk entries survive) keeps the pair alive for the whole
-    /// process.
-    ///
-    /// Matching on the identifier means a stale disk pixel never overwrites a
-    /// fresh capture. Ordering the candidates keeps the choice deterministic if
-    /// the file holds two identifiers that canonicalize together.
+    /// Selects disk entries that fill a real gap by tagIdentifier (ignoring windowID) without overwriting live captures.
     static nonisolated func diskGapFillSelections(
         loaded: [MenuBarItemTag: MenuBarItemGlyphCapture],
         cachedTags: some Sequence<MenuBarItemTag>
@@ -247,22 +233,25 @@ extension MenuBarItemImageCache {
         return selections
     }
 
-    /// Loads cached images from disk.
-    ///
-    /// The load is tracked rather than fired and forgotten. It decodes on a
-    /// background task and merges back on the main actor, and in between the
-    /// cache can be emptied on purpose by a reset or by the idle trim that
-    /// exists precisely to hand those pages back. A load in flight across
-    /// either one would restore the images that were just released, so the
-    /// task is held for cancellation and its merge is gated on the generation
-    /// it started in.
+    /// Loads cached images from disk off the main actor, gating merges and failure notes on load generation.
     @MainActor
-    private func loadFromDisk() {
+    private func loadFromDisk(priority: TaskPriority = .background) {
         diskLoadTask?.cancel()
         let generation = diskLoad.generation
-        let load = Task.detached(priority: .background) { [weak self] in
+        let urgent = priority >= .userInitiated
+        let load = Task.detached(priority: priority) { [weak self] in
             guard let self else { return }
-            guard let file = await self.diskStore.readSaveFileAfterQueuedWork() else { return }
+            let file: MenuBarItemImageCacheDiskStore.SaveFileContents
+            switch await self.diskStore.readSaveFileResultAfterQueuedWork(urgent: urgent) {
+            case .absent:
+                return
+            case .failed:
+                guard !Task.isCancelled else { return }
+                await MainActor.run { self.diskLoad.noteReadFailed(generation: generation) }
+                return
+            case let .loaded(loaded):
+                file = loaded
+            }
             let fileKeys = Array(file.entries.keys)
 
             let (classifications, occupiedIdentifiers) = await MainActor.run {
