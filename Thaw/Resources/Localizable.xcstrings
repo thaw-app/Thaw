@@ -189705,7 +189705,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retirez cette entretoise"
+            "value" : "Retirez cet espaceur"
           }
         },
         "hu" : {
@@ -192658,7 +192658,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revoir l'introduction"
+            "value" : "Revoir la price en main"
           }
         },
         "hu" : {
@@ -216324,7 +216324,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les paramètres s’ouvrent ensuite en mode simple. Pour tout le reste, cliquez sur Tous les paramètres dans sa barre d'outils."
+            "value" : "Les réglages s'ouvrent ensuit en mode simplifié. Pour tout le reste, cliquez Tous les réglages dans sa barre d'outils."
           }
         },
         "hu" : {
@@ -217387,7 +217387,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pur"
+            "value" : "Translucide"
           }
         },
         "hu" : {
@@ -217623,7 +217623,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Raccourci et comportement"
+            "value" : "Raccourcis et comportements"
           }
         },
         "hu" : {
@@ -219159,7 +219159,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher l'icône du Dock lorsque les paramètres sont ouverts"
+            "value" : "Afficher l’icône du Dock lorsque les réglages sont ouverts"
           }
         },
         "hu" : {
@@ -298902,7 +298902,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mise en page enregistrée de macOS"
+            "value" : "Dispositions enregistrées de macOS"
           }
         },
         "hu" : {
