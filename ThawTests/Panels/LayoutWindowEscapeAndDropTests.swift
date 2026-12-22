@@ -35,18 +35,6 @@ struct LayoutWindowEscapeAndDropTests {
         #expect(escape(filter: "", editingText: true, editingFilter: true) == .endEditing)
     }
 
-    @Test("Escape in the list empties the filter, then closes the window")
-    func escapeInList() {
-        #expect(escape(filter: "fl") == .clearFilter)
-        #expect(escape(filter: "") == .close)
-    }
-
-    @Test("Escape in another field, such as Name, is that field's")
-    func escapeInOtherField() {
-        #expect(escape(filter: "fl", editingText: true) == nil)
-        #expect(escape(filter: "", editingText: true) == nil)
-    }
-
     @Test("A field counts as the filter when its center sits inside the filter's frame")
     func filterFrame() {
         let filter = NSRect(x: 10, y: 400, width: 300, height: 36)

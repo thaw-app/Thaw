@@ -102,6 +102,17 @@ struct LauncherURILiveEnvironmentTests {
         #expect(appState.profileManager.activeProfileID == active)
         #expect(appState.profileManager.layoutTask == nil)
     }
+
+    @Test("Partner requests find a connected display by UUID in any case, and the menu bar's display when none is named")
+    func partnerDisplayLookup() throws {
+        let environment = PartnerItemsEnvironment(appState: AppState())
+        let screen = try #require(NSScreen.screens.first)
+        let uuid = try #require(Bridging.getDisplayUUIDString(for: screen.displayID))
+
+        #expect(environment.display(uuid.lowercased()) == screen.displayID)
+        #expect(environment.display(UUID().uuidString) == nil)
+        #expect(environment.display(nil) == NSScreen.activeMenuBarScreenOrMain?.displayID)
+    }
 }
 
 extension SettingsURIResponseSuites {

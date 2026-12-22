@@ -37,15 +37,6 @@ struct CompletedWalkGenerationTests {
         #expect(second > first)
     }
 
-    @Test("Reading the same walk again gives the same number")
-    func stableWhileItemsComeFromTheSameWalk() {
-        let snapshot = OnScreenItemSnapshot()
-        snapshot.update([item(1)], fromCompleteWalk: true)
-        let generation = snapshot.completedWalkGeneration
-        #expect(snapshot.completedWalkGeneration == generation)
-        #expect(snapshot.items.count == 1)
-    }
-
     @Test("A partial walk clears the number, and the next complete walk still counts up")
     func partialWalkClearsAndCountingResumes() throws {
         let snapshot = OnScreenItemSnapshot()

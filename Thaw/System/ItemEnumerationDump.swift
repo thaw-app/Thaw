@@ -37,14 +37,6 @@ enum ItemEnumerationDump {
         /// The AXPosition and AXSize frame the AX helper keeps for an item without AXFrame, which the
         /// in-process walk skips. Nil when both walks read the same frame.
         var helperFrame: HelperFrame?
-
-        struct Inner: Codable {
-            let role: String?
-            let title: String?
-            let identifier: String?
-            let description: String?
-            let help: String?
-        }
     }
 
     struct DumpedApp: Codable {
@@ -199,7 +191,7 @@ enum ItemEnumerationDump {
             diagLog.warning("dump: failed to compose callback URL")
             return
         }
-        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: CallbackRecipient.responseConfiguration)
     }
 
     private static func readApps(from fileURL: URL) -> [DumpedApp] {
@@ -221,5 +213,15 @@ private extension String {
     /// Cap long live metric strings for readable dumps and short callback URLs.
     var trimmed: String {
         String(prefix(200))
+    }
+}
+
+extension ItemEnumerationDump.DumpedItem {
+    struct Inner: Codable {
+        let role: String?
+        let title: String?
+        let identifier: String?
+        let description: String?
+        let help: String?
     }
 }

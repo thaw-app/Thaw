@@ -118,6 +118,17 @@ struct ClickAttemptPolicyTests {
         #expect(!ClickAttemptPolicy.closedAWindow(before: [], after: [12]))
     }
 
+    @Test("A second click has to close every menu the owner shows, not only the recorded one", arguments: [
+        ([11], [10, 11], [10, 11]),
+        ([10], [10], [10]),
+        ([10], [11], nil),
+        ([], [10], nil),
+        (nil, [10], nil),
+    ] as [(Set<CGWindowID>?, Set<CGWindowID>, Set<CGWindowID>?)])
+    func menusToClose(opened: Set<CGWindowID>?, onScreen: Set<CGWindowID>, expected: Set<CGWindowID>?) {
+        #expect(ClickAttemptPolicy.menusToClose(opened: opened, onScreen: onScreen) == expected)
+    }
+
     // MARK: After a failed attempt
 
     @Test("An attempt that is not the last is retried, whatever the failure was")
@@ -154,6 +165,13 @@ struct ClickAttemptPolicyTests {
     @Test("The last attempt's non-event failure is reported as the catch-all")
     func lastOtherFailureIsCannotComplete() {
         #expect(ClickAttemptPolicy.afterFailure(attempt: 3, budget: 3, failure: .other) == Self.cannotComplete)
+    }
+
+    @Test("A timeout counts against the owner, and a failure on Thaw's side doesn't")
+    func eventErrorsSayWhetherTheOwnerWasSilent() {
+        typealias EventError = MenuBarItemManager.EventError
+        #expect(EventError.eventOperationTimeout(.fixture("Clock", x: 900)).attemptFailure == .event(indicatesUnresponsiveOwner: true))
+        #expect(EventError.cannotComplete.attemptFailure == .event(indicatesUnresponsiveOwner: false))
     }
 
     @Test("With a budget of one, the first failure is already the last")

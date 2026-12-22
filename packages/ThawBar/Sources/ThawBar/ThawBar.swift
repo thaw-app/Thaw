@@ -126,6 +126,9 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     /// Presentation tests disable global outside-click dismissal so unrelated clicks cannot close the test panel.
     var dismissesOnOutsideClick = true
 
+    /// The displays that are connected now. Tests answer this themselves.
+    var connectedDisplays: @MainActor () -> [CGDirectDisplayID] = { NSScreen.screens.map(\.thawBarDisplayID) }
+
     /// Set while hide() asks the host to hide the section, so a host that calls hide() from there doesn't recurse.
     private var isAskingHostToHideSection = false
 
@@ -187,14 +190,12 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         // Activating an inactive screen posts a screen change; don't let it close a bar opened under a second ago.
         spaceOrDisplayChanges
             .sink { [weak self] in
-                guard
-                    let self,
-                    self.isVisible,
-                    let ts = lastShowTimestamp,
-                    ts.duration(to: .now) >= .seconds(1)
-                else {
+                guard let self else { return }
+                guard isVisible else {
+                    releaseContentOfDisconnectedDisplay()
                     return
                 }
+                guard let ts = lastShowTimestamp, ts.duration(to: .now) >= .seconds(1) else { return }
                 hide()
             }
             .store(in: &cancellables)
@@ -357,6 +358,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     private func closeWindow() {
         super.close()
         (contentView as? ThawBarHostingView)?.barDidClose()
+        releaseContentOfDisconnectedDisplay()
     }
 
     func resizeToContent(on targetScreen: NSScreen? = nil) {
@@ -373,6 +375,17 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 }
 
 private extension ThawBarPanel {
+    /// A closed bar's content goes on drawing for the screen it was last shown on. Once that
+    /// display is gone, every pass asks macOS about a display that doesn't exist, so the content
+    /// goes with it and the next show builds it again.
+    func releaseContentOfDisconnectedDisplay() {
+        guard !isVisible, let hostingView = contentView as? ThawBarHostingView else { return }
+        let displayID = hostingView.rootView.screen.thawBarDisplayID
+        guard !connectedDisplays().contains(displayID) else { return }
+        diagLog.info("Releasing the closed bar's content: display \(displayID) is no longer connected")
+        contentView = nil
+    }
+
     /// Hangs a folder bar from this one. A bar that no longer opens the folders hangs from nothing.
     func hang(_ bar: ThawBarPanel?, replacing old: ThawBarPanel?) {
         if old !== bar, old?.parentBar === self {

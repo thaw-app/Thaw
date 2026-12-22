@@ -70,6 +70,33 @@ struct RevealRepairTests {
         #expect(manager.moveCircuitBreaker.isOpen)
     }
 
+    @Test("Under Native hiding, only an app switched back on for the reveal is left where macOS puts it")
+    func switchedOnAppIsLeftToMacOS() {
+        let manager = MenuBarItemManager()
+        manager.host.isNativeHidingActive = { true }
+        manager.host.appsSwitchedOnForReveal = { ["com.example.reveal"] }
+        let other = ItemsFixture.item("Other", bundle: "com.example.other", x: 900, windowID: 402, ownerPID: 999_996, sourcePID: 999_996)
+
+        #expect(!manager.revealRepairMoves(makeItem(), isMisplaced: true))
+        #expect(manager.revealRepairMoves(other, isMisplaced: true))
+    }
+
+    @Test("A reveal leaves the order to macOS only in the section holding an app it switched back on")
+    func onlyTheSwitchedOnSectionIsLeftToMacOS() {
+        let manager = MenuBarItemManager()
+        let controller = RecordingSectionController()
+        let item = makeItem()
+        controller.itemSections[item.uniqueIdentifier] = .alwaysHidden
+        manager.host.sectionController = { controller }
+        manager.host.isNativeHidingActive = { true }
+        #expect(!manager.revealLeavesOrderToMacOS(.alwaysHidden, items: [item]), "nothing is switched on yet")
+
+        manager.host.appsSwitchedOnForReveal = { ["com.example.reveal"] }
+
+        #expect(manager.revealLeavesOrderToMacOS(.alwaysHidden, items: [item]))
+        #expect(!manager.revealLeavesOrderToMacOS(.hidden, items: [item]))
+    }
+
     @Test("Without a running menu bar, a reveal does not leave the order to macOS")
     func noMenuBarKeepsOrdering() {
         let manager = MenuBarItemManager()

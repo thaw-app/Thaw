@@ -47,6 +47,19 @@ struct MenuBarSearchContentViewTests {
         func settle(within timeout: Duration = .seconds(10), _ condition: () -> Bool) async {
             await render.settle(within: timeout, until: condition)
         }
+
+        /// Presses a button in the shortcut bar, whose label reads its title and then its keys.
+        func pressInShortcutBar(_ title: String) async throws {
+            let button = { [self] in
+                render.elements().first { element in
+                    guard OffscreenAccessibility.role(of: element) == .button else { return false }
+                    let label = OffscreenAccessibility.label(of: element) ?? ""
+                    return label == title || label.hasPrefix(title + ",")
+                }
+            }
+            await settle { button() != nil }
+            try OffscreenAccessibility.press(#require(button(), "no button \(title)"))
+        }
     }
 
     private static func itemID(_ item: MenuBarItem) -> MenuBarSearchModel.ItemID {
@@ -255,6 +268,50 @@ struct MenuBarSearchContentViewTests {
         harness.panel.activate(alpha)
         #expect(harness.world.appState.navigationState.isSearchPresented, "the panel stays up")
         #expect(harness.model.renameSession != nil)
+    }
+
+    @Test("Rename in the shortcut bar puts a field in the row: Cancel keeps the name, Return and Rename save it")
+    func renamesInTheRow() async throws {
+        let alpha = World.item("Alpha")
+        let harness = Harness(visible: [alpha])
+        await harness.settle { harness.model.selectedResult != nil }
+        let field = { harness.render.views(NSTextField.self).first { $0.isEditable && $0.stringValue == alpha.customName } }
+
+        try await harness.pressInShortcutBar("Rename…")
+        await harness.settle { field() != nil }
+        try harness.render.type("Dropped", into: #require(field()))
+        await harness.settle { harness.model.renameSession?.draft == "Dropped" }
+        try await harness.pressInShortcutBar("Cancel")
+        #expect(harness.model.renameSession == nil)
+        #expect(alpha.customName == "Alpha")
+
+        try await harness.pressInShortcutBar("Rename…")
+        await harness.settle { field() != nil }
+        let row = try #require(field())
+        harness.render.type("From Return", into: row)
+        await harness.settle { harness.model.renameSession?.draft == "From Return" }
+        harness.render.submit(row)
+        await harness.settle { harness.model.renameSession == nil }
+        #expect(alpha.customName == "From Return")
+
+        try await harness.pressInShortcutBar("Rename…")
+        harness.model.renameSession?.draft = "From the button"
+        try await harness.pressInShortcutBar("Rename")
+        #expect(alpha.customName == "From the button")
+    }
+
+    @Test("Next Section in the shortcut bar walks the sections and wraps")
+    func nextSectionButton() async throws {
+        let alpha = World.item("Alpha")
+        let beta = World.item("Beta")
+        MenuBarSearchRecents().record(beta)
+        let harness = Harness(visible: [alpha, beta])
+        await harness.settle { harness.model.selection == Self.itemID(beta) }
+
+        try await harness.pressInShortcutBar("Next Section")
+        #expect(harness.model.selection == Self.itemID(alpha))
+        try await harness.pressInShortcutBar("Next Section")
+        #expect(harness.model.selection == Self.itemID(beta))
     }
 
     @Test("Both layouts draw, and Compact draws less until something is typed")

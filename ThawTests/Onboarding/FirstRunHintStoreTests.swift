@@ -153,7 +153,7 @@ struct FirstRunHintSettingsStoreTests {
         #expect(Defaults.stringArray(forKey: .dismissedFirstRunHints) == [FirstRunHint.hideByDrag.rawValue, "fromANewerBuild"])
         let relaunched = FirstRunHintStore()
         #expect(!relaunched.isPending(.hideByDrag))
-        #expect(relaunched.isPending(.nativeAppHidingOffer))
+        #expect(relaunched.isPending(.firstHideConfirmed))
     }
 
     @Test("Without stored dismissals every hint is pending")

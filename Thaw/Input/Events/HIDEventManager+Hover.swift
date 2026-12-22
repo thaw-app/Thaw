@@ -45,18 +45,9 @@ extension HIDEventManager {
     }
 
     func scheduleHoverRearmChecks(appState: AppState) {
-        let taskToken = UUID()
-        hoverRearmTaskToken = taskToken
-        hoverRearmTask = Task { @MainActor [weak self, weak appState] in
+        hoverRearmSlot.replace { [weak self, weak appState] ticket in
             guard let self, let appState else {
                 return
-            }
-
-            defer {
-                if hoverRearmTaskToken == taskToken {
-                    hoverRearmTask = nil
-                    hoverRearmTaskToken = nil
-                }
             }
 
             for attempt in 0 ..< 12 {
@@ -67,7 +58,7 @@ extension HIDEventManager {
                 }
 
                 guard
-                    hoverRearmTaskToken == taskToken,
+                    hoverRearmSlot.isCurrent(ticket),
                     isEnabled,
                     configuration.showOnHover,
                     appState.menuBarManager.showOnHoverAllowed
@@ -106,33 +97,24 @@ extension HIDEventManager {
         guard pendingHoverAction == action else {
             return
         }
-        hoverTask?.cancel()
-        hoverTask = nil
-        hoverTaskToken = nil
+        hoverSlot.cancel()
         pendingHoverAction = nil
     }
 
-    /// The token prevents superseded tasks from clearing their replacement's state.
+    /// The ticket prevents superseded tasks from clearing their replacement's state.
     private func scheduleHover(
         _ action: HoverAction,
         after delay: TimeInterval,
         then body: @escaping @MainActor () async -> Void
     ) {
-        hoverTask?.cancel()
         pendingHoverAction = action
-        let taskToken = UUID()
-        hoverTaskToken = taskToken
-        hoverTask = Task {
+        hoverSlot.replace { [self] ticket in
             defer {
-                if hoverTaskToken == taskToken {
-                    hoverTask = nil
-                    hoverTaskToken = nil
-                    if pendingHoverAction == action {
-                        pendingHoverAction = nil
-                    }
+                if hoverSlot.isCurrent(ticket), pendingHoverAction == action {
+                    pendingHoverAction = nil
                 }
             }
-            try await Task.sleep(for: .seconds(delay))
+            guard (try? await Task.sleep(for: .seconds(delay))) != nil else { return }
             await body()
         }
     }

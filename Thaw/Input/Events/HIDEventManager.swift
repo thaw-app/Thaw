@@ -12,6 +12,7 @@ import MenuBarModel
 import os
 import Synchronization
 import ThawCapture
+import ThawConcurrency
 
 /// Watches the pointer and the keyboard modifiers, and drives every behaviour
 /// the menu bar exposes through them: revealing hidden items on a click, a
@@ -69,17 +70,12 @@ final class HIDEventManager {
     var healthCheck: AnyCancellable?
 
     /// The currently pending show-on-hover delay task.
-    var hoverTask: Task<Void, any Error>?
-
-    /// Identity token for the current hover task so an older task cannot
-    /// clear state that belongs to a newer one.
-    var hoverTaskToken: UUID?
+    let hoverSlot = TaskSlot()
 
     /// A short-lived recovery task that repeatedly re-evaluates show-on-hover
     /// right after the setting is enabled, so the first hover does not depend
     /// on a later mouse-moved event or the periodic health check.
-    var hoverRearmTask: Task<Void, Never>?
-    var hoverRearmTaskToken: UUID?
+    let hoverRearmSlot = TaskSlot()
 
     /// Tracks the last seen value of showOnHover so the hover-settings
     /// observation can restrict rearm logic to false→true transitions only.
@@ -95,7 +91,7 @@ final class HIDEventManager {
     var isHoverReveal = false
 
     /// The pending task that clears the temporary show-on-click guard.
-    var clickTask: Task<Void, Never>?
+    let clickGuardSlot = TaskSlot()
 
     var notificationCenterInput = NotificationCenterInputState()
     var clockMenuBarBands: [CGRect] = []
@@ -103,10 +99,6 @@ final class HIDEventManager {
 
     @ObservationIgnored
     lazy var notificationCenterActivation = makeNotificationCenterActivation()
-
-    /// Identity token for the current click task so a late/re-armed task
-    /// cannot call expireShowOnClickGuard after it has been superseded.
-    var clickTaskToken: UUID?
 
     /// The deadline for the temporary show-on-click protection region.
     var showOnClickGuardDeadline: ContinuousClock.Instant?
@@ -120,11 +112,7 @@ final class HIDEventManager {
     var showOnClickGuardDisplayID: CGDirectDisplayID?
 
     /// Fallback teardown when the paired mouse-up never arrives.
-    var showOnClickGuardDeferredDisarmTask: Task<Void, Never>?
-
-    /// Identity token for the deferred disarm task so a superseded task cannot
-    /// tear the guard down on behalf of its replacement.
-    var showOnClickGuardDeferredDisarmToken: UUID?
+    let deferredDisarmSlot = TaskSlot()
 
     /// The first half of a blank-space click, before any status items move.
     @ObservationIgnored var pendingBlankMenuBarPress: BlankMenuBarPress?
@@ -649,12 +637,8 @@ final class HIDEventManager {
         }
         disableCount += 1
         lastStopTimestamp = .now
-        hoverRearmTask?.cancel()
-        hoverRearmTask = nil
-        hoverRearmTaskToken = nil
-        hoverTask?.cancel()
-        hoverTask = nil
-        hoverTaskToken = nil
+        hoverRearmSlot.cancel()
+        hoverSlot.cancel()
         pendingHoverAction = nil
         cancelPendingMenuBarClick()
         disarmShowOnClickGuard()
@@ -701,7 +685,7 @@ extension EventTap: EventMonitorProtocol {
             return false
         }
         if !isEnabled {
-            enable()
+            return enable()
         }
         return true
     }

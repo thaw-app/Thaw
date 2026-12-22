@@ -91,7 +91,7 @@ struct LayoutMicroInteractionTests {
     }
 
     @Test("Moved rows light once the bar reports them, or after a moment when it reported first")
-    func movedRowsFlash() async throws {
+    func movedRowsFlash() async {
         let motion = LayoutListMotion()
         motion.revealPending()
         #expect(motion.flashing.isEmpty, "a layout change with no landed move lights nothing")
@@ -104,29 +104,23 @@ struct LayoutMicroInteractionTests {
         let quiet = LayoutListMotion()
         quiet.noteMoved(["c"])
         // Polled, since a fixed wait can outlast the flash on a busy machine.
-        for _ in 0 ..< 500 where quiet.flashing != ["c"] {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { quiet.flashing == ["c"] }
         #expect(quiet.flashing == ["c"], "a move whose report came first still lights")
         quiet.revealPending()
         #expect(quiet.flashing == ["c"], "and a later layout change doesn't light it again")
     }
 
     @Test("The list follows section changes through one subscription, however often it is asked")
-    func sectionChangesAreFollowedOnce() async throws {
+    func sectionChangesAreFollowedOnce() async {
         let changes = CurrentValueSubject<Void, Never>(())
         let motion = LayoutListMotion()
         var runs = 0
         motion.followSectionChanges(changes.eraseToAnyPublisher()) { runs += 1 }
         motion.followSectionChanges(changes.eraseToAnyPublisher()) { runs += 100 }
-        for _ in 0 ..< 200 where runs < 1 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { runs > 0 }
         #expect(runs == 1, "the value sent on subscribing arrives once")
         changes.send(())
-        for _ in 0 ..< 200 where runs < 2 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { runs > 1 }
         #expect(runs == 2)
     }
 

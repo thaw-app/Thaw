@@ -108,14 +108,12 @@ struct SettingsSearchAnchorTests {
     }
 
     @Test("A jump's highlight clears once the flash is over")
-    func highlightClears() async throws {
+    func highlightClears() async {
         let navigation = AppNavigationState()
         let disarm = SettingsSearchDisarm()
         navigation.highlightedSettingsRow = "row"
         disarm.schedule("row", on: navigation, after: .milliseconds(10))
-        for _ in 0 ..< 200 where navigation.highlightedSettingsRow != nil {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { navigation.highlightedSettingsRow == nil }
         #expect(navigation.highlightedSettingsRow == nil)
     }
 }

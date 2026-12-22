@@ -158,9 +158,7 @@ struct DisplayChangePresentationTests {
         #expect(reads.value == asleep + 1, "Still observing, so a display change is still evaluated")
         gate.note(.displaysWoke)
         #expect(monitor.isPolling)
-        for _ in 0 ..< 200 where reads.value < asleep + 2 {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { reads.value >= asleep + 2 }
         #expect(reads.value >= asleep + 2, "The resumed poll evaluates at once")
     }
 
@@ -173,8 +171,7 @@ struct DisplayChangePresentationTests {
         state.enabledDisplayIDs = [1]
         let menuBarManager = MenuBarManager()
         menuBarManager.alwaysShowHiddenItemsController = state.makeController()
-        let manager = MenuBarItemManager()
-        let effects = MenuBarDisplayChangeEffects(itemManager: manager, repairs: manager.repairs, imageCache: MenuBarItemImageCache(), displaySettings: DisplaySettingsManager(), profiles: ProfileManager(), presentationMonitor: monitor, menuBarManager: menuBarManager)
+        let effects = MenuBarDisplayChangeEffects(presentationMonitor: monitor, menuBarManager: menuBarManager)
         let before = reads.value
 
         for settled in 1 ... 2 {

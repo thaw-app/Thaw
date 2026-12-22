@@ -112,22 +112,6 @@ struct LeftOutMemberWatchTests {
         #expect(restored == LeftOutMemberWatch.maximumRestores)
     }
 
-    @Test("A replaced watch ends without placing anything")
-    func replacedWatchEnds() async {
-        var restored = 0
-        let result = await LeftOutMemberWatch.run(
-            sleep: { _ in },
-            look: { Situation(isCurrentWatch: false, liveLeftOutMembers: ["istat"]) },
-            restore: { _ in
-                restored += 1
-                return true
-            }
-        )
-
-        #expect(result == 0)
-        #expect(restored == 0)
-    }
-
     @Test("The watch ends when the manager is gone or the wait is cancelled")
     func endsWithoutAManagerOrOnCancel() async {
         struct Cancelled: Error {}

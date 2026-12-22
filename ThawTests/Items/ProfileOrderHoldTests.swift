@@ -71,6 +71,13 @@ struct ProfileOrderHoldTests {
     /// The profile's order: SoundSource before Wi-Fi.
     private static let profileOrder = partialBar.reversed().map(\.uniqueIdentifier)
 
+    private static func heldManager() -> MenuBarItemManager {
+        let manager = MenuBarItemManager()
+        manager.savedSectionOrder = [visibleKey: profileOrder]
+        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        return manager
+    }
+
     private static func mirror(_ manager: MenuBarItemManager, placedByUser: Bool = false) {
         var cache = MenuBarItemCache(displayID: nil)
         cache[.visible] = partialBar
@@ -79,9 +86,7 @@ struct ProfileOrderHoldTests {
 
     @Test("While the hold lasts, the record keeps the profile's Visible order over the bar's")
     func recordKeepsTheProfileOrder() {
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = [Self.visibleKey: Self.profileOrder]
-        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        let manager = Self.heldManager()
         manager.missingRepublishMemo.noteMissing(["com.apple.TimeMachine:Item-0"])
 
         Self.mirror(manager)
@@ -92,9 +97,7 @@ struct ProfileOrderHoldTests {
 
     @Test("Once a pass saw the members and none is left out, the hold ends and the record follows the bar")
     func recordFollowsTheBarAfterTheHold() {
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = [Self.visibleKey: Self.profileOrder]
-        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        let manager = Self.heldManager()
         manager.missingRepublishMemo.noteArrived(Self.profileOrder)
 
         Self.mirror(manager)
@@ -105,9 +108,7 @@ struct ProfileOrderHoldTests {
 
     @Test("A left-out member moved out of Visible since doesn't keep the hold")
     func memberMovedOutOfVisibleEndsTheHold() {
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = [Self.visibleKey: Self.profileOrder]
-        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        let manager = Self.heldManager()
         manager.missingRepublishMemo.noteMissing(["com.example.movedToHidden:Item-0"])
         manager.missingRepublishMemo.noteArrived(Self.profileOrder)
 
@@ -127,9 +128,7 @@ struct ProfileOrderHoldTests {
 
     @Test("A pass that read nothing leaves no one out, but the record still keeps the profile's order")
     func emptyReadKeepsTheRecord() {
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = [Self.visibleKey: Self.profileOrder]
-        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        let manager = Self.heldManager()
         manager.missingRepublishMemo.noteArrived([String]())
 
         Self.mirror(manager)
@@ -140,9 +139,7 @@ struct ProfileOrderHoldTests {
 
     @Test("An item the user placed ends the hold, and the record follows the bar")
     func userPlacementEndsTheHold() {
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = [Self.visibleKey: Self.profileOrder]
-        manager.profileOrderHold = ProfileOrderHold(startedAt: .now)
+        let manager = Self.heldManager()
         manager.missingRepublishMemo.noteMissing(["com.apple.TimeMachine:Item-0"])
 
         Self.mirror(manager, placedByUser: true)

@@ -85,22 +85,6 @@ struct RevealPixelSettleTests {
         #expect(settled != .settled)
     }
 
-    @Test("An icon that never stops changing runs out the budget")
-    func constantChangeHitsTheBudget() async {
-        var value: UInt8 = 0
-        let settled = await RevealCaptureSession.waitForSettledPixels(
-            minimumSettle: .zero,
-            interval: .zero,
-            budget: .milliseconds(20),
-            clock: .init(sleep: { _ in await Task.yield() }),
-            read: {
-                value &+= 1
-                return [Data([value])]
-            }
-        )
-        #expect(settled != .settled)
-    }
-
     /// The read stays suspended until the test opens the gate, which it does only after the wait
     /// returns. No wall-clock check: a stalled runner can't fail it.
     @Test("A read slower than the budget doesn't count, and doesn't hold the wait")

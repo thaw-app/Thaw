@@ -27,7 +27,9 @@ extension SettingsURIResponseSuites {
             #expect(response["status"] as? String == "success")
             #expect(response["operation"] as? String == "activate-item")
             #expect(response["requestId"] as? String == "r1")
+            #expect(response["error"] == nil)
             let data = try #require(response["data"] as? [String: Any])
+            #expect(data["version"] as? Int == 1)
             #expect(data["itemId"] as? String == "com.example.app:Item")
             #expect(data["outcome"] as? String == "completed")
             #expect(data["reactionObserved"] as? Bool == reactionObserved)
@@ -41,12 +43,16 @@ extension SettingsURIResponseSuites {
         func activateItemReportsFailure(outcome: MenuBarItemActivationOutcome, code: String) async throws {
             let fake = FakeLauncherEnvironment()
             fake.activationOutcome = outcome
-            let capture = try await fake.send("thaw://activate-item?item-id=gone&\(callback)")
+            let capture = try await fake.send("thaw://activate-item?item-id=gone&\(callback)&requestId=r4")
 
             let response = try capture.callbackResponse()
             #expect(response["status"] as? String == "error")
+            #expect(response["requestId"] as? String == "r4")
             #expect(response["error"] as? String == code)
+            #expect((response["details"] as? String)?.isEmpty == false)
             let data = try #require(response["data"] as? [String: Any])
+            #expect(data["version"] as? Int == 1)
+            #expect(data["itemId"] as? String == "gone")
             #expect(data["outcome"] as? String == code)
             #expect(data["reactionObserved"] == nil)
         }

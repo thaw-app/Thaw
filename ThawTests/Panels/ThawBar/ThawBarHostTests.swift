@@ -211,6 +211,32 @@ struct ThawBarHostTests {
         #expect(second.parentBar == nil)
     }
 
+    @Test("A closed bar gives up its content once the display it was shown on is gone")
+    func closedBarReleasesTheContentOfADisconnectedDisplay() throws {
+        let screen = try #require(NSScreen.main)
+        let spaceOrDisplayChanges = PassthroughSubject<Void, Never>()
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: MinimalHost(), spaceOrDisplayChanges: spaceOrDisplayChanges)
+        panel.morph = PanelMorphAnimator(window: panel, schedule: { _, step in step() })
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        panel.close()
+
+        spaceOrDisplayChanges.send()
+        #expect(panel.contentView is ThawBarHostingView, "its display is still connected")
+
+        panel.connectedDisplays = { [] }
+        spaceOrDisplayChanges.send()
+        #expect(panel.contentView == nil)
+
+        panel.show(section: .hidden, on: screen)
+        spaceOrDisplayChanges.send()
+        #expect(panel.isVisible && panel.contentView is ThawBarHostingView, "an open bar keeps drawing")
+        panel.close()
+        #expect(panel.contentView == nil, "closing after the display went has the same effect")
+    }
+
     @Test("Space and display changes close a shown bar only once")
     func spaceOrDisplayChangesDoNotCloseAnAlreadyClosedBarAgain() async throws {
         let screen = try #require(NSScreen.main)

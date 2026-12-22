@@ -29,6 +29,13 @@ extension OffscreenRender {
         }
     }
 
+    /// What the view's pickers show as chosen.
+    func popUpValues() -> [String] {
+        elements()
+            .filter { OffscreenAccessibility.role(of: $0) == .popUpButton }
+            .compactMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
+    }
+
     /// The words the view shows, as VoiceOver reads them.
     func texts() -> [String] {
         elements().compactMap { element in
@@ -136,6 +143,10 @@ enum OffscreenAccessibility {
 
     static func label(of element: NSObject) -> String? {
         string("accessibilityLabel", of: element)
+    }
+
+    static func isEnabled(_ element: NSObject) -> Bool {
+        (element.value(forKey: "accessibilityEnabled") as? Bool) == true
     }
 
     static func descendants(of element: NSObject) -> [NSObject] {

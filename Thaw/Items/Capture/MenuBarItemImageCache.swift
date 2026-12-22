@@ -13,6 +13,7 @@ import Observation
 import os.lock
 import PlatformRuntimeKit
 import ThawCapture
+import ThawConcurrency
 
 /// One item's published capture, observable on its own.
 ///
@@ -155,15 +156,8 @@ final class MenuBarItemImageCache: @unchecked Sendable {
     /// Subscriptions installed by installObservers(), released as a group.
     var cancellables = Set<AnyCancellable>()
 
-    /// Watches AppNavigationState's @Observable properties.
-    private var navigationStateObservationTask: Task<Void, Never>?
-
-    /// Task observing LayoutSettings.iconRefreshInterval, which is
-    /// @Observable rather than a Combine ObservableObject.
-    private var iconRefreshIntervalObservationTask: Task<Void, Never>?
-
-    /// Task observing LayoutSettings.alwaysUseAppIconForMenuBarItems.
-    private var alwaysUseAppIconObservationTask: Task<Void, Never>?
+    /// The navigation state and layout settings that drive the live loop.
+    private let observations = ObservationTasks()
 
     private var memoryPressureSource: DispatchSourceMemoryPressure?
 
@@ -367,46 +361,34 @@ extension MenuBarItemImageCache {
 
     @MainActor
     private func observeNavigationAndLayoutSettings(appState: AppState) {
+        observations.cancelAll()
+
         // No debounce needed: startLiveRefreshIfNeeded() is idempotent.
-        navigationStateObservationTask?.cancel()
-        navigationStateObservationTask = Task { @MainActor [weak self] in
-            let changes = Observations { [weak self] in
-                self?.makeNavigationStateSnapshot().liveCaptureScope
-            }
-            for await _ in changes {
-                guard let self else { return }
-                self.startLiveRefreshIfNeeded()
-            }
+        let captureScope = Observations { [weak self] in
+            self?.makeNavigationStateSnapshot().liveCaptureScope
+        }
+        observations.observe(captureScope) { [weak self] _ in
+            self?.startLiveRefreshIfNeeded()
         }
 
         // Hotkey list expansion is handled by isItemHotkeyListExpanded's didSet.
 
         // Restart the live loop on interval changes. The initial emission
         // is a no-op through the liveRefreshTask guard.
-        iconRefreshIntervalObservationTask?.cancel()
-        iconRefreshIntervalObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
-            let changes = Observations { layoutSettings.iconRefreshInterval }
-            for await _ in changes {
-                guard let self else { return }
-                guard self.liveRefreshTask != nil else { continue }
-                self.liveRefreshTask?.cancel()
-                self.liveRefreshTask = nil
-                self.startLiveRefreshIfNeeded()
-            }
+        let layoutSettings = appState.settings.layout
+        observations.observe(Observations { layoutSettings.iconRefreshInterval }) { [weak self] _ in
+            guard let self, liveRefreshTask != nil else { return }
+            liveRefreshTask?.cancel()
+            liveRefreshTask = nil
+            startLiveRefreshIfNeeded()
         }
 
         // Entries rot unread while app icons are on, so rebuild the cache
         // when the preference turns off. The initial value is skipped.
-        alwaysUseAppIconObservationTask?.cancel()
-        alwaysUseAppIconObservationTask = Task { @MainActor [weak self, layoutSettings = appState.settings.layout] in
-            var previous: Bool?
-            let changes = Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }
-            for await alwaysUseAppIcon in changes {
-                guard let self else { return }
-                defer { previous = alwaysUseAppIcon }
-                guard let previous, previous != alwaysUseAppIcon, !alwaysUseAppIcon else { continue }
-                self.handleLivePreviewsReenabled()
-            }
+        let usesAppIcons = Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }
+        observations.observe(usesAppIcons.removeDuplicates().dropFirst()) { [weak self] usesAppIcons in
+            guard !usesAppIcons else { return }
+            self?.handleLivePreviewsReenabled()
         }
     }
 

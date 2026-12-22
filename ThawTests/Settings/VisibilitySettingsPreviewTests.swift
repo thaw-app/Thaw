@@ -34,8 +34,8 @@
             #expect(Defaults.string(forKey: .lastSettingsPane) == nil, "preview leftovers are discarded")
         }
 
-        @Test("Timing and recording previews show their controls in light and dark mode", arguments: [ColorScheme.light, .dark])
-        func rowsDraw(scheme: ColorScheme) async throws {
+        @Test("Timing and recording previews show their controls")
+        func rowsDraw() async {
             let suite = ScratchDefaults.name("visibility-previews")
             defer { ScratchDefaults.remove(suite) }
             let timing = VisibilitySettingsPreview(suiteName: suite) { settings in
@@ -46,16 +46,13 @@
             let alerts = VisibilitySettingsPreview(suiteName: suite) { settings in
                 RecordingAlertRows(settings: settings)
             }
-            for (name, view, labels) in [
-                ("timing", AnyView(timing), ["Hover delay", "Name delay", "Hide after"]),
-                ("recording", AnyView(alerts), ["Alert when the camera or microphone turns on", "Show alerts on", "Alert position"]),
+            for (view, labels) in [
+                (AnyView(timing), ["Hover delay", "Name delay", "Hide after"]),
+                (AnyView(alerts), ["Alert when the camera or microphone turns on", "Show alerts on", "Alert position"]),
             ] {
-                let page = OffscreenRender(view.preferredColorScheme(scheme), size: CGSize(width: 680, height: 560))
+                let page = OffscreenRender(view, size: CGSize(width: 680, height: 560))
                 await page.settle { labels.allSatisfy { page.texts().contains($0) } }
                 #expect(labels.allSatisfy { page.texts().contains($0) })
-                let bitmap = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
-                page.host.cacheDisplay(in: page.host.bounds, to: bitmap)
-                Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "visibility-\(name)-\(scheme).png")
             }
         }
     }

@@ -33,11 +33,12 @@ struct EventTapLifecycleTests {
         #expect(tap.isEnabled)
         tap.disable()
         #expect(!tap.isEnabled)
-        tap.enable()
+        #expect(tap.enable())
         #expect(tap.isEnabled)
         tap.invalidate()
         #expect(!tap.isValid)
         #expect(!tap.isEnabled)
         #expect(!tap.ensureValid())
+        #expect(!tap.enable(), "a tap without a port can't be switched on")
     }
 }

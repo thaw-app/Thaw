@@ -32,6 +32,7 @@ struct RevealCapturePrewarmTests {
         var forgotten: [Set<MenuBarItemTag>] = []
         var captured: [(items: [MenuBarItemTag], displayID: CGDirectDisplayID)] = []
         var saves = 0
+        var onCapture: () -> Void = {}
         let slot = RevealCaptureSlot()
 
         func prewarm() -> RevealCapturePrewarm {
@@ -47,6 +48,7 @@ struct RevealCapturePrewarmTests {
                 forgetFailures: { self.forgotten.append($0) },
                 captureSection: { items, displayID in
                     self.captured.append((items.map(\.tag), displayID))
+                    self.onCapture()
                     for item in items where self.newPictures.contains(item.tag) {
                         self.slot.tally?.tags.insert(item.tag)
                     }
@@ -71,14 +73,10 @@ struct RevealCapturePrewarmTests {
 
     /// Solid ink, pixelWidth wide at scale 2, with inset clear pixels on each side.
     private static func glyph(pixelWidth: Int, inset: Int = 0) throws -> MenuBarItemGlyphCapture {
-        let context = try #require(CGContext(
-            data: nil, width: pixelWidth, height: 48, bitsPerComponent: 8, bytesPerRow: pixelWidth * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.setFillColor(CGColor(gray: 0, alpha: 1))
-        context.fill(CGRect(x: inset, y: 0, width: pixelWidth - inset * 2, height: 48))
-        return try MenuBarItemGlyphCapture(cgImage: #require(context.makeImage()), scale: 2)
+        try ItemsFixture.glyph(
+            width: pixelWidth, height: 48, scale: 2,
+            ink: CGRect(x: inset, y: 0, width: pixelWidth - inset * 2, height: 48), color: CGColor(gray: 0, alpha: 1)
+        )
     }
 
     @Test("Hidden items need pictures while one lacks a picture a capture could take")
@@ -205,6 +203,7 @@ struct RevealCapturePrewarmTests {
         let blank = Self.item("Blank", width: 2)
         let normal = Self.item("Normal")
         #expect(RevealCapturePrewarm.skips(module))
+        #expect(RevealCapturePrewarm.skips(Self.item("com.apple.menuextra.bluetooth", namespace: .menuBarAgent)))
         #expect(!RevealCapturePrewarm.skips(blank))
         #expect(!RevealCapturePrewarm.skips(normal))
     }
@@ -226,17 +225,6 @@ struct RevealCapturePrewarmTests {
         #expect(world.forgotten.isEmpty, "A pass that keeps no tally keeps its failures")
         #expect(world.saves == 1)
         #expect(!world.slot.isHeld)
-    }
-
-    @Test("A blank item is revealed, since Native hiding parks an app with no size until it is")
-    func blankItemIsRevealed() async {
-        let world = World()
-        let blank = Self.item("Blank", width: 2)
-        world.sections[.hidden] = [blank]
-
-        await world.run([.hidden])
-
-        #expect(world.captured.map(\.items) == [[blank.tag]])
     }
 
     @Test("A retake reveals every item that is not skipped and forgets the sections' failures first")
@@ -319,6 +307,21 @@ struct RevealCapturePrewarmTests {
         await task.value
 
         #expect(world.captured.isEmpty)
+    }
+
+    @Test("A prewarm cancelled while it captures one section leaves the next one hidden")
+    func cancelledBetweenSections() async {
+        let world = World()
+        let hidden = Self.item("Hidden")
+        world.sections[.hidden] = [hidden]
+        world.sections[.alwaysHidden] = [Self.item("Always")]
+        world.onCapture = { withUnsafeCurrentTask { $0?.cancel() } }
+
+        await Task { @MainActor in await world.run([.hidden, .alwaysHidden]) }.value
+
+        #expect(world.captured.map(\.items) == [[hidden.tag]])
+        #expect(world.saves == 1, "the pictures already taken are kept")
+        #expect(!world.slot.isHeld)
     }
 
     @Test("Capture Hidden Items counts new pictures and kept ones, and tries only weak ones unless retaking all", arguments: [false, true])

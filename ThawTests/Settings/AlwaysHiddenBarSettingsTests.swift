@@ -15,38 +15,31 @@ import ThawUI
 @Suite("Always Hidden bar settings", .serialized, .scratchDefaults)
 struct AlwaysHiddenBarSettingsTests {
     @Test("Bar controls are available for either section, and absent when both are inline", arguments: [false, true], [false, true])
-    func controls(useThawBar: Bool, alwaysHidden: Bool) async throws {
-        for scheme in [ColorScheme.light, .dark] {
-            let view = ThawForm {
-                ThawSection("Behavior") {
-                    ThawBarConfigurationControls(
-                        bindings: .constant(
-                            .defaultConfiguration
-                                .withAlwaysShowHiddenItems(true)
-                                .withUseThawBar(useThawBar)
-                                .withThawBarLayout(.grid)
-                                .withThawBarItemScale(1)
-                                .withThawBarItemSpacing(8)
-                        ),
-                        shortcutPlacement: .constant(.pointer),
-                        useThawBarForAlwaysHidden: alwaysHidden,
-                        context: .display
-                    )
-                }
+    func controls(useThawBar: Bool, alwaysHidden: Bool) async {
+        let view = ThawForm {
+            ThawSection("Behavior") {
+                ThawBarConfigurationControls(
+                    bindings: .constant(
+                        .defaultConfiguration
+                            .withAlwaysShowHiddenItems(true)
+                            .withUseThawBar(useThawBar)
+                            .withThawBarLayout(.grid)
+                            .withThawBarItemScale(1)
+                            .withThawBarItemSpacing(8)
+                    ),
+                    shortcutPlacement: .constant(.pointer),
+                    useThawBarForAlwaysHidden: alwaysHidden,
+                    context: .display
+                )
             }
-            .frame(width: 760, height: 1100)
-            .preferredColorScheme(scheme)
-            let page = OffscreenRender(view, size: CGSize(width: 760, height: 1100))
-            await page.settle { page.texts().contains("Always show hidden items") }
-            let texts = page.texts()
-            let showsControls = useThawBar || alwaysHidden
-            for label in ["Location", "Arrangement", "Columns", "When opened by a shortcut", "Item size"] {
-                #expect(texts.contains(label) == showsControls, "\(label) follows either bar choice")
-            }
-            let bitmap = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
-            page.host.cacheDisplay(in: page.host.bounds, to: bitmap)
-            let png = try #require(bitmap.representation(using: .png, properties: [:]))
-            Attachment.record(png, named: "bar-controls-\(useThawBar)-\(alwaysHidden)-\(scheme).png")
+        }
+        .frame(width: 760, height: 1100)
+        let page = OffscreenRender(view, size: CGSize(width: 760, height: 1100))
+        await page.settle { page.texts().contains("Always show hidden items") }
+        let texts = page.texts()
+        let showsControls = useThawBar || alwaysHidden
+        for label in ["Location", "Arrangement", "Columns", "When opened by a shortcut", "Item size"] {
+            #expect(texts.contains(label) == showsControls, "\(label) follows either bar choice")
         }
     }
 

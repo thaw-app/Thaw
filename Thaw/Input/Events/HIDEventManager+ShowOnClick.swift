@@ -220,12 +220,9 @@ extension HIDEventManager {
             return false
         }
 
-        clickTask?.cancel()
-        let token = UUID()
-        clickTaskToken = token
         let display = screen.displayID
         let probesNativeOverflow = screen.frameOfNotch != nil
-        clickTask = Task { [weak self] in
+        clickGuardSlot.replace { [weak self] ticket in
             if probesNativeOverflow {
                 // The system can place the chevrons between the first and second press.
                 while !Task.isCancelled, ContinuousClock.now < deadline {
@@ -236,8 +233,8 @@ extension HIDEventManager {
             } else {
                 guard (try? await Task.sleep(until: deadline)) != nil else { return }
             }
-            guard self?.clickTaskToken == token else { return }
-            self?.expireShowOnClickGuard()
+            guard let self, clickGuardSlot.isCurrent(ticket) else { return }
+            expireShowOnClickGuard()
         }
         return true
     }
@@ -251,8 +248,7 @@ extension HIDEventManager {
             showOnClickGuardDeadline = nil
             showOnClickGuardRegion = nil
             showOnClickGuardDisplayID = nil
-            clickTask = nil
-            clickTaskToken = nil
+            clickGuardSlot.cancel()
             scheduleDeferredShowOnClickGuardDisarm()
             return
         }
@@ -270,12 +266,8 @@ extension HIDEventManager {
             return
         }
 
-        clickTask?.cancel()
-        clickTask = nil
-        clickTaskToken = nil
-        showOnClickGuardDeferredDisarmTask?.cancel()
-        showOnClickGuardDeferredDisarmTask = nil
-        showOnClickGuardDeferredDisarmToken = nil
+        clickGuardSlot.cancel()
+        deferredDisarmSlot.cancel()
         showOnClickGuardDeadline = nil
         showOnClickGuardRegion = nil
         showOnClickGuardDisplayID = nil
@@ -291,23 +283,11 @@ extension HIDEventManager {
     }
 
     private func scheduleDeferredShowOnClickGuardDisarm() {
-        showOnClickGuardDeferredDisarmTask?.cancel()
-        let token = UUID()
-        showOnClickGuardDeferredDisarmToken = token
-        showOnClickGuardDeferredDisarmTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: .seconds(1))
-            } catch {
-                return
-            }
-            await MainActor.run {
-                guard self?.showOnClickGuardDeferredDisarmToken == token else { return }
-                guard self?.guardMouseUpState == .swallowingThenDisarm else { return }
-                self?.showOnClickGuardDeferredDisarmToken = nil
-                self?.showOnClickGuardDeferredDisarmTask = nil
-                self?.guardMouseUpState = .idle
-                self?.disarmShowOnClickGuard()
-            }
+        deferredDisarmSlot.replace { [weak self] ticket in
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            guard let self, deferredDisarmSlot.isCurrent(ticket), guardMouseUpState == .swallowingThenDisarm else { return }
+            guardMouseUpState = .idle
+            disarmShowOnClickGuard()
         }
     }
 

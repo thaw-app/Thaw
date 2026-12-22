@@ -58,7 +58,7 @@ struct SettingsPaneRenderTests {
         }
     }
 
-    @Test("General draws, and hiding descriptions redraws it")
+    @Test("General draws, and its switches redraw it")
     func generalPane() async throws {
         let appState = AppState()
         let settings = appState.settings
@@ -69,31 +69,32 @@ struct SettingsPaneRenderTests {
         await expectRedraw(render, from: before)
     }
 
-    @Test("Visibility draws, and a different rehide strategy redraws it")
+    @Test("Visibility shows the rows its choices call for, and explains the icon alone with every gesture off")
     func visibilityPane() async throws {
         let appState = AppState()
-        let settings = appState.settings
-        settings.visibility.autoRehide = true
-        settings.visibility.rehideStrategy = .smart
-        let render = render(MenuBarAccessPane(settings: settings.visibility), appState: appState)
-        let before = try await drawnPixels(render)
-        settings.visibility.showOnClick.toggle()
-        settings.visibility.showOnHover.toggle()
-        settings.visibility.rehideStrategy = .timed
-        await expectRedraw(render, from: before)
-    }
+        let visibility = appState.settings.visibility
+        visibility.showOnClick = false
+        visibility.showOnHover = false
+        visibility.showOnScroll = false
+        visibility.autoRehide = false
+        visibility.rehideStrategy = .smart
+        let page = render(MenuBarAccessPane(settings: visibility), appState: appState)
+        let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
 
-    @Test("Visibility explains the icon alone with every gesture off, and turning one on redraws it")
-    func visibilityGesturesOff() async throws {
-        let appState = AppState()
-        let settings = appState.settings
-        settings.visibility.showOnClick = false
-        settings.visibility.showOnHover = false
-        settings.visibility.showOnScroll = false
-        let render = render(MenuBarAccessPane(settings: settings.visibility), appState: appState)
-        let before = try await drawnPixels(render)
-        settings.visibility.showOnScroll = true
-        await expectRedraw(render, from: before)
+        let iconAlone = "Only the \(Constants.displayName) icon and the Show or hide hidden items shortcut"
+        await page.settle { shows(iconAlone) }
+        #expect(shows(iconAlone))
+        #expect(!shows("Hover delay"))
+        #expect(!shows("Hide after"))
+
+        visibility.showOnHover = true
+        await page.settle { shows("Hover delay") && !shows(iconAlone) }
+        #expect(shows("Hover delay"))
+        #expect(shows("The gestures turned on here"))
+
+        visibility.autoRehide = true
+        await page.settle { shows("Hide after") }
+        #expect(shows("Hide after"))
     }
 
     @Test("General draws the icon's double-click choice with Always Hidden on, and changing it redraws it")
@@ -107,18 +108,39 @@ struct SettingsPaneRenderTests {
         await expectRedraw(render, from: before)
     }
 
-    @Test("Tools draws each of its tabs")
-    func toolsPane() async throws {
-        let appState = AppState()
-        let render = render(ToolsSettingsPane(settings: appState.settings.tools), appState: appState)
-        try await expectTabsDraw(["Repair", "Reset"], appState: appState, render: render)
-    }
-
     @Test("Shortcuts draws each of its tabs")
     func hotkeysPane() async throws {
         let appState = AppState()
         let render = render(HotkeysSettingsPane(settings: appState.settings.hotkeys), appState: appState)
         try await expectTabsDraw(["Menu bar items", "Layout", "Thaw Bar"], appState: appState, render: render)
+    }
+
+    @Test("Shortcuts lists each profile on its Profiles tab, and deleting the last one opens the first tab again")
+    func shortcutsProfilesTab() async throws {
+        let directory = try ProfileTestDirectory.make(seeding: ["Desk"])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let appState = ProfileManager.$directoryOverride.withValue(directory) { AppState() }
+        let profiles = appState.profileManager
+        profiles.appState = appState
+        profiles.rebuildProfileHotkeys()
+        let page = render(HotkeysSettingsPane(settings: appState.settings.hotkeys), appState: appState)
+        let swap = "Swap shown and hidden items"
+        _ = await page.texts(once: swap)
+
+        // The filter above the tabs is a segmented control too.
+        let strips = { page.views(NSSegmentedControl.self).filter { $0.segmentCount >= ShortcutsTab.allCases.count - 1 } }
+        let tabs = try #require(strips().first)
+        tabs.selectedSegment = try #require(ShortcutsTab.allCases.firstIndex(of: .profiles))
+        tabs.sendAction(tabs.action, to: tabs.target)
+        #expect(await page.texts(once: "Desk").contains("Desk"))
+        #expect(!page.texts().contains(swap))
+
+        try profiles.deleteProfile(id: #require(profiles.profiles.first?.id))
+        #expect(await page.texts(once: swap).contains(swap))
+        let strip = { strips().first }
+        await page.settle { strip()?.selectedSegment == 0 }
+        #expect(strip()?.selectedSegment == 0)
+        #expect(strip()?.segmentCount == ShortcutsTab.allCases.count - 1)
     }
 
     @Test("Displays draws each of its tabs")
@@ -135,13 +157,6 @@ struct SettingsPaneRenderTests {
         try await expectTabsDraw(["Options for all displays"], appState: appState, render: render)
     }
 
-    @Test("The allowed apps section draws")
-    func allowedAppsSection() async throws {
-        let appState = AppState()
-        let render = render(ThawForm { OtherAppsSection(settings: appState.settings.privacy) }, appState: appState)
-        _ = try await drawnPixels(render)
-    }
-
     @Test("Privacy, About, Appearance, Widgets and Scripts draw")
     func remainingPanes() async throws {
         let appState = AppState()
@@ -153,22 +168,7 @@ struct SettingsPaneRenderTests {
         _ = try await drawnPixels(render(ScriptsSettingsPane(), appState: appState))
     }
 
-    @Test("Profiles lists saved profiles and previews the selected one")
-    func profilesPane() async throws {
-        let tmp = try ProfileTestDirectory.make(seeding: ["Work", "Home"])
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        let manager = ProfileManager(profilesDirectory: tmp)
-        manager.setAssociatedDisplay(uuid: "DISPLAY", displayName: "Studio", forProfileID: manager.profiles[0].id)
-        let appState = AppState()
-        let listed = try await drawnPixels(render(ProfileSettingsPane(profileManager: manager), appState: appState))
-
-        let emptyTmp = try ProfileTestDirectory.make(seeding: [])
-        defer { try? FileManager.default.removeItem(at: emptyTmp) }
-        let empty = render(ProfileSettingsPane(profileManager: ProfileManager(profilesDirectory: emptyTmp)), appState: appState)
-        #expect(try await drawnPixels(empty) != listed, "an empty list draws its empty state")
-    }
-
-    @Test("The settings window draws its pages and switches to search results")
+    @Test("The settings window draws its pages")
     func settingsView() async throws {
         let appState = AppState()
         appState.settings.general.simpleMode = false

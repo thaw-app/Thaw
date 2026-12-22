@@ -70,6 +70,11 @@ struct CallbackRecipientTests {
         )
     }
 
+    @Test("A response is handed over without bringing the receiving app forward")
+    func responseDoesNotActivate() {
+        #expect(!CallbackRecipient.responseConfiguration.activates)
+    }
+
     @Test("A response is opened with the sender's own app once its signature is confirmed")
     func confirmedSenderGetsItsApp() {
         let launches = Launches()
@@ -99,5 +104,11 @@ struct CallbackRecipientTests {
         let stranger = SettingsURISender(bundleIdentifier: "com.example.thaw-test-none", teamIdentifier: "TEAM123456", codeHash: nil)
         let url = try #require(URL(string: "facetime:thaw-test"))
         #expect(CallbackRecipient.application(for: url, sender: stranger) == nil)
+    }
+
+    @Test("A response to a scheme no installed app handles is reported as not opened")
+    func unhandledSchemeIsNotOpened() throws {
+        let url = try #require(URL(string: "thaw-test-\(UUID().uuidString.lowercased())://response"))
+        #expect(!CallbackRecipient.launch(url, with: nil))
     }
 }

@@ -138,8 +138,7 @@ struct ThawBarContentViewTests {
         configuration.thawBarAppearance.borderColor = NSColor.systemRed.cgColor
         harness.world.appState.appearanceManager.configuration = configuration
         let render = harness.render(.visible)
-        await render.settle(within: .seconds(1)) { false }
-        let plain = try render.pixels()
+        let plain = try await settledPixels(of: render)
 
         configuration.thawBarAppearance.hasBorder = true
         harness.world.appState.appearanceManager.configuration = configuration

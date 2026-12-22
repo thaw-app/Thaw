@@ -68,15 +68,17 @@ struct SettingsSidebarPaneListTests {
 
     @Test("Search matches titles in the app's language, and keeps matching the English ones")
     func searchMatchesLocalizedTitles() {
-        let found = { (locale: String, query: String) in
-            let searchModel = SearchModel(locale: Locale(identifier: locale))
+        // Building a model looks up every title, so the queries share one per language.
+        let german = SearchModel(locale: Locale(identifier: "de"))
+        let english = SearchModel(locale: Locale(identifier: "en"))
+        let found = { (searchModel: SearchModel, query: String) in
             searchModel.searchText = query
             return Set(searchModel.displayedGroups.flatMap(\.entries).map(\.id))
         }
-        #expect(found("de", "Einfacher Modus").contains("general.simpleMode"))
-        #expect(found("de", "Zeige \(Constants.displayName)-Symbol").contains("general.showThawIcon"))
-        #expect(!found("en", "Einfacher Modus").contains("general.simpleMode"))
-        #expect(found("de", "\(Constants.displayName) Bar location").contains("displays.thawBarLocation"))
+        #expect(found(german, "Einfacher Modus").contains("general.simpleMode"))
+        #expect(found(german, "Zeige \(Constants.displayName)-Symbol").contains("general.showThawIcon"))
+        #expect(!found(english, "Einfacher Modus").contains("general.simpleMode"))
+        #expect(found(german, "\(Constants.displayName) Bar location").contains("displays.thawBarLocation"))
     }
 
     @Test("A result's title comes in the app's language, with the app's name filled in")

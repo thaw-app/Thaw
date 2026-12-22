@@ -140,7 +140,7 @@ struct MenuBarItemGroupManagerTests {
         #expect(manager.groupSet.isSuppressedAutomaticNamespace(namespace))
         let resolved = manager.resolvedGroups(for: members)
         #expect(resolved.count == 1)
-        #expect(resolved.first?.origin.isUserAuthored == true)
+        #expect(try resolved.first?.origin == .user(#require(manager.groupSet.groups.first).id))
     }
 
     @Test("Collapsing and naming identities of automatic clusters materialize them too")

@@ -66,14 +66,14 @@ struct MenuBarSearchItemActionsTests {
         #expect(menu.items.last?.title == String(localized: "Open Layout Settings…"))
     }
 
-    @Test("A refused move posts the message for an item that stays put")
-    func refusalIsPosted() throws {
+    @Test("A refused move posts the message for an item that stays put, whether or not system items can be hidden", arguments: [true, false])
+    func refusalIsPosted(systemItemHiding: Bool) throws {
         let world = World()
         let control = World.item(.visibleControlItem)
         MenuBarSearchItemActions.postAssignmentRefusal(
             for: control,
             to: .hidden,
-            experimentalSystemItemHiding: true,
+            experimentalSystemItemHiding: systemItemHiding,
             appState: world.appState
         )
         let refusal = try #require(world.appState.layoutFeedback.refusal)
@@ -126,21 +126,6 @@ struct MenuBarSearchItemActionsTests {
         let refusal = try #require(world.appState.layoutFeedback.refusal)
         let expected = LayoutBarFeedbackCenter.systemItemHidingDisabled(itemName: clock.displayName, section: .hidden)
         #expect(refusal.title == expected.title)
-        #expect(refusal.message == expected.message)
-    }
-
-    @Test("A refusal the setting would not lift says the item stays put, even with the setting off")
-    func refusalWithSettingOffForAFixedItem() throws {
-        let world = World()
-        let control = World.item(.visibleControlItem)
-        MenuBarSearchItemActions.postAssignmentRefusal(
-            for: control,
-            to: .hidden,
-            experimentalSystemItemHiding: false,
-            appState: world.appState
-        )
-        let refusal = try #require(world.appState.layoutFeedback.refusal)
-        let expected = LayoutBarFeedbackCenter.itemCannotMove(itemName: control.displayName, section: .hidden)
         #expect(refusal.message == expected.message)
     }
 

@@ -14,51 +14,11 @@ import ThawUI
 @MainActor
 @Suite("Permission requests")
 struct PermissionRequestTests {
-    private final class Stub {
-        var granted = false
-        var asyncGranted = false
-        var requests = 0
-        var changes = 0
-    }
-
-    private func makePermission(
-        stub: Stub,
-        summary: String? = nil,
-        isRequired: Bool = true,
-        asyncCheck: Bool = false,
-        declinedHint: String? = nil,
-        pendingHint: (() -> String?)? = nil,
-        reply: (granted: Bool, prompted: Bool) = (false, true)
-    ) -> Permission {
-        let permission = Permission(
-            title: "Stub",
-            iconName: "star",
-            iconColor: .orange,
-            details: ["Long detail"],
-            summary: summary,
-            declinedHint: declinedHint,
-            pendingHint: pendingHint,
-            isRequired: isRequired,
-            // Nil, so a request that falls back to System Settings opens nothing.
-            settingsURL: nil,
-            check: { stub.granted },
-            asyncCheck: asyncCheck ? { stub.asyncGranted } : nil,
-            request: { completion in
-                stub.requests += 1
-                completion(reply.granted, reply.prompted)
-            },
-            pollInterval: 3600,
-            ungrantedPollBudget: 10
-        )
-        permission.onChange = { stub.changes += 1 }
-        return permission
-    }
-
     @Test("A pending hint replaces the summary and the decline hint while it applies, on every status path")
     func pendingHint() {
-        let stub = Stub()
+        let probe = PermissionProbe()
         var hint: String? = "Widen the grant"
-        let permission = makePermission(stub: stub, declinedHint: "Turn it on", pendingHint: { hint })
+        let permission = makePermission(probe: probe, declinedHint: "Turn it on", pendingHint: { hint })
         defer { permission.stopCheck() }
         #expect(permission.subtitle(grantedWhileShown: false) == "Widen the grant")
         permission.performRequest()
@@ -71,7 +31,7 @@ struct PermissionRequestTests {
         permission.refreshStatus()
         #expect(permission.subtitle(grantedWhileShown: false) == "Turn it on")
         hint = "Widen the grant"
-        stub.granted = true
+        probe.granted = true
         permission.refreshStatus()
         #expect(permission.pendingHint == nil, "a grant clears the hint")
         #expect(permission.subtitle(grantedWhileShown: false) == permission.summary)
@@ -79,8 +39,8 @@ struct PermissionRequestTests {
 
     @Test("Waiting for a grant ends when the poll gives up")
     func waitingEndsWithBudget() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub)
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe)
         defer { permission.stopCheck() }
         permission.performRequest()
         #expect(permission.requestState == .awaitingAnswer(afterDecline: false))
@@ -93,19 +53,19 @@ struct PermissionRequestTests {
 
     @Test("A granted request publishes the grant and stops polling")
     func grantedRequest() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub, reply: (true, false))
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe, reply: (true, false))
         permission.performRequest()
-        #expect(stub.requests == 1)
+        #expect(probe.requests == 1)
         #expect(permission.hasPermission)
         #expect(!permission.isPolling)
-        #expect(stub.changes == 1)
+        #expect(probe.changes == 1)
     }
 
     @Test("A request that showed no prompt falls back to the settings pane and is not a decline")
     func unpromptedRequest() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub, reply: (false, false))
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe, reply: (false, false))
         permission.performRequest()
         permission.handlePollTick()
         #expect(!permission.hasPermission)
@@ -115,12 +75,14 @@ struct PermissionRequestTests {
 
     @Test("A grant after a decline clears the decline")
     func grantClearsDecline() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub)
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe)
         permission.performRequest()
+        #expect(!permission.wasDeclined, "the prompt is still up")
         permission.handlePollTick()
         #expect(permission.wasDeclined)
-        stub.granted = true
+        #expect(permission.isPolling)
+        probe.granted = true
         permission.refreshStatus()
         #expect(permission.hasPermission)
         #expect(!permission.wasDeclined)
@@ -128,57 +90,57 @@ struct PermissionRequestTests {
 
     @Test("A synchronous refresh only notifies on a real change")
     func refreshNotifiesOnChange() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub)
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe)
         permission.refreshStatus()
-        #expect(stub.changes == 0)
-        stub.granted = true
+        #expect(probe.changes == 0)
+        probe.granted = true
         permission.refreshStatus()
         permission.refreshStatus()
-        #expect(stub.changes == 1)
-        stub.granted = false
+        #expect(probe.changes == 1)
+        probe.granted = false
         permission.refreshStatus()
         #expect(!permission.hasPermission)
-        #expect(stub.changes == 2)
+        #expect(probe.changes == 2)
     }
 
     @Test("The asynchronous refresh asks the slower probe only when the quick check says no")
     func asyncRefresh() async {
-        let stub = Stub()
-        let permission = makePermission(stub: stub, asyncCheck: true)
-        stub.asyncGranted = true
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe, asyncCheck: true)
+        probe.asyncGranted = true
         await permission.refreshStatus()
         #expect(permission.hasPermission)
 
-        let quick = Stub()
+        let quick = PermissionProbe()
         quick.granted = true
-        let other = makePermission(stub: quick, asyncCheck: true)
+        let other = makePermission(probe: quick, asyncCheck: true)
         await other.refreshStatus()
         #expect(other.hasPermission)
     }
 
     @Test("Without a slower probe the asynchronous refresh uses the quick check")
     func asyncRefreshWithoutProbe() async {
-        let stub = Stub()
-        let permission = makePermission(stub: stub)
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe)
         await permission.refreshStatus()
         #expect(!permission.hasPermission)
-        stub.granted = true
+        probe.granted = true
         await permission.refreshStatus()
         #expect(permission.hasPermission)
     }
 
     @Test("The summary falls back to the first detail")
     func summaryCopy() {
-        let stub = Stub()
-        #expect(makePermission(stub: stub).summary == "Long detail")
-        #expect(makePermission(stub: stub, summary: "Short").summary == "Short")
+        let probe = PermissionProbe()
+        #expect(makePermission(probe: probe).summary == "Long detail")
+        #expect(makePermission(probe: probe, summary: "Short").summary == "Short")
     }
 
     @Test("Stopping the check disarms the poll and opening a missing pane does nothing")
     func stopCheck() {
-        let stub = Stub()
-        let permission = makePermission(stub: stub)
+        let probe = PermissionProbe()
+        let permission = makePermission(probe: probe)
         #expect(permission.isPolling)
         permission.stopCheck()
         #expect(!permission.isPolling)
@@ -188,10 +150,10 @@ struct PermissionRequestTests {
 
     @Test("The label and status control draw for each state", arguments: [false, true])
     func viewsRender(granted: Bool) throws {
-        let stub = Stub()
-        stub.granted = granted
-        let required = makePermission(stub: stub)
-        let optional = makePermission(stub: stub, isRequired: false)
+        let probe = PermissionProbe()
+        probe.granted = granted
+        let required = makePermission(probe: probe)
+        let optional = makePermission(probe: probe, isRequired: false)
         defer {
             required.stopCheck()
             optional.stopCheck()
@@ -209,8 +171,8 @@ struct PermissionRequestTests {
 
     @Test("The optional badge makes the label taller only when it sits below")
     func badgeBelowIsTaller() {
-        let stub = Stub()
-        let optional = makePermission(stub: stub, isRequired: false)
+        let probe = PermissionProbe()
+        let optional = makePermission(probe: probe, isRequired: false)
         defer { optional.stopCheck() }
         let adjacent = OffscreenRender(PermissionLabel(permission: optional, badgePlacement: .adjacent), size: CGSize(width: 300, height: 80))
         let below = OffscreenRender(PermissionLabel(permission: optional, badgePlacement: .below), size: CGSize(width: 300, height: 80))
@@ -239,6 +201,32 @@ struct AppPermissionsTests {
         }
         // Only the synchronous refresh: the asynchronous one may probe Screen Recording.
         #expect(permissions.permissionsState == expected)
+    }
+
+    @Test("Waiting for every check publishes grants made since the last one, and grants taken back")
+    func asyncRefreshFollowsTheGrants() async {
+        let required = PreviewGrant()
+        let optional = PreviewGrant()
+        let permissions = AppPermissions(
+            accessibility: AccessibilityPermission(stub: OnboardingPreview.stub(required, .declines)),
+            screenRecording: ScreenRecordingPermission(stub: OnboardingPreview.stub(optional, .declines)),
+            fullDiskAccess: FullDiskAccessPermission(stub: OnboardingPreview.stub(required, .declines)),
+            controlCenterAppList: ControlCenterAppListPermission(stub: OnboardingPreview.stub(optional, .declines))
+        )
+        defer { permissions.stopAllChecks() }
+        #expect(permissions.permissionsState == .missing)
+
+        required.isGranted = true
+        await permissions.refreshPermissionsState()
+        #expect(permissions.permissionsState == .hasRequired)
+
+        optional.isGranted = true
+        await permissions.refreshPermissionsState()
+        #expect(permissions.permissionsState == .hasAll)
+
+        required.isGranted = false
+        await permissions.refreshPermissionsState()
+        #expect(permissions.permissionsState == .missing)
     }
 
     @Test("Stopping every check leaves no poll armed")

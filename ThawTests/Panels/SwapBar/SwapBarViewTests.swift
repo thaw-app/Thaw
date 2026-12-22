@@ -76,10 +76,7 @@ struct SwapBarViewTests {
         var received = 0
         let cancellable = view.sectionStateChanges.sink { received += 1 }
         appState.menuBarManager.section(withName: .hidden)?.controlItem.state = .showSection
-        let deadline = ContinuousClock.now.advanced(by: .seconds(5))
-        while received == 0, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { received > 0 }
         #expect(received > 0)
         cancellable.cancel()
     }

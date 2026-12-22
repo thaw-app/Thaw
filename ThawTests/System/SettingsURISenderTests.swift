@@ -206,7 +206,9 @@ struct SettingsURISenderSignatureTests {
         let sender = try #require(SettingsURISender.identify(appAt: URL(fileURLWithPath: "/System/Applications/Calculator.app")))
         #expect(sender.bundleIdentifier == "com.apple.calculator")
         #expect(sender.teamIdentifier == nil)
+        #expect(sender.codeHash != nil)
         #expect(sender.displayName == "Calculator")
+        #expect(SettingsURISender.identify(appAt: FileManager.default.temporaryDirectory) == nil)
         #expect(SettingsURISender.identify(appAt: URL(fileURLWithPath: "/nonexistent/Thaw Test.app")) == nil)
     }
 }

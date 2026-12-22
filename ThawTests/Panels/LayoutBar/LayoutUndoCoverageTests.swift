@@ -235,6 +235,56 @@ struct LayoutUndoCoverageTests {
         #expect(controller.sectionOrderCalls.last?.1 == items.map(\.uniqueIdentifier), "and it can be undone again")
     }
 
+    @Test("A reordered group goes back to the order its drag began with; a drag that changed nothing leaves no step")
+    func groupReorderUndo() {
+        let world = World()
+        let items = ["A", "B", "C"].map { World.item($0) }
+        world.seat(items)
+        let reordered = [items[1], items[2], items[0]]
+        let undoManager = history(world)
+        let controller = RecordingSectionController()
+        world.appState.menuBarManager.sectionController = controller
+        let name = String(localized: "Move Group")
+
+        #expect(!registersUndo(undoManager) {
+            LayoutReorderUndo.registerGroupReorder(items, dragStart: items, section: .visible, appState: world.appState)
+        })
+        record(undoManager) {
+            LayoutReorderUndo.registerGroupReorder(reordered, dragStart: items, section: .visible, appState: world.appState)
+        }
+        #expect(undoManager.undoActionName == name)
+        undoManager.undo()
+        #expect(controller.sectionOrderCalls.last?.1 == items.map(\.uniqueIdentifier))
+        #expect(undoManager.redoActionName == name)
+        undoManager.redo()
+        #expect(controller.sectionOrderCalls.last?.1 == reordered.map(\.uniqueIdentifier))
+    }
+
+    @Test("Moving a group to another section is one step that undoes and redoes; into its own section it is none")
+    func groupSectionMoveUndo() {
+        let world = World()
+        let pair = World.pair()
+        world.seat(pair)
+        let undoManager = history(world)
+        recordEarlierEdit(undoManager, in: world)
+        let name = String(localized: "Move Group")
+
+        let ownSectionRegisters = registersUndo(undoManager) {
+            #expect(LayoutSectionMoveUndo.assignGroup(pair, to: .visible, from: .visible, appState: world.appState) == nil)
+        }
+        #expect(!ownSectionRegisters)
+        record(undoManager) {
+            #expect(LayoutSectionMoveUndo.assignGroup(pair, to: .hidden, from: .visible, appState: world.appState) == nil)
+        }
+        #expect(undoManager.undoActionName == name)
+        undoManager.undo()
+        #expect(undoManager.undoActionName == Self.earlierEdit)
+        #expect(undoManager.redoActionName == name)
+        undoManager.redo()
+        #expect(undoManager.undoActionName == name)
+        #expect(!undoManager.canRedo)
+    }
+
     @Test("Only a batch move that happened records an undo step")
     func batchMoveRecordsOnlyMoves() {
         let plan = LayoutBatchMovePlan(itemIDs: ["a"], source: .visible, target: .hidden, previousTargetOrder: [], targetOrder: ["a"])

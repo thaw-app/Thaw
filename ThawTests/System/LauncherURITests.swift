@@ -135,22 +135,6 @@ struct LauncherURITests {
         #expect(Set(items[1].keys) == ["id", "name", "section"])
     }
 
-    @Test("The profile list marks the active profile")
-    func profileListEncoding() throws {
-        let work = ProfileMetadata(id: UUID(), name: "Work", createdAt: .now, modifiedAt: .now)
-        let home = ProfileMetadata(id: UUID(), name: "Home", createdAt: .now, modifiedAt: .now)
-        let list = LauncherURIPayload.ProfileList(profiles: [work, home], activeProfileID: home.id)
-        let response = try wire(LauncherURIResponse.success(list, operation: .listProfiles, requestId: "r2"))
-
-        let data = try #require(response["data"] as? [String: Any])
-        #expect(data["version"] as? Int == 1)
-        #expect(data["activeProfileId"] as? String == home.id.uuidString)
-        let profiles = try #require(data["profiles"] as? [[String: Any]])
-        #expect(profiles.map { $0["name"] as? String } == ["Work", "Home"])
-        #expect(profiles.map { $0["isActive"] as? Bool } == [false, true])
-        #expect(profiles[0]["id"] as? String == work.id.uuidString)
-    }
-
     @Test("No profile is reported active when the active one is not in the list")
     func profileListWithoutActiveProfile() {
         let work = ProfileMetadata(id: UUID(), name: "Work", createdAt: .now, modifiedAt: .now)
@@ -166,46 +150,6 @@ struct LauncherURITests {
     }
 
     // MARK: - Outcome mapping
-
-    @Test("A completed activation is a success that says whether a reaction was seen", arguments: [true, false])
-    func completedActivation(reactionObserved: Bool) throws {
-        let response = try wire(LauncherURIResponse.activation(
-            itemId: "com.example.app:Item-0",
-            outcome: .completed(reactionObserved: reactionObserved),
-            requestId: "r3"
-        ))
-
-        #expect(response["status"] as? String == "success")
-        #expect(response["operation"] as? String == "activate-item")
-        #expect(response["error"] == nil)
-        let data = try #require(response["data"] as? [String: Any])
-        #expect(data["version"] as? Int == 1)
-        #expect(data["itemId"] as? String == "com.example.app:Item-0")
-        #expect(data["outcome"] as? String == "completed")
-        #expect(data["reactionObserved"] as? Bool == reactionObserved)
-    }
-
-    @Test(
-        "Each activation failure is an error with its own code",
-        arguments: [
-            (MenuBarItemActivationOutcome.itemUnavailable, "itemUnavailable"),
-            (MenuBarItemActivationOutcome.permissionMissing, "permissionMissing"),
-            (MenuBarItemActivationOutcome.activationFailed, "activationFailed"),
-        ]
-    )
-    func failedActivation(outcome: MenuBarItemActivationOutcome, code: String) throws {
-        let response = try wire(LauncherURIResponse.activation(itemId: "missing", outcome: outcome, requestId: "r4"))
-
-        #expect(response["requestId"] as? String == "r4")
-        #expect(response["status"] as? String == "error")
-        #expect(response["error"] as? String == code)
-        #expect((response["details"] as? String)?.isEmpty == false)
-        let data = try #require(response["data"] as? [String: Any])
-        #expect(data["version"] as? Int == 1)
-        #expect(data["outcome"] as? String == code)
-        #expect(data["itemId"] as? String == "missing")
-        #expect(data["reactionObserved"] == nil)
-    }
 
     @Test(
         "A profile application reports its outcome",

@@ -39,6 +39,8 @@ the items under New and Fixed.
 - Importing settings from another Mac no longer replaces what Thaw recorded on this Mac to put the Live Activities settings back after hiding the System & App Protection Override indicator.
 - Settings export no longer saves a file that import refuses for holding more than 100 profiles or being larger than 32 MB, and import leaves out a profile that is listed without its file.
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
+- With the Split menu bar shape, you can move menu bar items by ⌘-dragging them again. Thaw stops reading the bar while you hold ⌘, and the shape catches up when you let go. Reported by @arcaartem in [#1964](https://github.com/thaw-app/Thaw/issues/1964).
+- Settings › Visibility shows Hide after for "When I click elsewhere" and "When I switch apps" too, since both wait that long before hiding your items. Reported by @aliafshany in [#1049](https://github.com/thaw-app/Thaw/issues/1049).
 
 ## [3.1.0-alpha.1] - 2026-12-20
 
@@ -132,6 +134,34 @@ the items under New and Fixed.
 - @EncodeTS made hidden items open from the Thaw Bar on a nearly full menu bar ([#1920](https://github.com/thaw-app/Thaw/pull/1920)) and kept items folded behind the overflow arrow in Layout ([#1927](https://github.com/thaw-app/Thaw/pull/1927)).
 - @mackid1993 made Native hiding keep each app on its section's side of Thaw's icon and added the switch for the Protection Override indicator ([#1929](https://github.com/thaw-app/Thaw/pull/1929)).
 - @jon-hotaisle kept clicks and the menu background in step with the visible menus on macOS 27.3 ([#1931](https://github.com/thaw-app/Thaw/pull/1931)) and kept the icon and background visible during a Command-drag ([#1940](https://github.com/thaw-app/Thaw/pull/1940)).
+
+## [3.0.2-rc] - 2026-12-21
+
+**macOS 27 only · Build 135**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
+### Fixed
+
+- With Thaw's icon turned off, Thaw hides items again after you show them. Reported by @OniNemesis in [#1916](https://github.com/thaw-app/Thaw/issues/1916).
+- When Thaw can't read an app's menu bar item after the app restarts, the Thaw Bar no longer gets an extra copy of its icon. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- Thaw no longer crashes now and then when another app comes to the front, for example to take a screenshot.
+- After a display is disconnected, as when a MacBook's lid is closed, the closed Thaw Bar no longer keeps asking macOS about it, which could make the Mac lag while an app is in full screen. Reported by @HarryWang29 in [#1950](https://github.com/thaw-app/Thaw/issues/1950).
+- A menu bar shape drawn around the icons no longer falls behind the bar when the leftmost icon's app is slow to answer.
+- When Thaw can't read its list of profiles, it leaves the list and the profile shortcuts as they are instead of removing the shortcuts and replacing the list.
+- After you undo saving a layout into the active profile, new menu bar items are placed by the layout you went back to.
+- Turning off Accessibility for Thaw while it is running no longer blocks your keyboard and mouse. Reported by @arcaartem in [#1930](https://github.com/thaw-app/Thaw/issues/1930).
+- When another app asks Thaw about your menu bar items, Thaw's answer no longer brings that app to the front, which could leave extra copies of its icon in the Dock.
+
+### Thanks
+
+- @elior-esh brought ThawAX, ThawLayout and PunktoEngine's own files under SwiftLint and split the layout solver by planner ([#1906](https://github.com/thaw-app/Thaw/pull/1906), [#1907](https://github.com/thaw-app/Thaw/pull/1907)).
+- @yatping moved Punkto's decisions out of its app delegate ([#1939](https://github.com/thaw-app/Thaw/pull/1939)), corrected its comments and documented `UseOrderEngine` ([#1928](https://github.com/thaw-app/Thaw/pull/1928)), and cleaned up the SonarQube settings ([#1911](https://github.com/thaw-app/Thaw/pull/1911)).
+- @rodrigomcps added Thaw's and the permissions' state to Punkto's Copy Details ([#1933](https://github.com/thaw-app/Thaw/pull/1933)).
+- @arcaartem moved the event tap's location type into its own file ([#1951](https://github.com/thaw-app/Thaw/pull/1951)).
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) into all 19 languages, by ChartFreak into German, by Corentin Cras-Méneur and DaSNyB into French, by Ryuichi Arafune and Takeshi Nishimura into Japanese, by Max Zhang into Simplified Chinese, by 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, and by Adrao Apxan into Indonesian.
 
 ## [3.0.2-beta] - 2026-12-17
 

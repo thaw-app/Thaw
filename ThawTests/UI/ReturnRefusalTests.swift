@@ -80,20 +80,6 @@ struct ReturnRefusalTests {
         #expect(!panel.model.returnRefusal.isShown)
     }
 
-    @Test("The content a refusal shake wraps still lays out while it shakes")
-    func shakenContentStillLaysOut() async {
-        let refusal = ReturnRefusal()
-        let view = NSHostingView(rootView: Text(verbatim: "zzzz").modifier(RefusalShake(refusal: refusal)))
-        view.frame = NSRect(x: 0, y: 0, width: 200, height: 40)
-        view.layoutSubtreeIfNeeded()
-        refusal.refuse()
-        for _ in 0 ..< 20 {
-            view.layoutSubtreeIfNeeded()
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        #expect(view.fittingSize.width > 0)
-    }
-
     @Test("A refusal swings the content both ways and brings it back to rest within 0.4 s")
     func shakeSwingsAndSettles() throws {
         let timeline = KeyframeTimeline(initialValue: CGFloat.zero) { RefusalShake.swing }

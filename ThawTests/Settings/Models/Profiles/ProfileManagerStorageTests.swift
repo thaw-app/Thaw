@@ -7,6 +7,7 @@
 
 import Foundation
 import MenuBarModel
+import Observation
 import Testing
 @testable import Thaw
 import ThawModuleKit
@@ -47,6 +48,36 @@ struct ProfileManagerStorageTests {
         defer { try? FileManager.default.removeItem(at: tmp) }
         try Data("garbage".utf8).write(to: tmp.appendingPathComponent("profiles.json"))
         #expect(ProfileManager(profilesDirectory: tmp).profiles.isEmpty)
+    }
+
+    @Test("A manifest that cannot be read keeps its file and the saved profile shortcuts")
+    func unreadableManifestIsKept() throws {
+        let tmp = try ProfileTestDirectory.make(seeding: [])
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let unreadable = Data("garbage".utf8)
+        try unreadable.write(to: tmp.appendingPathComponent("profiles.json"))
+        let shortcuts = [UUID().uuidString: Data([1])]
+        HotkeyBindingStore.profiles.setRawBindings(shortcuts)
+        let manager = ProfileManager(profilesDirectory: tmp)
+        let appState = AppState()
+        manager.appState = appState
+
+        manager.rebuildProfileHotkeys()
+        #expect(HotkeyBindingStore.profiles.rawBindings() == shortcuts, "no profile is listed, but none was deleted")
+
+        #expect(throws: DecodingError.self) {
+            try manager.saveProfile(name: "New", from: appState)
+        }
+        #expect(try Data(contentsOf: tmp.appendingPathComponent("profiles.json")) == unreadable)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: tmp.path) == ["profiles.json"])
+    }
+
+    @Test("A directory with no manifest yet takes its first profile")
+    func firstProfileWithoutManifest() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let id = try ProfileManager(profilesDirectory: tmp).saveProfile(name: "First", from: AppState())
+        #expect(try Self.manifest(in: tmp).map(\.id) == [id])
     }
 
     @Test("Saving captures the current settings and adds the profile to the manifest")
@@ -324,6 +355,29 @@ struct ProfileManagerStorageTests {
         }
     }
 
+    @Test("Undoing and redoing a layout save of the active profile hands New Items placement that saved order")
+    func undoLayoutSaveRearmsActiveLayout() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A"]) { manager, _ in
+            let id = manager.profiles[0].id
+            var original = try manager.loadProfile(id: id)
+            original.menuBarLayout.itemOrder = ["visible": ["test.first", "test.second"]]
+            try manager.replaceProfile(original)
+            let appState = AppState()
+            manager.appState = appState
+            manager.activeProfileID = id
+
+            let saved = try ProfilePagePerformer(profileManager: manager, appState: appState).perform(.update(id: id, scope: .layoutOnly))
+            let savedOrder = try #require(appState.itemManager.activeProfileLayout?.itemOrder)
+            try #require(savedOrder != original.menuBarLayout.itemOrder)
+
+            let redo = try #require(saved.undo).apply(to: manager)
+            #expect(appState.itemManager.activeProfileLayout?.itemOrder == original.menuBarLayout.itemOrder)
+
+            _ = try redo.apply(to: manager)
+            #expect(appState.itemManager.activeProfileLayout?.itemOrder == savedOrder)
+        }
+    }
+
     @Test("Restoring a deleted profile puts it back at its old place and reclaims its display")
     func restoreProfile() throws {
         try ProfileTestDirectory.withManager(seeding: ["A", "B", "C"]) { manager, _ in
@@ -480,6 +534,36 @@ struct ProfileManagerStorageTests {
 
             try manager.updateAllProfilesGlobalConfiguration(config, propagateToDisplays: true)
             #expect(try manager.loadProfile(id: id).displayConfigurations["X"] == config)
+        }
+    }
+
+    /// Each time the list is published, every profile shortcut is rebuilt.
+    @Test("An update across every profile publishes the profile list once")
+    func bulkUpdatesPublishOnce() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A", "B", "C"]) { manager, _ in
+            let appState = AppState()
+            manager.appState = appState
+            let published = ObservedChangeCount()
+            published.watch { _ = manager.profiles }
+
+            _ = try ProfilePagePerformer(profileManager: manager, appState: appState).perform(.updateSettingsInEveryProfile)
+            #expect(published.count == 1)
+
+            try manager.updateAllProfilesItemSpacingOffset(displayUUID: "DISPLAY", offset: 4)
+            #expect(published.count == 2)
+        }
+    }
+
+    @Test("A profile that could not be saved in an update across every profile is left out of its undo")
+    func bulkUpdateUndoSkipsUnsavedProfiles() throws {
+        try ProfileTestDirectory.withManager(seeding: ["A", "B"]) { manager, _ in
+            let locked = manager.profileURL(for: manager.profiles[0].id).path
+            try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: locked)
+            defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: locked) }
+
+            let result = manager.updateConfigurationInEveryProfile(from: AppState())
+            #expect(result.failed == 1)
+            #expect(result.previous.map(\.id) == [manager.profiles[1].id])
         }
     }
 
@@ -682,5 +766,20 @@ struct ProfileManagerStorageTests {
         await manager.applyFocusFilterProfile(requested: id.uuidString)
         #expect(manager.activeProfileID == nil)
         #expect(!manager.focusFilterActive)
+    }
+}
+
+/// Counts every change to what `read` reads, watching again after each one.
+@MainActor
+private final class ObservedChangeCount {
+    private(set) var count = 0
+
+    func watch(_ read: @escaping @MainActor () -> Void) {
+        withObservationTracking(read) {
+            MainActor.assumeIsolated {
+                self.count += 1
+                self.watch(read)
+            }
+        }
     }
 }

@@ -8,6 +8,7 @@
 import CoreGraphics
 import Foundation
 import MenuBarModel
+import notify
 @testable import PunktoEngine
 import Testing
 
@@ -52,6 +53,31 @@ struct PunktoClockBridgeTests {
             panelPresenting: { false },
             defaults: try #require(UserDefaults(suiteName: "PunktoClockBridgeTests.\(UUID())"))
         )
+    }
+
+    @Test("A permission change is counted and synchronizes the bridge, then twice more", .timeLimit(.minutes(1)))
+    func accessChangeSynchronizes() async throws {
+        let notice = "com.stonerl.Thaw.tests.\(UUID().uuidString)"
+        let (reads, continuation) = AsyncStream.makeStream(of: UInt64.self)
+        let bridge = PunktoClockBridge(
+            restriction: .init(isHeld: { false }, isVisible: { _ in false }, lift: { false }, restore: {}),
+            items: { [] },
+            isAllowed: {
+                continuation.yield(EventTapTrust.accessChangeCount)
+                return false
+            },
+            bands: { [] },
+            accessNotice: notice
+        )
+        var counts = reads.makeAsyncIterator()
+        bridge.synchronize()
+        let before = try #require(await counts.next())
+
+        notify_post(notice)
+        for change in 1 ... 3 {
+            #expect(await counts.next() == before + UInt64(change))
+        }
+        withExtendedLifetime(bridge) {}
     }
 
     private func press(at point: CGPoint) throws -> CGEvent {

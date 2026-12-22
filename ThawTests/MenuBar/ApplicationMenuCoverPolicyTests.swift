@@ -38,65 +38,25 @@ struct ApplicationMenuCoverPolicyTests {
 
     // MARK: Focus classification
 
-    @Test("Another app frontmost is not the desktop")
-    func otherAppIsNotFinder() {
+    @Test(
+        "Only Finder with no window of its own focused counts as the desktop",
+        arguments: [
+            ("com.apple.Safari", true, "AXStandardWindow", .notFinder),
+            (nil, false, nil, .notFinder),
+            ("com.apple.finder", false, nil, .desktop),
+            ("com.apple.finder", true, "AXDesktop", .desktop),
+            ("com.apple.finder", true, "AXStandardWindow", .window),
+            // An unreadable subrole still means a window; hiding working menus is worse than missing the desktop.
+            ("com.apple.finder", true, nil, .window),
+        ] as [(String?, Bool, String?, DesktopFocusState)]
+    )
+    func focusClassification(bundleIdentifier: String?, hasFocusedWindow: Bool, subrole: String?, expected: DesktopFocusState) {
         let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: "com.apple.Safari",
-            hasFocusedWindow: true,
-            focusedWindowSubrole: "AXStandardWindow"
+            frontmostBundleIdentifier: bundleIdentifier,
+            hasFocusedWindow: hasFocusedWindow,
+            focusedWindowSubrole: subrole
         )
-        #expect(state == .notFinder)
-    }
-
-    @Test("An unidentifiable frontmost app is not the desktop")
-    func missingBundleIdentifierIsNotFinder() {
-        let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: nil,
-            hasFocusedWindow: false,
-            focusedWindowSubrole: nil
-        )
-        #expect(state == .notFinder)
-    }
-
-    @Test("Finder frontmost with nothing focused is the desktop")
-    func finderWithoutFocusedWindowIsDesktop() {
-        let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: "com.apple.finder",
-            hasFocusedWindow: false,
-            focusedWindowSubrole: nil
-        )
-        #expect(state == .desktop)
-    }
-
-    @Test("Finder focused on the desktop window is the desktop")
-    func finderFocusedOnDesktopSubroleIsDesktop() {
-        let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: "com.apple.finder",
-            hasFocusedWindow: true,
-            focusedWindowSubrole: "AXDesktop"
-        )
-        #expect(state == .desktop)
-    }
-
-    @Test("A real Finder window keeps its menus")
-    func finderWindowIsNotDesktop() {
-        let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: "com.apple.finder",
-            hasFocusedWindow: true,
-            focusedWindowSubrole: "AXStandardWindow"
-        )
-        #expect(state == .window)
-    }
-
-    /// An unreadable subrole still means a window; hiding working menus is worse than missing the desktop.
-    @Test("A focused window with no readable subrole is treated as a window")
-    func unreadableSubroleIsWindow() {
-        let state = DesktopFocusState.classify(
-            frontmostBundleIdentifier: "com.apple.finder",
-            hasFocusedWindow: true,
-            focusedWindowSubrole: nil
-        )
-        #expect(state == .window)
+        #expect(state == expected)
     }
 
     @Test("Only the desktop is covered")
@@ -108,6 +68,7 @@ struct ApplicationMenuCoverPolicyTests {
 
     // MARK: Cover geometry
 
+    /// Adjacent titles overlap; a naive union starts at 43 inside the Apple menu ending at 44.
     @Test("The cover spans the application menus and stops at the Apple menu")
     func coverSpansApplicationMenus() throws {
         let rect = try #require(
@@ -117,15 +78,6 @@ struct ApplicationMenuCoverPolicyTests {
         #expect(rect.maxX == 137)
         #expect(rect.minY == 0)
         #expect(rect.height == 30)
-    }
-
-    /// Adjacent titles overlap; a naive union starts at 43 inside the Apple menu ending at 44.
-    @Test("The overlapping point between Apple and the first menu is not covered")
-    func overlapDoesNotClipTheAppleMenu() throws {
-        let rect = try #require(
-            ApplicationMenuCoverPolicy.coverRect(forOrderedTitles: [Self.apple, Self.finder])
-        )
-        #expect(rect.minX == Self.apple.frame.maxX)
     }
 
     @Test("A bar with only the Apple menu has nothing to cover")

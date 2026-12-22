@@ -7,10 +7,18 @@
 //
 
 import CoreGraphics
+import ThawCapture
 
 private typealias ItemSpans = MenuBarSplitPillGeometry.ItemSpans
 
 extension MenuBarGeometryRefresh {
+    static func withCaptureHelper(_ sample: @MainActor () async -> Void) async {
+        let usesHelper = ScreenCapture.routesThroughCaptureService && ScreenCapture.hasCachedScreenRecordingPermission
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.beginLiveConsumer() }
+        await sample()
+        if usesHelper { await MenuBarCaptureServiceClient.liveGeometry.endLiveConsumer() }
+    }
+
     enum Event {
         case geometryChanged
         case visibilityChanged
@@ -93,5 +101,15 @@ extension MenuBarGeometryRefresh {
             if hasOverflow { return .milliseconds(125) }
             return self == .reveal && inProbe ? .milliseconds(250) : nil
         }
+    }
+}
+
+extension MenuBarOverlayPanel {
+    func followMenuBarClick(_ click: CGEvent) {
+        followNativeOverflowClick(
+            at: click.location,
+            inMenuBar: frame.contains(click.unflippedLocation),
+            withCommand: click.flags.contains(.maskCommand)
+        )
     }
 }

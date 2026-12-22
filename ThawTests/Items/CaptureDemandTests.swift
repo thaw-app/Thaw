@@ -230,19 +230,7 @@ struct CaptureDemandNarrowingTests {
 
     @Test("An item with no resolvable app icon keeps its capture")
     func unresolvedAppIconKeepsCapture() {
-        let ownerless = MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .string("com.example.agent"),
-                title: "Agent",
-                instanceIndex: 0
-            ),
-            windowID: 3,
-            ownerPID: 100,
-            sourcePID: nil,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: "Agent",
-            isOnScreen: true
-        )
+        let ownerless = ItemsFixture.item("Agent", bundle: "com.example.agent", x: 0, windowID: 3, sourcePID: nil)
         let narrowed = MenuBarItemImageCache.itemsNeedingCapture(
             [Self.thirdParty, ownerless],
             demand: Self.demand(usesAppIcons: true)

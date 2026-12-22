@@ -40,7 +40,7 @@ struct LayoutSettingsPagesRenderTests {
 
     // MARK: Page
 
-    @Test("The Layout page draws its bars and opens each tab a search result asks for")
+    @Test("The Layout page draws its bars with the Pop Out Editor under them, and opens each tab a search result asks for")
     func layoutPane() async throws {
         let appState = seededAppState()
         let page = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
@@ -49,9 +49,10 @@ struct LayoutSettingsPagesRenderTests {
         #expect(texts.contains { $0.contains("Overflow and previews") })
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller }, "the bars wrap rather than scroll sideways")
+        #expect(!page.elements(role: .button, label: "Pop Out Editor").isEmpty)
 
         let disclosures: [(AppNavigationState.SettingsDisclosure, String)] = [
-            (.layoutSpacers, "Spacers"),
+            (.layoutSpacers, "Add Spacer"),
             (.layoutAppleItems, "Replace Control Center items"),
             (.layoutYourItems, "Add Item"),
             (.layoutOptions, "Item arrangement"),
@@ -87,22 +88,6 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!cards.elements(role: .button, label: "Pop Out Editor").isEmpty)
     }
 
-    /// The Layout bars with Alpha and Beta in Visible and the other sections empty, and their texts once drawn.
-    private func barsSection() async -> (Page, [String]) {
-        let appState = AppState()
-        appState.itemManager.itemCache[.visible] = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
-        let page = page(ThawForm { LayoutBarsSection(itemManager: appState.itemManager) }, appState: appState)
-        return (page, await page.texts(once: "Drag items here to hide them."))
-    }
-
-    @Test("Each section's heading says how many items it holds, and an empty section invites a drop")
-    func sectionHeadings() async {
-        let (_, texts) = await barsSection()
-        #expect(texts.contains { $0.contains("Visible") && $0.contains("2 items") }, "the name and count read as one heading")
-        #expect(texts.contains { $0.contains("Hidden") && $0.contains("0 items") })
-        #expect(!texts.contains { $0.contains("Drag items here to show them.") }, "a section with items invites nothing")
-    }
-
     @Test("Visible's heading reads the menu bar's room with its count", arguments: [LayoutRoom.roomFor(4), .full, .overflowing])
     func roomInHeading(room: LayoutRoom) async {
         let page = page(LayoutSectionTitle(section: .visible, count: 2, room: room), appState: AppState())
@@ -110,13 +95,20 @@ struct LayoutSettingsPagesRenderTests {
         #expect(await page.texts(once: text).contains { $0.contains("2 items") && $0.contains(text) }, "read as one heading")
     }
 
-    @Test("Settings shows the bars on one surface that wraps, counts and takes drops on its names; the Pop Out Editor spaces them as cards")
+    @Test("Settings shows the bars on one surface that wraps, counts, invites a drop into an empty section and takes drops on its names; the Pop Out Editor spaces them as cards")
     func oneSurface() async {
-        let itemManager = AppState().itemManager
+        let appState = AppState()
+        let itemManager = appState.itemManager
         #expect(LayoutBarsSection(itemManager: itemManager).arrangement == .folded)
         #expect(LayoutBarsSection(itemManager: itemManager, isInLayoutWindow: true).arrangement == .spaced)
-        let (page, texts) = await barsSection()
-        #expect(texts.contains { $0.contains("Visible") && $0.contains("2 items") })
+
+        itemManager.itemCache[.visible] = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
+        let page = page(ThawForm { LayoutBarsSection(itemManager: itemManager) }, appState: appState)
+        let texts = await page.texts(once: "Drag items here to hide them.")
+        #expect(texts.contains { $0.contains("Visible") && $0.contains("2 items") }, "the name and count read as one heading")
+        #expect(texts.contains { $0.contains("Hidden") && $0.contains("0 items") })
+        #expect(texts.contains { $0.contains("Drag items here to hide them.") })
+        #expect(!texts.contains { $0.contains("Drag items here to show them.") }, "a section with items invites nothing")
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller })
         #expect(page.views(LayoutSectionDropZoneView.self).count == bars.count)
@@ -222,20 +214,6 @@ struct LayoutSettingsPagesRenderTests {
         #expect(layout.controlCenterReplacements.isReplaced(.airDrop), "the others stay replaced")
     }
 
-    @Test("The multi-select tip and the undo shortcuts draw")
-    func tipAndUndoShortcuts() async throws {
-        let appState = AppState()
-        let page = page(
-            VStack {
-                LayoutMultiSelectTipView()
-                Text("Undo host").modifier(LayoutUndoShortcuts(undoManager: appState.layoutUndo))
-            },
-            appState: appState
-        )
-        let texts = await page.texts(once: "Undo host")
-        #expect(texts.contains("Undo host"))
-    }
-
     // MARK: Capture and loading
 
     @Test("The capture footer draws its line and Capture Hidden Items, with and without a search anchor")
@@ -256,17 +234,6 @@ struct LayoutSettingsPagesRenderTests {
         // Holding Option retitles the buttons, so count either title.
         let buttons = [false, true].flatMap { page.elements(role: .button, label: HiddenItemCaptureButton.title(retakingAll: $0)) }
         #expect(buttons.count == 2, "one button per footer")
-    }
-
-    @Test("A cache with items leaves the plan nothing to load; without Screen Recording it resolves at once")
-    func preloadPlans() {
-        #expect(LayoutBarsLoading.preloadPlan(hasItems: true, hasScreenRecordingPermission: true) == .nothingToLoad)
-        #expect(LayoutBarsLoading.preloadPlan(hasItems: true, hasScreenRecordingPermission: false) == .nothingToLoad)
-        #expect(LayoutBarsLoading.preloadPlan(hasItems: false, hasScreenRecordingPermission: false) == .resolveWithoutLoading)
-        #expect(LayoutBarsLoading.preloadPlan(hasItems: false, hasScreenRecordingPermission: true) == .preload)
-        #expect(LayoutBarsLoading.PreloadPlan.resolveWithoutLoading.armsDeadlineImmediately)
-        #expect(!LayoutBarsLoading.PreloadPlan.preload.armsDeadlineImmediately)
-        #expect(!LayoutBarsLoading.PreloadPlan.nothingToLoad.armsDeadlineImmediately)
     }
 
     /// The grant starts false, so the empty bars resolve without a preload, which would read the
@@ -432,5 +399,61 @@ struct LayoutSettingsPagesRenderTests {
         await page.settle { Set(selection.orderedItemIDs) == members }
         #expect(Set(selection.orderedItemIDs) == members)
         #expect(navigation.isSelected(appState.itemGroupManager.groupSet.groups[0]))
+    }
+
+    /// An app state with Work, a group of three, shown as a folder. A group becomes a folder only once
+    /// the app has started, so the folder is stored first and read back by a second app state. That one
+    /// is never started either, so no folder icon is put in the menu bar.
+    private func folderAppState() throws -> (AppState, UUID) {
+        let group = try #require(AppState().itemGroupManager.createGroup(
+            name: "Work",
+            items: [Self.visibleItem, Self.hiddenItem, MenuBarItem.fixture("Gone", x: 500)]
+        ))
+        Defaults.store.set([group.id.uuidString], forKey: "MenuBarItemGroupManager.folderGroups")
+        return (seededAppState(), group.id)
+    }
+
+    @Test("A folder's row offers its icon and colour, and its Color switch turns the colour on and off")
+    func folderStyle() async throws {
+        let (appState, id) = try folderAppState()
+        let folders = appState.groupFolders
+        try #require(folders.isFolder(.user(id)))
+        folders.setStyle(GroupFolders.Style(image: .symbol("star")), for: id)
+        let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
+        let texts = await page.texts(once: "Folder icon")
+        #expect(texts.contains("Folder icon"))
+
+        // The Folder switch above it, then Color.
+        let switches = { page.elements().filter { OffscreenAccessibility.role(of: $0) == .checkBox } }
+        await page.settle { switches().count == 2 }
+        try #require(switches().count == 2)
+        OffscreenAccessibility.press(switches()[1])
+        await page.settle { folders.style(for: id).color != nil }
+        #expect(folders.style(for: id) == GroupFolders.Style(image: .symbol("star"), color: .systemBlue), "the symbol stays as it was")
+
+        OffscreenAccessibility.press(switches()[1])
+        await page.settle { folders.style(for: id).color == nil }
+        #expect(folders.style(for: id) == GroupFolders.Style(image: .symbol("star")))
+    }
+
+    @Test("A group's own menu collapses it, and a running member's button takes that member out")
+    func groupMenuAndLiveMember() async throws {
+        let (appState, id) = try folderAppState()
+        let manager = appState.itemGroupManager
+        let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
+        _ = await page.texts(once: "Folder icon")
+
+        let title = try #require(page.elements().first {
+            OffscreenAccessibility.role(of: $0) == .staticText
+                && OffscreenAccessibility.string("accessibilityValue", of: $0) == "Folder icon"
+        })
+        try page.contextMenu(over: title).choose("Collapse")
+        #expect(manager.groupSet.group(id: id)?.isCollapsed == true)
+
+        try page.press("Remove \(MenuBarItemDisplayName.displayName(for: Self.visibleItem)) from group")
+        await page.settle { manager.groupSet.group(id: id)?.contains(Self.visibleItem.uniqueIdentifier) == false }
+        let group = try #require(manager.groupSet.group(id: id), "two members are left, so the group stays")
+        #expect(!group.contains(Self.visibleItem.uniqueIdentifier))
+        #expect(group.contains(Self.hiddenItem.uniqueIdentifier))
     }
 }

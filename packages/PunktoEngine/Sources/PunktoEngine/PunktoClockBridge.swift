@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Combine
 import MenuBarModel
 import PlatformRuntimeKit
 
@@ -50,6 +51,8 @@ public final class PunktoClockBridge {
     private var observers: [any NSObjectProtocol] = []
     private let panelPresenting: (() -> Bool)?
     private let defaults: UserDefaults
+    private let accessNotice: String
+    private var accessWatch: AnyCancellable?
     private lazy var activation: NotificationCenterActivation = {
         let activate: (NotificationCenterActivation.Request) async -> Void = { [weak self] in await self?.perform($0) }
         guard let panelPresenting else { return NotificationCenterActivation(activate: activate) }
@@ -75,7 +78,8 @@ public final class PunktoClockBridge {
         isAllowed: @escaping () -> Bool,
         bands: @escaping () -> [CGRect],
         panelPresenting: (() -> Bool)? = nil,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        accessNotice: String = EventTapTrust.accessChangeNotice
     ) {
         self.restriction = restriction
         self.items = items
@@ -83,10 +87,12 @@ public final class PunktoClockBridge {
         readBands = bands
         self.panelPresenting = panelPresenting
         self.defaults = defaults
+        self.accessNotice = accessNotice
     }
 
     /// A press already held back keeps the tap up, so its release isn't lost.
     public func synchronize() {
+        accessWatch = accessWatch ?? EventTapTrust.onAccessChange(notice: accessNotice) { [weak self] in self?.synchronize() }
         if isAllowed() || input.hasClockPress {
             observeDisplaysIfNeeded()
             let tap = tap ?? makeTap()

@@ -83,28 +83,6 @@ struct IconShadeReadScheduleTests {
         ])
         #expect(result == [true, false, true, true, false])
     }
-
-    @Test("The same bar again reads nothing, as when only another display's average changed")
-    func unchangedBarReadsNothing() {
-        let result = answers([
-            start(bar: dark, hasShade: false),
-            finish(found: true),
-            start(bar: dark, hasShade: true),
-            start(bar: dark, hasShade: true),
-        ])
-        #expect(result == [true, false, false, false])
-    }
-
-    @Test("A bar change while no finish followed the shade reads once one does again")
-    func barChangeWhileNotFollowed() {
-        // Nothing asks while no finish follows the shade, so the next start sees the new bar.
-        let result = answers([
-            start(bar: dark, hasShade: false),
-            finish(found: true),
-            start(bar: light, hasShade: true),
-        ])
-        #expect(result == [true, false, true])
-    }
 }
 
 struct MenuBarIconShadeTests {

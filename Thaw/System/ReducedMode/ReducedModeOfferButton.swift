@@ -17,10 +17,6 @@ struct ReducedModeOfferButton: View {
     static let consequence: LocalizedStringResource =
         "You can hide whole apps from a menu. Arranging items, the \(Constants.displayName) Bar and search stay off."
 
-    /// The consequence as the permissions window words it, above this button.
-    static let offer: LocalizedStringResource =
-        "Without Accessibility, you can still hide whole apps from a menu. Arranging items, the \(Constants.displayName) Bar and search stay off."
-
     var body: some View {
         Button("Continue without Accessibility") {
             if let choose {

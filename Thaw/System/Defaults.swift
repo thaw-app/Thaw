@@ -22,8 +22,8 @@ nonisolated enum Defaults {
     static nonisolated(unsafe) var store: UserDefaults = .standard {
         didSet {
             MenuBarEngineDefaults.store = store
-            // A scratch suite starts with no registered defaults, so re-register whenever the facade moves.
-            registerDefaults()
+            // Registered values are shared by every suite in the process, so once is enough.
+            _ = registered
         }
     }
 
@@ -89,7 +89,7 @@ nonisolated enum Defaults {
     }
 
     static func removeObject(forKey key: Key) {
-        _ = registered
+        guard object(forKey: key) != nil else { return } // Even an absent key costs a trip to the preferences daemon.
         store.removeObject(forKey: key.rawValue)
     }
 

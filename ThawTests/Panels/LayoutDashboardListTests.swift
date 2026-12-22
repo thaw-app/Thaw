@@ -157,29 +157,14 @@ struct LayoutDashboardListTests {
         let world = World()
         let items = Self.items(["Alpha", "Beta", "Gamma"])
         world.seat(items, in: .visible)
-        let selection = LayoutSelectionModel(announce: { _ in })
+        var moved: LayoutBatchMove?
+        let selection = World.recordingSelection { moved = $0 }
         selection.update(Self.units(items), in: .visible)
         selection.click(items[0].uniqueIdentifier, in: .visible, kind: .replace)
         selection.click(items[2].uniqueIdentifier, in: .visible, kind: .toggle)
-
-        var moved: LayoutBatchMove?
-        selection.makeMover = { _ in
-            { command in
-                moved = command
-                return .moved(LayoutBatchMovePlan(
-                    itemIDs: command.itemIDs,
-                    source: .visible,
-                    target: command.section,
-                    previousTargetOrder: [],
-                    targetOrder: command.itemIDs
-                ))
-            }
-        }
         world.appState.layoutUndo.removeAllActions()
         LayoutSelectionActions(selection: selection, appState: world.appState).move(to: .hidden, placement: .end)
-        for _ in 0 ..< 100 where !world.appState.layoutUndo.canUndo {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { world.appState.layoutUndo.canUndo }
         #expect(moved?.itemIDs == [items[0], items[2]].map(\.uniqueIdentifier))
         #expect(moved?.section == .hidden)
         #expect(world.appState.layoutUndo.canUndo, "the move is undoable from the shared history")
@@ -204,31 +189,34 @@ struct LayoutDashboardListTests {
         }
         world.appState.layoutUndo.removeAllActions()
         LayoutSelectionActions(selection: selection, appState: world.appState).move(to: .hidden, placement: .end)
-        for _ in 0 ..< 100 where !ran {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        try? await Task.sleep(for: .milliseconds(50))
+        await waitUntil { world.appState.layoutFeedback.refusal != nil }
         #expect(ran)
         #expect(!world.appState.layoutUndo.canUndo)
     }
 
     // MARK: Idle and size
 
-    @Test("An open window with nothing happening stays idle: no selection or undo churn")
+    @Test("An open window with nothing happening stays idle, with and without an item selected: no selection or undo churn")
     func idleWindow() async throws {
         let world = World()
-        world.seat(Self.items(["Alpha", "Beta"]), in: .visible)
-        let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
-        let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
-        let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
-        host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
-        host.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(150))
-        let selectionChanges = model.selection.changeCount
-        let undoRefreshes = model.undo.refreshCount
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(model.selection.changeCount == selectionChanges, "the selection changed while idle")
-        #expect(model.undo.refreshCount == undoRefreshes, "the undo state refreshed while idle")
+        let items = Self.items(["Alpha", "Beta"])
+        world.seat(items, in: .visible)
+        let (model, host) = world.dashboard()
+        for selected in [nil, items[0].uniqueIdentifier] {
+            if let selected {
+                model.selection.update(Self.units(items), in: .visible)
+                model.selection.click(selected, in: .visible, kind: .replace)
+                host.layoutSubtreeIfNeeded()
+            }
+            try await Task.sleep(for: .milliseconds(150))
+            let selectionChanges = model.selection.changeCount
+            let undoRefreshes = model.undo.refreshCount
+            let canUndo = world.appState.layoutUndo.canUndo
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(model.selection.changeCount == selectionChanges, "the selection changed while idle")
+            #expect(model.undo.refreshCount == undoRefreshes, "the undo state refreshed while idle")
+            #expect(world.appState.layoutUndo.canUndo == canUndo, "showing the window recorded an edit")
+        }
         _ = host
     }
 
@@ -243,11 +231,7 @@ struct LayoutDashboardListTests {
 
         let world = World()
         world.seat(Self.items(["Alpha"]), in: .visible)
-        let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
-        let model = LayoutDashboardModel(readTarget: { target })
-        let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
-        host.frame = NSRect(origin: .zero, size: minimum)
-        host.layoutSubtreeIfNeeded()
+        let host = world.dashboard().host
         #expect(host.fittingSize.width <= minimum.width + 1, "the content asks for no more than the window's minimum")
     }
 

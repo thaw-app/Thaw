@@ -170,7 +170,7 @@ defect classes before merge.
 | Claim | Evidence |
 | --- | --- |
 | Private vuln reporting + response SLA | [Organization Security Policy](https://github.com/thaw-app/.github/blob/main/.github/SECURITY.md) |
-| URI allowlist + signature binding | `Thaw/System/SettingsURIHandler.swift`, `docs/URI_SCHEMES.md` |
+| URI allowlist + signature binding | `Thaw/System/SettingsURIHandler+Trust.swift`, `docs/URI_SCHEMES.md` |
 | Update authenticity | `SUFeedURL` / `SUPublicEDKey` in `Thaw/Resources/Info.plist`; Sparkle release actions |
 | Architecture | `docs/ARCHITECTURE.md` |
 | Automated analysis | `.github/workflows/ci.yml`, SonarCloud project `thaw-app_Thaw` |

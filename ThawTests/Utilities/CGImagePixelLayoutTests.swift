@@ -96,6 +96,7 @@ struct CGImagePixelLayoutTests {
         let opaqueNoAlpha = try Self.image(alphaInfo: .noneSkipLast, byteOrder: .byteOrder32Big)
 
         #expect(!defaultOrder.isTransparent())
+        #expect(!defaultOrder.isTransparent(alphaThreshold: 0.99))
         #expect(defaultOrderClear.isTransparent())
         #expect(!wide.isTransparent())
         #expect(!opaqueNoAlpha.isTransparent(), "an image without alpha is opaque")

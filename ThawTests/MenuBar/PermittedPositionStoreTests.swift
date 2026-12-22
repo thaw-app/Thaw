@@ -13,71 +13,6 @@ import Testing
 @MainActor
 @Suite("The permitted store passes every call to the store underneath")
 struct PermittedPositionStoreTests {
-    /// Records each call by name and answers with values a test can tell apart.
-    private final class Spy: MenuBarPositionStoring {
-        var calls: [String] = []
-
-        func currentPositions() -> [String: Int] { calls.append("currentPositions"); return ["current": 1] }
-        func readPositions() -> [String: Int] { calls.append("readPositions"); return ["read": 2] }
-        func positionsDomainIsAccessible() -> Bool { calls.append("positionsDomainIsAccessible"); return true }
-        func writePositions(_ positions: [String: Int]) { calls.append("writePositions \(positions.count)") }
-
-        func resolveKey(
-            for item: MenuBarItem, existingKeys _: [String], positions _: [String: Int], liveItems _: [MenuBarItem]
-        ) -> String? {
-            calls.append("resolveKey")
-            return "status:\(item.title ?? "")"
-        }
-
-        func parseStatusKey(_ key: String) -> PositionStatusKey? { calls.append("parseStatusKey \(key)"); return nil }
-        func isParkedWeight(_ weight: Int) -> Bool { calls.append("isParkedWeight"); return weight > 1000 }
-        func isProvenAbsent(_ key: String) -> Bool { calls.append("isProvenAbsent"); return key == "gone" }
-
-        func move(
-            item _: MenuBarItem, to _: MoveDestination, liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool
-        ) -> Bool {
-            calls.append("move"); return true
-        }
-
-        func move(
-            item _: MenuBarItem, to _: MoveDestination, liveItems _: [MenuBarItem],
-            experimentalSystemItemHiding _: Bool, mayRewriteAroundUnplaceableItems: Bool
-        ) -> Bool {
-            calls.append("move rewrite=\(mayRewriteAroundUnplaceableItems)"); return false
-        }
-
-        func applyOrder(desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-            calls.append("applyOrder"); return desiredOrder
-        }
-
-        func applyOrder(
-            desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool,
-            mayRewriteAroundUnplaceableItems: Bool
-        ) -> [String] {
-            calls.append("applyOrder rewrite=\(mayRewriteAroundUnplaceableItems)"); return desiredOrder.reversed()
-        }
-
-        func respaceOrder(desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-            calls.append("respaceOrder"); return desiredOrder
-        }
-
-        func respaceOrder(
-            desiredOrder: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool,
-            mayRewriteAroundUnplaceableItems: Bool
-        ) -> [String] {
-            calls.append("respaceOrder rewrite=\(mayRewriteAroundUnplaceableItems)"); return desiredOrder.reversed()
-        }
-
-        func breakTiedSiblingWeights(liveItems _: [MenuBarItem]) -> [String] { calls.append("breakTiedSiblingWeights"); return ["tied"] }
-
-        func applyControlItemOrder(desiredOrder _: [MenuBarItem], opaqueVisibleKeys: [String], liveItems _: [MenuBarItem]) -> [String] {
-            calls.append("applyControlItemOrder"); return opaqueVisibleKeys
-        }
-
-        func recordAbsenceEvidence(seen _: Set<String>, blank _: Set<String>) -> Set<String> { [] }
-        func resetAbsenceEvidence() {}
-    }
-
     private func item(_ name: String) -> MenuBarItem {
         ItemsFixture.item(name, y: 3)
     }
@@ -86,14 +21,14 @@ struct PermittedPositionStoreTests {
 
     @Test("Reads go straight through, with no permit")
     func reads() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = PermittedPositionStore(wrapping: spy)
 
         #expect(store.currentPositions() == ["current": 1])
         #expect(store.readPositions() == ["read": 2])
         #expect(store.positionsDomainIsAccessible())
         #expect(store.resolveKey(for: item("A"), existingKeys: [], positions: [:], liveItems: []) == "status:A")
-        #expect(store.parseStatusKey("status:A") == nil)
+        #expect(store.parseStatusKey("status:A")?.identifier == "status:A")
         #expect(store.isParkedWeight(5000))
         #expect(!store.isParkedWeight(10))
         #expect(store.isProvenAbsent("gone"))
@@ -106,7 +41,7 @@ struct PermittedPositionStoreTests {
 
     @Test("Each move reaches the matching move underneath and returns its answer")
     func moves() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = PermittedPositionStore(wrapping: spy)
         let a = item("A"), b = item("B")
 
@@ -123,7 +58,7 @@ struct PermittedPositionStoreTests {
 
     @Test("Each ordering write reaches the matching write underneath and returns what it changed")
     func orderingWrites() {
-        let spy = Spy()
+        let spy = PositionStoreSpy()
         let store = PermittedPositionStore(wrapping: spy)
         let order = ["a", "b"]
 
@@ -155,7 +90,7 @@ struct PermittedPositionStoreTests {
 
     @Test("Every write is counted under the door it came through")
     func writesAreCounted() {
-        let store = PermittedPositionStore(wrapping: Spy())
+        let store = PermittedPositionStore(wrapping: PositionStoreSpy())
         let key = "unsequenced(permitted store test)"
         let before = StoreWriteAudit.unsequenced[key, default: 0]
 
@@ -168,7 +103,7 @@ struct PermittedPositionStoreTests {
 
     @Test("A move the store refuses is not counted as a write")
     func refusedMoveIsNotCounted() {
-        let store = PermittedPositionStore(wrapping: Spy())
+        let store = PermittedPositionStore(wrapping: PositionStoreSpy())
         let permit = StoreWritePermit.unsequenced("permitted store move test")
         let key = "unsequenced(permitted store move test)"
         let before = StoreWriteAudit.unsequenced[key, default: 0]

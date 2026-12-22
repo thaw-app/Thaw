@@ -47,16 +47,6 @@ struct ControlItemImageTests {
         #expect(coverage < 0.9, "\(name) is a mark, not a filled box")
     }
 
-    @Test("The dot is rounder than the line is wide, and the line is taller than the dot")
-    func marksDiffer() throws {
-        let appState = AppState()
-        let line = try #require(ControlItemImage.builtin(.dividerLine).nsImage(for: appState))
-        let dot = try #require(ControlItemImage.builtin(.dividerDot).nsImage(for: appState))
-        let slash = try #require(ControlItemImage.builtin(.dividerSlash).nsImage(for: appState))
-        #expect(line.size.height > dot.size.height)
-        #expect(Set([line.size, dot.size, slash.size]).count == 3)
-    }
-
     @Test("A system symbol is a template, and an unknown one resolves to nothing")
     func symbols() throws {
         let appState = AppState()

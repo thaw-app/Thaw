@@ -70,30 +70,4 @@ public enum MenuBarItemGrouping {
     public static func group(containing index: Int, in tags: [MenuBarItemTag]) -> Group? {
         groups(in: tags).first { $0.memberIndices.contains(index) }
     }
-
-    /// Moves a block to a drop-cursor index in the original array, preserving internal order.
-    /// Callers resolve the group range and drop position before reordering their items.
-    public static func moveBlock<Element>(
-        _ elements: [Element],
-        sourceRange: Range<Int>,
-        toIndexInOriginal destinationIndex: Int
-    ) -> [Element] {
-        guard !sourceRange.isEmpty,
-              sourceRange.lowerBound >= 0,
-              sourceRange.upperBound <= elements.count
-        else {
-            return elements
-        }
-        let block = Array(elements[sourceRange])
-        var remainder = elements
-        remainder.removeSubrange(sourceRange)
-
-        // Convert to remainder indices by subtracting removed elements before the destination.
-        let removedBefore = max(0, min(destinationIndex, sourceRange.upperBound) - sourceRange.lowerBound)
-        let insertionIndex = (destinationIndex - removedBefore)
-            .clamped(to: 0 ... remainder.count)
-
-        remainder.insert(contentsOf: block, at: insertionIndex)
-        return remainder
-    }
 }

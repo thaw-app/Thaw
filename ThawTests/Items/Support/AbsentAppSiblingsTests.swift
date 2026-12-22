@@ -118,6 +118,44 @@ struct AbsentAppSiblingsTests {
         #expect(!appState.menuBarManager.nativeAppHidingExperiment.isActive)
     }
 
+    @MainActor
+    @Test("Under Native hiding, a section change brings the app's undrawn items along after its own commit")
+    func nativeHidingBringsUndrawnItems() {
+        let manager = MenuBarItemManager()
+        let controller = RecordingSectionController(order: [.visible: ["iordv.Droppy:Item-0"]])
+        controller.sectionsByIdentifier = ["iordv.Droppy:Item-0": .visible]
+        manager.host.sectionController = { controller }
+        manager.host.isNativeHidingActive = { true }
+        var assignedBeforeCommit: Int?
+
+        manager.commitKeepingAppsTogether([item(droppy, "DroppyMenuBar")], to: .hidden) {
+            assignedBeforeCommit = controller.identifierAssignments.count
+        }
+
+        #expect(assignedBeforeCommit == 0)
+        #expect(controller.identifierAssignments.map(\.1) == ["iordv.Droppy:Item-0"])
+        #expect(controller.identifierAssignments.allSatisfy { $0.0 == .hidden })
+    }
+
+    @MainActor
+    @Test("A new item refused by its app's section still counts as filed, so it isn't placed apart from its app")
+    func refusedItemCountsAsFiled() {
+        let manager = MenuBarItemManager()
+        let siblingSection: MenuBarSection.Name = manager.effectiveNewItemsSection == .hidden ? .alwaysHidden : .hidden
+        let sibling = item(droppy, "DroppyMenuBar"), arrival = item(droppy, "LiquidPlayerMenuBar")
+        let controller = RecordingSectionController()
+        controller.authoredSections[sibling.uniqueIdentifier] = siblingSection
+        manager.host.sectionController = { controller }
+        var asked = [MenuBarSection.Name]()
+        manager.host.setSection = { section, _ in
+            asked.append(section)
+            return .hidingUnavailable
+        }
+
+        #expect(manager.joinAppSiblings(arrival, among: [sibling, arrival]))
+        #expect(asked == [siblingSection])
+    }
+
     @Test("Items that aren't grouped by app, such as Apple's, bring nothing along")
     func systemItemsBringNothing() {
         let moved = siblings(

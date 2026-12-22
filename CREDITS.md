@@ -13,13 +13,16 @@ Listed alphabetically within each language, not by volume.
 
 ### 🇮🇩 Bahasa Indonesia
 
+- Adrao Apxan (aarspar)
 - Fauzan Alfi (fauzanalfi)
+- shiQi (smile7pc)
 - volcbs
 
 ### 🇨🇿 Čeština
 
 - Gabriel Ečegi (gabrieleee)
 - Matej Gottwald (wizaard88)
+- shiQi (smile7pc)
 
 ### 🇩🇪 🇦🇹 Deutsch
 
@@ -31,6 +34,7 @@ Listed alphabetically within each language, not by volume.
 - Michael Kalmutzki (Mutzki13)
 - ni-kan
 - Roland Schütz (RobMcRob24)
+- shiQi (smile7pc)
 - steppeBow
 - timpiglowski
 - tom (tomqtom)
@@ -44,6 +48,7 @@ Listed alphabetically within each language, not by volume.
 - OvercaffeinatedDev
 - rcambrj
 - René (diazdesandi)
+- shiQi (smile7pc)
 - Tomás Pérez (tomy.perez)
 
 ### 🇫🇷 Français
@@ -51,13 +56,16 @@ Listed alphabetically within each language, not by volume.
 - Alox (alox92)
 - baguettepowered
 - Cor (corwrt)
+- Corentin Cras-Méneur (cortig)
 - Dahu-l-Arthropode
+- DaSNyB
 - fxmallen74
 - Jeyh
 - Mathieu Dubart (MathieuDubart)
 - Nixuge
 - Reinhard Köppl (reinhardkoeppl)
 - rouxken
+- shiQi (smile7pc)
 - Théo Noël (MrFlappy0)
 
 ### 🇮🇹 Italiano
@@ -70,11 +78,13 @@ Listed alphabetically within each language, not by volume.
 - Luca Tronchin (ltronky)
 - Marco Gallas (marcoggg)
 - nisby
+- shiQi (smile7pc)
 
 ### 🇭🇺 Magyar
 
 - Jonatan Mark Bakucz (johnnybakucz)
 - Reinhard Köppl (reinhardkoeppl)
+- shiQi (smile7pc)
 - subzonal-involutes
 
 ### 🇳🇱 🇧🇪 Nederlands
@@ -83,6 +93,7 @@ Listed alphabetically within each language, not by volume.
 - Reinhard Köppl (reinhardkoeppl)
 - Ron van de Crommert (ronvdc)
 - SeBr28
+- shiQi (smile7pc)
 
 ### 🇵🇱 Polski
 
@@ -91,12 +102,14 @@ Listed alphabetically within each language, not by volume.
 - Maciej Chojnacki (bytepl)
 - Michał Lamorski (mlamorski)
 - Robert “Jędrula” Jędryszczak (ep09043)
+- shiQi (smile7pc)
 
 ### 🇧🇷 Português (Brasil)
 
 - Alexandre Martins (alexandrmartins)
 - Elton Volponi (EV5150)
 - José Ricardo Fleury Oliveira (josericardo2)
+- shiQi (smile7pc)
 - Silvio Ferreira (SilvioFerreira)
 - Victor Souza (vhbsouza)
 
@@ -106,6 +119,7 @@ Listed alphabetically within each language, not by volume.
 - Ata (atates)
 - Cem Çetin (cemcetin)
 - efehalilbeyoglu
+- shiQi (smile7pc)
 
 ### 🇷🇺 Русский
 
@@ -116,6 +130,7 @@ Listed alphabetically within each language, not by volume.
 - Kinlayo
 - Mikhail (0x3654)
 - Sergey Petrushin (str1k3r)
+- shiQi (smile7pc)
 - Snowman833
 - wlo2
 - Эажа Влоаоа (eazavloaoa)
@@ -124,6 +139,7 @@ Listed alphabetically within each language, not by volume.
 
 - Camille-Maxime Thea (MaxRev) (MaxRev-Dev)
 - Sergey Bobrov (sergey.bobrov83)
+- shiQi (smile7pc)
 - Slava Leleka (slava.leleka)
 - Євген (clackd1amond)
 
@@ -131,10 +147,12 @@ Listed alphabetically within each language, not by volume.
 
 - Ch Suparerk (suparerk)
 - Priesdelly Divinity (priesdelly)
+- shiQi (smile7pc)
 
 ### 🇻🇳 Tiếng Việt
 
 - Nguyên Trọng Trần (nguyentrongdp192)
+- shiQi (smile7pc)
 - Tuan Nguyen (tna)
 
 ### 🇯🇵 日本語
@@ -144,6 +162,7 @@ Listed alphabetically within each language, not by volume.
 - KodoOjiP
 - Noella (nonocut)
 - Ryuichi Arafune (arafune)
+- shiQi (smile7pc)
 - Takeshi Nishimura (takeshinishimura)
 - volcbs
 - Yoshizaki Subaru (subaruyoshizaki)
@@ -155,6 +174,7 @@ Listed alphabetically within each language, not by volume.
 - DongHyeonDev
 - Jonghyeon Park (ShapeLayer)
 - pybsh
+- shiQi (smile7pc)
 
 ### 🇨🇳 简体中文
 
@@ -165,6 +185,7 @@ Listed alphabetically within each language, not by volume.
 - hyhcrh
 - jerrys (jerrys1599)
 - Liu Weifeng (liuweifeng)
+- Max Zhang (hqc8848)
 - Noella (nonocut)
 - omegax86
 - pengcai (pengcai6)
@@ -190,6 +211,7 @@ Listed alphabetically within each language, not by volume.
 - Vail (VailElla)
 - Waynexxxx (wayne0926)
 - Zhu (zhulameow)
+- 謝昀捷 (jay950618)
 - 阿子 (zivalin)
 
 ---

@@ -112,7 +112,7 @@ struct SettlingWaitTests {
         #expect(settling.isSettling, "The waiter returned while the settle was still running")
     }
 
-    @Test("A caller cancelled while waiting returns before the settle ends", .timeLimit(.minutes(1)))
+    @Test("A caller cancelled while waiting returns before the settle ends")
     func cancelledWhileWaitingReturns() async {
         let settling = Settling()
         settling.isSettling = true

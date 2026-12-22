@@ -67,11 +67,6 @@ final class ControlStatePublisher {
         var isHiddenSectionRevealed: Bool
         /// Whether Zen Mode is engaged.
         var isZenModeActive: Bool
-
-        enum CodingKeys: String, CodingKey {
-            case isHiddenSectionRevealed = "hiddenRevealed"
-            case isZenModeActive = "zenActive"
-        }
     }
 
     private let diagLog = DiagLog(category: "ControlStatePublisher")
@@ -233,5 +228,12 @@ final class ControlStatePublisher {
         for kind in Self.controlKinds {
             reloadControl(kind)
         }
+    }
+}
+
+nonisolated extension ControlStatePublisher.Snapshot {
+    enum CodingKeys: String, CodingKey {
+        case isHiddenSectionRevealed = "hiddenRevealed"
+        case isZenModeActive = "zenActive"
     }
 }

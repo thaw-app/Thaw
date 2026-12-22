@@ -82,7 +82,7 @@ struct DisplaySettingsPaneActionTests {
             appState: appState,
             size: Self.size
         )
-        await page.settle { (try? page.pixels())?.contains { $0 != 0 } == true }
+        await page.settle { !sliders(in: page).isEmpty }
         try await body(World(appState: appState, settings: settings, manager: manager, directory: directory, page: page))
     }
 
@@ -102,10 +102,6 @@ struct DisplaySettingsPaneActionTests {
     /// Moves a slider one step up, as VoiceOver's adjust does.
     private func increment(_ slider: NSObject) {
         _ = slider.perform(NSSelectorFromString("accessibilityPerformIncrement"))
-    }
-
-    private func isEnabled(_ element: NSObject) -> Bool {
-        (element.value(forKey: "accessibilityEnabled") as? Bool) == true
     }
 
     private func has(_ label: String, in page: Page) -> Bool {
@@ -222,7 +218,7 @@ struct DisplaySettingsPaneActionTests {
             await page.settle { OffscreenAccessibility.label(of: sliders(in: page)[0]) == "Default" }
             #expect(OffscreenAccessibility.label(of: sliders(in: page)[0]) == "Default")
             let button = try #require(page.elements(role: .button, label: reset).first)
-            #expect(!isEnabled(button))
+            #expect(!OffscreenAccessibility.isEnabled(button))
         }
     }
 
@@ -378,8 +374,8 @@ struct DisplaySettingsPaneActionTests {
             let template = world.settings.globalConfiguration
             #expect(world.settings.configuration(forUUID: Self.studio) == template)
             #expect(world.settings.displays.allSatisfy { world.settings.configurations[$0.id] == template })
-            await page.settle { !isEnabled(page.elements(role: .button, label: apply)[0]) }
-            #expect(!isEnabled(try #require(page.elements(role: .button, label: apply).first)), "nothing is left to copy")
+            await page.settle { !OffscreenAccessibility.isEnabled(page.elements(role: .button, label: apply)[0]) }
+            #expect(!OffscreenAccessibility.isEnabled(try #require(page.elements(role: .button, label: apply).first)), "nothing is left to copy")
         }
     }
 
@@ -403,7 +399,7 @@ struct DisplaySettingsPaneActionTests {
 
             let second = first.withItemSpacingOffset(-2)
             world.settings.globalConfiguration = second
-            await page.settle { isEnabled(page.elements(role: .button, label: apply)[0]) }
+            await page.settle { OffscreenAccessibility.isEnabled(page.elements(role: .button, label: apply)[0]) }
             answers.choice = .updateAllProfiles
             try page.press(apply)
             #expect(world.settings.configuration(forUUID: Self.studio) == second)
@@ -463,12 +459,12 @@ struct DisplaySettingsPaneActionTests {
             let apply = "Apply template to all displays"
             await showTab("Template for new displays", in: world)
             await page.settle { has(apply, in: page) }
-            #expect(isEnabled(try #require(page.elements(role: .button, label: apply).first)), "Studio differs from the template")
+            #expect(OffscreenAccessibility.isEnabled(try #require(page.elements(role: .button, label: apply).first)), "Studio differs from the template")
             #expect(page.texts().contains { $0.contains("the next time they start") }, "write-only mode promises no relaunch")
 
             world.settings.configurations = [:]
-            await page.settle { !isEnabled(page.elements(role: .button, label: apply)[0]) }
-            #expect(!isEnabled(try #require(page.elements(role: .button, label: apply).first)), "nothing to copy")
+            await page.settle { !OffscreenAccessibility.isEnabled(page.elements(role: .button, label: apply)[0]) }
+            #expect(!OffscreenAccessibility.isEnabled(try #require(page.elements(role: .button, label: apply).first)), "nothing to copy")
 
             let before = world.settings.globalConfiguration
             increment(try #require(sliders(in: page).first))
@@ -481,6 +477,15 @@ struct DisplaySettingsPaneActionTests {
             await page.settle { world.settings.globalConfiguration.useThawBar != before.useThawBar }
             #expect(world.settings.globalConfiguration.useThawBar == !before.useThawBar, "the cards edit the template")
             #expect(world.settings.configurations.isEmpty)
+
+            // The Thaw Bar's controls depend on this switch while the bar is only for Always Hidden.
+            let alwaysHidden = "Open Always Hidden in the \(Constants.displayName) Bar"
+            world.appState.settings.layout.enableAlwaysHiddenSection = true
+            world.settings.globalConfiguration = world.settings.globalConfiguration
+                .withUseThawBar(false)
+                .withUseThawBarForAlwaysHidden(true)
+            await page.settle { page.texts().contains(alwaysHidden) }
+            #expect(page.texts().contains(alwaysHidden))
         }
     }
 
@@ -504,6 +509,33 @@ struct DisplaySettingsPaneActionTests {
         }
     }
 
+    @Test("Display settings that can't be written say so on the page, until a write succeeds")
+    func persistenceFailure() async throws {
+        try await withWorld { world in
+            let warning = "Display settings weren’t saved"
+            let showsWarning = { world.page.texts().contains { $0.contains(warning) } }
+            #expect(!showsWarning())
+
+            // JSON has no infinity, so a template with one can't be encoded. The with… helpers would clamp it.
+            let base = world.settings.globalConfiguration
+            world.settings.globalConfiguration = DisplayThawBarConfiguration(
+                useThawBar: base.useThawBar,
+                thawBarLocation: base.thawBarLocation,
+                alwaysShowHiddenItems: base.alwaysShowHiddenItems,
+                thawBarLayout: base.thawBarLayout,
+                gridColumns: base.gridColumns,
+                itemSpacingOffset: .infinity,
+                thawBarItemScale: base.thawBarItemScale
+            )
+            await world.page.settle(until: showsWarning)
+            #expect(showsWarning())
+
+            world.settings.globalConfiguration = base
+            await world.page.settle { !showsWarning() }
+            #expect(!showsWarning())
+        }
+    }
+
     @Test("The search sections map onto the tab that holds them")
     func tabForSection() {
         #expect(DisplaysTab(section: "Menu bar item spacing") == .spacing)
@@ -518,89 +550,73 @@ struct DisplaySettingsPaneActionTests {
     /// The alerts only show in a visible window, so their buttons are drawn here on their own.
     /// Pressing one only reports its choice: what an answer does goes through Confirmations, as the other tests do.
     @Test("The confirmation buttons offer a profile choice only while a profile is active")
-    func confirmationButtons() async throws {
-        try await withWorld { world in
-            let pane = DisplaySettingsPane(displaySettings: world.settings)
-            @MainActor func buttons(_ view: some View, pressing: Bool = false) async -> [String] {
-                let page = OffscreenRender(
-                    AnyView(VStack { view }.environment(world.appState).frame(width: 400, height: 300)),
-                    size: CGSize(width: 400, height: 300)
-                )
-                await page.settle { page.elements().contains { OffscreenAccessibility.role(of: $0) == .button } }
-                let buttons = page.elements().filter { OffscreenAccessibility.role(of: $0) == .button }
-                if pressing { buttons.forEach(OffscreenAccessibility.press) }
-                return buttons.compactMap { OffscreenAccessibility.label(of: $0) }
-            }
-
-            let withProfile = ["Update Active Profile", "Update All Profiles", "Cancel"]
-            let withoutProfile = ["Apply", "Cancel"]
-
-            let spacing = DisplaySettingsPane.PendingSpacingApply(
-                displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
-                activeProfileID: UUID(), activeProfileName: "Work"
+    func confirmationButtons() async {
+        let appState = AppState()
+        let pane = DisplaySettingsPane(displaySettings: appState.settings.displaySettings)
+        @MainActor func buttons(_ view: some View, pressing: Bool = false) async -> [String] {
+            let page = OffscreenRender(
+                AnyView(VStack { view }.environment(appState).frame(width: 400, height: 300)),
+                size: CGSize(width: 400, height: 300)
             )
-            #expect(await buttons(pane.spacingConfirmationButtons(for: spacing)) == withProfile)
-            let spacingWithout = DisplaySettingsPane.PendingSpacingApply(
-                displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
-                activeProfileID: nil, activeProfileName: nil
-            )
-            #expect(await buttons(pane.spacingConfirmationButtons(for: spacingWithout)) == withoutProfile)
-
-            let global = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: UUID(), activeProfileName: "Work")
-            #expect(await buttons(pane.globalConfirmationButtons(for: global)) == withProfile)
-            let globalWithout = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: nil, activeProfileName: nil)
-            #expect(await buttons(pane.globalConfirmationButtons(for: globalWithout)) == withoutProfile)
-
-            var answers: [DisplaySettingsPane.ConfirmationChoice] = []
-            for hasActiveProfile in [true, false] {
-                _ = await buttons(pane.profileConfirmationButtons(hasActiveProfile: hasActiveProfile) { answers.append($0) }, pressing: true)
-            }
-            #expect(answers == [.updateActiveProfile, .updateAllProfiles, .cancel, .apply, .cancel])
+            await page.settle { page.elements().contains { OffscreenAccessibility.role(of: $0) == .button } }
+            let buttons = page.elements().filter { OffscreenAccessibility.role(of: $0) == .button }
+            if pressing { buttons.forEach(OffscreenAccessibility.press) }
+            return buttons.compactMap { OffscreenAccessibility.label(of: $0) }
         }
+
+        let withProfile = ["Update Active Profile", "Update All Profiles", "Cancel"]
+        let withoutProfile = ["Apply", "Cancel"]
+
+        let spacing = DisplaySettingsPane.PendingSpacingApply(
+            displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
+            activeProfileID: UUID(), activeProfileName: "Work"
+        )
+        #expect(await buttons(pane.spacingConfirmationButtons(for: spacing)) == withProfile)
+        let spacingWithout = DisplaySettingsPane.PendingSpacingApply(
+            displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
+            activeProfileID: nil, activeProfileName: nil
+        )
+        #expect(await buttons(pane.spacingConfirmationButtons(for: spacingWithout)) == withoutProfile)
+
+        let global = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: UUID(), activeProfileName: "Work")
+        #expect(await buttons(pane.globalConfirmationButtons(for: global)) == withProfile)
+        let globalWithout = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: nil, activeProfileName: nil)
+        #expect(await buttons(pane.globalConfirmationButtons(for: globalWithout)) == withoutProfile)
+
+        var answers: [DisplaySettingsPane.ConfirmationChoice] = []
+        for hasActiveProfile in [true, false] {
+            _ = await buttons(pane.profileConfirmationButtons(hasActiveProfile: hasActiveProfile) { answers.append($0) }, pressing: true)
+        }
+        #expect(answers == [.updateActiveProfile, .updateAllProfiles, .cancel, .apply, .cancel])
     }
 
     @Test("The confirmation messages say who is restarted and where the spacing is saved")
-    func confirmationMessages() async throws {
-        try await withWorld { world in
-            let pane = DisplaySettingsPane(displaySettings: world.settings)
-            let active = DisplaySettingsPane.PendingSpacingApply(
-                displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
-                activeProfileID: UUID(), activeProfileName: "Work"
-            )
-            let activeMessage = pane.spacingConfirmationMessage(for: active)
-            #expect(activeMessage.contains("relaunches every app with a menu bar item"))
-            #expect(activeMessage.contains("“Work”"))
+    func confirmationMessages() {
+        let settings = AppState().settings.displaySettings
+        settings.spacingApplyMode = .writeOnly
+        let pane = DisplaySettingsPane(displaySettings: settings)
+        let active = DisplaySettingsPane.PendingSpacingApply(
+            displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: true,
+            activeProfileID: UUID(), activeProfileName: "Work"
+        )
+        let activeMessage = pane.spacingConfirmationMessage(for: active)
+        #expect(activeMessage.contains("relaunches every app with a menu bar item"))
+        #expect(activeMessage.contains("“Work”"))
 
-            let other = DisplaySettingsPane.PendingSpacingApply(
-                displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: false,
-                activeProfileID: nil, activeProfileName: nil
-            )
-            #expect(pane.spacingConfirmationMessage(for: other).isEmpty, "another display restarts nothing and has no profile to choose")
+        let other = DisplaySettingsPane.PendingSpacingApply(
+            displayID: Self.studio, displayName: "Studio", offset: 6, isActiveDisplay: false,
+            activeProfileID: nil, activeProfileName: nil
+        )
+        #expect(pane.spacingConfirmationMessage(for: other).isEmpty, "another display restarts nothing and has no profile to choose")
 
-            let global = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: UUID(), activeProfileName: "Work")
-            let writeOnly = pane.globalConfirmationMessage(for: global)
-            #expect(writeOnly.contains("apps are not restarted"))
-            #expect(writeOnly.contains("“Work”"))
+        let global = DisplaySettingsPane.PendingGlobalApply(displayCount: 2, activeProfileID: UUID(), activeProfileName: "Work")
+        let writeOnly = pane.globalConfirmationMessage(for: global)
+        #expect(writeOnly.contains("apps are not restarted"))
+        #expect(writeOnly.contains("“Work”"))
 
-            world.settings.spacingApplyMode = .relaunchApps
-            let relaunch = pane.globalConfirmationMessage(for: .init(displayCount: 1, activeProfileID: nil, activeProfileName: nil))
-            #expect(relaunch.contains("Thaw will relaunch each app"))
-            #expect(!relaunch.contains("“"), "with no profile active there is no profile to choose")
-        }
-    }
-
-    @Test("The template offers the Always Hidden switch its Thaw Bar controls depend on")
-    func templateAlwaysHiddenSwitch() async throws {
-        try await withWorld { world in
-            let label = "Open Always Hidden in the \(Constants.displayName) Bar"
-            world.appState.settings.layout.enableAlwaysHiddenSection = true
-            world.settings.globalConfiguration = world.settings.globalConfiguration
-                .withUseThawBar(false)
-                .withUseThawBarForAlwaysHidden(true)
-            await showTab("Template for new displays", in: world)
-            await world.page.settle { has("Apply template to all displays", in: world.page) }
-
-            #expect(world.page.texts().contains(label))
-        }
+        settings.spacingApplyMode = .relaunchApps
+        let relaunch = pane.globalConfirmationMessage(for: .init(displayCount: 1, activeProfileID: nil, activeProfileName: nil))
+        #expect(relaunch.contains("Thaw will relaunch each app"))
+        #expect(!relaunch.contains("“"), "with no profile active there is no profile to choose")
     }
 }

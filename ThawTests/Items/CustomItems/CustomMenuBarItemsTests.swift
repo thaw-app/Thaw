@@ -124,7 +124,7 @@ struct CustomMenuBarItemsTests {
 
         let items = harness.manager()
         harness.start(items)
-        await settle { harness.system.opens.count == 1 }
+        await waitUntil { harness.system.opens.count == 1 }
 
         #expect(harness.system.opens.first?.url == first.bundleURL)
         #expect(harness.system.opens.first?.arguments.first == "--parent-pid")
@@ -144,7 +144,7 @@ struct CustomMenuBarItemsTests {
         harness.sections.sectionAssignment[identifier(second)] = .hidden
         items.add()
         items.add()
-        await settle { harness.system.opens.count == 2 }
+        await waitUntil { harness.system.opens.count == 2 }
 
         #expect(harness.sections.writes == [.section(.visible, identifier(second))])
     }
@@ -155,7 +155,7 @@ struct CustomMenuBarItemsTests {
         let items = harness.manager()
         harness.start(items)
         var item = try #require(items.add())
-        await settle { harness.system.opens.count == 1 }
+        await waitUntil { harness.system.opens.count == 1 }
         item.name = "Docs"
         item.slot = 3
         item.actions = [Self.docs]
@@ -213,7 +213,7 @@ struct CustomMenuBarItemsTests {
         let items = harness.manager()
         harness.start(items)
         let id = try #require(items.add()).id
-        await settle { harness.system.opens.count == 1 }
+        await waitUntil { harness.system.opens.count == 1 }
         items.edit(id) { $0.actions = [CustomItemAction(kind: .app, target: "com.example.Mail")] }
         var mail: String? = "2"
         items.badgeLabel = { $0 == "com.example.Mail" ? mail : nil }
@@ -255,7 +255,7 @@ struct CustomMenuBarItemsTests {
         harness.start(items)
         let item = try #require(items.add())
         let first = try slot(1)
-        await settle { harness.system.opens.count == 1 }
+        await waitUntil { harness.system.opens.count == 1 }
         let typed = "\(first.bundleIdentifier):\(first.autosaveName)"
         Defaults.set([typed: "Mine", "com.example.app:Item": "Other"], forKey: .menuBarItemCustomNames)
 

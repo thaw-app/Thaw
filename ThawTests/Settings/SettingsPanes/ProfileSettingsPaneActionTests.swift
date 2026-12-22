@@ -61,7 +61,10 @@ struct ProfileSettingsPaneActionTests {
             appState: appState,
             size: Self.size
         )
-        await page.settle { (try? page.pixels())?.contains { $0 != 0 } == true }
+        await page.settle {
+            let labels = page.elements().compactMap { OffscreenAccessibility.label(of: $0) }
+            return labels.contains("Save Current") && names.allSatisfy { name in labels.contains { $0.hasPrefix(name + ",") } }
+        }
         try await body(manager, appState, page)
     }
 
@@ -76,13 +79,6 @@ struct ProfileSettingsPaneActionTests {
     /// The page's text fields: the rename field of a row being renamed, then the new profile name.
     private func fields(in page: Page) -> [NSTextField] {
         page.views(NSTextField.self).filter(\.isEditable)
-    }
-
-    /// What the page's pickers show as chosen.
-    private func popUpValues(in page: Page) -> [String] {
-        page.elements()
-            .filter { OffscreenAccessibility.role(of: $0) == .popUpButton }
-            .compactMap { OffscreenAccessibility.string("accessibilityValue", of: $0) }
     }
 
     private func undoManager(of page: Page) throws -> UndoManager {
@@ -266,10 +262,10 @@ struct ProfileSettingsPaneActionTests {
             try #require(try saved(work) == original && saved(home) == original)
 
             // Home's display shows in the picker once the page has moved to Home's details.
-            #expect(!popUpValues(in: page).contains("Studio · Disconnected"), "the page opens on the first profile")
+            #expect(!page.popUpValues().contains("Studio · Disconnected"), "the page opens on the first profile")
             try OffscreenAccessibility.press(row("Home", in: page))
-            await page.settle { popUpValues(in: page).contains("Studio · Disconnected") }
-            #expect(popUpValues(in: page).contains("Studio · Disconnected"), "picking a row shows that profile's details")
+            await page.settle { page.popUpValues().contains("Studio · Disconnected") }
+            #expect(page.popUpValues().contains("Studio · Disconnected"), "picking a row shows that profile's details")
             appState.settings.visibility.showOnHover = !original
 
             try page.press("Update from Menu Bar")
@@ -315,13 +311,13 @@ struct ProfileSettingsPaneActionTests {
             #expect(texts.contains { $0.contains("Applied by your Focus.") })
 
             try OffscreenAccessibility.press(row("Work", in: page))
-            await page.settle { !popUpValues(in: page).contains("Studio · Disconnected") }
+            await page.settle { !page.popUpValues().contains("Studio · Disconnected") }
             let rule = try #require(page.elements().first {
                 OffscreenAccessibility.role(of: $0) == .button && OffscreenAccessibility.label(of: $0)?.hasPrefix("Your Focus") == true
             })
             OffscreenAccessibility.press(rule)
-            await page.settle { popUpValues(in: page).contains("Studio · Disconnected") }
-            #expect(popUpValues(in: page).contains("Studio · Disconnected"), "the rule shows its profile's switches")
+            await page.settle { page.popUpValues().contains("Studio · Disconnected") }
+            #expect(page.popUpValues().contains("Studio · Disconnected"), "the rule shows its profile's switches")
         }
     }
 
@@ -348,7 +344,7 @@ struct ProfileSettingsPaneActionTests {
                 ))
                 window.firstResponder?.keyDown(with: event)
             }
-            let showsHome = { popUpValues(in: page).contains("Studio · Disconnected") }
+            let showsHome = { page.popUpValues().contains("Studio · Disconnected") }
             try #require(!showsHome(), "the page opens on the first profile")
 
             // The list is one keyboard stop; how many stops come before it depends on the

@@ -112,48 +112,4 @@ struct MenuBarItemGroupingTests {
         #expect(MenuBarItemGrouping.group(containing: 1, in: tags)?.memberIndices == [0, 1])
         #expect(MenuBarItemGrouping.group(containing: 2, in: tags) == nil)
     }
-
-    // MARK: Block move
-
-    @Test
-    func moveBlockForward() {
-        let moved = MenuBarItemGrouping.moveBlock(
-            ["A1", "A2", "X", "Y"],
-            sourceRange: 0 ..< 2,
-            toIndexInOriginal: 4
-        )
-        #expect(moved == ["X", "Y", "A1", "A2"])
-    }
-
-    @Test
-    func moveBlockBackward() {
-        let moved = MenuBarItemGrouping.moveBlock(
-            ["X", "Y", "A1", "A2"],
-            sourceRange: 2 ..< 4,
-            toIndexInOriginal: 0
-        )
-        #expect(moved == ["A1", "A2", "X", "Y"])
-    }
-
-    @Test
-    func moveBlockIntoMiddle() {
-        // Destination 3 refers to Y in the original array, not in the remainder.
-        let moved = MenuBarItemGrouping.moveBlock(
-            ["A1", "A2", "X", "Y", "Z"],
-            sourceRange: 0 ..< 2,
-            toIndexInOriginal: 3
-        )
-        #expect(moved == ["X", "A1", "A2", "Y", "Z"])
-    }
-
-    @Test
-    func moveBlockToSamePositionIsIdentity() {
-        let original = ["X", "A1", "A2", "Y"]
-        let moved = MenuBarItemGrouping.moveBlock(
-            original,
-            sourceRange: 1 ..< 3,
-            toIndexInOriginal: 1
-        )
-        #expect(moved == original)
-    }
 }

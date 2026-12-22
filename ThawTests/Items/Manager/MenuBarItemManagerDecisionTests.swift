@@ -56,6 +56,32 @@ struct PartialScanFollowUpTests {
         #expect(!MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: false, pendingDeferredRebalance: true, hasFreshKnownInventory: false))
         #expect(!MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: false, pendingDeferredRebalance: false, hasFreshKnownInventory: true))
     }
+
+    @MainActor
+    @Test(
+        "A complete scan settles what a partial one left, and frees saves held longer than ten seconds",
+        .scratchDefaults,
+        arguments: [(Duration.seconds(11), false), (Duration.zero, true)]
+    )
+    func completeScanReleasesAStaleHold(age: Duration, stillHeld: Bool) {
+        let manager = MenuBarItemManager()
+        // A settling bar keeps the pass from saving an order or judging which apps are missing.
+        manager.barSettling.holdForTesting()
+        defer { manager.barSettling.releaseForTesting() }
+        manager.publishedCacheAwaitsFullScan = true
+        manager.isRestoringItemOrder = true
+        manager.isRestoringItemOrderTimestamp = ContinuousClock.now - age
+        let dividers = ControlItemPair(hidden: StrandSelectionTests.hiddenDivider(x: 300), alwaysHidden: nil)
+
+        manager.finishPublishedCache(
+            MenuBarItemManager.CacheContext(controlItems: dividers, displayID: nil),
+            running: RunningApplicationSnapshot(processIDs: [], bundleIdentifiers: [])
+        )
+
+        #expect(!manager.publishedCacheAwaitsFullScan)
+        #expect(manager.isRestoringItemOrder == stillHeld)
+        #expect((manager.isRestoringItemOrderTimestamp != nil) == stillHeld)
+    }
 }
 
 /// A pending visible edit is retired only from a read that has the items it orders.
@@ -83,6 +109,23 @@ struct OrderConfirmationCoverageTests {
     @Test("An ordered item the cache doesn't have either, such as a closed app's, isn't expected")
     func closedAppIsNotExpected() {
         #expect(MenuBarItemManager.desiredItemsMissing(from: [Self.a], desiredOrder: Self.order, cached: [Self.a]).isEmpty)
+    }
+
+    @MainActor
+    @Test("An order is confirmed only by a read that has all its items, in that order")
+    func confirmsOnlyACompleteOrderedRead() {
+        let first = ItemsFixture.item("First", x: 100, y: 3, windowID: 1)
+        let second = ItemsFixture.item("Second", x: 130, y: 3, windowID: 2)
+        let manager = MenuBarItemManager()
+        manager.itemCache[.hidden] = [first, second]
+        let controller = RecordingSectionController()
+        func confirmed(_ order: [MenuBarItem], reading items: [MenuBarItem]) -> Bool {
+            manager.liveOrderConfirmed(order.map(\.uniqueIdentifier), section: .hidden, controller: controller, items: items)
+        }
+
+        #expect(confirmed([first, second], reading: [first, second]))
+        #expect(!confirmed([second, first], reading: [first, second]))
+        #expect(!confirmed([first, second], reading: [first]))
     }
 }
 

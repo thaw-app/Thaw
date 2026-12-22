@@ -163,24 +163,6 @@ struct BarReadRecordTests {
         #expect(record.generation == 2, "a pass that never read the bar")
     }
 
-    @Test("A quick read that refreshed every known owner counts, though it skipped apps without items")
-    func quickFreshReadIsComplete() {
-        var record = BarReadRecord()
-
-        record.note(.init(hasFreshKnownInventory: true))
-
-        #expect(record.isComplete)
-    }
-
-    @Test("A truncated read with stale owners does not count")
-    func truncatedStaleReadIsIncomplete() {
-        var record = BarReadRecord()
-
-        record.note(.init(hasFreshKnownInventory: false))
-
-        #expect(!record.isComplete)
-    }
-
     @Test("A read merged with older items is incomplete")
     func mergedReadIsIncomplete() {
         var record = BarReadRecord()

@@ -1,20 +1,5 @@
 [
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/App/AppDelegate.swift",
-    "line": 481
-   },
-   "reason": "File should contain 400 lines or less: currently contains 481",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "final class AppState {",
   "violation": {
    "location": {
@@ -45,96 +30,6 @@
   }
  },
  {
-  "text": "        enum CodingKeys: String, CodingKey {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/App/ControlStatePublisher.swift",
-    "line": 71
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        typealias Output = NSEvent",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 317
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        typealias Failure = Never",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 318
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        private final class Sink {",
-  "violation": {
-   "location": {
-    "character": 23,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 352
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "final nonisolated class EventTap: @unchecked Sendable {",
-  "violation": {
-   "location": {
-    "character": 19,
-    "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 23
-   },
-   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 278 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Input/Events/EventTap.swift",
-    "line": 445
-   },
-   "reason": "File should contain 400 lines or less: currently contains 445",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    func configureCancellables() {",
   "violation": {
    "location": {
@@ -142,7 +37,7 @@
     "file": "Thaw/Input/Events/HIDEventManager+Lifecycle.swift",
     "line": 17
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 98 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 90 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -155,9 +50,9 @@
    "location": {
     "character": 7,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 26
+    "line": 27
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 377 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 369 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -170,9 +65,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 708
+    "line": 692
    },
-   "reason": "File should contain 400 lines or less: currently contains 708",
+   "reason": "File should contain 400 lines or less: currently contains 692",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -185,9 +80,9 @@
    "location": {
     "character": 5,
     "file": "Thaw/Input/Hotkeys/HotkeyAction.swift",
-    "line": 54
+    "line": 66
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 19",
+   "reason": "Function should have complexity 10 or less; currently complexity is 17",
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
@@ -200,57 +95,12 @@
    "location": {
     "character": 5,
     "file": "Thaw/Input/Hotkeys/HotkeyAction.swift",
-    "line": 54
+    "line": 66
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 69 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 63 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    func commitRecapturePass(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache+Recapture.swift",
-    "line": 235
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 26",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "error"
-  }
- },
- {
-  "text": "    func commitRecapturePass(",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache+Recapture.swift",
-    "line": 235
-   },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 129 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache+Recapture.swift",
-    "line": 926
-   },
-   "reason": "File should contain 400 lines or less: currently contains 926",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
    "severity": "warning"
   }
  },
@@ -290,9 +140,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Capture/MenuBarItemImageCache.swift",
-    "line": 772
+    "line": 754
    },
-   "reason": "File should contain 400 lines or less: currently contains 772",
+   "reason": "File should contain 400 lines or less: currently contains 754",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -949,21 +799,6 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Items/Spacing/MenuBarItemSpacingManager.swift",
-    "line": 522
-   },
-   "reason": "File should contain 400 lines or less: currently contains 522",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
     "file": "Thaw/MenuBar/Appearance/Configurations/MenuBarAppearanceConfigurationV2.swift",
     "line": 462
    },
@@ -995,24 +830,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 767
+    "line": 747
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 17",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    private func observeSettings(appState: AppState) {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 767
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 72 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 54 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -1040,9 +860,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 1499
+    "line": 1472
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1499",
+   "reason": "File should contain 1000 lines or less: currently contains 1472",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1260,21 +1080,6 @@
   }
  },
  {
-  "text": "final class LayoutBarContainer: NSView {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
-    "line": 20
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 677 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
   "text": "    private func subscribeToModelUpdates() {",
   "violation": {
    "location": {
@@ -1302,6 +1107,21 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "error"
+  }
+ },
+ {
+  "text": "}",
+  "violation": {
+   "location": {
+    "character": 1,
+    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "line": 539
+   },
+   "reason": "File should contain 400 lines or less: currently contains 539",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
+   "severity": "warning"
   }
  },
  {
@@ -1335,29 +1155,14 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
-    "line": 972
-   },
-   "reason": "File should contain 400 lines or less: currently contains 972",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "final class LayoutBarItemView: LayoutBarArrangedView {",
   "violation": {
    "location": {
     "character": 7,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 17
+    "line": 18
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 753 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 710 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -1370,24 +1175,9 @@
    "location": {
     "character": 13,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 571
+    "line": 536
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 14",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    private func configureObservations() {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 571
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 75 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 55 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -1415,13 +1205,13 @@
    "location": {
     "character": 1,
     "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
-    "line": 1008
+    "line": 956
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1008",
+   "reason": "File should contain 400 lines or less: currently contains 956",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -1452,66 +1242,6 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
-    "line": 536
-   },
-   "reason": "File should contain 400 lines or less: currently contains 536",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "final class LayoutBarPaddingView: NSView {",
-  "violation": {
-   "location": {
-    "character": 7,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 14
-   },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 963 lines",
-   "ruleDescription": "Type bodies should not span too many lines",
-   "ruleIdentifier": "type_body_length",
-   "ruleName": "Type Body Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "    private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 210
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 23",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "error"
-  }
- },
- {
-  "text": "    private func performLayoutDrop(_ sender: NSDraggingInfo) -> Bool {",
-  "violation": {
-   "location": {
-    "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 210
-   },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 224 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "error"
   }
  },
  {
@@ -1579,21 +1309,6 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarPaddingView.swift",
-    "line": 1315
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1315",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
     "file": "Thaw/Panels/SwapBar/SwapBarManager.swift",
     "line": 428
    },
@@ -1613,21 +1328,6 @@
     "line": 643
    },
    "reason": "File should contain 400 lines or less: currently contains 643",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Settings/Models/Profiles/Profile.swift",
-    "line": 514
-   },
-   "reason": "File should contain 400 lines or less: currently contains 514",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1655,13 +1355,13 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 1007
+    "line": 1000
    },
-   "reason": "File should contain 1000 lines or less: currently contains 1007",
+   "reason": "File should contain 400 lines or less: currently contains 1000",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -1676,81 +1376,6 @@
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        struct Inner: Codable {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/System/ItemEnumerationDump.swift",
-    "line": 40
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        enum Kind {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 38
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 1070
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1070",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
-  }
- },
- {
-  "text": "    nonisolated func separatedFromNearUniformBackground(",
-  "violation": {
-   "location": {
-    "character": 17,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 404
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 63 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    static nonisolated func estimateEdgeRing(",
-  "violation": {
-   "location": {
-    "character": 24,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 945
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
    "severity": "warning"
   }
  },
@@ -1782,21 +1407,6 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 1309
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1309",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
   }
  },
  {
@@ -1946,36 +1556,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 658
-   },
-   "reason": "File should contain 400 lines or less: currently contains 658",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        enum Direction: String { case sent = \"→ SENT\", received = \"← GOT\" }",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "packages/ThawCtl/Sources/ThawCtl/ThawCtlApp.swift",
-    "line": 39
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
    "severity": "warning"
   }
  }
