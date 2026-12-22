@@ -148,17 +148,7 @@ final class LayoutOpaqueSlotView: LayoutBarArrangedView {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        if let tooltipTrackingArea {
-            removeTrackingArea(tooltipTrackingArea)
-        }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
-        tooltipTrackingArea = area
+        tooltipTrackingArea = replaceHoverTrackingArea(tooltipTrackingArea)
     }
 
     override func mouseEntered(with event: NSEvent) {
