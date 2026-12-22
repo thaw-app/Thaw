@@ -58,13 +58,12 @@ extension MenuBarItemManager {
             return .completed(reactionObserved: reaction.didReact)
         }
 
-        // Closing an open menu removes a window, which reads as no reaction;
-        // without this the fallbacks would reopen it.
+        // A second click closes the menu. Never fall through to a press that reopens it.
         let key = item.canonicalIdentifier
         let menusBefore = ownerMenuWindowIDs(item)
-        if mouseButton == .left, let opened = menusOpenedByClick[key], !opened.isDisjoint(with: menusBefore) {
+        if mouseButton == .left, let closing = ClickAttemptPolicy.menusToClose(opened: menusOpenedByClick[key], onScreen: menusBefore) {
             menusOpenedByClick[key] = nil
-            let reacted = await pressConcealedItemInPlace(item)
+            let reacted = await pressConcealedItemInPlace(item, closing: closing)
             MenuBarItemManager.diagLog.info(
                 "clickConcealedItem: \(item.logString) had its menu open; pressed once to close it"
             )
@@ -288,14 +287,19 @@ extension MenuBarItemManager {
     /// Presses the item's AX element without revealing it. Returns whether the
     /// owner reacted. The extras-bar press is frame-matched, so it goes first;
     /// the hosted press covers MenuBarAgent's parked, frameless elements.
-    private func pressConcealedItemInPlace(_ item: MenuBarItem, method: ConcealedItemOpenMethod = .pressInPlace) async -> Bool {
+    private func pressConcealedItemInPlace(
+        _ item: MenuBarItem,
+        method: ConcealedItemOpenMethod = .pressInPlace,
+        closing menus: Set<CGWindowID> = []
+    ) async -> Bool {
         if method == .showMenuInPlace {
             return await InPlaceMenuOpener.showMenu(for: item, pid: resolvedPID(for: item))
         }
         guard beginPress(on: item) else {
             return false
         }
-        let snapshot = ClickReactionVerifier.snapshot(for: item)
+        var snapshot = ClickReactionVerifier.snapshot(for: item)
+        snapshot.closingMenuIDs = menus
         let ownPress = await pressItemViaAccessibility(item)
         var pressed = ownPress
         if !pressed {

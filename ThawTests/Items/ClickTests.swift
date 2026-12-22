@@ -118,6 +118,17 @@ struct ClickAttemptPolicyTests {
         #expect(!ClickAttemptPolicy.closedAWindow(before: [], after: [12]))
     }
 
+    @Test("A second click has to close every menu the owner shows, not only the recorded one", arguments: [
+        ([11], [10, 11], [10, 11]),
+        ([10], [10], [10]),
+        ([10], [11], nil),
+        ([], [10], nil),
+        (nil, [10], nil),
+    ] as [(Set<CGWindowID>?, Set<CGWindowID>, Set<CGWindowID>?)])
+    func menusToClose(opened: Set<CGWindowID>?, onScreen: Set<CGWindowID>, expected: Set<CGWindowID>?) {
+        #expect(ClickAttemptPolicy.menusToClose(opened: opened, onScreen: onScreen) == expected)
+    }
+
     // MARK: After a failed attempt
 
     @Test("An attempt that is not the last is retried, whatever the failure was")
