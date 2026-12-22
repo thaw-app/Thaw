@@ -180,21 +180,6 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Items/Capture/MenuBarItemImageCache+Recapture.swift",
-    "line": 673
-   },
-   "reason": "File should contain 400 lines or less: currently contains 673",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    private func runLiveRefreshLoop() async {",
   "violation": {
    "location": {
@@ -1560,21 +1545,6 @@
   }
  },
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 621
-   },
-   "reason": "File should contain 400 lines or less: currently contains 621",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "    nonisolated func isTransparent(alphaThreshold: CGFloat = 0) -> Bool {",
   "violation": {
    "location": {
@@ -1751,21 +1721,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "packages/ThawCapture/Sources/ThawCapture/ScreenCapture+Hosting.swift",
-    "line": 658
-   },
-   "reason": "File should contain 400 lines or less: currently contains 658",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
    "severity": "warning"
   }
  },
