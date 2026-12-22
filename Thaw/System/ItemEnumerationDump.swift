@@ -199,7 +199,7 @@ enum ItemEnumerationDump {
             diagLog.warning("dump: failed to compose callback URL")
             return
         }
-        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: CallbackRecipient.responseConfiguration)
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     private static func readApps(from fileURL: URL) -> [DumpedApp] {

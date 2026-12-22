@@ -71,6 +71,7 @@ private struct ThawWindowContent<Content: View>: View {
                 content()
                     // Glass buttons are capsules, as in macOS's own glass windows.
                     .buttonBorderShape(.capsule)
+                    .thawTextSize()
             }
         }
         .onWindowChange { window in

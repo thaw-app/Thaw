@@ -42,9 +42,14 @@ extension ThawBarContentView {
         )
     }
 
-    /// One row's height in the vertical and grid arrangements. The horizontal bar
-    /// keeps the menu bar's height so it lines up under it.
+    /// One row's height in the vertical and grid arrangements.
     var itemRowHeight: CGFloat {
         itemSizing.rowHeight(fitting: contentHeight)
+    }
+
+    /// The horizontal bar's height, which its corners also follow in every arrangement: the
+    /// menu bar's, so the bar lines up under it, until items are drawn larger than in the menu bar.
+    var barHeight: CGFloat {
+        itemSizing.barHeight(fitting: contentHeight)
     }
 }

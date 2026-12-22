@@ -204,9 +204,14 @@ nonisolated enum AXCropRules {
         overflowBounds: [CGRect],
         minimumOverflowCoverage: CGFloat = nativeOverflowCoverageFraction
     ) -> Bool {
-        overflowBounds.contains { overflow in
-            let overlap = bounds.intersection(overflow).width
-            return overlap >= overflow.width * minimumOverflowCoverage
+        MenuBarItemGeometry.isFoldedBehindNativeOverflow(
+            bounds,
+            overflowBounds: overflowBounds,
+            minimumCoverage: minimumOverflowCoverage
+        ) || overflowBounds.contains { overflow in
+            let overlap = bounds.intersection(overflow)
+            return !overlap.isNull && overlap.width > 0 && overlap.height > 0
+                && overlap.width >= overflow.width * minimumOverflowCoverage
         }
     }
 

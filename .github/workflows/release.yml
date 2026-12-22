@@ -5,7 +5,9 @@ name: Release
 # build-macos-app.yml, which attests the commit the run was dispatched from,
 # and published by org-ci's release-macos-app.yml. The release is created as a
 # draft with the attestation bundles attached and published when Publish
-# release is checked. The Sparkle feed lives in thaw-app/updates.
+# release is checked. The Sparkle feed lives in thaw-app/updates. Feed only
+# builds nothing: it pushes the appcast of a tag already published on both
+# releases, from the ZIP its thaw-app/updates release serves.
 
 on:
   workflow_dispatch:
@@ -41,6 +43,11 @@ on:
         required: false
         type: boolean
         default: true
+      appcast_only:
+        description: "Feed only: push the appcast of a tag already published. Builds and uploads nothing."
+        required: false
+        type: boolean
+        default: false
       dry_run:
         description: "Dry run: build and report only. Publishes nothing, signs nothing."
         required: false
@@ -132,7 +139,7 @@ jobs:
   # permanent Sigstore / GitHub record.
   build:
     needs: meta
-    if: github.repository == 'thaw-app/Thaw'
+    if: github.repository == 'thaw-app/Thaw' && !inputs.appcast_only
     permissions:
       contents: read
       id-token: write
@@ -164,12 +171,13 @@ jobs:
   # 2.x feed for stonerl/Thaw. Needs approval on the `release` environment.
   release:
     needs: [meta, build]
-    if: github.repository == 'thaw-app/Thaw'
+    # A feed-only run has no build to wait for.
+    if: ${{ !cancelled() && github.repository == 'thaw-app/Thaw' && needs.meta.result == 'success' && (inputs.appcast_only || needs.build.result == 'success') }}
     permissions:
       contents: write
       id-token: write
     # The org-ci revision with release-app-client-id.
-    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@841f46f04c3f971b1250dda1f181701aa37c0575
+    uses: thaw-app/org-ci/.github/workflows/release-macos-app.yml@e9f05faabcd94980da41cc3a2f1729ba19d86b11
     with:
       tag: ${{ needs.meta.outputs.tag }}
       channel: ${{ needs.meta.outputs.channel }}
@@ -193,8 +201,8 @@ jobs:
         CHANGELOG.md
         Thaw/Resources/CHANGELOG.md
       # Matches the Sparkle version in Package.resolved.
-      sparkle-version: "2.11.0"
-      sparkle-sha256: 34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e
+      sparkle-version: "2.10.1"
+      sparkle-sha256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
       updates-repository: thaw-app/updates
       appcast-repository: thaw-app/updates
       appcast-branch: gh-pages
@@ -211,7 +219,8 @@ jobs:
       environment: release
       # Sparkle's tools, ditto, codesign and stapler need macOS.
       runner: xcode-27
-      publish-release: ${{ inputs.publish_release }}
+      publish-release: ${{ inputs.publish_release || inputs.appcast_only }}
       publish-appcast: ${{ inputs.publish_appcast }}
+      appcast-only: ${{ inputs.appcast_only }}
       dry-run: ${{ inputs.dry_run }}
     secrets: inherit

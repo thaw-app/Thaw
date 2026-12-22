@@ -328,6 +328,16 @@ struct DisplayThawBarConfigurationTests {
         #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: JSONEncoder().encode(saved)) == saved)
     }
 
+    @Test("A saved item size loads as it was, and only one past 200% is clamped", arguments: [
+        (0.6, 0.6), (0.8, 0.8), (1.0, 1.0), (1.5, 1.5), (2.0, 2.0), (2.5, 2.0),
+    ])
+    func decodesItemScale(saved: Double, loaded: Double) throws {
+        let data = Data(#"{"useIceBar": true, "iceBarLocation": 0, "alwaysShowHiddenItems": false, "thawBarItemScale": \#(saved)}"#.utf8)
+        #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: data).thawBarItemScale == loaded)
+        let configuration = DisplayThawBarConfiguration.defaultConfiguration.withThawBarItemScale(saved)
+        #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: JSONEncoder().encode(configuration)) == configuration)
+    }
+
     @Test("Encoding keeps the Ice-era and Thaw 2 keys")
     func encodedKeys() throws {
         let data = try JSONEncoder().encode(DisplayThawBarConfiguration.defaultConfiguration)

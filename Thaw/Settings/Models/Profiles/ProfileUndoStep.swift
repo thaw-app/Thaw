@@ -59,12 +59,8 @@ enum ProfileUndoStep {
             return .rename(id: id, to: previousName)
         case let .replace(profiles):
             let previous = try profiles.map { try manager.loadProfile(id: $0.id) }
-            for (profile, replaced) in zip(profiles, previous) {
+            for profile in profiles {
                 try manager.replaceProfile(profile)
-                // A layout save refreshed the order New Items placement reads, so taking the save back has to as well.
-                if profile.menuBarLayout != replaced.menuBarLayout, let itemManager = manager.appState?.itemManager {
-                    manager.rearmActiveLayoutIfNeeded(updatedID: profile.id, scope: .layoutOnly, layout: profile.menuBarLayout, itemManager: itemManager)
-                }
             }
             return .replace(previous)
         }

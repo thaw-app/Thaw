@@ -14,7 +14,6 @@ struct CaptureUIVisibilityTests {
     @Test("Opening a capture pane starts capture before the window is visible")
     func settingsOpening() throws {
         let navigation = AppNavigationState()
-        navigation.isSimpleModeSettings = false
         navigation.settingsNavigationIdentifier = .menuBarLayout
         let request = try #require(navigation.beginSettingsPresentation())
         #expect(navigation.hasCaptureUI)
@@ -32,7 +31,6 @@ struct CaptureUIVisibilityTests {
     @Test("A pane that draws no captures never starts capture")
     func nonCapturePane() throws {
         let navigation = AppNavigationState()
-        navigation.isSimpleModeSettings = false
         navigation.settingsNavigationIdentifier = .general
         let request = try #require(navigation.beginSettingsPresentation())
         #expect(!navigation.hasCaptureUI)
@@ -49,29 +47,9 @@ struct CaptureUIVisibilityTests {
         #expect(!navigation.hasCaptureUI)
     }
 
-    @Test("Simple Mode draws captured glyphs whatever pane the sidebar last showed")
-    func simpleModePane() throws {
-        let navigation = AppNavigationState()
-        // Simple Mode has no sidebar, so the identifier keeps whatever the
-        // full window was last on: here, a pane that draws no captures.
-        navigation.settingsNavigationIdentifier = .general
-        navigation.isSimpleModeSettings = true
-        let request = try #require(navigation.beginSettingsPresentation())
-        #expect(navigation.hasCaptureUI)
-        navigation.isSettingsPresented = true
-        #expect(navigation.hasVisibleCaptureUI)
-        // Leaving Simple Mode drops back to the pane's own answer.
-        navigation.isSimpleModeSettings = false
-        #expect(!navigation.hasVisibleCaptureUI)
-        navigation.isSettingsPresented = false
-        navigation.finishSettingsPresentation(request)
-        #expect(!navigation.hasCaptureUI)
-    }
-
     @Test("Expired presentation cannot close a newer capture request")
     func staleOpeningExpiry() throws {
         let navigation = AppNavigationState()
-        navigation.isSimpleModeSettings = false
         navigation.settingsNavigationIdentifier = .menuBarLayout
         let oldRequest = try #require(navigation.beginSettingsPresentation())
         navigation.cancelSettingsPresentation()

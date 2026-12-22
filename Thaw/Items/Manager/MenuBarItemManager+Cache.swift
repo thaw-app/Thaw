@@ -29,6 +29,10 @@ extension MenuBarItemManager {
 
         /// Whether the cache's last read saw the whole bar, which settling and the structural pass check.
         fileprivate(set) var lastRead = BarReadRecord()
+
+        /// Armed by deferred profile applies or coalesced confirmation follow-ups so an immediate
+        /// overflow rebalance runs only after an accepted complete cache publication lands.
+        var pendingDeferredOverflowRebalance = false
     }
 
     /// Defined in MenuBarModel so backends can use section buckets without linking the orchestrator.
@@ -110,34 +114,30 @@ extension MenuBarItemManager {
 
     /// Callers must settle dividers; this path does not recheck order or recurse into repair.
     /// Retry garbled mid-reflow scans against the trailing-anchor invariant twice, then publish to avoid stalling the cache.
-    /// - Returns: False when the pass was dropped without publishing, so its read must not be noted.
     private func uncheckedCacheItems(
         items: [MenuBarItem],
         controlItems: ControlItemPair,
         displayID: CGDirectDisplayID?,
         publicationGeneration: UInt64,
+        read: BarReadRecord.Read,
         observationOnly: Bool = false
-    ) async -> Bool {
+    ) async {
         guard layoutPublication.canPublish(generation: publicationGeneration) else {
             scheduleCoalescedCacheRerun(discardingPass: true)
-            return false
+            return
         }
         MenuBarItemManager.diagLog.debug("uncheckedCacheItems: processing \(items.count) items for caching")
         var items = items
+        var acceptedRead = read
         var sanityAttempts = 0
         // The process table, read once off the main actor and shared by the liveness filter in bucketing,
         // the one at publication and the unseen-host check. The guard after it stops a pass that a purge overtook.
         var running = await RunningApplicationSnapshot.current()
         guard layoutPublication.canPublish(generation: publicationGeneration) else {
             scheduleCoalescedCacheRerun(discardingPass: true)
-            return false
+            return
         }
-        var context = bucketedCacheContext(
-            items: items,
-            controlItems: controlItems,
-            displayID: displayID,
-            running: running
-        )
+        var context = bucketedCacheContext(items: items, controlItems: controlItems, displayID: displayID, running: running)
 
         // One-shot, after items have settled so identifier shapes are final:
         // see pruneSavedSectionOrderGhosts() for what is safe to prune.
@@ -157,13 +157,9 @@ extension MenuBarItemManager {
             }
 
             guard itemCache != context.cache else {
-                if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
-                    MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
-                    finishPublishedCache(context, running: running)
-                } else {
-                    MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
-                }
-                return true
+                cacheCycleState.lastRead.note(acceptedRead)
+                handleUnchangedCache(context, running: running, observationOnly: observationOnly)
+                return
             }
 
             // Validate only changed caches to catch garbled reflow scans without retrying stable violations forever.
@@ -178,8 +174,11 @@ extension MenuBarItemManager {
                     guard snapshot.knownInventory.isFresh,
                           layoutPublication.canPublish(generation: publicationGeneration)
                     else {
+                        if !snapshot.knownInventory.isFresh {
+                            cacheCycleState.lastRead.note(.failedAttempt)
+                        }
                         scheduleCoalescedCacheRerun(discardingPass: true)
-                        return false
+                        return
                     }
                     let rescan = snapshot.freshItems
                     if rescan.isEmpty {
@@ -192,6 +191,7 @@ extension MenuBarItemManager {
                             "Scan sanity check failed (attempt \(sanityAttempts)/\(maximumSanityAttempts)): \(violation); re-scanning before publishing"
                         )
                         items = rescan
+                        acceptedRead.replaceWithFreshRescan()
                         context = bucketedCacheContext(items: items, controlItems: controlItems, displayID: displayID, running: running)
                         continue
                     }
@@ -206,7 +206,7 @@ extension MenuBarItemManager {
             // again at publication so the old in-flight pass cannot undo purge.
             guard layoutPublication.canPublish(generation: publicationGeneration) else {
                 scheduleCoalescedCacheRerun(discardingPass: true)
-                return false
+                return
             }
             context.cache = context.cache.retainingRunningOwners(
                 processIDs: running.processIDs,
@@ -215,16 +215,17 @@ extension MenuBarItemManager {
             if let displayID {
                 recordVisibleControlObservation(items: items, displayID: displayID)
             }
+            cacheCycleState.lastRead.note(acceptedRead)
             itemCache = context.cache
             break
         }
 
         guard !observationOnly else {
             publishedCacheAwaitsFullScan = true
-            return true
+            consumePendingDeferredOverflowRebalanceIfFresh()
+            return
         }
         finishPublishedCache(context, running: running)
-        return true
     }
 
     /// Suspend trailing-anchor checks during moves and command-drags, when reflow violations are expected.
@@ -419,11 +420,7 @@ extension MenuBarItemManager {
                 // Cancelled tasks leave merged intent for their replacements.
                 guard !Task.isCancelled else { return }
                 self.overflowRebalance.fulfil(turn)
-                if didRebalance {
-                    try? await Task.sleep(for: .milliseconds(200))
-                    guard !Task.isCancelled else { return }
-                    await self.cacheItemsRegardless(skipRecentMoveCheck: true)
-                }
+                await self.runOverflowRebalanceFollowUp(didRebalance: didRebalance)
             }
         }
     }
@@ -447,10 +444,8 @@ extension MenuBarItemManager {
             guard !Task.isCancelled else { return }
             let skipRecentMoveCheck = coalescedCacheRerun.takeSkip()
             let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
-            guard signature != self.cacheCycleState.cachedItemSignature else {
-                // Bar has settled, stop the chain rather than recache no-op work.
-                return
-            }
+            // Bar has settled, stop the chain rather than recache no-op work, unless a deferred overflow rebalance waits for a read.
+            guard Self.coalescedRerunTakesPass(signatureChanged: signature != cacheCycleState.cachedItemSignature, pendingDeferredRebalance: cacheCycleState.pendingDeferredOverflowRebalance, hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory) else { return }
             await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
         })
     }
@@ -581,12 +576,9 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: serial cache operation already in progress, coalescing (will rerun)")
             return
         }
-        // Noted as the pass ends, so a caller that coalesced into it never sees the read before its cache.
-        var thisRead: BarReadRecord.Read?
         // Await gate release to avoid refusing callers after this pass returns.
         // end() has no cancellation check, so cancelled tasks still release the gate.
         defer {
-            cacheCycleState.lastRead.note(thisRead)
             let pass = await cacheGate.endPass()
             // Rerun coalesced drags or resets so layout bars reflect the latest assignments.
             if pass.rerun {
@@ -618,7 +610,7 @@ extension MenuBarItemManager {
             return
         }
         onScreenItemSnapshot.update(inventory.freshItems.filter(\.isOnScreen), fromCompleteWalk: inventory.completed)
-        thisRead = BarReadRecord.Read(hasFreshKnownInventory: inventory.knownInventory.isFresh, hasSteadyKnownInventory: inventory.knownInventory.isSteady)
+        var readCandidate = BarReadRecord.Read(hasFreshKnownInventory: inventory.knownInventory.isFresh, hasSteadyKnownInventory: inventory.knownInventory.isSteady)
 
         MenuBarItemManager.diagLog.debug("cacheItemsRegardless: getMenuBarItems returned \(items.count) items")
 
@@ -672,15 +664,7 @@ extension MenuBarItemManager {
                         windowID: item.windowID,
                         instanceIndex: item.tag.instanceIndex
                     )
-                    items[i] = MenuBarItem(
-                        tag: correctedTag,
-                        windowID: item.windowID,
-                        ownerPID: item.ownerPID,
-                        sourcePID: prevPID,
-                        bounds: item.bounds,
-                        title: item.title,
-                        isOnScreen: item.isOnScreen
-                    )
+                    items[i] = item.replacing(tag: correctedTag, sourcePID: prevPID)
                 }
             }
         }
@@ -726,14 +710,12 @@ extension MenuBarItemManager {
             snapshotItems: items,
             previousCachedItems: itemCache.managedItems
         )
+        readCandidate.noteFreshInventory(items: items, freshInventoryItems: inventory.freshItems, merged: isPartialMerge)
         if isPartialMerge {
-            thisRead?.mergedWithOlderItems = true
-            guard await recoverPartialCacheSnapshot(&items, itemWindowIDs: itemWindowIDs) else { return }
+            guard await recoverPartialCacheSnapshot(&items, itemWindowIDs: itemWindowIDs) else { return noteFailedWalk() }
         }
 
-        await MainActor.run {
-            self.clickTimeouts.prune(keeping: Set(items.map(\.tag)))
-        }
+        clickTimeouts.prune(keeping: Set(items.map(\.tag)))
 
         // Use ControlItem window IDs when macOS 26+ tag and title lookups fail.
         let controlItemWindowIDs = liveControlItemWindowIDs()
@@ -746,7 +728,7 @@ extension MenuBarItemManager {
             displayID: displayID,
             hiddenControlItemWID: hiddenControlItemWID,
             alwaysHiddenControlItemWID: alwaysHiddenControlItemWID
-        ) else { return }
+        ) else { return noteFailedWalk() }
         let controlItems = resolved.controlItems
 
         MenuBarItemManager.diagLog.debug("cacheItemsRegardless: found control items, hidden windowID=\(controlItems.hidden.windowID), alwaysHidden=\(controlItems.alwaysHidden.map { "\($0.windowID)" } ?? "nil")")
@@ -767,7 +749,7 @@ extension MenuBarItemManager {
         // authorize boundary repairs or replace saved order with retained geometry.
         lastKnownControlItems = CacheDividers.live(controlItems)
         if isPartialMerge || !inventory.knownInventory.isFresh {
-            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, observationOnly: true) ? thisRead : nil
+            await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, read: readCandidate, observationOnly: true)
             return
         }
 
@@ -800,7 +782,7 @@ extension MenuBarItemManager {
 
         // Defer restore until the final settling-end cache pass to avoid cascading moves during login or rapid app restarts.
         guard !barSettling.isSettling else {
-            thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
+            await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, read: readCandidate)
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: startup settling active, skipping restore")
             return
         }
@@ -819,7 +801,7 @@ extension MenuBarItemManager {
             }
         }
 
-        thisRead = await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration) ? thisRead : nil
+        await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, read: readCandidate)
 
         // Keep resolved PIDs as the next cycle's error baseline; resolveSourcePID=false fast restores must not overwrite it.
         if resolveSourcePID {
@@ -836,6 +818,10 @@ extension MenuBarItemManager {
         await MainActor.run {
             MenuBarItemManager.diagLog.debug("cacheItemsRegardless: finished, cache now has \(self.itemCache.managedItems.count) managed items")
         }
+    }
+
+    private func noteFailedWalk() {
+        cacheCycleState.lastRead.note(.failedAttempt)
     }
 
     /// Keeps the last-good cache during startup, then merges a partial AX

@@ -116,15 +116,14 @@ struct ThawIconDoubleClickSettingsTests {
         }
     }
 
-    @Test("Search routes double-click reveal to the Visibility pane")
-    func searchRoutesToVisibility() throws {
+    @Test("Search routes double-click reveal to the Thaw icon's gestures in General")
+    func searchRoutesToGeneral() throws {
         let entries = SearchIndex.entries.filter {
             $0.property == .visibility("showAlwaysHiddenOnIconDoubleClick")
         }
         #expect(entries.count == 1)
         let entry = try #require(entries.first)
-        #expect(entry.pane == .visibility)
-        #expect(entry.sectionText == "Reveal hidden items")
+        #expect(entry.pane == .general)
         #expect(entry.titleText == "Double-click Thaw icon")
     }
 }

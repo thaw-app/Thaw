@@ -52,6 +52,34 @@ struct AXCropRulesTests {
 
         #expect(try verdict(for: item, rules: rules(ambiguous: [item.uniqueIdentifier])).rejection == .invalidateUnconditionally)
         #expect(try verdict(for: item, rules: rules(concealed: [item.uniqueIdentifier])).rejection == .keepPrior)
+        let wideFolded = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.folded"), title: "Status"),
+            windowID: 102,
+            ownerPID: 999_992,
+            sourcePID: 999_992,
+            bounds: CGRect(x: 904, y: 4.5, width: 84, height: 24),
+            title: "Status",
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: true
+        )
+        #expect(try verdict(for: wideFolded, rules: rules(overflow: [])).rejection == .keepPrior)
+        // Fresh capture bounds propagate folded provenance onto an ordinary cached item before candidate checks.
+        let ordinaryCached = MenuBarItem(
+            tag: wideFolded.tag,
+            windowID: wideFolded.windowID,
+            ownerPID: wideFolded.ownerPID,
+            sourcePID: wideFolded.sourcePID,
+            bounds: CGRect(x: 1101, y: 4.5, width: 84, height: 24),
+            title: wideFolded.title,
+            isOnScreen: true,
+            isFoldedBehindNativeOverflow: false
+        )
+        let propagated = AXCropRules.applyingFreshFoldedProvenance(
+            to: [(item: ordinaryCached, bounds: wideFolded.bounds)],
+            liveItemsByID: [wideFolded.uniqueIdentifier: wideFolded]
+        )
+        #expect(propagated.first?.item.isFoldedBehindNativeOverflow == true)
+        #expect(AXCropRules.hasUnusableCaptureGeometry(propagated[0].item, among: [propagated[0].item], screens: [Self.display]))
         #expect(try verdict(for: item, rules: rules(overflow: [item.bounds])).rejection == .invalidate)
         #expect(try verdict(for: wide, rules: rules(captureTimeBounds: neighbour)).rejection == .invalidateUnconditionally)
     }

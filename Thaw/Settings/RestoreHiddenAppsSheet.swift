@@ -17,7 +17,7 @@ struct RestoreHiddenAppsSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
             Text("Restore apps \(Constants.displayName) hid")
-                .font(.title2.bold())
+                .font(ThawFont(.title2.bold()))
 
             Text("These apps are switched off in System Settings \(Constants.menuArrow) Menu Bar. An older version of \(Constants.displayName) may have switched them off, or you may have, and \(Constants.displayName) can't tell which. Select the ones you want back in the menu bar.")
                 .fixedSize(horizontal: false, vertical: true)

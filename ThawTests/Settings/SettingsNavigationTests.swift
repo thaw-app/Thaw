@@ -57,6 +57,22 @@ struct SettingsSidebarTests {
         #expect(pages.contains(.profiles))
     }
 
+    @Test("Simple Mode's sidebar leaves out the modules and their page, and the pages other pages show")
+    func simpleModeSidebar() {
+        let off = SettingsSidebarPanes.panesTurnedOff(isEnabled: { _ in true }, simpleMode: true)
+        #expect(off == SettingsSidebarPanes.fullModeOnly)
+        let rows = SettingsSidebarPanes.rows(turnedOff: off, simpleMode: true)
+        #expect(rows.compactMap(\.page) == [.general, .menuBarLayout, .menuBarAppearance, .thawBar, .hotkeys, .privacy, .about])
+        #expect(rows.allSatisfy { $0.page != nil }, "seven pages read as one list, with no headings or gaps")
+        #expect(SettingsSidebarPanes.simpleModeParts(of: .general) == [.general, .visibility, .displays])
+        #expect(SettingsSidebarPanes.simpleModeParts(of: .privacy) == [.privacy, .tools])
+        let landing = SettingsSidebarPanes.simpleModeLanding
+        #expect(!SettingsSidebarPanes.fullModeOnly.contains(landing) && SettingsSidebarPanes.simpleModeFolds[landing] == nil)
+        for part in SettingsSidebarPanes.simpleModeFolds.keys {
+            #expect(!SettingsProcessRoute.runsInOwnProcess(pane: part.rawValue, simpleMode: true, isEnabled: true), "the app draws \(part) with the page that shows it")
+        }
+    }
+
     @Test("A group whose pages are all off loses its heading, and the arrow keys skip what's off")
     func turnedOffGroupsAndArrows() {
         let rows = SettingsSidebarPanes.rows(turnedOff: [.profiles, .scripts, .triggers, .widgets])
@@ -105,7 +121,7 @@ struct SettingsSidebarTests {
 
     @Test("Search entries for settings that moved pages open their new page", arguments: [
         ("pane.thawBar", SettingsNavigationIdentifier.thawBar),
-        ("displays.useThawBar", .thawBar),
+        ("displays.useThawBar", .visibility),
         ("displays.alwaysShowHiddenItems", .thawBar),
         ("displays.thawBarLocation", .thawBar),
         ("displays.thawBarLayout", .thawBar),
@@ -194,6 +210,24 @@ struct SettingsPageIdentifierTests {
     ])
     func labelNotIdentifier(pane: SettingsNavigationIdentifier, label: String) {
         #expect(String(localized: pane.localized) == label)
+    }
+
+    @Test("Simple Mode calls Privacy Advanced and gives General a subtitle for the pages it takes, and keeps every other name")
+    func simpleModeNames() {
+        #expect(String(localized: SettingsNavigationIdentifier.privacy.title(simpleMode: true)) == "Advanced")
+        #expect(String(localized: SettingsNavigationIdentifier.privacy.subtitle(simpleMode: true)) == "Permissions, logs and resets")
+        #expect(String(localized: SettingsNavigationIdentifier.general.subtitle(simpleMode: true)) == "Startup, icon, hidden items and spacing")
+        #expect(SettingsNavigationIdentifier.privacy.iconResource(simpleMode: true) != SettingsNavigationIdentifier.privacy.iconResource)
+        for pane in SettingsNavigationIdentifier.allCases {
+            #expect(String(localized: pane.subtitle(simpleMode: false)) == String(localized: pane.subtitle))
+        }
+        for pane in SettingsNavigationIdentifier.allCases where pane != .privacy {
+            #expect(String(localized: pane.title(simpleMode: true)) == String(localized: pane.localized))
+        }
+        for pane in SettingsNavigationIdentifier.allCases where ![.privacy, .general].contains(pane) {
+            #expect(String(localized: pane.subtitle(simpleMode: true)) == String(localized: pane.subtitle))
+        }
+        #expect(String(localized: SettingsNavigationIdentifier.privacy.title(simpleMode: false)) == "Privacy")
     }
 
     @Test("Each module card opens its own page")

@@ -37,9 +37,9 @@ final class PresentationMonitor {
 
     private let diagLog = DiagLog(category: "PresentationMonitor")
 
-    /// Asks for the Zen Mode held while the screen is shared, or withdraws it.
-    private var setAutomaticZenMode: (Bool) -> Void = { _ in }
-    private let readPresenting: @MainActor () -> Bool
+    /// Asks for the Zen Mode held while the screen is shared or mirrored, or withdraws it with nil.
+    private var setAutomaticZenMode: (ZenModeCause?) -> Void = { _ in }
+    private let readPresentation: @MainActor () -> ZenModeCause?
     private let idleGate: IdleGate
 
     private var settingTask: Task<Void, Never>?
@@ -54,14 +54,20 @@ final class PresentationMonitor {
     }
 
     /// The last evaluated state, kept so a repeated signal doesn't re-log.
-    private var isPresenting = false
+    private var presentation: ZenModeCause?
 
-    init(readPresenting: (@MainActor () -> Bool)? = nil, idleGate: IdleGate = .shared) {
-        self.readPresenting = readPresenting ?? { Self.isMirroring() || Self.isScreenBeingShared() }
+    /// Mirroring is read first: it costs nothing, while sharing walks the process table.
+    init(readPresentation: (@MainActor () -> ZenModeCause?)? = nil, idleGate: IdleGate = .shared) {
+        self.readPresentation = readPresentation ?? {
+            if Self.isMirroring() {
+                return .screenMirrored
+            }
+            return Self.isScreenBeingShared() ? .screenShared : nil
+        }
         self.idleGate = idleGate
     }
 
-    func performSetup(visibility: VisibilitySettings, setAutomaticZenMode: @escaping (Bool) -> Void) {
+    func performSetup(visibility: VisibilitySettings, setAutomaticZenMode: @escaping (ZenModeCause?) -> Void) {
         self.setAutomaticZenMode = setAutomaticZenMode
         settingTask = Task { @MainActor [weak self, visibility] in
             let changes = Observations { visibility.autoZenWhileSharingScreen }
@@ -113,8 +119,8 @@ final class PresentationMonitor {
         updatePolling()
         // Withdraw anything this monitor engaged; a manual zen mode is left
         // alone by setAutomaticZenMode.
-        isPresenting = false
-        setAutomaticZenMode(false)
+        presentation = nil
+        setAutomaticZenMode(nil)
     }
 
     /// The display-change coordinator's entry, once per settled change. It does nothing while the setting is off.
@@ -124,17 +130,22 @@ final class PresentationMonitor {
     }
 
     private func evaluate() {
-        let presenting = readPresenting()
-        defer { setAutomaticZenMode(presenting) }
+        let reading = readPresentation()
+        defer { setAutomaticZenMode(reading) }
 
-        guard presenting != isPresenting else { return }
-        isPresenting = presenting
-        diagLog.info(presenting
-            ? "Screen is being presented or shared, engaging zen mode"
-            : "Presentation ended, withdrawing zen mode")
+        guard reading != presentation else { return }
+        presentation = reading
+        diagLog.info(reading.map { "Screen is being presented or shared (\($0.rawValue)), engaging zen mode" }
+            ?? "Presentation ended, withdrawing zen mode")
     }
 
     // MARK: - Signals
+
+    /// Whether the screen is mirrored or shared right now, whatever the setting says. Sharing walks
+    /// the process table, so ask rarely.
+    static var isScreenShownToOthers: Bool {
+        isMirroring() || isScreenBeingShared()
+    }
 
     /// Whether any active display is part of a mirror set.
     private static func isMirroring() -> Bool {

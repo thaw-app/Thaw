@@ -15,7 +15,7 @@ extension HIDEventManager {
     /// Subscribes to the settings and system notifications the manager has to
     /// react to, replacing any subscriptions from a previous call.
     func configureCancellables() {
-        var c = nativeHidingFollower().union(accessChangeFollower())
+        var c = nativeHidingFollower()
 
         if let appState {
             // Pre-seed so the initial emission does no rearm work when
@@ -142,12 +142,6 @@ extension HIDEventManager {
         healthCheck = IdleGate.shared.repeating(every: 10, tolerance: 2) { [weak self] in
             self?.performHealthCheck()
         }
-    }
-
-    /// A subscription that re-checks every tap as soon as a privacy permission changes. An active tap
-    /// that lost Accessibility would otherwise block all input until the next periodic check.
-    private func accessChangeFollower() -> Set<AnyCancellable> {
-        [EventTapTrust.onAccessChange { [weak self] in self?.performHealthCheck() }]
     }
 
     /// Display changes can leave the item cache unchanged. Update hit regions

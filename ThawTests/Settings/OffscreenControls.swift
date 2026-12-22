@@ -38,6 +38,15 @@ extension OffscreenRender {
         }
     }
 
+    /// Whether some element's label or value contains text. A row that combines its children may carry
+    /// its words in either.
+    func shows(_ text: String) -> Bool {
+        elements().contains { element in
+            [OffscreenAccessibility.label(of: element), OffscreenAccessibility.string("accessibilityValue", of: element)]
+                .contains { $0?.contains(text) == true }
+        }
+    }
+
     /// What the view shows once some of its text contains text, or at the settle timeout.
     func texts(once text: String) async -> [String] {
         await settle { texts().contains { $0.contains(text) } }

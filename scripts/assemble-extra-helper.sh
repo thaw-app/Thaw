@@ -18,6 +18,7 @@ case $role in
   bluetooth) name="Thaw Bluetooth" symbol=dot.radiowaves.left.and.right
     usage="<key>NSBluetoothAlwaysUsageDescription</key><string>Thaw Bluetooth lists your paired devices so you can connect and disconnect them from the menu bar.</string>" ;;
   slot[1-6]) name="Thaw Stand-In ${role#slot}" symbol=square.dashed ;;
+  custom[1-4]) name="Thaw Item ${role#custom}" symbol=star ;;
   *) echo "unknown role $role" >&2; exit 1 ;;
 esac
 app="$out/$name.app"

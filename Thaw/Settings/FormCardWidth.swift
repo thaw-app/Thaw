@@ -15,6 +15,9 @@ nonisolated enum FormCardWidth {
     /// The form's inset on each side of a card in a narrow column.
     static let inset: CGFloat = 20
 
+    /// How far a row's text sits in from its card's edges, measured on macOS 27.
+    static let contentInset: CGFloat = 10
+
     /// A card's width in a column of the given width; uncapped, it fills the column less the insets.
     static func inColumn(_ width: CGFloat, capped: Bool = true) -> CGFloat {
         capped ? min(width - 2 * inset, maximum) : width - 2 * inset

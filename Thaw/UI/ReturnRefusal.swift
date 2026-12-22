@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Return with no result to open: the panel shakes, and the field is outlined in red until the query changes.
+/// Return with no result to open: the panel shakes, and the field is outlined in red until the query changes or
+/// the panel closes.
 final class ReturnRefusal: ObservableObject {
     /// Counts the refusals, so each one shakes the panel again.
     @Published private(set) var count = 0

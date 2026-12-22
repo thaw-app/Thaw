@@ -1,0 +1,236 @@
+//
+//  MenuBarPanelWindow.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import ThawUI
+
+/// The glass window a panel under a menu bar item shows in, shaped like a Control Center panel. It takes
+/// clicks and keys without making its app the active one. Thaw's icon pane and Punkto's panel each present
+/// it their own way; Punkto compiles this file through a link in packages/Punkto/Sources/PunktoApp/Shared.
+class MenuBarPanelWindow: NSPanel {
+    static let cornerRadius: CGFloat = 16
+
+    /// Where the panel goes, kept while the content grows or shrinks.
+    private(set) var panelFrame: PanelFrame?
+    /// The size asked for while the sidebar slides, applied once it lands.
+    private var sizeAfterSlide: NSSize?
+    /// A smaller size asked for while the content settles, applied once it has.
+    private var sizeAfterSettling: NSSize?
+    /// Bumped by each settling, so the end of an earlier one does nothing.
+    private var settling = 0
+    private(set) var isSettling = false
+    lazy var slide = PanelSlideAnimator(window: self, landed: { [weak self] in
+        guard let self, let size = sizeAfterSlide else { return }
+        sizeAfterSlide = nil
+        fit(size)
+    })
+
+    /// Pinned, the panel stays on screen through Space changes; unpinned, it goes to whichever Space is active.
+    var isPinned = false {
+        didSet {
+            collectionBehavior = Self.collectionBehavior(isPinned: isPinned)
+        }
+    }
+
+    private var drawsGlass = true
+
+    /// Without drawsGlass the content draws its own glass, as a SwiftUI view does when its text has to
+    /// stay legible over whatever is behind the panel.
+    init(content: NSView, drawsGlass: Bool = true) {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            backing: .buffered,
+            defer: true
+        )
+        // isFloatingPanel sets its own level, so the level comes after it.
+        isFloatingPanel = true
+        level = .popUpMenu
+        hidesOnDeactivate = false
+        // The owner keeps the panel and drops it on close.
+        isReleasedWhenClosed = false
+        isMovable = false
+        isOpaque = false
+        backgroundColor = .clear
+        // Glass the content draws has its own rim and shadow; the window's shadow would outline each shape in grey.
+        hasShadow = drawsGlass
+        // Every click inside the frame is the panel's, the clear space between a sidebar's cards included. Left
+        // unset, macOS would pass clicks on clear pixels through until a close first set it.
+        ignoresMouseEvents = false
+        collectionBehavior = Self.collectionBehavior(isPinned: false)
+
+        contentView = drawsGlass ? Self.glass(around: content, cornerRadius: Self.cornerRadius) : content
+        self.drawsGlass = drawsGlass
+    }
+
+    static func collectionBehavior(isPinned: Bool) -> NSWindow.CollectionBehavior {
+        [isPinned ? .canJoinAllSpaces : .moveToActiveSpace, .fullScreenAuxiliary, .transient]
+    }
+
+    /// Glass behind content, clipped to rounded corners. Punkto's access guide uses it too.
+    static func glass(around content: NSView, cornerRadius: CGFloat) -> NSView {
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = cornerRadius
+        glass.contentView = content
+        glass.autoresizingMask = [.width, .height]
+        // The glass view's square bounds otherwise show past its rounded corners as dark edges,
+        // so a container clips everything to the panel's shape.
+        let shape = NSView()
+        shape.wantsLayer = true
+        shape.layer?.cornerRadius = cornerRadius
+        shape.layer?.cornerCurve = .continuous
+        shape.layer?.masksToBounds = true
+        shape.addSubview(glass)
+        return shape
+    }
+
+    override var canBecomeKey: Bool {
+        true
+    }
+
+    /// Sets the panel's place and sizes it to the content. Showing it is the caller's.
+    func place(_ frame: PanelFrame, size: NSSize) {
+        panelFrame = frame
+        sizeAfterSlide = nil
+        fit(size)
+    }
+
+    /// Resizes to the content, keeping the top edge in place and the panel on screen. While the sidebar
+    /// slides, the size waits for it to land.
+    func fit(_ size: NSSize) {
+        guard let panelFrame, size.width > 0, size.height > 0 else { return }
+        guard !slide.isMoving else {
+            sizeAfterSlide = size
+            return
+        }
+        if isSettling, size.height < frame.height {
+            sizeAfterSettling = size
+            return
+        }
+        sizeAfterSettling = nil
+        setFrame(panelFrame.frame(for: size), display: true)
+        if drawsGlass {
+            contentView?.subviews.first?.frame = contentView?.bounds ?? .zero
+        }
+        invalidateShadow()
+    }
+
+    /// Holds the panel's size while its content animates for duration, as when a card folds: it grows at once but
+    /// shrinks only at the end, so nothing moving up is cut off on the way. Then the shadow follows the new shape.
+    func settle(for duration: Duration) {
+        settling += 1
+        let current = settling
+        isSettling = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: duration)
+            guard let self, settling == current else { return }
+            isSettling = false
+            if let size = sizeAfterSettling {
+                fit(size)
+            } else {
+                invalidateShadow()
+            }
+        }
+    }
+}
+
+/// Slides a sidebar in from its screen edge and back out, by PanelSlide's plan. Closing gives up input at once
+/// and orders the window out at the end; opening again before then turns it around where it is.
+@MainActor
+final class PanelSlideAnimator {
+    private weak var window: NSWindow?
+    private let reduceMotion: @MainActor () -> Bool
+    private let rightToLeft: @MainActor () -> Bool
+    /// Called each time the window comes to rest, in or out.
+    private let landed: @MainActor () -> Void
+    /// Bumped by each opening and closing, so the end of an earlier one does nothing.
+    private var generation = 0
+    /// Where the window was when its close began, which an opening that turns it around goes back to.
+    private var restingFrame: CGRect?
+
+    private(set) var isMoving = false
+    private(set) var isClosing = false
+
+    init(
+        window: NSWindow,
+        reduceMotion: @escaping @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
+        rightToLeft: @escaping @MainActor () -> Bool = { NSApp.userInterfaceLayoutDirection == .rightToLeft },
+        landed: @escaping @MainActor () -> Void = {}
+    ) {
+        self.window = window
+        self.reduceMotion = reduceMotion
+        self.rightToLeft = rightToLeft
+        self.landed = landed
+    }
+
+    /// Orders the window in with orderIn and slides it to the frame it was placed at. An open window is left as it is.
+    func present(orderIn: () -> Void) {
+        guard let window else { return }
+        guard !window.isVisible || isClosing else {
+            orderIn()
+            return
+        }
+        let current = isClosing ? (window.frame, window.alphaValue) : nil
+        let final = isClosing ? restingFrame ?? window.frame : window.frame
+        if isClosing {
+            isClosing = false
+            window.ignoresMouseEvents = false
+        }
+        let plan = PanelSlide.opening(to: final, current: current, rightToLeft: rightToLeft(), reduceMotion: reduceMotion())
+        window.setFrame(plan.from, display: false)
+        window.alphaValue = plan.fromAlpha
+        orderIn()
+        run(plan) {}
+    }
+
+    /// Slides the window out to its edge, then orders it out and calls finish. A window that isn't shown
+    /// finishes at once; a second close while one runs is ignored.
+    func dismiss(finish: @escaping @MainActor () -> Void) {
+        guard !isClosing else { return }
+        guard let window, window.isVisible else {
+            finish()
+            return
+        }
+        isClosing = true
+        restingFrame = window.frame
+        window.ignoresMouseEvents = true
+        if window.isKeyWindow {
+            // A panel keeps the keyboard until it is ordered out; this hands typing back to the app in front.
+            window.orderOut(nil)
+            window.orderFrontRegardless()
+        }
+        let plan = PanelSlide.closing(from: window.frame, alpha: window.alphaValue, rightToLeft: rightToLeft(), reduceMotion: reduceMotion())
+        run(plan) { [self, window] in
+            isClosing = false
+            window.orderOut(nil)
+            window.alphaValue = 1
+            window.setFrame(plan.from, display: false)
+            window.ignoresMouseEvents = false
+            finish()
+        }
+    }
+
+    private func run(_ plan: PanelSlide, then end: @escaping @MainActor () -> Void) {
+        guard let window else { return }
+        generation += 1
+        let generation = generation
+        isMoving = true
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = plan.duration
+            context.timingFunction = ThawMotion.softLanding
+            window.animator().setFrame(plan.to, display: true)
+            window.animator().alphaValue = plan.toAlpha
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.generation == generation else { return }
+                self.isMoving = false
+                end()
+                self.landed()
+            }
+        }
+    }
+}

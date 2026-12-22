@@ -96,6 +96,9 @@ final class LayoutSettings: SettingsURIHandling {
                 if didRebalance || aftermath.needsCachePass {
                     await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
                 }
+                if itemManager.overflowDeficits.hasPendingConfirmation {
+                    await itemManager.runOverflowRebalanceFollowUp(didRebalance: false)
+                }
             }
         }
     }
@@ -109,7 +112,7 @@ final class LayoutSettings: SettingsURIHandling {
         }
     }
 
-    /// Opt-in alternative to the assessment assertion. Native app visibility
+    /// Native hiding in place of the assessment assertion, on unless Full is chosen. Native app visibility
     /// persists outside Thaw, so the experiment journals and restores its writes.
     var enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding {
         didSet {
@@ -117,6 +120,19 @@ final class LayoutSettings: SettingsURIHandling {
             Defaults.set(enableNativeAppHiding, forKey: .enableNativeAppHiding)
             appState?.menuBarManager.sectionController.refresh()
         }
+    }
+
+    /// Hides the System & App Protection Override indicator: its Live Activity is switched off for
+    /// every app and the icon that is left goes to Always Hidden. See OverrideIndicatorQuieter.
+    /// Changed only through chooseHideOverrideIndicator: a value that is loaded, imported or set
+    /// from outside the app is not the person's go-ahead.
+    private(set) var hideOverrideIndicator = false
+
+    /// The switch in Layout settings, and Reset. Turning it on here is the go-ahead the quieter records.
+    func chooseHideOverrideIndicator(_ on: Bool) {
+        guard on != hideOverrideIndicator else { return }
+        hideOverrideIndicator = on
+        OverrideIndicatorQuieter.standard.choose(on)
     }
 
     /// Clock, Control Center and Siri need the assertion native hiding releases, so this is on exactly when native hiding is off.
@@ -131,6 +147,15 @@ final class LayoutSettings: SettingsURIHandling {
         didSet {
             guard oldValue != alwaysUseAppIconForMenuBarItems else { return }
             Defaults.set(alwaysUseAppIconForMenuBarItems, forKey: .alwaysUseAppIconForMenuBarItems)
+        }
+    }
+
+    /// Shows hidden items on the menu bar for their missing pictures while nobody is using the Mac.
+    /// Off leaves that to Capture Hidden Items.
+    var captureHiddenItemsAutomatically = Defaults.DefaultValue.captureHiddenItemsAutomatically {
+        didSet {
+            guard oldValue != captureHiddenItemsAutomatically else { return }
+            Defaults.set(captureHiddenItemsAutomatically, forKey: .captureHiddenItemsAutomatically)
         }
     }
 
@@ -222,8 +247,14 @@ final class LayoutSettings: SettingsURIHandling {
         Defaults.ifPresent(key: .iconRefreshInterval, assign: &iconRefreshInterval)
         Defaults.ifPresent(key: .enableMenuBarItemOverflow, assign: &enableMenuBarItemOverflow)
         Defaults.ifPresent(key: .enableNativeAppHiding, assign: &enableNativeAppHiding)
+        let quieter = OverrideIndicatorQuieter.standard
+        quieter.rehide = { [weak appState] force in appState?.menuBarManager.hideOverrideIndicator(force: force) }
+        quieter.putBack = { [weak appState] in appState?.menuBarManager.putOverrideIndicatorBack() }
+        hideOverrideIndicator = quieter.resume()
+        quieter.retryPendingRestore()
         Defaults.ifPresent(key: .enableExperimentalOverflowPrevention, assign: &enableExperimentalOverflowPrevention)
         Defaults.ifPresent(key: .alwaysUseAppIconForMenuBarItems, assign: &alwaysUseAppIconForMenuBarItems)
+        Defaults.ifPresent(key: .captureHiddenItemsAutomatically, assign: &captureHiddenItemsAutomatically)
         Defaults.ifPresent(key: .enableModuleStandIns, assign: &enableModuleStandIns)
         skippedModuleStandIns = Defaults.stringArray(forKey: .skippedModuleStandIns).map(Set.init) ?? skippedModuleStandIns
         Defaults.ifPresent(key: .enableTimeMachineTakeover, assign: &enableTimeMachineTakeover)
@@ -252,6 +283,7 @@ final class LayoutSettings: SettingsURIHandling {
         "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
         "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
         "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
+        "captureHiddenItemsAutomatically": \.captureHiddenItemsAutomatically,
     ]
 
     /// The thaw:// keys of this page's Double settings.

@@ -5,7 +5,6 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import MenuBarModel
 import SwiftUI
 import ThawUI
 
@@ -14,26 +13,13 @@ struct LayoutSelectionToolbar: View {
     @Environment(AppState.self) private var appState
     let selection: LayoutSelectionModel
 
-    /// What moving the selection to section is called.
-    static func title(of section: MenuBarSectionName) -> LocalizedStringResource {
-        switch section {
-        case .visible: "Show"
-        case .hidden: "Hide"
-        case .alwaysHidden:
-            LocalizedStringResource(
-                "Move to Always Hidden",
-                comment: "Button in the toolbar under the Layout bars: moves the selected items to Always Hidden."
-            )
-        }
-    }
-
     var body: some View {
         HStack(spacing: ThawSpacing.base) {
             Text("\(selection.count) items selected")
                 .font(ThawType.label)
             Spacer(minLength: ThawSpacing.base)
             ForEach(LayoutSelectionActions(selection: selection, appState: appState).moveTargets(), id: \.self) { target in
-                Button(Self.title(of: target)) {
+                Button(WorkshopAppActions.title(of: target)) {
                     LayoutItemVisibility.moveSelection(to: target, selection: selection, appState: appState)
                 }
                 .buttonStyle(.settingsGlass)

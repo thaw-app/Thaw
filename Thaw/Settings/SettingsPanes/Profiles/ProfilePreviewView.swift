@@ -127,7 +127,7 @@ struct ProfilePreviewView: View {
     private func changeSummary(_ diff: ProfileLayoutDiff) -> some View {
         VStack(alignment: .leading, spacing: ThawSpacing.compact) {
             Text("What will change")
-                .font(.caption.weight(.semibold))
+                .font(ThawType.caption.weight(.semibold))
                 .foregroundStyle(ThawInk.supporting)
 
             if diff.isEmpty {
@@ -183,7 +183,7 @@ struct ProfilePreviewView: View {
                     .font(ThawType.caption)
                     .foregroundStyle(ThawInk.supporting)
                 Image(systemName: "arrow.right")
-                    .font(.caption2)
+                    .font(ThawType.micro)
                     .foregroundStyle(ThawInk.supporting)
                 Text(sectionTitle(for: move.to))
                     .font(ThawType.caption)

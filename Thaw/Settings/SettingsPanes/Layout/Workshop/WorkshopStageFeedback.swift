@@ -97,3 +97,39 @@ struct WorkshopStageNote: View {
             .background(.thinMaterial, in: Capsule())
     }
 }
+
+/// Under the bar while an app that can be hidden is dragged from it: the stage where letting go hides it.
+struct WorkshopHideArea: View {
+    /// Inside the stage's edge and the bar's band, so the area reads as a place and not as the stage.
+    static let inset: CGFloat = 8
+
+    let name: String
+    let isTargeted: Bool
+
+    var body: some View {
+        WorkshopStageNote(text: Text("Drop here to hide \(name)"))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(WorkshopDropMark(isTargeted: isTargeted))
+            .padding(Self.inset)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A place a dragged app can be let go, dashed while the drag could go there and filled in while it is over it.
+struct WorkshopDropMark: View {
+    let isTargeted: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
+        shape.fill(Color.accentColor.opacity(isTargeted ? 0.2 : 0.06))
+            .overlay {
+                shape.strokeBorder(
+                    isTargeted ? Color.accentColor : Color.primary.opacity(0.4),
+                    style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: [5, 4])
+                )
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}

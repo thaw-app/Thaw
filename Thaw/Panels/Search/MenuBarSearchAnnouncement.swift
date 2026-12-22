@@ -10,11 +10,11 @@ import Foundation
 /// What VoiceOver hears in search. The highlight moves without focus, so
 /// nothing would be read otherwise.
 enum MenuBarSearchAnnouncement {
-    /// The row's name, and its section when it has one.
+    /// The row's name, and its heading, or the item's section where the row has no heading.
     @MainActor
     static func row(_ result: MenuBarSearchResult) -> String {
         let name = MenuBarItemDisplayName.displayName(for: result.item)
-        guard let section = result.section else {
+        guard let section = result.section ?? result.sectionLabel else {
             return name
         }
         return String(localized: "\(name), \(section)", comment: "VoiceOver: a search result and the section it is listed under.")

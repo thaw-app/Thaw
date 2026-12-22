@@ -141,6 +141,10 @@ final class TimeMachineExtra: NSObject {
             menu.addItem(progress)
             menu.addItem(.separator())
         } else {
+            if let history = TimeMachineHistory.read() {
+                menu.addItem(.info(history.menuTitle()))
+                menu.addItem(.separator())
+            }
             menu.addItem(item(String(localized: "Back Up Now"), backUpNow, target: target))
         }
         menu.addItem(item(String(localized: "Browse Time Machine Backups"), browse, target: target))

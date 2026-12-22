@@ -37,6 +37,75 @@ final nonisolated class EventTap: @unchecked Sendable {
         activeTaps.withLock { _ = $0.remove(ObjectIdentifier(tap)) }
     }
 
+    /// The stage of the event stream that a tap listens at.
+    enum Location {
+        /// Where the window server first picks up hardware input.
+        case hidEventTap
+
+        /// Where hardware and remote control input reaches a login session.
+        case sessionEventTap
+
+        /// Where session events already addressed to an app travel.
+        case annotatedSessionEventTap
+
+        /// Where events are handed to a single process.
+        case pid(pid_t)
+
+        /// A short description of the location, for log messages.
+        var logString: String {
+            switch self {
+            case .hidEventTap: "HID tap"
+            case .sessionEventTap: "session tap"
+            case .annotatedSessionEventTap: "annotated session tap"
+            case let .pid(pid): "PID \(pid)"
+            }
+        }
+
+        /// The system-wide tap location this case names, or nil when the tap
+        /// targets one process instead of a shared stage of the stream.
+        private var systemLocation: CGEventTapLocation? {
+            switch self {
+            case .hidEventTap: .cghidEventTap
+            case .sessionEventTap: .cgSessionEventTap
+            case .annotatedSessionEventTap: .cgAnnotatedSessionEventTap
+            case .pid: nil
+            }
+        }
+
+        /// Asks Core Graphics for a Mach port that delivers the events picked
+        /// out by mask at this location, or nil if it refuses.
+        ///
+        /// userInfo is handed back verbatim to EventTap.sharedCallback.
+        fileprivate func openMachPort(
+            mask: CGEventMask,
+            place: CGEventTapPlacement,
+            options: CGEventTapOptions,
+            userInfo: UnsafeMutableRawPointer
+        ) -> CFMachPort? {
+            guard let systemLocation else {
+                guard case let .pid(pid) = self else {
+                    return nil
+                }
+                return CGEvent.tapCreateForPid(
+                    pid: pid,
+                    place: place,
+                    options: options,
+                    eventsOfInterest: mask,
+                    callback: EventTap.sharedCallback,
+                    userInfo: userInfo
+                )
+            }
+            return CGEvent.tapCreate(
+                tap: systemLocation,
+                place: place,
+                options: options,
+                eventsOfInterest: mask,
+                callback: EventTap.sharedCallback,
+                userInfo: userInfo
+            )
+        }
+    }
+
     /// The outcome of trying to open a Mach port for a tap.
     private enum PortResult {
         /// The port and its run loop source are live and recorded in state.
@@ -84,8 +153,6 @@ final nonisolated class EventTap: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(uncheckedState: TapState())
     private let runLoop: CFRunLoop
     private let callback: (EventTap, CGEvent) -> CGEvent?
-    /// Lapses when the tap may no longer filter events. openPort() renews it before it asks for a port.
-    private let pass = EventTapTrust.Pass()
 
     /// Stored creation parameters for tap recreation.
     private let creationTypes: [CGEventType]
@@ -209,17 +276,20 @@ final nonisolated class EventTap: @unchecked Sendable {
     /// callback, or nil to take the event out of the stream.
     private func process(_ event: CGEvent, of type: CGEventType) -> Unmanaged<CGEvent>? {
         if Self.disableNotices.contains(type) {
-            // The window server switched us off. Swallow the notice; enable() acts only while the pass holds.
+            // The window server switched us off. Turn the tap back on and
+            // swallow the notification, which is not a real event.
             let reason = type == .tapDisabledByTimeout ? "timeout" : "user input"
             Self.diagLog.warning("Event tap \"\(label)\" was disabled by \(reason), re-enabling")
             enable()
             return nil
         }
-        // A filter whose pass lapsed leaves the stream: the window server refuses what it hands back.
-        guard isEnabled, pass.holds(for: creationOption, otherwise: disable) else {
+        guard isEnabled else {
             return Unmanaged.passUnretained(event)
         }
-        return callback(self, event).map { Unmanaged.passUnretained($0) }
+        guard let forwarded = callback(self, event) else {
+            return nil
+        }
+        return Unmanaged.passUnretained(forwarded)
     }
 
     /// Opens the Mach port and run loop source for the stored creation
@@ -233,14 +303,12 @@ final nonisolated class EventTap: @unchecked Sendable {
             return .poolExhausted
         }
 
-        pass.renew()
         let retained = Unmanaged.passRetained(self)
         guard
             let machPort = creationLocation.openMachPort(
                 mask: creationMask,
                 place: creationPlacement,
                 options: creationOption,
-                callback: Self.sharedCallback,
                 userInfo: retained.toOpaque()
             ),
             let source = CFMachPortCreateRunLoopSource(nil, machPort, 0)
@@ -290,12 +358,13 @@ final nonisolated class EventTap: @unchecked Sendable {
         }
     }
 
-    /// Checks whether the tap is still valid and its pass holds, and attempts to recreate
-    /// it otherwise, which takes a lapsed filter out of the stream. Returns true if the
-    /// tap is valid after this call (either already valid or successfully recreated).
+    /// Checks whether the tap is still valid and attempts to recreate
+    /// it if the Mach port has been invalidated. Returns true if the
+    /// tap is valid after this call (either already valid or successfully
+    /// recreated).
     @discardableResult
     func ensureValid() -> Bool {
-        if isValid, pass.holds(for: creationOption) {
+        if isValid {
             return true
         }
         let tapLabel = self.label
@@ -307,7 +376,7 @@ final nonisolated class EventTap: @unchecked Sendable {
             return false
         }
         if hasMachPort {
-            Self.diagLog.warning("Event tap \"\(tapLabel)\" Mach port is invalid or its pass lapsed, attempting recreation")
+            Self.diagLog.warning("Event tap \"\(tapLabel)\" Mach port is invalid, attempting recreation")
         } else {
             // Tap was never successfully created.
             Self.diagLog.warning("Event tap \"\(tapLabel)\" has no Mach port, attempting creation")
@@ -352,15 +421,14 @@ final nonisolated class EventTap: @unchecked Sendable {
         teardownPort()
     }
 
-    /// Switches the tap on and attaches it to the run loop. Returns false when its pass has lapsed or it has no port.
-    @discardableResult
-    func enable() -> Bool {
-        guard pass.holds(for: creationOption) else { return false }
-        return state.withLock { state in
-            guard let machPort = state.machPort, let source = state.source else { return false }
+    /// Switches the tap on and attaches it to the run loop.
+    func enable() {
+        state.withLock { state in
+            guard let machPort = state.machPort, let source = state.source else {
+                return
+            }
             CFRunLoopAddSource(runLoop, source, .commonModes)
             CGEvent.tapEnable(tap: machPort, enable: true)
-            return true
         }
     }
 

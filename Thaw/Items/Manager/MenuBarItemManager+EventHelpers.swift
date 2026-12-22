@@ -258,13 +258,13 @@ extension MenuBarItemManager {
         return try Self.currentBounds(for: item, among: refreshed)
     }
 
-    static nonisolated func currentBounds(for item: MenuBarItem, among refreshed: [MenuBarItem]) throws -> CGRect {
+    static nonisolated func currentItem(for item: MenuBarItem, among refreshed: [MenuBarItem]) throws -> MenuBarItem {
         if let refreshedItem = refreshed.first(where: { $0.windowID == item.windowID && $0.tag == item.tag }) ??
             refreshed.first(where: { $0.tag.matchesIgnoringWindowID(item.tag) && !$0.isSystemClone && !$0.isNativeOverflowControl }) ??
             refreshed.first(where: { $0.tag.matchesIgnoringWindowID(item.tag) }) ??
             nearestSameOwnerMatch(for: item, in: refreshed)
         {
-            return refreshedItem.bounds
+            return refreshedItem
         }
         throw EventError.missingItemBounds(item)
     }
@@ -389,11 +389,12 @@ extension MenuBarItemManager {
     private nonisolated func makeContinuationTask(
         eventTaps: [EventTap],
         entryEvent: CGEvent,
-        ownerLocation: EventTap.Location,
-        outcome: OneShotContinuation<Void, any Error>
+        ownerLocation: EventTap.Location
     ) -> Task<Void, Never> {
         Task {
-            guard eventTaps.allSatisfy({ $0.enable() }) else { return outcome.settle(.failure(EventError.cannotComplete)) }
+            for eventTap in eventTaps {
+                eventTap.enable()
+            }
             entryEvent.post(to: ownerLocation)
         }
     }
@@ -511,8 +512,7 @@ extension MenuBarItemManager {
             let innerTask = makeContinuationTask(
                 eventTaps: continuationEventTaps,
                 entryEvent: context.entryEvent,
-                ownerLocation: context.ownerLocation,
-                outcome: state.outcome
+                ownerLocation: context.ownerLocation
             )
             state.innerTaskHolder.withLock { $0 = innerTask }
             if Task.isCancelled {

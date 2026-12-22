@@ -9,6 +9,7 @@
 import AppKit
 import Foundation
 import MenuBarModel
+import ThawCapture
 
 extension HIDEventManager {
     // MARK: Handle Menu Bar Item Drag Stop
@@ -18,6 +19,7 @@ extension HIDEventManager {
     func handleMenuBarItemDragStop() {
         // Every release forgets the grabbed item, also when no drag started.
         pressedItemTag = nil
+        dragPreview.stop()
         guard isDraggingMenuBarItem else {
             return
         }
@@ -40,9 +42,29 @@ extension HIDEventManager {
     /// The item under a ⌘-press, read from the event's position, since the
     /// pointer may be over a neighbor by the time the drag starts.
     func notePressForItemDrag(_ event: NSEvent, appState: AppState) {
-        pressedItemTag = event.modifierFlags.contains(.command)
-            ? managedItem(appState: appState, at: event.cgEvent?.location ?? MouseHelpers.locationCoreGraphics)?.tag
-            : nil
+        dragPreview.stop()
+        pressedItemTag = nil
+        guard event.modifierFlags.contains(.command),
+              let point = event.cgEvent?.location ?? MouseHelpers.locationCoreGraphics else { return }
+        let item = managedItem(appState: appState, at: point)
+        pressedItemTag = item?.tag
+        guard ScreenCapture.hasCachedScreenRecordingPermission,
+              let source = MenuBarDragPreview.source(
+                  at: point, item: item, seat: drawnSeat(at: point), display: Self.displayContext(for: point)
+              ),
+              let screen = NSScreen.screen(containingCGPoint: point) else { return }
+        dragPreview.prepare(displayID: screen.displayID, bounds: source.bounds, cached: appState.imageCache.image(for: source.tag))
+    }
+
+    func receiveMouseDragged(_ event: NSEvent) {
+        pendingBlankMenuBarPress = nil
+        guard isEnabled else { return }
+        dragPreview.move()
+        if Self.dragMayMoveItem(modifiers: event.modifierFlags, isDragging: isDraggingMenuBarItem),
+           let appState, NSScreen.activeMenuBarScreenOrMain != nil
+        {
+            handleMenuBarItemDragStart(with: event, appState: appState)
+        }
     }
 
     /// Whether a drag event can start an item move, decided before anything asks the window server.

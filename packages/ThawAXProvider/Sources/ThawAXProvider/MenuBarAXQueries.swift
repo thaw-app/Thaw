@@ -166,6 +166,7 @@ public nonisolated enum MenuBarAXQueries {
         if case let .press(pressed, _) = await viaHelper(request(statusItemMatchTolerance)) {
             return pressed
         }
+        guard !Task.isCancelled else { return false }
         return AXPrimitives.pressNearestStatusItem(pid: pid, target: target, tolerance: statusItemMatchTolerance, action: action)
     }
 
@@ -175,28 +176,181 @@ public nonisolated enum MenuBarAXQueries {
         if case let .press(pressed, _) = await viaHelper(.pressHostedItem(sourcePID: sourcePID)) {
             return pressed
         }
+        guard !Task.isCancelled else { return false }
         return MenuBarItemAXProvider.pressHostedItem(sourcePID: sourcePID)
     }
+}
 
-    // MARK: Revealed items
+// MARK: - Revealed items
+
+nonisolated extension MenuBarAXQueries {
+    enum RevealedSeatState: Equatable, Sendable {
+        case waiting
+        case folded
+        case unfolded
+    }
 
     /// Waits until MenuBarAgent draws one of pid's items and pid has a status item a press can
     /// reach, its own or one MenuBarAgent hosts for it, and returns whether both held before
     /// timeout. A shown item can take a moment to be drawn and to reach Accessibility, and under
-    /// an auto-hidden bar that is out of sight it does not reach it at all.
+    /// an auto-hidden bar that is out of sight it does not reach it at all. When
+    /// `expandNativeOverflow` expands a collapsed native overflow indicator, a one-time 900 ms
+    /// settle grace from expansion may extend the deadline so the bar can finish laying out.
     @concurrent
-    public static func waitForDrawnStatusItem(pid: pid_t, timeout: Duration) async -> Bool {
+    public static func waitForDrawnStatusItem(
+        pid: pid_t,
+        timeout: Duration,
+        displayID: CGDirectDisplayID? = nil,
+        expandNativeOverflow: Bool = false,
+        expandPartiallyFolded: Bool = false
+    ) async -> Bool {
         guard pid > 0 else { return false }
         let start = ContinuousClock.now
-        while !isDrawn(pid: pid) || !hasPressableStatusItem(pid: pid) {
-            guard !Task.isCancelled, start.duration(to: .now) < timeout else {
+        var deadline = start + timeout
+        var didAttemptExpansion = false
+        var didExpandOverflow = false
+        var expansionFailed = false
+        // Only an expansion can unfold the rest, so without one a partly folded app counts as drawn.
+        let waitsForPartialFold = expandNativeOverflow && expandPartiallyFolded
+        while true {
+            let seatState = liveSeatState(
+                for: pid,
+                on: displayID,
+                expandPartiallyFolded: waitsForPartialFold
+            )
+            if countsAsDrawn(seatState, expandsOverflow: expandNativeOverflow, expansionFailed: expansionFailed),
+               hasPressableStatusItem(pid: pid)
+            {
+                if didExpandOverflow, let displayID {
+                    await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: displayID)
+                }
+                diagLog.debug("pid \(pid) has a drawn, pressable status item after \(start.duration(to: .now))")
+                return true
+            }
+            guard !Task.isCancelled, ContinuousClock.now < deadline else {
+                if didExpandOverflow, let displayID {
+                    if Task.isCancelled {
+                        Task.detached(priority: .utility) {
+                            await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: displayID)
+                        }
+                    } else {
+                        await MenuBarItemAXProvider.refreshPlacedNativeOverflow(on: displayID)
+                    }
+                }
                 diagLog.debug("pid \(pid) had no drawn, pressable status item within \(timeout)")
                 return false
             }
-            try? await Task.sleep(for: .milliseconds(100))
+            if expandNativeOverflow, !didAttemptExpansion, let displayID, seatState == .folded {
+                didAttemptExpansion = true
+                if await AXPrimitives.expandCollapsedMenuBarAgentOverflow(on: displayID) {
+                    didExpandOverflow = true
+                    diagLog.info("pid \(pid) was behind native overflow on display \(displayID); expanded overflow indicator")
+                    deadline = max(deadline, ContinuousClock.now + .milliseconds(900))
+                    try? await Task.sleep(for: .milliseconds(100))
+                    continue
+                }
+                expansionFailed = true
+            }
+            try? await Task.sleep(for: .milliseconds(75))
         }
-        diagLog.debug("pid \(pid) has a drawn, pressable status item after \(start.duration(to: .now))")
-        return true
+    }
+
+    /// Only an expansion can unfold an app, so without one, or once it failed, a folded app counts as drawn.
+    static func countsAsDrawn(_ seatState: RevealedSeatState, expandsOverflow: Bool, expansionFailed: Bool = false) -> Bool {
+        seatState == .unfolded || (seatState == .folded && (!expandsOverflow || expansionFailed))
+    }
+
+    static func revealedSeatState(
+        for pid: pid_t,
+        in entries: [MenuBarAgentWindow.Entry]?,
+        expandPartiallyFolded: Bool = false
+    ) -> RevealedSeatState {
+        guard let entries = entries.flatMap(MenuBarAgentWindow.settled) else { return .waiting }
+        let ownEntries = entries.filter { !$0.isOverflowIndicator && $0.ownerPID == pid && !$0.frame.isEmpty }
+        guard !ownEntries.isEmpty else { return .waiting }
+        let overflowFrames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
+        guard !overflowFrames.isEmpty else { return .unfolded }
+        let collapsedControls = entries.filter {
+            $0.isOverflowIndicator && !$0.isExpandedOverflowIndicator && !$0.frame.isEmpty
+        }
+        let expandedControls = entries.filter {
+            $0.isOverflowIndicator && $0.isExpandedOverflowIndicator && !$0.frame.isEmpty
+        }
+        let foldedCount = ownEntries.filter { entry in
+            MenuBarItemGeometry.isFoldedBehindNativeOverflow(entry.frame, overflowBounds: overflowFrames)
+                || collapsedControls.contains { !entry.isVisible(alongside: $0) }
+        }.count
+        if foldedCount == 0 {
+            let hiddenByExpanded = ownEntries.contains { entry in
+                expandedControls.contains { !entry.isVisible(alongside: $0) }
+            }
+            if hiddenByExpanded { return .waiting }
+            return .unfolded
+        }
+        if foldedCount == ownEntries.count || expandPartiallyFolded {
+            return .folded
+        }
+        return .unfolded
+    }
+
+    /// Aggregates `revealedSeatState` across every per-Space bar window of a display.
+    /// Any folded Space keeps the state `.folded` so an inactive expanded Space never masks
+    /// a collapsed active Space. Unreadable or unsettled Spaces keep the state `.waiting`
+    /// unless another Space is already confirmed `.folded`.
+    static func revealedSeatState(
+        for pid: pid_t,
+        across windowEntrySets: [[MenuBarAgentWindow.Entry]?]?,
+        expandPartiallyFolded: Bool = false
+    ) -> RevealedSeatState {
+        guard let windowEntrySets, !windowEntrySets.isEmpty else { return .waiting }
+        let states = windowEntrySets.map {
+            revealedSeatState(for: pid, in: $0, expandPartiallyFolded: expandPartiallyFolded)
+        }
+        if states.contains(.folded) { return .folded }
+        return states.allSatisfy { $0 == .unfolded } ? .unfolded : .waiting
+    }
+
+    private static func liveSeatState(
+        for pid: pid_t,
+        on displayID: CGDirectDisplayID?,
+        expandPartiallyFolded: Bool
+    ) -> RevealedSeatState {
+        seatState(
+            for: pid,
+            across: displayID.flatMap { AXPrimitives.menuBarAgentWindowEntrySets(onDisplay: CGDisplayBounds($0)) },
+            expandPartiallyFolded: expandPartiallyFolded,
+            isDrawn: { isDrawn(pid: pid) }
+        )
+    }
+
+    /// The seat state in a display's entries, or, when there are none to read, whether the agent draws pid at all.
+    static func seatState(
+        for pid: pid_t,
+        in entries: [MenuBarAgentWindow.Entry]?,
+        expandPartiallyFolded: Bool,
+        isDrawn: () -> Bool
+    ) -> RevealedSeatState {
+        seatState(
+            for: pid,
+            across: entries.map { [$0] },
+            expandPartiallyFolded: expandPartiallyFolded,
+            isDrawn: isDrawn
+        )
+    }
+
+    /// Multi-Space variant of `seatState(for:in:expandPartiallyFolded:isDrawn:)`.
+    static func seatState(
+        for pid: pid_t,
+        across windowEntrySets: [[MenuBarAgentWindow.Entry]?]?,
+        expandPartiallyFolded: Bool,
+        isDrawn: () -> Bool
+    ) -> RevealedSeatState {
+        guard let windowEntrySets else { return isDrawn() ? .unfolded : .waiting }
+        return revealedSeatState(
+            for: pid,
+            across: windowEntrySets,
+            expandPartiallyFolded: expandPartiallyFolded
+        )
     }
 
     private static func isDrawn(pid: pid_t) -> Bool {

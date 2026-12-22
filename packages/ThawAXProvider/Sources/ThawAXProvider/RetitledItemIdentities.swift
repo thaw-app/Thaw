@@ -41,7 +41,8 @@ public nonisolated enum RetitledItemIdentities {
                     identityTitle: identity,
                     displayTitle: item.displayTitle,
                     bounds: item.bounds,
-                    ownerPID: item.ownerPID
+                    ownerPID: item.ownerPID,
+                    isFoldedBehindNativeOverflow: item.isFoldedBehindNativeOverflow
                 )
             }
         }

@@ -94,7 +94,7 @@ struct ProfilePagePerformer {
     private func create(name: String) throws -> Done {
         let previousActiveID = profileManager.activeProfileID
         let id = try profileManager.saveProfile(name: name, from: appState)
-        profileManager.activeProfileID = id
+        profileManager.activate(id, by: .you)
         return Done(undo: .delete(id: id, previousActiveID: previousActiveID), named: String(localized: "Create Profile"))
     }
 
@@ -124,7 +124,16 @@ struct ProfilePagePerformer {
     }
 
     private func updateSettingsInEveryProfile() -> Done {
-        let (previous, failed) = profileManager.updateConfigurationInEveryProfile(from: appState)
+        var failed = 0
+        var previous: [Profile] = []
+        for profile in profileManager.profiles {
+            do {
+                try previous.append(profileManager.loadProfile(id: profile.id))
+                try profileManager.updateProfile(id: profile.id, scope: .configurationOnly, appState: appState)
+            } catch {
+                failed += 1
+            }
+        }
         var done = previous.isEmpty ? Done() : Done(undo: .replace(previous), named: String(localized: "Save Configuration on All Profiles"))
         if failed > 0 {
             done.outcome.notice = String(localized: "Failed to update configuration on \(failed) profiles.")

@@ -123,7 +123,7 @@ final class SettingsProcessSession {
 
     /// False once the pane has gone to the app and this process is closing.
     private func paneShown(_ identifier: SettingsNavigationIdentifier, isSimpleMode: Bool) -> Bool {
-        // Simple Mode's page arranges items, which only the app can do, so it moves there like Layout.
+        // In Simple Mode every pane shows in the app, so it moves there like Layout.
         guard SettingsProcessRoute.runsInOwnProcess(pane: identifier.rawValue, simpleMode: isSimpleMode, isEnabled: true) else {
             guard side.isSettingsShown() else { return true }
             handOverToApp(identifier.rawValue)

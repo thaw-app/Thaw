@@ -9,9 +9,9 @@ import Foundation
 import ThawUI
 
 extension AppSettings {
-    /// zoomDefaults holds the UI zoom, which @AppStorage keeps in the standard domain.
-    func resetAllSettingsToDefaults(zoomDefaults: UserDefaults = .standard) {
-        resetGeneral(zoomDefaults: zoomDefaults)
+    /// textSizeDefaults holds the text size, which @AppStorage keeps in the standard domain.
+    func resetAllSettingsToDefaults(textSizeDefaults: UserDefaults = .standard) {
+        resetGeneral(textSizeDefaults: textSizeDefaults)
         resetLayout()
         resetVisibility()
         resetThawBar()
@@ -48,17 +48,23 @@ extension AppSettings {
         appearance.showLookOnBuiltInDisplayOnly = Defaults.DefaultValue.showLookOnBuiltInDisplayOnly
     }
 
-    func resetGeneral(zoomDefaults: UserDefaults = .standard) {
-        zoomDefaults.removeObject(forKey: AppUIZoom.defaultsKey)
+    /// The whole-window zoom the text size replaced, which older builds may have left behind.
+    static let removedZoomKey = "AppUIZoomPercent"
+
+    func resetGeneral(textSizeDefaults: UserDefaults = .standard) {
+        textSizeDefaults.removeObject(forKey: ThawTextSize.defaultsKey)
+        textSizeDefaults.removeObject(forKey: Self.removedZoomKey)
         general.showThawIcon = Defaults.DefaultValue.showThawIcon
+        general.showHiddenAppBadges = Defaults.DefaultValue.showHiddenAppBadges
         general.thawIcon = Defaults.DefaultValue.thawIcon
         general.lastCustomThawIcon = nil
         general.customThawIconIsTemplate = Defaults.DefaultValue.customThawIconIsTemplate
         general.simpleMode = Defaults.DefaultValue.simpleMode
-        general.simpleModeShowsPreview = Defaults.DefaultValue.simpleModeShowsPreview
         general.showDockIconWithSettings = Defaults.DefaultValue.showDockIconWithSettings
         general.showSettingDescriptions = Defaults.DefaultValue.showSettingDescriptions
         general.settingsAppearance = .system
+        general.iconPanePlacement = .underIcon
+        general.rightClickOpensMenu = Defaults.DefaultValue.rightClickOpensMenu
         general.hideApplicationMenus = Defaults.DefaultValue.hideApplicationMenus
         general.enableSecondaryContextMenu = Defaults.DefaultValue.enableSecondaryContextMenu
         general.enableDesktopMenuHiding = Defaults.DefaultValue.enableDesktopMenuHiding
@@ -77,7 +83,9 @@ extension AppSettings {
         layout.enableMenuBarItemOverflow = Defaults.DefaultValue.enableMenuBarItemOverflow
         layout.enableExperimentalOverflowPrevention = Defaults.DefaultValue.enableExperimentalOverflowPrevention
         layout.alwaysUseAppIconForMenuBarItems = Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems
+        layout.captureHiddenItemsAutomatically = Defaults.DefaultValue.captureHiddenItemsAutomatically
         layout.enableNativeAppHiding = Defaults.DefaultValue.enableNativeAppHiding
+        layout.chooseHideOverrideIndicator(false)
         layout.enableModuleStandIns = Defaults.DefaultValue.enableModuleStandIns
         layout.skippedModuleStandIns = Set(Defaults.DefaultValue.skippedModuleStandIns)
         layout.enableTimeMachineTakeover = Defaults.DefaultValue.enableTimeMachineTakeover

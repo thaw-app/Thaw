@@ -70,11 +70,6 @@ struct CallbackRecipientTests {
         )
     }
 
-    @Test("A response is handed over without bringing the receiving app forward")
-    func responseDoesNotActivate() {
-        #expect(!CallbackRecipient.responseConfiguration.activates)
-    }
-
     @Test("A response is opened with the sender's own app once its signature is confirmed")
     func confirmedSenderGetsItsApp() {
         let launches = Launches()

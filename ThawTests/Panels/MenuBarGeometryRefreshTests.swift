@@ -836,10 +836,11 @@ extension MenuBarGeometryRefreshTests {
         try #require(await sleeps.next() == .milliseconds(125))
 
         if clicked {
-            harness.refresh.followNativeOverflowClick(inMenuBar: false)
+            harness.nativeOverflowBounds = [chevron]
+            harness.refresh.followNativeOverflowClick(at: CGPoint(x: 195, y: 12))
             try #require(await sleeps.next() == .milliseconds(16))
             // A quick release must not replace the fast read already in flight.
-            harness.refresh.followNativeOverflowClick(inMenuBar: false)
+            harness.refresh.followNativeOverflowClick(at: CGPoint(x: 195, y: 12))
         }
         drawn.itemBounds = [ink[1]]
         let interval: Duration = clicked ? .milliseconds(16) : .milliseconds(125)
@@ -929,7 +930,7 @@ extension MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
-        harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        harness.refresh.followNativeOverflowClick(at: CGPoint(x: button.midX, y: button.midY))
         #expect(await publications.next()?.itemBounds.first?.minX == button.minX)
         try #require(await sleeps.next() == .milliseconds(16))
 
@@ -973,7 +974,22 @@ extension MenuBarGeometryRefreshTests {
         #expect(await publications.next()?.itemBounds == [trailing])
     }
 
-    @Test("A menu bar click follows status items with or without a notch, sections open or closed", arguments: [false, true], [false, true])
+    @Test("Menu titles and status items never start fast overflow sampling", arguments: [false, true])
+    func ordinaryClicksLeaveMenusAlone(expanded: Bool) {
+        let harness = GeometryRefreshHarness()
+        defer { harness.close() }
+        harness.notchFrame = CGRect(x: 90, y: 0, width: 40, height: 30)
+        let trailing = CGRect(x: 150, y: 0, width: 98, height: 30)
+        let overflow = CGRect(x: 46, y: 0, width: 24, height: 30)
+        harness.initialSnapshot = .init(itemBounds: expanded ? [overflow, trailing] : [trailing], chevronFrame: .zero)
+        harness.nativeOverflowBounds = [CGRect(x: 174, y: 1, width: 18, height: 28)]
+        for x in [20, 160, 173, 192, 220] {
+            harness.refresh.followNativeOverflowClick(at: CGPoint(x: x, y: 15))
+            #expect(!harness.refresh.isFollowingVisibility)
+        }
+    }
+
+    @Test("Native arrows follow status items with or without a notch, sections open or closed", arguments: [false, true], [false, true])
     func nativeOverflowRevealStartsWithNoOverflow(revealed: Bool, notched: Bool) async throws {
         let harness = GeometryRefreshHarness()
         defer { harness.close() }
@@ -987,9 +1003,8 @@ extension MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
-        harness.refresh.followNativeOverflowClick(inMenuBar: false)
-        #expect(!harness.refresh.isFollowingVisibility)
-        harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        harness.nativeOverflowBounds = [chevron]
+        harness.refresh.followNativeOverflowClick(at: CGPoint(x: 196, y: 12))
         try #require(harness.refresh.isFollowingVisibility)
         try #require(await sleeps.next() == .milliseconds(16))
         harness.refresh.acceptPlacedTrailingFrame(trailing.offsetBy(dx: -5, dy: 0))
@@ -1019,11 +1034,12 @@ extension MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
-        harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        harness.nativeOverflowBounds = [CGRect(x: 150, y: 1, width: 18, height: 28)]
+        harness.refresh.followNativeOverflowClick(at: CGPoint(x: 159, y: 12))
         try #require(await sleeps.next() == .milliseconds(16))
         harness.clock.advance(by: .milliseconds(120))
         try #require(await sleeps.next() == .milliseconds(16))
-        harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        harness.refresh.followNativeOverflowClick(at: CGPoint(x: 159, y: 12))
 
         harness.clock.advance(by: .milliseconds(640))
         try #require(await sleeps.next() == .milliseconds(16))
@@ -1046,7 +1062,8 @@ extension MenuBarGeometryRefreshTests {
         var sleeps = harness.clock.requests.makeAsyncIterator()
         var publications = harness.publications.makeAsyncIterator()
 
-        harness.refresh.followNativeOverflowClick(inMenuBar: true)
+        harness.nativeOverflowBounds = [CGRect(x: 190, y: 1, width: 18, height: 28)]
+        harness.refresh.followNativeOverflowClick(at: CGPoint(x: 199, y: 12))
         try #require(await sleeps.next() == .milliseconds(16))
         bounds = [wide]
         harness.clock.advance(by: .milliseconds(16))

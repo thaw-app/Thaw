@@ -43,16 +43,16 @@ final class ProfileManager {
     }
 
     let diagLog = DiagLog(category: "ProfileManager")
-    let encoder: JSONEncoder
+    private let encoder: JSONEncoder
     private let decoder: JSONDecoder
     private let profilesDirectory: URL
-    @ObservationIgnored private var manifest: ProfileManifestFile
+    private let manifestURL: URL
     weak var appState: AppState?
     private var cancellables = Set<AnyCancellable>()
     /// Tracks the last seen active Space key for auto-switch debouncing.
     private var lastActiveSpaceKey: String?
-    /// Whether a Focus Filter profile is currently applied.
-    private(set) var focusFilterActive = false
+    /// Why the active profile is active, and the Focus filter's profile while one is on. The settings process shows the app's.
+    var activationState = ProfileActivationState()
     /// Reads the system's Focus filter state; tests replace it.
     @ObservationIgnored var focusFilterSignal = FocusFilterSignal.system
     /// The in-flight layout apply and its profile, for callers that wait for it (e.g. the Apply button).
@@ -102,21 +102,9 @@ final class ProfileManager {
         dec.dateDecodingStrategy = .iso8601
         decoder = dec
 
-        if let profilesDirectory = profilesDirectory ?? Self.directoryOverride {
-            self.profilesDirectory = profilesDirectory
-        } else {
-            // The search API is documented to return a URL but nothing
-            // enforces it; derive the same directory from the home URL.
-            let appSupport = FileManager.default.urls(
-                for: .applicationSupportDirectory,
-                in: .userDomainMask
-            ).first
-                ?? FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Application Support", isDirectory: true)
-            self.profilesDirectory = appSupport
-                .appendingPathComponent("Thaw/Profiles", isDirectory: true)
-        }
-        manifest = ProfileManifestFile(url: self.profilesDirectory.appendingPathComponent("profiles.json"))
+        self.profilesDirectory = profilesDirectory ?? Self.defaultDirectory
+        manifestURL = self.profilesDirectory
+            .appendingPathComponent("profiles.json")
 
         ensureDirectoryExists()
         loadManifest()
@@ -200,15 +188,24 @@ extension ProfileManager {
     }
 
     private func loadManifest() {
-        profiles = manifest.load(using: decoder)
-        if let error = manifest.loadError {
-            diagLog.error("Failed to load profiles manifest: \(error). The file and the saved profile shortcuts are left as they are.")
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: manifestURL.path) else {
+            profiles = []
+            return
+        }
+        do {
+            let data = try Data(contentsOf: manifestURL)
+            profiles = try decoder.decode([ProfileMetadata].self, from: data)
+        } catch {
+            diagLog.error("Failed to load profiles manifest: \(error)")
+            profiles = []
         }
     }
 
     /// Throw manifest failures so profile edits cannot appear saved in the pane but disappear on relaunch.
-    func saveManifest() throws {
-        try manifest.save(profiles, using: encoder)
+    private func saveManifest() throws {
+        let data = try encoder.encode(profiles)
+        try data.write(to: manifestURL, options: .atomic)
     }
 
     /// Binding-driven association setters cannot throw; expose save failures through lastManifestError for the pane.
@@ -221,7 +218,7 @@ extension ProfileManager {
         }
     }
 
-    func profileURL(for id: UUID) -> URL {
+    private func profileURL(for id: UUID) -> URL {
         profilesDirectory.appendingPathComponent("\(id.uuidString).json")
     }
 
@@ -232,7 +229,6 @@ extension ProfileManager {
     /// - Returns: The identifier of the newly created profile.
     @discardableResult
     func saveProfile(name: String, from appState: AppState) throws -> UUID {
-        try manifest.requireReadable()
         let profile = Profile(name: name, content: capturedContent(from: appState))
 
         let data = try encoder.encode(profile)
@@ -633,7 +629,7 @@ extension ProfileManager {
     }
 
     /// Applies the current configuration (settings, hotkeys, appearance) to a profile, keeping its layout and script hooks.
-    func applyCurrentConfiguration(to profile: inout Profile, from appState: AppState) {
+    private func applyCurrentConfiguration(to profile: inout Profile, from appState: AppState) {
         var content = capturedContent(from: appState, menuBarLayout: profile.menuBarLayout)
         content.automation = profile.automation
         profile = Profile(id: profile.id, name: profile.name, createdAt: profile.createdAt, modifiedAt: profile.modifiedAt, content: content)
@@ -700,7 +696,7 @@ extension ProfileManager {
 
     /// Sync the active profile's cached spec after fresh layout capture so New Items placement uses it without reapply.
     /// The captured layout already matches the bar; move nothing and no-op for inactive profiles.
-    func rearmActiveLayoutIfNeeded(
+    private func rearmActiveLayoutIfNeeded(
         updatedID: UUID,
         scope: ProfileUpdateScope,
         layout: MenuBarLayoutSnapshot,
@@ -767,11 +763,11 @@ extension ProfileManager {
             let data = try encoder.encode(profile)
             try data.write(to: profileURL(for: profile.id), options: .atomic)
         }
-        var staged = profiles
-        for index in staged.indices {
-            staged[index].modifiedAt = now
+        for profile in pending {
+            if let index = profiles.firstIndex(where: { $0.id == profile.id }) {
+                profiles[index].modifiedAt = profile.modifiedAt
+            }
         }
-        profiles = staged
         try saveManifest()
     }
 
@@ -834,8 +830,7 @@ extension ProfileManager {
         let store = HotkeyBindingStore.profiles
         let everySaved = store.rawBindings()
         let saved = everySaved.filter { profileIDs.contains($0.key) }
-        // An unreadable manifest lists no profiles, yet none of them was deleted.
-        if saved.count != everySaved.count, manifest.loadError == nil {
+        if saved.count != everySaved.count {
             store.setRawBindings(saved)
         }
 
@@ -894,8 +889,8 @@ extension ProfileManager {
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let idString, let profileID = UUID(uuidString: idString) else { return }
 
-        guard profileID != activeProfileID, !keepsLiveLayoutAtLaunch(profileID: profileID) else {
-            focusFilterActive = true
+        guard profileID != activeProfileID, !keepsLiveLayoutAtLaunch(profileID: profileID, by: .focus) else {
+            holdForFocus(profileID)
             return
         }
         guard let appState else { return }
@@ -904,8 +899,8 @@ extension ProfileManager {
         do {
             let profile = try loadProfile(id: profileID)
             let previousID = activeProfileID
-            activeProfileID = profileID
-            focusFilterActive = true
+            activate(profileID, by: .focus)
+            activationState.focusProfileID = profileID
             applyProfile(profile, to: appState, previousProfileID: previousID)
         } catch {
             diagLog.error("Focus Filter apply failed: \(error)")
@@ -919,7 +914,7 @@ extension ProfileManager {
         case let .apply(profileID):
             await applyFocusFilterProfile(requested: profileID)
         case .revert:
-            focusFilterActive = false
+            activationState.focusProfileID = nil
             diagLog.info("Focus Filter deactivated; reverting to the Space's or display's profile")
             await applyProfileForSpaceOrDisplay()
         case .ignore:
@@ -947,20 +942,19 @@ extension ProfileManager {
         // Profiles switch on their own only while they are on.
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let meta = profiles.first(where: { $0.associatedDisplayUUID == uuid }), meta.id != activeProfileID, let appState else { return }
-        switchAutomatically(to: meta, on: appState, trigger: "display \(uuid)", relaunchesApps: false)
+        switchAutomatically(to: meta, on: appState, by: .display(uuid: uuid), relaunchesApps: false)
     }
 
     /// Applies the profile associated with the given Space key, if any.
     private func applyProfileForSpace(key: String) async {
         guard ProfilesFeature.isOnInDefaults else { return }
         guard let meta = profile(forSpaceKey: key), meta.id != activeProfileID, let appState else { return }
-        switchAutomatically(to: meta, on: appState, trigger: "Space \(key)")
+        switchAutomatically(to: meta, on: appState, by: .space(key: key))
     }
 
     /// Imports profiles from a file.
     /// Profiles are staged in memory and published once, so the hotkey rebuild and the manifest write run once per file.
     func importProfile(from url: URL) throws {
-        try manifest.requireReadable()
         let data = try Data(contentsOf: url)
         let bundle = try decoder.decode(ProfileExportBundle.self, from: data)
         try ProfileImportPolicy.validate(bundle)

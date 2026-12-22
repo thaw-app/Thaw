@@ -40,22 +40,10 @@ nonisolated enum CallbackRecipient {
         return launch(url, app)
     }
 
-    /// How a response is opened: handed to the app without bringing it forward. An app that asks
-    /// while its own window is in front would otherwise lose the foreground to each answer.
-    static var responseConfiguration: NSWorkspace.OpenConfiguration {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        return configuration
-    }
-
     /// Opens url with app, or with its default handler when app is nil.
     static func launch(_ url: URL, with app: URL?) -> Bool {
-        guard let app else {
-            guard NSWorkspace.shared.urlForApplication(toOpen: url) != nil else { return false }
-            NSWorkspace.shared.open(url, configuration: responseConfiguration)
-            return true
-        }
-        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: responseConfiguration)
+        guard let app else { return NSWorkspace.shared.open(url) }
+        NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
         return true
     }
 }

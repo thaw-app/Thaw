@@ -1,5 +1,5 @@
 {
-  "originHash" : "26b8ed6d534c81138659219b0d9960d1bd068bc848ff859352cbeb5fe18c2c5b",
+  "originHash" : "6e847b879b7cc8643a567ff8162969553de2e5105e53f96ac0163cb1d6d41343",
   "pins" : [
     {
       "identity" : "prk-bin",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/sparkle-project/Sparkle",
       "state" : {
-        "revision" : "bef2743ccad93e1c04e70c44cd80252d90d2637f",
-        "version" : "2.11.0"
+        "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
+        "version" : "2.10.1"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/ThawUI",
       "state" : {
-        "revision" : "21e10c2f32c35fabe79cdf34d88b7b17c4fc7493",
-        "version" : "2.2.3"
+        "revision" : "1f8301c9281184acc1aeee10c8798512334d891b",
+        "version" : "2.3.2"
       }
     }
   ],

@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import MenuBarModel
 import SwiftUI
+import ThawBar
 
 /// Geometry shared by every descender. Body sizes belong to the widgets; what
 /// is fixed here is how a body attaches to the bar.
@@ -25,14 +26,11 @@ enum NotchMetrics {
     /// clipped at the panel's bottom edge.
     static let shadowSlack: CGFloat = 14
 
-    /// How long a descender takes to grow out of the bar or retract into it.
-    static let revealDuration: Duration = .milliseconds(240)
-
-    /// How long to wait for the body to grow or retract. Reduce Motion cuts the spring, so nothing is left to wait for.
+    /// How long to wait for the body to retract into the bar. Reduce Motion cuts it, so nothing is left to wait for.
     static func revealWait(
         reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     ) -> Duration {
-        reduceMotion ? .zero : revealDuration
+        reduceMotion ? .zero : .seconds(PanelMorph.closeDuration)
     }
 }
 
@@ -50,6 +48,16 @@ struct NotchPresentation: Identifiable {
     /// when the panel had to be pushed inward to stay on screen.
     let bodyOffset: CGFloat
     let panelFrame: CGRect
+
+    /// The body in the panel, in SwiftUI's coordinates: y runs down from the bar's underside.
+    var bodyFrame: CGRect {
+        CGRect(x: panelFrame.width / 2 + bodyOffset - bodySize.width / 2, y: 0, width: bodySize.width, height: bodySize.height)
+    }
+
+    /// The body before it grows out of the bar, under its own middle, which follows the item.
+    var start: PanelMorph {
+        PanelMorph.start(from: CGRect(x: bodyFrame.midX, y: 0, width: 0, height: 0), to: bodyFrame)
+    }
 }
 
 // MARK: - NotchAnchor

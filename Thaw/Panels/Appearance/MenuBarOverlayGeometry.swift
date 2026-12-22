@@ -329,6 +329,7 @@ nonisolated enum MenuBarSplitPillGeometry {
         guard !item.isSystemClone,
               !isHiddenSectionDivider,
               item.isOnScreen,
+              !item.isFoldedBehindNativeOverflow,
               !item.bounds.isEmpty,
               !item.isParkedOffMenuBarBand(among: peers, screens: context.displayBounds)
         else {

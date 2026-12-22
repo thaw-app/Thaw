@@ -38,6 +38,17 @@ private struct WhatsNewPage: View {
             strings: .thaw,
             allowFetch: appState.settings.privacy.fetchReleaseNotes,
             pendingUpdateVersion: appState.pendingUpdateVersion
-        )
+        ) { version in
+            if WhatsNewAnnouncement.covers(version) {
+                WhatsNewAnnouncement(general: appState.settings.general) {
+                    // In the settings process, Simple Mode's pages show only in the app.
+                    if let remote = SettingsRemote.current {
+                        remote.openInApp(pane: appState.navigationState.settingsNavigationIdentifier.rawValue)
+                    } else {
+                        NSApp.sendAction(#selector(AppDelegate.openSettingsWindow), to: nil, from: nil)
+                    }
+                }
+            }
+        }
     }
 }

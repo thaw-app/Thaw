@@ -184,9 +184,9 @@ final class MenuBarLeadingEdgeWatcher {
         guard !Task.isCancelled, followers.isFollowed, let current = self.anchor,
               current.screen == anchor.screen, CFEqual(current.element, anchor.element)
         else { return }
-        if edge == nil, anchorTask == nil {
+        if edge == nil {
             // The anchor left the bar or was re-created: find it again, and
-            // report the change so followers re-measure. As above, a search in flight is left to finish.
+            // report the change so followers re-measure.
             refindAnchor()
         }
         let sample = edge.map { MenuBarLeadingEdgeSample(x: $0, screenFrame: anchor.screen) }
@@ -219,7 +219,7 @@ final class MenuBarLeadingEdgeWatcher {
             Self.anchorsEdge(
                 width: item.bounds.width,
                 isVisibleControlItem: item.tag.matchesVisibleControlItem,
-                isOnScreen: item.isOnScreen,
+                isOnScreen: item.isOnScreen && !item.isFoldedBehindNativeOverflow,
                 isInVisibleSection: controller.section(for: item) == .visible
             )
         }

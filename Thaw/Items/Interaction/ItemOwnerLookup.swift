@@ -45,7 +45,8 @@ nonisolated enum ItemOwnerLookup {
             sourcePID: pid,
             bounds: item.bounds,
             title: item.title,
-            isOnScreen: item.isOnScreen
+            isOnScreen: item.isOnScreen,
+            isFoldedBehindNativeOverflow: item.isFoldedBehindNativeOverflow
         )
     }
 

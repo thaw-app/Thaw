@@ -29,6 +29,8 @@ struct ThawBarContentView: View {
 
     let screen: NSScreen
     let section: MenuBarSectionName
+    /// False once the bar has closed, so its beam stops with it and eases in again at the next open.
+    var isOpen = true
 
     private var outline: ThawBarOutline {
         host.outline
@@ -84,7 +86,7 @@ struct ThawBarContentView: View {
     private func totalContentHeight(items: [MenuBarItem]) -> CGFloat {
         switch layout {
         case .horizontal:
-            return contentHeight
+            return barHeight
         case .vertical:
             return CGFloat(items.count) * itemRowHeight
         case .grid:
@@ -94,7 +96,7 @@ struct ThawBarContentView: View {
     }
 
     private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: contentHeight, roundness: outline.cornerRoundness)
+        ThawBarBorderShape.thawBarClip(height: barHeight, roundness: outline.cornerRoundness)
     }
 
     func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
@@ -131,14 +133,16 @@ struct ThawBarContentView: View {
             host.chrome(
                 Group {
                     if layout == .horizontal {
-                        content(items: items).frame(height: contentHeight)
+                        content(items: items).frame(height: barHeight)
                     } else {
                         content(items: items)
                             .frame(height: min(totalContentHeight(items: items), maxContentHeight))
                     }
                 }
                 .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding),
+                .padding(.vertical, verticalPadding)
+                // On the host's backdrop and under the items.
+                .background { beam(.spill, along: clipShape) },
                 shape: clipShape,
                 on: screen
             )
@@ -147,7 +151,7 @@ struct ThawBarContentView: View {
             if let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
-                    height: contentHeight,
+                    height: barHeight,
                     roundness: outline.cornerRoundness,
                     borderWidth: border.width
                 )
@@ -155,8 +159,8 @@ struct ThawBarContentView: View {
                 .foregroundStyle(Color(cgColor: border.color))
             }
         }
-        // The 5pt inset is what makes this read as a floating bar.
-        .padding(5)
+        .overlay { beam(.edge, along: clipShape) }
+        .padding(Self.floatInset)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
         .onChange(of: outline.castsShadow) { _, castsShadow in
@@ -200,6 +204,16 @@ struct ThawBarContentView: View {
     }
 
     static let diagLog = DiagLog(category: "ThawBar.Content")
+
+    /// The inset around the glass that makes it read as a floating bar.
+    static let floatInset: CGFloat = 5
+
+    @ViewBuilder
+    private func beam(_ part: SearchFieldBeamView<ThawBarBorderShape>.Part, along shape: ThawBarBorderShape) -> some View {
+        if isOpen, outline.beam != .off {
+            SearchFieldBeamView(outline: shape, beam: outline.beam, part: part)
+        }
+    }
 
     @ViewBuilder
     private func content(items: [MenuBarItem]) -> some View {

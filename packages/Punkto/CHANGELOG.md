@@ -17,6 +17,13 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 ### New
 
 - **Punkto can hide the System & App Protection Override indicator with Native hiding.**
+- **The panel can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.**
+- **When a hidden app shows a badge on its Dock icon, such as unread messages, a dot appears on Punkto's icon, and the bar and the panel show the badge on that app.**
+
+### Changed
+
+- **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
+- **A new install hides with Native on every macOS 27 version, and if you're updating, Punkto keeps the hiding method you had.**
 
 ### Changed
 

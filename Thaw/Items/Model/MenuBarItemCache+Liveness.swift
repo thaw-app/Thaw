@@ -130,7 +130,8 @@ private extension MenuBarItem {
             sourcePID: nil,
             bounds: bounds,
             title: title,
-            isOnScreen: isOnScreen
+            isOnScreen: isOnScreen,
+            isFoldedBehindNativeOverflow: isFoldedBehindNativeOverflow
         )
     }
 }

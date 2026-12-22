@@ -294,7 +294,7 @@ nonisolated extension AdvancedSettingsSnapshot {
 // MARK: - MenuBarLayoutSnapshot
 
 /// A codable snapshot of the menu bar item layout.
-nonisolated struct MenuBarLayoutSnapshot: Codable, Equatable {
+nonisolated struct MenuBarLayoutSnapshot: Codable {
     var savedSectionOrder: [String: [String]]
     var pinnedHiddenBundleIDs: [String]
     var pinnedAlwaysHiddenBundleIDs: [String]

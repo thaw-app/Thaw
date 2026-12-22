@@ -19,7 +19,7 @@ extension LayoutBarItemView {
     ) -> CGRect {
         guard bounds.width > 0, bounds.height > 0 else { return .zero }
 
-        let keepsGlyphSize = isChosenIcon || item.tag.matchesVisibleControlItem || ThawExtraGlyph.isStandIn(item.tag)
+        let keepsGlyphSize = isChosenIcon || item.tag.matchesVisibleControlItem || ThawExtraGlyph.drawsBareGlyph(item.tag)
         if keepsGlyphSize, imageSize.width > 0, imageSize.height > 0 {
             return bounds.centeredRect(forNaturalSize: imageSize)
         }

@@ -25,6 +25,7 @@ final class ReducedModeController: NSObject, NSMenuDelegate {
         var loadHidden: () -> Set<String>
         var saveHidden: (Set<String>) -> Void
         var quit: () -> Void = { ApplicationTermination.request() }
+        var openPunkto: () -> Void = { NSWorkspace.shared.open(Constants.punktoURL) }
     }
 
     let environment: Environment
@@ -134,6 +135,10 @@ final class ReducedModeController: NSObject, NSMenuDelegate {
 
     private func addFooter(to menu: NSMenu) {
         menu.addItem(.separator())
+        // Reduced mode is deprecated in favor of Punkto and goes in a later release.
+        let punkto = NSMenuItem(title: String(localized: "Try Punkto…"), action: #selector(openPunkto), keyEquivalent: "")
+        punkto.target = self
+        menu.addItem(punkto)
         let granted = appState?.permissions.accessibility.hasPermission == true
         let full = NSMenuItem(
             title: granted
@@ -195,6 +200,10 @@ final class ReducedModeController: NSObject, NSMenuDelegate {
     /// Terminating inside menu tracking can strand the .terminateLater reply, so the request waits for it to end.
     @objc private func quitFromMenu() {
         environment.quit()
+    }
+
+    @objc private func openPunkto() {
+        environment.openPunkto()
     }
 
     @objc private func toggleApp(_ sender: NSMenuItem) {

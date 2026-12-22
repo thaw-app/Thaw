@@ -78,25 +78,30 @@ struct SettingsResetterTests {
         #expect(stored.isEmpty)
     }
 
-    @Test("Resetting General puts back every default and forgets the UI zoom")
+    @Test("Resetting General puts back every default and the text size, and clears the old zoom setting")
     func resetGeneral() throws {
-        let zoom = try #require(suites.make())
-        zoom.set(150, forKey: AppUIZoom.defaultsKey)
+        let textSize = try #require(suites.make())
+        textSize.set(ThawTextSize.extraLarge.rawValue, forKey: ThawTextSize.defaultsKey)
+        textSize.set(150, forKey: AppSettings.removedZoomKey)
         let settings = AppSettings()
         let general = settings.general
         general.showThawIcon = !Defaults.DefaultValue.showThawIcon
         general.simpleMode = !Defaults.DefaultValue.simpleMode
         general.showSettingDescriptions = !Defaults.DefaultValue.showSettingDescriptions
         general.settingsAppearance = .black
+        general.thawIconRightClick = .pane(.sidebar)
+        general.thawIconRightClick = .menu
         general.hideApplicationMenus = !Defaults.DefaultValue.hideApplicationMenus
 
-        settings.resetGeneral(zoomDefaults: zoom)
+        settings.resetGeneral(textSizeDefaults: textSize)
 
-        #expect(zoom.object(forKey: AppUIZoom.defaultsKey) == nil)
+        #expect(textSize.object(forKey: ThawTextSize.defaultsKey) == nil)
+        #expect(textSize.object(forKey: AppSettings.removedZoomKey) == nil)
         #expect(general.showThawIcon == Defaults.DefaultValue.showThawIcon)
         #expect(general.simpleMode == Defaults.DefaultValue.simpleMode)
         #expect(general.showSettingDescriptions == Defaults.DefaultValue.showSettingDescriptions)
         #expect(general.settingsAppearance == .system)
+        #expect(general.thawIconRightClick == .pane(.underIcon))
         #expect(general.hideApplicationMenus == Defaults.DefaultValue.hideApplicationMenus)
         #expect(general.lastCustomThawIcon == nil)
     }
@@ -128,8 +133,8 @@ struct SettingsResetterTests {
 
     @Test("Resetting everything reaches every page, Hotkeys and Display together")
     func resetAll() throws {
-        let zoom = try #require(suites.make())
-        zoom.set(80, forKey: AppUIZoom.defaultsKey)
+        let textSize = try #require(suites.make())
+        textSize.set(ThawTextSize.small.rawValue, forKey: ThawTextSize.defaultsKey)
         Defaults.set(["toggleHidden": Data([1])], forKey: .hotkeys)
         Defaults.set(true, forKey: .rememberSearchQuery)
         let settings = AppSettings()
@@ -139,9 +144,9 @@ struct SettingsResetterTests {
         settings.privacy.showReleaseNotesAfterUpdate = !Defaults.DefaultValue.showReleaseNotesAfterUpdate
         settings.displaySettings.confirmSpacingRelaunch = !Defaults.DefaultValue.confirmSpacingRelaunch
 
-        settings.resetAllSettingsToDefaults(zoomDefaults: zoom)
+        settings.resetAllSettingsToDefaults(textSizeDefaults: textSize)
 
-        #expect(zoom.object(forKey: AppUIZoom.defaultsKey) == nil)
+        #expect(textSize.object(forKey: ThawTextSize.defaultsKey) == nil)
         #expect(settings.visibility.showOnHover == Defaults.DefaultValue.showOnHover)
         #expect(settings.visibility.tooltipDelay == Defaults.DefaultValue.tooltipDelay)
         #expect(settings.visibility.recordingWatchPlacement == Defaults.DefaultValue.recordingWatchPlacement)

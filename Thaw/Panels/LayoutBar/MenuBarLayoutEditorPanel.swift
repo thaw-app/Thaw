@@ -260,6 +260,7 @@ final class MenuBarLayoutEditorPanel: NSObject, NSPopoverDelegate {
                 appState: appState,
                 onDone: onDone
             )
+            .thawTextSize()
         )
         // The layout pane is a scrolling form, so unlike the appearance editor
         // the height doesn't need to track a configuration; a fixed size wide
@@ -285,7 +286,7 @@ private struct MenuBarLayoutEditorContentView: View {
             "Layout",
             subtitle: "Drag to rearrange. Click an item to inspect it."
         ) {
-            MenuBarLayoutSettingsPane(itemManager: appState.itemManager)
+            MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars)
         } bottomBar: {
             Button("Done") {
                 onDone?()

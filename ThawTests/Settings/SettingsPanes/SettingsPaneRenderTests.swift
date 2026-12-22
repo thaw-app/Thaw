@@ -96,12 +96,12 @@ struct SettingsPaneRenderTests {
         await expectRedraw(render, from: before)
     }
 
-    @Test("Visibility draws the double-click switch with Always Hidden on, and turning it off redraws it")
-    func visibilityDoubleClickSwitch() async throws {
+    @Test("General draws the icon's double-click choice with Always Hidden on, and changing it redraws it")
+    func generalDoubleClickChoice() async throws {
         let appState = AppState()
         let settings = appState.settings
         settings.layout.enableAlwaysHiddenSection = true
-        let render = render(MenuBarAccessPane(settings: settings.visibility), appState: appState)
+        let render = render(GeneralSettingsPane(settings: settings.general), appState: appState)
         let before = try await drawnPixels(render)
         settings.visibility.showAlwaysHiddenOnIconDoubleClick.toggle()
         await expectRedraw(render, from: before)

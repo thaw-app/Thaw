@@ -48,7 +48,8 @@ enum MemoryBench {
             generalSettings: appState.settings.general
         )
         .environment(appState)
-        .environment(appState.permissions))
+        .environment(appState.permissions)
+        .thawTextSize())
         for pane in SettingsNavigationIdentifier.allCases {
             appState.navigationState.settingsNavigationIdentifier = pane
             render(settings)

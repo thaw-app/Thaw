@@ -24,10 +24,11 @@ enum MenuBarSearchItemActions {
     ///
     /// openSettings is handed in rather than performed here because the
     /// panel has to come down before the settings window comes up, and only
-    /// the panel knows that.
+    /// the panel knows that. So is onRename, for a caller that can rename the item in place.
     static func menu(
         for item: MenuBarItem,
         appState: AppState,
+        onRename: (@MainActor () -> Void)? = nil,
         openSettings: @escaping @MainActor () -> Void
     ) -> NSMenu {
         let menu = NSMenu()
@@ -37,7 +38,8 @@ enum MenuBarSearchItemActions {
             subject: .item(item),
             section: section,
             orderedItems: displayOrderedItems(in: section, appState: appState),
-            appState: appState
+            appState: appState,
+            onRename: onRename
         ) {
             // An NSMenuItem belongs to one menu at a time, so the editor's
             // entries are moved across, front first to keep their order.
@@ -48,6 +50,11 @@ enum MenuBarSearchItemActions {
         }
 
         menu.addItem(.separator())
+        if offersCapture(for: item, appState: appState) {
+            menu.addItem(ClosureMenuItem(title: HiddenItemCaptureButton.title(retakingAll: false)) {
+                captureHiddenItems(appState: appState)
+            })
+        }
         let settingsEntry = ClosureMenuItem(title: String(localized: "Open Layout Settings…")) {
             openSettings()
         }
@@ -56,6 +63,22 @@ enum MenuBarSearchItemActions {
         menu.addItem(settingsEntry)
 
         return menu
+    }
+
+    /// Whether the item draws its app icon for want of a picture that Capture Hidden Items could take now.
+    static func offersCapture(for item: MenuBarItem, appState: AppState) -> Bool {
+        !appState.settings.layout.alwaysUseAppIconForMenuBarItems
+            && appState.imageCache.hiddenItemsCapturableNow.contains(item.tag.tagIdentifier)
+    }
+
+    /// The capture the button in Layout runs. The menu can be the only Thaw surface open, so the pass
+    /// holds its own allowance to capture.
+    private static func captureHiddenItems(appState: AppState) {
+        Task {
+            appState.navigationState.beginBackgroundCapture()
+            defer { appState.navigationState.endBackgroundCapture() }
+            _ = await appState.imageCache.captureHiddenItems()
+        }
     }
 
     /// The sections a move can target, in the order their ⌘-number shortcuts

@@ -25,7 +25,7 @@ struct ZenModeWhileRow: View {
         }
         .annotation(
             "Zen Mode keeps hidden items out of sight, so a cluttered bar stays out of a call or a shared screen.",
-            more: "It turns off again when sharing stops or the camera and microphone go idle. While the camera or microphone is on, turning Zen Mode off by hand puts it back within a second."
+            more: "It turns off again when sharing stops or the camera and microphone go idle. Turn Zen Mode off by hand and it stays off until then."
         )
     }
 }

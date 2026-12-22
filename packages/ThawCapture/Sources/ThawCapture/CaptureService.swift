@@ -52,6 +52,11 @@ public enum CaptureServiceRequest: Codable, Sendable {
     /// Drawn status-item runs, without transferring the hosting window's pixels.
     case menuBarVisibleItemBounds(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?)
 
+    /// The pressed item's pixels before MenuBarAgent lifts it out of the strip.
+    case menuBarDragSource(displayID: CGDirectDisplayID, bounds: CGRect)
+    /// Check MenuBarAgent's current drag image without returning its pixels.
+    case menuBarDragPreview
+
     /// The on-screen menu bar strip of a display, with foreign overlays
     /// above the bar excluded.
     case menuBarDisplayStrip(displayID: CGDirectDisplayID)
@@ -123,6 +128,8 @@ public struct CaptureServiceReply: Codable, Sendable {
     public let frame: CaptureServiceFrame?
     /// The opaque status-item runs for a live geometry request.
     public let visibleItemBounds: [CGRect]?
+    /// Whether the native preview is still being created, visible or entirely transparent.
+    public let dragPreview: ScreenCapture.DragPreview?
 
     /// Successful-capture count; the helper exits at its 1,800-frame budget, so a drop toward zero indicates restart.
     public let generation: Int
@@ -130,9 +137,10 @@ public struct CaptureServiceReply: Codable, Sendable {
     /// Set when the capture failed.
     public let failure: Failure?
 
-    public init(frame: CaptureServiceFrame?, visibleItemBounds: [CGRect]? = nil, generation: Int, failure: Failure?) {
+    public init(frame: CaptureServiceFrame?, visibleItemBounds: [CGRect]? = nil, dragPreview: ScreenCapture.DragPreview? = nil, generation: Int, failure: Failure?) {
         self.frame = frame
         self.visibleItemBounds = visibleItemBounds
+        self.dragPreview = dragPreview
         self.generation = generation
         self.failure = failure
     }
