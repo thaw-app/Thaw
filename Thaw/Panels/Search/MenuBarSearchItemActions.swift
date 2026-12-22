@@ -51,7 +51,7 @@ enum MenuBarSearchItemActions {
 
         menu.addItem(.separator())
         if offersCapture(for: item, appState: appState) {
-            menu.addItem(ClosureMenuItem(title: HiddenItemCaptureButton.title(retakingAll: false)) {
+            menu.addItem(ClosureMenuItem(title: String(localized: HiddenItemCaptureButton.title(retakingAll: false))) {
                 captureHiddenItems(appState: appState)
             })
         }

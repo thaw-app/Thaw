@@ -41,6 +41,7 @@ the items under New and Fixed.
 - Showing and hiding items in quick succession changes the message under the menu bar in place.
 - The highlight in the Thaw Bar slides from icon to icon.
 - Icons you drag on the Layout page cast a shadow while you hold them.
+- Capture Hidden Items shows a check when it's done.
 
 ### Fixed
 

@@ -40,21 +40,18 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
 struct HiddenItemCaptureButton: View {
     @Environment(AppState.self) private var appState
 
-    @State private var isCapturing = false
     @State private var result: String?
     @State private var isOptionDown = false
     @State private var flagsMonitor: Any?
 
     var body: some View {
-        Button(Self.title(retakingAll: isOptionDown), action: capture)
+        let title = Self.title(retakingAll: isOptionDown)
+        // The hidden title keeps the button's full width, so the text beside it doesn't rewrap while the button folds.
+        Button(title) { /* Never clicked: it only holds the space. */ }
             .buttonStyle(.settingsGlass)
-            .disabled(isCapturing)
-            // A capture can take seconds, so a spinner takes the button's place until it ends, as Apply's does.
-            .opacity(isCapturing ? 0 : 1)
-            .overlay {
-                if isCapturing {
-                    ProgressView().controlSize(.small)
-                }
+            .hidden()
+            .overlay(alignment: .trailing) {
+                ThawProgressButton(title, done: "Done", failed: "Nothing was captured", announcesResult: false, action: capture)
             }
             .help("Takes pictures of your Hidden and Always Hidden items that have none or a poor one. Hold Option to retake every picture. They may appear in the menu bar for a moment, and with the Native hiding method other icons can move.")
             .onAppear(perform: watchOption)
@@ -72,17 +69,22 @@ struct HiddenItemCaptureButton: View {
         Binding(get: { result != nil }, set: { if !$0 { result = nil } })
     }
 
-    private func capture() {
-        isCapturing = true
+    private struct NothingCaptured: Error {}
+
+    private func capture() async throws {
         result = nil
         let retakingAll = Self.retakesAll(modifierFlags: NSEvent.modifierFlags)
-        Task {
-            let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
-            let message = Self.message(for: outcome)
-            result = message
-            isCapturing = false
-            AccessibilityAnnouncements.post(message)
-        }
+        let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        let message = Self.message(for: outcome)
+        result = message
+        AccessibilityAnnouncements.post(message)
+        guard Self.succeeded(outcome) else { throw NothingCaptured() }
+    }
+
+    /// Whether the capture ran and left something with a picture, or had nothing to do.
+    static func succeeded(_ result: HiddenItemCaptureResult?) -> Bool {
+        guard let result, !result.barIsFull else { return false }
+        return result.captured > 0 || result.kept > 0 || result.total == 0
     }
 
     /// Option-click retakes every picture; a plain click leaves good ones alone.
@@ -91,8 +93,8 @@ struct HiddenItemCaptureButton: View {
     }
 
     /// The title says what a click does now, as a menu item's Option alternate does.
-    static func title(retakingAll: Bool) -> String {
-        retakingAll ? String(localized: "Retake All Pictures") : String(localized: "Capture Hidden Items")
+    static func title(retakingAll: Bool) -> LocalizedStringResource {
+        retakingAll ? "Retake All Pictures" : "Capture Hidden Items"
     }
 
     private func watchOption() {
