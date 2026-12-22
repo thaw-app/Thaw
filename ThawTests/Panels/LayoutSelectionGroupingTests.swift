@@ -9,6 +9,7 @@ import AppKit
 import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawUI
 
 /// Grouping several selected items, and the Groups tab selecting and taking items.
 @MainActor
@@ -136,6 +137,54 @@ struct LayoutSelectionGroupingTests {
             items: fixture.visible + [fixture.alpha]
         )
         #expect(ids == [fixture.alpha.tag.tagIdentifier, fixture.gamma.tag.tagIdentifier])
+    }
+
+    // MARK: Menu
+
+    private func choose(_ title: String, in menu: NSMenu?) throws {
+        let entry = try #require(menu?.item(withTitle: title) as? ClosureMenuItem)
+        _ = entry.target?.perform(entry.action)
+    }
+
+    @Test("The selection's menu adds it to a group in its section")
+    func menuAddsToGroup() throws {
+        let fixture = Fixture()
+        try #require(fixture.manager.createGroup(name: "Duo", items: [fixture.alpha, fixture.beta]))
+        let actions = LayoutSelectionActions(selection: LayoutSelectionModel { _ in }, appState: fixture.world.appState)
+        let menu = NSMenu()
+        actions.addGroupingEntries(to: menu, grouping: fixture.grouping([fixture.gamma, fixture.delta]))
+
+        fixture.undoManager.beginUndoGrouping()
+        try choose("Duo", in: menu.item(withTitle: String(localized: "Add to Group"))?.submenu)
+        fixture.undoManager.endUndoGrouping()
+        #expect(fixture.memberIDs() == [fixture.visible.map(\.uniqueIdentifier)])
+    }
+
+    @Test("A selection that can't be grouped gets one disabled line saying why")
+    func menuExplainsRefusal() {
+        let fixture = Fixture()
+        let actions = LayoutSelectionActions(selection: LayoutSelectionModel { _ in }, appState: fixture.world.appState)
+        let menu = NSMenu()
+        actions.addGroupingEntries(to: menu, grouping: fixture.grouping([fixture.alpha]))
+        #expect(menu.items.map(\.title) == [LayoutSelectionGrouping.explanation(for: .tooFewGroupable)])
+        #expect(menu.items.first?.isEnabled == false)
+    }
+
+    @Test("The menu's reveal entry turns every selected item on, then off")
+    func menuTogglesReveals() throws {
+        let fixture = Fixture()
+        let model = LayoutSelectionModel { _ in }
+        model.update(fixture.visible.map { LayoutSelection.Unit(memberIDs: [$0.uniqueIdentifier], isSelectable: true) }, in: .visible)
+        model.select([fixture.alpha, fixture.gamma].map(\.uniqueIdentifier))
+        let actions = LayoutSelectionActions(selection: model, appState: fixture.world.appState)
+        let title = String(localized: "Show When Their Icons Change")
+        let identifiers = [fixture.alpha, fixture.gamma].map(\.tag.tagIdentifier)
+
+        try choose(title, in: actions.menu())
+        #expect(MenuBarItemAlertReveals.identifiers() == Set(identifiers))
+        #expect(actions.menu()?.item(withTitle: title)?.state == .on)
+        try choose(title, in: actions.menu())
+        #expect(MenuBarItemAlertReveals.identifiers().isEmpty)
     }
 
     // MARK: Navigator

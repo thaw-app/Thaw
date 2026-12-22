@@ -128,12 +128,16 @@ struct ItemStandInSlotTests {
         #expect(ItemStandInSlot.label(for: tag) == nil)
     }
 
-    @Test("A slot's label is read without failing, whether or not one is stored")
+    @MainActor
+    @Test("A slot's item is called by the label stored for it", .scratchDefaults)
     func slotLabel() throws {
         let slot = try #require(ItemStandInSlot.all.first)
         let tag = MenuBarItemTag(namespace: .string(slot.bundleIdentifier), title: slot.autosaveName, instanceIndex: 0)
-        let stored = MenuBarEngineDefaults.store.dictionary(forKey: "MenuBarItemManager.itemStandInLabels") as? [String: String]
-        #expect(ItemStandInSlot.label(for: tag) == stored?[slot.bundleIdentifier])
+        #expect(ItemStandInSlot.label(for: tag) == nil)
+
+        MenuBarEngineDefaults.store.set([slot.bundleIdentifier: "Weather"], forKey: "MenuBarItemManager.itemStandInLabels")
+        #expect(ItemStandInSlot.label(for: tag) == "Weather")
+        #expect(ItemsFixture.item("Item-0", tag: tag).displayName == "Weather")
     }
 }
 

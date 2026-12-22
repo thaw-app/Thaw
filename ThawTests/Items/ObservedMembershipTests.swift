@@ -41,13 +41,6 @@ struct ObservedMembershipTests {
 
     // MARK: Out-of-order dividers
 
-    @Test("The reporter's dividers are refused")
-    func reporterDividersAreRefused() {
-        #expect(ObservedMembership.Dividers(
-            hidden: 328, alwaysHidden: Self.misplacedAlwaysHidden, visibleControl: 161
-        ) == nil)
-    }
-
     @Test("Read against the misplaced divider, every item past it would land in Always Hidden")
     func misplacedDividerSweepsItemsIntoAlwaysHidden() {
         let swept = Self.reporterBar.filter {

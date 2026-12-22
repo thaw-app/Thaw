@@ -180,15 +180,7 @@ struct PostRestrictionReadingTests {
         let reading = try PostRestrictionReading(items: [drawn, blank], displayID: 1, barCapture: capture(drawing: drawn))
 
         #expect(reading.blankTags(among: [drawn, blank]) == [blank.tag])
-    }
-
-    @Test("Only the items asked about are judged")
-    func onlyAskedItemsAreJudged() throws {
-        let drawn = item("drawn", x: 20)
-        let blank = item("blank", x: 120)
-        let reading = try PostRestrictionReading(items: [drawn, blank], displayID: 1, barCapture: capture(drawing: drawn))
-
-        #expect(reading.blankTags(among: [drawn]).isEmpty)
+        #expect(reading.blankTags(among: [drawn]).isEmpty, "only the items asked about are judged")
     }
 
     @Test("A reading without a picture calls nothing blank")

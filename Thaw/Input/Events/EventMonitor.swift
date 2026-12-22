@@ -278,9 +278,6 @@ extension EventMonitor {
     /// publisher. Each subscription installs its own monitor and tears it
     /// down again on cancellation.
     struct EventPublisher: Publisher {
-        typealias Output = NSEvent
-        typealias Failure = Never
-
         /// Picks out the events to republish.
         let mask: NSEvent.EventTypeMask
 
@@ -305,6 +302,21 @@ extension EventMonitor {
 }
 
 extension EventMonitor.EventPublisher {
+    typealias Output = NSEvent
+    typealias Failure = Never
+
+    private final class Sink<S: Subscriber> where S.Input == Output, S.Failure == Failure {
+        private let subscriber: S
+
+        init(_ subscriber: S) {
+            self.subscriber = subscriber
+        }
+
+        func send(_ event: NSEvent) {
+            _ = subscriber.receive(event)
+        }
+    }
+
     /// Feeds a passive EventMonitor into one Combine subscriber.
     ///
     /// The subscriber sits in a separate Sink object so that the monitor's
@@ -313,20 +325,8 @@ extension EventMonitor.EventPublisher {
     private final class EventSubscription<S: Subscriber>: Subscription
         where S.Input == Output, S.Failure == Failure
     {
-        private final class Sink {
-            private let subscriber: S
-
-            init(_ subscriber: S) {
-                self.subscriber = subscriber
-            }
-
-            func send(_ event: NSEvent) {
-                _ = subscriber.receive(event)
-            }
-        }
-
         private let monitor: EventMonitor
-        private var sink: Sink?
+        private var sink: Sink<S>?
 
         init(mask: NSEvent.EventTypeMask, scope: EventMonitor.Scope, subscriber: S) {
             let sink = Sink(subscriber)

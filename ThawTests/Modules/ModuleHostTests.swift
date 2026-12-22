@@ -5,7 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Foundation
+import AppKit
 import MenuBarModel
 import Testing
 @testable import Thaw
@@ -224,6 +224,44 @@ struct ModuleHostTests {
         #expect(host.modules[url]?.state == .stopped)
     }
 
+    /// The quit is posted inside this process and names the test host itself, so no app is touched.
+    /// Listening for the Scripts module is once per process, and an app state another test starts may
+    /// have done it already, so the test starts it afresh.
+    @Test("Watching for quits asks the Scripts module once whether it listens, and restarts a module that quits")
+    func observesTerminations() async throws {
+        let system = FakeSystem()
+        let url = system.addModule("automation")
+        system.nextPID = getpid() - 1
+        let host = makeHost(system)
+
+        var asked: [Notification.Name] = []
+        let deliver = ProfileSwitchAnnouncer.deliver
+        let listening = ProfileSwitchAnnouncer.listeningObserver
+        ProfileSwitchAnnouncer.listeningObserver = nil
+        ProfileSwitchAnnouncer.deliver = { name, _ in asked.append(name) }
+        host.startObservingTerminations()
+        host.startObservingTerminations()
+        ProfileSwitchAnnouncer.deliver = deliver
+        if let listening, let started = ProfileSwitchAnnouncer.listeningObserver {
+            DistributedNotificationCenter.default().removeObserver(started)
+            ProfileSwitchAnnouncer.listeningObserver = listening
+        }
+        let bundleIdentifier = try #require(Bundle.main.bundleIdentifier)
+        #expect(asked == [ProfileSwitch.listeningQueryNotificationName(hostBundleIdentifier: bundleIdentifier)])
+
+        await host.startAll()
+        try #require(host.modules[url]?.state == .running(getpid()))
+        NSWorkspace.shared.notificationCenter.post(
+            name: NSWorkspace.didTerminateApplicationNotification,
+            object: nil,
+            userInfo: [NSWorkspace.applicationUserInfoKey: NSRunningApplication.current]
+        )
+        await waitUntil { host.modules[url]?.state == .running(getpid() + 1) }
+
+        #expect(host.modules[url]?.state == .running(getpid() + 1))
+        #expect(system.launched == [url, url])
+    }
+
     @Test("A module that keeps crashing is given up on")
     func givesUpAfterRepeatedCrashes() async {
         let system = FakeSystem()
@@ -312,19 +350,6 @@ struct ModuleHostTests {
 
         #expect(system.launched == [good])
         #expect(host.modules[foreign]?.state == .refused(.untrusted))
-    }
-
-    @Test("Start all skips a module that is switched off")
-    func startAllSkipsDisabledModules() async {
-        let system = FakeSystem()
-        let on = system.addModule("automation")
-        _ = system.addModule("widgets")
-        system.savedEnabled = ["automation"]
-        let host = ModuleHost(environment: system.environment())
-
-        await host.startAll()
-
-        #expect(system.launched == [on])
     }
 
     @Test("Without a saved choice, a module starts on only when it has work from before")

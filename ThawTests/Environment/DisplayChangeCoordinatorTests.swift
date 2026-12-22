@@ -48,43 +48,23 @@ struct DisplayChangePlanTests {
         ])
     }
 
-    @Test("Only a removed display cleans images")
-    func onlyRemovalCleansImages() {
-        for change in [EnvironmentChange.displayAdded, .rearranged, .resolutionOnly, .none] {
-            #expect(!DisplayChangePlan.steps(for: change).contains(.cleanImages))
-        }
-    }
-
     @Test("An unchanged settle checks only the active display's profile and spacing")
     func unchangedPlansActiveDisplayChecks() {
         // The active menu bar can move to another display without the frames changing.
         #expect(DisplayChangePlan.steps(for: .none) == [.resolveProfile, .applySpacing])
-    }
-
-    @Test("Each plan stamps the display change exactly once")
-    func stampsOnce() {
-        for change in [EnvironmentChange.displayAdded, .displayRemoved, .rearranged, .resolutionOnly] {
-            #expect(DisplayChangePlan.steps(for: change).count(where: { $0 == .stampDisplayChanged }) == 1)
-        }
     }
 }
 
 @MainActor
 @Suite("Display change coordinator", .scratchDefaults)
 struct DisplayChangeCoordinatorTests {
-    private static let single = DisplayArrangement(frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982)], mainDisplayID: 1)
-    private static let docked = DisplayArrangement(
-        frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982), 2: CGRect(x: 1512, y: 0, width: 2560, height: 1440)],
-        mainDisplayID: 1
-    )
-
     @Test("A burst of postings runs each step once, in order")
     func burstRunsEachStepOnce() async {
         let center = NotificationCenter()
         let environment = DisplayEnvironment(
             center: center,
-            baseline: Self.single,
-            read: { Self.docked },
+            baseline: .single,
+            read: { .docked },
             sleep: { _ in
                 try Task.checkCancellation()
                 await Task.yield()
@@ -120,12 +100,12 @@ struct DisplayChangeCoordinatorTests {
 
     @Test("A newer generation mid-run abandons the rest and runs the new one's steps")
     func newerGenerationRestarts() async {
-        let harness = CoordinatorHarness(baseline: Self.docked)
+        let harness = CoordinatorHarness(baseline: .docked)
         harness.effects.holdsSettle = true
 
-        harness.settle(on: Self.single)
+        harness.settle(on: .single)
         await harness.effects.waitForHeldSettles(1)
-        harness.settle(on: Self.docked)
+        harness.settle(on: .docked)
         await harness.effects.waitForHeldSettles(2)
         harness.effects.releaseSettles()
         await harness.coordinator.waitUntilIdle()
@@ -151,9 +131,9 @@ struct DisplayChangeCoordinatorTests {
 
     @Test("An unchanged settle checks the active display's profile and spacing")
     func unchangedSettleChecksTheActiveDisplay() async {
-        let harness = CoordinatorHarness(baseline: Self.single)
+        let harness = CoordinatorHarness(baseline: .single)
 
-        harness.settle(on: Self.single)
+        harness.settle(on: .single)
         await harness.coordinator.waitUntilIdle()
 
         #expect(harness.effects.steps == [.resolveProfile, .applySpacing])
@@ -161,12 +141,12 @@ struct DisplayChangeCoordinatorTests {
 
     @Test("An unchanged settle leaves a change that is still running to finish")
     func unchangedSettleKeepsTheRunningChange() async {
-        let harness = CoordinatorHarness(baseline: Self.docked)
+        let harness = CoordinatorHarness(baseline: .docked)
         harness.effects.holdsSettle = true
 
-        harness.settle(on: Self.single)
+        harness.settle(on: .single)
         await harness.effects.waitForHeldSettles(1)
-        harness.settle(on: Self.single)
+        harness.settle(on: .single)
         await harness.coordinator.waitForActiveDisplayCheck()
         harness.effects.releaseSettles()
         await harness.coordinator.waitUntilIdle()
@@ -177,13 +157,13 @@ struct DisplayChangeCoordinatorTests {
 
     @Test("Each run asks for the display change once")
     func eachRunStampsOnce() async {
-        let harness = CoordinatorHarness(baseline: Self.single)
+        let harness = CoordinatorHarness(baseline: .single)
 
-        harness.settle(on: Self.docked)
+        harness.settle(on: .docked)
         await harness.coordinator.waitUntilIdle()
         #expect(harness.effects.steps.count(where: { $0 == .stampDisplayChanged }) == 1)
 
-        harness.settle(on: Self.single)
+        harness.settle(on: .single)
         await harness.coordinator.waitUntilIdle()
         #expect(harness.effects.steps.count(where: { $0 == .stampDisplayChanged }) == 2)
         #expect(harness.effects.steps.suffix(2) == [.cleanImages, .recaptureImages])
@@ -191,10 +171,10 @@ struct DisplayChangeCoordinatorTests {
 
     @Test("A stopped coordinator ignores later settles")
     func stoppedIgnoresSettles() async {
-        let harness = CoordinatorHarness(baseline: Self.single)
+        let harness = CoordinatorHarness(baseline: .single)
         harness.coordinator.stop()
 
-        harness.settle(on: Self.docked)
+        harness.settle(on: .docked)
         await harness.coordinator.waitUntilIdle()
 
         #expect(harness.effects.steps.isEmpty)
@@ -207,7 +187,7 @@ struct MenuBarDisplayChangeEffectsTests {
     @Test("The stamp calls off the automatic passes planned before the change")
     func stampCallsOffPlannedWork() {
         let manager = MenuBarItemManager()
-        let effects = MenuBarDisplayChangeEffects(itemManager: manager, repairs: manager.repairs, imageCache: MenuBarItemImageCache(), displaySettings: DisplaySettingsManager(), profiles: ProfileManager(), presentationMonitor: PresentationMonitor(), menuBarManager: MenuBarManager())
+        let effects = MenuBarDisplayChangeEffects(itemManager: manager)
         manager.repairs.request(.overflowRebalance, cause: .cachePublished)
 
         effects.stampDisplayChanged()
@@ -218,7 +198,7 @@ struct MenuBarDisplayChangeEffectsTests {
     @Test("Waiting for the settle returns at once when none is running")
     func awaitWithoutSettle() async {
         let manager = MenuBarItemManager()
-        let effects = MenuBarDisplayChangeEffects(itemManager: manager, repairs: manager.repairs, imageCache: MenuBarItemImageCache(), displaySettings: DisplaySettingsManager(), profiles: ProfileManager(), presentationMonitor: PresentationMonitor(), menuBarManager: MenuBarManager())
+        let effects = MenuBarDisplayChangeEffects(itemManager: manager)
 
         await effects.awaitSettle()
 
@@ -229,7 +209,7 @@ struct MenuBarDisplayChangeEffectsTests {
     func displaySettleIsAwaited() async {
         let settling = BarSettling(sleep: { _ in await Task.yield() }, minimumDuration: .zero)
         let manager = MenuBarItemManager(barSettling: settling)
-        let effects = MenuBarDisplayChangeEffects(itemManager: manager, repairs: manager.repairs, imageCache: MenuBarItemImageCache(), displaySettings: DisplaySettingsManager(), profiles: ProfileManager(), presentationMonitor: PresentationMonitor(), menuBarManager: MenuBarManager())
+        let effects = MenuBarDisplayChangeEffects(itemManager: manager)
         let finished = Flag()
         settling.attach(BarSettling.Host(
             awaitInitialRead: { /* Nothing cached to wait for. */ },

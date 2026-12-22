@@ -12,7 +12,8 @@ import ThawModuleKit
 /// the user's scripts. Thaw doesn't wait for any module to answer.
 enum ProfileSwitchAnnouncer {
     private static var backlog = ProfileSwitchBacklog()
-    private static var listeningObserver: NSObjectProtocol?
+    /// Set once per process. Tests clear it to see the first start again.
+    static var listeningObserver: NSObjectProtocol?
 
     /// Posts one phase to the modules. Under unit tests it posts nothing, so a running Scripts
     /// module can't run the user's scripts; tests replace it to see what would be sent.

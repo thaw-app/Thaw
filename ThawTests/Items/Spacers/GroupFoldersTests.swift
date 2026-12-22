@@ -86,6 +86,7 @@ struct GroupFoldersTests {
         Defaults.store.set([name: "Chat apps"], forKey: GroupFolders.labelsKey)
 
         #expect(GroupFolders.label(for: MenuBarItemTag(namespace: .thaw, title: name)) == "Chat apps")
+        #expect(LayoutEditorWorld.item(MenuBarItemTag(namespace: .thaw, title: name)).displayName == "Chat apps")
         #expect(GroupFolders.label(for: MenuBarItemTag(namespace: .thaw, title: "Thaw.ControlItem.Visible")) == nil)
         #expect(GroupFolders.label(for: MenuBarItemTag(namespace: .string("com.example.app"), title: name)) == nil)
         #expect(GroupFolders.label(for: MenuBarItemTag(namespace: .thaw, title: GroupFolders.autosavePrefix + "unknown")) == nil)
@@ -141,6 +142,44 @@ struct GroupFoldersTests {
         #expect(!folders.isFolder(.user(missing)))
         #expect(Defaults.store.stringArray(forKey: Self.foldersKey) == [])
         withExtendedLifetime(appState) {}
+    }
+
+    @Test("Undoing an ungroup makes the group a folder again, with its style, and saves both")
+    func undoneUngroupRestoresFolder() async throws {
+        let items = ["Alpha", "Beta"].map(LayoutEditorWorld.item)
+        let world = LayoutEditorWorld()
+        world.seat(items)
+        let manager = world.appState.itemGroupManager
+        let group = try #require(manager.createGroup(name: "Duo", items: items))
+        let origin = MenuBarItemGroupOrigin.user(group.id)
+        Defaults.store.set([group.id.uuidString], forKey: Self.foldersKey)
+        let folders = GroupFolders()
+        folders.setStyle(GroupFolders.Style(symbol: "star"), for: group.id)
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+
+        undoManager.beginUndoGrouping()
+        UngroupUndo.ungroup(origin, name: "Duo", manager: manager, folders: folders, undoManager: undoManager)
+        undoManager.endUndoGrouping()
+        #expect(!manager.groupSet.groups.contains { $0.id == group.id })
+        // An app state without the group makes the folders drop it. It is gone before the undo, so
+        // the restored folder gets no icon in the real menu bar.
+        do {
+            let withoutGroup = AppState()
+            folders.performSetup(with: withoutGroup)
+            await waitUntil { !folders.isFolder(origin) }
+            withExtendedLifetime(withoutGroup) {}
+        }
+        try #require(!folders.isFolder(origin))
+        #expect(folders.style(for: group.id) == GroupFolders.Style())
+        undoManager.undo()
+
+        #expect(manager.groupSet.groups.contains { $0.id == group.id })
+        #expect(folders.isFolder(origin))
+        #expect(folders.style(for: group.id).symbol == "star")
+        let reloaded = GroupFolders()
+        #expect(reloaded.isFolder(origin))
+        #expect(reloaded.style(for: group.id).symbol == "star")
     }
 
     @Test("A Thaw item's bar bounds are found by autosave name, ignoring other apps' items of that name")

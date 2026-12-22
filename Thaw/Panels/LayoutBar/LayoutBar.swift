@@ -39,7 +39,6 @@ struct LayoutBar: View {
     }
 
     @Environment(AppState.self) var appState
-    let imageCache: MenuBarItemImageCache
 
     let section: MenuBarSection.Name
     var chrome: Chrome = .card

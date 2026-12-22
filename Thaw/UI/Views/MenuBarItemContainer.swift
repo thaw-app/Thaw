@@ -13,30 +13,18 @@ import SwiftUI
 ///   below the content view. The resulting view will probably look
 ///   incorrect if the content view's background is not transparent.
 struct MenuBarItemContainer<Content: View>: View {
-    enum ColorInfoAccessor {
-        case automatic
-        case manual(MenuBarAverageColorInfo?)
-    }
-
     private let appState: AppState
     private let appearanceManager: MenuBarAppearanceManager
     private let menuBarManager: MenuBarManager
 
-    private let accessor: ColorInfoAccessor
-    private let screen: NSScreen?
     private let content: Content
 
     private var colorInfo: MenuBarAverageColorInfo? {
-        switch accessor {
-        case .automatic:
-            menuBarManager.averageColorInfo
-        case let .manual(colorInfo):
-            colorInfo
-        }
+        menuBarManager.averageColorInfo
     }
 
     private var foreground: Color {
-        MenuBarStyleTint.prefersDarkInk(colorInfo, tintedBy: configuration, screen: screen) ? .black : .white
+        MenuBarStyleTint.prefersDarkInk(colorInfo, tintedBy: configuration, screen: nil) ? .black : .white
     }
 
     /// The flat color of the appearance tint, or nil when none is painted.
@@ -53,12 +41,10 @@ struct MenuBarItemContainer<Content: View>: View {
         appearanceManager.configuration.current
     }
 
-    init(appState: AppState, accessor: ColorInfoAccessor, screen: NSScreen? = nil, @ViewBuilder content: () -> Content) {
+    init(appState: AppState, @ViewBuilder content: () -> Content) {
         self.appState = appState
         self.appearanceManager = appState.appearanceManager
         self.menuBarManager = appState.menuBarManager
-        self.accessor = accessor
-        self.screen = screen
         self.content = content()
     }
 
@@ -199,24 +185,6 @@ extension View {
     ///
     /// - Parameter appState: The shared AppState object.
     func menuBarItemContainer(appState: AppState) -> some View {
-        MenuBarItemContainer(appState: appState, accessor: .automatic) { self }
-    }
-
-    /// Draws the view in the style of the menu bar.
-    ///
-    /// This modifier ignores the MenuBarManager.averageColorInfo
-    /// property, and instead uses the provided color information.
-    ///
-    /// - Important: This modifier performs drawing on layers above and
-    ///   below the current view. The resulting view will probably look
-    ///   incorrect if the current view's background is not transparent.
-    ///
-    /// - Parameters:
-    ///   - appState: The shared AppState object.
-    ///   - colorInfo: Information for the average color of the menu bar.
-    ///   - screen: The screen where the container is displayed, used to determine
-    ///     the appropriate brightness threshold for notched displays.
-    func menuBarItemContainer(appState: AppState, colorInfo: MenuBarAverageColorInfo?, screen: NSScreen? = nil) -> some View {
-        MenuBarItemContainer(appState: appState, accessor: .manual(colorInfo), screen: screen) { self }
+        MenuBarItemContainer(appState: appState) { self }
     }
 }

@@ -14,24 +14,32 @@ import Testing
 /// The budget that keeps a status-item re-register bounded, and the
 /// tag-to-section mapping that finds the item to re-register.
 struct ControlItemRepublishTests {
-    @Test("Fresh item republishes on the first attempt")
-    func freshItemRepublishes() {
-        let decision = ControlItem.republishDecision(priorCount: 0)
-        #expect(decision == .republish(attempt: 1))
+    /// A host rejecting every registered window is a fault re-registering cannot fix, so the budget
+    /// runs out instead of churning the bar. It re-arms after the cooldown rather than latching off.
+    @Test(
+        "The budget allows two attempts, then one fresh cycle per cooldown",
+        arguments: [
+            (0, nil, .republish(attempt: 1)),
+            (1, nil, .republish(attempt: 2)),
+            // Without a last attempt the cooldown cannot be evaluated, so the budget stays spent.
+            (2, nil, .exhausted),
+            (5, nil, .exhausted),
+            (2, .seconds(59), .exhausted),
+            (2, .seconds(60), .republish(attempt: 1)),
+            // The re-arm starts a fresh cycle, not a continuation of the spent one.
+            (5, .seconds(300), .republish(attempt: 1)),
+        ] as [(Int, Duration?, ControlItem.RepublishDecision)]
+    )
+    func republishBudget(priorCount: Int, elapsed: Duration?, expected: ControlItem.RepublishDecision) {
+        #expect(ControlItem.republishDecision(priorCount: priorCount, elapsedSinceLastAttempt: elapsed) == expected)
     }
 
-    @Test("Second unseat still republishes")
-    func secondUnseatRepublishes() {
-        let decision = ControlItem.republishDecision(priorCount: 1)
-        #expect(decision == .republish(attempt: 2))
-    }
-
-    /// A host rejecting every registered window is a fault re-registering
-    /// cannot fix, so the budget runs out instead of churning the bar.
-    @Test("Budget exhausts at the ceiling")
-    func budgetExhausts() {
-        #expect(ControlItem.republishDecision(priorCount: 2) == .exhausted)
-        #expect(ControlItem.republishDecision(priorCount: 5) == .exhausted)
+    @Test("A custom ceiling and cooldown are honored")
+    func customBudget() {
+        #expect(ControlItem.republishDecision(priorCount: 2, ceiling: 3) == .republish(attempt: 3))
+        #expect(ControlItem.republishDecision(priorCount: 3, ceiling: 3) == .exhausted)
+        #expect(ControlItem.republishDecision(priorCount: 2, elapsedSinceLastAttempt: .seconds(5), rearmCooldown: .seconds(5)) == .republish(attempt: 1))
+        #expect(ControlItem.republishDecision(priorCount: 2, elapsedSinceLastAttempt: .seconds(4), rearmCooldown: .seconds(5)) == .exhausted)
     }
 
     /// Only a switch read as off is a denial; an unreadable list must keep
@@ -47,74 +55,6 @@ struct ControlItemRepublishTests {
         let arrow = [CGRect(x: 0, y: 0, width: 20, height: 24)]
         #expect(ControlItem.placementBlock(systemAllowsThaw: systemAllowsThaw, overflowArrowFrames: arrow) == .menuBarFull)
         #expect(ControlItem.placementBlock(systemAllowsThaw: systemAllowsThaw, overflowArrowFrames: []) == .unknown)
-    }
-
-    @Test("Custom ceiling is honored")
-    func customCeiling() {
-        #expect(ControlItem.republishDecision(priorCount: 2, ceiling: 3) == .republish(attempt: 3))
-        #expect(ControlItem.republishDecision(priorCount: 3, ceiling: 3) == .exhausted)
-    }
-
-    /// A spent budget re-arms once the cooldown elapses instead of latching
-    /// off for the session.
-    @Test("Spent budget re-arms after the cooldown")
-    func spentBudgetRearms() {
-        #expect(
-            ControlItem.republishDecision(
-                priorCount: 2,
-                elapsedSinceLastAttempt: .seconds(60)
-            ) == .republish(attempt: 1)
-        )
-    }
-
-    @Test("Spent budget stays spent inside the cooldown")
-    func spentBudgetStaysSpentInsideCooldown() {
-        #expect(
-            ControlItem.republishDecision(
-                priorCount: 2,
-                elapsedSinceLastAttempt: .seconds(59)
-            ) == .exhausted
-        )
-    }
-
-    /// No recorded last attempt means the cooldown cannot be evaluated; the
-    /// budget stays spent rather than guessing.
-    @Test("Missing last attempt keeps the budget spent")
-    func missingLastAttemptKeepsSpent() {
-        #expect(
-            ControlItem.republishDecision(priorCount: 2, elapsedSinceLastAttempt: nil) == .exhausted
-        )
-    }
-
-    /// The re-arm starts a fresh cycle, not a continuation of the spent one.
-    @Test("Re-arm attempt numbering restarts at one")
-    func rearmRestartsNumbering() {
-        #expect(
-            ControlItem.republishDecision(
-                priorCount: 5,
-                elapsedSinceLastAttempt: .seconds(300)
-            ) == .republish(attempt: 1)
-        )
-    }
-
-    @Test("Custom re-arm cooldown is honored")
-    func customRearmCooldown() {
-        #expect(
-            ControlItem.republishDecision(
-                priorCount: 2,
-                elapsedSinceLastAttempt: .seconds(10),
-                ceiling: 2,
-                rearmCooldown: .seconds(5)
-            ) == .republish(attempt: 1)
-        )
-        #expect(
-            ControlItem.republishDecision(
-                priorCount: 2,
-                elapsedSinceLastAttempt: .seconds(4),
-                ceiling: 2,
-                rearmCooldown: .seconds(5)
-            ) == .exhausted
-        )
     }
 
     @Test("Control item tags map to their sections")

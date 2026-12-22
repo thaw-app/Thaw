@@ -129,6 +129,13 @@ nonisolated struct ScratchDefaultsTrait: TestTrait, SuiteTrait, TestScoping {
         true
     }
 
+    /// Covers a whole test rather than its one case, since a time limit starts with the case and would
+    /// count the wait for the store. Parameterized tests take a store for each case.
+    func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
+        guard !test.isSuite, test.isParameterized == (testCase != nil) else { return nil }
+        return self
+    }
+
     func provideScope(
         for test: Test,
         testCase _: Test.Case?,

@@ -47,6 +47,38 @@ struct SettingsSectionRenderTests {
         #expect(ThawPlacementWarning.offersSystemSettings(for: .unknown))
     }
 
+    @Test("The icon row names what a click and a double-click do now, and warns once the icon is hidden")
+    func thawIconRow() async {
+        let appState = AppState()
+        let visibility = appState.settings.visibility
+        appState.settings.layout.enableAlwaysHiddenSection = true
+        visibility.showAlwaysHiddenOnIconDoubleClick = false
+        let page = page(ThawForm { ShowThawIconRow(settings: appState.settings.general) }, appState: appState)
+        let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
+
+        let clicks: [(swaps: Bool, searches: Bool, does: String)] = [
+            (false, false, "Click to show hidden items"),
+            (true, false, "Click to swap shown and hidden items"),
+            (false, true, "Click to search menu bar items"),
+        ]
+        for click in clicks {
+            visibility.swapOnThawIconClick = click.swaps
+            visibility.searchOnThawIconClick = click.searches
+            visibility.showAlwaysHiddenOnIconDoubleClick = false
+            await page.settle { shows("\(click.does) and right-click for settings.") }
+            #expect(shows("\(click.does) and right-click for settings."))
+
+            visibility.showAlwaysHiddenOnIconDoubleClick = true
+            await page.settle { shows("\(click.does), double-click for Always Hidden") }
+            #expect(shows("\(click.does), double-click for Always Hidden"))
+        }
+
+        #expect(!shows("Hiding the icon also shrinks the section dividers"))
+        appState.settings.general.showThawIcon = false
+        await page.settle { shows("Hiding the icon also shrinks the section dividers") }
+        #expect(shows("Hiding the icon also shrinks the section dividers"))
+    }
+
     @Test("The hide-again picker draws for each kind of choice")
     func rehideChoice() async {
         let appState = AppState()

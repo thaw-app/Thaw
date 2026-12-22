@@ -10,6 +10,7 @@ import Cocoa
 import Combine
 import MenuBarModel
 import ThawAXProvider
+import ThawConcurrency
 
 // MARK: - ControlItem
 
@@ -110,21 +111,11 @@ final class ControlItem: NSObject {
     /// Outlives a re-publish, which rebuilds cancellables.
     private var displayInvalidation: AnyCancellable?
 
-    /// Tasks backing the settings-observation reactions in
-    /// observeSettings(appState:). GeneralSettings and
-    /// LayoutSettings are @Observable (not Combine
-    /// ObservableObjects), so their property changes are observed via the
-    /// Observations async sequence instead of $property publishers.
-    private var showThawIconObservationTask: Task<Void, Never>?
-    private var thawIconObservationTask: Task<Void, Never>?
-    private var sectionDividerStyleObservationTask: Task<Void, Never>?
-    private var alwaysHiddenSectionObservationTask: Task<Void, Never>?
+    /// The settings observeSettings(appState:) follows. GeneralSettings and
+    /// LayoutSettings are @Observable, so there are no $property publishers.
+    private let settingsObservations = ObservationTasks()
 
     deinit {
-        showThawIconObservationTask?.cancel()
-        thawIconObservationTask?.cancel()
-        sectionDividerStyleObservationTask?.cancel()
-        alwaysHiddenSectionObservationTask?.cancel()
         offBandRecoveryTask?.cancel()
     }
 
@@ -774,29 +765,19 @@ extension ControlItem {
         // than the old $property Combine projections. Each sequence
         // delivers the current value first, matching the old subscriptions'
         // initial emissions.
+        settingsObservations.cancelAll()
         switch identifier {
         case .visible:
             let generalSettings = appState.settings.general
-            showThawIconObservationTask?.cancel()
-            showThawIconObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations { generalSettings.showThawIcon }
-                for await shouldShow in changes {
-                    guard let self else { return }
-                    setThawIconDisplayed(shouldShow)
-                }
+            settingsObservations.observe(Observations { generalSettings.showThawIcon }) { [weak self] shouldShow in
+                self?.setThawIconDisplayed(shouldShow)
             }
 
             // The template flag changes how a custom icon renders, so it counts
             // as part of the icon.
-            thawIconObservationTask?.cancel()
-            thawIconObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations {
-                    (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate)
-                }
-                for await _ in changes {
-                    guard let self else { return }
-                    updateStatusItem()
-                }
+            let icon = Observations { (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate) }
+            settingsObservations.observe(icon) { [weak self] _ in
+                self?.updateStatusItem()
             }
 
         case .alwaysHidden:
@@ -821,12 +802,8 @@ extension ControlItem {
                 }
                 .store(in: &cancellables)
 
-            alwaysHiddenSectionObservationTask?.cancel()
-            alwaysHiddenSectionObservationTask = Task { @MainActor in
-                let changes = Observations { layoutSettings.enableAlwaysHiddenSection }
-                for await _ in changes {
-                    reactToAlwaysHiddenSectionState()
-                }
+            settingsObservations.observe(Observations { layoutSettings.enableAlwaysHiddenSection }) { _ in
+                reactToAlwaysHiddenSectionState()
             }
 
         case .hidden:
@@ -835,15 +812,11 @@ extension ControlItem {
 
         if isSectionDivider {
             let layoutSettings = appState.settings.layout
-            sectionDividerStyleObservationTask?.cancel()
-            sectionDividerStyleObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations {
-                    (layoutSettings.sectionDividerStyle, layoutSettings.customSectionDividerImage, layoutSettings.customSectionDividerIsTemplate)
-                }
-                for await _ in changes {
-                    guard let self else { return }
-                    updateStatusItem()
-                }
+            let dividerStyle = Observations {
+                (layoutSettings.sectionDividerStyle, layoutSettings.customSectionDividerImage, layoutSettings.customSectionDividerIsTemplate)
+            }
+            settingsObservations.observe(dividerStyle) { [weak self] _ in
+                self?.updateStatusItem()
             }
         }
     }

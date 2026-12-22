@@ -42,10 +42,7 @@ struct ApplicationTerminationTests {
         ApplicationTermination.scheduleOnDefaultRunLoop { recorder.terminations += 1 }
 
         #expect(recorder.terminations == 0, "the action waits for the current run loop pass to unwind")
-        let deadline = ContinuousClock.now + .seconds(10)
-        while recorder.terminations == 0, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { recorder.terminations > 0 }
         #expect(recorder.terminations == 1)
     }
 }

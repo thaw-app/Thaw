@@ -14,15 +14,13 @@ import Testing
 @MainActor
 @Suite("Display invalidation readers", .serialized)
 struct DisplayInvalidationReadersTests {
-    private static let single = DisplayArrangement(frames: [1: CGRect(x: 0, y: 0, width: 1512, height: 982)], mainDisplayID: 1)
-
     /// An environment whose settle ends at once, so only the invalidation is in play.
     private static func makeEnvironment() -> (environment: DisplayEnvironment, center: NotificationCenter) {
         let center = NotificationCenter()
         let environment = DisplayEnvironment(
             center: center,
-            baseline: single,
-            read: { single },
+            baseline: .single,
+            read: { .single },
             sleep: { _ in throw CancellationError() }
         )
         return (environment, center)

@@ -193,6 +193,16 @@ struct StrandRepairPassTests {
         #expect(!outcome.strandsRemaining)
     }
 
+    @Test("Crossing the divider with the app's other items ends the rungs once the bar confirms it")
+    func clusterCrossingRepairs() async {
+        let fake = strandedBar()
+        fake.repairingCall = "cluster"
+        let outcome = await run(fake)
+        #expect(fake.calls.suffix(3) == ["cluster", "commit", "read"])
+        #expect(!outcome.aborted)
+        #expect(!outcome.strandsRemaining)
+    }
+
     @Test("A verified drag repairs the strand")
     func verifiedDrag() async {
         let fake = strandedBar()
@@ -274,6 +284,21 @@ struct StrandRepairPassTests {
         #expect(Array(second.calls.drop { $0 != "cluster" }) == [
             "cluster", "commit", "read", "respace", "commit", "read", "wait", "move", "read",
         ])
+    }
+
+    @Test("A screen that locks while the ladder is respaced stops the pass before the drag")
+    func lockDuringTheRespaceStopsThePass() async {
+        memory.breaker.addTrip(for: strandID)
+        controller.sectionItemOrder[.visible] = [stranded.uniqueIdentifier, "com.example.Other"]
+        let fake = strandedBar()
+        fake.onRead = {
+            if fake.calls.contains("respace") {
+                fake.isScreenLocked = true
+            }
+        }
+        let outcome = await run(fake)
+        #expect(fake.calls.suffix(3) == ["respace", "commit", "read"])
+        #expect(outcome.aborted)
     }
 
     @Test("A one-item visible order is not respaced")

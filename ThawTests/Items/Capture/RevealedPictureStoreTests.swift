@@ -24,14 +24,9 @@ struct RevealedPictureStoreTests {
     private static let diskTag = MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: nil, instanceIndex: 0)
 
     /// Backblaze as the bar lists it now.
-    private static let item = MenuBarItem(
-        tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 3_341_872_844, instanceIndex: 0),
-        windowID: 3_341_872_844,
-        ownerPID: 1100,
-        sourcePID: 1100,
-        bounds: CGRect(x: 890, y: 4.5, width: 24, height: 24),
-        title: "Item-0",
-        isOnScreen: true
+    private static let item = ItemsFixture.item(
+        "Item-0", tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 3_341_872_844, instanceIndex: 0),
+        x: 890, y: 4.5, windowID: 3_341_872_844, ownerPID: 1100, sourcePID: 1100
     )
 
     /// A 24 pt crop at scale 2 with ink in the pixel columns given.

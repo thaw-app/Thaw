@@ -167,6 +167,13 @@ struct ClickAttemptPolicyTests {
         #expect(ClickAttemptPolicy.afterFailure(attempt: 3, budget: 3, failure: .other) == Self.cannotComplete)
     }
 
+    @Test("A timeout counts against the owner, and a failure on Thaw's side doesn't")
+    func eventErrorsSayWhetherTheOwnerWasSilent() {
+        typealias EventError = MenuBarItemManager.EventError
+        #expect(EventError.eventOperationTimeout(.fixture("Clock", x: 900)).attemptFailure == .event(indicatesUnresponsiveOwner: true))
+        #expect(EventError.cannotComplete.attemptFailure == .event(indicatesUnresponsiveOwner: false))
+    }
+
     @Test("With a budget of one, the first failure is already the last")
     func singleAttemptBudgetFailsAtOnce() {
         #expect(

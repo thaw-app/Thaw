@@ -223,13 +223,3 @@ final class MemoryExtraJournal: SystemExtraOriginalJournaling {
         self.entries = entries
     }
 }
-
-/// Polls until condition holds or about two seconds pass; the caller's expectations report a timeout.
-@MainActor
-func settle(until condition: () -> Bool) async {
-    var tries = 0
-    while !condition(), tries < 400 {
-        tries += 1
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-}

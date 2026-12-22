@@ -9,6 +9,7 @@ import CoreGraphics
 import MenuBarModel
 import Testing
 @testable import Thaw
+import ThawModuleKit
 
 @MainActor
 @Suite("The alert reveal opt-ins are stored by tag identifier", .scratchDefaults)
@@ -158,6 +159,28 @@ struct MenuBarItemAlertRevealWatcherTests {
         MenuBarItemAlertReveals.setEnabled(true, for: tagA.tagIdentifier)
         watcher.process([tagA: Self.glyph(red: 0)], sectionController: controller, now: start)
         #expect(controller.temporaryReveals.isEmpty)
+    }
+
+    @Test("Once set up, the watcher follows the image cache and reveals through the app's section controller")
+    func setUpWatcherFollowsTheImageCache() async {
+        Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
+        MenuBarItemAlertReveals.setEnabled(true, for: tagA.tagIdentifier)
+        let appState = AppState()
+        let controller = controller([tagA: .hidden])
+        appState.menuBarManager.sectionController = controller
+        let watcher = MenuBarItemAlertRevealWatcher()
+        watcher.performSetup(with: appState)
+
+        // Changes the picture until the watcher has seen two of them.
+        var pictures = 0
+        await waitUntil {
+            pictures += 1
+            appState.imageCache.setCapture(Self.glyph(red: pictures.isMultiple(of: 2) ? 1 : 0.2), for: tagA)
+            return !controller.temporaryReveals.isEmpty
+        }
+
+        #expect(controller.temporaryReveals == [tagA.tagIdentifier])
+        #expect(watcher.appState === appState)
     }
 
     @Test("Without a section controller nothing is revealed or remembered")

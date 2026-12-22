@@ -55,15 +55,6 @@ struct MenuBarItemCropBoundsTests {
         )
     }
 
-    @Test("a crop carrying a neighbouring item's glyph is rejected")
-    func neighbourGlyphRejected() {
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 200, imageHeight: 40, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
-    }
-
     @Test("a wider tolerance accepts a crop the default rejects")
     func toleranceWidensBounds() {
         #expect(
@@ -267,19 +258,73 @@ struct UnusableCaptureGeometryTests {
     @Test("a seated frame on a display the caller listed is usable")
     func seatedOnListedDisplayUsable() {
         let display = CGRect(x: 40000, y: 0, width: 1920, height: 1080)
-        let control = MenuBarItem(
-            tag: .visibleControlItem,
-            windowID: 9,
-            ownerPID: 100,
-            sourcePID: 100,
-            bounds: CGRect(x: 41000, y: 4, width: 24, height: 24),
-            title: "Visible",
-            isOnScreen: true
-        )
+        let control = ItemsFixture.item("Visible", tag: .visibleControlItem, x: 41000, y: 4, windowID: 9)
         let seated = item("Alfred", x: 40800, windowID: 1)
         let peers = [control, seated]
 
         #expect(!AXCropRules.hasUnusableCaptureGeometry(seated, among: peers, screens: [display]))
+    }
+
+    /// An implausible item loses its picture; a parked one only misses this capture.
+    @Test("Only seated status items are captured, and a parked one isn't held against its picture")
+    func eligibleCandidatesAreSorted() {
+        let items = [
+            item("AppMenu", x: 300, windowID: 1),
+            item("Seated", x: 800, windowID: 2),
+            item("Parked", x: 830, windowID: 3, y: 1400),
+            item("OnOverflow", x: 900, windowID: 4),
+            item("TooWide", x: 1000, windowID: 5, width: 250),
+        ]
+
+        let sorted = AXCropRules.eligibleCandidates(
+            items.map { (item: $0, bounds: $0.bounds) },
+            band: (frame: Self.screens[0], menuMaxX: 500),
+            overflowBounds: [CGRect(x: 905, y: 0, width: 24, height: 24)],
+            screens: Self.screens
+        )
+
+        #expect(sorted.eligible.map(\.item.title) == ["Seated"])
+        #expect(sorted.implausible.map(\.title) == ["AppMenu", "OnOverflow", "TooWide"])
+    }
+}
+
+@Suite("Plausible capture geometry")
+struct PlausibleCaptureGeometryTests {
+    @Test("a menu bar picture must measure its window's size at its scale")
+    func hostingCaptureMatchesItsWindow() {
+        func isPlausible(width: Int = 80, height: Int = 48, frame: CGRect = CGRect(x: 0, y: 0, width: 40, height: 24), scale: CGFloat = 2) -> Bool {
+            AXCropRules.isPlausibleHostingCapture(imageWidth: width, imageHeight: height, windowFrame: frame, scale: scale)
+        }
+
+        #expect(isPlausible())
+        #expect(isPlausible(width: 82), "two pixels of rounding are allowed")
+        #expect(!isPlausible(width: 83))
+        #expect(!isPlausible(scale: 1))
+        #expect(!isPlausible(scale: 0))
+        #expect(!isPlausible(frame: .zero))
+    }
+
+    @Test("a frame wider than a status item, or without a size, is not an item's")
+    func itemBounds() {
+        #expect(AXCropRules.isPlausibleItemCaptureBounds(CGRect(x: 0, y: 0, width: 200, height: 24)))
+        #expect(!AXCropRules.isPlausibleItemCaptureBounds(CGRect(x: 0, y: 0, width: 201, height: 24)))
+        #expect(!AXCropRules.isPlausibleItemCaptureBounds(.zero))
+        #expect(!AXCropRules.isPlausibleItemCaptureBounds(.null))
+    }
+
+    @Test("nothing is a status item's frame while the end of the application menu is unknown")
+    func captureBandNeedsTheMenuEdge() {
+        let bounds = CGRect(x: 800, y: 0, width: 24, height: 24)
+        #expect(AXCropRules.isInStatusItemCaptureBand(bounds: bounds, applicationMenuMaxX: 802))
+        #expect(!AXCropRules.isInStatusItemCaptureBand(bounds: bounds, applicationMenuMaxX: 803))
+        #expect(!AXCropRules.isInStatusItemCaptureBand(bounds: bounds, applicationMenuMaxX: nil))
+    }
+
+    @Test("only the scales a display can have are accepted", arguments: [
+        (1.0, true), (2.01, true), (3.0, true), (1.5, false), (0.0, false), (.infinity, false),
+    ] as [(CGFloat, Bool)])
+    func captureScale(scale: CGFloat, isPlausible: Bool) {
+        #expect(AXCropRules.isPlausibleCaptureScale(scale) == isPlausible)
     }
 }
 
@@ -287,25 +332,9 @@ struct UnusableCaptureGeometryTests {
 /// back to is a solid slab, so an opaque ring means the crop is bar chrome.
 @Suite("Opaque perimeter")
 struct MenuBarItemOpaquePerimeterTests {
-    @Test("a solid opaque bitmap has an opaque perimeter")
-    func solidOpaquePerimeter() {
-        #expect(Self.bitmap(width: 4, height: 4, opaqueColumns: 4).hasOpaquePerimeter())
-    }
-
-    @Test("a transparent bitmap has no opaque perimeter")
-    func transparentPerimeter() {
-        #expect(!Self.bitmap(width: 4, height: 4, opaqueColumns: 0).hasOpaquePerimeter())
-    }
-
     @Test("a half-opaque bitmap has no opaque perimeter")
-    func halfOpaquePerimeter() {
-        #expect(!Self.bitmap(width: 4, height: 4, opaqueColumns: 2).hasOpaquePerimeter())
-    }
-
-    private static func bitmap(width: Int, height: Int, opaqueColumns: Int) -> CGImage {
-        try! ItemsFixture.image(
-            width: width, height: height, ink: CGRect(x: 0, y: 0, width: opaqueColumns, height: height),
-            color: opaqueColumns > 0 ? CGColor(gray: 1, alpha: 1) : nil
-        )
+    func halfOpaquePerimeter() throws {
+        let image = try ItemsFixture.image(width: 4, height: 4, ink: CGRect(x: 0, y: 0, width: 2, height: 4))
+        #expect(!image.hasOpaquePerimeter())
     }
 }

@@ -84,12 +84,6 @@ struct DisplaySpacingApplyTests {
         try #require(DisplaySettingsManager().activeMenuBarDisplayUUID, "the test host has a display that owns the menu bar")
     }
 
-    private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0 ..< 1000 where !condition() {
-            await Task.yield()
-        }
-    }
-
     private func setOffset(_ offset: Double, on manager: DisplaySettingsManager, uuid: String) {
         manager.configurations = [uuid: DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(offset)]
     }
@@ -181,7 +175,7 @@ struct DisplaySpacingApplyTests {
 
         manager.lastAppliedActiveDisplayUUID = uuid
         manager.applySpacingForDisplayChange()
-        await waitUntil { !recorder.applies.isEmpty }
+        await mainActorQueueDrained()
         #expect(recorder.applies.isEmpty)
 
         manager.lastAppliedActiveDisplayUUID = "SOME-OTHER-DISPLAY"
@@ -199,7 +193,7 @@ struct DisplaySpacingApplyTests {
         manager.confirmSpacingRelaunch = true
 
         manager.reapplySpacing(forDisplayUUID: "NOT-THE-ACTIVE-DISPLAY")
-        await waitUntil { !recorder.applies.isEmpty }
+        await mainActorQueueDrained()
 
         #expect(recorder.prompts == 0)
         #expect(recorder.applies.isEmpty)
@@ -214,7 +208,7 @@ struct DisplaySpacingApplyTests {
         recorder.approves = false
 
         manager.reapplySpacing(forDisplayUUID: uuid)
-        await waitUntil { !recorder.applies.isEmpty }
+        await mainActorQueueDrained()
 
         #expect(recorder.prompts == 1)
         #expect(recorder.applies.isEmpty)
@@ -291,7 +285,7 @@ struct DisplaySpacingApplyTests {
         let manager = DisplaySettingsManager()
 
         setOffset(5, on: manager, uuid: uuid)
-        await waitUntil { manager.lastAppliedActiveDisplayUUID != nil }
+        await mainActorQueueDrained()
 
         #expect(manager.lastAppliedActiveDisplayUUID == nil, "nothing was applied")
         #expect(manager.configurations[uuid]?.itemSpacingOffset == 5)

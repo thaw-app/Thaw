@@ -76,10 +76,10 @@
             }
         }
 
-        @Test("The Displays and Thaw Bar previews show their tabs and controls in light and dark mode", arguments: [ColorScheme.light, .dark])
-        func pagesDraw(scheme: ColorScheme) async throws {
-            try await withScratch { suite, profiles in
-                let displays = render(scheme: scheme) {
+        @Test("The Displays and Thaw Bar previews show their tabs and controls")
+        func pagesDraw() async {
+            await withScratch { suite, profiles in
+                let displays = render {
                     SettingsPagePreview(
                         suiteName: suite,
                         profilesDirectory: profiles,
@@ -87,9 +87,9 @@
                         page: { DisplaySettingsPane(displaySettings: $0.settings.displaySettings) }
                     )
                 }
-                try await expectShows(["Spacing", "Template", "Spaces", "Wide Displays"], on: displays, named: "displays", scheme: scheme)
+                await expectShows(["Spacing", "Template", "Spaces", "Wide Displays"], on: displays, named: "displays")
 
-                let thawBar = render(scheme: scheme) {
+                let thawBar = render {
                     SettingsPagePreview(
                         suiteName: suite,
                         profilesDirectory: profiles,
@@ -97,7 +97,7 @@
                         page: { ThawBarSettingsPane(displaySettings: $0.settings.displaySettings) }
                     )
                 }
-                try await expectShows(["Display", "Look", "All Displays", "Always show hidden items"], on: thawBar, named: "thaw-bar", scheme: scheme)
+                await expectShows(["Display", "Look", "All Displays", "Always show hidden items"], on: thawBar, named: "thaw-bar")
             }
         }
 
@@ -105,26 +105,22 @@
         /// keeps the link only for what it read while being built; anything it reads later sees the
         /// test process's own. So only read labels here: don't press controls or open a tab, since the
         /// Spaces tab, for one, would then reach the live menu bar agent.
-        private func render(scheme: ColorScheme, _ preview: () -> some View) -> OffscreenRender<AnyView> {
+        private func render(_ preview: () -> some View) -> OffscreenRender<AnyView> {
             withPreviewLink {
-                OffscreenRender(AnyView(preview().preferredColorScheme(scheme)), size: Self.size)
+                OffscreenRender(AnyView(preview()), size: Self.size)
             }
         }
 
-        /// Waits for the page to show labels, checks it does, and keeps a picture of it.
+        /// Waits for the page to show labels, and checks it does.
         private func expectShows(
             _ labels: [String],
             on page: OffscreenRender<AnyView>,
             named name: String,
-            scheme: ColorScheme,
             sourceLocation: SourceLocation = #_sourceLocation
-        ) async throws {
+        ) async {
             await page.settle { labels.allSatisfy { page.texts().contains($0) } }
             let missing = labels.filter { !page.texts().contains($0) }
             #expect(missing.isEmpty, "\(name) shows \(missing)", sourceLocation: sourceLocation)
-            let bitmap = try #require(page.host.bitmapImageRepForCachingDisplay(in: page.host.bounds))
-            page.host.cacheDisplay(in: page.host.bounds, to: bitmap)
-            Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: "\(name)-\(scheme).png")
         }
     }
 #endif

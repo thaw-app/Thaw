@@ -92,6 +92,32 @@ struct RepairTurnTests {
         #expect(received == nil)
     }
 
+    @Test("A turn cancelled while it queues never writes", arguments: [false, true])
+    func cancelledTurnNeverWrites(handsPermitBack: Bool) async throws {
+        let repairs = RepairOrchestrator()
+        let holder = try #require(await repairs.enter(.postRestrictionRepair))
+        var wrote = false
+
+        let turn = await startedTask { () async -> Bool? in
+            if handsPermitBack {
+                return await RepairTurn.run(.revealReconcile, on: repairs, read: { 1 }, write: { _, _, _ in
+                    wrote = true
+                    return true
+                })
+            }
+            return await RepairTurn.run(.revealReconcile, on: repairs, read: { 1 }, write: { _, _ in
+                wrote = true
+                return true
+            })
+        }
+        turn.cancel()
+
+        #expect(await turn.value == nil)
+        repairs.leave(holder)
+        #expect(!wrote)
+        #expect(!repairs.ledger.isRunning(.revealReconcile))
+    }
+
     @Test("Every door counts as a finished writer: the lane, a synchronous write, and a move with or without the lane")
     func everyDoorAdvancesTheGeneration() async throws {
         let repairs = RepairOrchestrator()

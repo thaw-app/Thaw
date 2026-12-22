@@ -283,10 +283,7 @@ struct NearUniformBackgroundKnockOutTests {
         }
         guard let bg = CGImage.estimateEdgeRing(
             pixels: pixels,
-            width: buf.width,
-            height: buf.height,
-            bytesPerRow: buf.bytesPerRow,
-            bytesPerPixel: 4
+            grid: .init(width: buf.width, height: buf.height, bytesPerRow: buf.bytesPerRow, bytesPerPixel: 4)
         ).map({ (r: $0.r, g: $0.g, b: $0.b) }) else {
             Issue.record("edge-ring estimate returned nil for a bar-fill crop")
             return
@@ -311,10 +308,7 @@ struct NearUniformBackgroundKnockOutTests {
         }
         let bg = CGImage.estimateEdgeRing(
             pixels: pixels,
-            width: width,
-            height: height,
-            bytesPerRow: bytesPerRow,
-            bytesPerPixel: bytesPerPixel
+            grid: .init(width: width, height: height, bytesPerRow: bytesPerRow, bytesPerPixel: bytesPerPixel)
         ).map { (r: $0.r, g: $0.g, b: $0.b) }
         #expect(bg == nil)
     }

@@ -16,57 +16,31 @@ struct TrailingSiriLayoutTests {
         ItemsFixture.item(tag.title, tag: tag, x: x, y: 3, width: 20, ownerPID: 1, sourcePID: 1, isOnScreen: onScreen)
     }
 
-    @Test
-    func structuralPlanKeepsASavedSiriSlot() {
-        let app = item(MenuBarItemTag(namespace: .string("com.example.app"), title: "Item"), x: 100)
-        let siri = item(.siri, x: 130)
-        let visible = item(.visibleControlItem, x: 160)
-        let cc = item(MenuBarItemTag(namespace: .menuBarAgent, title: "ControlCenter"), x: 190)
-        let clock = item(MenuBarItemTag(namespace: .menuBarAgent, title: "Clock"), x: 220)
-        let saved = [siri, app, visible, cc, clock].map(\.uniqueIdentifier)
+    /// Saved orders by index into app, Siri, Visible control, Control Center, Clock, as they sit on the bar.
+    @Test(
+        "The structural plan keeps Siri's saved slot, or where it sits when no order saved one",
+        arguments: [
+            ([1, 0, 2, 3, 4], [1, 0, 2, 3, 4]),
+            ([0, 2, 3, 4], [0, 1, 2, 3, 4]),
+            ([], [0, 1, 2, 3, 4]),
+        ]
+    )
+    func structuralPlanPlacesSiri(saved: [Int], expected: [Int]) {
+        let bar = [
+            item(MenuBarItemTag(namespace: .string("com.example.app"), title: "Item"), x: 100),
+            item(.siri, x: 130),
+            item(.visibleControlItem, x: 160),
+            item(MenuBarItemTag(namespace: .menuBarAgent, title: "ControlCenter"), x: 190),
+            item(MenuBarItemTag(namespace: .menuBarAgent, title: "Clock"), x: 220),
+        ]
 
         let plan = ControlOrderRules.structuralVisibleSegment(
-            ordinaryVisibleItems: [app, siri, cc, clock],
-            visibleControl: visible,
-            savedOrder: saved
+            ordinaryVisibleItems: [bar[0], bar[1], bar[3], bar[4]],
+            visibleControl: bar[2],
+            savedOrder: saved.map { bar[$0].uniqueIdentifier }
         )
 
-        #expect(plan.map(\.uniqueIdentifier) == [siri, app, visible, cc, clock].map(\.uniqueIdentifier))
-    }
-
-    @Test
-    func structuralPlanKeepsAnUnsavedSiriWhereItSits() {
-        let app = item(MenuBarItemTag(namespace: .string("com.example.app"), title: "Item"), x: 100)
-        let siri = item(.siri, x: 130)
-        let visible = item(.visibleControlItem, x: 160)
-        let cc = item(MenuBarItemTag(namespace: .menuBarAgent, title: "ControlCenter"), x: 190)
-        let clock = item(MenuBarItemTag(namespace: .menuBarAgent, title: "Clock"), x: 220)
-        let saved = [app, visible, cc, clock].map(\.uniqueIdentifier)
-
-        let plan = ControlOrderRules.structuralVisibleSegment(
-            ordinaryVisibleItems: [app, siri, cc, clock],
-            visibleControl: visible,
-            savedOrder: saved
-        )
-
-        #expect(plan.map(\.uniqueIdentifier) == [app, siri, visible, cc, clock].map(\.uniqueIdentifier))
-    }
-
-    @Test
-    func structuralPlanKeepsSiriWhereItSitsWithoutASavedOrder() {
-        let app = item(MenuBarItemTag(namespace: .string("com.example.app"), title: "Item"), x: 100)
-        let siri = item(.siri, x: 130)
-        let visible = item(.visibleControlItem, x: 160)
-        let cc = item(MenuBarItemTag(namespace: .menuBarAgent, title: "ControlCenter"), x: 190)
-        let clock = item(MenuBarItemTag(namespace: .menuBarAgent, title: "Clock"), x: 220)
-
-        let plan = ControlOrderRules.structuralVisibleSegment(
-            ordinaryVisibleItems: [app, siri, cc, clock],
-            visibleControl: visible,
-            savedOrder: []
-        )
-
-        #expect(plan.map(\.uniqueIdentifier) == [app, siri, visible, cc, clock].map(\.uniqueIdentifier))
+        #expect(plan.map(\.uniqueIdentifier) == expected.map { bar[$0].uniqueIdentifier })
     }
 
     @Test
@@ -91,15 +65,7 @@ struct TrailingSiriLayoutTests {
     func validationIgnoresConcealedFramesRightOfTheClock() {
         let cc = item(MenuBarItemTag(namespace: .menuBarAgent, title: "ControlCenter"), x: 160)
         let clock = item(MenuBarItemTag(namespace: .menuBarAgent, title: "Clock"), x: 190)
-        let parked = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.hidden"), title: "Item"),
-            windowID: 2,
-            ownerPID: 2,
-            sourcePID: 2,
-            bounds: CGRect(x: 300, y: 1140, width: 38, height: 24),
-            title: "Item",
-            isOnScreen: true
-        )
+        let parked = ItemsFixture.item("Item", bundle: "com.example.hidden", x: 300, y: 1140, width: 38, windowID: 2, ownerPID: 2, sourcePID: 2)
         let onBar = item(MenuBarItemTag(namespace: .string("com.example.app"), title: "Item"), x: 300)
         #expect(ControlOrderRules.anchoredTrailingViolation(in: [cc, clock, parked]) == nil)
         #expect(ControlOrderRules.anchoredTrailingViolation(in: [cc, clock, onBar]) != nil)

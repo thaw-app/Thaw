@@ -13,7 +13,7 @@ import Testing
 /// Pins one try at an opened item's picture: where it is cropped, and when it is kept. Moving the crop
 /// to where MenuBarAgent draws the item is the cropper's job (AXBoundsCropper.Request.seatsOnDrawnBar).
 @MainActor
-@Suite("Opened item photograph", .timeLimit(.minutes(1)))
+@Suite("Opened item photograph")
 struct OpenedItemPhotographTests {
     private static let driveDx: pid_t = 1096
     private static let axFrame = CGRect(x: 926, y: 4.5, width: 20, height: 24)

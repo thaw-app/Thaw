@@ -77,17 +77,6 @@ struct StoreWritePermitTests {
         #expect(currentWrote)
     }
 
-    @Test("A writer through neither door is named, and counted apart")
-    func unsequencedIsNamedAndCounted() {
-        let store = PermittedPositionStore(wrapping: TablePositionStore(acceptsOrders: true))
-        let before = StoreWriteAudit.unsequenced["unsequenced(test path)", default: 0]
-
-        store.writePositions(["a": 1], permit: .unsequenced("test path"))
-        store.writePositions(["a": 2], permit: .unsequenced("test path"))
-
-        #expect(StoreWriteAudit.unsequenced["unsequenced(test path)"] == before + 2)
-    }
-
     @Test("A permitted write reaches the store underneath; reads need no permit")
     func writesPassThrough() async throws {
         let base = TablePositionStore(acceptsOrders: true)

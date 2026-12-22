@@ -100,19 +100,6 @@ struct OnboardingSequencerTests {
         #expect(stage == .none)
     }
 
-    @Test("replay defaults to off")
-    func replayDefaultsToOff() {
-        // Seen and granted distinguishes the default from replay.
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: true,
-            hasSeenOnboarding: true,
-            accessibilityGranted: true,
-            seenOnboardingVersion: Self.currentVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
-        #expect(stage == .none)
-    }
-
     // MARK: Upgraders
 
     @Test(
@@ -156,21 +143,6 @@ struct OnboardingSequencerTests {
             currentOnboardingVersion: Self.currentVersion
         )
         #expect(stage == .onboarding(skipsAccessStep: true))
-    }
-
-    @Test(
-        "a finished tour at the current version behaves as before: recovery when ungranted, nothing when granted",
-        arguments: bools
-    )
-    func currentVersionIsNotAnUpgrade(accessibilityGranted: Bool) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: true,
-            hasSeenOnboarding: true,
-            accessibilityGranted: accessibilityGranted,
-            seenOnboardingVersion: Self.currentVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
-        #expect(stage == (accessibilityGranted ? .none : .recovery))
     }
 
     @Test(

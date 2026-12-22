@@ -12,7 +12,7 @@ import System
 
 @MainActor
 final class MenuBarItemSpacingManager {
-    private static nonisolated let diagLog = DiagLog(category: "MenuBarItemSpacingManager")
+    static nonisolated let diagLog = DiagLog(category: "MenuBarItemSpacingManager")
     private enum Key: String {
         case spacing = "NSStatusItemSpacing"
         case padding = "NSStatusItemSelectionPadding"
@@ -24,9 +24,6 @@ final class MenuBarItemSpacingManager {
             }
         }
     }
-
-    /// An error thrown when an app fails to terminate after force-quitting.
-    private struct AppNotTerminatedError: Error {}
 
     /// Snapshot of an app captured before the relaunch wave fires. The
     /// fallback uses the captured bundleURL to call NSWorkspace.openApplication
@@ -58,7 +55,7 @@ final class MenuBarItemSpacingManager {
     }
 
     /// Delay before force terminating an app.
-    private let forceTerminateDelay = 5
+    let forceTerminateDelay = 5
 
     /// Where this manager reads and writes the spacing, kept from its creation so a write
     /// that lands later still goes there.
@@ -84,134 +81,9 @@ final class MenuBarItemSpacingManager {
 }
 
 extension MenuBarItemSpacingManager {
-    /// Runs a command with the given arguments.
-    fileprivate static func runCommand(_ command: String, with arguments: [String]) async throws {
-        let terminationStatus: TerminationStatus
-        do {
-            terminationStatus = try await Subprocess.run(
-                .path(FilePath(Constants.menuBarItemSpacingExecutableURL.path)),
-                arguments: Arguments([command] + arguments),
-                output: .discarded,
-                error: .discarded
-            ).terminationStatus
-        } catch {
-            throw MenuBarItemSpacingError(
-                kind: .processRun(error),
-                command: command,
-                arguments: arguments
-            )
-        }
-
-        guard terminationStatus.isSuccess else {
-            let exitStatus = terminationStatus.code
-            throw MenuBarItemSpacingError(
-                kind: .nonZeroExitStatus(exitStatus),
-                command: command,
-                arguments: arguments
-            )
-        }
-    }
-
     /// Sets the value for the specified key to the key's default value plus the given offset.
     private func setOffset(_ offset: Int, forKey key: Key) async throws {
         try await store.write(key.rawValue, key.defaultValue + offset)
-    }
-
-    /// Sleeps for the given duration without observing the caller's
-    /// cancellation.
-    ///
-    /// A relaunch wave that has already told apps to quit must run to
-    /// completion, because aborting it leaves those apps terminated and
-    /// never relaunched. An unstructured task does not inherit the
-    /// caller's cancellation, so the wait runs in full even when the
-    /// surrounding task is cancelled; that also keeps a poll loop from
-    /// spinning on the main actor when a cancelled sleep returns
-    /// immediately.
-    private func sleepIgnoringCancellation(for duration: Duration) async {
-        await Task {
-            do {
-                try await Task.sleep(for: duration)
-            } catch {
-                // The wave must finish, so cancellation is ignored here.
-            }
-        }.value
-    }
-
-    /// Asynchronously signals the given app to quit.
-    private func signalAppToQuit(_ app: NSRunningApplication) async throws {
-        if app.isTerminated {
-            MenuBarItemSpacingManager.diagLog.debug(
-                "Application \"\(app.logString)\" is already terminated"
-            )
-            return
-        }
-
-        MenuBarItemSpacingManager.diagLog.debug(
-            "Signaling application \"\(app.logString)\" to quit"
-        )
-
-        if await !app.terminateAndWait(upTo: .seconds(forceTerminateDelay), sleep: sleepIgnoringCancellation) {
-            MenuBarItemSpacingManager.diagLog.debug(
-                """
-                Application "\(app.logString)" did not terminate within \
-                \(forceTerminateDelay) seconds, attempting to force terminate
-                """
-            )
-            app.forceTerminate()
-            await sleepIgnoringCancellation(for: .seconds(1))
-
-            if !app.isTerminated {
-                throw AppNotTerminatedError()
-            }
-        }
-
-        MenuBarItemSpacingManager.diagLog.debug(
-            "Application \"\(app.logString)\" terminated successfully"
-        )
-    }
-
-    /// Asynchronously launches the app at the given URL.
-    private func launchApp(
-        at applicationURL: URL,
-        bundleIdentifier: String
-    ) async throws {
-        if let app = NSWorkspace.shared.runningApplications.first(where: {
-            $0.bundleIdentifier == bundleIdentifier
-        }) {
-            MenuBarItemSpacingManager.diagLog.debug(
-                "Application \"\(app.logString)\" (\(bundleIdentifier)) is already open, so skipping launch"
-            )
-            return
-        }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        configuration.addsToRecentItems = false
-        configuration.createsNewApplicationInstance = false
-        configuration.promptsUserIfNeeded = false
-        try await NSWorkspace.shared.openApplication(
-            at: applicationURL,
-            configuration: configuration
-        )
-        MenuBarItemSpacingManager.diagLog.debug(
-            "Launched \(bundleIdentifier) via NSWorkspace.openApplication(at: \(applicationURL.path))"
-        )
-    }
-
-    /// Asynchronously relaunches the given app.
-    private func relaunchApp(_ app: NSRunningApplication) async throws {
-        struct RelaunchError: Error {}
-        guard
-            let url = app.bundleURL,
-            let bundleIdentifier = app.bundleIdentifier
-        else {
-            throw RelaunchError()
-        }
-        try await signalAppToQuit(app)
-        if app.isTerminated {
-            try await launchApp(at: url, bundleIdentifier: bundleIdentifier)
-        } else {
-            throw RelaunchError()
-        }
     }
 
     /// Writes the current offset to the system defaults.
@@ -493,30 +365,4 @@ extension MenuBarItemSpacingManager {
         }
         return stillMissing
     }
-}
-
-private extension NSRunningApplication {
-    var logString: String {
-        localizedName ?? bundleIdentifier ?? "<NIL>"
-    }
-}
-
-nonisolated extension SystemSpacingStore {
-    /// The byHost global domain, written with the defaults command so running apps' preferences see it.
-    static let live = SystemSpacingStore(
-        read: { key in
-            CFPreferencesCopyValue(
-                key as CFString,
-                kCFPreferencesAnyApplication,
-                kCFPreferencesCurrentUser,
-                kCFPreferencesCurrentHost
-            ) as? Int
-        },
-        write: { key, value in
-            try await MenuBarItemSpacingManager.runCommand(
-                "defaults",
-                with: ["-currentHost", "write", "-globalDomain", key, "-int", String(value)]
-            )
-        }
-    )
 }

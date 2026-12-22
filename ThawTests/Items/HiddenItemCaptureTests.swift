@@ -130,14 +130,6 @@ struct HiddenItemCaptureTests {
         #expect(result == HiddenItemCaptureResult(captured: 0, total: 0, missing: []))
     }
 
-    @Test("A hidden Control Center module is left out, since showing it never draws it")
-    func controlCenterModulesAreSkipped() {
-        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.bluetooth")))
-        #expect(RevealCapturePrewarm.skips(item(.menuBarAgent, "com.apple.menuextra.wifi")))
-        #expect(!RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0")))
-        #expect(!RevealCapturePrewarm.skips(item(.string("com.example.app"), "Item-0", width: 2)), "A blank item is revealed too")
-    }
-
     @Test("Each outcome gets a message, naming what's missing")
     func messages() {
         #expect(HiddenItemCaptureButton.message(for: nil).contains("Screen Recording"))

@@ -237,14 +237,6 @@ struct SpaceIndicatorTests {
 @MainActor
 @Suite("Space indicator wiring", .serialized, .scratchDefaults)
 struct SpaceIndicatorWiringTests {
-    /// Waits until condition holds, so the observation tasks get to run.
-    private func eventually(_ condition: () -> Bool) async -> Bool {
-        for _ in 0 ..< 500 where !condition() {
-            try? await Task.sleep(for: .milliseconds(2))
-        }
-        return condition()
-    }
-
     @Test("The setting starts and stops the item, and a Space switch republishes")
     func followsTheSettingAndTheSwitch() async {
         let system = FakeStandInSystem()
@@ -262,13 +254,16 @@ struct SpaceIndicatorWiringTests {
         indicator.start(settings: settings, changes: changes, directory: SpaceDirectory(read: { spaces }))
 
         settings.showSpaceIndicator = true
-        #expect(await eventually { system.opened(.space) == 1 })
+        await waitUntil { system.opened(.space) == 1 }
+        #expect(system.opened(.space) == 1)
 
         active = 2
         changes.admit(.activeSpace)
-        #expect(await eventually { published.last?.title == "Desktop 2" })
+        await waitUntil { published.last?.title == "Desktop 2" }
+        #expect(published.last?.title == "Desktop 2")
 
         settings.showSpaceIndicator = false
-        #expect(await eventually { !indicator.isEnabled })
+        await waitUntil { !indicator.isEnabled }
+        #expect(!indicator.isEnabled)
     }
 }

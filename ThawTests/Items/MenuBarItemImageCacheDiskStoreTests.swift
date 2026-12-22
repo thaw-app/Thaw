@@ -29,9 +29,8 @@ struct MenuBarItemImageCacheDiskStoreTests {
         try! ItemsFixture.glyph(width: 20, height: 16)
     }
 
-    /// The save runs on the store's queue, which the test owns, so draining it means the write is done.
     private func waitForFile(_ url: URL) async -> Bool {
-        queue.sync {}
+        store.waitForQueuedSaves()
         return FileManager.default.fileExists(atPath: url.path)
     }
 
@@ -95,11 +94,11 @@ struct MenuBarItemImageCacheDiskStoreTests {
     }
 
     @Test("An empty cache writes nothing")
-    func emptyCacheWritesNothing() async throws {
+    func emptyCacheWritesNothing() {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         store.enqueueSave([:])
-        try await Task.sleep(for: .milliseconds(100))
+        store.waitForQueuedSaves()
         #expect(store.readSaveFile() == nil)
         #expect(!FileManager.default.fileExists(atPath: directory.path))
     }

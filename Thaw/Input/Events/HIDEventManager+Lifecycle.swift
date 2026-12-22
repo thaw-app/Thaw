@@ -44,12 +44,8 @@ extension HIDEventManager {
                     defer { lastShowOnHover = showOnHover }
 
                     if !showOnHover {
-                        hoverRearmTask?.cancel()
-                        hoverRearmTask = nil
-                        hoverRearmTaskToken = nil
-                        hoverTask?.cancel()
-                        hoverTask = nil
-                        hoverTaskToken = nil
+                        hoverRearmSlot.cancel()
+                        hoverSlot.cancel()
                         pendingHoverAction = nil
                         continue
                     }
@@ -61,12 +57,8 @@ extension HIDEventManager {
                     }
 
                     appState.menuBarManager.showOnHoverAllowed = true
-                    hoverRearmTask?.cancel()
-                    hoverRearmTask = nil
-                    hoverRearmTaskToken = nil
-                    hoverTask?.cancel()
-                    hoverTask = nil
-                    hoverTaskToken = nil
+                    hoverRearmSlot.cancel()
+                    hoverSlot.cancel()
                     pendingHoverAction = nil
                     scheduleHoverRearmChecks(appState: appState)
                 }
