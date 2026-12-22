@@ -30,66 +30,6 @@
   }
  },
  {
-  "text": "        enum CodingKeys: String, CodingKey {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/App/ControlStatePublisher.swift",
-    "line": 71
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        typealias Output = NSEvent",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 317
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        typealias Failure = Never",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 318
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        private final class Sink {",
-  "violation": {
-   "location": {
-    "character": 23,
-    "file": "Thaw/Input/Events/EventMonitor.swift",
-    "line": 352
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
   "text": "    func configureCancellables() {",
   "violation": {
    "location": {
@@ -1470,36 +1410,6 @@
   }
  },
  {
-  "text": "        struct Inner: Codable {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/System/ItemEnumerationDump.swift",
-    "line": 40
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        enum Kind {",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "Thaw/System/SettingsURIHandler.swift",
-    "line": 38
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
-   "severity": "warning"
-  }
- },
- {
   "text": "    nonisolated func isTransparent(alphaThreshold: CGFloat = 0) -> Bool {",
   "violation": {
    "location": {
@@ -1676,21 +1586,6 @@
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "        enum Direction: String { case sent = \"\u2192 SENT\", received = \"\u2190 GOT\" }",
-  "violation": {
-   "location": {
-    "character": 9,
-    "file": "packages/ThawCtl/Sources/ThawCtl/ThawCtlApp.swift",
-    "line": 39
-   },
-   "reason": "Types should be nested at most 1 level deep",
-   "ruleDescription": "Types should be nested at most 1 level deep, and functions should be nested at most 2 levels deep.",
-   "ruleIdentifier": "nesting",
-   "ruleName": "Nesting",
    "severity": "warning"
   }
  }

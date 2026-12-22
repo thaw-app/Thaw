@@ -31,17 +31,6 @@ enum SettingsURIHandler {
     /// Keep global allow-lists, Defaults.Key mappings, and bounds together to prevent drift.
     /// Per-display settings live in DisplaySettingsManager and PerDisplayURIKeys instead.
     struct SettingURIEntry {
-        /// How a setting's value is stored and parsed.
-        enum Kind {
-            case boolean
-            case double(min: Double, max: Double)
-            case integer(min: Int, max: Int)
-            /// An integer-backed enum validated by name: RehideStrategy
-            /// or SettingsAppearance.
-            case enumeration
-            case string
-        }
-
         let defaultsKey: Defaults.Key
         let kind: Kind
         let isWritable: Bool
@@ -221,4 +210,17 @@ extension Notification.Name {
 
     /// Posted when the Settings URI whitelist changes.
     static let settingsURIWhitelistDidChange = Notification.Name("com.stonerl.Thaw.settingsURIWhitelistDidChange")
+}
+
+extension SettingsURIHandler.SettingURIEntry {
+    /// How a setting's value is stored and parsed.
+    enum Kind {
+        case boolean
+        case double(min: Double, max: Double)
+        case integer(min: Int, max: Int)
+        /// An integer-backed enum validated by name: RehideStrategy
+        /// or SettingsAppearance.
+        case enumeration
+        case string
+    }
 }

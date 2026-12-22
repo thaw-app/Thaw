@@ -35,8 +35,6 @@ final class ThawCtlEngine {
         let timestamp: Date
         let direction: Direction
         let message: String
-
-        enum Direction: String { case sent = "→ SENT", received = "← GOT" }
     }
 
     struct CallbackResponse: Identifiable {
@@ -108,4 +106,8 @@ final class ThawCtlEngine {
     func sendDumpItems() {
         send(url: "thaw://dump-items?callback=thawctl://response")
     }
+}
+
+extension ThawCtlEngine.LogEntry {
+    enum Direction: String { case sent = "→ SENT", received = "← GOT" }
 }
