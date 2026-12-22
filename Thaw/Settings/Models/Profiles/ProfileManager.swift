@@ -397,7 +397,7 @@ extension ProfileManager {
         appState.menuBarManager.rebuildItemHotkeys()
 
         // Resolve layout against this profile's groups, not the outgoing profile's.
-        appState.itemGroupManager.apply(profile.menuBarLayout.itemGroups)
+        appState.groupFolders.apply(profile.menuBarLayout, to: appState.itemGroupManager)
 
         // Set badge placement before layout so late arrivals use the profile-defined spot.
         if let placement = profile.menuBarLayout.newItemsPlacement {
@@ -625,7 +625,7 @@ extension ProfileManager {
             newItemsPlacement: itemManager.newItemsPlacement,
             itemHotkeys: itemHotkeys,
             itemGroups: groups
-        )
+        ).including(.saved())
     }
 
     /// Applies the current configuration (settings, hotkeys, appearance) to a profile, keeping its layout and script hooks.

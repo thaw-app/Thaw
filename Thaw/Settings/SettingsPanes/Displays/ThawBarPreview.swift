@@ -273,11 +273,12 @@ struct ThawBarPreview: View {
     }
 
     private var previewItems: [MenuBarItem] {
-        ThawBarItems.items(
+        let items = ThawBarItems.items(
             in: shownSection,
             itemManager: itemManager,
             menuBarManager: appState.menuBarManager
         )
+        return appState.groupFolders.listing(items, in: shownSection, .init(appState: appState), hidesMembers: true)
     }
 
     /// Share the editor renderer's captures, app-icon fallback, oversize rule, system-item padding, and tint.

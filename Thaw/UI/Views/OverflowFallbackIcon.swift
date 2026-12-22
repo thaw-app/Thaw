@@ -103,7 +103,7 @@ enum OverflowFallbackIcon {
     ) -> Bool {
         guard supportsMissingCaptureFallback(for: section) else { return false }
         // An icon the user chose replaces the picture, or picking one would show nothing.
-        if iconChoices.hasChoice(for: item) {
+        if iconChoices.hasChoice(for: item) || GroupFolders.isEntry(item) {
             return true
         }
         // Apple hosts contain distinct modules, including Siri; their process icon cannot replace each glyph.
@@ -199,7 +199,10 @@ enum OverflowFallbackIcon {
         appState: AppState,
         visibleControlItemState: ControlItem.HidingState? = nil
     ) -> NSImage? {
-        selectedThawIcon(
+        if let folder = GroupFolders.folderID(for: item.tag) {
+            return appState.groupFolders.style(for: folder).menuBarImage()
+        }
+        return selectedThawIcon(
             for: item,
             appState: appState,
             visibleControlItemState: visibleControlItemState

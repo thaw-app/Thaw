@@ -42,6 +42,17 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     /// Opening icon bounds in cache-global coordinates; its horizontal center overrides normal placement.
     private(set) var openingIconFrame: CGRect?
 
+    /// The bar that opens this one's folders. It has no section, state or dismissal of its own.
+    public var folderBar: ThawBarPanel? {
+        didSet { hang(folderBar, replacing: oldValue) }
+    }
+
+    /// The bar this one hangs from, for a folder bar.
+    private(set) weak var parentBar: ThawBarPanel?
+
+    /// Where the item last clicked on the bar was on screen, for a source that opens another bar under it.
+    public internal(set) var clickedItemFrame: CGRect?
+
     /// The pointer's x when the bar opened at the pointer. Resizes reposition the panel, and
     /// re-reading a pointer that has since moved off empty menu bar space would resolve Dynamic
     /// to the Thaw icon, or to the right edge while that icon is hidden.
@@ -78,7 +89,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     private let keyboardFocus = ThawBarKeyboardFocus()
 
     /// Take key focus for shortcut opens and every open under VoiceOver; other clicks keep the front app's focus.
-    private var acceptsKeyboard = false
+    private(set) var acceptsKeyboard = false
 
     var voiceOver = ThawBarVoiceOver()
 
@@ -215,6 +226,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         else {
             return
         }
+        openFolderBar?.close()
         self.presentation = presentation
         folderMemberIdentifiers = presentation == .folder ? folderMembers : nil
         openingIconFrame = iconFrame
@@ -238,7 +250,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         hasShadow = host.outline.castsShadow
 
         // Tell the host before taking the section, ahead of any cache update.
-        host.barPresentedDidChange(true)
+        reportPresented(true)
         currentSection = section
         lastShowTimestamp = .now
 
@@ -252,10 +264,12 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
         // Keep the frontmost app's focus; keyboard-triggered opens take key focus separately.
         morph.present(from: morphOrigin(on: screen, host: host), glass: glassFrame) { orderFrontRegardless() }
+        attachToParentBar()
 
         // Shortcut opens highlight the first item and take key focus without activating Thaw.
         // VoiceOver's press on the icon arrives as a click, so under VoiceOver click opens take focus too.
-        acceptsKeyboard = triggeredByHotkey || voiceOver.isRunning()
+        // A folder bar takes it over from the bar it hangs from.
+        acceptsKeyboard = triggeredByHotkey || voiceOver.isRunning() || parentBar?.acceptsKeyboard == true
         if acceptsKeyboard {
             makeKey()
             keyboardFocus.onLateHighlight = { [weak self] in self?.announceHighlight() }
@@ -264,21 +278,12 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         }
 
         // Nonactivating panels get no resign-key dismissal, so watch for outside clicks.
-        installOutsideClickMonitor()
+        // A folder bar's parent watches for both.
+        if parentBar == nil {
+            installOutsideClickMonitor()
+        }
 
         startRefreshAfterOpening(host: host)
-    }
-
-    private func logShow(on screen: NSScreen, host: any ThawBarHost) {
-        let menuBarHeight = host.menuBarHeight(on: screen)
-        diagLog.notice("""
-        show: window=\(windowNumber) screen=\(screen.thawBarDisplayID) \
-        backingScaleFactor=\(Double(screen.backingScaleFactor)) \
-        hasNotch=\(host.hasNotch(screen)) \
-        menuBarHeight=\(Double(menuBarHeight)) \
-        frame=\(screen.frame.debugDescription) \
-        visibleFrame=\(screen.visibleFrame.debugDescription)
-        """)
     }
 
     /// Show cached data immediately; Observation renders background updates as they arrive.
@@ -326,6 +331,8 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         // Still visible while its glass closes, so a caller that checks isVisible may close it again; that close
         // does nothing.
         guard !morph.isClosing else { return }
+        openFolderBar?.close()
+        detachFromParentBar()
         let closingSection = currentSection
         CustomTooltipPanel.shared.dismiss()
         cacheTask?.cancel()
@@ -341,9 +348,10 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         currentSection = nil
         let ownedSection = presentation == .section
         presentation = .section
-        host?.barPresentedDidChange(false)
+        reportPresented(false)
         morph.dismiss(glass: glassFrame) { [self] in closeWindow() }
         host?.barDidClose(owningSection: ownedSection ? closingSection : nil)
+        returnKeyboardToParentBar()
     }
 
     private func closeWindow() {
@@ -361,5 +369,15 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         }
         // Reopening on another screen still needs placement when size is unchanged.
         updateOrigin(for: screen)
+    }
+}
+
+private extension ThawBarPanel {
+    /// Hangs a folder bar from this one. A bar that no longer opens the folders hangs from nothing.
+    func hang(_ bar: ThawBarPanel?, replacing old: ThawBarPanel?) {
+        if old !== bar, old?.parentBar === self {
+            old?.parentBar = nil
+        }
+        bar?.parentBar = self
     }
 }

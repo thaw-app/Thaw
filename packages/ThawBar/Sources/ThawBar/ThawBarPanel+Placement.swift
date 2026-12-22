@@ -18,7 +18,7 @@ extension ThawBarPanel {
 
     /// The origin Y that rests the panel's top edge just under the menu bar.
     private func restingY(on screen: NSScreen, host: any ThawBarHost) -> CGFloat {
-        return (screen.frame.maxY - 1) - host.menuBarHeight(on: screen) - frame.height
+        hangingY(on: screen) ?? (screen.frame.maxY - 1) - host.menuBarHeight(on: screen) - frame.height
     }
 
     /// Prefer Bridging bounds, which remain reliable offscreen.
@@ -167,6 +167,28 @@ extension ThawBarPanel {
             )
         }
         return CGPoint(x: clamped, y: y)
+    }
+
+    /// Remembers where the clicked item is on screen, before the bar closes. SwiftUI measures down from the panel's top.
+    func noteClick(onItemAt frameInPanel: CGRect) {
+        clickedItemFrame = CGRect(
+            x: frame.minX + frameInPanel.minX,
+            y: frame.maxY - frameInPanel.maxY,
+            width: frameInPanel.width,
+            height: frameInPanel.height
+        )
+    }
+
+    func logShow(on screen: NSScreen, host: any ThawBarHost) {
+        let menuBarHeight = host.menuBarHeight(on: screen)
+        diagLog.notice("""
+        show: window=\(windowNumber) screen=\(screen.thawBarDisplayID) \
+        backingScaleFactor=\(Double(screen.backingScaleFactor)) \
+        hasNotch=\(host.hasNotch(screen)) \
+        menuBarHeight=\(Double(menuBarHeight)) \
+        frame=\(screen.frame.debugDescription) \
+        visibleFrame=\(screen.visibleFrame.debugDescription)
+        """)
     }
 
     func updateOrigin(for screen: NSScreen) {

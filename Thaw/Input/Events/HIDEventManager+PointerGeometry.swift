@@ -185,7 +185,10 @@ extension HIDEventManager {
 
     func isMouseInsideThawBar(appState: AppState) -> Bool {
         guard let thawBarPanel = appState.menuBarManager.thawBarPanelIfCreated else { return false }
-        return Self.isPointer(MouseHelpers.locationAppKit, overThawBarAt: thawBarPanel.frame, isVisible: thawBarPanel.isVisible)
+        let pointer = MouseHelpers.locationAppKit
+        return [thawBarPanel, thawBarPanel.folderBar].compactMap(\.self).contains {
+            Self.isPointer(pointer, overThawBarAt: $0.frame, isVisible: $0.isVisible)
+        }
     }
 
     /// A closed panel keeps its last frame, so only a visible one counts. The frame is grown first,

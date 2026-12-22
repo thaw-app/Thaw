@@ -101,6 +101,9 @@ enum MenuBarSearchItemActions {
     /// recordsUndo is for a caller that has no undo of its own, like the menus. Undo, redo and the
     /// layout bar's keyboard move come through here too and register their own step, so they leave it off.
     static func move(_ item: MenuBarItem, to section: MenuBarSection.Name, appState: AppState, recordsUndo: Bool = false) {
+        if appState.groupFolders.moveFolder(with: item, to: section, appState: appState) {
+            return
+        }
         let experimentalSystemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
         guard MenuBarBackendProvider.current.canAssign(item, to: section, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
             postAssignmentRefusal(

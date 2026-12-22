@@ -33,7 +33,8 @@ enum LayoutDisplayedItems {
         appState: AppState,
         replacedOriginals: Set<String>
     ) -> [MenuBarItem] {
-        ReplacedOriginals.excluding(inventory.managedItems(for: section), replaced: replacedOriginals)
+        let items = ReplacedOriginals.excluding(inventory.managedItems(for: section), replaced: replacedOriginals)
+        return appState.groupFolders.listing(items, in: section, .init(appState: appState))
             // A switched-off Thaw icon stays registered at zero width so it can
             // return in place, but it is not on the bar, so it gets no slot.
             .filter { appState.settings.general.showThawIcon || !$0.tag.matchesVisibleControlItem }

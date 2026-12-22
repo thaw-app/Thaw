@@ -13,6 +13,13 @@ import Testing
 @Suite("Hidden app badges", .serialized, .scratchDefaults)
 @MainActor
 struct HiddenAppBadgesTests {
+    @Test("Several badges add up, and a badge that isn't a number turns them into a dot", arguments: [
+        ([], nil), (["3"], "3"), (["3", "2"], "5"), (["•"], "•"), (["99+"], "99+"), (["•", "2"], "•"), (["99+", "2"], "•"), (["!", "!"], "•"), ([String(Int.max), "1"], "•"),
+    ] as [([String], String?)])
+    func combinesBadges(labels: [String], expected: String?) {
+        #expect(HiddenAppBadgeRules.combined(labels) == expected)
+    }
+
     /// The running apps the tests' Dock tiles point at.
     private nonisolated static let running = [
         "/Applications/Telegram.app": "com.example.Telegram",
@@ -76,6 +83,35 @@ struct HiddenAppBadgesTests {
         await badges.refresh()
         #expect(badges.label(for: LayoutEditorWorld.item("Telegram")) == "3")
         #expect(badges.label(for: LayoutEditorWorld.item("Mail")) == nil)
+    }
+
+    @Test("A folder in Hidden shows the badges of the apps in it, each app once and no others")
+    func folderBadge() async throws {
+        let dock = Dock()
+        dock.apps["/Applications/Chat.app"] = "com.example.Chat"
+        dock.tiles = [
+            DockAppTile(bundlePath: "/Applications/Telegram.app", badge: "3"),
+            DockAppTile(bundlePath: "/Applications/Mail.app", badge: "2"),
+            DockAppTile(bundlePath: "/Applications/Chat.app", badge: "7"),
+        ]
+        let (badges, _) = Self.monitor(dock, in: world)
+        let telegram = LayoutEditorWorld.item("Telegram")
+        let second = MenuBarItem(
+            tag: MenuBarItemTag(namespace: telegram.tag.namespace, title: "Second"),
+            windowID: telegram.windowID + 1000,
+            ownerPID: telegram.ownerPID,
+            sourcePID: telegram.sourcePID,
+            bounds: telegram.bounds,
+            title: "Second",
+            isOnScreen: false
+        )
+        let members = [telegram, second, LayoutEditorWorld.item("Mail")]
+        world.seat(members + [LayoutEditorWorld.item("Chat")], in: .hidden)
+        await badges.refresh()
+        let appState = world.appState
+        let group = try #require(appState.itemGroupManager.createGroup(name: "Mail and chat", items: members))
+        #expect(appState.groupFolders.badge(for: group.id, from: badges, appState: appState) == "5")
+        #expect(appState.groupFolders.badge(for: UUID(), from: badges, appState: appState) == nil)
     }
 
     @Test("With nothing hidden the Dock is not read")

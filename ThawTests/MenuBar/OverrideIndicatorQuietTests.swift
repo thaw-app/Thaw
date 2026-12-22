@@ -319,7 +319,9 @@ struct OverrideIndicatorQuietTests {
                     return true
                 },
                 rehideDelay: rehideDelay,
-                keepsSwitches: keepsSwitches
+                keepsSwitches: keepsSwitches,
+                // An app launched or a permission granted during a test would run a pass of its own.
+                watchesSystem: false
             )
         }
 
