@@ -145,13 +145,13 @@ struct SystemExtraTakeoverCoordinatorTests {
         #expect(rig.fake.opens.isEmpty)
 
         rig.settings.enableTextInputTakeover = true
-        await settle { rig.fake.startedProcesses.count == 1 }
+        await waitUntil { rig.fake.startedProcesses.count == 1 }
         await rig.drain()
         let process = try #require(rig.fake.startedProcesses.only)
         #expect((rig.switches[.textInput]?.hides ?? 0) > 0)
 
         rig.settings.enableTextInputTakeover = false
-        await settle { process.terminateCalls > 0 }
+        await waitUntil { process.terminateCalls > 0 }
         await rig.drain()
 
         #expect(process.terminateCalls == 1)
@@ -219,7 +219,7 @@ struct ModuleStandInCoordinatorTests {
         rig.sections.sectionAssignment[TakeoverRig.moduleID(TakeoverRig.focus)] = .hidden
 
         rig.start()
-        await settle { rig.fake.opens.count == 1 }
+        await waitUntil { rig.fake.opens.count == 1 }
         await rig.drain()
 
         #expect(rig.fake.opened(.focus) == 1)
@@ -235,7 +235,7 @@ struct ModuleStandInCoordinatorTests {
         let original = TakeoverRig.moduleID(TakeoverRig.airDrop)
 
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
         await rig.drain()
 
         #expect(rig.fake.opened(.airDrop) == 1)
@@ -252,7 +252,7 @@ struct ModuleStandInCoordinatorTests {
         let original = TakeoverRig.moduleID(TakeoverRig.wiFi)
 
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
         await rig.drain()
 
         #expect(rig.fake.opened(.wiFi) == 1)
@@ -260,7 +260,7 @@ struct ModuleStandInCoordinatorTests {
         #expect(rig.sections.replacedItems == [original])
 
         rig.settings.optInStandIns = []
-        await settle { rig.sections.replacedItems.isEmpty }
+        await waitUntil { rig.sections.replacedItems.isEmpty }
         #expect(rig.sections.sectionAssignment[original] == .visible)
     }
 
@@ -272,14 +272,14 @@ struct ModuleStandInCoordinatorTests {
         rig.shownInControlCenter = [TakeoverRig.moduleTag(TakeoverRig.wiFi)]
         let original = TakeoverRig.moduleID(TakeoverRig.wiFi)
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
 
         for _ in 1 ... 4 {
             let count = rig.fake.startedProcesses.count
             try #require(rig.fake.startedProcesses.last).exit()
-            await settle { rig.fake.startedProcesses.count > count || rig.sections.replacedItems.isEmpty }
+            await waitUntil { rig.fake.startedProcesses.count > count || rig.sections.replacedItems.isEmpty }
         }
-        await settle { rig.sections.sectionAssignment[original] == .visible }
+        await waitUntil { rig.sections.sectionAssignment[original] == .visible }
         #expect(rig.sections.replacedItems.isEmpty)
         #expect(rig.sections.sectionAssignment[original] == .visible)
         #expect(rig.fake.opened(.wiFi) == 4, "three restarts, then no more")
@@ -287,10 +287,10 @@ struct ModuleStandInCoordinatorTests {
         // Back to back, the off and the on can reach the coordinator as one change.
         let publishes = rig.sections.replacedItemsPublishes
         rig.settings.optInStandIns = []
-        await settle { rig.sections.replacedItemsPublishes > publishes }
+        await waitUntil { rig.sections.replacedItemsPublishes > publishes }
         #expect(rig.fake.opened(.wiFi) == 4)
         rig.settings.optInStandIns = ["wifi"]
-        await settle { rig.fake.opened(.wiFi) == 5 }
+        await waitUntil { rig.fake.opened(.wiFi) == 5 }
         #expect(rig.fake.opened(.wiFi) == 5)
         #expect(rig.sections.replacedItems == [original])
     }
@@ -312,7 +312,7 @@ struct ModuleStandInCoordinatorTests {
             ordersAtOpen = rig.sections.writes.count { if case .order = $0 { true } else { false } }
         }
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .visible }
+        await waitUntil { rig.sections.sectionAssignment[original] == .visible }
         await rig.drain()
 
         #expect(rig.sections.sectionAssignment[original] == .visible)
@@ -327,11 +327,11 @@ struct ModuleStandInCoordinatorTests {
         rig.shownInControlCenter = [TakeoverRig.moduleTag(TakeoverRig.airDrop)]
         let original = TakeoverRig.moduleID(TakeoverRig.airDrop)
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
 
         rig.sections.setSection(.visible, identifier: original)
         rig.sections.announce()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
         await rig.drain()
 
         #expect(rig.sections.writes.last == .section(.hidden, original))
@@ -347,7 +347,7 @@ struct ModuleStandInCoordinatorTests {
         rig.sections.sectionItemOrder[.alwaysHidden] = [standIn]
 
         rig.start()
-        await settle { rig.fake.opens.count == 1 }
+        await waitUntil { rig.fake.opens.count == 1 }
         await rig.drain()
 
         #expect(rig.fake.opened(.focus) == 1)
@@ -383,13 +383,13 @@ struct ModuleStandInCoordinatorTests {
         rig.sections.sectionAssignment[original] = .hidden
         rig.sections.sectionItemOrder[.hidden] = [original]
         rig.start()
-        await settle { rig.fake.startedProcesses.count == 1 }
+        await waitUntil { rig.fake.startedProcesses.count == 1 }
         await rig.drain()
         let process = try #require(rig.fake.startedProcesses.only)
         #expect(rig.sections.sectionItemOrder[.hidden] == [original, standIn])
 
         rig.settings.enableModuleStandIns = false
-        await settle { process.terminateCalls > 0 }
+        await waitUntil { process.terminateCalls > 0 }
         await rig.drain()
 
         #expect(process.terminateCalls == 1)
@@ -406,13 +406,13 @@ struct ModuleStandInCoordinatorTests {
         rig.sections.sectionAssignment[original] = .hidden
         rig.sections.sectionItemOrder[.hidden] = [original]
         rig.start()
-        await settle { rig.fake.startedProcesses.count == 1 }
+        await waitUntil { rig.fake.startedProcesses.count == 1 }
         await rig.drain()
         let process = try #require(rig.fake.startedProcesses.only)
         rig.sections.setSectionOrder([standIn, "other", original], for: .hidden)
 
         rig.settings.enableModuleStandIns = false
-        await settle { process.terminateCalls > 0 }
+        await waitUntil { process.terminateCalls > 0 }
         await rig.drain()
 
         #expect(rig.sections.sectionItemOrder[.hidden] == [original, "other"])
@@ -428,7 +428,7 @@ struct ModuleStandInCoordinatorTests {
         changes.watch { _ = rig.coordinator.replacedOriginalIdentifiers }
 
         rig.start()
-        await settle { rig.fake.startedProcesses.count == 1 }
+        await waitUntil { rig.fake.startedProcesses.count == 1 }
         await rig.drain()
         #expect(rig.coordinator.replacedOriginalIdentifiers == [original])
         #expect(changes.count == 1, "whoever reads it hears the stand-in start")
@@ -436,7 +436,7 @@ struct ModuleStandInCoordinatorTests {
 
         let process = try #require(rig.fake.startedProcesses.only)
         rig.settings.enableModuleStandIns = false
-        await settle { process.terminateCalls > 0 }
+        await waitUntil { process.terminateCalls > 0 }
         await rig.drain()
         #expect(rig.coordinator.replacedOriginalIdentifiers.isEmpty)
         #expect(changes.count == 2, "and hears it stop")
@@ -448,13 +448,13 @@ struct ModuleStandInCoordinatorTests {
         rig.shownInControlCenter = [TakeoverRig.moduleTag(TakeoverRig.focus)]
         let original = TakeoverRig.moduleID(TakeoverRig.focus)
         rig.start()
-        await settle { rig.sections.sectionAssignment[original] == .hidden }
+        await waitUntil { rig.sections.sectionAssignment[original] == .hidden }
         await rig.drain()
         let process = try #require(rig.fake.startedProcesses.only)
         #expect(rig.sections.sectionItemOrder.values.joined().isEmpty)
 
         rig.settings.enableModuleStandIns = false
-        await settle { process.terminateCalls > 0 }
+        await waitUntil { process.terminateCalls > 0 }
         await rig.drain()
 
         #expect(rig.sections.authoredSection(for: original) == .visible)
@@ -471,7 +471,7 @@ struct ModuleStandInCoordinatorTests {
 
         rig.fake.missingBundles = []
         rig.sections.announce()
-        await settle { rig.fake.opens.count == 1 }
+        await waitUntil { rig.fake.opens.count == 1 }
 
         #expect(rig.fake.opened(.focus) == 1)
     }

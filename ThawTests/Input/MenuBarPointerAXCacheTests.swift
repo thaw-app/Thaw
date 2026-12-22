@@ -126,7 +126,7 @@ struct MenuBarPointerAXCacheTests {
         // A read counts only when it is later than the bar's last change, which the cache dates at its creation.
         clock.advance(by: .milliseconds(1))
         cache.refreshDrawnBarIfStale()
-        try await waitUntil { counter.reads == 1 }
+        await waitUntil { counter.reads == 1 }
         // The clock has not moved, so this ask meets the age hold whether or not the read's task has finished.
         cache.refreshDrawnBarIfStale()
         // A read started by mistake would land within this fixed wait.
@@ -140,14 +140,6 @@ struct MenuBarPointerAXCacheTests {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(counter.reads == 2, "an ask after the read has aged reads the bar once more")
-    }
-
-    /// Polls condition, which must not start any work, for up to five seconds.
-    private func waitUntil(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition(), ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
     }
 }
 

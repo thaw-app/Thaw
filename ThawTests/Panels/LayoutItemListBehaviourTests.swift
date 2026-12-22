@@ -319,12 +319,14 @@ struct LayoutItemListPerformanceTests {
         world.seat(Array(items[120...]), in: .alwaysHidden)
     }
 
-    /// The time of the fastest of several builds. Other suites run on the same machine at the same time, so an
-    /// average follows how busy the machine is; the fastest build only needs one quiet moment.
+    private static let limit = Duration.milliseconds(100)
+
+    /// The time of the first build under the limit, or of the fastest of twenty. Other suites run on the same
+    /// machine at the same time, so an average follows how busy the machine is; one build only needs a quiet moment.
     private static func fastestBuild(_ build: () -> Void) -> Duration {
         let clock = ContinuousClock()
         var fastest = clock.measure(build)
-        for _ in 1 ..< 20 {
+        for _ in 1 ..< 20 where fastest >= limit {
             fastest = min(fastest, clock.measure(build))
         }
         return fastest
@@ -336,7 +338,7 @@ struct LayoutItemListPerformanceTests {
         Self.seat165(in: world)
         _ = LayoutItemList.sections(appState: world.appState, query: "")
         let fastest = Self.fastestBuild { _ = LayoutItemList.sections(appState: world.appState, query: "") }
-        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
+        #expect(fastest < Self.limit, "\(fastest) for the fastest build; the old list took about 25 ms")
     }
 
     @Test("While the query stays the same, a redraw doesn't match all over again")
@@ -347,7 +349,7 @@ struct LayoutItemListPerformanceTests {
         var again = [LayoutItemListSection]()
         let fastest = Self.fastestBuild { again = LayoutItemList.sections(appState: world.appState, query: "item 1") }
         #expect(again == first)
-        #expect(fastest < .milliseconds(100), "\(fastest) for the fastest build; the old list took about 25 ms")
+        #expect(fastest < Self.limit, "\(fastest) for the fastest build; the old list took about 25 ms")
         #expect(LayoutItemList.sections(appState: world.appState, query: "item 99") != first, "a new query ranks again")
     }
 }

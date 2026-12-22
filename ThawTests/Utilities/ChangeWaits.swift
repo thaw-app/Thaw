@@ -37,11 +37,14 @@ func waitUntil(_ condition: () -> Bool, tracking observed: () -> Void) async {
     }
 }
 
-/// Returns once condition holds or limit has passed, checking it again every interval.
+/// Returns once condition holds or limit has passed, checking it again every interval. When other tests hold the
+/// main actor, limit can pass between two checks, so it only ends the wait after a hundred of them.
 @MainActor
 func waitUntil(within limit: Duration = .seconds(10), every interval: Duration = .milliseconds(5), _ condition: () -> Bool) async {
     let deadline = ContinuousClock.now.advanced(by: limit)
-    while !condition(), ContinuousClock.now < deadline {
+    var checks = 0
+    while !condition(), checks < 100 || ContinuousClock.now < deadline {
+        checks += 1
         try? await Task.sleep(for: interval)
     }
 }

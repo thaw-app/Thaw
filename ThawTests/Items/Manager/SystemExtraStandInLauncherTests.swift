@@ -125,7 +125,7 @@ struct SystemExtraStandInLauncherTests {
         #expect(started.terminateCalls == 1)
         #expect(other.terminateCalls == 1)
         started.exit()
-        await settle { fake.opens.count > 1 }
+        await waitUntil(within: .milliseconds(500)) { fake.opens.count > 1 }
         #expect(fake.opens.count == 1)
     }
 
@@ -160,7 +160,7 @@ struct SystemExtraStandInLauncherTests {
         let first = try #require(fake.startedProcesses.only)
 
         first.exit()
-        await settle { fake.startedProcesses.count == 2 }
+        await waitUntil { fake.startedProcesses.count == 2 }
 
         #expect(fake.opens.count == 2)
         #expect(first.watchStops == 1)
@@ -175,7 +175,7 @@ struct SystemExtraStandInLauncherTests {
         launcher.stop(.timer)
 
         first.lateExit()
-        await settle { fake.opens.count > 1 }
+        await waitUntil(within: .milliseconds(500)) { fake.opens.count > 1 }
 
         #expect(fake.opens.count == 1)
     }
@@ -189,7 +189,7 @@ struct SystemExtraStandInLauncherTests {
         let second = try #require(fake.startedProcesses.last)
 
         first.lateExit()
-        await settle { fake.opens.count > 2 }
+        await waitUntil(within: .milliseconds(500)) { fake.opens.count > 2 }
 
         #expect(fake.opens.count == 2)
         #expect(second.isWatched)
@@ -203,11 +203,11 @@ struct SystemExtraStandInLauncherTests {
 
         for expected in 2 ... 4 {
             try #require(fake.startedProcesses.last).exit()
-            await settle { fake.startedProcesses.count == expected }
+            await waitUntil { fake.startedProcesses.count == expected }
             #expect(fake.startedProcesses.count == expected)
         }
         try #require(fake.startedProcesses.last).exit()
-        await settle { fake.startedProcesses.count == 5 }
+        await waitUntil(within: .milliseconds(500)) { fake.startedProcesses.count == 5 }
 
         #expect(fake.startedProcesses.count == 4)
     }
@@ -218,12 +218,12 @@ struct SystemExtraStandInLauncherTests {
         try await launcher.launch(.timer, replacing: original, in: .hidden)
         for expected in 2 ... 4 {
             try #require(fake.startedProcesses.last).exit()
-            await settle { fake.startedProcesses.count == expected }
+            await waitUntil { fake.startedProcesses.count == expected }
         }
 
         clock.now += .seconds(31)
         try #require(fake.startedProcesses.last).exit()
-        await settle { fake.startedProcesses.count == 5 }
+        await waitUntil { fake.startedProcesses.count == 5 }
 
         #expect(fake.startedProcesses.count == 5)
     }
@@ -234,7 +234,7 @@ struct SystemExtraStandInLauncherTests {
         let (launcher, _) = makeLauncher()
 
         try await launcher.launch(.timer, replacing: original, in: .hidden)
-        await settle { fake.opens.count == 2 }
+        await waitUntil { fake.opens.count == 2 }
 
         #expect(fake.opens.count == 2)
         #expect(fake.startedProcesses.first?.watchStops == 1)
