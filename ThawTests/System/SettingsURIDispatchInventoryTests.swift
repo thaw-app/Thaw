@@ -50,7 +50,7 @@ struct SettingsURIDispatchInventoryTests {
     @Test("The manual sender override stays out of release builds")
     func manualBundleOverrideIsDebugOnly() throws {
         // Terminal testing can override sender identity through extractManualBundleId; this bypass must stay debug-only.
-        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate+SettingsURLs.swift")
         let gated = Self.debugGatedLineNumbers(in: lines)
 
         let mentions = lines.indices.filter { lines[$0].contains("extractManualBundleId") }
@@ -62,14 +62,14 @@ struct SettingsURIDispatchInventoryTests {
         for index in mentions {
             #expect(
                 gated.contains(index),
-                "AppDelegate.swift:\(index + 1) uses extractManualBundleId outside #if DEBUG: \(lines[index].trimmingCharacters(in: .whitespaces))"
+                "AppDelegate+SettingsURLs.swift:\(index + 1) uses extractManualBundleId outside #if DEBUG: \(lines[index].trimmingCharacters(in: .whitespaces))"
             )
         }
     }
 
     @Test("Every settings action is dispatched with the authorized sender")
     func everySettingsActionCarriesTheApprovedSender() throws {
-        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate+SettingsURLs.swift")
         let gate = try Self.body(of: "handleSettingsURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
@@ -108,7 +108,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("The only request served without approval is the version read")
     func theOnlyUnauthenticatedRouteIsVersion() throws {
-        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate+SettingsURLs.swift")
         let gate = try Self.body(of: "handleSettingsURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 
@@ -129,7 +129,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("Every launcher operation is routed through the whitelist gate")
     func launcherOperationsAreGated() throws {
-        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate+SettingsURLs.swift")
         let router = try Self.body(of: "handleURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
         let handler = try Self.body(of: "handleLauncherRequest", in: lines)
@@ -156,7 +156,7 @@ struct SettingsURIDispatchInventoryTests {
 
     @Test("Every gated route is dispatched after the whitelist check and never in the ungated switch")
     func everyGatedRouteIsDispatchedBehindTheGate() throws {
-        let lines = try RepositorySource.lines("Thaw/App/AppDelegate.swift")
+        let lines = try RepositorySource.lines("Thaw/App/AppDelegate+SettingsURLs.swift")
         let router = try Self.body(of: "handleURL", in: lines)
         let dispatch = try Self.body(of: "dispatchAuthorizedRoute", in: lines)
 

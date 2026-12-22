@@ -1,20 +1,5 @@
 [
  {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/App/AppDelegate.swift",
-    "line": 481
-   },
-   "reason": "File should contain 400 lines or less: currently contains 481",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
   "text": "final class AppState {",
   "violation": {
    "location": {
@@ -889,21 +874,6 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Items/Spacing/MenuBarItemSpacingManager.swift",
-    "line": 522
-   },
-   "reason": "File should contain 400 lines or less: currently contains 522",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
     "file": "Thaw/MenuBar/Appearance/Configurations/MenuBarAppearanceConfigurationV2.swift",
     "line": 462
    },
@@ -1433,21 +1403,6 @@
     "line": 643
    },
    "reason": "File should contain 400 lines or less: currently contains 643",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Settings/Models/Profiles/Profile.swift",
-    "line": 514
-   },
-   "reason": "File should contain 400 lines or less: currently contains 514",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
