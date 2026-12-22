@@ -24,6 +24,18 @@ struct MenuBarSearchPanelTests {
         return panel
     }
 
+    private func key(
+        _ code: KeyCode,
+        _ flags: NSEvent.ModifierFlags = [],
+        characters: String = "",
+        windowNumber: Int
+    ) throws -> NSEvent {
+        try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: UInt16(code.rawValue)
+        ))
+    }
+
     @Test("A row's selection finds its item by window, or by tag when the row knew no window")
     func cachedItemLookup() {
         let world = World()
@@ -75,10 +87,7 @@ struct MenuBarSearchPanelTests {
         let panel = panel(world)
         panel.model.selection = MenuBarSearchModel.ItemID(alpha)
 
-        let event = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "e", charactersIgnoringModifiers: "e", isARepeat: false, keyCode: UInt16(KeyCode.e.rawValue)
-        ))
+        let event = try key(.e, .command, characters: "e", windowNumber: panel.windowNumber)
         #expect(panel.handleKeyDown(event) == nil)
         #expect(try #require(panel.model.renameSession).draft == savedName)
 
@@ -212,19 +221,12 @@ struct MenuBarSearchPanelTests {
         other.isReleasedWhenClosed = false
         defer { other.close() }
 
-        func renameKey(windowNumber: Int) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: windowNumber,
-                context: nil, characters: "e", charactersIgnoringModifiers: "e", isARepeat: false, keyCode: UInt16(KeyCode.e.rawValue)
-            ))
-        }
-
-        let unrelated = try renameKey(windowNumber: otherWindow ? other.windowNumber : 0)
+        let unrelated = try key(.e, .command, characters: "e", windowNumber: otherWindow ? other.windowNumber : 0)
         #expect(unrelated.window !== panel)
         #expect(MenuBarSearchPanel.monitoredKey(unrelated, panel: panel) === unrelated)
         #expect(panel.model.renameSession == nil)
 
-        let own = try renameKey(windowNumber: panel.windowNumber)
+        let own = try key(.e, .command, characters: "e", windowNumber: panel.windowNumber)
         #expect(MenuBarSearchPanel.monitoredKey(own, panel: panel) == nil)
         #expect(panel.model.renameSession?.targets(alpha) == true)
     }
@@ -239,33 +241,22 @@ struct MenuBarSearchPanelTests {
         panel.model.results = [MenuBarSearchResult(item: alpha, ownerName: nil, section: nil)]
         panel.model.selectFirstRow()
 
-        func key(_ code: KeyCode, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: flags,
-                timestamp: 0,
-                windowNumber: panel.windowNumber,
-                context: nil,
-                characters: "",
-                charactersIgnoringModifiers: "",
-                isARepeat: false,
-                keyCode: UInt16(code.rawValue)
-            ))
+        func press(_ code: KeyCode, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent? {
+            try panel.handleKeyDown(key(code, flags, windowNumber: panel.windowNumber))
         }
 
         // Collapsed to just the field, no row shows, so keys that act on the
         // hidden first result pass through instead.
         #expect(!panel.showsAResultRow)
-        #expect(try panel.handleKeyDown(key(.returnKey)) != nil)
-        #expect(try panel.handleKeyDown(key(.e, .command)) != nil)
-        #expect(try panel.handleKeyDown(key(.two, .command)) != nil)
+        #expect(try press(.returnKey) != nil)
+        #expect(try press(.e, .command) != nil)
+        #expect(try press(.two, .command) != nil)
         #expect(panel.model.renameSession == nil)
 
         // Typed, the list shows and the same keys act on the highlighted row.
         panel.model.searchText = "al"
         #expect(panel.showsAResultRow)
-        #expect(try panel.handleKeyDown(key(.e, .command)) == nil)
+        #expect(try press(.e, .command) == nil)
         #expect(panel.model.renameSession != nil)
     }
 
@@ -284,10 +275,7 @@ struct MenuBarSearchPanelTests {
         #expect(panel.model.selectedResult?.id == (previousQuery == "Clock" ? MenuBarSearchModel.ItemID(clock) : nil))
 
         panel.model.searchText = query
-        let event = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(KeyCode.returnKey.rawValue)
-        ))
+        let event = try key(.returnKey, characters: "\r", windowNumber: panel.windowNumber)
         #expect(panel.handleKeyDown(event) == nil)
         #expect(panel.model.selectedResult?.id == (expectsMatch ? MenuBarSearchModel.ItemID(battery) : nil))
         #expect(panel.model.returnRefusal.isShown == !expectsMatch, "with no match Return is refused")
@@ -296,11 +284,8 @@ struct MenuBarSearchPanelTests {
     @Test("Each key rests the pointer, so a row slid under it isn't marked as hovered until it moves")
     func keysRestThePointer() throws {
         let panel = MenuBarSearchPanel()
-        let key = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "a", charactersIgnoringModifiers: "a", isARepeat: false, keyCode: 0
-        ))
-        #expect(panel.handleKeyDown(key) === key)
+        let event = try key(KeyCode(rawValue: 0), characters: "a", windowNumber: panel.windowNumber)
+        #expect(panel.handleKeyDown(event) === event)
         #expect(!panel.model.pointerRest.hasMoved(to: NSEvent.mouseLocation))
     }
 
@@ -315,25 +300,22 @@ struct MenuBarSearchPanelTests {
         panel.model.selectFirstRow()
         let first = panel.model.selection
 
-        func key(_ code: KeyCode) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(code.rawValue)
-            ))
+        func press(_ code: KeyCode) throws -> NSEvent? {
+            try panel.handleKeyDown(key(code, windowNumber: panel.windowNumber))
         }
 
         // No row shows, so the arrows pass through to move the field's text cursor.
         #expect(!panel.showsAResultRow)
-        #expect(try panel.handleKeyDown(key(.downArrow)) != nil)
+        #expect(try press(.downArrow) != nil)
         #expect(panel.model.selection == first)
         // With no section to jump to, Tab passes through to move the keyboard focus.
-        #expect(try panel.handleKeyDown(key(.tab)) != nil)
+        #expect(try press(.tab) != nil)
         #expect(panel.model.selection == first)
 
         // Typed, the list shows and Down moves the highlight.
         panel.model.searchText = "al"
         #expect(panel.showsAResultRow)
-        #expect(try panel.handleKeyDown(key(.downArrow)) == nil)
+        #expect(try press(.downArrow) == nil)
         #expect(panel.model.selection != first)
     }
 
@@ -345,10 +327,7 @@ struct MenuBarSearchPanelTests {
         let panel = panel(world)
 
         func tab() throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(KeyCode.tab.rawValue)
-            ))
+            try key(.tab, windowNumber: panel.windowNumber)
         }
 
         panel.model.results = [
@@ -377,11 +356,8 @@ struct MenuBarSearchPanelTests {
         let alpha = World.item("Alpha"), beta = World.item("Beta")
         world.seat([alpha, beta])
         let panel = panel(world)
-        func key(_ flags: NSEvent.ModifierFlags) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(KeyCode.tab.rawValue)
-            ))
+        func tab(_ flags: NSEvent.ModifierFlags = []) throws -> NSEvent? {
+            try panel.handleKeyDown(key(.tab, flags, windowNumber: panel.windowNumber))
         }
         panel.model.results = [
             MenuBarSearchResult(item: alpha, ownerName: nil, section: "Visible"),
@@ -389,13 +365,13 @@ struct MenuBarSearchPanelTests {
         ]
         panel.model.selectFirstRow()
 
-        #expect(try panel.handleKeyDown(key(.shift)) != nil, "nothing before the first section")
+        #expect(try tab(.shift) != nil, "nothing before the first section")
         #expect(panel.model.selection == MenuBarSearchModel.ItemID(alpha))
-        #expect(try panel.handleKeyDown(key([])) == nil)
+        #expect(try tab() == nil)
         #expect(panel.model.selection == MenuBarSearchModel.ItemID(beta))
-        #expect(try panel.handleKeyDown(key([])) != nil, "nothing after the last section")
+        #expect(try tab() != nil, "nothing after the last section")
         #expect(panel.model.selection == MenuBarSearchModel.ItemID(beta))
-        #expect(try panel.handleKeyDown(key(.shift)) == nil)
+        #expect(try tab(.shift) == nil)
         #expect(panel.model.selection == MenuBarSearchModel.ItemID(alpha))
     }
 
@@ -405,11 +381,8 @@ struct MenuBarSearchPanelTests {
         let alpha = World.item("Alpha"), beta = World.item("Beta")
         world.seat([alpha, beta])
         let panel = panel(world)
-        func key(_ flags: NSEvent.ModifierFlags) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: UInt16(KeyCode.tab.rawValue)
-            ))
+        func tab(_ flags: NSEvent.ModifierFlags = []) throws -> NSEvent? {
+            try panel.handleKeyDown(key(.tab, flags, windowNumber: panel.windowNumber))
         }
         panel.model.results = [
             MenuBarSearchResult(item: alpha, ownerName: nil, section: "Visible"),
@@ -420,9 +393,9 @@ struct MenuBarSearchPanelTests {
         panel.contentView?.addSubview(button)
         try #require(panel.makeFirstResponder(button))
 
-        #expect(try panel.handleKeyDown(key(.shift)) != nil)
+        #expect(try tab(.shift) != nil)
         panel.model.selection = MenuBarSearchModel.ItemID(alpha)
-        #expect(try panel.handleKeyDown(key([])) != nil)
+        #expect(try tab() != nil)
         #expect(panel.model.selection == MenuBarSearchModel.ItemID(alpha))
     }
 
@@ -450,27 +423,27 @@ struct MenuBarSearchPanelTests {
         let control = World.item(.visibleControlItem)
         world.seat([control])
         let panel = panel(world)
-        panel.model.selection = MenuBarSearchModel.ItemID(control)
         // Checked first, so a backend that would allow it never starts a real move here.
         try #require(!MenuBarBackendProvider.current.canAssign(control, to: .hidden, experimentalSystemItemHiding: false))
+        let commandTwo = try key(.two, .command, characters: "2", windowNumber: panel.windowNumber)
 
-        panel.moveSelection(toDestinationAt: 1)
+        #expect(panel.handleKeyDown(commandTwo) === commandTwo, "with no row highlighted the key passes through")
+        #expect(world.appState.layoutFeedback.refusal == nil)
+        panel.model.selection = MenuBarSearchModel.ItemID(control)
+        #expect(panel.handleKeyDown(commandTwo) == nil)
         #expect(world.appState.layoutFeedback.refusal != nil)
     }
 
-    @Test("A rename drops the inventory ranked by the old name, and a section shortcut is attempted")
-    func renameAndMove() throws {
+    @Test("A rename drops the inventory ranked by the old name")
+    func renameDropsTheOldInventory() {
         let world = World()
         var alpha = World.item("Alpha")
         alpha.customName = "My Alpha"
-        let control = World.item(.visibleControlItem)
-        world.seat([alpha, control])
+        world.seat([alpha])
         let panel = panel(world)
 
         panel.model.selection = MenuBarSearchModel.ItemID(alpha)
         panel.beginRenamingSelection()
-        let session = try #require(panel.model.renameSession)
-        #expect(session.draft == "My Alpha")
         panel.model.renameSession?.draft = "Renamed"
         panel.model.candidates = [
             PaletteCandidate(item: alpha, displayName: "My Alpha", ownerName: "", identityKey: alpha.uniqueIdentifier),
@@ -478,12 +451,6 @@ struct MenuBarSearchPanelTests {
         panel.commitRename()
         #expect(alpha.customName == "Renamed")
         #expect(!panel.model.candidates.contains { $0.displayName == "My Alpha" }, "the inventory is rebuilt with the new name")
-
-        // A refusal shows the move was attempted rather than ignored.
-        try #require(!MenuBarBackendProvider.current.canAssign(control, to: .hidden, experimentalSystemItemHiding: false))
-        panel.model.selection = MenuBarSearchModel.ItemID(control)
-        panel.moveSelection(toDestinationAt: 1)
-        #expect(world.appState.layoutFeedback.refusal != nil)
     }
 
     @Test("The actions menu tracking keeps the panel up and closes it once it ends without key")

@@ -39,6 +39,8 @@ struct LayoutItemListBehaviourTests {
         #expect(command(.pageUp) == .page(-1))
         #expect(command(.home) == .edge(first: true))
         #expect(command(.end) == .edge(first: false))
+        #expect(command(.upArrow, "", .command) == .edge(first: true))
+        #expect(command(.downArrow, "", .command) == .edge(first: false))
         #expect(command(.leftArrow, "", .option) == .nudge(left: true))
         #expect(command(.rightArrow, "", .option) == .nudge(left: false))
         #expect(command(.upArrow, "", .option) == .adjacentSection(up: true))
@@ -91,6 +93,7 @@ struct LayoutItemListBehaviourTests {
         #expect(action(.escape, filter: "bat") == .clearFilter)
         #expect(action(.escape) == .close)
         #expect(action(.escape, editing: true) == nil)
+        #expect(action(.escape, filter: "bat", editing: true) == nil)
         #expect(action(.w, "w", .command) == .close)
         #expect(action(.w, "w", .command, editing: true) == .close)
         #expect(action(.w, "w") == nil)
@@ -134,27 +137,140 @@ struct LayoutItemListBehaviourTests {
 
     // MARK: Moves
 
+    @MainActor
+    private final class MoveRecord {
+        var moves = [LayoutBatchMove]()
+        var landed = [[String]]()
+    }
+
+    /// Three items in Visible and one in Hidden, and the moves the list asks for.
+    @MainActor
+    private struct ListFixture {
+        let world = World()
+        let visible: [String]
+        let hidden: String
+        let rows: [LayoutItemListRow]
+        let selection: LayoutSelectionModel
+        let record: MoveRecord
+
+        init() {
+            let items = ["Alpha", "Beta", "Gamma"].map { World.item($0) }
+            let delta = World.item("Delta")
+            world.seat(items, in: .visible)
+            world.seat([delta], in: .hidden)
+            visible = items.map(\.uniqueIdentifier)
+            hidden = delta.uniqueIdentifier
+            rows = items.map { LayoutItemListRow(id: $0.uniqueIdentifier, item: $0, name: $0.displayName, ownerName: nil, section: .visible) }
+            let record = MoveRecord()
+            self.record = record
+            selection = World.recordingSelection { record.moves.append($0) }
+        }
+
+        var actions: LayoutItemListActions {
+            LayoutItemListActions(selection: selection, appState: world.appState, onMoved: noteLanded)
+        }
+
+        func noteLanded(_ ids: [String]) {
+            record.landed.append(ids)
+        }
+
+        /// Selects these items, as the bars list them before any move.
+        func select(_ ids: [String]) {
+            selection.update(LayoutItemListBehaviourTests.units(visible), in: .visible)
+            selection.update(LayoutItemListBehaviourTests.units([hidden]), in: .hidden)
+            selection.select(ids)
+        }
+
+        /// The move action asks for, once it has landed.
+        func move(_ action: () -> Void) async -> LayoutBatchMove? {
+            let landed = record.landed.count
+            action()
+            await waitUntil { record.landed.count > landed }
+            return record.moves.last
+        }
+    }
+
+    @Test("⌥-arrows move the selection one place, and ask for nothing at the left end or across sections")
+    func nudgeMovesTheSelection() async {
+        let list = ListFixture()
+        let ids = list.visible
+        list.select([ids[0]])
+        list.actions.nudge(left: true)
+        list.select([ids[1], list.hidden])
+        list.actions.nudge(left: true)
+
+        list.select([ids[1]])
+        let left = await list.move { list.actions.nudge(left: true) }
+        #expect(left == LayoutBatchMove(itemIDs: [ids[1]], section: .visible, placement: .start))
+        #expect(list.record.moves.count == 1, "only the last one had somewhere to go")
+        #expect(list.record.landed == [[ids[1]]], "the moved rows are reported, so the list can light them")
+
+        list.select([ids[1]])
+        let right = await list.move { list.actions.nudge(left: false) }
+        #expect(right == LayoutBatchMove(itemIDs: [ids[1]], section: .visible, placement: .after(ids[2])))
+    }
+
+    @Test("⌥↑, ⌥↓ and ⌘number move the selection beside the other section's divider, and ask for nothing in its own")
+    func sectionKeysMoveTheSelection() async {
+        let list = ListFixture()
+        let ids = list.visible
+        list.select([ids[0]])
+        list.actions.moveToAdjacentSection(up: true)
+        list.actions.moveToSection(number: 1)
+        list.actions.moveToSection(number: 9)
+        list.select([])
+        list.actions.moveToSection(number: 2)
+        list.select([ids[0], list.hidden])
+        list.actions.moveToAdjacentSection(up: false)
+
+        list.select([ids[0]])
+        let down = await list.move { list.actions.moveToAdjacentSection(up: false) }
+        #expect(down == LayoutBatchMove(itemIDs: [ids[0]], section: .hidden, placement: .end))
+        #expect(list.record.moves.count == 1, "nothing above asked for a move")
+
+        list.select([ids[1], list.hidden])
+        let shown = await list.move { list.actions.moveToSection(number: 1) }
+        #expect(shown == LayoutBatchMove(itemIDs: [list.hidden, ids[1]], section: .visible, placement: .start), "a mixed selection can still be gathered")
+    }
+
+    @Test("Rows dropped on a row land before it, and on a heading in its section; a drop on itself or of unknown items is refused")
+    func dropsMoveTheRows() async {
+        let list = ListFixture()
+        let ids = list.visible
+        list.select([])
+        let loaded = LayoutItemListDrop.load([]) { _ in }
+        #expect(!loaded)
+        #expect(!LayoutItemListDrop.drop(["some text"], before: list.rows[1], selection: list.selection, appState: list.world.appState))
+        #expect(!LayoutItemListDrop.dropOnSection(["some text"], section: .hidden, selection: list.selection, appState: list.world.appState))
+        #expect(!LayoutItemListDrop.drop([ids[1]], before: list.rows[1], selection: list.selection, appState: list.world.appState))
+
+        let onRow = await list.move {
+            let taken = LayoutItemListDrop.drop([ids[2]], before: list.rows[1], selection: list.selection, appState: list.world.appState, onMoved: list.noteLanded)
+            #expect(taken)
+        }
+        #expect(onRow == LayoutBatchMove(itemIDs: [ids[2]], section: .visible, placement: .after(ids[0])))
+
+        list.select([])
+        let onHeading = await list.move {
+            let taken = LayoutItemListDrop.dropOnSection([ids[0]], section: .hidden, selection: list.selection, appState: list.world.appState, onMoved: list.noteLanded)
+            #expect(taken)
+        }
+        #expect(onHeading == LayoutBatchMove(itemIDs: [ids[0]], section: .hidden, placement: .end))
+        #expect(list.record.moves.count == 2)
+    }
+
     @Test("A list move speaks when it lands and keeps the moved items selected for the next key")
     func moveKeepsSelection() async {
         let world = World()
         let items = ["Alpha", "Beta"].map { World.item($0) }
         world.seat(items, in: .visible)
         let ids = items.map(\.uniqueIdentifier)
-        let selection = LayoutSelectionModel(announce: { _ in })
+        let selection = World.recordingSelection { _ in }
         selection.update(Self.units(ids), in: .visible)
         selection.click(ids[1], in: .visible, kind: .replace)
-        var moved = false
-        selection.makeMover = { _ in
-            { command in
-                moved = true
-                return .moved(LayoutBatchMovePlan(itemIDs: command.itemIDs, source: .visible, target: .hidden, previousTargetOrder: [], targetOrder: command.itemIDs))
-            }
-        }
-        LayoutItemVisibility.moveSelection(to: .hidden, selection: selection, appState: world.appState, keepsSelection: true)
-        for _ in 0 ..< 100 where !moved {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        try? await Task.sleep(for: .milliseconds(20))
+        var landed = false
+        LayoutItemVisibility.moveSelection(to: .hidden, selection: selection, appState: world.appState, keepsSelection: true) { _ in landed = true }
+        await waitUntil { landed }
         #expect(selection.orderedItemIDs.isEmpty, "cleared while the bars catch up")
         // The bars report the item in its new section.
         selection.update(Self.units([ids[0]]), in: .visible)

@@ -20,24 +20,6 @@ struct LayoutDashboardEditorTests {
         items.map { LayoutSelection.Unit(memberIDs: [$0.uniqueIdentifier], isSelectable: true) }
     }
 
-    /// A selection whose moves are recorded instead of run, reporting each as done.
-    private static func recordingSelection(_ moves: @escaping (LayoutBatchMove) -> Void) -> LayoutSelectionModel {
-        let selection = LayoutSelectionModel(announce: { _ in })
-        selection.makeMover = { _ in
-            { command in
-                moves(command)
-                return .moved(LayoutBatchMovePlan(
-                    itemIDs: command.itemIDs,
-                    source: .visible,
-                    target: command.section,
-                    previousTargetOrder: [],
-                    targetOrder: command.itemIDs
-                ))
-            }
-        }
-        return selection
-    }
-
     // MARK: Checkboxes
 
     @Test("Unchecking hides an item beside the divider, undoably; checking shows it beside the divider")
@@ -48,15 +30,13 @@ struct LayoutDashboardEditorTests {
         world.seat([alpha], in: .visible)
         world.seat([beta], in: .hidden)
         var moves = [LayoutBatchMove]()
-        let selection = Self.recordingSelection { moves.append($0) }
+        let selection = World.recordingSelection { moves.append($0) }
         selection.update(Self.units([alpha]), in: .visible)
         selection.update(Self.units([beta]), in: .hidden)
         world.appState.layoutUndo.removeAllActions()
 
         LayoutItemVisibility.setShown(false, rowID: alpha.uniqueIdentifier, in: .visible, selection: selection, appState: world.appState)
-        for _ in 0 ..< 200 where moves.count < 1 || !world.appState.layoutUndo.canUndo {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { !moves.isEmpty && world.appState.layoutUndo.canUndo }
         #expect(moves.first?.itemIDs == [alpha.uniqueIdentifier])
         #expect(moves.first?.section == .hidden)
         #expect(moves.first?.placement == .end, "next to the divider")
@@ -64,9 +44,7 @@ struct LayoutDashboardEditorTests {
 
         selection.update(Self.units([beta]), in: .hidden)
         LayoutItemVisibility.setShown(true, rowID: beta.uniqueIdentifier, in: .hidden, selection: selection, appState: world.appState)
-        for _ in 0 ..< 200 where moves.count < 2 {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { moves.count == 2 }
         #expect(moves.last?.itemIDs == [beta.uniqueIdentifier])
         #expect(moves.last?.section == .visible)
         #expect(moves.last?.placement == .start, "next to the divider")
@@ -88,24 +66,20 @@ struct LayoutDashboardEditorTests {
         let items = ["Alpha", "Beta", "Gamma"].map { World.item($0) }
         world.seat(items, in: .visible)
         var moves = [LayoutBatchMove]()
-        let selection = Self.recordingSelection { moves.append($0) }
+        let selection = World.recordingSelection { moves.append($0) }
         selection.update(Self.units(items), in: .visible)
         selection.click(items[0].uniqueIdentifier, in: .visible, kind: .replace)
         selection.click(items[2].uniqueIdentifier, in: .visible, kind: .toggle)
 
         LayoutItemVisibility.setShown(false, rowID: items[2].uniqueIdentifier, in: .visible, selection: selection, appState: world.appState)
-        for _ in 0 ..< 200 where moves.isEmpty {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { !moves.isEmpty }
         #expect(moves.first?.itemIDs == [items[0], items[2]].map(\.uniqueIdentifier))
 
         selection.update(Self.units(items), in: .visible)
         selection.click(items[0].uniqueIdentifier, in: .visible, kind: .replace)
         selection.click(items[2].uniqueIdentifier, in: .visible, kind: .toggle)
         LayoutItemVisibility.setShown(false, rowID: items[1].uniqueIdentifier, in: .visible, selection: selection, appState: world.appState)
-        for _ in 0 ..< 200 where moves.count < 2 {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        await waitUntil { moves.count == 2 }
         #expect(moves.last?.itemIDs == [items[1].uniqueIdentifier])
     }
 
@@ -194,26 +168,67 @@ struct LayoutDashboardEditorTests {
         #expect(LayoutSelectionActions.revealsAll(identifiers))
     }
 
-    @Test("An editor showing an item stays idle: no selection or undo churn")
-    func idleEditor() async throws {
+    // MARK: Editor controls
+
+    private func editor(_ world: World, selecting items: [MenuBarItem]) -> OffscreenRender<AnyView> {
+        let selection = LayoutSelectionModel(announce: { _ in })
+        selection.update(Self.units(items), in: .visible)
+        selection.select(items.map(\.uniqueIdentifier))
+        return OffscreenRender(
+            settingsPage: LayoutItemEditor(selection: selection),
+            appState: world.appState,
+            size: CGSize(width: 420, height: 600)
+        )
+    }
+
+    @Test("With several items selected the editor groups them and shows them all when their icons change")
+    func severalItems() async throws {
+        let world = World()
+        let items = ["Alpha", "Beta"].map { World.item($0) }
+        world.seat(items, in: .visible)
+        let groups = world.appState.itemGroupManager
+        let page = editor(world, selecting: items)
+        #expect(await page.texts(once: "2 items selected").contains { $0.contains("2 items selected") })
+
+        let reveal = try #require(page.elements().first { OffscreenAccessibility.role(of: $0) == .checkBox })
+        OffscreenAccessibility.press(reveal)
+        let identifiers = items.map(\.tag.tagIdentifier)
+        await page.settle(within: .seconds(10)) { LayoutSelectionActions.revealsAll(identifiers) }
+        #expect(LayoutSelectionActions.revealsAll(identifiers))
+
+        try page.press("Group")
+        await page.settle(within: .seconds(10)) { !groups.groupSet.groups.isEmpty }
+        #expect(groups.groupSet.groups.map(\.memberIdentifiers) == [items.map(\.uniqueIdentifier)])
+    }
+
+    @Test("Return in the name field saves the name, and undo puts the old one back in the field too")
+    func renamesFromTheField() async throws {
         let world = World()
         let alpha = World.item("Alpha")
         world.seat([alpha], in: .visible)
-        let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
-        let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
-        model.selection.update(Self.units([alpha]), in: .visible)
-        model.selection.click(alpha.uniqueIdentifier, in: .visible, kind: .replace)
-        let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
-        host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
-        host.layoutSubtreeIfNeeded()
-        try await Task.sleep(for: .milliseconds(150))
-        let selectionChanges = model.selection.changeCount
-        let undoRefreshes = model.undo.refreshCount
-        let canUndo = world.appState.layoutUndo.canUndo
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(model.selection.changeCount == selectionChanges, "the selection changed while idle")
-        #expect(model.undo.refreshCount == undoRefreshes, "the undo state refreshed while idle")
-        #expect(world.appState.layoutUndo.canUndo == canUndo, "showing the editor recorded an edit")
-        _ = host
+        let page = editor(world, selecting: [alpha])
+        let nameField = { page.views(NSTextField.self).first { $0.isEditable } }
+        await page.settle(within: .seconds(10)) { nameField() != nil }
+
+        let field = try #require(nameField())
+        page.type("Renamed", into: field)
+        page.submit(field)
+        await page.settle(within: .seconds(10)) { alpha.customName == "Renamed" }
+        #expect(alpha.customName == "Renamed")
+
+        world.appState.layoutUndo.undo()
+        #expect(alpha.customName == nil)
+        await page.settle(within: .seconds(10)) { nameField()?.stringValue.isEmpty == true }
+        #expect(nameField()?.stringValue.isEmpty == true)
+    }
+
+    @Test("Apple's item reads as part of macOS and offers no app to open")
+    func appleItemHasNoApp() async {
+        let world = World()
+        let wifi = World.item(MenuBarItemTag(namespace: .string("com.apple.menuextra.wifi"), title: "WiFi"))
+        world.seat([wifi], in: .visible)
+        let page = editor(world, selecting: [wifi])
+        #expect(await page.texts(once: "Part of macOS").contains("Part of macOS"))
+        #expect(page.elements(role: .button, label: "Open App").isEmpty)
     }
 }

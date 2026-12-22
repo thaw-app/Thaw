@@ -189,14 +189,7 @@ struct LayoutBarWrapTests {
     func idleWindow() async throws {
         let world = World()
         world.seat((0 ..< 165).map { World.item("Idle\($0)") }, in: .visible)
-        let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
-        let model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
-        let clock = ContinuousClock()
-        let host = NSHostingView(rootView: LayoutDashboardView(appState: world.appState, model: model))
-        let built = clock.measure {
-            host.frame = NSRect(origin: .zero, size: LayoutDashboardMetrics.windowMinSize)
-            host.layoutSubtreeIfNeeded()
-        }
+        let (_, host) = world.dashboard()
         try await Task.sleep(for: .milliseconds(300))
         host.layoutSubtreeIfNeeded()
 
