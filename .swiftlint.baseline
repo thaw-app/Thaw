@@ -1725,32 +1725,17 @@
   }
  },
  {
-  "text": "    nonisolated func separatedFromNearUniformBackground(",
+  "text": "}",
   "violation": {
    "location": {
-    "character": 17,
+    "character": 1,
     "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 404
+    "line": 621
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 63 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    static nonisolated func estimateEdgeRing(",
-  "violation": {
-   "location": {
-    "character": 24,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 945
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 62 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
+   "reason": "File should contain 400 lines or less: currently contains 621",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
    "severity": "warning"
   }
  },
@@ -1782,21 +1767,6 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/Utilities/CGImage+ImageProcessing.swift",
-    "line": 1309
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1309",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
   }
  },
  {
