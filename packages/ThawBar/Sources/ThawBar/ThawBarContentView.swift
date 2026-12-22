@@ -16,6 +16,20 @@ private struct KeyboardLayoutKey: Equatable {
     let columns: Int
 }
 
+/// The bar's one highlight, drawn behind its items.
+struct ThawBarHighlight: ViewModifier {
+    let item: String?
+    let isPressed: Bool
+
+    func body(content: Content) -> some View {
+        content.thawGlidingHighlight(
+            item,
+            strength: isPressed ? .selected : .hover,
+            in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
+        )
+    }
+}
+
 struct ThawBarContentView: View {
     let host: any ThawBarHost
     let source: any ThawBarSource
@@ -26,6 +40,9 @@ struct ThawBarContentView: View {
     @State var scrollIndicatorsFlashTrigger = 0
     @State var cacheGracePeriodActive = true
     @State var loadingTimedOut = false
+    /// The item under the pointer, by identifier.
+    @State private var hoveredItem: String?
+    @State private var isPressingItem = false
 
     let screen: NSScreen
     let section: MenuBarSectionName
@@ -119,8 +136,33 @@ struct ThawBarContentView: View {
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
             activationRequest: keyboardFocus.activationRequest,
-            onPointerEntered: { keyboardFocus.pointerEntered(index) }
+            onHoverChange: { hovering in
+                if hovering {
+                    hoveredItem = item.uniqueIdentifier
+                    keyboardFocus.pointerEntered(index)
+                } else if hoveredItem == item.uniqueIdentifier {
+                    hoveredItem = nil
+                }
+            },
+            onPressChange: { isPressingItem = $0 }
         )
+    }
+
+    func highlight(among items: [MenuBarItem]) -> ThawBarHighlight {
+        ThawBarHighlight(
+            item: Self.highlighted(items, hovered: hoveredItem, keyboardIndex: keyboardFocus.index) { source.isOpen(ThawBarEntry(item: $0)) },
+            isPressed: isPressingItem
+        )
+    }
+
+    /// The keyboard's item, or else the one under the pointer, if it is still in the bar. An open folder has its own fill, and two would stack.
+    static func highlighted(_ items: [MenuBarItem], hovered: String?, keyboardIndex: Int?, isOpen: (MenuBarItem) -> Bool) -> String? {
+        let item = if let keyboardIndex {
+            items.indices.contains(keyboardIndex) ? items[keyboardIndex] : nil
+        } else {
+            items.first { $0.uniqueIdentifier == hovered }
+        }
+        return item.flatMap { isOpen($0) ? nil : $0.uniqueIdentifier }
     }
 
     /// Resolve each picture once by tag, shared by layout measurement and drawing.

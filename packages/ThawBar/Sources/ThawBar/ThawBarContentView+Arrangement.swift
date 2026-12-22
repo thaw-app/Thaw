@@ -36,6 +36,7 @@ extension ThawBarContentView {
                             itemView(for: item, image: images[item.tag], at: index)
                         }
                     }
+                    .modifier(highlight(among: items))
                     .frame(height: barHeight)
                 }
                 .environment(\.isScrollEnabled, frame.width == screen.frame.width)
@@ -48,6 +49,7 @@ extension ThawBarContentView {
                             itemView(for: item, image: images[item.tag], at: index)
                         }
                     }
+                    .modifier(highlight(among: items))
                 }
 
             case .grid:
@@ -86,6 +88,7 @@ extension ThawBarContentView {
                     .frame(height: itemRowHeight)
                 }
             }
+            .modifier(highlight(among: items))
         }
     }
 }

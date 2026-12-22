@@ -232,6 +232,21 @@ struct ThawBarItemViewsTests {
         #expect(widths.allSatisfy { $0 >= side })
     }
 
+    @Test("The one highlight is on the keyboard's item while the keyboard is in use, or else under the pointer, and never on an open folder")
+    func oneHighlight() {
+        let items = ["Alpha", "Beta", "Gamma"].map { World.item($0) }
+        let ids = items.map(\.uniqueIdentifier)
+        func highlighted(hovered: String?, keyboardIndex: Int? = nil, open: String? = nil) -> String? {
+            ThawBarContentView.highlighted(items, hovered: hovered, keyboardIndex: keyboardIndex) { $0.uniqueIdentifier == open }
+        }
+        #expect(highlighted(hovered: ids[0], keyboardIndex: 2) == ids[2])
+        #expect(highlighted(hovered: ids[0]) == ids[0])
+        #expect(highlighted(hovered: "gone") == nil)
+        #expect(highlighted(hovered: ids[0], keyboardIndex: 7) == nil, "the bar lost items since")
+        #expect(highlighted(hovered: ids[1], open: ids[1]) == nil, "the open folder keeps its own fill")
+        #expect(highlighted(hovered: ids[0], open: ids[1]) == ids[0])
+    }
+
     @Test("The glyph view draws an item with an image and nothing without one")
     func glyphDraws() throws {
         let world = World()

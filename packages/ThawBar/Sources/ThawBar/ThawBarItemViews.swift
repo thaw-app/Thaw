@@ -31,9 +31,10 @@ struct ThawBarItemView: View {
     var isKeyboardFocused = false
     /// Changes when Return or Space asks the highlighted item to click.
     var activationRequest = 0
-    /// Told when the pointer enters this item, so the keyboard highlight can
-    /// give way to it.
-    var onPointerEntered: () -> Void = { /* Items outside a keyboard-driven list have no highlight to clear. */ }
+    /// Told when the pointer enters or leaves this item, so the bar's one highlight can follow it.
+    var onHoverChange: (Bool) -> Void = { _ in /* An item drawn on its own has no highlight to move. */ }
+    /// Told when a press starts or ends.
+    var onPressChange: (Bool) -> Void = { _ in /* As above. */ }
 
     @State private var isHovered = false
     @State private var isPressed = false
@@ -120,13 +121,16 @@ struct ThawBarItemView: View {
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInPanel = $0 }
             .background {
-                if isHighlighted || isPressed || isOpen {
+                // An open folder keeps its own fill while the bar's highlight moves on.
+                if isOpen {
                     Color.clear.thawGlass(
-                        .selection(.accentColor, strength: isPressed || isOpen ? .selected : .hover),
+                        .selection(.accentColor, strength: .selected),
                         in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
                     )
                 }
             }
+            // The bar draws the highlight behind the items; inside the scale, so it grows with the glyph.
+            .thawHighlightTarget(entry.item.uniqueIdentifier)
             // Stronger lift than the 1.02 row token for the small glyph. Reduce
             // Motion drops the lift and leaves the hover wash. Only the pointer
             // springs it; arrow keys move the highlight at once, and a press shows at once.
@@ -152,13 +156,14 @@ struct ThawBarItemView: View {
                     rightClickAction: rightClickAction,
                     onHover: { hovering in
                         isHovered = hovering
-                        if hovering {
-                            onPointerEntered()
-                        }
+                        onHoverChange(hovering)
                     },
                     thawMenuProvider: thawMenuProvider,
                     menuOnRightClick: source.keepsBarOpen(for: entry),
-                    onPress: { isPressed = $0 }
+                    onPress: {
+                        isPressed = $0
+                        onPressChange($0)
+                    }
                 )
             }
             // The source caches names: an app's name mints an NSRunningApplication
@@ -171,31 +176,6 @@ struct ThawBarItemView: View {
             .accessibilityAction(named: "Click", leftClickAction)
             .accessibilityAction(named: "Right-click", rightClickAction)
         }
-    }
-}
-
-// MARK: - ThawBarItemBadge
-
-/// An app's badge, drawn as the Dock draws it: white text on a red capsule.
-public struct ThawBarItemBadge: View {
-    let label: String
-
-    public init(label: String) {
-        self.label = label
-    }
-
-    public var body: some View {
-        Text(label)
-            .font(ThawType.micro)
-            .fontWeight(.semibold)
-            .monospacedDigit()
-            .lineLimit(1)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 3)
-            .frame(minWidth: 13, minHeight: 13)
-            .background(Capsule().fill(.red))
-            .fixedSize()
-            .accessibilityHidden(true)
     }
 }
 
