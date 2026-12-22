@@ -20,7 +20,8 @@ import ThawConcurrency
 /// re-forgiven on every click and reruns the full retry loop.
 ///
 /// Evidence is a new owner window (menu, popover, panel) or the item's own
-/// window resizing or vanishing. No evidence is not failure (a mute toggle
+/// window resizing or vanishing, or a known menu closing on a second click.
+/// No evidence is not failure (a mute toggle
 /// flips a glyph invisibly), so an unverified click never earns a mark.
 nonisolated enum ClickReactionVerifier {
     // MARK: Reaction and Snapshot
@@ -30,6 +31,9 @@ nonisolated enum ClickReactionVerifier {
         /// The owner put a new window on screen. The associated window is
         /// the best candidate for the interface the click opened.
         case openedInterface(CGWindowID)
+
+        /// A second click dismissed the menu the first click opened.
+        case closedMenu
 
         /// The item's own window changed size or left the screen.
         case itemChanged
@@ -64,6 +68,9 @@ nonisolated enum ClickReactionVerifier {
         /// Every on-screen window at snapshot time, so a window that was
         /// already open is not mistaken for one the click opened.
         let onScreenWindowIDs: Set<CGWindowID>
+
+        /// Only a deliberate close watches for a disappearing menu.
+        var closingMenuIDs: Set<CGWindowID> = []
     }
 
     // MARK: Tuning
@@ -121,8 +128,18 @@ nonisolated enum ClickReactionVerifier {
     /// One look at the world. Returns nil when it is still too early to
     /// say, and a reaction once there is something to report.
     private static func observe(_ snapshot: Snapshot) -> Reaction? {
-        let newWindowIDs = Bridging.getWindowList(option: .onScreen)
-            .filter { !snapshot.onScreenWindowIDs.contains($0) }
+        observe(snapshot, onScreen: Bridging.getWindowList(option: .onScreen))
+    }
+
+    static func observe(_ snapshot: Snapshot, onScreen windowIDs: [CGWindowID]) -> Reaction? {
+        // An empty window list can mean the read failed. A submenu closing alone is also insufficient.
+        if !snapshot.closingMenuIDs.isEmpty, !windowIDs.isEmpty,
+           snapshot.closingMenuIDs.isSubset(of: snapshot.onScreenWindowIDs),
+           snapshot.closingMenuIDs.isDisjoint(with: windowIDs)
+        {
+            return .closedMenu
+        }
+        let newWindowIDs = windowIDs.filter { !snapshot.onScreenWindowIDs.contains($0) }
 
         if !newWindowIDs.isEmpty {
             let candidates = WindowInfo.createWindows(from: newWindowIDs)

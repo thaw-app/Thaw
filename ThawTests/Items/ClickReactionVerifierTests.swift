@@ -27,6 +27,24 @@ struct ClickReactionVerifierTests {
         )
     }
 
+    @Test("Only a deliberate close of the known menu ends the wait", arguments: [
+        ([10, 11], [42], true),
+        ([10, 11], [42, 10], false),
+        ([10], [10, 11], false),
+        ([10], [], false),
+        ([99], [42], false),
+        ([], [42], false),
+    ])
+    func closingMenu(closing: [Int], remaining: [Int], closed: Bool) {
+        let before = ClickReactionVerifier.Snapshot(
+            pids: [], itemWindowID: missingWindowID, itemBounds: .zero,
+            itemWindowWasOnScreen: false, onScreenWindowIDs: [10, 11, 42],
+            closingMenuIDs: Set(closing.map { CGWindowID($0) })
+        )
+        let reaction = ClickReactionVerifier.observe(before, onScreen: remaining.map { CGWindowID($0) })
+        #expect(reaction == (closed ? .closedMenu : nil))
+    }
+
     @Test("An item window that was on screen and is gone counts as the owner acting, at once")
     func goneWindowReacts() async {
         let started = ContinuousClock.now
