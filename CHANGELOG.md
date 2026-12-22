@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings › Visibility shows Hide after for "When I click elsewhere" and "When I switch apps" too, since both wait that long before hiding your items. Reported by @aliafshany in [#1049](https://github.com/thaw-app/Thaw/issues/1049).
+
 ## [3.0.2-rc] - 2026-12-21
 
 **macOS 27 only · Build 135**
