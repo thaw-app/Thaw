@@ -129,8 +129,11 @@ extension SettingsURIHandler {
     }
 
     /// Shows NSAlert confirmation dialog for first-time authorization.
-    /// Returns true if user approves, false otherwise.
-    static func promptForAuthorization(sender: SettingsURISender) -> Bool {
+    /// Returns true if user approves, false otherwise. Only tests pass ask, to answer without a dialog.
+    static func promptForAuthorization(
+        sender: SettingsURISender,
+        ask: (NSAlert) -> NSApplication.ModalResponse = { $0.runModal() }
+    ) -> Bool {
         let bundleId = sender.bundleIdentifier
         let appName = sender.displayName
         let teamId = sender.teamIdentifier
@@ -165,7 +168,7 @@ extension SettingsURIHandler {
         alert.addButton(withTitle: String(localized: "Allow"))
         alert.addButton(withTitle: String(localized: "Deny"))
 
-        let response = alert.runModal()
+        let response = ask(alert)
         let approved = response == .alertFirstButtonReturn
 
         if approved {

@@ -5,7 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Foundation
+import AppKit
 import Testing
 @testable import Thaw
 
@@ -30,6 +30,35 @@ struct SettingsURIWhitelistTests {
     /// A sender as the Apple Event's validated signature would name it.
     private func sender(_ bundleID: String, team: String? = nil, hash: String? = "c0ffee") -> SettingsURISender {
         SettingsURISender(bundleIdentifier: bundleID, teamIdentifier: team, codeHash: hash)
+    }
+
+    // MARK: - Asking for approval
+
+    @Test("Allow approves the app, pinned to its team or, without one, to its code hash", .scratchDefaults, arguments: ["TEAMID1234", nil])
+    func allowApprovesAndPins(team: String?) throws {
+        let app = sender(unclaimedBundleID("asked"), team: team)
+        var shown: NSAlert?
+        let approved = SettingsURIHandler.promptForAuthorization(sender: app) { alert in
+            shown = alert
+            return .alertFirstButtonReturn
+        }
+
+        #expect(approved)
+        #expect(SettingsURIHandler.isWhitelisted(sender: app))
+        #expect(!SettingsURIHandler.isWhitelisted(sender: sender(app.bundleIdentifier, team: "OTHERTEAM1", hash: "beef")))
+        let alert = try #require(shown)
+        #expect(alert.buttons.map(\.title) == [String(localized: "Allow"), String(localized: "Deny")])
+        #expect(alert.messageText.contains(app.displayName))
+        let signature = team.map { String(localized: "Signed by: \($0)") } ?? String(localized: "Warning: This app is not code-signed.")
+        #expect(alert.informativeText.hasSuffix(signature))
+    }
+
+    @Test("Anything but Allow approves nothing", .scratchDefaults, arguments: [NSApplication.ModalResponse.alertSecondButtonReturn, .abort, .stop])
+    func denyApprovesNothing(response: NSApplication.ModalResponse) {
+        let app = sender(unclaimedBundleID("denied"), team: "TEAMID1234")
+        #expect(!SettingsURIHandler.promptForAuthorization(sender: app) { _ in response })
+        #expect(SettingsURIHandler.getWhitelist().isEmpty)
+        #expect(!SettingsURIHandler.isWhitelisted(sender: app))
     }
 
     // MARK: - Who may write
