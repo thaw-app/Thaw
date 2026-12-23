@@ -35,8 +35,8 @@ final class AutomaticHiddenItemCapture {
         /// Reads the pictures saved by an earlier run, which a launch leaves on disk until something draws them.
         /// Without them every hidden item would look as if it had none.
         var loadSavedPictures: @MainActor () async -> Void
-        /// Reveals and photographs the items missing a picture. Cancelling it conceals them again.
-        var capture: @MainActor () async -> Void
+        /// Reveals and photographs the items named, by tag identifier. Cancelling it conceals them again.
+        var capture: @MainActor (Set<String>) async -> Void
         /// Lets the pictures loaded for the pass go again once nothing draws them.
         var releasePictures: @MainActor () -> Void
         var now: @MainActor () -> ContinuousClock.Instant = { ContinuousClock.now }
@@ -159,7 +159,7 @@ final class AutomaticHiddenItemCapture {
         loggedHold = nil
         Self.diagLog.info("Starting an automatic capture for \(wanted.count) hidden item(s) without a picture")
 
-        let pass = Task { await environment.capture() }
+        let pass = Task { await environment.capture(wanted) }
         let watcher = Task { [environment] in
             // The sleep is cancelled once the pass is over, and input from then on interrupts nothing.
             while (try? await Task.sleep(for: environment.inputPollInterval)) != nil {

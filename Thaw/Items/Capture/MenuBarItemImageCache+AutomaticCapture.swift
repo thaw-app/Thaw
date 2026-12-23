@@ -27,14 +27,14 @@ extension MenuBarItemImageCache {
         appState == nil ? [] : concealedPrewarm().itemsCapturableNow
     }
 
-    /// The pass the automatic capture runs: only the pictures that are missing, and nothing reported back.
+    /// The pass the automatic capture runs: only those of the items named that miss a picture, and nothing reported back.
     /// No Thaw window is open then, so the pass holds its own allowance to capture.
     @MainActor
-    func captureMissingHiddenItemPictures() async {
+    func captureMissingHiddenItemPictures(of identifiers: Set<String>) async {
         guard let appState else { return }
         appState.navigationState.beginBackgroundCapture()
         defer { appState.navigationState.endBackgroundCapture() }
-        await concealedPrewarm().capture(sections: [.hidden, .alwaysHidden], onlyMissingImages: true, tally: nil)
+        await concealedPrewarm().capture(sections: [.hidden, .alwaysHidden], onlyMissingImages: true, among: identifiers, tally: nil)
     }
 
     /// Starts the automatic capture over this cache and the live bar. It lives until the token is released.
@@ -117,7 +117,7 @@ extension MenuBarItemImageCache {
                 self?.loadFromDiskIfNeeded()
                 await self?.diskLoadTask?.value
             },
-            capture: { [weak self] in await self?.captureMissingHiddenItemPictures() },
+            capture: { [weak self] in await self?.captureMissingHiddenItemPictures(of: $0) },
             releasePictures: { [weak self] in
                 if self?.hasVisibleCaptureConsumer() == false {
                     self?.scheduleIdleTrim()

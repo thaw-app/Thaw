@@ -35,6 +35,8 @@ struct AutomaticHiddenItemCaptureTests {
         var loads = 0
         var releases = 0
         var passes = 0
+        /// The items each pass was asked for.
+        var asked: [Set<String>] = []
         var isTimerArmed = false
 
         init(inputPollInterval: Duration) {
@@ -63,6 +65,7 @@ struct AutomaticHiddenItemCaptureTests {
             },
             capture: {
                 self.passes += 1
+                self.asked.append($0)
                 await self.duringPass()
                 guard !Task.isCancelled else { return }
                 self.needing.subtract(self.photographed)
@@ -141,6 +144,20 @@ struct AutomaticHiddenItemCaptureTests {
         world.capture.noteChange()
         await world.capture.tick()
         #expect(world.passes == 2)
+    }
+
+    @Test("A later pass asks only for the new item, not one already tried")
+    func laterPassLeavesOutTriedItems() async {
+        let world = World.started()
+        world.photographed = []
+        world.capture.noteChange()
+        await world.capture.tick()
+
+        world.needing = ["a", "b"]
+        world.now += AutomaticCaptureRules.spacing
+        world.capture.noteChange()
+        await world.capture.tick()
+        #expect(world.asked == [["a"], ["b"]])
     }
 
     @Test("Passes keep their distance, so a new item waits for the next one")

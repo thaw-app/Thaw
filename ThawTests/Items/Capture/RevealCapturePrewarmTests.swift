@@ -359,6 +359,19 @@ struct RevealCapturePrewarmTests {
         #expect(result == HiddenItemCaptureResult(captured: 1, total: 1, missing: [], kept: 1))
     }
 
+    @Test("A prewarm given identifiers reveals none of the other items missing a picture")
+    func onlyNamedItemsAreRevealed() async {
+        let world = World()
+        let tried = Self.item("Tried"), new = Self.item("New")
+        world.sections[.hidden] = [tried, new]
+        world.sections[.alwaysHidden] = [Self.item("Other")]
+
+        await world.prewarm().capture(
+            sections: [.hidden, .alwaysHidden], onlyMissingImages: true, among: [new.tag.tagIdentifier], tally: nil
+        )
+        #expect(world.captured.map(\.items) == [[new.tag]])
+    }
+
     @Test("Capture Hidden Items reports nothing when no capture can run")
     func captureHiddenItemsRefused() async {
         let world = World()
