@@ -86,6 +86,7 @@ Includes everything in 3.0.2.
 - A hidden app no longer stays listed twice when its menu bar item gets a real name in place of a generic one, or only the capitals in its name change. Reported by @EncodeTS in [#1966](https://github.com/thaw-app/Thaw/issues/1966).
 - Layout no longer offers to hide AV Controls, the camera and microphone indicator, which macOS keeps shown. Reported by @mapoftheisland in [#1965](https://github.com/thaw-app/Thaw/issues/1965).
 - An app and the helper app inside it, which macOS can only hide together, now move, show and hide together, so neither icon goes missing. Reported by @mrtomatwo in [#1971](https://github.com/thaw-app/Thaw/issues/1971).
+- An item another app keeps shown through a `thaw://` link now hides when that app lets go of it.
 
 ### Thanks
 
