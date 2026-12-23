@@ -1471,7 +1471,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@とその他%2$lld個"
+            "value" : "%1$@ とその他 %2$lld 個"
           }
         },
         "ko" : {
@@ -1617,7 +1617,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@が表示されました"
+            "value" : "%@ が表示されました"
           }
         },
         "ko" : {
@@ -1963,7 +1963,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ は通知がある場合は最初に許可を求めます。\n"
+            "value" : "%@ は通知がある場合は最初に許可を求めます。"
           }
         },
         "zh-Hans" : {
@@ -2006,6 +2006,12 @@
             "value" : "%1$@ peut rechercher automatiquement les mises à jour. Vous pouvez également vérifier manuellement à partir de la barre des menus ou des paramètres %2$@ À propos."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は更新を自動的にチェックできます。メニューバーまたは設定 %2$@ [バージョン情報]から手動で確認することもできます。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2045,6 +2051,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne peut contrôler que certains apps. Dans %@, cliquez sur ⓘ à côté de %@ et activez %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は一部のアプリのみを制御できます。 %@ で %@ の横にあるⓘをクリックし、%@ をオンにします。"
           }
         },
         "zh-Hans" : {
@@ -2177,7 +2189,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS がメニューバーを自動非表示にしている間は%@がアイテムを整列できません。システム設定でこれを無効にしてください。"
+            "value" : "macOS がメニューバーを自動非表示にしている間は %@ がアイテムを整列できません。システム設定でこれを無効にしてください。"
           }
         },
         "ru" : {
@@ -2309,7 +2321,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ は非表示にしたアプリの記録を読むことができません\n"
+            "value" : "%@ は非表示にしたアプリの記録を読むことができません"
           }
         },
         "zh-Hans" : {
@@ -2667,7 +2679,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ はこのファイルを画像として読めません"
+            "value" : "%@ はこのファイルを画像として読めません。"
           }
         },
         "zh-Hans" : {
@@ -2742,6 +2754,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ n’a pas pu ouvrir une deuxième copie de lui-même, il est donc resté ouvert et rien n’a changé. Quittez et rouvrez-le pour terminer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ はそれ自体の 2 番目のコピーを開くことができなかったため、開いたままになり、何も変更されませんでした。再度開いて終了します。"
           }
         },
         "ru" : {
@@ -2833,7 +2851,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ がメニューバーのアイテム位置を測定できなかったため、オーバーレイは無効のままです。\n"
+            "value" : "%@ がメニューバーのアイテム位置を測定できなかったため、オーバーレイは無効のままです。"
           }
         },
         "ru" : {
@@ -2868,7 +2886,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ konnte das mitgelieferte Dokument mit den Danksagungen nicht laden."
+            "value" : "%@ Das mitgelieferte Dokument mit den Danksagungen konnte nicht geladen werden."
           }
         },
         "fr" : {
@@ -2880,7 +2898,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@がバンドルされたクレジット情報ドキュメントを読み込めませんでした。\n"
+            "value" : "%@ がバンドルされたクレジット情報ドキュメントを読み込めませんでした。"
           }
         },
         "ru" : {
@@ -2915,7 +2933,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ konnte die mitgelieferten Versionshinweise nicht laden."
+            "value" : "%@ Die mitgelieferten Versionshinweise konnten nicht geladen werden."
           }
         },
         "fr" : {
@@ -2933,7 +2951,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はバンドルされたリリースノートを読み込めませんでした。"
+            "value" : "%@ はバンドルされたリリースノートを読み込めませんでした。"
           }
         },
         "ru" : {
@@ -2967,7 +2985,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ konnte die Versionshinweise nicht laden."
+            "value" : "%@ Die Versionshinweise konnten nicht geladen werden."
           }
         },
         "fr" : {
@@ -2985,7 +3003,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@はリリースノートを読み込めませんでした。\n"
+            "value" : "%@ はリリースノートを読み込めませんでした。\n"
           }
         },
         "ru" : {
@@ -3019,7 +3037,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ hat nicht geantwortet. Versuchen Sie es erneut."
+            "value" : "%@ hat nicht geantwortet. Bitte versuche es erneut."
           }
         },
         "fr" : {
@@ -3037,7 +3055,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ が応答しませんでした。もう一度試してください。\n"
+            "value" : "%@ が応答しませんでした。もう一度試してください。"
           }
         },
         "pt-BR" : {
@@ -15656,7 +15674,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可されたアプリは、設定の読み取り、ブール値オプションの切り替え、数値の設定（タイマー、遅延）、列挙型設定（再非表示戦略、%1$@ バーの位置）の変更、およびディスプレイごとの設定の変更が可能です。これには、自動再非表示、クリック/ホバー/スクロール/ダブルクリックで表示、%2$@ バー、アプリケーションメニューの非表示、常時非表示セクションの有効化、ツールチップの表示、および診断ログが含まれます。"
+            "value" : "許可されたアプリは、設定の読み取り、ブール値オプションの切り替え、数値の設定（タイマー、遅延）、列挙型設定（再非表示戦略、%@ バーの位置）の変更、およびディスプレイごとの設定の変更が可能です。これには、自動再非表示、クリック/ホバー/スクロール/ダブルクリックで表示、%@ バー、アプリケーションメニューの非表示、常時非表示セクションの有効化、ツールチップの表示、および診断ログが含まれます。"
           }
         },
         "ko" : {
@@ -19792,7 +19810,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Applying this spacing change will briefly relaunch all apps with menu bar items. Save the new spacing to the active profile \"%@\", or save it to every profile."
+            "value" : "この間隔の変更を適用すると、メニューバー項目が表示されるよう、各アプリが再起動されます。アプリの再起動により、保存されていない入力内容や作業の進捗、一時的なアプリの状態が失われる可能性があります。新しい間隔設定を、現在のプロファイル「%@」に保存しますか？ それとも、すべてのプロファイルに保存しますか？"
           }
         },
         "ko" : {
@@ -20227,6 +20245,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les applications que vous approuvez peuvent modifier %@ avec des liens thaw://. Chaque nouvelle application vous le demande une fois."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "承認したアプリは、thaw:// リンクを使用して %@ を変更できます。 新しいアプリごとに、最初の1回だけ確認を求められます。"
           }
         },
         "zh-Hans" : {
@@ -30563,6 +30587,12 @@
             "value" : "Choisir…"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択..."
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31008,6 +31038,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialise les autorisations d’accessibilité et d’enregistrement de l’écran pour %@, puis quitte l’app. Vous pourrez les accorder au prochain lancement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の「アクセシビリティ」と「画面収録」の許可をリセットして終了します。次に起動したときに、あらためて許可を与えることができます。"
           }
         },
         "ko" : {
@@ -31714,6 +31750,12 @@
             "value" : "Cliquez sur l'icône de %@ pour les afficher à nouveau."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のアイコンをクリックすると再度表示されます。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32164,6 +32206,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cliquer l'icône %@ pour effectuer une recherche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アイコンをクリックして検索します"
           }
         },
         "zh-Hans" : {
@@ -33235,7 +33283,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@を折りたたむ"
+            "value" : "%@ を折りたたむ"
           }
         },
         "ko" : {
@@ -38567,6 +38615,12 @@
             "value" : "Espace actuel"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のスペース"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40826,6 +40880,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bureau %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップ　%lld"
           }
         },
         "ko" : {
@@ -44457,6 +44517,12 @@
             "value" : "Double-cliquez sur l’icône %@ pour ouvrir Toujours masqué"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アイコンをダブルクリックして常に非表示を開きます"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44497,6 +44563,12 @@
             "value" : "Double-cliquez sur l’icône %@ pour afficher Toujours masqué"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アイコンをダブルクリックすると常に非表示が表示されます"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44535,6 +44607,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Double-cliquez sur l'icône %@ pour afficher les éléments Caché."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アイコンをダブルクリックすると常に非表示項目が表示されます。"
           }
         },
         "zh-Hans" : {
@@ -44756,6 +44834,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Faites glisser une icône dans Caché pour la cacher. Cliquez sur l’icône de %@ dans la barre des menus pour la ramener."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコンを 非表示 にドラッグして隠します。メニューバーの %@ のアイコンをクリックすると元に戻ります。"
           }
         },
         "ru" : {
@@ -47123,7 +47207,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@を編集中"
+            "value" : "%@ を編集中"
           }
         },
         "ko" : {
@@ -53599,6 +53683,12 @@
             "value" : "Réglages de dossier pour %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のフォルダ設定"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53795,6 +53885,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suivez la couleur d’accentuation définie dans les Réglages Système %@ Apparence"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 %@ で設定したアクセントカラーに従います"
           }
         },
         "ru" : {
@@ -55779,7 +55875,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accorder l'accès à la restauration des éléments de la barre des menus"
+            "value" : "Accorder l'accès à la restauration des éléments de la barre de menu"
           }
         },
         "zh-Hans" : {
@@ -57379,7 +57475,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments cachés apparaissent dans une barre séparée sous la barre des menus."
+            "value" : "Les éléments cachés apparaissent dans une barre séparée sous la barre de menus."
           }
         },
         "zh-Hans" : {
@@ -57413,7 +57509,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments cachés apparaissent dans la barre des menus lorsque vous les révélez sur cet écran."
+            "value" : "Les éléments cachés apparaissent dans la barre de menu lorsque vous les révélez sur cet écran."
           }
         },
         "zh-Hans" : {
@@ -57447,7 +57543,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués apparaissent dans la barre des menus lorsque vous les révélez."
+            "value" : "Les éléments masqués apparaissent dans la barre de menu lorsque vous les révélez."
           }
         },
         "zh-Hans" : {
@@ -57595,7 +57691,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués disparaissent une fois que le pointeur est resté hors de la barre des menus pendant si longtemps."
+            "value" : "Les éléments masqués disparaissent une fois que le pointeur est resté hors de la barre de menu pendant si longtemps."
           }
         },
         "zh-Hans" : {
@@ -57703,7 +57799,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués restent dans la barre des menus au lieu d'attendre que vous les révéliez. N'a aucun effet lorsque la barre %@ est activée."
+            "value" : "Les éléments masqués restent dans la barre de menu au lieu d'attendre que vous les révéliez. N'a aucun effet lorsque la barre %@ est activée."
           }
         },
         "zh-Hans" : {
@@ -57737,7 +57833,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués restent dans la barre des menus sur les nouveaux affichages au lieu d'attendre que vous les révéliez."
+            "value" : "Les éléments masqués restent dans la barre de menu sur les nouveaux affichages au lieu d'attendre que vous les révéliez."
           }
         },
         "zh-Hans" : {
@@ -57771,7 +57867,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués restent dans la barre des menus sur cet écran au lieu d'attendre que vous les révéliez."
+            "value" : "Les éléments masqués restent dans la barre de menu sur cet écran au lieu d'attendre que vous les révéliez."
           }
         },
         "zh-Hans" : {
@@ -57805,7 +57901,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués restent dans la barre des menus sur cet écran."
+            "value" : "Les éléments masqués restent dans la barre de menu sur cet écran."
           }
         },
         "zh-Hans" : {
@@ -57839,7 +57935,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les éléments masqués restent dans la barre des menus jusqu'à ce que vous les masquiez vous-même."
+            "value" : "Les éléments masqués restent dans la barre de menus jusqu'à ce que vous les masquiez vous-même."
           }
         },
         "zh-Hans" : {
@@ -57935,7 +58031,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "So ausgeblendet überlassen Apps die Kamera- und Mikrofonanzeigen sowie das Mitteilungszentrum macOS. Durch Auswahl der Datei erhält %@ ausschließlich Zugriff darauf."
+            "value" : "Auf diese Weise verbergen Apps die Kamera- und Mikrofonanzeigen sowie das Benachrichtigungscenter und überlassen diese Funktionen macOS. Durch die Auswahl der Datei erhält %@ allein Zugriff darauf."
           }
         },
         "fr" : {
@@ -60194,7 +60290,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durch Ausblenden wird der zugehörige Schalter in den Systemeinstellungen %1$@ Menüleiste ausgeschaltet. %2$@ schaltet ihn wieder ein, wenn Sie das Element nach „Sichtbar“ verschieben oder die App beenden."
+            "value" : "Durch Ausblenden wird der zugehörige Schalter in den Systemeinstellungen %1$@-Menüleiste ausgeschaltet. %2$@ schaltet ihn wieder ein, wenn Sie das Element nach „Sichtbar“ verschieben oder die App beenden."
           }
         },
         "en" : {
@@ -62156,6 +62252,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Icône pour %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のアイコン"
           }
         },
         "ru" : {
@@ -66387,6 +66489,12 @@
             "value" : "C'est l'un des éléments propres à Apple, que macOS conserve dans la barre des menus à moins que %1$@ ne lui demande de ne pas le faire. Choisissez Standard sous Méthode de masquage dans Paramètres %2$@ Mise en page pour le déplacer."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは Apple 独自の項目の 1 つで、%1$@ が要求しない限り、macOS はメニュー バーに保持します。設定 %2$@ レイアウトの非表示方法で標準を選択して移動します。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66426,6 +66534,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C’est l’un des éléments propres à Apple, que macOS conserve dans la barre des menus à moins que %1$@ ne le lui demande pas. Activez « Autoriser le masquage des éléments de la barre des menus d’Apple » dans Paramètres %2$@ Layout pour le déplacer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは Apple 独自の項目の 1 つで、%1$@ が要求しない限り、macOS はメニュー バーに保持します。設定 %2$@ レイアウトの「Apple独自のメニューバー項目の非表示を許可する」をオンにすると移動できます。"
           }
         },
         "ru" : {
@@ -78211,7 +78325,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verschiebungen laufen als simulierte Befehlstaste-Ziehvorgänge"
+            "value" : "Die Bewegungen werden in Form von synthetischen Drag-Befehlen ausgeführt"
           }
         },
         "fr" : {
@@ -82527,6 +82641,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pas cliqué depuis %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 以降クリックされていません"
           }
         },
         "ru" : {
@@ -88693,6 +88813,12 @@
             "value" : "Ouvrir la récupération de visibilité ?"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示状態の復元を開きますか？"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -88953,6 +89079,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S'ouvre sous l'icône %@. Lorsque l'icône est masquée, elle s'ouvre sur le bord droit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ アイコンの下に開きます。アイコンが非表示の場合は右端に開きます。"
           }
         },
         "zh-Hans" : {
@@ -91697,7 +91829,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editor auslagern"
+            "value" : "Pop-Out-Editor"
           }
         },
         "fr" : {
@@ -92645,7 +92777,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Vorschau verwendet den aktuellen Bereich „Immer versteckt“. Die eigentliche %@-Leiste wird auf einem angeschlossenen Bildschirm geöffnet."
+            "value" : "Die Vorschau verwendet den aktuellen Bereich „Immer ausgeblendet“. Die eigentliche %@-Leiste wird auf einem angeschlossenen Bildschirm geöffnet."
           }
         },
         "fr" : {
@@ -96306,7 +96438,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tastenkombination aufnehmen"
+            "value" : "Tastenkombination zum Aufnehmen"
           }
         },
         "fr" : {
@@ -96346,7 +96478,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nehmen Sie eine andere auf oder schalten Sie diese in den Systemeinstellungen %1$@ Tastatur %2$@ Tastaturkurzbefehle aus."
+            "value" : "Nehmen Sie eine andere auf oder schalten Sie diese in den Systemeinstellungen %1$@-Tastatur %2$@-Tastaturkurzbefehle aus."
           }
         },
         "en" : {
@@ -101102,6 +101234,12 @@
             "value" : "Réinitialiser les positions"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウト位置のリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102422,6 +102560,12 @@
             "value" : "Réinitialiser les positions dans la barre des menus"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーのレイアウト位置をリセット"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -102484,6 +102628,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les positions dans la barre des menus ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーのレイアウト位置をリセットしますか？"
           }
         },
         "ko" : {
@@ -104053,6 +104203,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restaurer ces réglages de visibilité ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらの表示設定を復元しますか ?"
           }
         },
         "zh-Hans" : {
@@ -106175,6 +106331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cliquez avec le bouton droit sur la barre des menus pour le menu %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーを右クリックして %@ メニューを表示します"
           }
         },
         "ru" : {
@@ -113609,6 +113771,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher %@ dans la barre des menus"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーに %@ を表示"
           }
         },
         "zh-Hans" : {
@@ -130202,6 +130370,12 @@
             "value" : "L'icône du widget et le panneau de %@"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウィジェットアイコンと %@ のパネル"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -136008,6 +136182,12 @@
             "value" : "Désactivez « Masquer et afficher automatiquement la barre des menus » dans la barre des menus des Réglages Système %@."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定 %@ メニューバーの「メニューバーを自動的に表示/非表示にする」をオフにします。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -136047,6 +136227,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activez %@ dans %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の %@ をオンにします。"
           }
         },
         "zh-Hans" : {
@@ -141538,7 +141724,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "。"
+            "value" : "表示・非表示設定は保存され、正常に反映されたことも確認されました。Thaw を再び開く前に、復元処理を終了し、メニューバーを確認してください。ネイティブの非表示機能は引き続きオフになっています。"
           }
         },
         "zh-Hans" : {
@@ -147137,6 +147323,12 @@
             "value" : "Le mode Zen est désactivé"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モード: Off"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -147193,6 +147385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le mode Zen est activé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen モード: On"
           }
         },
         "ko" : {
