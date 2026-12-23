@@ -303,6 +303,7 @@ final class MenuBarSection {
 
         if Self.needsApplicationMenusHidden(
             mode: preferredPresentationMode,
+            hideApplicationMenus: appState?.settings.advanced.hideApplicationMenus ?? false,
             isThawFrontmost: NSWorkspace.shared.frontmostApplication == .current,
             isSettingsPresented: appState?.navigationState.isSettingsPresented ?? false
         ) {

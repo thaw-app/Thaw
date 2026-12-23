@@ -132,12 +132,13 @@ nonisolated extension MenuBarSection {
     /// fit can't be trusted. An open Settings window keeps Thaw in front.
     static func needsApplicationMenusHidden(
         mode: PresentationMode,
+        hideApplicationMenus: Bool,
         isThawFrontmost: Bool,
         isSettingsPresented: Bool
     ) -> Bool {
         switch mode {
         case .inlineHidingApplicationMenus: true
-        case .inline: isThawFrontmost && !isSettingsPresented
+        case .inline: hideApplicationMenus && isThawFrontmost && !isSettingsPresented
         case .iceBar: false
         }
     }

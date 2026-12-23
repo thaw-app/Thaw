@@ -42,11 +42,13 @@ struct DoubleClickRevealTests {
 
     private func needsMenusHidden(
         _ mode: MenuBarSection.PresentationMode,
+        hideApplicationMenus: Bool = true,
         isThawFrontmost: Bool = false,
         isSettingsPresented: Bool = false
     ) -> Bool {
         MenuBarSection.needsApplicationMenusHidden(
             mode: mode,
+            hideApplicationMenus: hideApplicationMenus,
             isThawFrontmost: isThawFrontmost,
             isSettingsPresented: isSettingsPresented
         )
@@ -64,5 +66,10 @@ struct DoubleClickRevealTests {
     func thawsOwnMenusAreNotTrusted() {
         #expect(needsMenusHidden(.inline, isThawFrontmost: true))
         #expect(!needsMenusHidden(.inline, isThawFrontmost: true, isSettingsPresented: true))
+    }
+
+    @Test("The application menus stay when hiding them is turned off")
+    func turnedOffSettingIsRespected() {
+        #expect(!needsMenusHidden(.inline, hideApplicationMenus: false, isThawFrontmost: true))
     }
 }
