@@ -184,7 +184,9 @@ struct AppearanceSettingsLinkTests {
         var ownLook = customLook
         ownLook.isInset.toggle()
 
-        try status(#require(SettingsLinkPayload.encode(Link.Surroundings(activeSpaceID: 7, activeSpaceKey: "K", isMenuBarHiddenBySystem: true))))
+        #expect(AppearanceEditingScope(manager: childAppearance) == .shared(ownLooks: 0))
+        let surroundings = Link.Surroundings(activeSpaceID: 7, activeSpaceKey: "K", isMenuBarHiddenBySystem: true, activeSpaceName: "Desktop 2")
+        try status(#require(SettingsLinkPayload.encode(surroundings)))
         #expect(childAppearance.activeSpaceID == 7)
         #expect(childAppearance.activeSpaceKey == "K")
         #expect(childMenuBar.isMenuBarHiddenBySystemUserDefaults)
@@ -193,11 +195,13 @@ struct AppearanceSettingsLinkTests {
         childAppearance.editedConfiguration = ownLook
         #expect(childAppearance.spaceOverrides == ["K": ownLook], "The Space's own look is kept under the key the app gave")
         #expect(childAppearance.configuration == .defaultConfiguration)
+        #expect(AppearanceEditingScope(manager: childAppearance) == .space(name: "Desktop 2"), "The page names the Space it edits")
 
         try status(#require(SettingsLinkPayload.encode(Link.Surroundings(activeSpaceID: 8, activeSpaceKey: nil, isMenuBarHiddenBySystem: false))))
         #expect(childAppearance.activeSpaceKey == nil)
         #expect(!childAppearance.activeSpaceHasOverride)
         #expect(childAppearance.editedConfiguration == .defaultConfiguration, "Another Space shows the shared look")
+        #expect(AppearanceEditingScope(manager: childAppearance) == .shared(ownLooks: 1))
         #expect(!childMenuBar.isMenuBarHiddenBySystemUserDefaults)
 
         status(Data("not surroundings".utf8))

@@ -59,32 +59,33 @@ nonisolated struct AXBoundsCropper: Sendable {
         skipping shouldSkip: @escaping @Sendable (MenuBarItem) -> Bool
     ) async -> CapturePass {
         guard !screenIsLocked(), !Task.isCancelled else { return CapturePass() }
-        let liveBoundsByID: [String: CGRect]
+        let liveItemsByID: [String: MenuBarItem]
         if options.freshBounds {
             let liveItems = await reader.menuBarItems(displayID: displayID)
             guard !screenIsLocked(), !Task.isCancelled else { return CapturePass() }
-            liveBoundsByID = Dictionary(
-                liveItems.map { ($0.uniqueIdentifier, $0.bounds) },
+            liveItemsByID = Dictionary(
+                liveItems.map { ($0.uniqueIdentifier, $0) },
                 uniquingKeysWith: { first, _ in first }
             )
         } else {
-            liveBoundsByID = [:]
+            liveItemsByID = [:]
         }
 
         let axItems = MenuBarItemImageCache.captureBounds(
             for: items,
             freshBounds: options.freshBounds,
-            liveBoundsByID: liveBoundsByID,
+            liveBoundsByID: liveItemsByID.mapValues(\.bounds),
             screenFrame: screenFrame
         )
+        let candidates = AXCropRules.applyingFreshFoldedProvenance(to: axItems, liveItemsByID: liveItemsByID)
 
-        guard !axItems.isEmpty else {
+        guard !candidates.isEmpty else {
             Self.diagLog.debug("captureImages: no on-screen items to capture for this section (macOS 27)")
             return CapturePass()
         }
 
         let request = Request(
-            items: axItems,
+            items: candidates,
             displayID: displayID,
             validateFreshBounds: options.freshBounds,
             concealedIdentifiers: options.concealedIdentifiers,

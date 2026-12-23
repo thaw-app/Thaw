@@ -80,6 +80,15 @@ struct MenuBarItemPhantomFrameTests {
         #expect(!a.hasPhantomFrame(among: [a, parked]))
     }
 
+    @Test("A frame folded behind the overflow arrow is a phantom and takes no seat")
+    func foldedFrameIsPhantomAndNoPeer() {
+        let seated = item("Seated", x: 625, windowID: 1)
+        let onItsSeat = item("Folded", x: 625, windowID: 2)
+        let folded = onItsSeat.replacing(tag: onItsSeat.tag, isFoldedBehindNativeOverflow: true)
+        #expect(folded.hasPhantomFrame(among: [folded]))
+        #expect(!seated.hasPhantomFrame(among: [seated, folded]))
+    }
+
     @Test("An item without a frame is not a phantom")
     func frameLessItemIsNotPhantom() {
         let a = item("A", x: 625, width: 0, windowID: 1)

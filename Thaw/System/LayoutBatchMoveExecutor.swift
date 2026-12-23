@@ -22,6 +22,8 @@ struct LayoutBatchMoveExecutor {
     var commit: (LayoutBatchMovePlan) async -> Bool
     /// Waits to see whether the bar took a committed Visible plan; nil skips the wait.
     var barFollows: ((LayoutBatchMovePlan) async -> Bool)?
+    /// The part of a plan the bar is to follow: all of it but a folder's items, which stay behind the folder's icon.
+    var barPlan: (LayoutBatchMovePlan) -> LayoutBatchMovePlan = { $0 }
 
     func run(_ command: LayoutBatchMove) async -> LayoutBatchMoveOutcome {
         let plan: LayoutBatchMovePlan
@@ -38,8 +40,9 @@ struct LayoutBatchMoveExecutor {
         }
         // A user edit, so automatic passes queued before it yield and the write budget resets.
         noteUserInput(.userEdit)
+        let expected = barPlan(plan)
         guard await commit(plan) else { return .refused(.moveRefused) }
-        if plan.target == .visible, let barFollows, await !barFollows(plan) {
+        if plan.target == .visible, let barFollows, await !barFollows(expected) {
             return .notApplied(plan)
         }
         return .moved(plan)
@@ -53,11 +56,25 @@ extension LayoutBatchMoveExecutor {
             snapshot: { Self.snapshot(appState: appState) },
             noteUserInput: { appState.itemManager.repairs.interruptAutomaticWork(by: $0) },
             commit: { plan in
-                guard let drop = Self.drop(for: plan, appState: appState) else { return false }
-                return await LayoutDropCommit.perform(drop, appState: appState)
+                let move = Self.split(plan, appState: appState)
+                if !move.rest.changesNothing {
+                    guard let drop = Self.drop(for: move.rest, appState: appState),
+                          await LayoutDropCommit.perform(drop, appState: appState)
+                    else { return false }
+                }
+                appState.groupFolders.setPlaces(move.places)
+                appState.groupFolders.notePlaces(inHiddenOrder: plan.target == .hidden ? plan.targetOrder : [])
+                return true
             },
-            barFollows: verifiesBar ? { plan in await Self.visibleOrderReachesBar(plan, appState: appState) } : nil
+            barFollows: verifiesBar ? { plan in await Self.visibleOrderReachesBar(plan, appState: appState) } : nil,
+            barPlan: { Self.split($0, appState: appState).rest }
         )
+    }
+
+    private static func split(_ plan: LayoutBatchMovePlan, appState: AppState) -> GroupFolders.BatchMove {
+        // Read only when a folder moves, which most batches don't have.
+        lazy var sections = snapshot(appState: appState)
+        return appState.groupFolders.split(plan, groups: appState.itemGroupManager.groupSet.groups, sectionOf: { sections.section(of: $0) })
     }
 
     /// The manager debounces 400 ms, then runs a few passes of a few seconds each, so wait slightly longer than that.
@@ -121,6 +138,7 @@ extension LayoutBatchMoveExecutor {
     static func snapshot(of sections: [MenuBarSectionName: [MenuBarItem]], appState: AppState) -> LayoutBatchMoveSnapshot {
         let systemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
         let reorderable = systemItemHiding && LayoutBarPaddingView.allowsAnchoredSystemItemReordering(appState: appState)
+        let groups = appState.itemGroupManager.groupSet.groups
         return LayoutBatchMoveSnapshot(sections: Dictionary(uniqueKeysWithValues: sections.map { section, items in
             var groupAtIndex = [Int: String]()
             for group in appState.itemGroupManager.resolvedGroups(for: items) where group.memberIndices.count > 1 {
@@ -133,7 +151,9 @@ extension LayoutBatchMoveExecutor {
                     id: item.uniqueIdentifier,
                     isControlItem: item.isControlItem,
                     groupID: groupAtIndex[index],
-                    assignableSections: assignableSections(for: item, experimentalSystemItemHiding: systemItemHiding),
+                    assignableSections: appState.groupFolders.sections(
+                        for: item, groups: groups, assignable: assignableSections(for: item, experimentalSystemItemHiding: systemItemHiding)
+                    ),
                     reordersInVisible: item.isPhysicallyOrderable(experimentalSystemItemHiding: reorderable)
                 )
             })

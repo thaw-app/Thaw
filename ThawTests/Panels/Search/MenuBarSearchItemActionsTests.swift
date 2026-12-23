@@ -53,6 +53,7 @@ struct MenuBarSearchItemActionsTests {
         _ = settings.target?.perform(settings.action)
         #expect(openedSettings)
         #expect(menu.items.contains { $0.title == String(localized: "Show When Its Icon Changes") })
+        #expect(!menu.items.contains { $0.title == HiddenItemCaptureButton.title(retakingAll: false) }, "a visible item needs no capture")
     }
 
     @Test("A control item's menu has no item entries, only the reveal and settings entries")

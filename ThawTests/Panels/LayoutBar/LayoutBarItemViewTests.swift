@@ -171,6 +171,19 @@ struct LayoutBarItemViewTests {
         #expect(widths == [LayoutBarItemView.Metrics.fallbackWidth, LayoutBarItemView.Metrics.fallbackWidth], "an icon tile ignores the item's width")
     }
 
+    @Test("A tile for a preview that enlarges it has the pixels for the larger size, and a smaller one is never coarser")
+    func magnifiedTile() throws {
+        let world = World()
+        let item = World.item(.visibleControlItem)
+        func pixelsPerPoint(_ magnification: CGFloat) throws -> CGFloat {
+            let tile = LayoutBarItemView.renderedTile(for: item, in: .visible, appState: world.appState, magnification: magnification)
+            return try CGFloat(#require(tile.representations.first).pixelsHigh) / tile.size.height
+        }
+        let regular = try pixelsPerPoint(1)
+        #expect(try abs(pixelsPerPoint(2) - regular * 2) < 0.2)
+        #expect(try pixelsPerPoint(0.6) == regular)
+    }
+
     @Test("The foreground ink is black or white")
     func foregroundInk() {
         let world = World()

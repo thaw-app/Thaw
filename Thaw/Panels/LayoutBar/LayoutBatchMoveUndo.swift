@@ -12,23 +12,28 @@ import MenuBarModel
 /// registered before the async moves run, so it lands as a redo, not a new edit.
 @MainActor
 enum LayoutBatchMoveUndo {
-    static func register(forward: LayoutBatchMove, restoring: [LayoutBatchMove], appState: AppState) {
-        register(forward: [forward], restoring: restoring, appState: appState)
+    static func register(forward: LayoutBatchMove, restoring: [LayoutBatchMove], folders: [UUID: Bool] = [:], appState: AppState) {
+        register(forward: [forward], restoring: restoring, folders: folders, appState: appState)
     }
 
     /// One step for several moves made together, such as a boundary dragged across a run of items.
-    static func register(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], appState: AppState) {
-        guard !forward.isEmpty, !restoring.isEmpty else { return }
+    /// folders says whether each folder the moves took along was kept in Hidden before.
+    static func register(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], folders: [UUID: Bool] = [:], appState: AppState) {
+        // A folder brings its own items back, so only the other moves are restored one by one.
+        let groups = appState.itemGroupManager.groupSet.groups
+        let restoring = restoring.filter { !appState.groupFolders.isMove($0, ofAny: folders, groups: groups) }
+        guard !forward.isEmpty, !restoring.isEmpty || !folders.isEmpty else { return }
         appState.layoutUndo.registerUndo(withTarget: appState) { appState in
-            registerRedo(forward: forward, restoring: restoring, appState: appState)
+            registerRedo(forward: forward, restoring: restoring, folders: folders, appState: appState)
+            appState.groupFolders.setPlaces(folders)
             run(restoring, appState: appState)
         }
         appState.layoutUndo.setActionName(actionName(count: forward.map(\.itemIDs.count).reduce(0, +)))
     }
 
-    private static func registerRedo(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], appState: AppState) {
+    private static func registerRedo(forward: [LayoutBatchMove], restoring: [LayoutBatchMove], folders: [UUID: Bool], appState: AppState) {
         appState.layoutUndo.registerUndo(withTarget: appState) { appState in
-            register(forward: forward, restoring: restoring, appState: appState)
+            register(forward: forward, restoring: restoring, folders: folders, appState: appState)
             run(forward, appState: appState)
         }
         appState.layoutUndo.setActionName(actionName(count: forward.map(\.itemIDs.count).reduce(0, +)))

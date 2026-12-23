@@ -138,9 +138,11 @@ enum MenuBarCaptureServiceMain {
         }
         return allowed
     }
+}
 
-    // MARK: Capture
+// MARK: Capture
 
+extension MenuBarCaptureServiceMain {
     static func failureReply(_ failure: CaptureServiceReply.Failure) -> CaptureServiceReply {
         CaptureServiceReply(frame: nil, generation: lifecycle.captureCount, failure: failure)
     }
@@ -164,6 +166,11 @@ enum MenuBarCaptureServiceMain {
         return CaptureServiceReply(frame: frame, generation: lifecycle.recordSuccess(), failure: nil)
     }
 
+    private static func hostingReply(_ capture: ScreenCapture.MenuBarHostingCapture?) -> CaptureServiceReply {
+        guard let capture else { return captureFailureReply() }
+        return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+    }
+
     static func makeReply(for request: CaptureServiceRequest) async -> CaptureServiceReply {
         switch request {
         case let .windows(ids, screenBounds, imageOptionRawValue, _):
@@ -182,25 +189,36 @@ enum MenuBarCaptureServiceMain {
                 scale: Double(image.width) / screenBounds.width
             )
         case let .menuBarHostingWindow(displayID):
-            guard let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID) else {
-                return captureFailureReply()
-            }
-            return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+            return await hostingReply(ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID))
         case let .menuBarVisibleItemBounds(displayID, menuEnd, notch):
             return await visibleItemBoundsReply(displayID: displayID, menuEnd: menuEnd, notch: notch)
+        case let .menuBarDragSource(displayID, bounds):
+            return hostingReply(ScreenCapture.captureDragSourceForService(displayID: displayID, bounds: bounds))
+        case .menuBarDragPreview:
+            return dragPreviewReply()
         case let .menuBarDisplayStrip(displayID):
-            guard let capture = await ScreenCapture.captureMenuBarDisplayStripAsync(displayID: displayID) else {
-                return captureFailureReply()
-            }
-            return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+            return await hostingReply(ScreenCapture.captureMenuBarDisplayStripAsync(displayID: displayID))
         case let .ownerBarWindow(windowID):
-            // The window is re-read from the window server and has to be a
-            // menu bar strip, so a caller cannot name an arbitrary window.
-            guard let capture = ScreenCapture.captureOwnerBarWindowForService(windowID: windowID) else {
-                return failureReply(.rejectedWindowID)
-            }
-            return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
+            return ownerBarReply(windowID: windowID)
         }
+    }
+
+    private static func dragPreviewReply() -> CaptureServiceReply {
+        guard let preview = ScreenCapture.dragPreviewForService() else { return failureReply(.captureFailed) }
+        return CaptureServiceReply(
+            frame: nil,
+            dragPreview: preview,
+            generation: preview == .awaitingWindow ? lifecycle.captureCount : lifecycle.recordSuccess(),
+            failure: nil
+        )
+    }
+
+    private static func ownerBarReply(windowID: CGWindowID) -> CaptureServiceReply {
+        // The helper re-reads the frame so a caller cannot name an arbitrary window.
+        guard let capture = ScreenCapture.captureOwnerBarWindowForService(windowID: windowID) else {
+            return failureReply(.rejectedWindowID)
+        }
+        return successReply(image: capture.image, windowFrame: capture.windowFrame, scale: capture.scale)
     }
 
     private static func visibleItemBoundsReply(displayID: CGDirectDisplayID, menuEnd: CGFloat, notch: CGRect?) async -> CaptureServiceReply {
@@ -293,9 +311,11 @@ enum MenuBarCaptureServiceMain {
         }
         return reply
     }
+}
 
-    // MARK: Entry Point
+// MARK: Entry Point
 
+extension MenuBarCaptureServiceMain {
     /// Mirrors the app's diagnostic flag into this process. Without it,
     /// helper-side failures (a wedged capture, a refused window, a slow
     /// start) reach the log only as the client's cancelled request. The

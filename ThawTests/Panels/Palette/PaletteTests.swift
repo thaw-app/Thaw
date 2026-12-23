@@ -15,21 +15,34 @@ import Testing
 @Suite("Palette inventory and ranking", .serialized, .scratchDefaults)
 @MainActor
 struct PaletteRankingTests {
-    private static func candidate(_ name: String, owner: String = "", key: String = "") -> PaletteCandidate {
+    private static func candidate(_ name: String, owner: String = "", key: String = "", originalName: String = "") -> PaletteCandidate {
         PaletteCandidate(
             item: LayoutEditorWorld.item(name),
             displayName: name,
             ownerName: owner,
-            identityKey: key
+            identityKey: key,
+            originalName: originalName
         )
     }
 
-    @Test("Properties carry the owner only when it differs and the key only when it is not a placeholder")
+    @Test("Properties carry the owner and original name only when they differ and the key only when it is not a placeholder")
     func properties() {
         #expect(Self.candidate("Battery").properties.count == 1)
         #expect(Self.candidate("Battery", owner: "Battery").properties.count == 1)
         #expect(Self.candidate("Battery", owner: "Coconut", key: "com.example:Battery").properties.count == 3)
         #expect(Self.candidate("Battery", owner: "Coconut", key: "com.example:Item-2").properties.count == 2)
+        #expect(Self.candidate("Power", originalName: "Battery").properties.count == 2)
+        #expect(Self.candidate("Power", owner: "Battery", originalName: "Battery").properties.count == 2)
+        #expect(Self.candidate("Battery", originalName: "Battery").properties.count == 1)
+    }
+
+    @Test("A renamed item is still found by its own name, which counts as a prefix match")
+    func renamedItemsMatchTheirOriginalName() {
+        let renamed = Self.candidate("Tunes", originalName: "Now Playing")
+        let candidates = [Self.candidate("Snow Report"), renamed, Self.candidate("Unrelated")]
+        let ranked = PaletteCandidate.ranked(matching: "now", in: candidates, using: PaletteCandidate.matcher())
+        #expect(ranked.first?.displayName == "Tunes")
+        #expect(!PaletteCandidate.ranked(matching: "now", in: [Self.candidate("Tunes")], using: PaletteCandidate.matcher()).contains { $0.displayName == "Tunes" })
     }
 
     @Test("The subtitle is the owner, when it says something the title does not")
@@ -77,6 +90,20 @@ struct PaletteRankingTests {
         var cache = MenuBarItemCache(displayID: nil)
         cache[.hidden] = [kept]
         #expect(PaletteCandidate.inventory(from: cache).map(\.item) == [kept])
+    }
+
+    @Test("Inventory keeps a renamed item's name from before the rename to match it by")
+    func inventoryKeepsOriginalNames() {
+        let renamed = LayoutEditorWorld.item("Renamed")
+        let kept = LayoutEditorWorld.item("Kept")
+        let before = MenuBarItemDisplayName.displayName(for: renamed)
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[.visible] = [renamed, kept]
+        Defaults.set([renamed.uniqueIdentifier: "Heat"], forKey: .menuBarItemCustomNames)
+        let candidates = Dictionary(uniqueKeysWithValues: PaletteCandidate.inventory(from: cache).map { ($0.item.tag.title, $0) })
+        #expect(candidates["Renamed"]?.displayName == "Heat")
+        #expect(candidates["Renamed"]?.originalName == before)
+        #expect(candidates["Kept"]?.originalName == "", "an item that keeps its name has no other")
     }
 }
 

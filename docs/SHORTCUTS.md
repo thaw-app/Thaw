@@ -25,6 +25,8 @@ Thaw ships with no shortcuts set. You choose the keys.
 | Show Layout | | Yes |
 | Show Layout in a window | | Yes |
 
+In Thaw 3, a line under the shortcut says when its keys are already used by another Thaw shortcut, by macOS or by a command every app has, such as Copy, or when macOS won't let Thaw use them. When it's another Thaw shortcut, **Use Only Here** takes the keys away from that one. Shortcuts that other apps set can't be seen, so they are never named.
+
 A few keys are fixed, and work while Thaw's own menu is open. **⌘,** opens Settings. In Thaw 3, **⌘Q** quits and **⌥⌘Q** restarts.
 
 ## Shortcuts and Spotlight

@@ -28,7 +28,7 @@ struct SettingsSearchResultsTests {
         searchModel.searchText = "Simple Mode"
         let entries = searchModel.displayedGroups.flatMap(\.entries)
         let title = try #require(entries.first { $0.id == "general.simpleMode" }).localizedTitle()
-        let page = render(SettingsSearchResults(navigationState: navigation).environment(searchModel))
+        let page = render(SettingsSearchResults(navigationState: navigation).environment(searchModel).environment(AppState()))
 
         let result = {
             page.elements().first {
@@ -51,7 +51,7 @@ struct SettingsSearchResultsTests {
         let searchModel = SearchModel()
         searchModel.searchText = "zzzzzzzzzz"
         try #require(searchModel.displayedGroups.isEmpty)
-        let page = render(SettingsSearchResults(navigationState: AppNavigationState()).environment(searchModel))
+        let page = render(SettingsSearchResults(navigationState: AppNavigationState()).environment(searchModel).environment(AppState()))
         #expect(await page.texts(once: "zzzzzzzzzz").contains { $0.contains(String(localized: "No settings match “\("zzzzzzzzzz")”")) })
     }
 

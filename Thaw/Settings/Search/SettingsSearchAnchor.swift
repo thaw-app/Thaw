@@ -65,12 +65,13 @@ enum SettingsSearchFlash {
 
     static func animation(reduceMotion: Bool, appearing: Bool) -> Animation? {
         guard !reduceMotion else { return nil }
-        return appearing ? .easeOut(duration: 0.15) : .easeInOut(duration: 0.6)
+        return appearing ? ThawMotion.quick : ThawMotion.reveal
     }
 }
 
 /// Scrolls a search result's row into view once its page and tab have
-/// switched, then hands it the flash and reads it to VoiceOver.
+/// switched, then hands it the flash and reads it to VoiceOver. A row asked
+/// for before the window opened, by a link or a button, scrolls as it opens.
 struct SettingsSearchScroller: ViewModifier {
     let navigationState: AppNavigationState
     @State private var disarm = SettingsSearchDisarm()
@@ -80,7 +81,7 @@ struct SettingsSearchScroller: ViewModifier {
 
     func body(content: Content) -> some View {
         ScrollViewReader { proxy in
-            content.onChange(of: navigationState.requestedSettingsRow) { _, row in
+            content.onChange(of: navigationState.requestedSettingsRow, initial: true) { _, row in
                 guard let row else { return }
                 reveal(row, with: proxy)
             }
@@ -92,11 +93,13 @@ struct SettingsSearchScroller: ViewModifier {
             try? await Task.sleep(for: Self.settle)
             guard navigationState.requestedSettingsRow == row else { return }
             navigationState.requestedSettingsRow = nil
+            let entry = SearchIndex.entry(withID: row)
             withThawAnimation(ThawMotion.settle) {
-                proxy.scrollTo(row, anchor: .center)
+                // A result sits mid-window; the start of a page shown inside another sits at the top.
+                proxy.scrollTo(row, anchor: entry == nil ? .top : .center)
             }
             navigationState.highlightedSettingsRow = row
-            if NSWorkspace.shared.isVoiceOverEnabled, let entry = SearchIndex.entry(withID: row) {
+            if NSWorkspace.shared.isVoiceOverEnabled, let entry {
                 AccessibilityAnnouncements.post(entry.localizedTitle())
             }
             // A row that never rendered can't disarm the highlight itself, and would flash whenever it later appears.

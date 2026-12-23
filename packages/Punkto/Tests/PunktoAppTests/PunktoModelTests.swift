@@ -103,10 +103,12 @@ struct PunktoModelTests {
         fake.saved = ["com.example.a"]
         let model = fake.makeModel()
         #expect(fake.hides == [["com.example.a"]])
+        #expect(model.badgedApps == ["com.example.a"])
 
         fake.thawRunning = true
         model.refresh()
         #expect(model.status == .thawIsRunning)
+        #expect(model.badgedApps.isEmpty)
         #expect(fake.hides == [["com.example.a"], []])
         // Thaw rewrites the order itself while it runs.
         #expect(!fake.calls.contains("restore"))

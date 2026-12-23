@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Cocoa
+import MenuBarModel
 
 /// Where a synthetic click on a menu bar item lands.
 enum ClickAim {
@@ -43,5 +44,19 @@ enum ClickAim {
             menuBarHeight: menuBarHeight,
             displays: displays
         )
+    }
+
+    /// The display whose menu bar the pointer is in, the bar point(for:) aims at when barDisplay is
+    /// nil. Nil when the pointer is in no menu bar, so a click keeps the item's own frame.
+    static func pointerBarDisplay() -> CGDirectDisplayID? {
+        guard
+            let pointer = MouseHelpers.locationCoreGraphics,
+            let screen = NSScreen.screen(containingCGPoint: pointer),
+            let menuBarHeight = screen.getMenuBarHeight(),
+            MenuBarItemGeometry.contains(pointer, inTopBandOf: CGDisplayBounds(screen.displayID), height: menuBarHeight)
+        else {
+            return nil
+        }
+        return screen.displayID
     }
 }

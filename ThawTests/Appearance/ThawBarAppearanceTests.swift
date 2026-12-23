@@ -84,7 +84,7 @@ struct ThawBarAppearanceTests {
         #expect(try JSONDecoder().decode(ThawBarAppearance.self, from: encoded) == appearance)
     }
 
-    @Test("The saved look holds exactly the keys earlier releases wrote, with no border style")
+    @Test("The saved look holds exactly the keys earlier releases wrote and the beam, with no border style")
     func storedKeysAreUnchanged() throws {
         var appearance = ThawBarAppearance.defaultConfiguration
         appearance.overridesMenuBar = true
@@ -99,7 +99,7 @@ struct ThawBarAppearanceTests {
             "backgroundKind", "backgroundColor", "backgroundGradient", "backgroundOpacity",
             "backgroundHasShadow", "backgroundHasBorder", "backgroundBorderColor", "backgroundBorderWidth",
             "backgroundGlassStyle", "tintGlassStyle", "backgroundGlassIsColored", "tintGlassIsColored",
-            "backgroundUsesAccentColor", "tintUsesAccentColor", "backgroundGlassIsTinted", "tintGlassIsTinted",
+            "backgroundUsesAccentColor", "tintUsesAccentColor", "backgroundGlassIsTinted", "tintGlassIsTinted", "beam",
         ])
     }
 

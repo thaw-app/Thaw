@@ -62,6 +62,7 @@ enum SettingsURIHandler {
         "enableExperimentalSystemItemHiding": SettingURIEntry(defaultsKey: .enableExperimentalSystemItemHiding, kind: .boolean, isWritable: false),
         "enableExperimentalOverflowPrevention": SettingURIEntry(defaultsKey: .enableExperimentalOverflowPrevention, kind: .boolean, isWritable: true),
         "alwaysUseAppIconForMenuBarItems": SettingURIEntry(defaultsKey: .alwaysUseAppIconForMenuBarItems, kind: .boolean, isWritable: true),
+        "captureHiddenItemsAutomatically": SettingURIEntry(defaultsKey: .captureHiddenItemsAutomatically, kind: .boolean, isWritable: true),
         "enableMenuBarItemDescenders": SettingURIEntry(defaultsKey: .enableMenuBarItemDescenders, kind: .boolean, isWritable: true),
         "enableSwapBar": SettingURIEntry(defaultsKey: .enableSwapBar, kind: .boolean, isWritable: true),
         "swapOnThawIconClick": SettingURIEntry(defaultsKey: .swapOnThawIconClick, kind: .boolean, isWritable: true),

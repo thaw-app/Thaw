@@ -32,6 +32,8 @@ private final class FakeApp {
     var logFile: URL?
     var newestLogFile: URL?
     var isTableUnreadable = false
+    /// What the symptom checks read here, or nil once the app's state has gone.
+    var facts: TroubleshootingFacts?
     var sent = [(topic: String, payload: Data)]()
     /// How often something the app's status reads has changed.
     var statusChanges = 0
@@ -75,6 +77,12 @@ private final class FakeApp {
                 self.steps.append("restore \($0.lastPathComponent)")
                 return (3, 1)
             },
+            importSettings: {
+                self.steps.append("import \($0.lastPathComponent)")
+                if self.fails {
+                    throw Refused()
+                }
+            },
             relaunch: { self.steps.append("relaunch") },
             quit: { self.steps.append("quit") }
         )
@@ -89,6 +97,7 @@ private final class FakeApp {
             sampleDirectory: { self.sampleDirectory },
             sampleWritten: sampleWritten,
             isLayoutTableUnreadable: { self.isTableUnreadable },
+            checkFacts: { self.facts },
             send: { topic, payload in
                 self.sent.append((topic, payload))
                 self.send(topic, payload)
@@ -98,6 +107,31 @@ private final class FakeApp {
 
     var answers: [ToolsTaskAnswer] {
         sent.filter { $0.topic == ToolsLink.answer }.compactMap { SettingsLinkPayload.decode(ToolsTaskAnswer.self, from: $0.payload) }
+    }
+}
+
+/// Hands each request straight to the app's feature and its answer back, as the link does.
+@MainActor
+private final class DirectLink {
+    let feature: SettingsAppFeature
+    private(set) var asked = 0
+
+    init(_ feature: SettingsAppFeature) {
+        self.feature = feature
+    }
+
+    lazy var remote = SettingsRemote { [weak self] in self?.deliver($0) }
+
+    private func deliver(_ message: SettingsLinkMessage) {
+        guard case let .request(id, name, payload) = message, let handler = feature.requests[name] else { return }
+        asked += 1
+        Task {
+            do {
+                try await remote.answered(id: id, payload: handler(payload), failure: nil)
+            } catch {
+                remote.answered(id: id, payload: nil, failure: error.localizedDescription)
+            }
+        }
     }
 }
 
@@ -176,7 +210,7 @@ final class SettingsLinkToolsTests {
     @Test("Every task, answer, status and move list survives the link")
     func payloads() throws {
         let file = URL(fileURLWithPath: "/tmp/Thaw Items.json")
-        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file)]
+        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file)]
         for task in tasks {
             let request = ToolsTaskRequest(id: UUID(), task: task)
             let data = try #require(SettingsLinkPayload.encode(request))
@@ -260,6 +294,20 @@ final class SettingsLinkToolsTests {
         #expect(try await perform(.writeItemList) == [.itemList(URL(fileURLWithPath: "/tmp/item-dump-1.json"))])
         #expect(try await perform(.restoreBackup(URL(fileURLWithPath: "/tmp/Backup 2"))) == [.restored(written: 3, skipped: 1)])
         #expect(app.steps == ["openRecovery", "writeItemList", "wait", "restore Backup 2"], "a restore waits for moves to end first")
+    }
+
+    @Test("An import waits for moves, says so and relaunches; a refused file stops before the relaunch")
+    func importTakesItsSteps() async throws {
+        let file = URL(fileURLWithPath: "/tmp/Thaw Settings.plist")
+        #expect(try await perform(.importSettings(file)) == [.message("Settings imported. Relaunching…")])
+        #expect(app.steps == ["wait", "import Thaw Settings.plist", "relaunch"])
+
+        app.steps = []
+        app.fails = true
+        await #expect(throws: FakeApp.Refused.self) {
+            _ = try await self.perform(.importSettings(file))
+        }
+        #expect(app.steps == ["wait", "import Thaw Settings.plist"])
     }
 
     // MARK: The app's side
@@ -491,6 +539,39 @@ final class SettingsLinkToolsTests {
         #expect(await backups.settle { backups.texts().contains { $0.contains("Backups can't include") } })
         report.show(ToolsAppStatus(sampleDirectory: app.sampleDirectory))
         #expect(await backups.settle { !backups.texts().contains { $0.contains("Backups can't include") } })
+    }
+
+    @Test("The symptom checks read the app's facts over the link, and fail when it has none")
+    func checkFactsOverTheLink() async throws {
+        let link = DirectLink(app.link(tools: tools, moveMonitor: moveMonitor).feature)
+        app.facts = TroubleshootingFacts(itemCount: 3, zenCause: .camera)
+        #expect(try await TroubleshootingFacts.read(child, remote: link.remote) == app.facts)
+        app.facts = nil
+        await #expect(throws: SettingsRequestError.failed(SettingsRequestError.unreadable.localizedDescription)) {
+            try await TroubleshootingFacts.read(self.child, remote: link.remote)
+        }
+    }
+
+    @Test("In the settings process a symptom's checks wait for the app, say when it fails, and run again on request")
+    func symptomInTheSettingsProcess() async throws {
+        let link = DirectLink(app.link(tools: tools, moveMonitor: moveMonitor).feature)
+        let pane = OffscreenRender(
+            settingsPage: ToolsSettingsPane(settings: child.settings.tools, remote: link.remote),
+            appState: child,
+            size: CGSize(width: 760, height: 1600)
+        )
+        _ = await pane.texts(once: "An icon is missing")
+        try pane.press("An icon is missing")
+        #expect(await pane.settle { pane.shows("The checks didn't run") })
+
+        app.facts = TroubleshootingFacts(itemCount: 3, zenCause: .camera)
+        // The notice reads as one element, with Try Again among its actions.
+        let notice = try #require(pane.elements().first { OffscreenAccessibility.label(of: $0)?.contains("The checks didn't run") == true })
+        let actions = OffscreenAccessibility.object("accessibilityCustomActions", of: notice) as? [NSAccessibilityCustomAction] ?? []
+        let tryAgain = try #require(actions.first { $0.name == "Try Again" })
+        #expect(tryAgain.handler?() == true)
+        #expect(await pane.settle { pane.shows("Zen Mode is on") })
+        #expect(link.asked == 2)
     }
 
     @Test("Only the app changes the log when a setting changes")

@@ -130,6 +130,7 @@ struct DisplayChangeReadersTests {
         }
         NSApp.setActivationPolicy(.accessory)
         panel.performSetup(with: appState, displayInvalidations: environment.invalidations, displaySettlements: settlements)
+        panel.morph = PanelMorphAnimator(window: panel, schedule: { _, step in step() })
         panel.dismissesOnOutsideClick = false
         panel.show(section: .hidden, on: screen)
         try await Task.sleep(for: .milliseconds(1100))

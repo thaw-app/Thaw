@@ -136,7 +136,7 @@ extension LayoutBarPaddingView {
             return true
         }
 
-        controller.setSectionOrder(from: reordered, for: container.section)
+        appState.groupFolders.save(reordered, of: container.section, to: controller)
         appState.itemManager.scheduleSectionOrderApply(for: container.section)
         LayoutReorderUndo.registerGroupReorder(reordered, dragStart: dragStartOrder, section: container.section, appState: appState)
         Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }

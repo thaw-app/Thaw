@@ -230,5 +230,6 @@ private struct MenuBarAppearanceEditorContentView: View {
             onDone: onDone
         )
         .environment(appState)
+        .thawTextSize()
     }
 }

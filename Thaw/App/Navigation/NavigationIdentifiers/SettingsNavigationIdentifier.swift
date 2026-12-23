@@ -102,6 +102,28 @@ enum SettingsNavigationIdentifier: String, @MainActor NavigationIdentifier {
 }
 
 extension SettingsNavigationIdentifier {
+    /// Privacy shows Troubleshooting too in Simple Mode, so it goes by Advanced there.
+    var isRenamedInSimpleMode: Bool {
+        self == .privacy
+    }
+
+    func title(simpleMode: Bool) -> LocalizedStringResource {
+        simpleMode && isRenamedInSimpleMode ? "Advanced" : localized
+    }
+
+    /// Simple Mode's General and Advanced show other pages too, so their subtitles name those.
+    func subtitle(simpleMode: Bool) -> LocalizedStringResource {
+        switch self {
+        case .privacy where simpleMode: "Permissions, logs and resets"
+        case .general where simpleMode: "Startup, icon, hidden items and spacing"
+        default: subtitle
+        }
+    }
+
+    func iconResource(simpleMode: Bool) -> IconResource {
+        simpleMode && isRenamedInSimpleMode ? .systemSymbol("gearshape.2") : iconResource
+    }
+
     /// The hue of the pane's icon tile: one cool blue per sidebar family (see
     /// SettingsSidebarPanes), gray for housekeeping panes.
     var tileColor: Color {

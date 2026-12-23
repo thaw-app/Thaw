@@ -19,9 +19,18 @@ struct MenuBarSearchResult: Identifiable {
     let ownerName: String?
     /// The heading over this row, or nil for ranked matches, which have none.
     let section: String?
+    /// The section the item is in, when known.
+    var itemSection: MenuBarSection.Name?
 
     var id: MenuBarSearchModel.ItemID {
         MenuBarSearchModel.ItemID(item)
+    }
+
+    /// The item's section, for the row's end: shown where no heading over the row already names it, as under
+    /// Recent or among ranked matches.
+    var sectionLabel: String? {
+        guard let name = itemSection?.localizedName, name != section else { return nil }
+        return name
     }
 
     /// Where a row sits, for telling a move from a new query.
@@ -91,7 +100,7 @@ final class MenuBarSearchModel {
     /// The rename in progress, or nil while nothing is being renamed.
     var renameSession: RenameSession?
 
-    let fuse = Fuse(threshold: 0.5)
+    let fuse = PaletteCandidate.matcher()
 
     /// Cached between keystrokes, since building one resolves each item's app.
     /// Emptied when the item cache turns over or a rename changes a name.
@@ -136,9 +145,7 @@ final class MenuBarSearchModel {
         let fresh = if query.isEmpty {
             Self.grouped(recents.resolve(in: inventory), in: inventory, sections: sections, candidates: candidates)
         } else {
-            PaletteCandidate.ranked(matching: query, in: candidates, using: fuse).map {
-                MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: nil)
-            }
+            Self.ranked(matching: query, in: inventory, candidates: candidates, using: fuse)
         }
         // A moved item slides to its new section; typing still swaps the list at once.
         let sameQuery = query == resultsQuery
@@ -180,19 +187,46 @@ final class MenuBarSearchModel {
         candidates: [PaletteCandidate]
     ) -> [MenuBarSearchResult] {
         let byIdentity = Dictionary(candidates.map { ($0.identityKey, $0) }, uniquingKeysWith: { first, _ in first })
+        let placed = itemSections(in: inventory)
         var listed = Set<String>()
         let recentTitle = String(localized: "Recent")
         let recent = recentItems.compactMap { byIdentity[$0.uniqueIdentifier] }
             .filter { listed.insert($0.identityKey).inserted }
-        var results = recent.map { MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: recentTitle) }
+        var results = recent.map {
+            MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: recentTitle, itemSection: placed[$0.identityKey])
+        }
         for name in sections {
             // The cache lists a section right to left.
             let items = inventory.managedItems(for: name).reversed()
                 .compactMap { byIdentity[$0.uniqueIdentifier] }
                 .filter { listed.insert($0.identityKey).inserted }
-            results += items.map { MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: name.localizedName) }
+            results += items.map { MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: name.localizedName, itemSection: name) }
         }
         return results
+    }
+
+    /// The ranked matches for query, each with the section its item is in, since no heading says so.
+    static func ranked(
+        matching query: String,
+        in inventory: MenuBarItemCache,
+        candidates: [PaletteCandidate],
+        using fuse: Fuse
+    ) -> [MenuBarSearchResult] {
+        let placed = itemSections(in: inventory)
+        return PaletteCandidate.ranked(matching: query, in: candidates, using: fuse).map {
+            MenuBarSearchResult(item: $0.item, ownerName: $0.subtitle, section: nil, itemSection: placed[$0.identityKey])
+        }
+    }
+
+    /// Each item's section by identity. An item caught mid-move in two takes the first, where grouped lists it.
+    private static func itemSections(in inventory: MenuBarItemCache) -> [String: MenuBarSection.Name] {
+        var placed = [String: MenuBarSection.Name]()
+        for name in MenuBarSection.Name.allCases {
+            for item in inventory.managedItems(for: name) where placed[item.uniqueIdentifier] == nil {
+                placed[item.uniqueIdentifier] = name
+            }
+        }
+        return placed
     }
 
     // MARK: Selection

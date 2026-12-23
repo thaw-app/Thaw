@@ -62,6 +62,7 @@ struct DiagnosticFilesSection: View {
                 ThawRowLabel("Item list", detail: "Every menu bar item Thaw can see. Samples are the pictures it captured.")
             }
             .settingsSearchAnchor("tools.saveItemList")
+            .fullModeOnly()
         }
         .onAppear {
             hasCaptureSamples = MaintenanceTools.hasCaptureSamples(in: CaptureDiagnostics.sampleDirectory)

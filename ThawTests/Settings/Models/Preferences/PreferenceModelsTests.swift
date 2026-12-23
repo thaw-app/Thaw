@@ -32,7 +32,6 @@ struct PreferenceModelsTests {
         settings.simpleMode = !Defaults.DefaultValue.simpleMode
         settings.showSettingDescriptions = !Defaults.DefaultValue.showSettingDescriptions
         settings.settingsAppearance = .black
-        settings.simpleModeShowsPreview = !Defaults.DefaultValue.simpleModeShowsPreview
         settings.hideApplicationMenus = !Defaults.DefaultValue.hideApplicationMenus
         settings.enableSecondaryContextMenu = !Defaults.DefaultValue.enableSecondaryContextMenu
         settings.enableDesktopMenuHiding = !Defaults.DefaultValue.enableDesktopMenuHiding
@@ -46,7 +45,6 @@ struct PreferenceModelsTests {
         #expect(reloaded.simpleMode == settings.simpleMode)
         #expect(reloaded.showSettingDescriptions == settings.showSettingDescriptions)
         #expect(reloaded.settingsAppearance == .black)
-        #expect(reloaded.simpleModeShowsPreview == settings.simpleModeShowsPreview)
         #expect(reloaded.hideApplicationMenus == settings.hideApplicationMenus)
         #expect(reloaded.enableSecondaryContextMenu == settings.enableSecondaryContextMenu)
         #expect(reloaded.enableDesktopMenuHiding == settings.enableDesktopMenuHiding)
@@ -254,6 +252,7 @@ struct PreferenceModelsTests {
         layout.enableTextInputTakeover = !Defaults.DefaultValue.enableTextInputTakeover
         layout.enableExperimentalOverflowPrevention = !Defaults.DefaultValue.enableExperimentalOverflowPrevention
         layout.alwaysUseAppIconForMenuBarItems = !Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems
+        layout.captureHiddenItemsAutomatically = !Defaults.DefaultValue.captureHiddenItemsAutomatically
         layout.menuBarOrderFulfillmentTimeout = 9
         let privacy = PrivacySettings()
         privacy.fetchReleaseNotes = !Defaults.DefaultValue.fetchReleaseNotes
@@ -283,6 +282,7 @@ struct PreferenceModelsTests {
         #expect(reloadedLayout.enableTextInputTakeover == layout.enableTextInputTakeover)
         #expect(reloadedLayout.enableExperimentalOverflowPrevention == layout.enableExperimentalOverflowPrevention)
         #expect(reloadedLayout.alwaysUseAppIconForMenuBarItems == layout.alwaysUseAppIconForMenuBarItems)
+        #expect(reloadedLayout.captureHiddenItemsAutomatically == layout.captureHiddenItemsAutomatically)
         #expect(reloadedLayout.menuBarOrderFulfillmentTimeout == 9)
 
         let reloadedPrivacy = PrivacySettings()
@@ -337,6 +337,7 @@ struct PreferenceModelsTests {
             "enableMenuBarItemOverflow": \.enableMenuBarItemOverflow,
             "enableExperimentalOverflowPrevention": \.enableExperimentalOverflowPrevention,
             "alwaysUseAppIconForMenuBarItems": \.alwaysUseAppIconForMenuBarItems,
+            "captureHiddenItemsAutomatically": \.captureHiddenItemsAutomatically,
         ]
         for (key, path) in bools {
             let flipped = !layout[keyPath: path]

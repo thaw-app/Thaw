@@ -62,6 +62,7 @@ struct DisplaySettingsPaneActionTests {
         studioOffset: Double = 4,
         confirmations: DisplaySettingsPane.Confirmations = .init(),
         remote: SettingsRemote? = nil,
+        descriptionsVisible: Bool = true,
         _ body: (World) async throws -> Void
     ) async throws {
         let directory = try ProfileTestDirectory.make(seeding: names)
@@ -76,7 +77,8 @@ struct DisplaySettingsPaneActionTests {
         settings.configurations[Self.studio] = DisplayThawBarConfiguration.defaultConfiguration
             .withItemSpacingOffset(studioOffset)
         let page = OffscreenRender(
-            settingsPage: DisplaySettingsPane(displaySettings: settings, confirmations: confirmations, remote: remote, selectedDisplayID: Self.studio),
+            settingsPage: DisplaySettingsPane(displaySettings: settings, confirmations: confirmations, remote: remote, selectedDisplayID: Self.studio)
+                .environment(\.settingsDescriptionsVisible, descriptionsVisible),
             appState: appState,
             size: Self.size
         )
@@ -426,22 +428,27 @@ struct DisplaySettingsPaneActionTests {
         }
     }
 
-    @Test("The notice under Spacing follows the choice, and the profile switch appears only when nothing asks")
-    func spacingChoiceNotices() async throws {
-        try await withWorld { world in
-            for choice in SpacingApplyChoice.allCases {
-                world.settings.spacingApplyMode = choice.mode
-                if let confirms = choice.confirms {
-                    world.settings.confirmSpacingRelaunch = confirms
-                }
-                let notice = String(localized: choice.relaunchNotice.message)
-                // The page says the notice's title and message as one text.
-                let showsNotice = { world.page.texts().contains { $0.hasSuffix(notice) } }
-                await world.page.settle(until: showsNotice)
-                #expect(showsNotice(), "\(choice) shows its own notice")
-                let hasSwitch = !checkBoxes(in: world.page).isEmpty
-                #expect(hasSwitch == (choice != .askFirst), "\(choice) shows the profile switch only when nothing asks")
+    @Test(
+        "Restarting without asking keeps its warning card even without descriptions, the other choices get a note, and the profile switch appears only when nothing asks",
+        arguments: SpacingApplyChoice.allCases, [true, false]
+    )
+    func spacingChoiceNotices(choice: SpacingApplyChoice, descriptionsVisible: Bool) async throws {
+        try await withWorld(descriptionsVisible: descriptionsVisible) { world in
+            world.settings.spacingApplyMode = choice.mode
+            if let confirms = choice.confirms {
+                world.settings.confirmSpacingRelaunch = confirms
             }
+            let page = world.page
+            let message = String(localized: choice.relaunchNotice.message)
+            // The card says its title and message as one text; the note says its title alone.
+            let showsCard = { page.texts().contains { $0.hasSuffix(message) } }
+            let showsNote = { page.texts().contains(String(localized: choice.relaunchNotice.title)) }
+            let card = choice == .relaunchNow
+            let note = !card && descriptionsVisible
+            await page.settle { showsCard() == card && showsNote() == note && checkBoxes(in: page).isEmpty == (choice == .askFirst) }
+            #expect(showsCard() == card)
+            #expect(showsNote() == note)
+            #expect(checkBoxes(in: page).isEmpty == (choice == .askFirst))
         }
     }
 
@@ -465,9 +472,10 @@ struct DisplaySettingsPaneActionTests {
             #expect(world.settings.globalConfiguration.itemSpacingOffset == before.itemSpacingOffset + 2, "the slider stages spacing in the template at once")
             #expect(world.settings.configurations.isEmpty, "no display is touched")
 
-            OffscreenAccessibility.press(try #require(checkBoxes(in: page).first))
+            let otherCard = before.useThawBar ? "In the menu bar" : "In the \(Constants.displayName) Bar"
+            OffscreenAccessibility.press(try #require(page.elements(role: .radioButton, label: otherCard).first))
             await page.settle { world.settings.globalConfiguration.useThawBar != before.useThawBar }
-            #expect(world.settings.globalConfiguration.useThawBar == !before.useThawBar, "the switch edits the template")
+            #expect(world.settings.globalConfiguration.useThawBar == !before.useThawBar, "the cards edit the template")
             #expect(world.settings.configurations.isEmpty)
 
             // The Thaw Bar's controls depend on this switch while the bar is only for Always Hidden.

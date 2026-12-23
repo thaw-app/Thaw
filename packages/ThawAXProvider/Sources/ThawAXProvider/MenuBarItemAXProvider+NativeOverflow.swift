@@ -20,7 +20,7 @@ public nonisolated extension MenuBarItemAXProvider {
         let observation: NativeOverflowObservation
         let readAt: ContinuousClock.Instant
         /// Only the window can confirm a click target. A tree walk must never extend its lifetime.
-        let windowReadAt: ContinuousClock.Instant?
+        let window: (readAt: ContinuousClock.Instant, hitBounds: [CGRect])?
         /// Kept even when a tree walk supersedes the window's answer.
         let hasSeenPlacedOverflow: Bool
         /// When the last read that looked for every control began. The item walk proves only the control it
@@ -28,6 +28,11 @@ public nonisolated extension MenuBarItemAXProvider {
         let fullReadAt: ContinuousClock.Instant?
         /// On a failed walk, keep the last confirmed frames for masking without claiming a fresh read.
         var fallback: (frames: [CGRect], readAt: ContinuousClock.Instant)?
+
+        func placedHitBounds(at now: ContinuousClock.Instant) -> [CGRect]? {
+            guard let window, now - window.readAt < Self.placementLifetime else { return nil }
+            return window.hitBounds
+        }
 
         func cachedObservation(at now: ContinuousClock.Instant) -> NativeOverflowObservation {
             if let fallback, now - fallback.readAt < Self.placementLifetime {
@@ -58,7 +63,16 @@ public nonisolated extension MenuBarItemAXProvider {
         in entries: [MenuBarAgentWindow.Entry], on display: CGDirectDisplayID, readAt: ContinuousClock.Instant
     ) {
         let frames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
-        overflowObservationMemo.withLock { memo in
+        var hitBounds = frames
+        if !frames.isEmpty, let control = entries.first(where: { $0.isOverflowIndicator && !$0.frame.isEmpty }) {
+            let ownPID = getpid()
+            for entry in entries where entry.frame.minX < control.frame.minX && !entry.frame.isEmpty
+                && entry.ownerPID != ownPID && entry.isVisible(alongside: control)
+            {
+                hitBounds.append(entry.frame)
+            }
+        }
+        overflowObservationMemo.withLock { [hitBounds] memo in
             let previous = memo[display]
             guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
             let observation: NativeOverflowObservation
@@ -70,7 +84,7 @@ public nonisolated extension MenuBarItemAXProvider {
                 observation = .absent
             }
             memo[display] = .init(
-                observation: observation, readAt: readAt, windowReadAt: readAt, hasSeenPlacedOverflow: true, fullReadAt: readAt
+                observation: observation, readAt: readAt, window: (readAt, hitBounds), hasSeenPlacedOverflow: true, fullReadAt: readAt
             )
         }
     }
@@ -98,7 +112,7 @@ public nonisolated extension MenuBarItemAXProvider {
             memo[display] = .init(
                 observation: .present(isListed ? known : [frame]),
                 readAt: readAt,
-                windowReadAt: isListed ? previous?.windowReadAt : nil,
+                window: isListed ? previous?.window : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: previous?.fullReadAt
             )
@@ -109,10 +123,21 @@ public nonisolated extension MenuBarItemAXProvider {
     @concurrent
     static func refreshPlacedNativeOverflow(on display: CGDirectDisplayID) async {
         let readAt = ContinuousClock.now
-        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05),
+        guard case let .settled(entries) = AXPrimitives.menuBarAgentAgreedSettledEntries(
+                  onDisplay: CGDisplayBounds(display), messagingTimeout: 0.05
+              ),
               !Task.isCancelled
         else { return }
         recordPlacedNativeOverflow(in: entries, on: display, readAt: readAt)
+    }
+
+    /// Space that belongs to macOS or another app, not to Thaw's blank-space gestures.
+    /// A recent sighting alone can keep Thaw off the arrows, but cannot authorize a press or protect adjacent items.
+    static func nativeOverflowHitBounds(on display: CGDirectDisplayID, now: ContinuousClock.Instant = .now) -> [CGRect] {
+        overflowObservationMemo.withLock { memo in
+            guard let entry = memo[display], now - entry.readAt < OverflowObservationMemo.placementLifetime else { return [] }
+            return entry.placedHitBounds(at: now) ?? entry.controlFrames(at: now)
+        }
     }
 
     /// Finds a click seat reported by the agent's window, not a guessed AX hit zone.
@@ -121,7 +146,7 @@ public nonisolated extension MenuBarItemAXProvider {
     ) -> (display: CGDirectDisplayID, frame: CGRect)? {
         overflowObservationMemo.withLock { memo in
             for (display, entry) in memo {
-                guard let readAt = entry.windowReadAt, now - readAt < OverflowObservationMemo.placementLifetime else { continue }
+                guard entry.placedHitBounds(at: now) != nil else { continue }
                 if let frame = entry.controlFrames(at: now).first(where: { $0.contains(point) }) {
                     return (display, frame)
                 }
@@ -137,24 +162,30 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     static func nativeOverflowObservation(
-        on display: CGDirectDisplayID, now: ContinuousClock.Instant, read: () -> NativeOverflowObservation
+        on display: CGDirectDisplayID,
+        now: ContinuousClock.Instant,
+        bypassMemo: Bool = false,
+        read: () -> NativeOverflowObservation
     ) -> NativeOverflowObservation {
-        if let memo = overflowObservationMemo.withLock({ $0[display] }),
-           let fullReadAt = memo.fullReadAt, now - fullReadAt < overflowObservationLifetime
-        {
-            return memo.observation
+        if !bypassMemo, let fresh = freshNativeOverflowObservation(on: display, now: now) {
+            return fresh
         }
         let observation = read()
         return overflowObservationMemo.withLock { memo in
             let previous = memo[display]
             if let previous, previous.readAt >= now {
+                if bypassMemo {
+                    // A control the newer read saw outranks this walk's answer: it may have moved since.
+                    if case .present = previous.observation { return previous.observation }
+                    return observation
+                }
                 return previous.observation
             }
             let keepsPlacement = observation == .unavailable || observation == previous?.observation
             var entry = OverflowObservationMemo(
                 observation: observation,
                 readAt: now,
-                windowReadAt: keepsPlacement ? previous?.windowReadAt : nil,
+                window: keepsPlacement ? previous?.window : nil,
                 hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: now
             )
@@ -168,6 +199,14 @@ public nonisolated extension MenuBarItemAXProvider {
             }
             memo[display] = entry
             return observation
+        }
+    }
+
+    /// A full read's answer while within its lifetime, else nil. Never walks or uses frames kept across a failed walk.
+    static func freshNativeOverflowObservation(on display: CGDirectDisplayID, now: ContinuousClock.Instant = .now) -> NativeOverflowObservation? {
+        overflowObservationMemo.withLock { memo in
+            guard let entry = memo[display], let fullReadAt = entry.fullReadAt, now - fullReadAt < overflowObservationLifetime else { return nil }
+            return entry.observation
         }
     }
 
@@ -196,9 +235,10 @@ public nonisolated extension MenuBarItemAXProvider {
     /// Warms the memo nativeOverflowControlBounds(on:) reads, which is cached-only and never walks.
     @concurrent
     static func nativeOverflowObservationConcurrent(
-        on display: CGDirectDisplayID
+        on display: CGDirectDisplayID,
+        bypassMemo: Bool = false
     ) async -> NativeOverflowObservation {
-        await OverflowWalkGate.shared.observation(on: display)
+        await OverflowWalkGate.shared.observation(on: display, bypassMemo: bypassMemo)
     }
 
     /// Keeps one overflow walk in flight per display.
@@ -212,8 +252,25 @@ public nonisolated extension MenuBarItemAXProvider {
         static let shared = OverflowWalkGate()
 
         private var inFlight: [CGDirectDisplayID: Task<NativeOverflowObservation, Never>] = [:]
+        private var inFlightFresh: [CGDirectDisplayID: Task<NativeOverflowObservation, Never>] = [:]
 
-        func observation(on display: CGDirectDisplayID) async -> NativeOverflowObservation {
+        func observation(on display: CGDirectDisplayID, bypassMemo: Bool = false) async -> NativeOverflowObservation {
+            if bypassMemo {
+                // A walk in flight began before this caller asked, so it is waited out, not joined.
+                while let earlier = inFlightFresh[display] {
+                    _ = await earlier.value
+                    if inFlightFresh[display] == earlier { inFlightFresh[display] = nil }
+                }
+                let walk = Task.detached(priority: Task.currentPriority) {
+                    MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
+                        MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display, bypassMemo: true)
+                    }
+                }
+                inFlightFresh[display] = walk
+                let observation = await walk.value
+                if inFlightFresh[display] == walk { inFlightFresh[display] = nil }
+                return observation
+            }
             if let existing = inFlight[display] {
                 return await existing.value
             }
@@ -231,7 +288,10 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     /// The tree walk itself; see nativeOverflowObservation(on:) for the memo.
-    private static func nativeOverflowObservationUncached(on display: CGDirectDisplayID) -> NativeOverflowObservation {
+    private static func nativeOverflowObservationUncached(
+        on display: CGDirectDisplayID,
+        bypassMemo: Bool = false
+    ) -> NativeOverflowObservation {
         guard AXHelpers.isProcessTrusted(),
               let bar = AXHelpers.menuBarAgentExtrasBar()
         else {
@@ -261,7 +321,8 @@ public nonisolated extension MenuBarItemAXProvider {
             on: display,
             displayBounds: displayBounds,
             attributeReadFailed: attributeReadFailed,
-            unframedControlCount: identifiedControlCount
+            unframedControlCount: identifiedControlCount,
+            bypassMemo: bypassMemo
         )
 
         if mergedFrames.isEmpty {
@@ -326,33 +387,6 @@ public nonisolated extension MenuBarItemAXProvider {
 }
 
 nonisolated extension MenuBarItemAXProvider {
-    private static let overflowDiagLog = DiagLog(category: "MenuBarItemAXProvider")
-
-    /// The native overflow chevron, by AXOverflowButton, by its AXButton role
-    /// (not its localized title), or by the memo's last-seen frames.
-    ///
-    /// A control found by its element or role is on the bar now, so the memo learns of it. Items folded behind
-    /// the control are put in order by the memo, which must not be older than the frames read with it.
-    static func isNativeOverflowControl(
-        _ child: AXElement,
-        frame: CGRect,
-        role: String?,
-        readAt: ContinuousClock.Instant,
-        namespace: MenuBarItemTag.Namespace,
-        signature: (elements: [AXElement], frames: [CGRect])
-    ) -> Bool {
-        let isSeenNow = signature.elements.contains(child)
-            || namespace == .menuBarAgent && AXPrimitives.isMenuBarAgentOverflowRole(role)
-        if isSeenNow {
-            recordWalkedNativeOverflow(at: frame, readAt: readAt)
-        }
-        let matches = isSeenNow || signature.frames.contains(where: { Self.frame(frame, matches: $0) })
-        if matches {
-            overflowDiagLog.debug("menuBarItems: skipping native overflow control (structural) frame=\(frame)")
-        }
-        return matches
-    }
-
     static func nativeOverflowControlFramesCachedOnly(on display: CGDirectDisplayID?, now: ContinuousClock.Instant) -> [CGRect] {
         overflowObservationMemo.withLock { memo in
             if let display {

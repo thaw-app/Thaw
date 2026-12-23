@@ -71,7 +71,9 @@ final class ControlItem: NSObject {
     /// while it is seated or still being recovered.
     @Published private(set) var placementBlock: PlacementBlock?
 
-    private var menuController: ControlItemMenuController?
+    /// What a right click opens, unless General chooses the menu.
+    private(set) var iconPane: IconPane?
+    private(set) var menuController: ControlItemMenuController?
 
     private var nudge = MenuBarAgentNudge()
 
@@ -81,6 +83,8 @@ final class ControlItem: NSObject {
     private var lastAppliedThawIconDisplayed: Bool?
 
     private let appearanceUpdates = StateAppearanceUpdates()
+    /// Turns the Thaw icon into its other image when the section is shown or hidden; dividers never animate.
+    private let iconMotion = ThawIconMotion.live()
     private var primaryActivationSequence = PrimaryActivationSequence()
 
     /// Modifier flags from the mouse-down behind the activation MenuBarAgent is
@@ -129,6 +133,7 @@ final class ControlItem: NSObject {
     func performSetup(with appState: AppState, displayInvalidations: some Publisher<Void, Never>) {
         self.appState = appState
         configuration = appState.settings
+        iconPane = .live(appState: appState)
         menuController = ControlItemMenuController(appState: appState)
         beginObserving()
         observeDisplayInvalidations(displayInvalidations)
@@ -158,7 +163,7 @@ extension ControlItem {
         return host
     }
 
-    private var statusItem: NSStatusItem {
+    var statusItem: NSStatusItem {
         host.statusItem
     }
 
@@ -773,9 +778,9 @@ extension ControlItem {
                 self?.setThawIconDisplayed(shouldShow)
             }
 
-            // The template flag changes how a custom icon renders, so it counts
-            // as part of the icon.
-            let icon = Observations { (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate) }
+            // The template flag changes how a custom icon renders, and the badge dot
+            // is drawn into it, so both count as part of the icon.
+            let icon = Observations { [badges = appState.hiddenAppBadges] in (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate, badges.isEmpty) }
             settingsObservations.observe(icon) { [weak self] _ in
                 self?.updateStatusItem()
             }
@@ -878,24 +883,21 @@ extension ControlItem {
 
     /// Draws the Thaw icon.
     private func applyIconAppearance(to button: NSStatusBarButton, appState: AppState) {
-        guard configuration.showThawIcon else {
-            collapseStatusItem()
-            return
-        }
+        guard configuration.showThawIcon else { return collapseStatusItem() }
 
         ControlItemDefaults.restoreVisibilityIfNeeded(autosaveName: identifier.rawValue)
         addToMenuBar()
         button.isHighlighted = false
-        show(iconImage(appState: appState), in: button)
+        show(iconImage(appState: appState), in: button, badged: !appState.hiddenAppBadges.isEmpty)
     }
 
-    /// Sizes the item to its content and draws image in an enabled button.
-    private func show(_ image: NSImage?, in button: NSStatusBarButton) {
+    /// Sizes the item to its content and draws image, with the badge dot when badged, in an enabled button, through the motion for the Thaw icon.
+    private func show(_ image: NSImage?, in button: NSStatusBarButton, badged: Bool = false) {
         expandStatusItem()
         button.isEnabled = true
         button.alphaValue = 1
         button.appearsDisabled = false
-        button.image = OwnStatusItemSpacing.padded(image)
+        iconMotion.display(OwnStatusItemSpacing.padded(BadgeDot.badged(image, showsDot: badged)), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: badged)
     }
 
     /// The icon image for the current hiding state.
@@ -956,7 +958,7 @@ extension ControlItem {
             image = ControlItemImage.builtin(builtin).nsImage(for: appState)
         case let .custom(mark):
             // Saved data that no longer decodes draws the chevron, so the divider stays findable.
-            image = ControlItemImage.dividerImage(for: mark)
+            image = ControlItemImage.menuBarImage(data: mark.data, isTemplate: mark.isTemplate)
                 ?? ControlItemImage.builtin(.chevronSmall).nsImage(for: appState)
         }
         show(image, in: button)
@@ -985,6 +987,7 @@ extension ControlItem {
     /// instead: the button's constraint is deactivated, the item's length is
     /// pinned, and the hosting window is shrunk to match.
     private func collapseStatusItem(toWidth width: CGFloat = 0) {
+        iconMotion.stop()
         constraint?.isActive = false
         // Writing an unchanged length still costs a MenuBarAgent reflow, and
         // updateStatusItem() runs from several triggers that often agree on
@@ -1407,30 +1410,6 @@ extension ControlItem {
         diagLog.debug(
             "performPrimaryAction: \(intent), section found=\(section != nil), isEnabled=\(section?.isEnabled ?? false)"
         )
-    }
-}
-
-// MARK: - Menu
-
-extension ControlItem {
-    /// Presents the control item's menu beneath the status item.
-    private func showMenu() {
-        guard let menu = menuController?.makeMenu() else {
-            return
-        }
-        statusItem.showMenu(menu)
-    }
-
-    /// Presents the control item's menu at a screen location.
-    ///
-    /// Used because MenuBarAgent does not forward the secondary-click gesture
-    /// through the remotely hosted status button, so the menu has to be raised
-    /// at the point the HID event reported.
-    func showContextMenu(at point: CGPoint) {
-        guard let menu = menuController?.makeMenu() else {
-            return
-        }
-        menu.popUp(positioning: nil, at: point, in: nil)
     }
 }
 

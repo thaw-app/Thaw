@@ -8,7 +8,7 @@
 import SwiftUI
 
 extension ThawBarLocation {
-    nonisolated var localized: LocalizedStringKey {
+    nonisolated var localized: LocalizedStringResource {
         switch self {
         case .dynamic: "Pointer or \(Constants.displayName) icon"
         case .mousePointer: "Under the pointer"

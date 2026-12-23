@@ -26,6 +26,7 @@ enum ItemIconPicker {
             onDone: { window?.close() }
         )
         .environment(appState)
+        .thawTextSize()
 
         let panel = window ?? makeWindow()
         panel.title = String(localized: "Icon for \(MenuBarItemDisplayName.displayName(for: item))")
@@ -55,6 +56,7 @@ struct ItemIconPickerView: View {
     let item: MenuBarItem
     let candidates: [BundledStatusIcon.Candidate]
     let onDone: () -> Void
+    var library = IconLibrary.shared
 
     @State private var isImporting = false
     @State private var importError: LocalizedErrorWrapper?
@@ -70,7 +72,7 @@ struct ItemIconPickerView: View {
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if candidates.isEmpty {
+            if candidates.isEmpty, !library.hasIcons {
                 ThawEmptyState(
                     systemImage: "photo.on.rectangle",
                     title: "No icons found in this app",
@@ -79,17 +81,18 @@ struct ItemIconPickerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: ThawSpacing.base) {
-                        ForEach(candidates) { candidate in
-                            Button {
-                                choose(candidate.image)
-                            } label: {
-                                tile(candidate.image)
+                    VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
+                        if candidates.isEmpty {
+                            Text("No icons found in this app")
+                                .font(ThawType.detail)
+                                .foregroundStyle(ThawInk.supporting)
+                        } else {
+                            candidateGrid
+                        }
+                        IconLibraryGrid(library: library) { choice in
+                            if let image = Self.pickedImage(choice.data, isTemplate: choice.isTemplate) {
+                                choose(image)
                             }
-                            .buttonStyle(.plain)
-                            .thawRowHover(in: Self.tileShape)
-                            .help(candidate.name)
-                            .accessibilityLabel(candidate.name)
                         }
                     }
                     .padding(ThawSpacing.tight)
@@ -114,16 +117,43 @@ struct ItemIconPickerView: View {
             }
         }
         .padding(ThawSpacing.gutter)
+        .refreshesIconLibrary(library)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.image]) { result in
             do {
-                guard let image = try NSImage(data: result.get().contentsOfPickedFile()) else { return }
-                image.size = Self.menuBarSize(for: image.size)
+                guard let image = try Self.pickedImage(result.get().contentsOfPickedFile()) else { return }
                 choose(image)
             } catch {
                 importError = LocalizedErrorWrapper(error)
             }
         }
         .errorAlert($importError)
+    }
+
+    private var candidateGrid: some View {
+        LazyVGrid(columns: columns, spacing: ThawSpacing.base) {
+            ForEach(candidates) { candidate in
+                Button {
+                    choose(candidate.image)
+                } label: {
+                    tile(candidate.image)
+                }
+                .buttonStyle(.plain)
+                .thawRowHover(in: Self.tileShape)
+                .help(candidate.name)
+                .accessibilityLabel(candidate.name)
+            }
+        }
+    }
+
+    /// A picked file or library icon at menu bar size. A library icon brings its template flag;
+    /// a picked file keeps the one NSImage gives it.
+    static func pickedImage(_ data: Data, isTemplate: Bool? = nil) -> NSImage? {
+        guard let image = NSImage(data: data) else { return nil }
+        image.size = menuBarSize(for: image.size)
+        if let isTemplate {
+            image.isTemplate = isTemplate
+        }
+        return image
     }
 
     private func tile(_ image: NSImage) -> some View {

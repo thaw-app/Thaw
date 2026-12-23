@@ -23,8 +23,18 @@ public nonisolated extension MenuBarItemAXProvider {
     /// The extras bar lists only the focused display's control, so another display's is found here.
     /// A control listed without a usable frame leaves the read incomplete: it cannot be ruled out.
     static func windowOverflowFrames(displayBounds: CGRect) -> (frames: [CGRect], wasRead: Bool) {
-        guard let entries = AXPrimitives.menuBarAgentWindowEntries(onDisplay: displayBounds) else { return ([], false) }
-        return (MenuBarAgentWindow.overflowIndicatorFrames(in: entries), !MenuBarAgentWindow.hasUnplacedOverflowIndicator(in: entries))
+        guard let result = AXPrimitives.menuBarAgentOverflowIndicators(onDisplay: displayBounds) else { return ([], false) }
+        return (result.frames, result.wasComplete)
+    }
+
+    /// The bar as MenuBarAgent draws it on `displayBounds`, read off the main actor.
+    /// Requires per-Space windows on `displayBounds` to agree so clicks never aim at an inactive Space's seat.
+    @concurrent
+    static func drawnBarReadConcurrent(onDisplay displayBounds: CGRect?) async -> MenuBarAgentWindow.SettledRead {
+        if let displayBounds {
+            return AXPrimitives.menuBarAgentAgreedSettledEntries(onDisplay: displayBounds)
+        }
+        return await drawnBarConcurrent().map(MenuBarAgentWindow.SettledRead.settled) ?? .unavailable
     }
 
     /// The chevron frames of the extras-bar walk and of MenuBarAgent's window, or the strip hit-test's when
@@ -34,7 +44,8 @@ public nonisolated extension MenuBarItemAXProvider {
         on display: CGDirectDisplayID,
         displayBounds: CGRect,
         attributeReadFailed: Bool,
-        unframedControlCount: Int
+        unframedControlCount: Int,
+        bypassMemo: Bool = false
     ) -> (frames: [CGRect], hitTestGaveUp: Bool) {
         let window = windowOverflowFrames(displayBounds: displayBounds)
         var seenWalkFrames = Set<CGRect>()
@@ -49,7 +60,12 @@ public nonisolated extension MenuBarItemAXProvider {
         guard walkFrames.isEmpty else {
             return (walkFrames, false)
         }
-        switch chevronObservationByHitTest(on: display, displayBounds: displayBounds, walkRulesOut: walkRulesOut) {
+        switch chevronObservationByHitTest(
+            on: display,
+            displayBounds: displayBounds,
+            walkRulesOut: walkRulesOut,
+            bypassMemo: bypassMemo
+        ) {
         case let .present(hitTestFrames):
             var seen = Set<CGRect>()
             return (hitTestFrames.filter { seen.insert($0).inserted }, false)
@@ -97,10 +113,14 @@ public nonisolated extension MenuBarItemAXProvider {
         lastAbsentAt: ContinuousClock.Instant?,
         now: ContinuousClock.Instant,
         cooldown: Duration = chevronAbsenceCooldown(isBuiltIn: true),
-        walkRulesOutChevron: Bool = false
+        walkRulesOutChevron: Bool = false,
+        bypassMemo: Bool = false
     ) -> NativeOverflowObservation {
         if walkRulesOutChevron {
             return .absent
+        }
+        guard !bypassMemo else {
+            return .unavailable
         }
         if let hint {
             return .present([hint])

@@ -25,6 +25,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     /// Whether Thaw asked for this stand-in to be hidden.
     private var isHiddenByThaw = false
     private var slotStandIn: SlotStandIn?
+    private var customItem: CustomItemExtra?
     /// Held for as long as it is observed: KVO on a released
     /// NSRunningApplication crashes the helper.
     private var parent: NSRunningApplication?
@@ -60,6 +61,11 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if let slot = role.slot, let parentID = ExtraRole.parentBundleIdentifier(of: bundleID), let button = item.button {
             // Thaw opens the real item; the stand-in has no menu of its own.
             slotStandIn = SlotStandIn(slot: slot, parentBundleIdentifier: parentID, button: button)
+            return
+        }
+
+        if let number = role.customItem, let parentID = ExtraRole.parentBundleIdentifier(of: bundleID) {
+            customItem = CustomItemExtra(item: number, parentBundleIdentifier: parentID, statusItem: item)
             return
         }
 
@@ -151,7 +157,8 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             textInput?.populate(menu)
         case .space:
             spaceIndicator?.populate(menu)
-        case .sound, .wiFi, .bluetooth, .slot1, .slot2, .slot3, .slot4, .slot5, .slot6, nil:
+        case .sound, .wiFi, .bluetooth, .slot1, .slot2, .slot3, .slot4, .slot5, .slot6,
+             .custom1, .custom2, .custom3, .custom4, nil:
             break
         }
     }

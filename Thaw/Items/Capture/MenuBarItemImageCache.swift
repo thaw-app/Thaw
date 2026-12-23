@@ -141,8 +141,7 @@ final class MenuBarItemImageCache: @unchecked Sendable {
     /// produces several blank captures cannot blacklist an item on its own.
     static nonisolated let minimumFailureSpacingSeconds: TimeInterval = 0.5
 
-    /// Weak so the cache never keeps the app alive; every method that needs it
-    /// bails out quietly when it has gone.
+    /// Weak so the cache never keeps the app alive; every method that needs it bails out quietly when it has gone.
     weak var appState: AppState?
 
     /// Captured at activate(with:) so recapture paths can refuse to act on
@@ -339,6 +338,7 @@ extension MenuBarItemImageCache {
                 }
                 .store(in: &installed)
 
+            startAutomaticCapture(for: appState, itemChanges: itemCacheChangeSubject).store(in: &installed)
             observeNavigationAndLayoutSettings(appState: appState)
         }
 
@@ -403,8 +403,7 @@ extension MenuBarItemImageCache {
                 isAppFrontmost: false,
                 isSettingsPresented: false,
                 settingsNavigationIdentifier: nil,
-                isItemHotkeyListExpanded: false,
-                isSimpleModeSettings: false
+                isItemHotkeyListExpanded: false
             )
         }
         return NavigationStateSnapshot(
@@ -413,8 +412,7 @@ extension MenuBarItemImageCache {
             isAppFrontmost: appState.navigationState.isAppFrontmost,
             isSettingsPresented: appState.navigationState.isSettingsPresented,
             settingsNavigationIdentifier: appState.navigationState.settingsNavigationIdentifier,
-            isItemHotkeyListExpanded: isItemHotkeyListExpanded,
-            isSimpleModeSettings: appState.navigationState.isSimpleModeSettings
+            isItemHotkeyListExpanded: isItemHotkeyListExpanded
         ).including(appState.navigationState.settingsProcessCapture)
     }
 
@@ -484,7 +482,7 @@ extension MenuBarItemImageCache {
                 await MainActor.run { self.loadFromDiskIfNeeded() }
                 guard self.liveRefreshTask == nil else { return }
                 MenuBarItemImageCache.diagLog.debug(
-                    "Starting live refresh (scope=\(nav.liveCaptureScope), simpleMode=\(nav.isSimpleModeSettings), thawBar=\(nav.isThawBarPresented), search=\(nav.isSearchPresented), settings=\(nav.isSettingsPresented))"
+                    "Starting live refresh (scope=\(nav.liveCaptureScope), thawBar=\(nav.isThawBarPresented), search=\(nav.isSearchPresented), settings=\(nav.isSettingsPresented))"
                 )
                 self.liveRefreshTask = Task { [weak self] in
                     guard let self else { return }

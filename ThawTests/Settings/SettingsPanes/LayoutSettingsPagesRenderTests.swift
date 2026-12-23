@@ -54,6 +54,7 @@ struct LayoutSettingsPagesRenderTests {
         let disclosures: [(AppNavigationState.SettingsDisclosure, String)] = [
             (.layoutSpacers, "Add Spacer"),
             (.layoutAppleItems, "Replace Control Center items"),
+            (.layoutYourItems, "Add Item"),
             (.layoutOptions, "Item arrangement"),
         ]
         for (disclosure, text) in disclosures {
@@ -63,6 +64,28 @@ struct LayoutSettingsPagesRenderTests {
             let shown = await page.texts(once: text)
             #expect(shown.contains { $0.contains(text) }, "\(disclosure) shows \(text)")
         }
+    }
+
+    @Test("With the workshop flag the page edits on one menu bar, in the Pocket until Sections is chosen, and pops out for groups; without it, on the section cards")
+    func editors() async {
+        let appState = seededAppState()
+        let workshop = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
+        let workshopTexts = await workshop.texts(once: "Drag an app up onto the menu bar")
+        #expect(workshopTexts.contains { $0.contains("Hiding method") })
+        #expect(!workshopTexts.contains { $0.contains("Menu Bar Items") })
+        #expect(!workshopTexts.contains { $0.contains("Drag items between sections") })
+        #expect(!workshop.elements(role: .button, label: "Groups, Spacers and Modules").isEmpty)
+        #expect(workshop.elements(role: .button, label: "Pop Out Editor").isEmpty)
+
+        WorkshopStyle.sections.remember()
+        let sections = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
+        let sectionsTexts = await sections.texts(once: "Drag an app along the menu bar")
+        #expect(sectionsTexts.contains { $0.contains("Menu Bar Items") })
+
+        let cards = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars), appState: appState)
+        let cardTexts = await cards.texts(once: "Drag items between sections")
+        #expect(!cardTexts.contains { $0.contains("Drag an app along the menu bar") })
+        #expect(!cards.elements(role: .button, label: "Pop Out Editor").isEmpty)
     }
 
     @Test("Visible's heading reads the menu bar's room with its count", arguments: [LayoutRoom.roomFor(4), .full, .overflowing])
@@ -299,6 +322,65 @@ struct LayoutSettingsPagesRenderTests {
         #expect(manager.groupSet.groups.isEmpty)
     }
 
+    @Test("A folder icon takes a colour, and a picked image takes it only with its appearance switch on")
+    func folderIconControls() async throws {
+        let folders = GroupFolders()
+        let folder = UUID()
+        let page = page(ThawForm { FolderIconControls(groupID: folder, folders: folders) }, appState: AppState())
+        let appearance = "Custom icon uses dynamic appearance"
+        // The form draws each switch's label as text beside an unlabeled box.
+        let switches = { page.elements().filter { OffscreenAccessibility.role(of: $0) == .checkBox } }
+        _ = await page.texts(once: "Folder icon")
+        #expect(page.elements().contains { OffscreenAccessibility.role(of: $0) == .menuButton }, "the icon menu draws")
+        #expect(!page.texts().contains(appearance), "a symbol has no appearance switch")
+
+        try OffscreenAccessibility.press(#require(switches().first))
+        await page.settle { folders.style(for: folder).color != nil }
+        #expect(folders.style(for: folder).color == .systemBlue)
+
+        var picked = folders.style(for: folder)
+        try picked.choose(.data(TestImages.png(width: 20, height: 16)))
+        folders.setStyle(picked, for: folder)
+        _ = await page.texts(once: appearance)
+        #expect(!page.texts().contains("Color"), "an image in its own colours takes none")
+
+        try OffscreenAccessibility.press(#require(switches().first))
+        await page.settle { folders.style(for: folder).customIsTemplate }
+        #expect(folders.style(for: folder).customIsTemplate)
+        #expect(await page.settle { page.texts().contains("Color") })
+    }
+
+    @Test("Your items: an item shows one action until it shows a menu, and a fifth item can't be added")
+    func customItems() async throws {
+        let items = CustomMenuBarItems()
+        let page = page(ThawForm { CustomMenuBarItemsSection(customItems: items) }, appState: AppState())
+        _ = await page.texts(once: "Add Item")
+        try page.press("Add Item")
+        _ = await page.texts(once: "Choose App…")
+        #expect(page.shows("Run the action"))
+        #expect(page.elements(role: .button, label: "Add Action").isEmpty, "one action needs no list")
+
+        var item = try #require(items.items.first)
+        item.click = .showMenu
+        items.update(item)
+        _ = await page.texts(once: "Add Action")
+        try page.press("Add Action")
+        await page.settle { items.items.first?.actions.count == 2 }
+        try page.press("Remove this action")
+        await page.settle { items.items.first?.actions.count == 1 }
+        #expect(items.items.first?.actions.count == 1)
+
+        for _ in 1 ... 3 {
+            items.add()
+        }
+        await page.settle { page.elements(role: .button, label: "Remove this item").count == 4 }
+        let add = try #require(page.elements(role: .button, label: "Add Item").first)
+        #expect((add.value(forKey: "accessibilityEnabled") as? Bool) == false, "four is the most")
+        try page.press("Remove this item")
+        await page.settle { items.items.count == 3 }
+        #expect(items.items.map(\.slot) == [2, 3, 4])
+    }
+
     @Test("In the Layout window, a group row selects its members")
     func groupSelectsMembers() async throws {
         let appState = seededAppState()
@@ -336,7 +418,7 @@ struct LayoutSettingsPagesRenderTests {
         let (appState, id) = try folderAppState()
         let folders = appState.groupFolders
         try #require(folders.isFolder(.user(id)))
-        folders.setStyle(GroupFolders.Style(symbol: "star"), for: id)
+        folders.setStyle(GroupFolders.Style(image: .symbol("star")), for: id)
         let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
         let texts = await page.texts(once: "Folder icon")
         #expect(texts.contains("Folder icon"))
@@ -347,11 +429,11 @@ struct LayoutSettingsPagesRenderTests {
         try #require(switches().count == 2)
         OffscreenAccessibility.press(switches()[1])
         await page.settle { folders.style(for: id).color != nil }
-        #expect(folders.style(for: id) == GroupFolders.Style(symbol: "star", color: .systemBlue), "the symbol stays as it was")
+        #expect(folders.style(for: id) == GroupFolders.Style(image: .symbol("star"), color: .systemBlue), "the symbol stays as it was")
 
         OffscreenAccessibility.press(switches()[1])
         await page.settle { folders.style(for: id).color == nil }
-        #expect(folders.style(for: id) == GroupFolders.Style(symbol: "star"))
+        #expect(folders.style(for: id) == GroupFolders.Style(image: .symbol("star")))
     }
 
     @Test("A group's own menu collapses it, and a running member's button takes that member out")

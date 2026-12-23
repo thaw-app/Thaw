@@ -219,7 +219,7 @@ final class MenuBarLeadingEdgeWatcher {
             Self.anchorsEdge(
                 width: item.bounds.width,
                 isVisibleControlItem: item.tag.matchesVisibleControlItem,
-                isOnScreen: item.isOnScreen,
+                isOnScreen: item.isOnScreen && !item.isFoldedBehindNativeOverflow,
                 isInVisibleSection: controller.section(for: item) == .visible
             )
         }

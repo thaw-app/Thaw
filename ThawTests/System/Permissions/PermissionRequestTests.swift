@@ -159,7 +159,7 @@ struct PermissionRequestTests {
             optional.stopCheck()
         }
         let view = VStack {
-            PermissionLabel(permission: required, titleFont: .headline, badgePlacement: .adjacent)
+            PermissionLabel(permission: required, titleFont: ThawType.heading, badgePlacement: .adjacent)
             PermissionLabel(permission: optional, badgePlacement: .trailing)
             PermissionLabel(permission: optional, badgePlacement: .below)
             PermissionStatusControl(permission: required, layout: .inline)

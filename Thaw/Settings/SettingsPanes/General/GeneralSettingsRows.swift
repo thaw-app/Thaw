@@ -8,8 +8,7 @@
 import SwiftUI
 import ThawUI
 
-// General settings rows, some also shown on Simple Mode's page, defined once
-// so their explanations cannot drift.
+// Settings rows defined once so their explanations cannot drift.
 
 // MARK: - LaunchAtLoginRow
 
@@ -41,42 +40,15 @@ struct LaunchAtLoginRow: View {
 
 // MARK: - ShowThawIconRow
 
-/// Whether the app's own menu bar icon is shown, and which icon it is.
+/// Whether the app's own menu bar icon is shown, which icon it is, and what its gestures do.
 struct ShowThawIconRow: View {
     @Environment(AppState.self) private var appState
     @Bindable var settings: GeneralSettings
     @State private var placementBlock: ControlItem.PlacementBlock?
 
-    /// Names only the gestures that currently do something: double-click needs
-    /// its shortcut enabled, and the swap and search options change what a click does.
-    private var gestureSummary: LocalizedStringResource {
-        let visibility = appState.settings.visibility
-        let doubleClickOpensAlwaysHidden = appState.settings.usesIconDoubleClickForAlwaysHidden
-        let click = ControlItem.plainClickAction(
-            identifier: .visible,
-            swapsOnClick: visibility.swapOnThawIconClick,
-            searchesOnClick: visibility.searchOnThawIconClick
-        )
-        switch (click, doubleClickOpensAlwaysHidden) {
-        case (.toggleSection, true):
-            return "Click to show hidden items, double-click for Always Hidden, and right-click for settings."
-        case (.toggleSection, false):
-            return "Click to show hidden items and right-click for settings."
-        case (.swap, true):
-            return "Click to swap shown and hidden items, double-click for Always Hidden, and right-click for settings."
-        case (.swap, false):
-            return "Click to swap shown and hidden items and right-click for settings."
-        case (.toggleSearch, true):
-            return "Click to search menu bar items, double-click for Always Hidden, and right-click for settings."
-        case (.toggleSearch, false):
-            return "Click to search menu bar items and right-click for settings."
-        }
-    }
-
     var body: some View {
         Toggle("Show \(Constants.displayName) icon", isOn: $settings.showThawIcon)
             .settingsSearchAnchor("general.showThawIcon")
-            .annotation(gestureSummary)
             .task {
                 guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
                 for await block in item.$placementBlock.values {
@@ -86,7 +58,7 @@ struct ShowThawIconRow: View {
         if settings.showThawIcon {
             ThawIconPicker(settings: settings)
                 .settingsSearchAnchor("general.thawIcon")
-            SearchOnIconClickToggle(settings: appState.settings.visibility)
+            ThawIconGestureRows(general: settings, visibility: appState.settings.visibility)
             if let placementBlock {
                 ThawPlacementWarning(block: placementBlock)
             }
@@ -99,17 +71,6 @@ struct ShowThawIconRow: View {
             // The dividers are switched off with the icon, so this matters with the icon hidden too.
             ThawPlacementWarning(block: .deniedBySystem)
         }
-    }
-}
-
-/// A plain click on the icon opens Search instead of revealing.
-struct SearchOnIconClickToggle: View {
-    @Bindable var settings: VisibilitySettings
-
-    var body: some View {
-        Toggle("Click the \(Constants.displayName) icon to search", isOn: $settings.searchOnThawIconClick)
-            .settingsSearchAnchor("general.searchOnThawIconClick")
-            .annotation("A click on the icon opens Search Menu Bar Items instead of showing the hidden items.")
     }
 }
 

@@ -63,7 +63,7 @@ extension DisplaySettingsPane {
 
             if differsFromTemplate(display) {
                 Button("Use Template") {
-                    applyTemplate(to: display)
+                    copySettings(displaySettings.globalConfiguration, to: display)
                 }
                 .buttonStyle(.settingsGlass)
                 .help(Text("Copy the template’s settings onto this display"))
@@ -85,28 +85,19 @@ extension DisplaySettingsPane {
         displaySettings.configuration(forUUID: display.id) != displaySettings.globalConfiguration
     }
 
+    /// Copies the template's or another display's settings onto a display.
     /// Spacing uses requestSpacingApply's confirmation because it can relaunch apps on the active display.
-    /// Other template controls are individually reversible and need no prompt.
-    private func applyTemplate(to display: DisplaySettingsManager.DisplayInfo) {
-        let template = displaySettings.globalConfiguration
+    /// The other settings are individually reversible and need no prompt.
+    func copySettings(_ source: DisplayThawBarConfiguration, to display: DisplaySettingsManager.DisplayInfo) {
         let spacingDiffers = displaySettings.configuration(forUUID: display.id).itemSpacingOffset
-            != template.itemSpacingOffset
+            != source.itemSpacingOffset
 
         displaySettings.updateConfiguration(forDisplayUUID: display.id) { config in
-            config
-                .withUseThawBar(template.useThawBar)
-                .withThawBarLocation(template.thawBarLocation)
-                .withThawBarLayout(template.thawBarLayout)
-                .withGridColumns(template.gridColumns)
-                .withAlwaysShowHiddenItems(template.alwaysShowHiddenItems)
-                .withThawBarItemScale(template.thawBarItemScale)
-                .withThawBarItemSpacing(template.thawBarItemSpacing)
-                .withThawBarTrimsItemMargins(template.thawBarTrimsItemMargins)
-                .withUseThawBarForAlwaysHidden(template.useThawBarForAlwaysHidden)
+            source.withItemSpacingOffset(config.itemSpacingOffset)
         }
 
         if spacingDiffers {
-            requestSpacingApply(for: display, offset: Double(template.itemSpacingOffset))
+            requestSpacingApply(for: display, offset: source.itemSpacingOffset)
         }
     }
 
@@ -184,7 +175,7 @@ extension DisplaySettingsPane {
     }
 
     /// Write-only mode restarts nothing, so the copy must not promise a relaunch.
-    /// The full warning is the notice at the top of the Spacing tab.
+    /// The full account is with the When spacing changes choice.
     private var spacingRowAnnotation: LocalizedStringResource {
         if displaySettings.spacingApplyMode == .writeOnly {
             "Used while this display has the menu bar. Apps show a change the next time they start, and each app can add its own padding."
@@ -203,15 +194,8 @@ extension DisplaySettingsPane {
 
     /// Use meaningful endpoint labels and one metric font to avoid size and width jitter while dragging.
     private func spacingValueLabel(_ draft: CGFloat) -> some View {
-        Group {
-            switch draft {
-            case -16: Text("None")
-            case 0: Text("Default")
-            case 16: Text("Max")
-            default: Text(verbatim: draft.formatted())
-            }
-        }
-        .font(ThawType.metric)
+        Text(verbatim: DisplaySpacingTitle.text(for: Double(draft)))
+            .font(ThawType.metric)
     }
 
     /// Attach the relaunch warning to pending changes; requestSpacingApply still handles confirmation and profile scope.

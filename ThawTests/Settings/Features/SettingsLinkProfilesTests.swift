@@ -251,6 +251,20 @@ struct SettingsLinkProfilesTests {
         }
     }
 
+    @Test("The settings process shows why the app's active profile is active")
+    func childShowsActivation() async throws {
+        try await withWorld(profiles: ["Work"]) { world in
+            let work = world.profiles.profiles[0].id
+            world.profiles.activate(work, by: .space(key: "space-2"))
+            world.profiles.holdForFocus(work)
+            try world.wire.send(Link.activation)
+            #expect(world.childProfiles.activationState == ProfileActivationState(
+                activation: ProfileActivation(profileID: work, source: .focus),
+                focusProfileID: work
+            ))
+        }
+    }
+
     // MARK: Actions
 
     @Test("Save Current runs in the app, and the settings process's Undo and Redo take the profile away and bring it back")
@@ -261,6 +275,7 @@ struct SettingsLinkProfilesTests {
             #expect(world.namesInApp == ["Desk"])
             let id = try #require(world.profiles.profiles.first?.id)
             #expect(world.profiles.activeProfileID == id)
+            #expect(world.profiles.activationState.activation == ProfileActivation(profileID: id, source: .you))
             #expect(world.undo.undoActionName == "Create Profile")
 
             world.undo.undo()

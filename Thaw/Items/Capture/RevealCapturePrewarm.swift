@@ -37,7 +37,10 @@ struct RevealCapturePrewarm {
     var retakeLedger: GlyphRetakeLedger? = .shared
 
     /// Briefly reveals concealed sections so their live glyphs can be captured before the assertion hides them again.
-    func capture(sections requestedSections: [MenuBarSection.Name], onlyMissingImages: Bool, tally: RequestedCaptureTally?) async {
+    /// With identifiers, only the items they name are considered.
+    func capture(
+        sections requestedSections: [MenuBarSection.Name], onlyMissingImages: Bool, among identifiers: Set<String>? = nil, tally: RequestedCaptureTally?
+    ) async {
         // Before the failure reset and the reveal: a locked pass must not toggle
         // the lock screen's bar or clear strikes it did not earn back.
         guard !isLocked("prewarmConcealedImages"), mayReveal() else { return }
@@ -69,7 +72,7 @@ struct RevealCapturePrewarm {
         // The width-retake limit holds for the whole pass, not for each section.
         var widthRetakesLeft = GlyphRetakeLedger.widthRetakesPerPass
         for section in sections {
-            guard let items = sectionItems(section) else { break }
+            guard let items = items(in: section, among: identifiers) else { break }
             guard !items.isEmpty else { continue }
 
             let displayID = displayID()
@@ -96,6 +99,12 @@ struct RevealCapturePrewarm {
 
         // One save after the whole pass: every save rewrites the entire cache.
         save()
+    }
+
+    /// The section's items, only those identifiers name when given, or nil once the app has gone.
+    private func items(in section: MenuBarSection.Name, among identifiers: Set<String>?) -> [MenuBarItem]? {
+        guard let identifiers else { return sectionItems(section) }
+        return sectionItems(section)?.filter { identifiers.contains($0.tag.tagIdentifier) }
     }
 
     /// Prewarms both hidden sections for the user. Items whose picture is already good are left
@@ -159,14 +168,24 @@ struct RevealCapturePrewarm {
     /// Whether a Hidden or Always Hidden item still draws its app icon for want of a picture that a capture
     /// would try to take. Items that keep failing are left out, so a capture that can't help isn't offered.
     var hiddenItemsNeedPictures: Bool {
-        [MenuBarSection.Name.hidden, .alwaysHidden].contains { section in
-            (sectionItems(section) ?? []).contains { item in
-                !Self.skips(item) && MenuBarItemImageCache.prewarmNeedsCapture(
-                    cachedImage: cachedImage(item.tag),
-                    wouldAttemptCapture: wouldAttemptCapture(item)
-                )
+        !itemsNeedingPictures.isEmpty
+    }
+
+    /// Those items, by tag identifier, which outlives a rebuilt menu bar.
+    var itemsNeedingPictures: Set<String> {
+        [MenuBarSection.Name.hidden, .alwaysHidden].reduce(into: []) { identifiers, section in
+            for item in sectionItems(section) ?? [] where !Self.skips(item) && MenuBarItemImageCache.prewarmNeedsCapture(
+                cachedImage: cachedImage(item.tag),
+                wouldAttemptCapture: wouldAttemptCapture(item)
+            ) {
+                identifiers.insert(item.tag.tagIdentifier)
             }
         }
+    }
+
+    /// Those a capture started now would reveal: none without leave to reveal, or while macOS has no room on the bar.
+    var itemsCapturableNow: Set<String> {
+        mayReveal() && !isNativeOverflowActive(displayID()) ? itemsNeedingPictures : []
     }
 
     /// Whether a prewarm leaves this item out: a switched-off Control Center module never draws.

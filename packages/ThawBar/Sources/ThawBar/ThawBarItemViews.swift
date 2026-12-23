@@ -37,6 +37,7 @@ struct ThawBarItemView: View {
 
     @State private var isHovered = false
     @State private var isPressed = false
+    @State private var frameInPanel = CGRect.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Hover and keyboard highlight look the same: both say "this one".
@@ -66,6 +67,7 @@ struct ThawBarItemView: View {
         let entry = self.entry
         let section = self.section
         let displayID = self.displayID
+        let frameInPanel = self.frameInPanel
         return { [source, weak host, weak panel] in
             guard let host else {
                 return
@@ -73,6 +75,13 @@ struct ThawBarItemView: View {
             let clickStartTime = ContinuousClock.now
             ThawBarItemView.diagLog.debug("click(\(button == .left ? "left" : "right")): user clicked \(entry.item.logString)")
             let panel = panel
+            panel?.noteClick(onItemAt: frameInPanel)
+            if source.keepsBarOpen(for: entry) {
+                // VoiceOver's Right-click shows a folder's menu, as a right-click with the mouse does.
+                guard button == .left else { return ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
+                Task { await source.open(entry, with: button, on: displayID) }
+                return
+            }
             host.hideSection(section, closing: panel)
             Task {
                 // Wait for the panel to close (KVO on isVisible) before
@@ -95,6 +104,8 @@ struct ThawBarItemView: View {
     }
 
     var body: some View {
+        let badge = source.badge(for: entry)
+        let isOpen = source.isOpen(entry)
         if let image = displayImage {
             // Colour icons keep their own colours so they stay recognizable;
             // single-ink captures take the bar's ink, since the bar they were
@@ -107,10 +118,11 @@ struct ThawBarItemView: View {
                 drawnSize: sizing.glyphSize(for: image)
             )
             .contentShape(Rectangle())
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInPanel = $0 }
             .background {
-                if isHighlighted || isPressed {
+                if isHighlighted || isPressed || isOpen {
                     Color.clear.thawGlass(
-                        .selection(.accentColor, strength: isPressed ? .selected : .hover),
+                        .selection(.accentColor, strength: isPressed || isOpen ? .selected : .hover),
                         in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
                     )
                 }
@@ -120,6 +132,12 @@ struct ThawBarItemView: View {
             // springs it; arrow keys move the highlight at once, and a press shows at once.
             .scaleEffect(glyphScale)
             .thawAnimation(ThawMotion.interactive, value: isHovered)
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    ThawBarItemBadge(label: badge)
+                        .offset(x: 4, y: -4)
+                }
+            }
             .onChange(of: activationRequest) {
                 if isKeyboardFocused {
                     leftClickAction()
@@ -139,17 +157,45 @@ struct ThawBarItemView: View {
                         }
                     },
                     thawMenuProvider: thawMenuProvider,
+                    menuOnRightClick: source.keepsBarOpen(for: entry),
                     onPress: { isPressed = $0 }
                 )
             }
             // The source caches names: an app's name mints an NSRunningApplication
             // per call, faster than the autorelease pool drains here.
             .accessibilityLabel(source.name(for: entry))
+            .accessibilityValue(badge ?? "")
             .accessibilityAddTraits(.isButton)
+            .thawSelectionCue(isSelected: isOpen, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
             .accessibilityAction(.default, leftClickAction)
             .accessibilityAction(named: "Click", leftClickAction)
             .accessibilityAction(named: "Right-click", rightClickAction)
         }
+    }
+}
+
+// MARK: - ThawBarItemBadge
+
+/// An app's badge, drawn as the Dock draws it: white text on a red capsule.
+public struct ThawBarItemBadge: View {
+    let label: String
+
+    public init(label: String) {
+        self.label = label
+    }
+
+    public var body: some View {
+        Text(label)
+            .font(ThawType.micro)
+            .fontWeight(.semibold)
+            .monospacedDigit()
+            .lineLimit(1)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 3)
+            .frame(minWidth: 13, minHeight: 13)
+            .background(Capsule().fill(.red))
+            .fixedSize()
+            .accessibilityHidden(true)
     }
 }
 
@@ -265,8 +311,8 @@ struct ThawBarItemClickView: NSViewRepresentable {
 
         override func rightMouseDown(with event: NSEvent) {
             // Option-right-click is Thaw's own menu for the item; a plain
-            // right-click still goes to the app's secondary menu.
-            if event.modifierFlags.contains(.option), let menu = thawMenu() {
+            // right-click still goes to the app's secondary menu, for an item that has an app.
+            if menuOnRightClick || event.modifierFlags.contains(.option), let menu = thawMenu() {
                 tooltipController.cancel()
                 NSMenu.popUpContextMenu(menu, with: event, for: self)
                 return
@@ -278,6 +324,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
 
         /// The item menu every Thaw surface offers. See LayoutBarItemMenu.
         var thawMenuProvider: (() -> NSMenu?)?
+        var menuOnRightClick = false
 
         private func thawMenu() -> NSMenu? {
             thawMenuProvider?()
@@ -317,6 +364,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
 
     /// Builds Thaw's item menu on demand. Nil where no app state is at hand.
     var thawMenuProvider: (() -> NSMenu?)?
+    var menuOnRightClick = false
     var onPress: (Bool) -> Void = { _ in /* Callers without a pressed look ignore presses. */ }
 
     func makeNSView(context _: Context) -> Represented {
@@ -329,6 +377,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
             onHover: onHover
         )
         view.thawMenuProvider = thawMenuProvider
+        view.menuOnRightClick = menuOnRightClick
         view.onPress = onPress
         return view
     }
@@ -345,6 +394,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
             onHover: onHover
         )
         nsView.thawMenuProvider = thawMenuProvider
+        nsView.menuOnRightClick = menuOnRightClick
         nsView.onPress = onPress
     }
 }

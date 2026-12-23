@@ -252,30 +252,28 @@ extension NSScreen {
     /// The application menu frame from AX, not notch-capped. Cached per display
     /// until the frontmost app or display geometry changes.
     ///
-    /// - Parameters:
-    ///   - bypassCache: Always query AX; use when polling for changes.
-    ///   - matchingOwner: Require the supplied owner and bypass the cache, which does not record AX provenance.
-    func getApplicationMenuFrame(bypassCache: Bool = false, matchingOwner owner: pid_t? = nil) -> CGRect? {
-        if let owner { return computeApplicationMenuFrame(bypassCache: true, matchingOwner: owner) }
+    /// - Parameter bypassCache: Always query AX; use when polling for changes.
+    func getApplicationMenuFrame(bypassCache: Bool = false) -> CGRect? {
+        if bypassCache { return computeApplicationMenuFrame(bypassCache: true) }
         NSScreen.invalidateApplicationMenuFrameCacheIfNeeded()
         let id = displayID
-        if !bypassCache, let cached = NSScreen.displayCache.withLock({ $0.menuFrames[id] }) {
+        if let cached = NSScreen.displayCache.withLock({ $0.menuFrames[id] }) {
             return cached
         }
 
         let generation = NSScreen.displayCache.withLock { $0.generation }
-        let result = computeApplicationMenuFrame(bypassCache: bypassCache)
-        if !bypassCache, let result {
+        let result = computeApplicationMenuFrame(bypassCache: false)
+        if let result {
             NSScreen.displayCache.withLock { $0.storeMenuFrame(result, for: id, generation: generation) }
         }
         return result
     }
 
-    private func computeApplicationMenuFrame(bypassCache: Bool, matchingOwner owner: pid_t? = nil) -> CGRect? {
+    private func computeApplicationMenuFrame(bypassCache: Bool) -> CGRect? {
         // Treat the degenerate no-main-screen case like the main screen.
         let isMainScreen = NSScreen.main.map { self == $0 } ?? true
 
-        if let menuFrame = axApplicationMenuFrame(allowOwnerFallback: isMainScreen, matchingOwner: owner) {
+        if let menuFrame = axApplicationMenuFrame(allowOwnerFallback: isMainScreen) {
             // AX may report display-local coordinates; anchor to this screen's
             // global origin to match status-item bounds.
             return CGRect(x: frame.minX, y: menuFrame.minY, width: menuFrame.width, height: menuFrame.height)
@@ -283,28 +281,34 @@ extension NSScreen {
 
         // AX often reports nothing for secondary screens; borrow the main
         // screen's menu width.
-        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame(bypassCache: bypassCache, matchingOwner: owner) else {
+        guard !isMainScreen, let mainFrame = NSScreen.main?.getApplicationMenuFrame(bypassCache: bypassCache) else {
             return nil
         }
         return CGRect(x: frame.minX, y: mainFrame.minY, width: mainFrame.width, height: mainFrame.height)
     }
 
-    /// The frame union of the menu bar's app-menu children on this screen,
-    /// found through an AX hit test at the display origin.
-    ///
-    /// - Parameter allowOwnerFallback: Whether a failed hit test may fall back
-    ///   to the menu bar owner's AX tree, which only describes the main display.
-    private func axApplicationMenuFrame(allowOwnerFallback: Bool, matchingOwner owner: pid_t?) -> CGRect? {
-        var menuBar = AXHelpers.element(at: CGDisplayBounds(displayID).origin).flatMap { element -> AXElement? in
-            guard AXHelpers.roleString(for: element) == kAXMenuBarRole,
-                  owner.map({ AXHelpers.pid(for: element) == $0 }) ?? true
+    /// The display corner hits MenuBarAgent's window on macOS 27.3. Read inside
+    /// the title strip instead: it can switch before NSWorkspace reports the new owner.
+    private func displayedApplicationMenuBar() -> AXElement? {
+        let origin = CGDisplayBounds(displayID).origin
+        let height = getMenuBarHeightEstimate()
+        let point = CGPoint(x: origin.x + height, y: origin.y + height / 2)
+        guard let hit = AXHelpers.element(at: point) else { return nil }
+        switch AXHelpers.roleString(for: hit) {
+        case kAXMenuBarRole: return hit
+        case kAXMenuBarItemRole:
+            guard let bar = hit.value(kAXParentAttribute) as? AXElement,
+                  AXHelpers.roleString(for: bar) == kAXMenuBarRole
             else { return nil }
-            return element
+            return bar
+        default: return nil
         }
-        if menuBar == nil, allowOwnerFallback,
-           let app = NSWorkspace.shared.menuBarOwningApplication,
-           owner.map({ $0 == app.processIdentifier }) ?? true
-        {
+    }
+
+    /// The owner's AX tree only describes the main display.
+    private func axApplicationMenuFrame(allowOwnerFallback: Bool) -> CGRect? {
+        var menuBar = displayedApplicationMenuBar()
+        if menuBar == nil, allowOwnerFallback, let app = NSWorkspace.shared.menuBarOwningApplication {
             menuBar = AXHelpers.application(for: app).flatMap(AXHelpers.menuBar(for:))
         }
         guard let menuBar else {

@@ -49,6 +49,14 @@ struct PartialScanFollowUpTests {
         #expect(!MenuBarItemManager.unchangedCacheOwesDeferredWork(observationOnly: true, awaitsFullScan: true))
     }
 
+    @Test("A coalesced rerun on an unchanged bar reads it again only for a deferred overflow rebalance a fresh read can consume")
+    func coalescedRerunReadsForDeferredRebalance() {
+        #expect(MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: true, pendingDeferredRebalance: false, hasFreshKnownInventory: false))
+        #expect(MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: false, pendingDeferredRebalance: true, hasFreshKnownInventory: true))
+        #expect(!MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: false, pendingDeferredRebalance: true, hasFreshKnownInventory: false))
+        #expect(!MenuBarItemManager.coalescedRerunTakesPass(signatureChanged: false, pendingDeferredRebalance: false, hasFreshKnownInventory: true))
+    }
+
     @MainActor
     @Test(
         "A complete scan settles what a partial one left, and frees saves held longer than ten seconds",

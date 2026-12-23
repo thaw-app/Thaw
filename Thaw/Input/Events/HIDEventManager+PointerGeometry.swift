@@ -153,15 +153,13 @@ extension HIDEventManager {
         else {
             return false
         }
-        // The chevron is not an item, but a click on it is not empty space.
-        // Use the press location and cached bounds rather than an AX round trip on the tap.
-        if let location = clickLocation ?? MouseHelpers.locationCoreGraphics,
-           MenuBarItemAXProvider.nativeOverflowControlBounds(on: screen.displayID).contains(where: { $0.contains(location) })
-        {
+        // The normal item lane starts at the chevron. Its visible neighbours
+        // on the other side still own their clicks, even before the pointer moves.
+        let point = clickLocation ?? MouseHelpers.locationCoreGraphics
+        if let point, MenuBarItemAXProvider.nativeOverflowHitBounds(on: screen.displayID).contains(where: { $0.contains(point) }) {
             return false
         }
 
-        let point = clickLocation ?? MouseHelpers.locationCoreGraphics
         guard !isMouseInsideApplicationMenuClickRegion(screen: screen, at: point, allowGeometryFallback: true),
               !isMouseInsideMenuBarItem(appState: appState),
               !isMouseInsideThawIcon(appState: appState)
@@ -171,9 +169,7 @@ extension HIDEventManager {
 
         // A stale cache can miss a visible icon, letting a click beside it read
         // as empty space; check the same on-screen bounds the reveal reads.
-        if let pointerLocation = MouseHelpers.locationCoreGraphics,
-           isMouseInsideOnScreenItemBounds(appState: appState, at: pointerLocation) || isMouseInsideDrawnBarItem(appState: appState, at: pointerLocation)
-        {
+        if let point, isMouseInsideOnScreenItemBounds(appState: appState, at: point) || isMouseInsideDrawnBarItem(appState: appState, at: point) {
             return false
         }
         return true
@@ -189,7 +185,10 @@ extension HIDEventManager {
 
     func isMouseInsideThawBar(appState: AppState) -> Bool {
         guard let thawBarPanel = appState.menuBarManager.thawBarPanelIfCreated else { return false }
-        return Self.isPointer(MouseHelpers.locationAppKit, overThawBarAt: thawBarPanel.frame, isVisible: thawBarPanel.isVisible)
+        let pointer = MouseHelpers.locationAppKit
+        return [thawBarPanel, thawBarPanel.folderBar].compactMap(\.self).contains {
+            Self.isPointer(pointer, overThawBarAt: $0.frame, isVisible: $0.isVisible)
+        }
     }
 
     /// A closed panel keeps its last frame, so only a visible one counts. The frame is grown first,

@@ -138,7 +138,9 @@ enum LayoutBarItemMenu {
     }
 
     static func moveEntry(for item: MenuBarItem, appState: AppState) -> NSMenuItem {
-        let current = appState.menuBarManager.sectionController.section(for: item)
+        // A folder in Hidden has no icon in the menu bar for the controller to place.
+        let isKeptFolder = GroupFolders.folderID(for: item.tag).map(appState.groupFolders.isKeptInHidden) == true
+        let current = isKeptFolder ? .hidden : appState.menuBarManager.sectionController.section(for: item)
         let submenu = NSMenu()
 
         for (index, name) in MenuBarSearchItemActions.moveDestinations(appState: appState).enumerated() {

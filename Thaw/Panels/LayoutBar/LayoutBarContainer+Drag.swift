@@ -32,7 +32,7 @@ extension LayoutBarContainer {
     func handleDrag(_ draggingInfo: NSDraggingInfo, phase: DragPhase) -> NSDragOperation {
         guard
             let sourceView = draggingInfo.draggingSource as? LayoutBarArrangedView,
-            admitsDrag(of: sourceView)
+            LayoutFolderDrop(source: sourceView, container: self)?.isAdmitted ?? admitsDrag(of: sourceView)
         else {
             return []
         }

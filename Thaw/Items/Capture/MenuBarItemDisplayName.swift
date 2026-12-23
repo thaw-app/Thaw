@@ -62,6 +62,12 @@ enum MenuBarItemDisplayName {
         displayName(for: item, customName: customNames[item.uniqueIdentifier])
     }
 
+    /// The name the item had before the user renamed it, so search can still find it by that. Empty when it
+    /// keeps its own name.
+    static func originalName(for item: MenuBarItem, customNames: [String: String]) -> String {
+        customNames[item.uniqueIdentifier] == nil ? "" : displayName(for: item, customName: nil)
+    }
+
     /// The user's names for items, by MenuBarItem.uniqueIdentifier. A view that reads
     /// MenuBarItemCustomNamesRevision.shared.value first redraws when one changes.
     static func customNames() -> [String: String] {

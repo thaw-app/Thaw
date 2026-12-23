@@ -5,14 +5,18 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Algorithms
 import SwiftUI
 import ThawUI
 
 struct HotkeysSettingsPane: View {
     @Environment(AppState.self) var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let settings: HotkeysSettings
     @State private var tab = ShortcutsTab.visibility
+    @State private var query = ""
+    @State private var filter = ShortcutFilter.all
+    @State private var itemRows: [MenuBarItemHotkeyRow] = []
+    @State private var isItemListExpanded = false
 
     var body: some View {
         // Read here, not inside the alert's binding, so the pane observes it.
@@ -21,46 +25,52 @@ struct HotkeysSettingsPane: View {
         // One tab per area, so a shortcut sits near its setting.
         let tabs = ShortcutsTab.offered(
             hasProfiles: !appState.profileManager.profiles.isEmpty,
-            profilesOn: appState.profilesFeature.isOn
+            profilesOn: appState.profilesFeature.isOn,
+            simpleMode: isSimpleMode
         )
+        let shownTab = tabs.contains(tab) ? tab : .visibility
+        let rows = ShortcutRow.rows(
+            on: tabs,
+            settings: settings,
+            simpleMode: isSimpleMode,
+            // The saved setting, which the settings process has too. A section there never learns it.
+            alwaysHiddenOn: appState.settings.layout.isAlwaysHiddenSectionEnabled,
+            items: itemRows,
+            profiles: appState.profileManager.profiles,
+            profileHotkeys: appState.profileManager.profileHotkeys
+        )
+        let search = ShortcutQuery(query)
+        // Simple Mode has a handful of shortcuts, listed without tabs or a filter.
+        let results = isSimpleMode || (search.isEmpty && filter == .all) ? nil : ShortcutRow.results(rows, query: search, filter: filter)
+        let needsItemPictures = results.map { $0.contains { $0.rows.contains(where: \.isItem) } }
+            ?? (shownTab.listsItems(simpleMode: isSimpleMode) && isItemListExpanded)
+
         ThawForm {
-            SettingsPaneTabs(
-                selection: $tab,
-                tabs: tabs,
-                tabForSection: ShortcutsTab.init(section:)
-            )
-            .onChange(of: tabs) { _, tabs in
-                // Deleting the last profile takes away the open tab, so the strip selects the first one again.
-                if !tabs.contains(tab) {
-                    tab = .visibility
+            if isSimpleMode {
+                ThawSection {
+                    ForEach(rows, content: shortcut)
                 }
-            }
-            ThawSection {
-                switch tabs.contains(tab) ? tab : .visibility {
-                case .visibility:
-                    hotkeyRecorder(forSection: .hidden)
-                    hotkeyRecorder(forSection: .alwaysHidden)
-                    hotkeyRecorder(forAction: .toggleSwap)
-                    hotkeyRecorder(forAction: .toggleAutoRehide)
-                    hotkeyRecorder(forAction: .toggleZenMode)
-                    hotkeyRecorder(forAction: .toggleApplicationMenus)
-                    hotkeyRecorder(forAction: .revealSystemMenuBar)
-                case .menuBarItems:
-                    hotkeyRecorder(forAction: .searchMenuBarItems)
-                    hotkeyRecorder(forAction: .showItemHints)
-                    MenuBarItemHotkeyList(
-                        menuBarManager: appState.menuBarManager,
-                        itemManager: appState.itemManager,
-                        imageCache: appState.imageCache
+            } else {
+                ShortcutsFilterBar(query: $query, filter: $filter)
+                if let results {
+                    ShortcutResults(groups: results, query: query, filter: filter, row: shortcut)
+                } else {
+                    SettingsPaneTabs(
+                        selection: $tab,
+                        tabs: tabs,
+                        tabForSection: ShortcutsTab.init(section:)
                     )
-                case .layout:
-                    hotkeyRecorder(forAction: .toggleLayoutEditor)
-                    hotkeyRecorder(forAction: .toggleLayoutWindow)
-                case .thawBar:
-                    hotkeyRecorder(forAction: .enableThawBar)
-                case .profiles:
-                    ForEach(appState.profileManager.profiles) { meta in
-                        profileHotkeyRecorder(for: meta)
+                    .onChange(of: tabs) { _, tabs in
+                        // Deleting the last profile takes away the open tab, so the strip selects the first one again.
+                        if !tabs.contains(tab) {
+                            tab = .visibility
+                        }
+                    }
+                    ThawSection {
+                        ForEach(rows.filter { $0.tab == shownTab && !$0.isItem }, content: shortcut)
+                        if shownTab.listsItems(simpleMode: isSimpleMode) {
+                            MenuBarItemHotkeyList(rows: itemRows, imageCache: appState.imageCache, isExpanded: $isItemListExpanded)
+                        }
                     }
                 }
             }
@@ -78,89 +88,116 @@ struct HotkeysSettingsPane: View {
         } message: { message in
             Text(message)
         }
-    }
-
-    @ViewBuilder
-    private func hotkeyRecorder(forAction action: HotkeyAction) -> some View {
-        if let hotkey = settings.hotkey(withAction: action) {
-            HotkeyRecorder(hotkey: hotkey) {
-                switch action {
-                case .toggleHiddenSection:
-                    Text("Show or hide hidden items")
-                        .settingsSearchAnchor("hotkeys.toggleHiddenSection")
-                case .toggleAlwaysHiddenSection:
-                    Text("Show or hide Always Hidden items")
-                        .settingsSearchAnchor("hotkeys.toggleAlwaysHiddenSection")
-                case .toggleSwap:
-                    Text("Swap shown and hidden items")
-                        .settingsSearchAnchor("hotkeys.toggleSwap")
-                case .searchMenuBarItems:
-                    Text("Search menu bar items")
-                        .settingsSearchAnchor("hotkeys.searchMenuBarItems")
-                case .showItemHints:
-                    Text("Open an item by letter")
-                        .settingsSearchAnchor("hotkeys.showItemHints")
-                case .revealSystemMenuBar:
-                    Text("Reveal the menu bar")
-                        .settingsSearchAnchor("hotkeys.revealSystemMenuBar")
-                case .enableThawBar:
-                    Text("Turn \(Constants.displayName) Bar on or off")
-                        .settingsSearchAnchor("hotkeys.enableThawBar")
-                case .toggleApplicationMenus:
-                    Text("Hide or show app menus")
-                        .settingsSearchAnchor("hotkeys.toggleApplicationMenus")
-                case .toggleAutoRehide:
-                    Text("Turn “Hide items again” on or off")
-                        .settingsSearchAnchor("hotkeys.toggleAutoRehide")
-                case .toggleZenMode:
-                    Text("Toggle Zen Mode")
-                        .settingsSearchAnchor("hotkeys.toggleZenMode")
-                case .toggleLayoutEditor:
-                    Text("Show Layout")
-                        .settingsSearchAnchor("hotkeys.toggleLayoutEditor")
-                case .toggleLayoutWindow:
-                    Text("Show Layout in a window")
-                        .settingsSearchAnchor("hotkeys.toggleLayoutWindow")
-                case .profileApply, .openMenuBarItem:
-                    EmptyView()
-                }
+        .onChange(of: appState.itemManager.itemCache, initial: true) { rebuildItemRows() }
+        .onChange(of: appState.menuBarManager.itemHotkeys) { rebuildItemRows() }
+        // The image cache runs live capture only while item rows show.
+        .onChange(of: needsItemPictures, initial: true) { _, needed in
+            appState.imageCache.isItemHotkeyListExpanded = needed
+        }
+        .task(id: needsItemPictures) {
+            // Hidden sections are captured only on request, so prewarm them.
+            guard needsItemPictures else { return }
+            await appState.imageCache.captureForItemHotkeyList()
+        }
+        .onDisappear {
+            appState.imageCache.isItemHotkeyListExpanded = false
+        }
+        .onChange(of: appState.navigationState.requestedSettingsSection) { _, section in
+            // A settings search result opens its tab, which the filtered list stands in for.
+            if section.flatMap(ShortcutsTab.init(section:)) != nil {
+                query = ""
+                filter = .all
             }
         }
     }
 
     @ViewBuilder
-    private func profileHotkeyRecorder(for meta: ProfileMetadata) -> some View {
-        if let hotkey = appState.profileManager.profileHotkeys[meta.id] {
-            HotkeyRecorder(hotkey: hotkey) {
+    private func shortcut(_ row: ShortcutRow) -> some View {
+        switch row.kind {
+        case let .action(action):
+            if let settingsRow = action.settingsRow {
+                HotkeyRecorder(hotkey: row.hotkey) {
+                    Text(settingsRow.title)
+                        .settingsSearchAnchor(settingsRow.anchor)
+                }
+                .shortcutNotice(for: row.hotkey)
+            }
+        case let .profile(meta):
+            HotkeyRecorder(hotkey: row.hotkey) {
                 Text(meta.name)
             }
+            .shortcutNotice(for: row.hotkey)
+        case let .item(item):
+            MenuBarItemHotkeyRowView(row: item, imageCache: appState.imageCache)
         }
     }
 
-    @ViewBuilder
-    private func hotkeyRecorder(forSection name: MenuBarSection.Name) -> some View {
-        // The saved setting, which the settings process has too. A section there never learns it.
-        if name != .alwaysHidden || appState.settings.layout.isAlwaysHiddenSectionEnabled {
-            if case .hidden = name {
-                hotkeyRecorder(forAction: .toggleHiddenSection)
-            } else if case .alwaysHidden = name {
-                hotkeyRecorder(forAction: .toggleAlwaysHiddenSection)
+    private func rebuildItemRows() {
+        itemRows = MenuBarItemHotkeyRow.rows(itemManager: appState.itemManager, itemHotkeys: appState.menuBarManager.itemHotkeys)
+    }
+}
+
+// MARK: - Filtering
+
+/// The page's filter field, with which shortcuts to list beside it.
+private struct ShortcutsFilterBar: View {
+    @Binding var query: String
+    @Binding var filter: ShortcutFilter
+
+    var body: some View {
+        ThawSection(isBordered: false) {
+            HStack(spacing: ThawSpacing.base) {
+                SettingsFilterField(prompt: "Filter shortcuts", clearLabel: "Clear filter", text: $query)
+                ThawPillPicker(
+                    selection: $filter,
+                    options: ShortcutFilter.allCases.map { ThawPillPicker.Option($0, title: $0.title) }
+                )
+                .accessibilityLabel("Show")
+                .fixedSize()
             }
         }
     }
 }
 
+/// The shortcuts the filter leaves, from every tab, under the tabs' names. Rows are the tabs' own, so a shortcut can
+/// be recorded here too.
+private struct ShortcutResults<Row: View>: View {
+    let groups: [ShortcutGroup]
+    let query: String
+    let filter: ShortcutFilter
+    @ViewBuilder let row: (ShortcutRow) -> Row
+
+    var body: some View {
+        if groups.isEmpty {
+            ThawSection {
+                Text(Self.emptyLine(query: query, filter: filter))
+                    .foregroundStyle(ThawInk.supporting)
+            }
+        } else {
+            ForEach(groups) { group in
+                ThawSection(group.tab.title) {
+                    ForEach(group.rows, content: row)
+                }
+            }
+        }
+    }
+
+    private static func emptyLine(query: String, filter: ShortcutFilter) -> LocalizedStringResource {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty {
+            return "No shortcuts match “\(trimmed)”"
+        }
+        return filter == .assigned ? "No shortcuts are assigned" : "Every shortcut is assigned"
+    }
+}
+
 // MARK: - MenuBarItemHotkeyList
 
-/// Per-item hotkeys that open an item's menu. Bindings for apps that are not
-/// running stay listed so they can be cleared.
+/// Per-item hotkeys that open an item's menu, behind a disclosure.
 private struct MenuBarItemHotkeyList: View {
-    let menuBarManager: MenuBarManager
-    let itemManager: MenuBarItemManager
+    let rows: [MenuBarItemHotkeyRow]
     let imageCache: MenuBarItemImageCache
-
-    @State private var isExpanded = false
-    @State private var rows: [Row] = []
+    @Binding var isExpanded: Bool
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
@@ -172,25 +209,9 @@ private struct MenuBarItemHotkeyList: View {
             } else {
                 // One row per item, as System Settings lists apps: the name truncates before the recorder moves.
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(rows, id: \.id) { row in
-                        HStack(spacing: ThawSpacing.inset) {
-                            iconView(for: row)
-                            VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
-                                Text(row.name)
-                                    .lineLimit(1)
-                                    .foregroundStyle(row.item != nil ? .primary : .secondary)
-                                Text(row.bundle)
-                                    .font(ThawType.detail)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            HotkeyRecorder(hotkey: row.hotkey) {
-                                EmptyView()
-                            }
-                        }
-                        .padding(.vertical, ThawSpacing.compact)
+                    ForEach(rows) { row in
+                        MenuBarItemHotkeyRowView(row: row, imageCache: imageCache)
+                            .padding(.vertical, ThawSpacing.compact)
                         if row.id != rows.last?.id {
                             Divider()
                         }
@@ -202,25 +223,42 @@ private struct MenuBarItemHotkeyList: View {
             Text("Open menu bar items")
                 .settingsSearchAnchor("hotkeys.openMenuBarItems")
         }
-        // The image cache runs live capture only while the list is expanded.
-        .onChange(of: isExpanded, initial: true) { _, expanded in
-            imageCache.isItemHotkeyListExpanded = expanded
-            rebuildRows()
+    }
+}
+
+/// One item's shortcut: its picture, name and bundle beside the recorder. An item whose app isn't running is dimmed
+/// and says so, and its shortcut can still be cleared.
+private struct MenuBarItemHotkeyRowView: View {
+    let row: MenuBarItemHotkeyRow
+    let imageCache: MenuBarItemImageCache
+
+    var body: some View {
+        // The item is the recorder's label, so the form gives the recorder the column the page's other shortcuts have.
+        HotkeyRecorder(hotkey: row.hotkey) {
+            HStack(spacing: ThawSpacing.inset) {
+                icon
+                VStack(alignment: .leading, spacing: ThawSpacing.hairline) {
+                    HStack(spacing: ThawSpacing.compact) {
+                        Text(row.name)
+                            .lineLimit(1)
+                            .foregroundStyle(row.isRunning ? .primary : .secondary)
+                        if !row.isRunning {
+                            ThawBadge("Not running")
+                        }
+                    }
+                    Text(row.bundle)
+                        .font(ThawType.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
         }
-        .onChange(of: itemManager.itemCache) { rebuildRows() }
-        .onChange(of: menuBarManager.itemHotkeys) { rebuildRows() }
-        .onDisappear {
-            imageCache.isItemHotkeyListExpanded = false
-        }
-        .task(id: isExpanded) {
-            // Hidden sections are captured only on request, so prewarm them.
-            guard isExpanded else { return }
-            await imageCache.captureForItemHotkeyList()
-        }
+        .shortcutNotice(for: row.hotkey)
     }
 
     @ViewBuilder
-    private func iconView(for row: Row) -> some View {
+    private var icon: some View {
         if let capture = row.item.flatMap({ imageCache.capturesByTag[$0.tag] }) {
             // Captured size, not a square that would distort wide items.
             Image(decorative: capture.cgImage, scale: capture.scale)
@@ -232,79 +270,6 @@ private struct MenuBarItemHotkeyList: View {
                 .frame(height: 18)
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private struct Row {
-        let id: String
-        let name: String
-        let bundle: String
-        let item: MenuBarItem?
-        let hotkey: Hotkey
-    }
-
-    private func makeRows() -> [Row] {
-        // By section, reversed so the rightmost item (the clock) comes first.
-        var rows = MenuBarSection.Name.allCases
-            .flatMap { itemManager.managedItems(for: $0).reversed() }
-            .filter { !$0.isControlItem && $0.sourcePID != nil }
-            .uniqued(on: \.uniqueIdentifier)
-            .compactMap { item -> Row? in
-                guard let hotkey = menuBarManager.itemHotkeys[item.uniqueIdentifier] else { return nil }
-                return Row(
-                    id: item.uniqueIdentifier,
-                    name: item.displayName,
-                    bundle: item.tag.namespace.description,
-                    item: item,
-                    hotkey: hotkey
-                )
-            }
-        let seen = Set(rows.map(\.id))
-
-        // Bound items whose app is not running, sorted for a stable order.
-        let customNames = Defaults.dictionary(forKey: .menuBarItemCustomNames) as? [String: String] ?? [:]
-        let absent = menuBarManager.itemHotkeys
-            .filter { id, hotkey in hotkey.keyCombination != nil && !seen.contains(id) }
-            .map { (id: $0.key, hotkey: $0.value, name: lastKnownName(for: $0.key, customNames: customNames)) }
-            .sorted { lhs, rhs in
-                if lhs.name != rhs.name {
-                    return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-                }
-                return lhs.id < rhs.id
-            }
-        for entry in absent {
-            rows.append(Row(
-                id: entry.id,
-                name: entry.name,
-                bundle: bundle(forIdentifier: entry.id),
-                item: nil,
-                hotkey: entry.hotkey
-            ))
-        }
-
-        return rows
-    }
-
-    private func rebuildRows() {
-        rows = makeRows()
-    }
-
-    /// Best-effort display name for an absent item: the saved custom name if
-    /// present, otherwise the title component of its identifier.
-    private func lastKnownName(for identifier: String, customNames: [String: String]) -> String {
-        if let custom = customNames[identifier], !custom.isEmpty {
-            return custom
-        }
-        // identifier is "namespace:title[:index]"; surface the title component.
-        let parts = identifier.split(separator: ":")
-        if parts.count >= 2 {
-            return String(parts[1])
-        }
-        return identifier
-    }
-
-    /// The bundle (namespace) component of an item identifier.
-    private func bundle(forIdentifier identifier: String) -> String {
-        MenuBarItemTag.persistentIdentifierParts(identifier)?.namespace ?? identifier
     }
 }
 
@@ -318,8 +283,15 @@ enum ShortcutsTab: CaseIterable, @MainActor ThawTab {
 
     /// The tabs the page shows. Profiles has one only while Profiles is on, since
     /// its shortcuts aren't listened for while it is off, and once a profile is saved.
-    static func offered(hasProfiles: Bool, profilesOn: Bool) -> [ShortcutsTab] {
-        allCases.filter { $0 != .profiles || (hasProfiles && profilesOn) }
+    /// Simple Mode has no profiles and none of the Layout shortcuts.
+    static func offered(hasProfiles: Bool, profilesOn: Bool, simpleMode: Bool = false) -> [ShortcutsTab] {
+        allCases.filter { tab in
+            switch tab {
+            case .profiles: hasProfiles && profilesOn && !simpleMode
+            case .layout: !simpleMode
+            case .visibility, .menuBarItems, .thawBar: true
+            }
+        }
     }
 
     /// The tab holding a search result's section.

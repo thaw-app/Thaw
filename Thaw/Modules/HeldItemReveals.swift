@@ -17,11 +17,18 @@ final class HeldItemReveals {
 
     private let reveal: (String) -> Void
     private let conceal: (String) -> Void
+    /// Hears each hold with its sender, for the Modules page's Recently list.
+    private let noteHold: (_ identifier: String, _ sender: String) -> Void
     private var holders: [String: Set<String>] = [:]
 
-    init(reveal: @escaping (String) -> Void, conceal: @escaping (String) -> Void) {
+    init(
+        reveal: @escaping (String) -> Void,
+        conceal: @escaping (String) -> Void,
+        noteHold: @escaping (_ identifier: String, _ sender: String) -> Void = { AutomationLog.shared.noteHold(of: $0, by: $1) }
+    ) {
         self.reveal = reveal
         self.conceal = conceal
+        self.noteHold = noteHold
     }
 
     func isHeld(_ identifier: String) -> Bool {
@@ -42,8 +49,12 @@ final class HeldItemReveals {
     /// Shows the item on every hold, not only the first: a click or another
     /// reveal may have hidden it since, and a new hold should bring it back.
     func hold(_ identifier: String, for sender: String) {
-        holders[identifier, default: []].insert(sender)
+        let isNew = holders[identifier, default: []].insert(sender).inserted
         reveal(identifier)
+        // A sender asking again for an item it holds did nothing new.
+        if isNew {
+            noteHold(identifier, sender)
+        }
     }
 
     func release(_ identifier: String, for sender: String) {

@@ -43,6 +43,7 @@ enum DisplayIdentifyOverlay {
                     number: numbers[cgID],
                     name: name.isEmpty ? String(localized: "Display") : name
                 )
+                .thawTextSize()
             )
             panel.setFrame(frame(centeredOn: screen), display: true)
             panel.orderFront(nil)
@@ -64,8 +65,9 @@ enum DisplayIdentifyOverlay {
     }
 
     /// Use a fixed card size rather than screen-proportional labels for comparable display identification.
-    private static func frame(centeredOn screen: NSScreen) -> NSRect {
-        let size = CGSize(width: 320, height: 132)
+    /// It grows with the text size, as the card's words do.
+    static func frame(centeredOn screen: NSScreen, textSize: ThawTextSize = .stored()) -> NSRect {
+        let size = CGSize(width: textSize.scaled(320), height: textSize.scaled(132))
         return NSRect(
             x: screen.frame.midX - size.width / 2,
             y: screen.frame.midY - size.height / 2,
@@ -102,8 +104,8 @@ private struct DisplayIdentifyCard: View {
     let number: Int?
     let name: String
 
-    /// Larger than largeTitle for reading across the room; still scales with the user's text size.
-    @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 56
+    /// Larger than largeTitle for reading across the room; grows with the app's text size.
+    @ThawScaledMetric private var numberSize: CGFloat = 56
 
     var body: some View {
         VStack(spacing: ThawSpacing.compact) {

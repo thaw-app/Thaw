@@ -26,10 +26,11 @@ enum UngroupUndo {
         undoManager.registerUndo(withTarget: manager) { [weak folders, weak undoManager] manager in
             manager.apply(previous)
             if let folderID {
-                folders?.restoreFolder(folderID)
+                // The style first: it says whether the folder has an icon in the menu bar.
                 if let folderStyle {
                     folders?.setStyle(folderStyle, for: folderID)
                 }
+                folders?.restoreFolder(folderID)
             }
             undoManager?.registerUndo(withTarget: manager) { [weak folders] manager in
                 ungroup(origin, name: name, manager: manager, folders: folders, undoManager: undoManager)

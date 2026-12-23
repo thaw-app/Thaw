@@ -53,6 +53,15 @@ final class Hotkey {
         isEnabledInApp ?? (listener != nil || isStandingDown)
     }
 
+    /// Holds a combination that macOS refused when the app asked for it. Not before setup, when nothing has asked yet.
+    var isRefused: Bool {
+        guard keyCombination != nil else { return false }
+        if let isEnabledInApp {
+            return !isEnabledInApp
+        }
+        return appState != nil && !isEnabled
+    }
+
     init(action: HotkeyAction, keyCombination: KeyCombination? = nil) {
         self.action = action
         self.keyCombination = keyCombination
@@ -85,6 +94,12 @@ final class Hotkey {
         guard listener != nil else { return }
         disable()
         isStandingDown = true
+    }
+
+    /// Asks for the combination again, as after another shortcut gave it up.
+    func claimAgain() {
+        let keyCombination = keyCombination
+        self.keyCombination = keyCombination
     }
 
     /// Stands Thaw's hotkeys down while its recorder listens, so the keys being replaced, and keys another Thaw

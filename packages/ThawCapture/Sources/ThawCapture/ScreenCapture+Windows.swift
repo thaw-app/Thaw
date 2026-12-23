@@ -95,6 +95,11 @@ public extension ScreenCapture {
         return VisibleMenuBarItemSample(bounds: capture.visibleItemBounds(on: CGDisplayBounds(displayID), menuEnd: menuEnd, notch: notch))
     }
 
+    /// Take only the indicated seat from the known host, never from the desktop underneath.
+    static func captureDragSourceForService(displayID: CGDirectDisplayID, bounds: CGRect) -> MenuBarHostingCapture? {
+        captureLiveHostingWindow(on: displayID)?.dragSource(in: bounds)
+    }
+
     /// Follow the live strip without enumerating ScreenCaptureKit content during a reveal.
     private static func captureLiveHostingWindow(on displayID: CGDirectDisplayID) -> MenuBarHostingCapture? {
         let display = CGDisplayBounds(displayID)

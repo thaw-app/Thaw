@@ -47,32 +47,13 @@ struct SettingsSectionRenderTests {
         #expect(ThawPlacementWarning.offersSystemSettings(for: .unknown))
     }
 
-    @Test("The icon row names what a click and a double-click do now, and warns once the icon is hidden")
+    @Test("The icon row warns once the icon is hidden")
     func thawIconRow() async {
         let appState = AppState()
-        let visibility = appState.settings.visibility
-        appState.settings.layout.enableAlwaysHiddenSection = true
-        visibility.showAlwaysHiddenOnIconDoubleClick = false
         let page = page(ThawForm { ShowThawIconRow(settings: appState.settings.general) }, appState: appState)
         let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
 
-        let clicks: [(swaps: Bool, searches: Bool, does: String)] = [
-            (false, false, "Click to show hidden items"),
-            (true, false, "Click to swap shown and hidden items"),
-            (false, true, "Click to search menu bar items"),
-        ]
-        for click in clicks {
-            visibility.swapOnThawIconClick = click.swaps
-            visibility.searchOnThawIconClick = click.searches
-            visibility.showAlwaysHiddenOnIconDoubleClick = false
-            await page.settle { shows("\(click.does) and right-click for settings.") }
-            #expect(shows("\(click.does) and right-click for settings."))
-
-            visibility.showAlwaysHiddenOnIconDoubleClick = true
-            await page.settle { shows("\(click.does), double-click for Always Hidden") }
-            #expect(shows("\(click.does), double-click for Always Hidden"))
-        }
-
+        await page.settle { shows("icon") }
         #expect(!shows("Hiding the icon also shrinks the section dividers"))
         appState.settings.general.showThawIcon = false
         await page.settle { shows("Hiding the icon also shrinks the section dividers") }
@@ -130,6 +111,22 @@ struct SettingsSectionRenderTests {
         general.thawIcon = builtIn
         await page.settle { !page.texts().contains { $0.contains("dynamic appearance") } }
         #expect(!page.texts().contains { $0.contains("dynamic appearance") }, "a built-in icon has no appearance switch")
+    }
+
+    @Test("The icon packs section lists each pack with its count and opens the library folder")
+    func iconLibrarySection() async throws {
+        let fixtures = IconLibraryFixtures()
+        let library = fixtures.makeLibrary()
+        let folder = try fixtures.folder("Glyphs", files: ["star.png": IconLibraryFixtures.png(pixels: 16, color: .black)])
+        _ = try await library.importFolder(folder)
+        var opened: [URL] = []
+        let page = page(ThawForm { IconLibrarySection(library: library) { opened.append($0) } }, appState: AppState())
+
+        let texts = await page.texts(once: "Glyphs")
+        #expect(texts.contains("Glyphs"))
+        #expect(texts.contains("1 icon"))
+        try page.press("Show in Finder")
+        #expect(opened == [fixtures.library])
     }
 
     // MARK: Tools

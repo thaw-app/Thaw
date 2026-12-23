@@ -20,4 +20,10 @@ extension AppState {
             isDark: SystemAppearance.current == .dark
         ).launcherLook()
     }
+
+    /// The search field's beam, from the same look.
+    var searchFieldBeam: SearchFieldBeam {
+        let configuration = appearanceManager.effectiveConfiguration
+        return MenuBarBeamRule.searchFieldBeam(configuration.current.beam, shapeKind: configuration.shapeKind)
+    }
 }

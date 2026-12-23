@@ -124,7 +124,7 @@ extension SettingsURIResponseSuites {
             #expect(profiles.map { $0["isActive"] as? Bool } == [false, true])
         }
 
-        @Test("get-appearance sends the shared appearance as it is encoded for partners")
+        @Test("get-appearance sends the shared appearance as it is encoded for partners, and the look's beam")
         func getAppearanceSendsTheSharedAppearance() async throws {
             let fake = FakeLauncherEnvironment()
             let capture = try await fake.send("thaw://get-appearance?\(callback)")
@@ -134,7 +134,8 @@ extension SettingsURIResponseSuites {
             #expect(response["status"] as? String == "success")
             let data = try #require(response["data"] as? [String: Any])
             let encoded = try JSONEncoder().encode(fake.appearance)
-            let expected = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+            var expected = try #require(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+            expected["beam"] = "ocean"
             #expect(NSDictionary(dictionary: data) == NSDictionary(dictionary: expected))
             #expect(data["colorScheme"] as? String == "dark")
             #expect(fake.itemReads + fake.profileReads == 0)

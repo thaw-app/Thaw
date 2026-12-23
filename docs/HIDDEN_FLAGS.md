@@ -22,6 +22,9 @@ path runs; a relaunch of Thaw is the simplest way to guarantee that.
 | --------------------------------- | ---- | ------- | ------ |
 | `inputPauseThresholdMs`           | Int  | `50`    | Milliseconds of input inactivity required before a menu-bar item reorder move proceeds. Widen this if repeated cursor "kidnapping" during reordering is an issue. |
 | `disableNotificationCenterBridge` | Bool | `false` | Turns off the bridge that lets a Clock click or the system shortcut open Notification Center while items are hidden. Those clicks then go to macOS untouched and do not open it until the hidden items are shown. Set this only if Clock clicks misbehave. |
+| `disableRevealMotion`             | Bool | `false` | Turns off the short frost Thaw draws over the menu bar as it shows or hides a section. Items then appear and go the way macOS draws them. Reduce Motion turns it off too. |
+| `disableIconMotion`               | Bool | `false` | Turns off the short change Thaw's icon makes from one image to the other as a section shows or hides. The icon then switches images at once. Reduce Motion turns it off too. |
+| `enableLayoutWorkshop`            | Bool | `false` | Turns Settings › Layout's section cards into one menu bar over the desktop with every app in a grid under it. Reopen Settings after setting it. |
 | `axMessagingTimeout`              | Float | `1.0`  | Seconds an accessibility message may block before it fails, applied to every accessibility element as it is wrapped. `0` restores the system default of six seconds. |
 | `Thaw.debugOverflowSpacerWidth`   | Float | unset  | Width in points of a debug spacer item used to experiment with where the macOS 27 overflow chevron lands. `0` or unset removes it. Relaunch Thaw the first time you set it. |
 

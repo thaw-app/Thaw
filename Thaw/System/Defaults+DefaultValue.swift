@@ -44,6 +44,7 @@ extension Defaults {
         static let menuBarArrangementMode = MenuBarArrangementMode.automatic
         static let enableExperimentalOverflowPrevention = false
         static let alwaysUseAppIconForMenuBarItems = false
+        static let captureHiddenItemsAutomatically = false
         static let enableMenuBarItemDescenders = false
         static let enableSwapBar = false
         static let swapOnThawIconClick = false
@@ -54,7 +55,7 @@ extension Defaults {
         static let showReleaseNotesAfterUpdate = true
         static let showSpaceIndicator = false
         static let enableRecordingWatch = false
-        static let enableNativeAppHiding = false
+        static let enableNativeAppHiding = true
         /// Stand-ins for Apple menu extras Thaw removes while they sit in a
         /// hidden section. Each is off by default and independent of the others.
         static let enableModuleStandIns = false

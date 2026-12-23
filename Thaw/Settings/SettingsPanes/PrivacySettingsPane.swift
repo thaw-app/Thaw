@@ -15,11 +15,12 @@ import ThawUI
 /// the diagnostic log it mirrors.
 struct PrivacySettingsPane: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var updatesManager: UpdatesManager
     @Bindable var privacySettings: PrivacySettings
 
     var body: some View {
-        ThawForm {
+        SettingsPageForm {
             SettingsPrivacyNotice(
                 title: "Nothing leaves this Mac",
                 message: "\(Constants.displayName) collects no analytics or usage data. Permission checks stay on your Mac. The only network calls are the ones listed below, and each has a switch."
@@ -30,6 +31,7 @@ struct PrivacySettingsPane: View {
             }
 
             OtherAppsSection(settings: appState.settings.privacy)
+                .fullModeOnly()
 
             ThawSection("Questions about privacy?") {
                 PrivacyQuestionsDisclaimer()
@@ -50,11 +52,19 @@ struct PrivacySettingsPane: View {
             // connection, so there is nothing to account for.
             if appState.moduleHost.isEnabled(.widgets) {
                 ThawSection("Local connection status") {
-                    Text("The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn Widgets off in Modules.")
+                    Text(Self.connectionNote(simpleMode: isSimpleMode))
                         .foregroundStyle(ThawInk.supporting)
                 }
             }
         }
+    }
+
+    /// Simple Mode has no Modules page, so it doesn't say Widgets is turned off there.
+    static func connectionNote(simpleMode: Bool) -> LocalizedStringResource {
+        if simpleMode {
+            return "The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details."
+        }
+        return "The widget icon reads the connection type from macOS on this Mac. It does not contact a server or send network details, and it stops reading when you turn Widgets off in Modules."
     }
 
     // MARK: Permissions

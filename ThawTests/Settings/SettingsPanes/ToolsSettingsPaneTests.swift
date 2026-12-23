@@ -125,6 +125,7 @@ struct ToolsSettingsPaneTests {
         appState.navigationState.requestedSettingsSection = "Reset"
         await page.settle { hasButton(resetAll) }
         #expect(hasButton(resetAll))
+        #expect(hasButton(Self.shown("Export Settings")) && hasButton(Self.shown("Import Settings")), "Export and Import sit beside the reset")
         #expect(!hasButton(restart), "Reset shows only its own tools")
     }
 }

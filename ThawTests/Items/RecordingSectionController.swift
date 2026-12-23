@@ -93,9 +93,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         true
     }
 
-    var overflowHiddenIdentifiers: Set<String> {
-        []
-    }
+    var overflowHiddenIdentifiers: Set<String> = []
 
     var assignedSnapshotTags: Set<MenuBarItemTag> {
         []
@@ -150,12 +148,14 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         nil
     }
 
-    func setOverflowHiddenIdentifiers(_: Set<String>) -> Bool {
-        false
+    func setOverflowHiddenIdentifiers(_ identifiers: Set<String>) -> Bool {
+        let changed = overflowHiddenIdentifiers != identifiers
+        overflowHiddenIdentifiers = identifiers
+        return changed
     }
 
-    func setOverflowHiddenItems(_: [MenuBarItem]) -> Bool {
-        false
+    func setOverflowHiddenItems(_ items: [MenuBarItem]) -> Bool {
+        setOverflowHiddenIdentifiers(Set(items.map(\.uniqueIdentifier)))
     }
 
     func show(_: MenuBarSectionName, reconcileBoundary _: Bool, synchronizeOrder _: Bool) {}

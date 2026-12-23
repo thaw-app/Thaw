@@ -104,7 +104,8 @@ struct PunktoBarSourceTests {
         method: PunktoHidingMethod,
         hidden: Set<String>,
         items: [MenuBarItem]?,
-        opener: PunktoOpenerFake = PunktoOpenerFake()
+        opener: PunktoOpenerFake = PunktoOpenerFake(),
+        badge: @escaping (String) -> String? = { _ in nil }
     ) -> PunktoBarSource {
         let entries = PunktoHiddenItems.entries(
             method: method,
@@ -114,7 +115,7 @@ struct PunktoBarSourceTests {
             isRunning: { _ in true },
             name: { names[$0] }
         )
-        return PunktoBarSource(entries: entries, opener: opener.makeOpener()) { icons[$0.bundleID] }
+        return PunktoBarSource(entries: entries, opener: opener.makeOpener(), icon: { icons[$0.bundleID] }, badge: badge)
     }
 
     private func icon(of picture: MenuBarItemDisplayImage?) -> NSImage? {
@@ -133,6 +134,13 @@ struct PunktoBarSourceTests {
         #expect(entries.map { icon(of: source.picture(for: $0)) } == [icons["com.example.b"], icons["com.example.a"]])
         #expect(source.canShowPictures)
         #expect(source.menu(for: entries[0]) == nil)
+    }
+
+    @Test
+    func `each entry shows its app's Dock badge`() {
+        let items = [item("com.example.a", x: 30), item("com.example.b", x: 10)]
+        let source = source(method: .full, hidden: ["com.example.a", "com.example.b"], items: items) { $0 == "com.example.a" ? "3" : nil }
+        #expect(source.entries(on: 1).map { source.badge(for: $0) } == [nil, "3"])
     }
 
     @Test
