@@ -101,15 +101,14 @@ nonisolated struct SettingsURISender: Equatable, Sendable {
         return identity(of: signature, isAnchored: signature.isAnchored(toTeam:))
     }
 
-    /// The identity of the app at url, read from its running process when it has exactly one and url still
-    /// holds that process's code. Validating the app on disk reads all of it, which is too slow to repeat for every response.
+    /// The identity of the app at url, read from its running processes when they all have the same one and url
+    /// still holds their code. An app can run a second copy of itself, such as for its settings window. Validating the app on disk reads all of it, which is too slow to repeat for every response.
     static func identify(
         runningAppAt url: URL,
         processes: (URL) -> [pid_t] = runningProcesses(ofAppAt:)
     ) -> SettingsURISender? {
-        let running = processes(url)
-        guard running.count == 1, let pid = running.first,
-              let sender = identify(guestAttributes: [kSecGuestAttributePid: NSNumber(value: pid)]),
+        let senders = processes(url).map { identify(guestAttributes: [kSecGuestAttributePid: NSNumber(value: $0)]) }
+        guard let sender = senders.first ?? nil, senders.allSatisfy({ $0 == sender }),
               let codeHash = sender.codeHash, holdsCode(withHash: codeHash, at: url)
         else {
             return identify(appAt: url)

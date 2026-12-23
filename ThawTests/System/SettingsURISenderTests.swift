@@ -212,10 +212,10 @@ struct SettingsURISenderSignatureTests {
         #expect(SettingsURISender.identify(appAt: URL(fileURLWithPath: "/nonexistent/Thaw Test.app")) == nil)
     }
 
-    @Test("An app with one running process is identified by that process")
-    func runningAppIsIdentifiedByItsProcess() throws {
+    @Test("An app is identified by its running process, or by several that run the same code", arguments: [[1], [1, 1]] as [[pid_t]])
+    func runningAppIsIdentifiedByItsProcesses(processes: [pid_t]) throws {
         let launchd = URL(fileURLWithPath: "/sbin/launchd")
-        let sender = try #require(SettingsURISender.identify(runningAppAt: launchd) { _ in [1] })
+        let sender = try #require(SettingsURISender.identify(runningAppAt: launchd) { _ in processes })
         #expect(sender.bundleIdentifier == "com.apple.xpc.launchd")
         #expect(try SettingsURISender.holdsCode(withHash: #require(sender.codeHash), at: launchd))
     }
@@ -228,10 +228,10 @@ struct SettingsURISenderSignatureTests {
         #expect(!SettingsURISender.holdsCode(withHash: "aa", at: URL(fileURLWithPath: "/nonexistent/Thaw Test.app")))
     }
 
-    @Test("An app without exactly one readable process is identified by its files", arguments: [
-        [], [1, 1], [Int32.max],
+    @Test("An app whose processes are missing, unreadable or run other code is identified by its files", arguments: [
+        [], [1, 1], [1, getpid()], [Int32.max], [1, Int32.max],
     ] as [[pid_t]])
-    func appWithoutOneProcessIsIdentifiedOnDisk(processes: [pid_t]) {
+    func appWithoutMatchingProcessesIsIdentifiedOnDisk(processes: [pid_t]) {
         let app = URL(fileURLWithPath: "/System/Applications/Calculator.app")
         #expect(SettingsURISender.identify(runningAppAt: app) { _ in processes } == SettingsURISender.identify(appAt: app))
     }
