@@ -306,10 +306,11 @@ extension MenuBarItemManager {
         return Set(windows.map(\.windowID))
     }
 
-    /// Shows a concealed item where it sits, waits for the bar to draw it, and presses it if drawn
-    /// or if the active menu bar is on screen (where an undrawn item has no room left and in-place
-    /// press is the only way to open it; when an auto-hidden bar is slid away, pressing an undrawn
-    /// item would strand the bar visible until MenuBarAgent restarts). Right-click opens in place.
+    /// Shows a concealed item where it sits, waits for the bar to draw it, and presses it only then.
+    /// Pressing an item MenuBarAgent doesn't draw yet leaves it holding a selection it never lets go
+    /// of: the bar then stays over full-screen apps until MenuBarAgent restarts, also when it was on
+    /// screen for the press. An item folded behind the native overflow is known to MenuBarAgent, and
+    /// waitForDrawnStatusItem unfolds it or counts it as drawn. Right-click opens in place.
     private func revealAndPressConcealedItem(
         _ item: MenuBarItem,
         method: ConcealedItemOpenMethod,
@@ -322,9 +323,8 @@ extension MenuBarItemManager {
             return await pressConcealedItemInPlace(item, method: method)
         }
         let identifier = item.uniqueIdentifier
-        // No press until the bar draws it: an undrawn press is the one that strands the bar. With the
-        // bar slid away there is nothing to press; with it on screen an item still undrawn has no room
-        // on the bar, and the press it always had is the only way to open it.
+        // No press until the bar draws it, however long MenuBarAgent takes: the methods tried next find
+        // the item on the bar before they press or click it.
         let drawn = await waitForRevealedItem(item, on: displayID, alreadyRevealed: alreadyRevealed, controller: controller)
         guard !Task.isCancelled else {
             if !keepRevealOnFailure { Self.handBackPressReveal(identifier, pressed: false, controller: controller) }
@@ -338,8 +338,7 @@ extension MenuBarItemManager {
             }
             target = matched
         }
-        let activeDisplayID = Bridging.activeMenuBarDisplayID
-        guard !Task.isCancelled, drawn || MenuBarItemImageCache.isMenuBarOnScreen(displayID: activeDisplayID), await pressConcealedItemInPlace(target, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
+        guard !Task.isCancelled, drawn, await pressConcealedItemInPlace(target, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
             if !keepRevealOnFailure {
                 Self.handBackPressReveal(identifier, pressed: false, controller: controller)
             }
