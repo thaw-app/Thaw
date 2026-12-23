@@ -851,10 +851,12 @@ extension HIDEventManager {
                     return
                 }
 
-                let shouldArmGuard =
-                    appState.settings.general.showOnDoubleClick
-                        && hiddenSection.isHidden
-                        && (appState.menuBarManager.section(withName: .alwaysHidden)?.isEnabled ?? false)
+                let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden)
+                let shouldArmGuard = MenuBarSection.shouldGuardSecondClick(
+                    showOnDoubleClick: appState.settings.general.showOnDoubleClick,
+                    isAlwaysHiddenEnabled: alwaysHiddenSection?.isEnabled ?? false,
+                    isAlwaysHiddenShown: alwaysHiddenSection?.isHidden == false
+                )
 
                 // Arm the guard synchronously before toggling so the CGEventTap
                 // is active before any second click can arrive; a Task hop would

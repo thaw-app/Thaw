@@ -301,7 +301,11 @@ final class MenuBarSection {
 
         menuBarManager.iceBarPanel.close()
 
-        if preferredPresentationMode == .inlineHidingApplicationMenus {
+        if Self.needsApplicationMenusHidden(
+            mode: preferredPresentationMode,
+            isThawFrontmost: NSWorkspace.shared.frontmostApplication == .current,
+            isSettingsPresented: appState?.navigationState.isSettingsPresented ?? false
+        ) {
             menuBarManager.hideApplicationMenus()
         }
 

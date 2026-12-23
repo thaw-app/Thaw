@@ -22,6 +22,12 @@ Anything else goes before the first section, or in its own section after
 these four. The website shows each section's name beside its list, and counts
 the items under New and Fixed.
 
+## [Unreleased]
+
+### Fixed
+
+- **Double-clicking empty menu bar space shows Always Hidden items while Hidden ones are already open,** instead of closing them and bringing the app's menus back.
+
 ## [2.2.0-rc] - 2026-12-05
 
 **macOS 15 and 26 · Build 66**

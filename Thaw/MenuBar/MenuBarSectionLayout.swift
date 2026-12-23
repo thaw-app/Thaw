@@ -112,6 +112,36 @@ nonisolated extension MenuBarSection {
         hideApplicationMenus && !hideDockIconWhenToggling
     }
 
+    /// Whether the second click of a double-click must be caught to show the
+    /// always-hidden section.
+    ///
+    /// Also while only the hidden section is shown: the first click hides it,
+    /// which can bring the app's menus back under the cursor.
+    static func shouldGuardSecondClick(
+        showOnDoubleClick: Bool,
+        isAlwaysHiddenEnabled: Bool,
+        isAlwaysHiddenShown: Bool
+    ) -> Bool {
+        showOnDoubleClick && isAlwaysHiddenEnabled && !isAlwaysHiddenShown
+    }
+
+    /// Whether showing a section must hide the application menus.
+    ///
+    /// Just after a section closes, Thaw is still in front and its own short
+    /// menus were measured. The app's menus are about to return, so an inline
+    /// fit can't be trusted. An open Settings window keeps Thaw in front.
+    static func needsApplicationMenusHidden(
+        mode: PresentationMode,
+        isThawFrontmost: Bool,
+        isSettingsPresented: Bool
+    ) -> Bool {
+        switch mode {
+        case .inlineHidingApplicationMenus: true
+        case .inline: isThawFrontmost && !isSettingsPresented
+        case .iceBar: false
+        }
+    }
+
     /// Decides whether inline presentation fits, optionally allowing the app
     /// menus to be hidden to recover more space.
     static func presentationMode(
