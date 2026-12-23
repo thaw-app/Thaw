@@ -24,8 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// holds go when it stops running.
     lazy var heldItemReveals: HeldItemReveals = {
         let holds = HeldItemReveals(
-            reveal: { [unowned self] in appState.menuBarManager.sectionController.revealItemTemporarily($0) },
-            conceal: { [unowned self] in appState.menuBarManager.sectionController.concealTemporarilyRevealedItem($0) }
+            reveal: { [unowned self] in appState.itemManager.revealForHold($0, controller: appState.menuBarManager.sectionController) },
+            conceal: { [unowned self] in appState.menuBarManager.sectionController.concealReleasedItem($0) }
         )
         appState.moduleHost.onModuleQuit = { [weak holds] in holds?.releaseAll(for: $0) }
         holds.makeCurrent()

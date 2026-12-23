@@ -16,6 +16,8 @@ final class SharedSwitchReveals {
 
     /// The kit counts reveals, so each one keeps its own entry until it is handed back.
     private var companions = [String: [[String]]]()
+    /// The reveals of a held item, and what each brought along, to hand back when its last holder lets go.
+    private var keptForHold = [String: [[String]]]()
 
     func note(_ identifiers: [String], revealedWith identifier: String) {
         companions[identifier, default: []].append(identifiers)
@@ -28,6 +30,15 @@ final class SharedSwitchReveals {
             companions[identifier] = nil
         }
         return latest
+    }
+
+    func keepForHold(_ identifier: String, companions: [String]) {
+        keptForHold[identifier, default: []].append(companions)
+    }
+
+    /// One entry for each reveal the hold kept.
+    func takeKeptForHold(_ identifier: String) -> [[String]] {
+        keptForHold.removeValue(forKey: identifier) ?? []
     }
 
     /// The candidates of other bundles that live in the same app as the item.
@@ -88,6 +99,13 @@ extension MenuBarItemManager {
         let item = itemCache.managedItems.first { $0.uniqueIdentifier == identifier }
         let companions = item.map(itemsSharingSwitch(with:))?.map(\.uniqueIdentifier) ?? []
         controller.revealItemTemporarily(identifier, alongside: companions)
+    }
+
+    /// Reveals an item another app holds shown, and those that share its switch, until concealReleasedItem(_:ledger:).
+    func revealForHold(_ identifier: String, controller: any MenuBarSectionControlling) {
+        revealTemporarily(identifier, controller: controller)
+        let ledger = SharedSwitchReveals.shared
+        ledger.keepForHold(identifier, companions: ledger.handBack(for: identifier))
     }
 
     /// The processes whose open menu keeps the item shown: hiding it would hide the items that share its switch.

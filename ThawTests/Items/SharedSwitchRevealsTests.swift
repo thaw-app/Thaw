@@ -66,6 +66,57 @@ struct SharedSwitchRevealsTests {
         #expect(controller.immediateConceals == ["main"])
     }
 
+    /// Reveals minus conceals of each item, which is how the kit decides what stays shown.
+    private var stillShown: [String: Int] {
+        var counts = [String: Int]()
+        for identifier in controller.temporaryReveals {
+            counts[identifier, default: 0] += 1
+        }
+        for identifier in controller.immediateConceals {
+            counts[identifier, default: 0] -= 1
+        }
+        return counts.filter { $0.value != 0 }
+    }
+
+    @Test("A click's reveal that a hold kept shown is handed back at the release, with its companions")
+    func releaseHandsBackKeptReveals() {
+        let holds = HeldItemReveals(
+            reveal: { _ in }, conceal: { [controller, ledger] in controller.concealReleasedItem($0, ledger: ledger) }, noteHold: { _, _ in }
+        )
+        holds.hold("main", for: "module")
+        holds.hold("helper", for: "module")
+        controller.revealItemTemporarily("main", alongside: ["helper"], ledger: ledger)
+        controller.scheduleTemporaryItemConcealUnlessHeld("main", holds: holds, ledger: ledger)
+        #expect(controller.scheduledConceals.isEmpty)
+
+        controller.revealItemTemporarily("other", alongside: ["helper"], ledger: ledger)
+        controller.concealTemporarilyRevealedItemUnlessHeld("other", holds: holds, ledger: ledger)
+        #expect(stillShown == ["main": 1, "helper": 2])
+
+        holds.releaseAll(for: "module")
+        #expect(stillShown.isEmpty)
+    }
+
+    @Test("A held item brings its helper, and one release balances every hold but not a click still open")
+    func holdBringsTheHelper() {
+        let main = ItemsFixture.item("HeldMain"), helper = ItemsFixture.item("HeldHelper")
+        let manager = nativeManager(hidden: [main, helper])
+        let holds = HeldItemReveals(
+            reveal: { [controller] in manager.revealForHold($0, controller: controller) },
+            conceal: { [controller] in controller.concealReleasedItem($0) }, noteHold: { _, _ in }
+        )
+        holds.hold(main.uniqueIdentifier, for: "one")
+        holds.hold(main.uniqueIdentifier, for: "two")
+        #expect(stillShown == [main.uniqueIdentifier: 2, helper.uniqueIdentifier: 2])
+
+        manager.revealTemporarily(main.uniqueIdentifier, controller: controller)
+        holds.releaseAll(for: "one")
+        holds.releaseAll(for: "two")
+        #expect(stillShown == [main.uniqueIdentifier: 1, helper.uniqueIdentifier: 1])
+        controller.concealTemporarilyRevealedItemUnlessHeld(main.uniqueIdentifier, holds: holds)
+        #expect(stillShown.isEmpty)
+    }
+
     @Test("An item from before its app relaunched is found by the app's name")
     func relaunchedAppIsFound() throws {
         let bundleID = try #require(Bundle.main.bundleIdentifier)
