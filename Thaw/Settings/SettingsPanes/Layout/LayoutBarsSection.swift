@@ -42,11 +42,11 @@ struct LayoutBarsSection: View {
                 Text("Drag to move items. ⌘- or ⇧-click selects several.")
                     .font(ThawType.footnote)
                     .foregroundStyle(ThawInk.supporting)
-                    .help(Self.dragHint)
+                    .help(Text(Self.dragHint))
                     // The same width as the bars, which the form would otherwise centre at its row width.
                     .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }
             } else {
-                HiddenItemCaptureFooter(text: Text(Self.dragHint), searchAnchor: "layout.captureHiddenItems") {
+                HiddenItemCaptureFooter(text: Text("Drag items between sections."), more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
                     LayoutPopOutButton()
                 }
                 // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
@@ -59,7 +59,7 @@ struct LayoutBarsSection: View {
         }
     }
 
-    private static let dragHint: LocalizedStringKey = "Drag items between sections, or ⌥-arrows to move the selected one. ⌘- or ⇧-click selects several. Hold ⌘ Command to drag in the menu bar."
+    private static let dragHint: LocalizedStringResource = "Drag items between sections, or ⌥-arrows to move the selected one. ⌘- or ⇧-click selects several. Hold ⌘ Command to drag in the menu bar."
 }
 
 /// Opens the Layout window, beside Capture under the page's editor. Not inside the pop-out itself.

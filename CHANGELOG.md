@@ -43,6 +43,11 @@ the items under New and Fixed.
 - Icons you drag on the Layout page cast a shadow while you hold them.
 - Capture Hidden Items shows a check when it's done.
 - Switching tabs on the Layout page brings the new tab in from its side.
+- Simple Mode explains dragging icons between the sections on its Layout page, and says what clicking the Thaw icon does with your settings.
+- The welcome screens offer the same update choices as Settings: Off, Check only, or Check and download.
+- The line under the Layout page's bars is shorter, with the rest behind an info button, and Capture Hidden Items stands out when pictures are missing.
+- Settings › Thaw Bar picks the display from the same picture as Displays, and When opened by a shortcut is now under All Displays.
+- Settings › Profiles names the selected profile in each section, and keeps replacing a profile apart from applying it.
 
 ### Fixed
 
@@ -58,6 +63,7 @@ the items under New and Fixed.
 - The message under the menu bar no longer cuts off its last letters.
 - Thaw no longer stops responding for a few seconds when another app asks it for its item pictures.
 - Finding a setting in Settings search that another setting hides now opens that setting and says what to turn on.
+- Going through the welcome screens again keeps your update choice.
 - Moving through the Thaw Bar with the arrow keys keeps the highlighted item in view, and up and down stay in the same column of a grid.
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.

@@ -18,7 +18,7 @@ struct ProfileLayoutBehaviorSection: View {
     var remote: SettingsRemote? = .current
 
     var body: some View {
-        ThawSection("Layout") {
+        ThawSection("Layout of “\(profile.name)”") {
             Toggle(isOn: keepsChanges) {
                 ThawRowLabel(
                     "Keep layout changes in this profile",

@@ -7,7 +7,7 @@
     "file": "Thaw/App/AppState.swift",
     "line": 22
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 497 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 496 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -20,9 +20,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/App/AppState.swift",
-    "line": 767
+    "line": 766
    },
-   "reason": "File should contain 400 lines or less: currently contains 767",
+   "reason": "File should contain 400 lines or less: currently contains 766",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

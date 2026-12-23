@@ -16,7 +16,15 @@ struct OnboardingDoneView: View {
     var launchAtLogin: LaunchAtLoginSetting?
     let onFinish: (OnboardingOutcome) -> Void
 
-    @State private var automaticUpdates = true
+    /// The choice made here, or nil while the picker shows the one it started with.
+    @State private var chosenUpdates: AutomaticUpdates?
+
+    private var automaticUpdates: AutomaticUpdates {
+        chosenUpdates ?? OnboardingOutcome.startingUpdates(
+            current: appState.updatesManager.automaticUpdates,
+            hasChosen: Defaults.bool(forKey: .hasSeenUpdateConsent)
+        )
+    }
 
     var body: some View {
         OnboardingPage {
@@ -53,10 +61,7 @@ struct OnboardingDoneView: View {
     private var howItWorks: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             step("hand.draw", SimpleModeHowItWorks.hide)
-            step("cursorarrow.click", SimpleModeHowItWorks.show(
-                showsIcon: appState.settings.general.showThawIcon,
-                showsOnClick: appState.settings.visibility.showOnClick
-            ))
+            step("cursorarrow.click", SimpleModeHowItWorks.show(settings: appState.settings))
         }
         .frame(maxWidth: 440, alignment: .leading)
     }
@@ -85,8 +90,11 @@ struct OnboardingDoneView: View {
                 .shortcutNotice(for: hotkey)
             }
             if Constants.supportsSparkleUpdates {
-                Toggle("Check for updates automatically", isOn: $automaticUpdates)
-                    .toggleStyle(.checkbox)
+                ThawPicker("Automatic updates", selection: Binding(get: { automaticUpdates }, set: { chosenUpdates = $0 })) {
+                    ForEach(AutomaticUpdates.allCases) { mode in
+                        Text(mode.localized).tag(mode)
+                    }
+                }
             }
         }
         .padding(ThawSpacing.gutter)

@@ -31,7 +31,7 @@ struct ProfileSettingsPane: View {
     /// Computed with previewedProfile when the selection changes, so drawing
     /// the page does not re-read the bar.
     @State private var previewedDiff: ProfileLayoutDiff?
-    /// Until the first preview has come, which in the settings process the app sends.
+    /// Until the selected profile's preview has come, which in the settings process the app sends.
     @State private var awaitsPreview = true
     @State private var selectedProfileID: UUID?
     @FocusState private var isListFocused: Bool
@@ -77,6 +77,7 @@ struct ProfileSettingsPane: View {
                     remote: remote
                 )
                 ProfileChangesSection(
+                    name: selected.name,
                     profile: previewedProfile,
                     diff: previewedDiff,
                     awaitsPreview: awaitsPreview,
@@ -87,6 +88,10 @@ struct ProfileSettingsPane: View {
             }
         }
         .onChange(of: selectedProfile?.id, initial: true) { _, id in
+            // The changes of the profile picked before would read as this one's until the app answers.
+            previewedProfile = nil
+            previewedDiff = nil
+            awaitsPreview = true
             if let id {
                 previewProfile(id: id)
             }
@@ -198,7 +203,7 @@ struct ProfileSettingsPane: View {
     }
 
     /// Reads the selected profile again after it or the bar changed, so its
-    /// "Applying this profile changes" section stays true.
+    /// "What applying changes" section stays true.
     private func refreshPreview() {
         if let id = selectedProfile?.id {
             previewProfile(id: id)
@@ -261,10 +266,10 @@ extension ProfileSettingsPane {
 
     private func previewProfile(id: UUID) {
         runner.run(.preview(id: id)) { outcome in
-            awaitsPreview = false
             // An answer from the app may arrive after another profile was picked. A profile that
             // couldn't be read clears the one before it, so its changes don't show under this one.
             guard id == selectedProfile?.id else { return }
+            awaitsPreview = false
             previewedDiff = outcome?.preview?.diff
             previewedProfile = outcome?.preview?.profile
         }

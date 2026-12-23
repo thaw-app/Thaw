@@ -6,9 +6,11 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import Foundation
 import SwiftUI
 import Testing
 @testable import Thaw
+import ThawUI
 
 /// Covers permission-window stage precedence across all flags, replay requests, and stale tour versions.
 @Suite("Onboarding sequencer")
@@ -205,5 +207,19 @@ struct OnboardingOutcomeTests {
     @Test("A replay or an upgrade keeps the mode in use", arguments: [false, true])
     func replayKeepsMode(current: Bool) {
         #expect(OnboardingOutcome.simpleMode(current: current, hasSeenOnboarding: true) == current)
+    }
+
+    @Test("A replay starts on the update choice in use; without one it starts on Check and download", arguments: AutomaticUpdates.allCases)
+    func updatesStartOnTheChoiceInUse(current: AutomaticUpdates) {
+        #expect(OnboardingOutcome.startingUpdates(current: current, hasChosen: true) == current)
+        #expect(OnboardingOutcome.startingUpdates(current: current, hasChosen: false) == .download)
+    }
+
+    @MainActor
+    @Test("The update choice reaches the app unchanged from the settings process", arguments: AutomaticUpdates.allCases)
+    func updatesSurviveTheLink(choice: AutomaticUpdates) throws {
+        let sent = OnboardingLink.Finish(outcome: OnboardingLink.Outcome(OnboardingOutcome(automaticUpdates: choice)))
+        let received = try JSONDecoder().decode(OnboardingLink.Finish.self, from: JSONEncoder().encode(sent))
+        #expect(received.outcome?.choices.automaticUpdates == choice)
     }
 }

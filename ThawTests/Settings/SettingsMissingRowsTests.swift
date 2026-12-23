@@ -14,18 +14,33 @@ import Testing
 struct SettingsMissingRowsTests {
     @Test("Simple Mode names a way back that works")
     func simpleModeHelp() {
-        #expect(SimpleModeHowItWorks.text(showsIcon: true, showsOnClick: true).contains("icon"))
-        let noIcon = SimpleModeHowItWorks.text(showsIcon: false, showsOnClick: true)
+        #expect(SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: true).contains("icon to show"))
+        let noIcon = SimpleModeHowItWorks.show(showsIcon: false, showsOnClick: true)
         #expect(!noIcon.contains("icon to show"))
         #expect(noIcon.contains("empty part of the menu bar"))
-        #expect(SimpleModeHowItWorks.text(showsIcon: false, showsOnClick: false).contains("shortcut"))
+        #expect(SimpleModeHowItWorks.show(showsIcon: false, showsOnClick: false).contains("shortcut"))
     }
 
-    @Test("The welcome's last page shows the same two sentences as Simple Mode, one at a time")
-    func howItWorksParts() {
-        let show = SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: true)
-        #expect(SimpleModeHowItWorks.text(showsIcon: true, showsOnClick: true) == "\(SimpleModeHowItWorks.hide) \(show)")
-        #expect(SimpleModeHowItWorks.hide.contains("⌘"))
+    @Test("The way back follows what a click on the icon does")
+    func simpleModeHelpFollowsTheClick() {
+        #expect(SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: true, iconClick: .swap).contains("swap"))
+        #expect(SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: true, iconClick: .search).contains("empty part of the menu bar"))
+        #expect(SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: false, iconClick: .search).contains("search"))
+        #expect(SimpleModeHowItWorks.show(showsIcon: false, showsOnClick: false, iconClick: .swap).contains("shortcut"))
+
+        let settings = AppState().settings
+        settings.general.showThawIcon = true
+        settings.visibility.swapOnThawIconClick = true
+        #expect(SimpleModeHowItWorks.show(settings: settings).contains("swap"))
+    }
+
+    @Test("The page with the picture teaches the drag there first, and ⌘-dragging second")
+    func simpleModeTeachesThePicture() throws {
+        let text = SimpleModeHowItWorks.hideInPicture
+        let below = try #require(text.range(of: "below"))
+        let command = try #require(text.range(of: "⌘"))
+        #expect(below.lowerBound < command.lowerBound)
+        #expect(SimpleModeHowItWorks.hide.contains("⌘"), "the welcome has no picture to drag in")
     }
 
     @Test("With the Dock icon off, a window you open only activates Thaw")

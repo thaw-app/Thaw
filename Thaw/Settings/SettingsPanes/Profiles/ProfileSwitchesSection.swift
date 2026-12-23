@@ -22,7 +22,7 @@ struct ProfileSwitchesSection: View {
 
     var body: some View {
         ThawSection {
-            Text("What switches to this profile")
+            Text("What switches to “\(profile.name)”")
         } content: {
             if let hotkey = profileManager.profileHotkeys[profile.id] {
                 HotkeyRecorder(hotkey: hotkey) {

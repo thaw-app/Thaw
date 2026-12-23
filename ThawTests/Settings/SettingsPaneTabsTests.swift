@@ -36,13 +36,12 @@ struct SettingsPaneTabsTests {
         #expect(ThawBarTab(section: "Preview") == nil)
         let lock = SearchIndex.entries.first { $0.id == "general.lockThawBarPosition" }?.sectionText
         #expect(lock.flatMap(ThawBarTab.init(section:)) == .allDisplays, "the position lock opens All Displays")
-        // The shortcut choice sits beside Location, and the notch switch under what happens when there isn't
-        // room, both on the Display tab, which a result opens by default.
-        for id in ["general.thawBarLocationOnHotkey", "general.useThawBarOnNotchOverflow"] {
-            let entry = SearchIndex.entries.first { $0.id == id }
-            #expect(entry?.pane == .thawBar)
-            #expect(entry?.sectionText == nil, "\(id) opens the Display tab")
-        }
+        let shortcut = SearchIndex.entries.first { $0.id == "general.thawBarLocationOnHotkey" }?.sectionText
+        #expect(shortcut.flatMap(ThawBarTab.init(section:)) == .allDisplays, "so does the shortcut choice, which is app-wide too")
+        // The notch switch sits under what happens when there isn't room, on the Display tab, which a result opens by default.
+        let notch = SearchIndex.entries.first { $0.id == "general.useThawBarOnNotchOverflow" }
+        #expect(notch?.pane == .thawBar)
+        #expect(notch?.sectionText == nil)
     }
 
     @Test("The template for new displays is searched on the Displays Template tab")

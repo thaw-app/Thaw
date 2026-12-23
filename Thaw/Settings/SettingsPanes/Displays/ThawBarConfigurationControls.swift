@@ -28,15 +28,12 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 
     @Environment(\.settingsSimpleMode) private var isSimpleMode
 
-    /// App-wide, so only the Thaw Bar page passes it; the template for new displays has no row for it.
-    private let shortcutPlacement: Binding<ThawBarShortcutPlacement>?
     private let useThawBarForAlwaysHidden: Bool
     private let context: Context
     private let extraControls: () -> ExtraControls
 
     init(
         bindings: ThawBarConfigurationBindings,
-        shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context,
         @ViewBuilder extraControls: @escaping () -> ExtraControls
@@ -49,7 +46,6 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
         _itemScale = bindings.itemScale
         _itemSpacing = bindings.itemSpacing
         _trimsItemMargins = bindings.trimsItemMargins
-        self.shortcutPlacement = shortcutPlacement
         self.useThawBarForAlwaysHidden = useThawBarForAlwaysHidden
         self.context = context
         self.extraControls = extraControls
@@ -81,16 +77,6 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             }
             .settingsSearchAnchor("displays.thawBarLocation")
             .annotation { locationAnnotation }
-
-            if let shortcutPlacement {
-                ThawPicker("When opened by a shortcut", selection: shortcutPlacement) {
-                    ForEach(ThawBarShortcutPlacement.allCases) { placement in
-                        Text(placement.localized).tag(placement)
-                    }
-                }
-                .settingsSearchAnchor("general.thawBarLocationOnHotkey")
-                .annotation { shortcutPlacementAnnotation(shortcutPlacement.wrappedValue) }
-            }
 
             ThawPillPicker(
                 "Arrangement",
@@ -172,16 +158,6 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     }
 
     @ViewBuilder
-    private func shortcutPlacementAnnotation(_ placement: ThawBarShortcutPlacement) -> some View {
-        switch placement {
-        case .location:
-            Text("Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar where Location says. This applies on every display.")
-        case .pointer:
-            Text("Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar centered on the pointer, wherever it is on the screen. This applies on every display.")
-        }
-    }
-
-    @ViewBuilder
     private var layoutAnnotation: some View {
         switch layout {
         case .horizontal:
@@ -197,13 +173,11 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 extension ThawBarConfigurationControls where ExtraControls == EmptyView {
     init(
         bindings: ThawBarConfigurationBindings,
-        shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context
     ) {
         self.init(
             bindings: bindings,
-            shortcutPlacement: shortcutPlacement,
             useThawBarForAlwaysHidden: useThawBarForAlwaysHidden,
             context: context
         ) {

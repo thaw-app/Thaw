@@ -27,7 +27,6 @@ struct AlwaysHiddenBarSettingsTests {
                             .withThawBarItemScale(1)
                             .withThawBarItemSpacing(8)
                     ),
-                    shortcutPlacement: .constant(.pointer),
                     useThawBarForAlwaysHidden: alwaysHidden,
                     context: .display
                 )
@@ -38,7 +37,7 @@ struct AlwaysHiddenBarSettingsTests {
         await page.settle { page.texts().contains("Always show hidden items") }
         let texts = page.texts()
         let showsControls = useThawBar || alwaysHidden
-        for label in ["Location", "Arrangement", "Columns", "When opened by a shortcut", "Item size"] {
+        for label in ["Location", "Arrangement", "Columns", "Item size"] {
             #expect(texts.contains(label) == showsControls, "\(label) follows either bar choice")
         }
     }

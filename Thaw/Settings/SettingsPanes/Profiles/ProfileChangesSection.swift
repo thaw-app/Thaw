@@ -8,14 +8,16 @@
 import SwiftUI
 import ThawUI
 
-/// What applying the selected profile would change, and the button that
-/// saves the current setup into it instead.
+/// What applying the selected profile would change, then, apart from it, the button that
+/// replaces the profile with the current setup.
 struct ProfileChangesSection: View {
     @Environment(AppState.self) private var appState
 
+    /// The selected profile's name, which the headings carry since the list can be scrolled away.
+    let name: String
     let profile: Profile?
     let diff: ProfileLayoutDiff?
-    /// True until the page has asked for a profile once and heard back, so nothing is said about one not read yet.
+    /// True until the selected profile has been read, so nothing is said about it, or saved into it, before.
     var awaitsPreview = false
     var isApplying = false
     let update: (ProfileManager.ProfileUpdateScope) -> Void
@@ -25,13 +27,19 @@ struct ProfileChangesSection: View {
     @State private var liveImages: [String: MenuBarItemDisplayImage] = [:]
 
     var body: some View {
-        ThawSection("Applying this profile changes") {
+        ThawSection("What applying “\(name)” changes") {
             if let profile {
                 ProfilePreviewView(profile: profile, diff: diff, liveImages: liveImages, isInline: true)
             } else if !awaitsPreview {
                 Text("This profile couldn't be read.")
                     .foregroundStyle(ThawInk.supporting)
+            } else {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(maxWidth: .infinity)
             }
+        }
+        ThawSection("Replace “\(name)” with your current setup") {
             ThawMenu(
                 primaryAction: { update(.all) },
                 content: {
@@ -45,7 +53,7 @@ struct ProfileChangesSection: View {
                 }
             )
             .help("Save the menu bar's current layout and settings into this profile")
-            .disabled(isApplying)
+            .disabled(isApplying || awaitsPreview)
         }
         .onChange(of: profile?.id, initial: true) {
             liveImages = ProfilePreviewModel.liveImages(in: appState)
