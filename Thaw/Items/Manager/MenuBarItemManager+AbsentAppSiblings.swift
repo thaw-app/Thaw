@@ -23,8 +23,11 @@ extension MenuBarItemManager {
             boundaryRepair.recordSectionTransition(companions.map(\.uniqueIdentifier), to: section)
             MenuBarItemManager.diagLog.info("Moved \(companions.map(\.logString)) to \(section.logString) with the app they share a switch with")
         }
+        // A refused commit moved nothing, so its apps' other items stay too.
+        let moved = items.filter { sectionController.authoredSection(for: $0.uniqueIdentifier) == section }
+        guard !moved.isEmpty else { return }
         let siblings = AbsentAppSiblings.carry(
-            items, to: section, in: sectionController, liveIdentifiers: Set(managedItems.map(\.uniqueIdentifier))
+            moved, to: section, in: sectionController, liveIdentifiers: Set(managedItems.map(\.uniqueIdentifier))
         )
         guard !siblings.isEmpty else { return }
         MenuBarItemManager.diagLog.info("Moved \(siblings) with their app to \(section.logString); they aren't on the bar")
