@@ -348,7 +348,7 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
 
         if isHidingUnsupported ||
             isAgentUngoverned ||
-            isLiveActivityPill ||
+            isTransientIndicator ||
             isLayoutAnchoredSystemItem ||
             isMenuBarAgentItemForcedVisible ||
             (namespace != .menuBarAgent && isNonConcealableSystemItem && !isControlCenterGovernable)
@@ -407,7 +407,7 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
     }
 
     public var isMovable: Bool {
-        !isLayoutAnchoredSystemItem && !isAgentUngoverned && !isCaptureActivityIndicator && !isLiveActivityPill && !isPinnedControlCenterControl
+        !isLayoutAnchoredSystemItem && !isAgentUngoverned && !isCaptureActivityIndicator && !isTransientIndicator && !isPinnedControlCenterControl
     }
 
     /// A Live Activity, drawn by MenuBarAgent for whichever app started it.

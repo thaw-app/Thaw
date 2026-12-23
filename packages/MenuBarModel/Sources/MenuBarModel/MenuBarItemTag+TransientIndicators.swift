@@ -7,7 +7,8 @@
 
 public extension MenuBarItemTag {
     /// A camera or microphone pill, drawn by MenuBarAgent while a capture runs. Each run gets a
-    /// new identifier, so one from an earlier run never comes back.
+    /// new identifier, so one from an earlier run never comes back and macOS has no saved position
+    /// or switch for it: like a Live Activity, it is shown, and is neither moved nor hidden.
     var isAudioVideoPill: Bool {
         namespace == .menuBarAgent && title.hasPrefix("av-module-pill-")
     }
