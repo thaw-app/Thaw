@@ -76,6 +76,7 @@ the items under New and Fixed.
 - Double-clicking empty menu bar space while your hidden items are open now shows the Always Hidden ones instead of only closing the section.
 - A hidden app no longer stays listed twice when its menu bar item gets a real name in place of a generic one, or only the capitals in its name change. Reported by @EncodeTS in [#1966](https://github.com/thaw-app/Thaw/issues/1966).
 - Layout no longer offers to hide AV Controls, the camera and microphone indicator, which macOS keeps shown. Reported by @mapoftheisland in [#1965](https://github.com/thaw-app/Thaw/issues/1965).
+- An app and the helper app inside it, which macOS can only hide together, now move, show and hide together, so neither icon goes missing. Reported by @mrtomatwo in [#1971](https://github.com/thaw-app/Thaw/issues/1971).
 
 ## [3.0.2] - 2026-12-23
 

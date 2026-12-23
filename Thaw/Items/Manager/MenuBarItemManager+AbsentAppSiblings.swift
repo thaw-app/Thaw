@@ -10,10 +10,19 @@ import MenuBarModel
 @MainActor
 extension MenuBarItemManager {
     /// Runs a section change's commit, then under Native hiding moves the same apps'
-    /// undrawn items to that section, so none left behind keeps an app on the bar.
+    /// undrawn items to that section, so none left behind keeps an app on the bar. The items of
+    /// helpers inside those apps go too, since one of them left in Hidden hides the whole app.
     func commitKeepingAppsTogether(_ items: [MenuBarItem], to section: MenuBarSection.Name, _ commit: () -> Void) {
+        let companions = switchCompanions(of: items, outside: section)
         commit()
         guard let sectionController, host.isNativeHidingActive() else { return }
+        if !companions.isEmpty, items.allSatisfy({ sectionController.section(for: $0) == section }) {
+            for companion in companions {
+                sectionController.setSection(section, item: companion)
+            }
+            boundaryRepair.recordSectionTransition(companions.map(\.uniqueIdentifier), to: section)
+            MenuBarItemManager.diagLog.info("Moved \(companions.map(\.logString)) to \(section.logString) with the app they share a switch with")
+        }
         let siblings = AbsentAppSiblings.carry(
             items, to: section, in: sectionController, liveIdentifiers: Set(managedItems.map(\.uniqueIdentifier))
         )

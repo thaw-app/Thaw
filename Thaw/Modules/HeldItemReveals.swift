@@ -101,15 +101,19 @@ final class HeldItemReveals {
 extension MenuBarSectionControlling {
     /// Conceals a temporarily revealed item now, unless a module holds it
     /// shown with thaw://reveal-item?hold=true.
-    func concealTemporarilyRevealedItemUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current) {
+    func concealTemporarilyRevealedItemUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
         guard HeldItemReveals.mayConceal(identifier, holds: holds) else { return }
-        concealTemporarilyRevealedItem(identifier)
+        for revealed in [identifier] + ledger.handBack(for: identifier) where HeldItemReveals.mayConceal(revealed, holds: holds) {
+            concealTemporarilyRevealedItem(revealed)
+        }
     }
 
     /// Schedules the re-concealment of a temporarily revealed item, unless a
     /// module holds it shown.
-    func scheduleTemporaryItemConcealUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current) {
+    func scheduleTemporaryItemConcealUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
         guard HeldItemReveals.mayConceal(identifier, holds: holds) else { return }
-        scheduleTemporaryItemConceal(identifier)
+        for revealed in [identifier] + ledger.handBack(for: identifier) where HeldItemReveals.mayConceal(revealed, holds: holds) {
+            scheduleTemporaryItemConceal(revealed)
+        }
     }
 }
