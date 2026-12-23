@@ -115,6 +115,7 @@ nonisolated struct NativeApplicationMenuClick {
 
     let title: Title
     let needsRedirection: Bool
+    let laterInput: NativeMenuBarLaterInput
     var gesture: NativeMenuBarGesture
 
     init?(
@@ -122,7 +123,8 @@ nonisolated struct NativeApplicationMenuClick {
         owner: pid_t,
         agentPID: @autoclosure () -> pid_t?,
         titleFrame: @autoclosure () -> CGRect?,
-        isTrackingMenu: @autoclosure () -> Bool
+        isTrackingMenu: @autoclosure () -> Bool,
+        laterInput: NativeMenuBarLaterInput = NativeMenuBarLaterInput()
     ) {
         let target = press.getIntegerValueField(.eventTargetUnixProcessID)
         let needsRedirection = target == Int64(owner)
@@ -133,6 +135,7 @@ nonisolated struct NativeApplicationMenuClick {
         else { return nil }
         title = Title(owner: owner, frame: frame, pressLocation: press.location)
         self.needsRedirection = needsRedirection
+        self.laterInput = laterInput
         gesture = NativeMenuBarGesture(press: press)
     }
 
@@ -156,6 +159,8 @@ nonisolated struct NativeApplicationMenuClick {
 /// under the pointer. Posting directly to MenuBarAgent can miss the same hit.
 @MainActor
 final class NativeMenuBarInput {
+    static let tapTypes: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+
     private enum Click {
         case overflow(NativeOverflowClick)
         case application(NativeApplicationMenuClick, NSRunningApplication)
@@ -172,7 +177,7 @@ final class NativeMenuBarInput {
     private func makeTap() -> EventTap {
         EventTap(
             label: "nativeMenuBarClickTap",
-            types: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .keyDown],
+            types: Self.tapTypes,
             location: .annotatedSessionEventTap,
             placement: .headInsertEventTap,
             option: .defaultTap
@@ -224,8 +229,6 @@ final class NativeMenuBarInput {
         case .leftMouseDown:
             cancelApplicationRecovery()
             return beginClick(event)
-        case .rightMouseDown, .otherMouseDown, .keyDown:
-            cancelApplicationRecovery()
         case .leftMouseDragged:
             return drag(event)
         case .leftMouseUp:
@@ -296,7 +299,7 @@ final class NativeMenuBarInput {
                         try? await Task.sleep(for: .milliseconds(90))
                     }
                     guard self?.manager?.isEnabled == true else { return }
-                    await Self.openApplicationMenu(title, release: point)
+                    await Self.openApplicationMenu(title, release: point, laterInput: click.laterInput)
                 }
             }
             return redirected
@@ -340,14 +343,16 @@ final class NativeMenuBarInput {
     /// Recheck the live title before pressing: an app switch or a changed menu
     /// must not turn the captured click into an action on another title.
     @concurrent
-    private static func openApplicationMenu(_ click: NativeApplicationMenuClick.Title, release: CGPoint) async {
-        guard !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
+    private static func openApplicationMenu(
+        _ click: NativeApplicationMenuClick.Title, release: CGPoint, laterInput: NativeMenuBarLaterInput
+    ) async {
+        guard !Task.isCancelled, !laterInput.hasArrived, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
         let app = AXUIElementCreateApplication(click.owner)
         AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
         guard let bar = AXPrimitives.elementAttribute(app, kAXMenuBarAttribute),
               let title = AXPrimitives.children(of: bar).first(where: { click.matches(AXPrimitives.frame(of: $0), release: release) }),
               await menuOwner == click.owner,
-              !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
+              !Task.isCancelled, !laterInput.hasArrived, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
         else { return }
         AXPrimitives.press(title)
     }
