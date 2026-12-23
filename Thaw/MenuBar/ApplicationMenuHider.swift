@@ -19,6 +19,10 @@ final class ApplicationMenuHider {
         var activateAsRegular: @MainActor () -> Void
         var activate: @MainActor () -> Void
         var deactivateToAccessory: @MainActor () -> Void
+        /// Closes the menus Thaw has in the menu bar, if one is open.
+        var closeOwnMenus: @MainActor () -> Void
+        /// Whether the Thaw Bar is showing the section, which then needs no room in the menu bar.
+        var isInThawBar: @MainActor (MenuBarSection.Name) -> Bool
         /// The screen with the active menu bar, without falling back to the main screen.
         var activeMenuBarScreen: @MainActor () -> NSScreen? = { NSScreen.screenWithActiveMenuBar }
         var mainScreen: @MainActor () -> NSScreen? = { NSScreen.main }
@@ -30,10 +34,16 @@ final class ApplicationMenuHider {
 
         /// Activates and deactivates the app through its app state.
         static func live(appState: AppState) -> Self {
-            Self(
+            let menus = ApplicationMenuTracking()
+            return Self(
                 activateAsRegular: { [weak appState] in appState?.activate(withPolicy: .regular) },
                 activate: { [weak appState] in appState?.activate() },
-                deactivateToAccessory: { [weak appState] in appState?.deactivate(withPolicy: .accessory) }
+                deactivateToAccessory: { [weak appState] in appState?.deactivate(withPolicy: .accessory) },
+                closeOwnMenus: { menus.close() },
+                isInThawBar: { [weak appState] name in
+                    let panel = appState?.menuBarManager.thawBarPanelIfCreated
+                    return panel?.presentation == .section && panel?.currentSection == name
+                }
             )
         }
     }
@@ -133,7 +143,7 @@ final class ApplicationMenuHider {
         hideIfNeedingRoom(menuBarManager.section(withName: shownName), on: screen)
     }
 
-    /// Hides the menus once the shown section settles, if it cannot fit inline beside them.
+    /// Hides the menus once the shown section settles, if it is shown inline and cannot fit beside them.
     @discardableResult
     func hideIfNeedingRoom(_ shownSection: MenuBarSection?, on screen: NSScreen) -> Task<Void, Never>? {
         guard let environment else {
@@ -146,7 +156,8 @@ final class ApplicationMenuHider {
             guard
                 !Task.isCancelled,
                 environment.activeMenuBarScreen()?.displayID == displayID,
-                let shownSection
+                let shownSection,
+                !environment.isInThawBar(shownSection.name)
             else {
                 return
             }
@@ -201,6 +212,7 @@ final class ApplicationMenuHider {
         }
         diagLog.info("Showing application menus")
         if deactivating {
+            environment.closeOwnMenus()
             environment.deactivateToAccessory()
         }
         isHidingApplicationMenus = false

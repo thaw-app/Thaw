@@ -41,6 +41,7 @@ the items under New and Fixed.
 - Settings export says so when one of your profiles is damaged, instead of saving a file that can't be imported.
 - If you had zoomed Thaw in or out, updating now picks the closest text size instead of going back to the default.
 - Turning on the switch that hides the System & App Protection Override indicator no longer moves the indicator when Thaw couldn't save your choice.
+- Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.

@@ -96,12 +96,15 @@ struct ApplicationMenuHiderTests {
         calls: Calls,
         sleeps: RecordedSleeps,
         screen: NSScreen? = nil,
-        mode: MenuBarSection.PresentationMode = .inline
+        mode: MenuBarSection.PresentationMode = .inline,
+        inThawBar: MenuBarSection.Name? = nil
     ) -> ApplicationMenuHider.Environment {
         ApplicationMenuHider.Environment(
             activateAsRegular: { calls.log.append("activateAsRegular") },
             activate: { calls.log.append("activate") },
             deactivateToAccessory: { calls.log.append("deactivateToAccessory") },
+            closeOwnMenus: { calls.log.append("closeOwnMenus") },
+            isInThawBar: { $0 == inThawBar },
             activeMenuBarScreen: { screen },
             mainScreen: { screen },
             presentationMode: { _, _ in mode },
@@ -134,7 +137,7 @@ struct ApplicationMenuHiderTests {
         let task = try #require(hider.hideApplicationMenus())
         hider.showApplicationMenus()
         await task.value
-        #expect(calls.log == ["deactivateToAccessory"])
+        #expect(calls.log == ["closeOwnMenus", "deactivateToAccessory"])
         #expect(!hider.isHidingApplicationMenus)
     }
 
@@ -164,7 +167,7 @@ struct ApplicationMenuHiderTests {
         await hider.hideApplicationMenus()?.value
         hider.reconcileApplicationMenuVisibility()
         #expect(!hider.isHidingApplicationMenus)
-        #expect(calls.log == ["activateAsRegular", "activate", "deactivateToAccessory"])
+        #expect(calls.log == ["activateAsRegular", "activate", "closeOwnMenus", "deactivateToAccessory"])
     }
 
     @Test("Closed sections give the menus back under open Settings without deactivating Thaw")
@@ -194,6 +197,20 @@ struct ApplicationMenuHiderTests {
         await hider.hideIfNeedingRoom(section, on: screen)?.value
         #expect(sleeps.durations.first == .milliseconds(50))
         #expect(hider.isHidingApplicationMenus)
+    }
+
+    @Test("A section the Thaw Bar is showing leaves the menus and never activates Thaw")
+    func sectionInThawBarLeavesMenus() async throws {
+        let appState = AppState()
+        let screen = try #require(NSScreen.screens.first)
+        let calls = Calls()
+        let hider = ApplicationMenuHider()
+        hider.performSetup(with: appState, environment: environment(
+            calls: calls, sleeps: RecordedSleeps(), screen: screen, mode: .thawBar, inThawBar: .hidden
+        ))
+        await hider.hideIfNeedingRoom(appState.menuBarManager.section(withName: .hidden), on: screen)?.value
+        #expect(!hider.isHidingApplicationMenus)
+        #expect(calls.log.isEmpty)
     }
 
     @Test("An inline section, a missing section or a moved menu bar leaves the menus")
