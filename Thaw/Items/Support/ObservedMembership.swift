@@ -28,6 +28,11 @@ nonisolated enum ObservedMembership {
             self.visibleControl = visibleControl
         }
 
+        /// Which way the bar runs. A drag never turns it around, so a change means a control crossed another.
+        var hiddenIsHigher: Bool {
+            hidden > visibleControl
+        }
+
         func section(for weight: Int) -> MenuBarSectionName {
             StoredWeights.observedSection(
                 weight: weight,
@@ -53,6 +58,8 @@ nonisolated enum ObservedMembership {
             alwaysHiddenShownAtDrop: Bool? = nil
         ) -> [(section: MenuBarSectionName, items: [MenuBarItem])] {
             guard case let .ordered(dividers) = self else { return [] }
+            // Thaw's icon dropped past the Hidden divider swaps what Hidden and Visible read as.
+            guard [lastSeen, baseline].allSatisfy({ $0?.runsLike(dividers) != false }) else { return [] }
             return ObservedMembership.moves(
                 for: candidates,
                 dividers: dividers,
@@ -157,6 +164,7 @@ nonisolated enum ObservedMembership {
     /// Weights and sections when a ⌘-drag started; after the drop only items whose weight crossed a divider move.
     struct DragBaseline {
         private let readings: [String: (weight: Int, section: MenuBarSectionName)]
+        private let hiddenIsHigher: Bool
 
         init(candidates: [Candidate], dividers: Dividers) {
             self.init(weights: ObservedMembership.weights(of: candidates), dividers: dividers)
@@ -165,6 +173,11 @@ nonisolated enum ObservedMembership {
         /// Weights keyed by canonical identifier.
         init(weights: [String: Int], dividers: Dividers) {
             readings = weights.mapValues { ($0, dividers.section(for: $0)) }
+            hiddenIsHigher = dividers.hiddenIsHigher
+        }
+
+        func runsLike(_ dividers: Dividers) -> Bool {
+            hiddenIsHigher == dividers.hiddenIsHigher
         }
 
         /// Whether the drag gave candidate a new weight that reads as another
