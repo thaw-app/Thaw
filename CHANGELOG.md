@@ -74,6 +74,7 @@ the items under New and Fixed.
 - Opening a hidden item while macOS is slow to show it no longer leaves the menu bar stuck over full-screen apps.
 - ⌘-dragging Thaw's icon to the left, past the Hidden section's edge, no longer moves visible items to Hidden. Reported by @flwrenn in [#1976](https://github.com/thaw-app/Thaw/issues/1976).
 - Double-clicking empty menu bar space while your hidden items are open now shows the Always Hidden ones instead of only closing the section.
+- A hidden app no longer stays listed twice when its menu bar item gets a real name in place of a generic one, or only the capitals in its name change. Reported by @EncodeTS in [#1966](https://github.com/thaw-app/Thaw/issues/1966).
 
 ## [3.0.2] - 2026-12-23
 

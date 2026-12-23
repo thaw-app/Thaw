@@ -70,7 +70,9 @@ extension MenuBarItemImageCache {
             sources: RevealCaptureSession.Sources(
                 settledItems: { batch in
                     await RevealCaptureSession.waitForRevealedItems(matching: batch) {
-                        await MenuBarItem.getMenuBarItems(on: displayID)
+                        let live = await MenuBarItem.getMenuBarItems(on: displayID)
+                        appState.itemManager.noteRetiredNames(onBar: live)
+                        return live
                     }
                 },
                 renderSettle: { await RevealCaptureSession.settleRevealedPixels($0, displayID: displayID, reader: LiveMenuBarCaptureReader()) },

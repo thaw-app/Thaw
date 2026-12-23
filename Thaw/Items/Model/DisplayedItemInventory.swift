@@ -21,7 +21,8 @@ enum DisplayedItemInventory {
         ).retainingRunningOwners(
             processIDs: Set(runningApplications.map(\.processIdentifier)),
             bundleIdentifiers: runningApplications.itemOwnerNames
-        ).orderingOverflowStack(savedOrder: appState.itemManager.savedSectionOrder)
+        ).leavingOut(retired: appState.itemManager.retiredItemNames)
+            .orderingOverflowStack(savedOrder: appState.itemManager.savedSectionOrder)
     }
 
     /// The same projection for the apps running now.
