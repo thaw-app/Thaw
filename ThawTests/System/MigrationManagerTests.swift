@@ -8,6 +8,7 @@
 import Foundation
 import Testing
 @testable import Thaw
+import ThawUI
 
 @MainActor
 @Suite("Settings migrations")
@@ -93,6 +94,32 @@ struct MigrationManagerTests {
         defaults.set(true, forKey: key)
         MigrationManager().resetRecordingAlertsOnReturn(in: defaults)
         #expect(defaults.bool(forKey: key))
+    }
+
+    // MARK: Text size
+
+    @Test("A saved zoom becomes the closest text size, once", arguments: [
+        (75, "small"), (90, "small"), (100, nil), (110, "large"), (125, "extraLarge"), (150, "extraLarge"), (200, "extraLarge"),
+    ] as [(Int, String?)])
+    func zoomBecomesTextSize(percent: Int, size: String?) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(percent, forKey: AppSettings.removedZoomKey)
+
+        for _ in 0 ..< 2 {
+            MigrationManager().migrateZoomToTextSize(in: defaults)
+            #expect(defaults.string(forKey: ThawTextSize.defaultsKey) == size)
+            #expect(defaults.object(forKey: AppSettings.removedZoomKey) == nil)
+        }
+    }
+
+    @Test("A text size already chosen wins over a saved zoom")
+    func chosenTextSizeWins() throws {
+        let defaults = try #require(suites.make())
+        defaults.set(150, forKey: AppSettings.removedZoomKey)
+        defaults.set(ThawTextSize.default.rawValue, forKey: ThawTextSize.defaultsKey)
+
+        MigrationManager().migrateZoomToTextSize(in: defaults)
+        #expect(defaults.string(forKey: ThawTextSize.defaultsKey) == ThawTextSize.default.rawValue)
     }
 
     // MARK: Right-click menu

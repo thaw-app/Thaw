@@ -35,6 +35,7 @@ extension MigrationManager {
         removeStatusMenuPanelOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
+        migrateZoomToTextSize(in: Defaults.store)
         migrateSpaceAppearanceKeys(in: Defaults.store, spaces: spaces)
         resetRecordingAlertsOnReturn(in: Defaults.store)
         keepRightClickMenuForUpdaters(in: Defaults.store)
@@ -135,6 +136,22 @@ extension MigrationManager {
             return
         }
         defaults.set(pane.rawValue, forKey: key)
+    }
+}
+
+// MARK: - Migrate Zoom to Text Size
+
+extension MigrationManager {
+    /// The text size replaced the whole-window zoom: stores the size closest to a saved
+    /// zoom unless one was already chosen, and drops the zoom.
+    func migrateZoomToTextSize(in defaults: UserDefaults) {
+        let percent = defaults.integer(forKey: AppSettings.removedZoomKey)
+        defaults.removeObject(forKey: AppSettings.removedZoomKey)
+        guard percent > 0, defaults.object(forKey: ThawTextSize.defaultsKey) == nil else { return }
+        let zoom = CGFloat(percent) / 100
+        let closest = ThawTextSize.allCases.min { abs($0.scale - zoom) < abs($1.scale - zoom) }
+        guard let closest, closest != .default else { return }
+        defaults.set(closest.rawValue, forKey: ThawTextSize.defaultsKey)
     }
 }
 
