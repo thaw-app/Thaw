@@ -11,37 +11,6 @@ import Combine
 import ThawAXCore
 import ThawAXProvider
 
-/// Keep the latest matching movement so a drag back to the press isn't replayed as a click.
-nonisolated struct NativeMenuBarGesture {
-    let press: CGEvent
-    private(set) var drag: CGEvent?
-
-    func matches(_ event: CGEvent) -> Bool {
-        event.getIntegerValueField(.mouseEventNumber) == press.getIntegerValueField(.mouseEventNumber)
-    }
-
-    mutating func recordDrag(_ event: CGEvent) -> Bool {
-        guard matches(event) else { return false }
-        drag = event
-        return true
-    }
-
-    func replay(release: CGEvent, to recipient: pid_t, post: (CGEvent, pid_t) -> Void) {
-        guard let down = press.copy(), let up = release.copy() else { return }
-        let movement = drag?.copy()
-        guard drag == nil || movement != nil else { return }
-
-        func send(_ event: CGEvent) {
-            MenuBarEventReplay.mark(event)
-            event.setTargetPID(recipient)
-            post(event, recipient)
-        }
-        send(down)
-        if let movement { send(movement) }
-        send(up)
-    }
-}
-
 nonisolated struct NativeOverflowClick {
     let display: CGDirectDisplayID
     let frame: CGRect
@@ -115,7 +84,6 @@ nonisolated struct NativeApplicationMenuClick {
 
     let title: Title
     let needsRedirection: Bool
-    let laterInput: NativeMenuBarLaterInput
     var gesture: NativeMenuBarGesture
 
     init?(
@@ -123,8 +91,7 @@ nonisolated struct NativeApplicationMenuClick {
         owner: pid_t,
         agentPID: @autoclosure () -> pid_t?,
         titleFrame: @autoclosure () -> CGRect?,
-        isTrackingMenu: @autoclosure () -> Bool,
-        laterInput: NativeMenuBarLaterInput = NativeMenuBarLaterInput()
+        isTrackingMenu: @autoclosure () -> Bool
     ) {
         let target = press.getIntegerValueField(.eventTargetUnixProcessID)
         let needsRedirection = target == Int64(owner)
@@ -135,7 +102,6 @@ nonisolated struct NativeApplicationMenuClick {
         else { return nil }
         title = Title(owner: owner, frame: frame, pressLocation: press.location)
         self.needsRedirection = needsRedirection
-        self.laterInput = laterInput
         gesture = NativeMenuBarGesture(press: press)
     }
 
@@ -160,6 +126,7 @@ nonisolated struct NativeApplicationMenuClick {
 @MainActor
 final class NativeMenuBarInput {
     static let tapTypes: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+    static let laterInputTypes: [CGEventType] = [.keyDown, .rightMouseDown, .otherMouseDown]
 
     private enum Click {
         case overflow(NativeOverflowClick)
@@ -170,6 +137,7 @@ final class NativeMenuBarInput {
     private var capturedClick: Click?
     private var applicationRecovery: Task<Void, Never>?
     private var tap: EventTap?
+    private var laterInputTap: EventTap?
     private var notchedDisplays: [CGDirectDisplayID] = []
     private var targetPoll: AnyCancellable?
     private var isSampling = false
@@ -187,6 +155,20 @@ final class NativeMenuBarInput {
         }
     }
 
+    /// Listens only, so typing and other buttons never wait for Thaw.
+    private func makeLaterInputTap() -> EventTap {
+        EventTap(
+            label: "nativeMenuBarLaterInputTap",
+            types: Self.laterInputTypes,
+            location: .annotatedSessionEventTap,
+            placement: .headInsertEventTap,
+            option: .listenOnly
+        ) { [weak self] _, event in
+            self?.cancelApplicationRecovery()
+            return event
+        }
+    }
+
     init(manager: HIDEventManager) {
         self.manager = manager
     }
@@ -197,9 +179,14 @@ final class NativeMenuBarInput {
             let tap = tap ?? makeTap()
             self.tap = tap
             if tap.ensureValid(), !tap.isEnabled { tap.enable() }
+            let laterInputTap = laterInputTap ?? makeLaterInputTap()
+            self.laterInputTap = laterInputTap
+            if laterInputTap.ensureValid(), !laterInputTap.isEnabled { laterInputTap.enable() }
         } else {
             tap?.invalidate()
             tap = nil
+            laterInputTap?.invalidate()
+            laterInputTap = nil
         }
 
         guard !notchedDisplays.isEmpty, tap?.isEnabled == true else {
@@ -299,7 +286,7 @@ final class NativeMenuBarInput {
                         try? await Task.sleep(for: .milliseconds(90))
                     }
                     guard self?.manager?.isEnabled == true else { return }
-                    await Self.openApplicationMenu(title, release: point, laterInput: click.laterInput)
+                    await Self.openApplicationMenu(title, release: point)
                 }
             }
             return redirected
@@ -343,16 +330,14 @@ final class NativeMenuBarInput {
     /// Recheck the live title before pressing: an app switch or a changed menu
     /// must not turn the captured click into an action on another title.
     @concurrent
-    private static func openApplicationMenu(
-        _ click: NativeApplicationMenuClick.Title, release: CGPoint, laterInput: NativeMenuBarLaterInput
-    ) async {
-        guard !Task.isCancelled, !laterInput.hasArrived, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
+    private static func openApplicationMenu(_ click: NativeApplicationMenuClick.Title, release: CGPoint) async {
+        guard !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner) else { return }
         let app = AXUIElementCreateApplication(click.owner)
         AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
         guard let bar = AXPrimitives.elementAttribute(app, kAXMenuBarAttribute),
               let title = AXPrimitives.children(of: bar).first(where: { click.matches(AXPrimitives.frame(of: $0), release: release) }),
               await menuOwner == click.owner,
-              !Task.isCancelled, !laterInput.hasArrived, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
+              !Task.isCancelled, !AXPrimitives.isTrackingOpenMenu(pid: click.owner)
         else { return }
         AXPrimitives.press(title)
     }
