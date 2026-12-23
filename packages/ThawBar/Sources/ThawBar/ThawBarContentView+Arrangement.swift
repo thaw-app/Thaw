@@ -7,6 +7,7 @@
 
 import MenuBarModel
 import SwiftUI
+import ThawUI
 
 /// The items laid out in a row, a column or a grid.
 extension ThawBarContentView {
@@ -27,33 +28,41 @@ extension ThawBarContentView {
 
     func arrangedItems(_ items: [MenuBarItem]) -> some View {
         let images = resolvedImages(items: items)
-        return Group {
-            switch layout {
-            case .horizontal:
-                ScrollView(.horizontal) {
-                    HStack(spacing: itemSpacing) {
-                        ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                            itemView(for: item, image: images[item.tag], at: index)
+        return ScrollViewReader { proxy in
+            Group {
+                switch layout {
+                case .horizontal:
+                    ScrollView(.horizontal) {
+                        HStack(spacing: itemSpacing) {
+                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                                itemView(for: item, image: images[item.tag], at: index)
+                            }
                         }
+                        .modifier(highlight(among: items))
+                        .frame(height: barHeight)
                     }
-                    .modifier(highlight(among: items))
-                    .frame(height: barHeight)
-                }
-                .environment(\.isScrollEnabled, frame.width == screen.frame.width)
-                .defaultScrollAnchor(.trailing)
+                    .environment(\.isScrollEnabled, frame.width == screen.frame.width)
+                    .defaultScrollAnchor(.trailing)
 
-            case .vertical:
-                ScrollView(.vertical) {
-                    VStack(spacing: itemSpacing) {
-                        ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
-                            itemView(for: item, image: images[item.tag], at: index)
+                case .vertical:
+                    ScrollView(.vertical) {
+                        VStack(spacing: itemSpacing) {
+                            ForEach(Array(items.enumerated()), id: \.element.uniqueIdentifier) { index, item in
+                                itemView(for: item, image: images[item.tag], at: index)
+                            }
                         }
+                        .modifier(highlight(among: items))
                     }
-                    .modifier(highlight(among: items))
-                }
 
-            case .grid:
-                grid(items, images: images)
+                case .grid:
+                    grid(items, images: images)
+                }
+            }
+            .onChange(of: keyboardFocus.scrollRequest, initial: true) {
+                guard let index = keyboardFocus.index, items.indices.contains(index) else { return }
+                withThawAnimation(ThawMotion.quick) {
+                    proxy.scrollTo(items[index].uniqueIdentifier)
+                }
             }
         }
         .scrollIndicatorsFlash(trigger: scrollIndicatorsFlashTrigger)
