@@ -73,7 +73,7 @@ final class SharedSwitchReveals {
 
 extension MenuBarItemManager {
     /// The hidden items Native hiding can only show together with this one.
-    private func itemsSharingSwitch(with item: MenuBarItem) -> [MenuBarItem] {
+    func itemsSharingSwitch(with item: MenuBarItem) -> [MenuBarItem] {
         guard host.isNativeHidingActive(), let sectionController else { return [] }
         return SharedSwitchReveals.companions(
             of: item,
@@ -106,11 +106,6 @@ extension MenuBarItemManager {
         revealTemporarily(identifier, controller: controller)
         let ledger = SharedSwitchReveals.shared
         ledger.keepForHold(identifier, companions: ledger.handBack(for: identifier))
-    }
-
-    /// The processes whose open menu keeps the item shown: hiding it would hide the items that share its switch.
-    func menuPIDs(keepingShown item: MenuBarItem) -> Set<pid_t> {
-        itemsSharingSwitch(with: item).reduce(into: item.reactionPIDs) { $0.formUnion($1.reactionPIDs) }
     }
 }
 

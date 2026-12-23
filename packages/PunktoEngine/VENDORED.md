@@ -90,6 +90,6 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 `+LayoutReset` (892 lines: group policy, overflow rebalance, `applySavedLayout`, stubbed in `SeamEventHelpers.swift`),
 `+AlphabeticalOrder`, `+ExternalActivation`, `+OpenMethods`, `+VisibleControlDiagnostics`, `SystemExtraStandIns`,
 `NativeAppHidingExperiment`, `MenuBarItemGroupManager`, Capture/image cache, Spacers, Spacing, `EventTap`, `MouseHelpers`,
-`HiddenAppsRestoreOffer`, `ItemOwnerLookup`, `UserSwitchedOffApps`, `PartnerItemsNotifier` (so `App/AppState+ItemManager+Live.swift`
+`HiddenAppsRestoreOffer`, `UserSwitchedOffApps`, `PartnerItemsNotifier` (so `App/AppState+ItemManager+Live.swift`
 leaves out `setUpItemManager`; `start` does the rest of it), `MenuBarDisplayChangeEffects` and the display change
 settle it starts, `MenuBarManager`'s watch for macOS hiding the bar, profiles, settings UI, Thaw Bar, Search.
