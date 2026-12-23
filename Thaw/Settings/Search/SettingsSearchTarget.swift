@@ -65,7 +65,7 @@ nonisolated struct SettingsSearchTarget {
         case "displays.useThawBarForAlwaysHidden":
             alwaysHiddenSwitch(state)
         case "displays.thawBarLocation", "displays.thawBarLayout", "displays.thawBarItemSize",
-             "displays.thawBarItemSpacing", "displays.thawBarTrimsItemMargins":
+             "displays.thawBarItemSpacing", "displays.thawBarTrimsItemMargins", "displays.thawBarShowsItemNames":
             barRow(id, state: state)
         default:
             nil

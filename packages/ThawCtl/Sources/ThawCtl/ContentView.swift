@@ -183,7 +183,7 @@ struct ContentView: View {
             "enableRecordingWatch", "zenModeWhileRecording",
             "enableDesktopMenuHiding",
             // Per display: the Display UUID field names one, and Thaw picks its default displays without it.
-            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "useThawBarForAlwaysHidden",
+            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "thawBarShowsItemNames", "useThawBarForAlwaysHidden",
         ]
     }
 

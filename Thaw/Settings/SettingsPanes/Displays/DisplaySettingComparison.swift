@@ -59,6 +59,7 @@ nonisolated enum DisplayThawBarLook: CaseIterable, Hashable {
     case itemSize
     case itemSpacing
     case trimsItemMargins
+    case showsItemNames
 
     var title: LocalizedStringResource {
         switch self {
@@ -68,6 +69,7 @@ nonisolated enum DisplayThawBarLook: CaseIterable, Hashable {
         case .itemSize: "\(Constants.displayName) Bar item size"
         case .itemSpacing: "\(Constants.displayName) Bar item spacing"
         case .trimsItemMargins: "Trim space around items"
+        case .showsItemNames: "Show names below icons"
         }
     }
 
@@ -79,6 +81,7 @@ nonisolated enum DisplayThawBarLook: CaseIterable, Hashable {
         case .itemSize: .percent(configuration.thawBarItemScale)
         case .itemSpacing: .points(configuration.thawBarItemSpacing)
         case .trimsItemMargins: .onOff(configuration.thawBarTrimsItemMargins)
+        case .showsItemNames: .onOff(configuration.thawBarShowsItemNames)
         }
     }
 }

@@ -21,7 +21,7 @@ extension ThawBarContentView {
         return (0 ..< gridColumns).map { col in
             rows.compactMap { row in
                 guard let item = row.dropFirst(col).first, let image = images[item.tag] else { return nil }
-                return itemSizing.glyphSize(for: image).width
+                return itemWidth(item, image: image)
             }.max() ?? 0
         }
     }

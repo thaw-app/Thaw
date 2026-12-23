@@ -55,7 +55,8 @@ final class ThawBarAppHost: ThawBarHost {
             gridColumns: configuration.gridColumns,
             itemSpacing: configuration.thawBarItemSpacing,
             itemScale: configuration.thawBarItemScale,
-            trimsItemMargins: configuration.thawBarTrimsItemMargins
+            trimsItemMargins: configuration.thawBarTrimsItemMargins,
+            showsItemNames: configuration.thawBarShowsItemNames
         )
     }
 

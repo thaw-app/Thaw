@@ -128,6 +128,7 @@ struct SettingsSidebarTests {
         ("displays.thawBarItemSize", .thawBar),
         ("displays.thawBarItemSpacing", .thawBar),
         ("displays.thawBarTrimsItemMargins", .thawBar),
+        ("displays.thawBarShowsItemNames", .thawBar),
         ("general.lockThawBarPosition", .thawBar),
         ("general.thawBarLocationOnHotkey", .thawBar),
         ("general.showOnClick", .visibility),

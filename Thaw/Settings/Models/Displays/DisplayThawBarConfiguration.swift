@@ -50,6 +50,9 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
     /// picture keeps the space macOS and its app leave around the item.
     private(set) var thawBarTrimsItemMargins = false
 
+    /// Whether the Thaw Bar shows each item's name under it on this display.
+    private(set) var thawBarShowsItemNames = false
+
     /// Whether only Always Hidden opens in the Thaw Bar on this display, as in
     /// Thaw 2: reaching it inline would also open Hidden. Ignored while useThawBar is on.
     var useThawBarForAlwaysHidden = false
@@ -65,6 +68,7 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
         thawBarItemScale: ThawBarItemSize.defaultScale,
         thawBarItemSpacing: ThawBarItemSize.defaultItemSpacing,
         thawBarTrimsItemMargins: false,
+        thawBarShowsItemNames: false,
         useThawBarForAlwaysHidden: false
     )
 
@@ -106,6 +110,10 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
 
     func withThawBarTrimsItemMargins(_ value: Bool) -> DisplayThawBarConfiguration {
         with { $0.thawBarTrimsItemMargins = value }
+    }
+
+    func withThawBarShowsItemNames(_ value: Bool) -> DisplayThawBarConfiguration {
+        with { $0.thawBarShowsItemNames = value }
     }
 
     func withUseThawBarForAlwaysHidden(_ value: Bool) -> DisplayThawBarConfiguration {
@@ -155,6 +163,7 @@ nonisolated extension DisplayThawBarConfiguration {
         case thawBarItemScale
         case thawBarItemSpacing
         case thawBarTrimsItemMargins
+        case thawBarShowsItemNames
         case useThawBarForAlwaysHidden
     }
 
@@ -175,6 +184,7 @@ nonisolated extension DisplayThawBarConfiguration {
         self.thawBarItemSpacing = try container.decodeIfPresent(Double.self, forKey: .thawBarItemSpacing)
             .map(ThawBarItemSize.clampedItemSpacing) ?? ThawBarItemSize.defaultItemSpacing
         self.thawBarTrimsItemMargins = try container.decodeIfPresent(Bool.self, forKey: .thawBarTrimsItemMargins) ?? false
+        self.thawBarShowsItemNames = try container.decodeIfPresent(Bool.self, forKey: .thawBarShowsItemNames) ?? false
         // Thaw 2 wrote this key; reading it again restores the choice for configurations Thaw 3 hasn't rewritten.
         self.useThawBarForAlwaysHidden = try container.decodeIfPresent(Bool.self, forKey: .useThawBarForAlwaysHidden) ?? false
     }
@@ -193,6 +203,7 @@ nonisolated extension DisplayThawBarConfiguration {
         try container.encode(thawBarItemScale, forKey: .thawBarItemScale)
         try container.encode(thawBarItemSpacing, forKey: .thawBarItemSpacing)
         try container.encode(thawBarTrimsItemMargins, forKey: .thawBarTrimsItemMargins)
+        try container.encode(thawBarShowsItemNames, forKey: .thawBarShowsItemNames)
         try container.encode(useThawBarForAlwaysHidden, forKey: .useThawBarForAlwaysHidden)
     }
 }

@@ -80,6 +80,20 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "displays.thawBarShowsItemNames",
+            titleKey: "Show names below icons",
+            titleText: "\(Constants.displayName) Bar show names below icons",
+            descriptionText: String(localized: "The names get larger with the item size."),
+            pane: .thawBar,
+            sectionKey: nil,
+            sectionText: nil,
+            keywords: String(
+                localized: "ice bar, thaw bar, names, labels, titles, text, app name",
+                comment: "Words that find the Thaw Bar show names below icons setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "displays.thawBarItemSpacing",
             titleKey: "Item spacing",
             titleText: "\(Constants.displayName) Bar item spacing",

@@ -35,6 +35,7 @@ struct ThawBarSettingsPane: View {
                     itemSpacing: configuration.thawBarItemSpacing,
                     trimsItemMargins: configuration.thawBarTrimsItemMargins,
                     itemScale: configuration.thawBarItemScale,
+                    showsItemNames: configuration.thawBarShowsItemNames && configuration.thawBarLocation != .menuBar,
                     useThawBarForAlwaysHidden: configuration.useThawBarForAlwaysHidden
                 )
             }

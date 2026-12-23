@@ -31,10 +31,10 @@ struct ThawBarContentViewTests {
             host = ThawBarAppHost(appState: world.appState)
         }
 
-        func use(_ layout: ThawBarLayout, columns: Int = 2, itemScale: Double = 1) throws {
+        func use(_ layout: ThawBarLayout, columns: Int = 2, itemScale: Double = 1, names: Bool = false) throws {
             let uuid = try #require(Bridging.getDisplayUUIDString(for: screen.displayID))
             world.appState.settings.displaySettings.updateConfiguration(forDisplayUUID: uuid) {
-                $0.withThawBarLayout(layout).withGridColumns(columns).withThawBarItemScale(itemScale)
+                $0.withThawBarLayout(layout).withGridColumns(columns).withThawBarItemScale(itemScale).withThawBarShowsItemNames(names)
             }
         }
 
@@ -96,6 +96,40 @@ struct ThawBarContentViewTests {
         }
         #expect(harness.focus.index == expected)
         #expect(try render.pixels().contains { $0 != 0 }, "the bar draws its chrome and items")
+    }
+
+    @Test("Names make each row taller and leave the bar's corners alone, and there are none inside the menu bar", arguments: [
+        ThawBarLayout.horizontal, .vertical, .grid,
+    ])
+    func names(layout: ThawBarLayout) async throws {
+        let harness = try Harness()
+        harness.world.seat(["Alpha", "Beta", "Gamma"].map(World.item), in: .hidden)
+        try harness.use(layout, columns: 2)
+        let plain = harness.view(.hidden)
+        let (plainRow, plainCorners) = (plain.itemRowHeight, plain.cornerHeight)
+        let plainPixels = try await settledPixels(of: harness.render(.hidden))
+
+        try harness.use(layout, columns: 2, names: true)
+        var named = harness.view(.hidden)
+        #expect(named.itemRowHeight > plainRow)
+        #expect(named.barHeight >= named.itemRowHeight, "the row fits its names")
+        #expect(named.cornerHeight == plainCorners)
+        #expect(try await settledPixels(of: harness.render(.hidden)) != plainPixels)
+
+        named.isInMenuBar = true
+        #expect(named.itemLabel == nil)
+        #expect(named.itemRowHeight == plainRow)
+    }
+
+    @Test("A name grows with the item size within limits, and a long one stops at the widest a name can be")
+    func labelSizes() {
+        let sizes = [0.6, 1, 1.5, 2].map { ThawBarItemLabel(scale: $0).fontSize }
+        #expect(sizes == [9, 10, 15, 16])
+        let label = ThawBarItemLabel(scale: 1)
+        #expect(label.width(of: "Wi-Fi") < label.width(of: "Control Center"))
+        #expect(label.width(of: String(repeating: "Long name ", count: 9)) == label.width(of: String(repeating: "Long name ", count: 20)))
+        #expect(label.itemHeight(inRow: 24) == 24 + label.height)
+        #expect(label.itemHeight(inRow: 37) < 37 + label.height, "a notched menu bar's empty rows don't push the name away")
     }
 
     @Test("An empty hidden section says so once the loading grace period ends")

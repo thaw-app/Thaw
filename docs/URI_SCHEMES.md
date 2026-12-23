@@ -180,6 +180,7 @@ These settings affect specific displays based on context. The **Scope** column i
 | `thawBarItemScale`       | Double | All displays with Thaw Bar enabled | How large the Thaw Bar draws items: 0.6 to 2, where 1 is the menu bar's size |
 | `thawBarItemSpacing`     | Double | All displays with Thaw Bar enabled | Space added between items in the Thaw Bar, from 0 to 24 points. It doesn't change the menu bar spacing |
 | `thawBarTrimsItemMargins` | Bool | All displays with Thaw Bar enabled | Remove the empty space around each item in the Thaw Bar, so items are spaced evenly |
+| `thawBarShowsItemNames` | Bool | All displays with Thaw Bar enabled | Show each item's name below its icon. It has no effect while the Thaw Bar opens in the menu bar |
 | `itemSpacingOffset`      | Double | Active display only | Menu bar item spacing for the display, from -16 to 16 points; applied when it has the active menu bar. A link can't ask first, so while **When spacing changes** is set to **Ask before restarting menu bar apps**, the value is saved and each app picks it up when it next starts |
 
 Find display UUIDs in System Settings → Displays, or via `system_profiler SPDisplaysDataType`.

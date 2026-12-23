@@ -43,7 +43,8 @@ struct ThawBarConfigurationControlsTests {
                 gridColumns: .constant(4),
                 itemScale: .constant(1),
                 itemSpacing: .constant(8),
-                trimsItemMargins: .constant(false)
+                trimsItemMargins: .constant(false),
+                showsItemNames: .constant(false)
             ),
             context: context
         )

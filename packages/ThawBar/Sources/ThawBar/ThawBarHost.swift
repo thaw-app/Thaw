@@ -61,13 +61,23 @@ public struct ThawBarArrangement: Equatable {
     public var itemSpacing: Double
     public var itemScale: Double
     public var trimsItemMargins: Bool
+    /// Whether each item has its name under it.
+    public var showsItemNames: Bool
 
-    public init(layout: ThawBarLayout, gridColumns: Int, itemSpacing: Double, itemScale: Double, trimsItemMargins: Bool) {
+    public init(
+        layout: ThawBarLayout,
+        gridColumns: Int,
+        itemSpacing: Double,
+        itemScale: Double,
+        trimsItemMargins: Bool,
+        showsItemNames: Bool = false
+    ) {
         self.layout = layout
         self.gridColumns = Self.clampedGridColumns(gridColumns)
         self.itemSpacing = itemSpacing
         self.itemScale = itemScale
         self.trimsItemMargins = trimsItemMargins
+        self.showsItemNames = showsItemNames
     }
 
     public nonisolated static func clampedGridColumns(_ value: Int) -> Int {

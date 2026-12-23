@@ -25,6 +25,7 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     @Binding var itemScale: Double
     @Binding var itemSpacing: Double
     @Binding var trimsItemMargins: Bool
+    @Binding var showsItemNames: Bool
 
     @Environment(\.settingsSimpleMode) private var isSimpleMode
 
@@ -46,6 +47,7 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
         _itemScale = bindings.itemScale
         _itemSpacing = bindings.itemSpacing
         _trimsItemMargins = bindings.trimsItemMargins
+        _showsItemNames = bindings.showsItemNames
         self.useThawBarForAlwaysHidden = useThawBarForAlwaysHidden
         self.context = context
         self.extraControls = extraControls
@@ -100,6 +102,10 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             ThawBarItemSizeRow(scale: $itemScale)
                 .settingsSearchAnchor("displays.thawBarItemSize")
 
+            Toggle("Show names below icons", isOn: $showsItemNames)
+                .settingsSearchAnchor("displays.thawBarShowsItemNames")
+                .annotation { namesAnnotation }
+
             SliderRow("Item spacing", value: $itemSpacing, in: ThawBarItemSize.itemSpacingRange, step: ThawBarItemSize.itemSpacingStep) { value in
                 Text(verbatim: "\(Int(value)) pt")
             }
@@ -109,6 +115,15 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             Toggle("Trim space around items", isOn: $trimsItemMargins)
                 .settingsSearchAnchor("displays.thawBarTrimsItemMargins")
                 .annotation("Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar.")
+        }
+    }
+
+    @ViewBuilder
+    private var namesAnnotation: some View {
+        if location == .menuBar {
+            Text("Has no effect while the \(Constants.displayName) Bar opens in the menu bar, where names don't fit.")
+        } else {
+            Text("The names get larger with the item size.")
         }
     }
 

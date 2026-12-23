@@ -61,6 +61,7 @@ struct ThawBarContentView: View {
         if isInMenuBar {
             arrangement.layout = .horizontal
             arrangement.itemScale = 1
+            arrangement.showsItemNames = false
         }
         return arrangement
     }
@@ -120,7 +121,7 @@ struct ThawBarContentView: View {
     }
 
     private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: barHeight, roundness: outline.cornerRoundness)
+        ThawBarBorderShape.thawBarClip(height: cornerHeight, roundness: outline.cornerRoundness)
     }
 
     func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
@@ -132,6 +133,8 @@ struct ThawBarContentView: View {
             section: section,
             displayID: screen.thawBarDisplayID,
             sizing: itemSizing,
+            label: itemLabel,
+            glyphRowHeight: glyphRowHeight,
             tooltipDelay: host.tooltipDelay,
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
@@ -197,7 +200,7 @@ struct ThawBarContentView: View {
             if !isInMenuBar, let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
-                    height: barHeight,
+                    height: cornerHeight,
                     roundness: outline.cornerRoundness,
                     borderWidth: border.width
                 )
