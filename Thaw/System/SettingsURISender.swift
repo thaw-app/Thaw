@@ -90,7 +90,7 @@ nonisolated struct SettingsURISender: Equatable, Sendable {
         guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else {
             return nil
         }
-        return identity(of: CodeSignature(staticCode: staticCode))
+        return identity(of: CodeSignature(staticCode: staticCode)) { CodeSignature.isRunning(code, anchoredTo: $0) }
     }
 
     /// The identity in the validated signature of the app at url, for an app the user picks by hand.
@@ -98,14 +98,32 @@ nonisolated struct SettingsURISender: Equatable, Sendable {
         guard let signature = try? CodeSignature(appAt: url), signature.isValid() else {
             return nil
         }
-        return identity(of: signature)
+        return identity(of: signature, isAnchored: signature.isAnchored(toTeam:))
     }
 
-    private static func identity(of signature: CodeSignature) -> SettingsURISender? {
+    /// The identity of the app at url, read from its running process when it has exactly one.
+    /// Validating the app on disk reads all of it, which is too slow to repeat for every response.
+    static func identify(
+        runningAppAt url: URL,
+        processes: (URL) -> [pid_t] = runningProcesses(ofAppAt:)
+    ) -> SettingsURISender? {
+        let running = processes(url)
+        guard running.count == 1, let pid = running.first else { return identify(appAt: url) }
+        return identify(guestAttributes: [kSecGuestAttributePid: NSNumber(value: pid)]) ?? identify(appAt: url)
+    }
+
+    private static func runningProcesses(ofAppAt url: URL) -> [pid_t] {
+        let path = url.resolvingSymlinksInPath().path
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.bundleURL?.resolvingSymlinksInPath().path == path }
+            .map(\.processIdentifier)
+    }
+
+    private static func identity(of signature: CodeSignature, isAnchored: (String) -> Bool) -> SettingsURISender? {
         guard let info = try? signature.signingInformation() else {
             return nil
         }
-        let anchored = CodeSignature.teamIdentifier(in: info).map(signature.isAnchored(toTeam:)) ?? false
+        let anchored = CodeSignature.teamIdentifier(in: info).map(isAnchored) ?? false
         return identity(fromSigningInfo: info, teamIsAnchored: anchored)
     }
 

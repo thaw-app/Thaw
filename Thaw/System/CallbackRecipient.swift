@@ -16,7 +16,7 @@ nonisolated enum CallbackRecipient {
         for url: URL,
         sender: SettingsURISender,
         handler: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) },
-        identify: (URL) -> SettingsURISender? = { SettingsURISender.identify(appAt: $0) }
+        identify: (URL) -> SettingsURISender? = { SettingsURISender.identify(runningAppAt: $0) }
     ) -> URL? {
         guard let app = handler(url), let identity = identify(app), identity.bundleIdentifier.caseInsensitiveCompare(sender.bundleIdentifier) == .orderedSame, identity.matchesGrant(storedTeamIdentifier: sender.teamIdentifier, storedCodeHash: sender.codeHash)
         else {
@@ -32,7 +32,7 @@ nonisolated enum CallbackRecipient {
         _ url: URL,
         answering sender: SettingsURISender?,
         handler: (URL) -> URL? = { NSWorkspace.shared.urlForApplication(toOpen: $0) },
-        identify: (URL) -> SettingsURISender? = { SettingsURISender.identify(appAt: $0) },
+        identify: (URL) -> SettingsURISender? = { SettingsURISender.identify(runningAppAt: $0) },
         launch: (URL, URL?) -> Bool = CallbackRecipient.launch(_:with:)
     ) -> Bool {
         guard let sender else { return launch(url, nil) }

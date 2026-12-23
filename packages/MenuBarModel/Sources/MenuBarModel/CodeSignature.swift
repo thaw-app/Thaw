@@ -62,13 +62,24 @@ public struct CodeSignature {
 
     /// Whether an Apple-issued developer certificate for team signed this code.
     public func isAnchored(toTeam team: String) -> Bool {
-        var requirement: SecRequirement?
-        guard let text = Self.anchoredTeamRequirement(team),
-              SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess,
-              let requirement
-        else {
-            return false
-        }
+        guard let requirement = Self.requirement(anchoredTo: team) else { return false }
         return SecStaticCodeCheckValidity(staticCode, [], requirement) == errSecSuccess
+    }
+
+    /// The same check for a running process. It leaves out the files on disk that the process
+    /// doesn't run, so it takes milliseconds where isAnchored(toTeam:) reads the whole app.
+    public static func isRunning(_ code: SecCode, anchoredTo team: String) -> Bool {
+        guard let requirement = requirement(anchoredTo: team) else { return false }
+        return SecCodeCheckValidity(code, [], requirement) == errSecSuccess
+    }
+
+    private static func requirement(anchoredTo team: String) -> SecRequirement? {
+        var requirement: SecRequirement?
+        guard let text = anchoredTeamRequirement(team),
+              SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess
+        else {
+            return nil
+        }
+        return requirement
     }
 }

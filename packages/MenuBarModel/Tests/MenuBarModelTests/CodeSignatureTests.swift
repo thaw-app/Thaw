@@ -72,4 +72,14 @@ struct CodeSignatureTests {
         #expect(!signature.isAnchored(toTeam: "ABCDE12345"))
         #expect(!signature.isAnchored(toTeam: "not a team"))
     }
+
+    @Test("A running Apple process is anchored to no developer team, and a malformed team is anchored to nothing")
+    func runningAppleCodeIsNotATeam() throws {
+        var code: SecCode?
+        let attributes = [kSecGuestAttributePid: NSNumber(value: 1)] as CFDictionary
+        #expect(SecCodeCopyGuestWithAttributes(nil, attributes, [], &code) == errSecSuccess)
+        let launchd = try #require(code)
+        #expect(!CodeSignature.isRunning(launchd, anchoredTo: "ABCDE12345"))
+        #expect(!CodeSignature.isRunning(launchd, anchoredTo: "not a team"))
+    }
 }

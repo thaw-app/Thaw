@@ -56,6 +56,7 @@ the items under New and Fixed.
 - Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
 - The message under the menu bar no longer cuts off its last letters.
+- Thaw no longer stops responding for a few seconds when another app asks it for its item pictures.
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
 - Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
