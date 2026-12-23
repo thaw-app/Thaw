@@ -91,13 +91,16 @@ extension SettingsBackup {
     }
 
     /// The file as an XML property list, with each profile file as its JSON text so it stays readable.
-    /// Keeps to Import's limits on profiles and size, so Export never writes a file that Import refuses for them.
+    /// Keeps to Import's limits and refuses a damaged profile, so Export never writes a file that Import refuses.
     func encoded() throws -> Data {
         try Self.checkProfileCount(profileFiles.keys)
         var files = [String: String]()
         for (name, data) in profileFiles {
             guard let text = String(data: data, encoding: .utf8) else {
                 throw CocoaError(.fileReadInapplicableStringEncoding)
+            }
+            guard (try? Self.checkedProfiles([name: text])) != nil else {
+                throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: name])
             }
             files[name] = text
         }

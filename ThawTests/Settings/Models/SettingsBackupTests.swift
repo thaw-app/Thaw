@@ -233,6 +233,30 @@ struct SettingsBackupTests {
         #expect(throws: POSIXError.self) { try large.encoded() }
     }
 
+    @Test("Export refuses a damaged profile or profile list and names the file", arguments: [true, false])
+    func damagedProfileIsNotExported(isList: Bool) throws {
+        let source = try scratch.makePlace()
+        let desk = UUID()
+        let profile = "\(desk.uuidString).json"
+        var files = [
+            SettingsBackup.profileListName: BackupScratch.listJSON([(desk, "Desk")]),
+            profile: BackupScratch.profileJSON(id: desk, name: "Desk"),
+        ]
+        let damaged = isList ? SettingsBackup.profileListName : profile
+        files[damaged] = files[damaged].map { String($0.dropLast(5)) }
+        try scratch.writeProfiles(files, to: source)
+
+        let error = #expect(throws: CocoaError.self) { try SettingsBackup.capture(from: source).encoded() }
+        #expect(error?.code == .fileReadCorruptFile)
+        #expect(error?.localizedDescription.contains(damaged) == true)
+
+        let file = scratch.folder.appending(path: "Damaged.plist")
+        let flow = SettingsBackupFlow(choosers: .init(save: { _ in file }, open: { nil }), place: source)
+        flow.export()
+        #expect(flow.errorMessage != nil && flow.status == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
+    }
+
     @Test("A profile the list names without its file is left out when the export is imported")
     func listedProfileWithoutFileLeftOut() throws {
         let source = try scratch.makePlace()
