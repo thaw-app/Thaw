@@ -23,10 +23,11 @@ extension ThawBarAppHost {
         return AnyView(ThawBarMenuBarInk(menuBarManager: appState.menuBarManager, screen: screen) { content }.thawTextSize())
     }
 
-    /// Does nothing without a room: a folder bar has a host of its own, and the main bar may still be in the menu bar.
+    /// Lifts only this host's cover: a folder bar has a host of its own, and the main bar may still be in the menu bar.
     func barDidLeaveMenuBar() {
-        guard menuBarRoom != nil else { return }
         menuBarRoom = nil
+        guard coversMenus else { return }
+        coversMenus = false
         menuBarCover.hide()
         appState?.menuBarManager.thawBarPanelIfCreated?.unregisterAsMenuBarOverlay()
     }
@@ -38,6 +39,7 @@ extension ThawBarAppHost {
             return
         }
         let average = menuBarManager.averageColors[screen.displayID].flatMap { NSColor(cgColor: $0.color) }
+        coversMenus = true
         panel.registerAsMenuBarOverlay()
         menuBarCover.show(
             over: menuBarRoom.coveredMenus,

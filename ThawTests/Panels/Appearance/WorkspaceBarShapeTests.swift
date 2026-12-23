@@ -59,10 +59,11 @@ struct WorkspaceBarShapeTests {
 
     @Test("The bar gets a pill of its own between the other two")
     func drawsThirdPill() throws {
-        let screen = try #require(NSScreen.screens.first)
         var pills = pills(leadingWidth: 300)
         pills.workspaceBars = barPills(avoiding: pills)
         #expect(pills.workspaceBars == [CGRect(x: 696, y: 5, width: 208, height: 30)])
+
+        let screen = try #require(NSScreen.screens.first)
 
         let round = MenuBarFullShapeInfo(leadingEndCap: .round, trailingEndCap: .round)
         let path = MenuBarShapePathBuilder.splitShapePath(

@@ -213,7 +213,7 @@ struct ThawBarContentView: View {
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
         .onChange(of: outline.castsShadow) { _, castsShadow in
-            panel?.hasShadow = castsShadow && !isInMenuBar
+            panel?.morph.setShadow(castsShadow && !isInMenuBar)
             panel?.invalidateShadow()
         }
         .frame(maxWidth: screen.frame.width)

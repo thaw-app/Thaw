@@ -129,6 +129,21 @@ struct PanelMorphAnimatorTests {
         #expect(panel.isVisible && panel.hasShadow && !finished)
     }
 
+    @Test("A shadow changed while the glass moves is kept for when it settles", arguments: [false, true])
+    func shadowChangedMidMotion(hasShadow: Bool) {
+        let panel = Panel()
+        defer { panel.orderOut(nil) }
+        panel.hasShadow = !hasShadow
+        panel.open()
+        panel.morph.setShadow(hasShadow)
+        #expect(!panel.hasShadow)
+
+        panel.runSteps()
+        #expect(panel.hasShadow == hasShadow)
+        panel.morph.setShadow(!hasShadow)
+        #expect(panel.hasShadow != hasShadow)
+    }
+
     @Test("Under Reduce Motion the glass only fades", arguments: [false, true])
     func reduceMotionOnlyFades(reducesMotion: Bool) throws {
         let panel = Panel()

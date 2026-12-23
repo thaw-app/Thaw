@@ -125,7 +125,7 @@ extension SettingsSearchState {
             usesCustomIcon: isCustomIcon,
             showsOnHover: settings.visibility.showOnHover,
             showsItemNames: settings.visibility.showMenuBarTooltips,
-            hasShape: appState.appearanceManager.configuration.shapeKind != .noShape,
+            hasShape: appState.appearanceManager.editedConfiguration.shapeKind != .noShape,
             isAlwaysHiddenOn: isAlwaysHiddenOn,
             openedDisplay: ordered.first?.id,
             barDisplay: ordered.first { showsBar($0.id) }?.id,

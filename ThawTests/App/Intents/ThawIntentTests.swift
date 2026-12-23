@@ -75,6 +75,13 @@ struct ThawIntentTests {
         #expect(manager.isZenModeActive)
     }
 
+    @Test("Search reports it is not ready while the menu bar manager isn't set up")
+    func searchBeforeSetup() async {
+        await withIntentAppState(AppState()) {
+            await #expect(throws: ThawIntentError.appNotReady) { try await SearchMenuBarItemsIntent().perform() }
+        }
+    }
+
     @Test("The Thaw Bar action switches it for the active display, and back")
     func toggleThawBar() async throws {
         let appState = AppState()

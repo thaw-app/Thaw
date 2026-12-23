@@ -39,7 +39,7 @@ nonisolated enum WorkspaceBarWindows {
 }
 
 extension MenuBarSplitPillGeometry {
-    /// The pills behind the workspace bars, in rect's coordinates. A bar that touches another pill gets none of its own.
+    /// The pills behind the workspace bars, in rect's coordinates. A bar that overlaps another pill gets none of its own.
     static func workspaceBarPills(
         _ frames: [CGRect],
         in rect: CGRect,

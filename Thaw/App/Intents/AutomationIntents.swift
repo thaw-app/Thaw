@@ -54,7 +54,8 @@ struct SearchMenuBarItemsIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        guard let appState = thawAppState() else {
+        // Search opens nothing until the menu bar manager is set up.
+        guard let appState = thawAppState(), appState.menuBarManager.appState != nil else {
             throw ThawIntentError.appNotReady
         }
         appState.menuBarManager.searchPanel.show()
@@ -79,7 +80,8 @@ struct ToggleThawBarIntent: AppIntent {
     }
 }
 
-/// Returns no value when no profile is active, which Shortcuts can test for with If.
+/// Returns no value when no profile is active, which Shortcuts can test for with If. With profiles off it
+/// throws instead, so the person learns why there is never one.
 struct GetActiveProfileIntent: AppIntent {
     static nonisolated(unsafe) var title: LocalizedStringResource = "Get Active Menu Bar Profile"
     static nonisolated(unsafe) var description: IntentDescription? = IntentDescription(

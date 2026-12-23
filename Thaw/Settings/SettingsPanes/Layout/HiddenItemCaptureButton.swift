@@ -66,7 +66,7 @@ struct HiddenItemCaptureButton: View {
     @State private var result: String?
     @State private var isOptionDown = false
     @State private var flagsMonitor: Any?
-    /// Read when the items change and after a capture, so drawing doesn't walk them.
+    /// Read when the items or their pictures change and after a capture, so drawing doesn't walk them.
     @State private var needsPictures = false
 
     var body: some View {
@@ -88,6 +88,7 @@ struct HiddenItemCaptureButton: View {
             }
             .thawAnimation(ThawMotion.quick, value: needsPictures, reduced: .fade)
             .onChange(of: appState.itemManager.itemCache, initial: true) { syncNeed() }
+            .onChange(of: appState.imageCache.capturesByTag.mapValues { ObjectIdentifier($0.cgImage) }) { syncNeed() }
             .onAppear(perform: watchOption)
             .onDisappear(perform: stopWatchingOption)
             .popover(isPresented: isShowingResult) {

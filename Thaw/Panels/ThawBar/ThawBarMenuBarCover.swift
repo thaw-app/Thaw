@@ -46,9 +46,9 @@ final class ThawBarMenuBarCover {
 
     init(
         appActivations: AnyPublisher<Void, Never> = NSWorkspace.shared.notificationCenter
-            .publisher(for: NSWorkspace.didActivateApplicationNotification).map { _ in }.eraseToAnyPublisher(),
+            .publisher(for: NSWorkspace.didActivateApplicationNotification).map { _ in /* Only the moment matters. */ }.eraseToAnyPublisher(),
         menuOpenings: AnyPublisher<Void, Never> = DistributedNotificationCenter.default()
-            .publisher(for: menuTrackingBegan).map { _ in }.eraseToAnyPublisher(),
+            .publisher(for: menuTrackingBegan).map { _ in /* Only the moment matters. */ }.eraseToAnyPublisher(),
         ownMenus: AnyPublisher<Bool, Never> = NotificationCenter.default
             .publisher(for: NSMenu.didBeginTrackingNotification).map { _ in true }
             .merge(with: NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification).map { _ in false })

@@ -21,7 +21,7 @@ extension ThawBarPanel {
 
     /// Inside the menu bar the bar casts no shadow and can't be dragged off.
     func applyPlacementTraits(host: any ThawBarHost) {
-        hasShadow = host.outline.castsShadow && !isInMenuBar
+        morph.setShadow(host.outline.castsShadow && !isInMenuBar)
         isMovableByWindowBackground = !host.isPositionLocked && !isInMenuBar
     }
 
@@ -41,11 +41,13 @@ extension ThawBarPanel {
     }
 
     /// Moves a bar too wide for its slot below the menu bar. A layout pass can't replace the content it is
-    /// laying out, so from one this waits for it to end.
+    /// laying out, so from one this waits for it to end, unless the bar has opened again by then.
     func leaveMenuBar(on screen: NSScreen, duringLayout: Bool) {
         guard !duringLayout else {
+            let opening = lastShowTimestamp
             Task { [weak self] in
-                self?.leaveMenuBar(on: screen, duringLayout: false)
+                guard let self, lastShowTimestamp == opening else { return }
+                leaveMenuBar(on: screen, duringLayout: false)
             }
             return
         }

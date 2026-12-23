@@ -66,6 +66,27 @@ struct ThawBarMenuBarRoomTests {
         #expect(room.slot == 1964 ... 2880)
     }
 
+    @Test("Titles are read in order without the bar's other children, and not at all when one can't be read or the app is slow")
+    func readsTitles() {
+        let apple = MenuBarTitleFrame(role: "AXMenuBarItem", frame: CGRect(x: 10, y: 0, width: 34, height: 30))
+        let file = MenuBarTitleFrame(role: "AXMenuBarItem", frame: CGRect(x: 44, y: 0, width: 56, height: 30))
+        let host = MenuBarTitleFrame(role: "AXGroup", frame: .null)
+        let start = ContinuousClock.now
+        func read(_ children: [MenuBarTitleFrame], secondsPerRead: Int = 0) -> [MenuBarTitleFrame] {
+            var reads = 0
+            return MenuBarTitleFrame.read(
+                children, budget: .seconds(2), now: { start + .seconds(reads * secondsPerRead) },
+                role: { reads += 1; return $0.role }, frame: { $0.frame.isNull ? nil : $0.frame }
+            )
+        }
+
+        #expect(read([apple, host, file]) == [apple, file])
+        #expect(read([MenuBarTitleFrame(role: "AXMenuBarItem", frame: .null), file]).isEmpty)
+        #expect(read([MenuBarTitleFrame(role: nil, frame: apple.frame), file]).isEmpty)
+        #expect(read([apple, file], secondsPerRead: 1).isEmpty)
+        #expect(read(Array(repeating: file, count: 65)).isEmpty)
+    }
+
     @Test("Simple Mode offers the menu bar only when it is already chosen")
     func simpleModeChoices() {
         #expect(!ThawBarLocation.choices(isSimpleMode: true, current: .dynamic).contains(.menuBar))
@@ -179,6 +200,22 @@ struct ThawBarMenuBarPanelTests {
         }
     }
 
+    @Test("A bar that opens again before it moves below stays in the menu bar")
+    func reopeningKeepsTheSlot() async throws {
+        try await withPanel(slotWidth: 700) { panel, host, screen in
+            panel.show(section: .hidden, on: screen)
+            panel.menuBarSlot = screen.frame.minX + 44 ... screen.frame.minX + 48
+            panel.resizeToContent()
+            panel.show(section: .hidden, on: screen)
+            for _ in 0 ..< 20 {
+                await Task.yield()
+            }
+
+            #expect(panel.isInMenuBar)
+            #expect(host.leaveCount == 0)
+        }
+    }
+
     @Test("A folder opened from its icon stays below the menu bar")
     func folderStaysBelow() async throws {
         try await withPanel(slotWidth: 700) { panel, _, screen in
@@ -215,7 +252,9 @@ struct ThawBarMenuBarPanelTests {
         host.barDidLeaveMenuBar()
         #expect(host.menuBarCover.panel != nil)
 
-        host.menuBarRoom = ThawBarMenuBarRoom(slot: 44 ... 100, coveredMenus: .zero)
+        // As after a second open that found no room.
+        host.coversMenus = true
+        host.menuBarRoom = nil
         host.barDidLeaveMenuBar()
         #expect(host.menuBarCover.panel == nil)
     }

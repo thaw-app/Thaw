@@ -25,6 +25,31 @@ struct LayoutBarSmallViewsTests {
         return try view.cachedPixels()
     }
 
+    // MARK: Dragged tile
+
+    @Test("A lifted tile's picture starts over its tile, with room and a shadow around it")
+    func liftedTile() throws {
+        let size = CGSize(width: 20, height: 20)
+        let tile = NSImage(size: size, flipped: false) { rect in
+            NSColor.red.setFill()
+            rect.fill()
+            return true
+        }
+        let item = NSDraggingItem(pasteboardWriter: NSString("tile"))
+        item.setLiftedFrame(CGRect(x: 50, y: 50, width: 20, height: 20), image: tile)
+        #expect(item.draggingFrame == CGRect(x: 38, y: 38, width: 44, height: 44))
+
+        let lifted = LayoutDragLift.lifted(tile, size: size)
+        let bitmap = try NSBitmapImageRep(cgImage: #require(lifted.cgImage(forProposedRect: nil, context: nil, hints: nil)))
+        let scale = bitmap.pixelsWide / 44
+        func alpha(_ x: Int, _ y: Int) -> CGFloat { bitmap.colorAt(x: x * scale, y: y * scale)?.alphaComponent ?? -1 }
+        #expect(alpha(22, 22) == 1)
+        #expect(alpha(22, 35) > 0 && alpha(22, 35) < 1, "the shadow below the tile")
+
+        item.setLiftedFrame(CGRect(x: 50, y: 50, width: 20, height: 20), image: nil)
+        #expect(item.draggingFrame == CGRect(x: 50, y: 50, width: 20, height: 20))
+    }
+
     // MARK: Group refusal copy
 
     @Test("Each group refusal names its own reason, and one missing member reads in the singular")

@@ -74,4 +74,13 @@ struct SettingsSearchTargetTests {
         #expect(navigation.requestedSettingsRow == "visibility.showOnHoverDelay")
         #expect(navigation.settingsRowNote == nil)
     }
+
+    @Test("A note whose row never showed is dropped by the next jump")
+    func staleNoteIsDropped() {
+        let navigation = AppState().navigationState
+        navigation.settingsRowNote = SettingsRowNote(row: "general.showOnHover", text: "Old")
+        SettingsSearchNavigation.showSetting("general.showOnHover", navigationState: navigation)
+        #expect(navigation.requestedSettingsRow == "general.showOnHover")
+        #expect(navigation.settingsRowNote == nil)
+    }
 }

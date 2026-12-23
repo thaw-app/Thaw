@@ -16,6 +16,8 @@ enum SettingsSearchNavigation {
         navigationState: AppNavigationState,
         query: inout String
     ) {
+        // A note whose row never showed must not turn up on a later visit to it.
+        navigationState.settingsRowNote = nil
         navigationState.requestedSettingsDisclosure = entry.disclosure
         navigationState.requestedSettingsSelection = nil
         // A whole page has no row to scroll to. Set ahead of the page, so a page Simple Mode
@@ -34,7 +36,6 @@ enum SettingsSearchNavigation {
         navigationState: AppNavigationState,
         query: inout String
     ) {
-        navigationState.settingsRowNote = nil
         let target = SettingsSearchTarget(for: entry.id, state: state)
         guard let shown = SearchIndex.entry(withID: target.row) else { return }
         selectSearchResult(shown, navigationState: navigationState, query: &query)

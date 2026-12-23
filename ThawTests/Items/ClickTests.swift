@@ -347,6 +347,14 @@ struct MenuBarItemDirectPresserTests {
         #expect(!MenuBarItemDirectPresser.isPressable(elementPID: 964, for: [990], sameApp: false))
         #expect(!MenuBarItemDirectPresser.isPressable(elementPID: 0, for: [990], sameApp: true))
     }
+
+    @Test("A process name counts as the item's app only while one process has it", arguments: [
+        (true, [pid_t](), true), (false, [21], true), (false, [21, 22], false),
+    ])
+    func processNameMustBeUnique(hasBundleID: Bool, running: [pid_t], expected: Bool) {
+        #expect(MenuBarItemDirectPresser.isSameApp(owner: "script", hasBundleID: hasBundleID, itemOwner: "script") { _ in running } == expected)
+        #expect(!MenuBarItemDirectPresser.isSameApp(owner: "other", hasBundleID: hasBundleID, itemOwner: "script") { _ in running })
+    }
 }
 
 @MainActor

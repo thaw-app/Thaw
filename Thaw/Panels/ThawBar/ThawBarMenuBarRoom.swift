@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import ThawAXCore
 import ThawAXProvider
 
 /// The room for the Thaw Bar inside one display's menu bar, between the Apple menu and whatever comes first after
@@ -70,10 +71,35 @@ extension NSScreen {
     /// The titles in this display's menu bar, the Apple menu first; empty when they can't be read.
     func applicationMenuTitles() -> [MenuBarTitleFrame] {
         guard let menuBar = displayedApplicationMenuBar() ?? owningApplicationMenuBar() else { return [] }
-        let children = AXHelpers.children(for: menuBar)
-        guard children.count <= AXHelpers.applicationMenuChildLimit else { return [] }
-        return children.map { child in
-            MenuBarTitleFrame(role: AXHelpers.roleString(for: child), frame: AXHelpers.frame(for: child) ?? .null)
+        return MenuBarTitleFrame.read(AXHelpers.children(for: menuBar), budget: .milliseconds(300)) { child in
+            // A timeout set on the app doesn't reach its children.
+            child.setMessagingTimeout(0.1)
+            return AXHelpers.roleString(for: child)
+        } frame: { child in
+            AXHelpers.frame(for: child)
         }
+    }
+}
+
+nonisolated extension MenuBarTitleFrame {
+    /// The menu titles among children, in order. Empty when one can't be read or the reads outlast budget: each is
+    /// a call into another app that Thaw waits for, and a missing title would pass the next one off as the Apple menu.
+    static func read<Child>(
+        _ children: [Child],
+        budget: Duration,
+        now: () -> ContinuousClock.Instant = { .now },
+        role: (Child) -> String?,
+        frame: (Child) -> CGRect?
+    ) -> [Self] {
+        guard children.count <= AXHelpers.applicationMenuChildLimit else { return [] }
+        let deadline = now() + budget
+        var titles: [Self] = []
+        for child in children {
+            guard now() < deadline, let role = role(child) else { return [] }
+            guard ApplicationMenuCoverPolicy.titleRoles.contains(role) else { continue }
+            guard let frame = frame(child) else { return [] }
+            titles.append(Self(role: role, frame: frame))
+        }
+        return now() < deadline ? titles : []
     }
 }

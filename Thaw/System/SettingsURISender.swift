@@ -101,15 +101,33 @@ nonisolated struct SettingsURISender: Equatable, Sendable {
         return identity(of: signature, isAnchored: signature.isAnchored(toTeam:))
     }
 
-    /// The identity of the app at url, read from its running process when it has exactly one.
-    /// Validating the app on disk reads all of it, which is too slow to repeat for every response.
+    /// The identity of the app at url, read from its running process when it has exactly one and url still
+    /// holds that process's code. Validating the app on disk reads all of it, which is too slow to repeat for every response.
     static func identify(
         runningAppAt url: URL,
         processes: (URL) -> [pid_t] = runningProcesses(ofAppAt:)
     ) -> SettingsURISender? {
         let running = processes(url)
-        guard running.count == 1, let pid = running.first else { return identify(appAt: url) }
-        return identify(guestAttributes: [kSecGuestAttributePid: NSNumber(value: pid)]) ?? identify(appAt: url)
+        guard running.count == 1, let pid = running.first,
+              let sender = identify(guestAttributes: [kSecGuestAttributePid: NSNumber(value: pid)]),
+              let codeHash = sender.codeHash, holdsCode(withHash: codeHash, at: url)
+        else {
+            return identify(appAt: url)
+        }
+        return sender
+    }
+
+    /// Whether the code at url is signed with this hash. An app can be swapped on disk while it runs, and a
+    /// response opens whatever is on disk. macOS won't run an executable that doesn't match its signature, so
+    /// this leaves the executable and the resources unread, which would take too long for every response.
+    static func holdsCode(withHash codeHash: String, at url: URL) -> Bool {
+        guard let signature = try? CodeSignature(appAt: url),
+              signature.isValid(flags: SecCSFlags(rawValue: kSecCSDoNotValidateExecutable | kSecCSDoNotValidateResources)),
+              let info = try? signature.signingInformation()
+        else {
+            return false
+        }
+        return identity(fromSigningInfo: info)?.codeHash == codeHash
     }
 
     private static func runningProcesses(ofAppAt url: URL) -> [pid_t] {

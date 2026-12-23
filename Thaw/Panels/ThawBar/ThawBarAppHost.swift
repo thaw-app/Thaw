@@ -22,6 +22,8 @@ final class ThawBarAppHost: ThawBarHost {
     let menuBarCover = ThawBarMenuBarCover()
     /// The room found for the open under way, or the one the bar is in.
     var menuBarRoom: ThawBarMenuBarRoom?
+    /// Whether this host's bar covers the menus, which outlives a later open that finds no room.
+    var coversMenus = false
 
     /// Spans an open from barWillOpen to the first frame after the panel orders in.
     private var opening: ResponseSignposts.Mark?
