@@ -11,7 +11,7 @@ import Testing
 @testable import Thaw
 
 @MainActor
-@Suite("Shared switch reveals")
+@Suite("Shared switch reveals", .scratchDefaults)
 struct SharedSwitchRevealsTests {
     private let controller = RecordingSectionController()
     private let ledger = SharedSwitchReveals()
@@ -144,6 +144,25 @@ struct SharedSwitchRevealsTests {
         manager.commitKeepingAppsTogether([main], to: .visible) { controller.itemSections[main.uniqueIdentifier] = .visible }
         #expect(controller.sectionAssignments.map(\.1) == [helper.uniqueIdentifier])
         #expect(controller.sectionAssignments.allSatisfy { $0.0 == .visible })
+    }
+
+    @Test("Undoing a group's move takes the helper's item back too")
+    func helperFollowsTheGroupUndo() {
+        let world = LayoutEditorWorld()
+        let pair = LayoutEditorWorld.pair(), helper = LayoutEditorWorld.item("Helper")
+        world.seat(pair)
+        world.seat([helper], in: .hidden)
+        controller.itemSections = [helper.uniqueIdentifier: .hidden]
+        for member in pair {
+            controller.itemSections[member.uniqueIdentifier] = .visible
+        }
+        world.appState.itemManager.host.sectionController = { [controller] in controller }
+        world.appState.itemManager.host.isNativeHidingActive = { true }
+        world.appState.itemManager.host.appPath = { _ in "/Applications/Main.app" }
+        LayoutSectionMoveUndo.registerGroupUndo(of: pair, from: .visible, to: .hidden, appState: world.appState)
+        world.appState.layoutUndo.undo()
+        #expect(controller.sectionAssignments.map(\.1) == [helper.uniqueIdentifier])
+        #expect(controller.sectionAssignments.map(\.0) == [.visible])
     }
 
     @Test("A move that was refused leaves the helper where it is")
