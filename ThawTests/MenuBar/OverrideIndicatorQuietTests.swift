@@ -31,6 +31,29 @@ struct OverrideIndicatorQuietTests {
         #expect(OverrideIndicatorQuiet.restored(current: ["user.app", "added.app", "other.app"], added: ["added.app"]) == ["user.app", "other.app"])
     }
 
+    @Test("The switches file is read, but never through a link to it or to its folder")
+    func linkedFileIsRefused() throws {
+        // The temporary folder is itself behind a link, which the read would refuse.
+        let temporary = try #require(realpath(NSTemporaryDirectory(), nil))
+        defer { free(temporary) }
+        let root = URL(fileURLWithPath: String(cString: temporary)).appending(path: UUID().uuidString)
+        let folder = root.appending(path: "folder")
+        let files = FileManager.default
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: root) }
+        let file = folder.appending(path: "switches.plist")
+        try PropertyListSerialization.data(fromPropertyList: ["key": ["a.app"]], format: .binary, options: 0).write(to: file)
+        #expect(OverrideIndicatorQuiet.readFile(at: file)?["key"] as? [String] == ["a.app"])
+
+        let link = root.appending(path: "link.plist")
+        try files.createSymbolicLink(at: link, withDestinationURL: file)
+        #expect(OverrideIndicatorQuiet.readFile(at: link) == nil)
+
+        let linkedFolder = root.appending(path: "linked")
+        try files.createSymbolicLink(at: linkedFolder, withDestinationURL: folder)
+        #expect(OverrideIndicatorQuiet.readFile(at: linkedFolder.appending(path: "switches.plist")) == nil)
+    }
+
     @Test("A pass writes the missing apps and journals them; restoring takes them back out")
     @MainActor
     func passAndRestore() async throws {

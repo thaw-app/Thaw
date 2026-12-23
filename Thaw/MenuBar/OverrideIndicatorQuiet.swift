@@ -131,7 +131,8 @@ nonisolated enum OverrideIndicatorQuiet {
 
     private static func writeFile<Value: Equatable>(_ value: Value?, forKey key: String) -> Bool {
         var plist: [String: Any] = [:]
-        if FileManager.default.fileExists(atPath: fileURL.path) {
+        // Asked of the entry itself, so a link to a missing file counts and is refused below.
+        if (try? FileManager.default.attributesOfItem(atPath: fileURL.path)) != nil {
             // A file that cannot be read is left alone: rewriting it would drop every other setting in it.
             guard let read = readFile() else { return false }
             plist = read
@@ -146,8 +147,13 @@ nonisolated enum OverrideIndicatorQuiet {
         return readFile()?[key] as? Value == value
     }
 
-    private static func readFile() -> [String: Any]? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+    /// The settings in the file, or nil when its path goes through a link: with Full Disk Access,
+    /// following one would copy some other protected file to where any process can read it.
+    static func readFile(at url: URL = fileURL) -> [String: Any]? {
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        guard descriptor >= 0 else { return nil }
+        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        guard let data = try? file.readToEnd() else { return nil }
         return try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
     }
 
