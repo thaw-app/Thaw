@@ -31,6 +31,13 @@ struct MenuBarOverlayGeometryTests {
         #expect(MenuBarLiquidGlassGeometry.componentBounds(of: CGMutablePath()).isEmpty)
     }
 
+    @Test("The plain glass sheet reaches past the bar further than its shaded ends, and its mask still lands on the shape")
+    func glassSheet() {
+        #expect(MenuBarGlassSheet.overhang > bar.height / 2)
+        let shape = CGPath(roundedRect: CGRect(x: 1, y: 1, width: 300, height: 35), cornerWidth: 17.5, cornerHeight: 17.5, transform: nil)
+        #expect(MenuBarGlassSheet.mask(shape).boundingBox == shape.boundingBox.offsetBy(dx: MenuBarGlassSheet.overhang, dy: 0))
+    }
+
     @Test("The leading pill runs from the margin to the application menu, stopping short of the notch and the items")
     func leadingBounds() {
         let menu = CGRect(x: 0, y: 0, width: 300, height: 37)
@@ -263,6 +270,18 @@ struct TrailingPillMembershipTests {
             context: .init(revealedSection: nil, section: sections, displayBounds: [display])
         )
         #expect(atRest == [visible.bounds])
+    }
+
+    @Test("An item folded behind the overflow arrow stays out of the pill")
+    func foldedItemsExcluded() {
+        let seated = Self.item("S", x: 1400)
+        let unfolded = Self.item("F", x: 1100)
+        let folded = unfolded.replacing(tag: unfolded.tag, isFoldedBehindNativeOverflow: true)
+        let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
+            from: [folded, seated],
+            context: .init(revealedSection: nil, section: { _ in .visible }, displayBounds: [display])
+        )
+        #expect(bounds == [seated.bounds])
     }
 
     @Test("Off-screen and empty items never join the pill")

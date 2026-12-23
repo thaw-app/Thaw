@@ -10,31 +10,6 @@ import Combine
 import MenuBarModel
 import ThawUI
 
-// MARK: - MenuBarSpacer
-
-/// One user-created spacer item.
-nonisolated struct MenuBarSpacer: Codable, Identifiable, Equatable {
-    /// The narrowest useful spacer; anything below reads as a normal gap.
-    static let minWidth: CGFloat = 8
-    /// Wide enough to push items past a notch without being a footgun.
-    static let maxWidth: CGFloat = 300
-    /// A visible, obviously-intentional default gap.
-    static let defaultWidth: CGFloat = 40
-
-    let id: UUID
-    var width: CGFloat
-    /// Optional fill; nil renders the spacer as a fully transparent gap.
-    var color: ThawColor?
-
-    init(id: UUID = UUID(), width: CGFloat = Self.defaultWidth, color: ThawColor? = nil) {
-        self.id = id
-        self.width = width.clamped(to: Self.minWidth ... Self.maxWidth)
-        self.color = color
-    }
-}
-
-// MARK: - MenuBarSpacerManager
-
 /// User-positioned gap status items support command-drag and layout-editor moves.
 /// macOS 27 requires both NSStatusItem visibility defaults and a real button image for compositing.
 @MainActor
@@ -169,6 +144,10 @@ final class MenuBarSpacerManager {
         String(localized: "Change Spacer Width", comment: "Undo menu action name for resizing a menu bar spacer")
     }
 
+    nonisolated static var markActionName: String {
+        String(localized: "Change Spacer Mark", comment: "Undo menu action name for changing what a menu bar spacer shows")
+    }
+
     /// Sets the width with one undo step per drag: a slider sends a change per tick,
     /// so steps for the same spacer within a second fold into the first one's undo.
     func setWidth(_ width: CGFloat, for id: UUID, undoManager: UndoManager?) {
@@ -203,6 +182,16 @@ final class MenuBarSpacerManager {
         reconcileStatusItems()
     }
 
+    /// Sets what the spacer shows, with an undo that puts the previous mark back.
+    func setMark(_ mark: MenuBarSpacer.Mark, for id: UUID, undoManager: UndoManager?) {
+        guard let index = spacers.firstIndex(where: { $0.id == id }), spacers[index].mark != mark else { return }
+        let old = spacers[index].mark
+        spacers[index].mark = mark
+        reconcileStatusItems()
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] in $0.setMark(old, for: id, undoManager: undoManager) }
+        undoManager?.setActionName(Self.markActionName)
+    }
+
     func setColor(_ cgColor: CGColor?, for id: UUID) {
         guard let index = spacers.firstIndex(where: { $0.id == id }) else {
             return
@@ -215,19 +204,6 @@ final class MenuBarSpacerManager {
 
     private static func autosaveName(for id: UUID) -> String {
         autosavePrefix + id.uuidString
-    }
-
-    /// macOS 27 requires a real image even for transparent gaps; contentless buttons are not composited.
-    private static func spacerImage(width: CGFloat, color: ThawColor?) -> NSImage {
-        let image = NSImage(size: NSSize(width: width, height: 16), flipped: false) { rect in
-            if let color, let fill = NSColor(cgColor: color.cgColor) {
-                fill.setFill()
-                NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4).fill()
-            }
-            return true
-        }
-        image.isTemplate = false
-        return image
     }
 
     private func assertWindowTitle(for id: UUID, attempt: Int) {
@@ -251,7 +227,7 @@ final class MenuBarSpacerManager {
     private func refresh(_ item: NSStatusItem, for spacer: MenuBarSpacer, padding: CGFloat) {
         let last = applied[spacer.id]
         if last?.spacer != spacer {
-            item.button?.image = Self.spacerImage(width: spacer.width, color: spacer.color)
+            item.button?.image = spacer.image
         }
         if last?.spacer != spacer || last?.padding != padding {
             item.length = OwnStatusItemSpacing.padded(length: spacer.width, by: padding)
@@ -305,7 +281,7 @@ final class MenuBarSpacerManager {
 
             let item = NSStatusBar.system.statusItem(withLength: OwnStatusItemSpacing.padded(length: spacer.width, by: padding))
             item.autosaveName = name
-            item.button?.image = Self.spacerImage(width: spacer.width, color: spacer.color)
+            item.button?.image = spacer.image
             item.button?.imageScaling = .scaleNone
             item.button?.toolTip = String(localized: "\(Constants.displayName) spacer")
             // Set AX identity so preferred-position moves can verify the spacer instead of a generic "Item-0".

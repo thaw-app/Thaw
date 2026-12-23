@@ -163,6 +163,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func setRevealHideTransitionActive(_ active: Bool) {
+        ResponseSignposts.agentTransition(active: active)
         appState?.menuBarManager.setRevealHideTransitionActive(active)
     }
 
@@ -390,9 +391,7 @@ extension RuntimeSectionContextAdapter {
 
 extension Notification.Name {
     static let menuBarAgentPositionsDidChange = Notification.Name("menuBarAgentPositionsDidChange")
-}
 
-extension Notification.Name {
     /// A layout-bar container became (or stopped being) an active drop target.
     /// UserInfo: section (rawValue String), active (Bool).
     static let layoutBarDragTargetChanged = Notification.Name("layoutBarDragTargetChanged")

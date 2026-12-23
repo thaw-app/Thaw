@@ -14,8 +14,10 @@ import ThawUI
 struct ThawIconPicker: View {
     @Environment(AppState.self) private var appState
     @Bindable var settings: GeneralSettings
+    var library = IconLibrary.shared
 
     @State private var isImportingCustomThawIcon = false
+    @State private var isChoosingFromLibrary = false
     @State private var presentedError: LocalizedErrorWrapper?
 
     var body: some View {
@@ -44,6 +46,11 @@ struct ThawIconPicker: View {
             Button("Choose image…") {
                 isImportingCustomThawIcon = true
             }
+            if library.hasIcons {
+                Button("Choose from your icons…") {
+                    isChoosingFromLibrary = true
+                }
+            }
         } title: {
             menuItem(for: settings.thawIcon)
         }
@@ -53,13 +60,17 @@ struct ThawIconPicker: View {
             allowedContentTypes: [.image]
         ) { result in
             do {
-                let data = try result.get().contentsOfPickedFile()
-                settings.thawIcon = ControlItemImageSet(name: .custom, image: .data(data))
+                try Self.choose(result.get().contentsOfPickedFile(), settings: settings)
                 reportIconPersistenceFailure()
             } catch {
                 presentedError = LocalizedErrorWrapper(error)
             }
         }
+        .iconLibrarySheet(isPresented: $isChoosingFromLibrary, library: library) { choice in
+            Self.choose(choice.data, isTemplate: choice.isTemplate, settings: settings)
+            reportIconPersistenceFailure()
+        }
+        .refreshesIconLibrary(library)
         .errorAlert($presentedError)
 
         if case .custom = settings.thawIcon.name {
@@ -78,6 +89,15 @@ struct ThawIconPicker: View {
         }
     }
 
+    /// Makes picked image data the custom icon. A library icon also sets whether it draws in
+    /// the menu bar's own color; a picked file leaves that switch as it is.
+    static func choose(_ data: Data, isTemplate: Bool? = nil, settings: GeneralSettings) {
+        if let isTemplate {
+            settings.customThawIconIsTemplate = isTemplate
+        }
+        settings.thawIcon = ControlItemImageSet(name: .custom, image: .data(data))
+    }
+
     /// Reports an icon the settings model could not write. Without this the
     /// menu bar shows the chosen icon while the stored one is unchanged, and
     /// the choice is gone after the next launch with nothing said.
@@ -90,15 +110,27 @@ struct ThawIconPicker: View {
         Label {
             Text(imageSet.name.localized)
         } icon: {
-            if let nsImage = imageSet.hidden.nsImage(for: appState) {
-                if imageSet.name == .custom {
-                    Image(size: CGSize(width: 18, height: 18)) { context in
-                        context.draw(Image(nsImage: nsImage), in: context.clipBoundingRect)
-                    }
-                } else {
-                    Image(nsImage: nsImage)
-                }
+            if let image = imageSet.settingsImage(for: appState) {
+                image
             }
+        }
+    }
+}
+
+extension ControlItemImageSet {
+    /// The icon as Settings draws it: its image while items are hidden, with a custom one fitted to 18 points.
+    func settingsImage(for appState: AppState) -> Image? {
+        hidden.settingsImage(dataIsTemplate: appState.settings.customThawIconIsTemplate)
+    }
+}
+
+extension ControlItemImage {
+    /// The image as Settings draws it, with picked image data fitted to 18 points.
+    func settingsImage(dataIsTemplate: Bool) -> Image? {
+        guard let nsImage = nsImage(dataIsTemplate: dataIsTemplate) else { return nil }
+        guard case .data = self else { return Image(nsImage: nsImage) }
+        return Image(size: CGSize(width: 18, height: 18)) { context in
+            context.draw(Image(nsImage: nsImage), in: context.clipBoundingRect)
         }
     }
 }

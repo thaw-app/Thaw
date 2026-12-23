@@ -13,6 +13,7 @@ import ThawUI
 /// Spacing and the template for new displays live on the Displays pane, which owns the relaunch-guarded apply.
 struct ThawBarSettingsPane: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var displaySettings: DisplaySettingsManager
 
     /// The display the controls below edit. Nil until the page first appears,
@@ -24,8 +25,6 @@ struct ThawBarSettingsPane: View {
     var body: some View {
         ThawForm {
             ThawSection {
-                Text("Preview")
-            } content: {
                 let configuration = displaySettings.configuration(for: previewTarget)
                 ThawBarPreview(
                     itemManager: appState.itemManager,
@@ -40,24 +39,25 @@ struct ThawBarSettingsPane: View {
                 )
             }
 
-            SettingsPaneTabs(
+            SettingsTabbedRows(
                 selection: $tab,
                 tabs: ThawBarTab.allCases,
                 tabForSection: ThawBarTab.init(section:)
-            )
-
-            switch tab {
-            case .display:
-                displayPicker
-                if let uuid = editedDisplayUUID {
-                    configurationControls(for: uuid)
-                }
-            case .look:
-                // The look sits under the preview it changes; it applies on every display.
-                ThawBarAppearanceEditor(configuration: Bindable(appState.appearanceManager).configuration)
-            case .allDisplays:
-                ThawSection("Options for all displays") {
-                    appWideOptions
+            ) { tab in
+                switch tab {
+                case .display:
+                    displayPicker
+                    if let uuid = editedDisplayUUID {
+                        roomSection(for: uuid)
+                        configurationControls(for: uuid)
+                    }
+                case .look:
+                    // The look sits under the preview it changes; it applies on every display.
+                    ThawBarAppearanceEditor(configuration: Bindable(appState.appearanceManager).configuration)
+                case .allDisplays:
+                    ThawSection("Options for all displays") {
+                        appWideOptions
+                    }
                 }
             }
         }
@@ -65,6 +65,16 @@ struct ThawBarSettingsPane: View {
             // Open on the first connected display, so the page shows something the user can act on.
             if selectedDisplayUUID == nil {
                 selectedDisplayUUID = displaySettings.displays.first(where: { $0.isConnected })?.id
+            }
+        }
+        // The Displays overview opens this page on the display it shows.
+        .onChange(of: appState.navigationState.requestedSettingsSelection, initial: true) {
+            let requested = SettingsSearchNavigation.consumeSelection(navigationState: appState.navigationState) { selection in
+                if case let .display(uuid) = selection { uuid } else { nil }
+            }
+            if let requested {
+                selectedDisplayUUID = requested
+                tab = .display
             }
         }
     }
@@ -99,7 +109,7 @@ struct ThawBarSettingsPane: View {
             Text("Applies to")
         } content: {
             if displays.isEmpty {
-                Text("No displays are known yet. Settings for new displays are in Displays, under Template.")
+                Text(Self.noDisplaysNote(simpleMode: isSimpleMode))
                     .font(ThawType.detail)
                     .foregroundStyle(ThawInk.supporting)
             } else {
@@ -118,12 +128,49 @@ struct ThawBarSettingsPane: View {
         }
     }
 
+    /// Simple Mode has no Template tab in Displays, so it doesn't point there.
+    static func noDisplaysNote(simpleMode: Bool) -> LocalizedStringResource {
+        simpleMode ? "No displays are known yet." : "No displays are known yet. Settings for new displays are in Displays, under Template."
+    }
+
     @ViewBuilder
     private var displayAnnotation: some View {
         if let display = displaySettings.displays.first(where: { $0.id == editedDisplayUUID }),
            !display.isConnected
         {
             Text("\(display.name) is disconnected. You can still edit its saved configuration; it applies when this display reconnects.")
+        }
+    }
+
+    /// What Thaw does when hidden items don't fit, why it last did it here, and the notch switch.
+    private func roomSection(for uuid: String) -> some View {
+        let notice = ThawBarFallbackNotice.content(
+            for: appState.menuBarManager.thawBarFallbacks.last(on: previewDisplayID),
+            settingIsOn: displaySettings.configuration(forUUID: uuid).useThawBar,
+            simpleMode: isSimpleMode
+        )
+        return ThawSection {
+            Text("When there isn't room")
+        } content: {
+            Text("When hidden items don't fit in the menu bar, \(Constants.displayName) shows them in the \(Constants.displayName) Bar instead, so none are lost.")
+                .font(ThawType.detail)
+                .foregroundStyle(ThawInk.supporting)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let notice {
+                ThawBarFallbackNotice(content: notice)
+            }
+
+            Toggle(
+                "Open items the notch pushes out in the Thaw Bar",
+                isOn: Binding(
+                    get: { appState.settings.thawBar.useThawBarOnNotchOverflow },
+                    set: { appState.settings.thawBar.useThawBarOnNotchOverflow = $0 }
+                )
+            )
+            .annotation("When items don't fit beside the notch, the \(Constants.displayName) Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room. This applies on every display.")
+            .settingsSearchAnchor("general.useThawBarOnNotchOverflow")
+            .fullModeOnly()
         }
     }
 
@@ -154,6 +201,7 @@ struct ThawBarSettingsPane: View {
                     )
                     .annotation("Hidden items still show in the menu bar. Showing Always Hidden there would open Hidden too.")
                     .settingsSearchAnchor("displays.useThawBarForAlwaysHidden")
+                    .fullModeOnly()
                 }
             }
         }
@@ -161,8 +209,7 @@ struct ThawBarSettingsPane: View {
 
     // MARK: - App-wide options
 
-    /// The app-wide toggles: position lock and where clicked items open.
-    @ViewBuilder
+    /// The app-wide position lock. The notch switch, app-wide too, sits with what happens when there isn't room.
     private var appWideOptions: some View {
         Toggle(
             "Lock \(Constants.displayName) Bar position",
@@ -173,16 +220,6 @@ struct ThawBarSettingsPane: View {
         )
         .settingsSearchAnchor("general.lockThawBarPosition")
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
-
-        Toggle(
-            "Open items the notch pushes out in the Thaw Bar",
-            isOn: Binding(
-                get: { appState.settings.thawBar.useThawBarOnNotchOverflow },
-                set: { appState.settings.thawBar.useThawBarOnNotchOverflow = $0 }
-            )
-        )
-        .annotation("When items don't fit beside the notch, the \(Constants.displayName) Bar shows the ones macOS pushed out. Turn off to reveal inline only; pushed-out items stay hidden until there's room.")
-        .settingsSearchAnchor("general.useThawBarOnNotchOverflow")
     }
 }
 

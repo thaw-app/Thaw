@@ -25,13 +25,12 @@ extension MenuBarSection {
         overflowEnabled && useThawBarOnOverflow && hasEjectedItems
     }
 
-    /// Whether a reveal on a display without the Thaw Bar opens it anyway, because the items
-    /// don't fit beside the notch. With the switch off they reveal inline, and the fit isn't measured.
+    /// Whether a reveal that would be inline opens the Thaw Bar anyway, because the items don't fit
+    /// beside the notch. With the switch off they reveal inline, and the fit isn't measured.
     static nonisolated func opensThawBarWhenItemsDoNotFit(
-        usesThawBar: Bool,
         useThawBarOnOverflow: Bool,
         overflowsInline: () -> Bool
     ) -> Bool {
-        !usesThawBar && useThawBarOnOverflow && overflowsInline()
+        useThawBarOnOverflow && overflowsInline()
     }
 }

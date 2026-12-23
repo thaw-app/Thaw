@@ -173,6 +173,26 @@ struct SettingsLinkThawBarTests {
         #expect(childHiding.userSwitchedOffBundleIDs == ["com.example.off"])
     }
 
+    @Test("The app says why each display last opened the bar without its setting, and the settings process takes it")
+    func fallbacksAreMirrored() throws {
+        let appFallbacks = ThawBarFallbacks()
+        let app = Link.app(displaySettings: appDisplays, hiding: appHiding, fallbacks: appFallbacks) { _, _ in
+            // Not opened here.
+        }
+        let status = try #require(app.statuses[Link.fallbacks])
+        let when = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        appFallbacks.record(.notchOverflow, on: 2, at: when)
+        appFallbacks.record(.itemsDontFit, on: 1, at: when)
+        let sent = try #require(status())
+
+        let childFallbacks = ThawBarFallbacks()
+        let child = Link.child(hiding: childHiding, fallbacks: childFallbacks)
+        child.statuses[Link.fallbacks]?(sent)
+        #expect(childFallbacks.all == appFallbacks.all)
+        child.statuses[Link.fallbacks]?(Data("not a list".utf8))
+        #expect(childFallbacks.all == appFallbacks.all, "A payload that can't be read changes nothing")
+    }
+
     // MARK: Opening the bar
 
     @Test("The button opens the bar here in the app, and asks the app from the settings process")
@@ -233,8 +253,10 @@ struct SettingsLinkThawBarTests {
         #expect(SettingsProcessRoute.ownProcessPanes.contains(SettingsNavigationIdentifier.thawBar.rawValue))
         #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Thaw Bar", simpleMode: false, isEnabled: true))
         #expect(SettingsLinkFeatures.app(appState).contains {
-            $0.commands[Link.open] != nil && $0.statuses[Link.switchedOffApps] != nil
+            $0.commands[Link.open] != nil && $0.statuses[Link.switchedOffApps] != nil && $0.statuses[Link.fallbacks] != nil
         })
-        #expect(SettingsLinkFeatures.child(appState).contains { $0.statuses[Link.switchedOffApps] != nil })
+        #expect(SettingsLinkFeatures.child(appState).contains {
+            $0.statuses[Link.switchedOffApps] != nil && $0.statuses[Link.fallbacks] != nil
+        })
     }
 }

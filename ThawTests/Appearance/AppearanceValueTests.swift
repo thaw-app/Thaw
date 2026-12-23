@@ -90,3 +90,32 @@ struct MenuBarBackgroundSettingTests {
         #expect(MenuBarBackgroundSetting.isOn() == ((global as? NSNumber)?.boolValue ?? false))
     }
 }
+
+@MainActor
+@Suite("The appearance editor shows one notice at a time")
+struct MenuBarAppearanceNoticeTests {
+    @Test(
+        "A failed save comes first, then Reduce Transparency, then macOS's background",
+        arguments: [
+            ("Disk full", true, true, MenuBarAppearanceNotice.notSaved("Disk full")),
+            (nil, true, true, .reduceTransparency),
+            (nil, false, true, .menuBarBackground),
+            (nil, false, false, nil),
+        ] as [(String?, Bool, Bool, MenuBarAppearanceNotice?)]
+    )
+    func mostImportant(failure: String?, transparency: Bool, background: Bool, expected: MenuBarAppearanceNotice?) {
+        let notice = MenuBarAppearanceNotice.mostImportant(
+            saveFailure: failure,
+            reducesTransparency: transparency,
+            showsMenuBarBackground: background
+        )
+        #expect(notice == expected)
+    }
+
+    @Test("Each notice draws", arguments: [MenuBarAppearanceNotice.notSaved("Disk full"), .reduceTransparency, .menuBarBackground])
+    func draws(notice: MenuBarAppearanceNotice) throws {
+        let size = CGSize(width: 480, height: 100)
+        let render = OffscreenRender(MenuBarAppearanceNoticeView(notice: notice).frame(width: size.width), size: size)
+        #expect(try render.pixels().contains { $0 != 0 })
+    }
+}

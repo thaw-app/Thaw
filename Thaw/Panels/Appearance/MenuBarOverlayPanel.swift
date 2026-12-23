@@ -132,8 +132,7 @@ final class MenuBarOverlayPanel: NSPanel {
         return AnyCancellable { task.cancel() }
     }
 
-    /// Starts or stops the probe poll to match
-    /// shouldPollMissionControlProbe.
+    /// Starts or stops the probe poll to match shouldPollMissionControlProbe.
     private func updateMissionControlProbePolling() {
         missionControlProbe.updatePolling(isWanted: shouldPollMissionControlProbe)
     }
@@ -160,10 +159,10 @@ final class MenuBarOverlayPanel: NSPanel {
             publisher(for: \.isOnActiveSpace)
                 .receive(on: DispatchQueue.main)
                 .replace(with: ()),
-            EventMonitor.publish(events: [.leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp], scope: .universal)
+            EventMonitor.publish(events: [.leftMouseDown, .leftMouseUp], scope: .universal)
                 .compactMap { [weak self] event -> Void? in
                     guard let self, isOnActiveSpace else { return nil }
-                    drawingView?.followNativeOverflowClick(at: event.cgEvent?.unflippedLocation, withCommand: event.modifierFlags.contains(.command))
+                    if let click = event.cgEvent { followMenuBarClick(click) }
                     return event.type == .leftMouseUp ? () : nil
                 }
         )
@@ -173,8 +172,8 @@ final class MenuBarOverlayPanel: NSPanel {
         }
     }
 
-    func followNativeOverflowClick(at point: CGPoint) {
-        drawingView?.followNativeOverflowClick(at: point)
+    func followNativeOverflowClick(at point: CGPoint, inMenuBar: Bool = true, withCommand: Bool = false) {
+        drawingView?.followNativeOverflowClick(at: point, inMenuBar: inMenuBar, withCommand: withCommand)
     }
 
     /// Re-reads the application menu frame on a slow timer, as a backstop for
@@ -379,20 +378,14 @@ extension MenuBarOverlayPanel {
         let key: CGWindowLevelKey = isFullscreenSpace ? .mainMenuWindow : .statusWindow
         return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(key)) - 1)
     }
-
-    fileprivate func updateTintRecoveryVisibility() {
-        tintRecovery.setShown(isVisible && alphaValue > 0 && appState?.isDraggingMenuBarItem != true)
-    }
 }
 
 // MARK: - Content View
 
 private final class MenuBarOverlayPanelContentView: NSView {
-    @Published private var fullConfiguration: MenuBarAppearanceConfigurationV2 =
-        .defaultConfiguration
+    @Published private var fullConfiguration: MenuBarAppearanceConfigurationV2 = .defaultConfiguration
 
-    @Published private var previewConfiguration:
-        MenuBarAppearancePartialConfiguration?
+    @Published private var previewConfiguration: MenuBarAppearancePartialConfiguration?
 
     @Published private var averageColorInfo: MenuBarAverageColorInfo?
 
@@ -407,31 +400,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     private var cancellables = Set<AnyCancellable>()
     private var isSamplingVisibleMenuBar = false
-
-    /// macOS 27 NSView animator alpha finishes in one frame regardless of duration or layer backing; window alpha still works.
-    /// Set model alpha directly and use CABasicAnimation opacity for the fade.
-    private func fadeAlpha(to target: CGFloat) {
-        overlayPanel?.updateTintRecoveryVisibility()
-        wantsLayer = true
-        guard let layer else {
-            alphaValue = target
-            return
-        }
-        let from = layer.presentation()?.opacity ?? Float(alphaValue)
-        alphaValue = target
-        guard abs(from - Float(target)) > 0.001 else {
-            layer.removeAnimation(forKey: Self.alphaFadeKey)
-            return
-        }
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = from
-        fade.toValue = Float(target)
-        fade.duration = OverlayDragFade.duration(from: from, to: Float(target), reduceMotion: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        fade.timingFunction = OverlayDragFade.timing
-        layer.add(fade, forKey: Self.alphaFadeKey)
-    }
-
-    private static let alphaFadeKey = "thawAlphaFade"
 
     private lazy var tintGlassView: NSGlassEffectView = {
         let view = NSGlassEffectView()
@@ -483,6 +451,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
     }()
 
     private var shapeCGPath: CGPath?
+    private lazy var beam = MenuBarBeamOverlay(container: self)
 
     /// Use fresh AXExtrasMenuBar geometry: Apple items may stay visible while Hidden, and conceal snapshots may retain stale bounds.
     private var cachedAXItemBounds: [CGRect] = []
@@ -569,6 +538,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        wantsLayer = true
         configureCancellables()
     }
 
@@ -633,18 +603,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
                     }
                 }
                 AnyCancellable { palettesTask.cancel() }
-                    .store(in: &subscriptions)
-
-                // Hide during drags so the real menu bar remains visible.
-                let dragTask = Task { @MainActor [weak self, weak appState] in
-                    guard let appState else { return }
-                    let changes = Observations { appState.isDraggingMenuBarItem }.removeDuplicates()
-                    for await isDragging in changes {
-                        guard let self else { return }
-                        fadeAlpha(to: isDragging ? 0 : 1)
-                    }
-                }
-                AnyCancellable { dragTask.cancel() }
                     .store(in: &subscriptions)
 
                 for section in appState.menuBarManager.sections {
@@ -1113,6 +1071,8 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     override func updateLayer() {
         showBitmapOfOwnDrawing()
+        // Out here, not in draw(_:), which runs into a bitmap.
+        beam.show(configuration.beam, shapeKind: fullConfiguration.shapeKind, along: shapeCGPath, following: overlayPanel?.appState?.menuBarManager)
     }
 
     override func draw(_: NSRect) {
@@ -1166,7 +1126,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             usesSystemBackground: MenuBarBackgroundSetting.isOn()
         )
         overlayPanel.tintRecovery.update(owner: overlayPanel, path: path, fill: recoveryFill)
-        overlayPanel.updateTintRecoveryVisibility()
+        overlayPanel.tintRecovery.setShown(overlayPanel.showsMenuBarGeometry)
         updateTintGlass()
 
         // Draw the full-area background behind shapes.
@@ -1188,24 +1148,26 @@ private extension MenuBarOverlayPanel {
             ?? contentView?.subviews.firstNonNil { $0 as? MenuBarOverlayPanelContentView }
     }
 
+    /// MenuBarAgent draws a dragged item above both panels, so the bar can keep its tint during a move.
     var showsMenuBarGeometry: Bool {
         isVisible && alphaValue > 0
     }
 
     func applyVisibility() {
         alphaValue = hasMenuBarToCover ? 1 : 0
-        drawingView?.menuBarVisibilityChanged(showsMenuBarGeometry)
-        updateTintRecoveryVisibility()
+        let isShown = showsMenuBarGeometry
+        drawingView?.menuBarVisibilityChanged(isShown)
+        tintRecovery.setShown(isShown)
         updateMissionControlProbePolling()
     }
 }
 
 private extension MenuBarOverlayPanelContentView {
-    func followNativeOverflowClick(at location: CGPoint?, withCommand: Bool = false) {
+    func followNativeOverflowClick(at point: CGPoint, inMenuBar: Bool, withCommand: Bool) {
         guard let panel = overlayPanel, panel.showsMenuBarGeometry,
               fullConfiguration.shapeKind.followsItems
         else { return }
-        geometryRefresh.followNativeOverflowClick(inMenuBar: (location ?? MouseHelpers.locationAppKit).map(panel.frame.contains) ?? false, withCommand: withCommand)
+        geometryRefresh.followNativeOverflowClick(at: point, inMenuBar: inMenuBar, withCommand: withCommand)
     }
 
     func menuBarVisibilityChanged(_ isShown: Bool) {

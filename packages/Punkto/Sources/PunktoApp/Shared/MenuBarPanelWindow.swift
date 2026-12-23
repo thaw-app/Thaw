@@ -1,0 +1,1 @@
+../../../../../Thaw/UI/MenuBarPanel/MenuBarPanelWindow.swift

@@ -67,6 +67,7 @@ extension PunktoPanel {
             if model.iconStyle == .custom {
                 PanelActionRow("Choose Another Image…", action: model.chooseIcon)
             }
+            placementRow
             PanelSwitchRow(title: Text("Launch at Login", bundle: .module), isOn: Binding(
                 get: { model.launchesAtLogin },
                 set: { model.setLaunchesAtLogin($0) }
@@ -78,6 +79,26 @@ extension PunktoPanel {
                 PanelActionRow("Check for Updates…", action: checkForUpdates)
             }
         }
+    }
+
+    /// Where the panel opens: under Punkto's item, or as a sidebar down the edge of the screen.
+    private var placementRow: some View {
+        HStack(spacing: ThawSpacing.base) {
+            PanelIcon(systemName: "sidebar.right", isActive: false)
+            Text("Panel", bundle: .module)
+            Spacer(minLength: ThawSpacing.base)
+            ThawPillPicker(
+                LocalizedStringResource("Panel", bundle: .module),
+                selection: $placement,
+                options: [
+                    ThawSegment(PanelPlacement.underIcon, title: LocalizedStringResource("Under Icon", bundle: .module)),
+                    ThawSegment(PanelPlacement.sidebar, title: LocalizedStringResource("Sidebar", bundle: .module)),
+                ]
+            )
+            .labelsHidden()
+        }
+        .padding(.horizontal, ThawSpacing.inset)
+        .padding(.vertical, ThawSpacing.tight)
     }
 
     /// The links other apps can open, and the actions Shortcuts has.
@@ -222,57 +243,20 @@ struct PanelAccessRow: View {
     }
 }
 
-/// A row that opens a page in place of the lists.
-struct PanelPageRow: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: ThawSpacing.base) {
-                PanelIcon(systemName: systemImage, isActive: false)
-                Text(title, bundle: .module)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(ThawInk.supporting)
-                    .accessibilityHidden(true)
-            }
-            .panelRowPadding()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
-        .onHover { isHovered = $0 }
+extension PanelPageRow {
+    init(title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
+        self.init(title: Text(title, bundle: .module), systemImage: systemImage, action: action)
     }
 }
 
-/// A page's title, which goes back to the lists.
-struct PanelBackRow: View {
-    let title: LocalizedStringKey
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: ThawSpacing.base) {
-                Image(systemName: "chevron.left")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(ThawInk.supporting)
-                    .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                Text(title, bundle: .module)
-                    .font(.headline)
-                Spacer(minLength: 0)
-            }
-            .panelRowPadding()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelRowButtonStyle(isHovered: isHovered))
-        .onHover { isHovered = $0 }
-        .help(Text("Back", bundle: .module))
-        .accessibilityLabel(Text("Back to Apps", bundle: .module))
-        .accessibilityHint(Text(title, bundle: .module))
+extension PanelBackRow {
+    init(title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.init(
+            title: Text(title, bundle: .module),
+            help: Text("Back", bundle: .module),
+            label: Text("Back to Apps", bundle: .module),
+            action: action
+        )
     }
 }
 

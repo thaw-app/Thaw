@@ -123,7 +123,7 @@ struct DisplayChangePresentationTests {
     @Test("The display-change entry evaluates only while the monitor observes")
     func entryEvaluatesWhileObserving() {
         let reads = Counter()
-        let monitor = PresentationMonitor(readPresenting: { reads.value += 1; return false })
+        let monitor = PresentationMonitor(readPresentation: { reads.value += 1; return nil })
         monitor.evaluateAfterDisplayChange()
         #expect(reads.value == 0)
 
@@ -136,8 +136,8 @@ struct DisplayChangePresentationTests {
     @Test("A sharing session asks for Zen Mode through the closure the monitor was handed")
     func sharingAsksForZenMode() {
         let asked = Counter()
-        let monitor = PresentationMonitor(readPresenting: { true })
-        monitor.performSetup(visibility: VisibilitySettings()) { if $0 { asked.value += 1 } }
+        let monitor = PresentationMonitor(readPresentation: { .screenShared })
+        monitor.performSetup(visibility: VisibilitySettings()) { if $0 != nil { asked.value += 1 } }
 
         monitor.startObserving()
 
@@ -148,7 +148,7 @@ struct DisplayChangePresentationTests {
     func pollRestsWhileAsleep() async {
         let reads = Counter()
         let gate = IdleGate(center: NotificationCenter())
-        let monitor = PresentationMonitor(readPresenting: { reads.value += 1; return false }, idleGate: gate)
+        let monitor = PresentationMonitor(readPresentation: { reads.value += 1; return nil }, idleGate: gate)
         monitor.startObserving()
         #expect(monitor.isPolling)
         gate.note(.displaysSlept)
@@ -165,7 +165,7 @@ struct DisplayChangePresentationTests {
     @Test("Each settled change's step evaluates the presentation and syncs always-show once")
     func stepEvaluatesAndSyncsOncePerChange() {
         let reads = Counter()
-        let monitor = PresentationMonitor(readPresenting: { reads.value += 1; return false })
+        let monitor = PresentationMonitor(readPresentation: { reads.value += 1; return nil })
         monitor.startObserving()
         let state = AlwaysShowHiddenItemsTests.ControllerState()
         state.enabledDisplayIDs = [1]

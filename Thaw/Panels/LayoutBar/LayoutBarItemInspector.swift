@@ -44,6 +44,9 @@ struct LayoutBarItemInspector: View {
 
     @FocusState private var isNameFocused: Bool
 
+    /// The popover's root, so it reads the app's text size itself and widens with it.
+    @AppStorage(ThawTextSize.defaultsKey) private var textSize = ThawTextSize.default
+
     init(
         item: MenuBarItem,
         section: MenuBarSection.Name,
@@ -63,7 +66,7 @@ struct LayoutBarItemInspector: View {
     }
 
     var body: some View {
-        AtLeastWidth(Metrics.width) {
+        AtLeastWidth(textSize.scaled(Metrics.width)) {
             VStack(alignment: .leading, spacing: ThawSpacing.inset) {
                 header
                 visibility
@@ -77,6 +80,7 @@ struct LayoutBarItemInspector: View {
             .padding(14)
         }
         .onDisappear(perform: commitName)
+        .thawTextSize(textSize)
     }
 
     // MARK: Header
@@ -351,6 +355,9 @@ struct LayoutVisibilityChoices {
                 localized: "The \(Constants.displayName) icon has to stay in Visible.",
                 comment: "Explanation shown when the Thaw control icon is dropped outside the Visible section"
             )
+        }
+        if GroupFolders.folderID(for: item.tag) != nil {
+            return target == .alwaysHidden ? LayoutBarFeedbackCenter.folderBelongsInHidden(name: item.displayName, section: target).message : nil
         }
         guard !MenuBarBackendProvider.current.canAssign(item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
             return nil

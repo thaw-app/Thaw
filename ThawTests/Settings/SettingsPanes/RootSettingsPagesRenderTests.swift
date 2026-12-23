@@ -67,12 +67,16 @@ struct RootSettingsPagesRenderTests {
         _ = system.addModule("automation", minimumAPIVersion: 99)
         let host = moduleHost(system)
         let profiles = ProfilesFeature()
-        let page = page(ModulesSettingsPane(moduleHost: host, profiles: profiles, layout: layout), appState: appState)
+        let page = page(
+            ModulesSettingsPane(moduleHost: host, profiles: profiles, layout: layout, readModuleRules: { AutomationModuleRules() }),
+            appState: appState
+        )
 
         let texts = await page.texts(once: "Not signed by")
         #expect(texts.contains { $0.contains("Switches saved layouts") }, "Profiles comes first")
         #expect(texts.contains { $0.contains("Needs a newer version") })
         #expect(texts.contains { $0.contains("Shows chosen menu bar items") })
+        #expect(texts.contains("What runs on its own"), "the overview heads the page")
 
         try page.press("Open…")
         await page.settle { system.windowsShown == [triggers] }
@@ -119,37 +123,181 @@ struct RootSettingsPagesRenderTests {
 
     // MARK: Simple Mode
 
-    @Test("Simple Mode draws its settings, the Accessibility warning and the section shortcut, and its preview once that is on")
-    func simpleModePane() async {
+    @Test("Simple Mode's Layout opens on how hiding works, keeps its options, and leaves out groups and spacers")
+    func simpleModeLayout() async {
         let appState = AppState()
-        let general = appState.settings.general
         seedItems(appState)
-        general.simpleModeShowsPreview = false
-        appState.settings.layout.enableAlwaysHiddenSection = true
-        appState.settings.visibility.showAlwaysHiddenOnIconDoubleClick = true
         let page = page(
-            SimpleModeSettingsPane(itemManager: appState.itemManager, updatesManager: appState.updatesManager, settings: general),
+            MenuBarLayoutSettingsPane(itemManager: appState.itemManager)
+                .environment(\.settingsSimpleMode, true),
             appState: appState
         )
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Sections preview") })
-        #expect(texts.contains { $0.contains("double-click") }, "Always Hidden names the double-click while it works")
+        #expect(texts.contains { $0.contains("Hold ⌘ and drag") })
+        #expect(texts.contains { $0 == "Hiding method" })
+        #expect(texts.contains { $0 == "Section divider style" })
+        #expect(!texts.contains { $0 == "Groups" })
+        #expect(!texts.contains { $0 == "Spacers" })
         if !appState.permissions.accessibility.hasPermission {
             #expect(texts.contains { $0.contains("Accessibility is off") })
         }
+    }
 
-        appState.settings.visibility.showAlwaysHiddenOnIconDoubleClick = false
-        await page.settle { !page.texts().contains { $0.contains("double-click") } }
-        #expect(page.texts().contains { $0.contains("stay hidden when you show hidden items") })
-
-        // The sections' names with their counts, or why there is no preview.
-        let showsPreview = {
-            page.texts().contains { ($0.hasPrefix("Visible") && $0.contains("0 items")) || $0.contains("set to hide itself") }
+    @Test(
+        "Switching to Simple Mode takes a page's extras off, leaves the rows beside them and rewords what pointed at an extra",
+        arguments: SimpleModeSample.allCases
+    )
+    func simpleModeSample(_ sample: SimpleModeSample) async {
+        // Widgets on, so Privacy shows its note about the widget icon.
+        Defaults.set([ModuleIdentifier.widgets.rawValue], forKey: .enabledModules)
+        let appState = AppState()
+        let settings = appState.settings
+        settings.general.simpleMode = false
+        settings.layout.enableAlwaysHiddenSection = true
+        settings.tools.enableDiagnosticLogging = true
+        settings.displaySettings.addPreviewSavedDisplay()
+        seedItems(appState)
+        let page = page(FollowsSimpleMode(general: settings.general, page: sample.page(appState)), appState: appState)
+        let full = await page.texts(once: sample.extra)
+        #expect(full.contains { $0.contains(sample.extra) }, "Full shows it")
+        if let reworded = sample.reworded {
+            #expect(full.contains { $0.contains(reworded.full) })
         }
-        #expect(!showsPreview())
-        general.simpleModeShowsPreview = true
-        await page.settle(until: showsPreview)
-        #expect(showsPreview())
+
+        settings.general.simpleMode = true
+        await page.settle { !page.texts().contains { $0.contains(sample.extra) } }
+        let texts = page.texts()
+        #expect(!texts.contains { $0.contains(sample.extra) })
+        #expect(texts.contains { $0.contains(sample.kept) })
+        if let reworded = sample.reworded {
+            #expect(!texts.contains { $0.contains(reworded.full) })
+            #expect(texts.contains { $0.contains(reworded.simple) })
+        }
+    }
+
+    @Test("Simple Mode's words leave out what it hides, and Full's still point there", arguments: SimpleModeWording.allCases)
+    func simpleModeWording(_ wording: SimpleModeWording) {
+        #expect(wording.text(simpleMode: false).contains(wording.pointer))
+        let simple = wording.text(simpleMode: true)
+        #expect(!simple.contains(wording.pointer))
+        #expect(simple.contains(wording.kept))
+    }
+
+    @Test("Simple Mode shows a short page's tabs as one page, and Full keeps the tabs", arguments: MergedTabsPage.allCases)
+    func simpleModeMergedTabs(_ merged: MergedTabsPage) async throws {
+        let appState = AppState()
+        let settings = appState.settings
+        settings.general.simpleMode = false
+        settings.displaySettings.addPreviewSavedDisplay()
+        let page = page(FollowsSimpleMode(general: settings.general, page: merged.sample.page(appState)), appState: appState)
+        let full = await page.texts(once: merged.rows[0])
+        #expect(!page.elements(role: .radioButton, label: merged.tab).isEmpty, "Full keeps the tabs")
+        for row in merged.rows.dropFirst() {
+            #expect(!full.contains { $0.contains(row) }, "Full shows the open tab only")
+        }
+
+        settings.general.simpleMode = true
+        await page.settle { page.elements(role: .radioButton, label: merged.tab).isEmpty }
+        let texts = page.texts()
+        #expect(page.elements(role: .radioButton, label: merged.tab).isEmpty)
+        for row in merged.rows {
+            #expect(texts.contains { $0.contains(row) }, "\(row) shows")
+        }
+
+        // The page at the window's usual size, for a reviewer to look at.
+        appState.navigationState.settingsNavigationIdentifier = merged.pane
+        let size = SettingsWindowMetrics.fullDefault
+        let window = OffscreenRender(
+            SettingsView(appState: appState, navigationState: appState.navigationState, generalSettings: settings.general)
+                .environment(appState)
+                .frame(width: size.width, height: size.height),
+            size: size
+        )
+        _ = await window.texts(once: merged.rows[0])
+        Attachment.record(try window.png(), named: "simple-\(merged).png")
+    }
+
+    /// The settings window at its usual size, with Simple Mode folding pages as the app does.
+    private func settingsWindow(_ appState: AppState) -> OffscreenRender<some View> {
+        appState.settings.general.performSetup(with: appState)
+        let size = SettingsWindowMetrics.fullDefault
+        return OffscreenRender(
+            SettingsView(appState: appState, navigationState: appState.navigationState, generalSettings: appState.settings.general)
+                .environment(appState)
+                .frame(width: size.width, height: size.height),
+            size: size
+        )
+    }
+
+    /// The form's scroll view, the widest in the window.
+    private func form(in window: OffscreenRender<some View>) throws -> NSScrollView {
+        try #require(window.views(NSScrollView.self).max { $0.frame.width < $1.frame.width })
+    }
+
+    @Test("Simple Mode shows the pages a page takes under their headings, and Full keeps them apart", arguments: MergedPage.allCases)
+    func simpleModeMergedPage(_ merged: MergedPage) async throws {
+        let appState = AppState()
+        appState.settings.displaySettings.addPreviewSavedDisplay()
+        appState.navigationState.settingsNavigationIdentifier = merged.page
+        let window = settingsWindow(appState)
+        let full = await window.texts(once: merged.first)
+        for row in merged.rows {
+            #expect(!full.contains { $0.contains(row) }, "Full keeps \(row) on its own page")
+        }
+
+        appState.settings.general.simpleMode = true
+        await window.settle { window.texts().contains { $0.contains(merged.rows[0]) } }
+        let texts = window.texts()
+        for heading in merged.headings {
+            #expect(texts.contains(heading), "\(heading) heads its rows")
+        }
+        for row in [merged.first] + merged.rows {
+            #expect(texts.contains { $0.contains(row) }, "\(row) shows")
+        }
+        #expect(appState.navigationState.settingsNavigationIdentifier == merged.page)
+
+        // The page at its top and scrolled to its end, in a light window opened on it so no page
+        // change is still fading in, for a reviewer to look at.
+        let shown = settingsWindow(appState)
+        appState.settings.general.settingsAppearance = .light
+        _ = await shown.texts(once: merged.first)
+        await settled(shown)
+        Attachment.record(try shown.png(), named: "\(merged.shot).png")
+        let form = try form(in: shown)
+        let height = try #require(form.documentView).frame.height
+        form.contentView.scroll(to: NSPoint(x: 0, y: height - form.contentView.bounds.height))
+        form.reflectScrolledClipView(form.contentView)
+        await settled(shown)
+        Attachment.record(try shown.png(), named: "\(merged.endShot).png")
+    }
+
+    /// Waits until two draws in a row match.
+    private func settled(_ window: OffscreenRender<some View>) async {
+        var last = Data()
+        _ = await window.pixels { drawn in
+            defer { last = drawn }
+            return drawn == last
+        }
+    }
+
+    @Test("In Simple Mode a search result on a folded page opens the page that shows it and scrolls to its row", arguments: MergedPage.allCases)
+    func simpleModeSearchFindsFoldedRow(_ merged: MergedPage) async throws {
+        let appState = AppState()
+        Defaults.set(true, forKey: .simpleMode)
+        let navigation = appState.navigationState
+        navigation.settingsNavigationIdentifier = merged.page
+        let window = settingsWindow(appState)
+        _ = await window.texts(once: merged.first)
+        let form = try form(in: window)
+        let top = form.contentView.bounds.minY
+
+        var query = ""
+        let result = try #require(SearchIndex.entry(withID: merged.result))
+        SettingsSearchNavigation.selectSearchResult(result, navigationState: navigation, query: &query)
+        await window.settle { form.contentView.bounds.minY > top }
+        #expect(form.contentView.bounds.minY > top, "the row sits below the window")
+        #expect(navigation.settingsNavigationIdentifier == merged.page)
+        #expect(navigation.requestedSettingsRow == nil)
     }
 
     // MARK: Other apps
@@ -302,5 +450,196 @@ struct RootSettingsPagesRenderTests {
         NotificationCenter.default.post(name: .layoutBarDragTargetChanged, object: nil, userInfo: ["section": MenuBarSection.Name.hidden.rawValue, "active": false])
         let cleared = await page.pixels { $0 == before }
         #expect(cleared != nil, "the wash goes when the drag leaves")
+    }
+}
+
+/// A page Simple Mode keeps, with words from a row it leaves out and from a row that stays.
+enum SimpleModeSample: CaseIterable {
+    case general, layout, visibility, appearance, thawBar, displays, shortcuts, privacy, troubleshooting
+
+    var extra: String {
+        switch self {
+        case .general: "Show Dock icon while Settings is open"
+        case .layout: "fit into Hidden"
+        case .visibility: "Remember last search"
+        case .appearance: "Round screen corners"
+        case .thawBar: "Always show hidden items"
+        case .displays: "When spacing changes"
+        case .shortcuts: "Reveal the menu bar"
+        case .privacy: "Apps that change settings"
+        case .troubleshooting: "Maximum file size"
+        }
+    }
+
+    var kept: String {
+        switch self {
+        case .general: "Launch at Login"
+        case .layout: "Hiding method"
+        case .visibility: "Hide items again"
+        case .appearance: "Separate looks for Light and Dark Mode"
+        case .thawBar: "\(Constants.displayName) Bar"
+        case .displays: "Menu bar item spacing"
+        case .shortcuts: "Hide or show app menus"
+        case .privacy: "Permissions"
+        case .troubleshooting: "Detailed logging"
+        }
+    }
+
+    /// Words a kept row has only in Full, pointing at something Simple Mode leaves out, and words only Simple Mode's version has.
+    var reworded: (full: String, simple: String)? {
+        switch self {
+        case .privacy: ("turn Widgets off in Modules", "send network details.")
+        case .troubleshooting: ("lists recent item moves below", "troubleshooting. Turn it off")
+        default: nil
+        }
+    }
+
+    @MainActor
+    func page(_ appState: AppState) -> AnyView {
+        let settings = appState.settings
+        return switch self {
+        case .general: AnyView(GeneralSettingsPane(settings: settings.general))
+        case .layout: AnyView(MenuBarLayoutSettingsPane(itemManager: appState.itemManager))
+        case .visibility: AnyView(MenuBarAccessPane(settings: settings.visibility))
+        case .appearance: AnyView(MenuBarAppearanceSettingsPane(appearanceManager: appState.appearanceManager))
+        case .thawBar: AnyView(ThawBarSettingsPane(displaySettings: settings.displaySettings))
+        case .displays: AnyView(DisplaySettingsPane(displaySettings: settings.displaySettings))
+        case .shortcuts: AnyView(HotkeysSettingsPane(settings: settings.hotkeys))
+        case .privacy: AnyView(PrivacySettingsPane(updatesManager: appState.updatesManager, privacySettings: settings.privacy))
+        case .troubleshooting: AnyView(ToolsSettingsPane(settings: settings.tools))
+        }
+    }
+}
+
+/// Words Simple Mode changes that a page doesn't show at first: in a popover, another tab, a dialog or an
+/// empty list. Full's text points at something Simple Mode leaves out; Simple Mode's keeps the rest.
+enum SimpleModeWording: CaseIterable {
+    case appMenus, rebuildDetail, rebuildConfirmation, noDisplays
+
+    @MainActor
+    func text(simpleMode: Bool) -> String {
+        let resource = switch self {
+        case .appMenus: AppMenuHidingRow.more(simpleMode: simpleMode)
+        case .rebuildDetail: ToolsSettingsPane.rebuildDetail(simpleMode: simpleMode)
+        case .rebuildConfirmation: MaintenanceToolAction.resetMenuBarLayoutPositions.confirmationMessage(simpleMode: simpleMode)
+        case .noDisplays: ThawBarSettingsPane.noDisplaysNote(simpleMode: simpleMode)
+        }
+        return String(localized: resource)
+    }
+
+    var pointer: String {
+        switch self {
+        case .appMenus: "On the desktop"
+        case .rebuildDetail: "Layout backups below"
+        case .rebuildConfirmation: "Layout backups on this page"
+        case .noDisplays: "under Template"
+        }
+    }
+
+    var kept: String {
+        switch self {
+        case .appMenus: "show itself in the Dock"
+        case .rebuildDetail, .rebuildConfirmation: "restore it from Layout backups in All Settings"
+        case .noDisplays: "No displays are known yet."
+        }
+    }
+}
+
+/// A page Simple Mode shows without its tabs: a row from each tab, in order, and a later tab's title.
+enum MergedTabsPage: CaseIterable {
+    case shortcuts, thawBar, troubleshooting
+
+    var sample: SimpleModeSample {
+        switch self {
+        case .shortcuts: .shortcuts
+        case .thawBar: .thawBar
+        case .troubleshooting: .troubleshooting
+        }
+    }
+
+    var pane: SettingsNavigationIdentifier {
+        switch self {
+        case .shortcuts: .hotkeys
+        case .thawBar: .thawBar
+        case .troubleshooting: .tools
+        }
+    }
+
+    var tab: String {
+        switch self {
+        case .shortcuts: "Menu Bar Items"
+        case .thawBar: "All Displays"
+        case .troubleshooting: "Repair"
+        }
+    }
+
+    var rows: [String] {
+        switch self {
+        case .shortcuts: ["Show or hide hidden items", "Search menu bar items", "Bar on or off"]
+        case .thawBar: ["Applies to", "Own look", "Bar position"]
+        case .troubleshooting: ["Detailed logging", "Restart Menu Bar", "All settings"]
+        }
+    }
+}
+
+/// A Simple Mode page that shows other pages: a row from its top, the headings and a row from
+/// each page it takes, and a search result far down it.
+enum MergedPage: CaseIterable {
+    case general, advanced
+
+    var page: SettingsNavigationIdentifier {
+        switch self {
+        case .general: .general
+        case .advanced: .privacy
+        }
+    }
+
+    var first: String {
+        switch self {
+        case .general: "Launch at Login"
+        case .advanced: "Nothing leaves this Mac"
+        }
+    }
+
+    var headings: [String] {
+        switch self {
+        case .general: ["Visibility", "Displays"]
+        case .advanced: ["Troubleshooting"]
+        }
+    }
+
+    var rows: [String] {
+        switch self {
+        case .general: ["Hide items again", "Menu bar item spacing"]
+        case .advanced: ["Detailed logging", "Restart Menu Bar"]
+        }
+    }
+
+    var result: String {
+        switch self {
+        case .general: "displays.itemSpacing"
+        case .advanced: "tools.resetAllSettings"
+        }
+    }
+
+    var shot: String {
+        switch self {
+        case .general: "simple-sidebar-general"
+        case .advanced: "simple-advanced"
+        }
+    }
+
+    var endShot: String {
+        "simple-\(self)-end"
+    }
+}
+
+/// A page that follows Simple Mode as the settings window does.
+private struct FollowsSimpleMode: View {
+    let general: GeneralSettings
+    let page: AnyView
+
+    var body: some View {
+        page.environment(\.settingsSimpleMode, general.simpleMode)
     }
 }

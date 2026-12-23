@@ -19,7 +19,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["toggle", "hidden", "section", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "toggle, hidden, section, hotkey, shortcut",
+                comment: "Words that find the Show or hide hidden items setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -28,7 +31,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["toggle", "always hidden", "section", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "toggle, always hidden, section, hotkey, shortcut",
+                comment: "Words that find the Show or hide Always Hidden items setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -37,7 +43,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["swap", "switch", "exchange", "shown", "hidden", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "swap, switch, exchange, shown, hidden, hotkey, shortcut",
+                comment: "Words that find the Swap shown and hidden items setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -46,7 +55,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Menu bar items",
-            keywords: ["search", "menu bar items", "hotkey", "shortcut", "panel"],
+            keywords: String(
+                localized: "search, menu bar items, hotkey, shortcut, panel",
+                comment: "Words that find the Search menu bar items setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -55,7 +67,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Menu bar items",
-            keywords: ["open", "letter", "hint", "hints", "keyboard", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "open, letter, hint, hints, keyboard, hotkey, shortcut",
+                comment: "Words that find the Open an item by letter setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -64,7 +79,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Menu bar items",
-            keywords: ["open", "menu bar items", "hotkey", "per item"],
+            keywords: String(
+                localized: "open, menu bar items, hotkey, per item",
+                comment: "Words that find the Open menu bar items setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -73,7 +91,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["reveal", "show", "menu bar", "auto-hide", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "reveal, show, menu bar, auto-hide, hotkey, shortcut",
+                comment: "Words that find the Reveal the menu bar setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -85,7 +106,10 @@ nonisolated extension SearchIndex {
             // sectionText stays "Thaw Bar" so ShortcutsTab finds it whatever the app is called.
             sectionKey: "\(Constants.displayName) Bar",
             sectionText: "Thaw Bar",
-            keywords: ["enable", "toggle", "turn on", "turn off", "ice bar", "thaw bar", "hotkey", "shortcut", "keyboard shortcut"],
+            keywords: String(
+                localized: "enable, toggle, turn on, turn off, ice bar, thaw bar, hotkey, shortcut, keyboard shortcut",
+                comment: "Words that find the Turn Thaw Bar on or off setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -94,7 +118,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["toggle", "application menus", "app menus", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "toggle, application menus, app menus, hotkey, shortcut",
+                comment: "Words that find the Hide or show app menus setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -103,7 +130,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Switches Hide items again between Never and your last other choice."),
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["toggle", "auto rehide", "automatically rehide", "hide items again", "rehide", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "toggle, auto rehide, automatically rehide, hide items again, rehide, hotkey, shortcut",
+                comment: "Words that find the Turn “Hide items again” on or off setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -112,7 +142,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Visibility",
-            keywords: ["zen", "zen mode", "empty", "focus", "toggle", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "zen, zen mode, empty, focus, toggle, hotkey, shortcut",
+                comment: "Words that find the Toggle Zen Mode setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -121,7 +154,10 @@ nonisolated extension SearchIndex {
             descriptionText: nil,
             pane: .hotkeys,
             section: "Layout",
-            keywords: ["layout", "show", "open", "settings", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "layout, show, open, settings, hotkey, shortcut",
+                comment: "Words that find the Show Layout setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
         SearchEntry(
@@ -130,7 +166,10 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Opens the window that Pop Out Editor opens, or closes it when it is in front."),
             pane: .hotkeys,
             section: "Layout",
-            keywords: ["layout", "window", "pop out", "editor", "show", "open", "hotkey", "shortcut"],
+            keywords: String(
+                localized: "layout, window, pop out, editor, show, open, hotkey, shortcut",
+                comment: "Words that find the Show Layout in a window setting in Settings search, separated by commas."
+            ).searchTerms,
             property: nil
         ),
     ]

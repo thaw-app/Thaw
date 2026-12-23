@@ -8,6 +8,7 @@
 import Foundation
 import Testing
 @testable import Thaw
+import ThawUI
 
 @MainActor
 @Suite("Settings migrations")
@@ -93,6 +94,85 @@ struct MigrationManagerTests {
         defaults.set(true, forKey: key)
         MigrationManager().resetRecordingAlertsOnReturn(in: defaults)
         #expect(defaults.bool(forKey: key))
+    }
+
+    // MARK: Text size
+
+    @Test("A saved zoom becomes the closest text size, once", arguments: [
+        (75, "small"), (90, "small"), (100, nil), (110, "large"), (125, "extraLarge"), (150, "extraLarge"), (200, "extraLarge"),
+    ] as [(Int, String?)])
+    func zoomBecomesTextSize(percent: Int, size: String?) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(percent, forKey: AppSettings.removedZoomKey)
+
+        for _ in 0 ..< 2 {
+            MigrationManager().migrateZoomToTextSize(in: defaults)
+            #expect(defaults.string(forKey: ThawTextSize.defaultsKey) == size)
+            #expect(defaults.object(forKey: AppSettings.removedZoomKey) == nil)
+        }
+    }
+
+    @Test("A text size already chosen wins over a saved zoom")
+    func chosenTextSizeWins() throws {
+        let defaults = try #require(suites.make())
+        defaults.set(150, forKey: AppSettings.removedZoomKey)
+        defaults.set(ThawTextSize.default.rawValue, forKey: ThawTextSize.defaultsKey)
+
+        MigrationManager().migrateZoomToTextSize(in: defaults)
+        #expect(defaults.string(forKey: ThawTextSize.defaultsKey) == ThawTextSize.default.rawValue)
+    }
+
+    // MARK: Right-click menu
+
+    @Test("An update from before the pane keeps the right-click menu", arguments: ["3.0.2-beta", "3.0.1", "2.2.0"])
+    func keepsTheMenuForUpdaters(previous: String) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue)
+
+        MigrationManager().keepRightClickMenuForUpdaters(in: defaults)
+        #expect(defaults.object(forKey: Defaults.Key.rightClickOpensMenu.rawValue) as? Bool == true)
+    }
+
+    @Test("A new install, a 3.1 update or a choice already made leaves the right click alone", arguments: [
+        (nil, nil),
+        ("3.1.0-alpha.1", nil),
+        ("3.0.2", false),
+    ] as [(String?, Bool?)])
+    func leavesTheRightClickAlone(previous: String?, chosen: Bool?) throws {
+        let (defaults, name) = try suites.makeNamed()
+        let key = Defaults.Key.rightClickOpensMenu.rawValue
+        if let previous { defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue) }
+        if let chosen { defaults.set(chosen, forKey: key) }
+
+        MigrationManager().keepRightClickMenuForUpdaters(in: defaults)
+        #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
+    }
+
+    // MARK: Hiding method
+
+    @Test("An update from before 3.1 keeps Full where macOS still has it", arguments: ["3.0.2-beta", "3.0.1"])
+    func keepsFullForUpdaters(previous: String) throws {
+        let defaults = try #require(suites.make())
+        defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue)
+
+        MigrationManager().keepFullHidingForUpdaters(in: defaults, fullAvailable: true)
+        #expect(defaults.object(forKey: Defaults.Key.enableNativeAppHiding.rawValue) as? Bool == false)
+    }
+
+    @Test("A new install, a 3.1 update, a choice already made or macOS without Full leaves the method alone", arguments: [
+        (nil, nil, true),
+        ("3.1.0-alpha.1", nil, true),
+        ("3.0.2", true, true),
+        ("3.0.2", nil, false),
+    ] as [(String?, Bool?, Bool)])
+    func leavesTheHidingMethodAlone(previous: String?, chosen: Bool?, fullAvailable: Bool) throws {
+        let (defaults, name) = try suites.makeNamed()
+        let key = Defaults.Key.enableNativeAppHiding.rawValue
+        if let previous { defaults.set(previous, forKey: Defaults.Key.lastWhatsNewVersion.rawValue) }
+        if let chosen { defaults.set(chosen, forKey: key) }
+
+        MigrationManager().keepFullHidingForUpdaters(in: defaults, fullAvailable: fullAvailable)
+        #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
     }
 
     // MARK: Retired data

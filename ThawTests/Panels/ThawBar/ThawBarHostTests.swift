@@ -25,6 +25,7 @@ struct ThawBarHostTests {
         private(set) var barDidCloseCallCount = 0
         /// Calls panel.hide() from hideSection, as the requirement's doc allows.
         var hidesPanelFromHideSection = true
+        var placement = ThawBarLocation.rightAligned
 
         var outline: ThawBarOutline {
             ThawBarOutline(cornerRoundness: 0, hasRoundedShape: false, notchInset: 0, border: nil, castsShadow: true)
@@ -39,7 +40,7 @@ struct ThawBarHostTests {
         }
 
         func location(on _: CGDirectDisplayID) -> ThawBarLocation {
-            .rightAligned
+            placement
         }
 
         var opensAtPointerFromShortcut: Bool {
@@ -127,6 +128,7 @@ struct ThawBarHostTests {
         let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
         defer { panel.close() }
         panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.morph = PanelMorphAnimator(window: panel, schedule: { _, step in step() })
         // A click anywhere on the machine running the suite would otherwise close the panel first.
         panel.dismissesOnOutsideClick = false
         panel.show(section: .hidden, on: screen)
@@ -139,6 +141,76 @@ struct ThawBarHostTests {
         #expect(!panel.isVisible)
     }
 
+    @Test("Opening an item notes where its icon was on screen", arguments: [0, 1])
+    func clickNotesItemFrame(index: Int) async throws {
+        let screen = try #require(NSScreen.main)
+        let host = MinimalHost()
+        host.source.listed = ["Alpha", "Beta"].map { ThawBarEntry(item: LayoutEditorWorld.item($0)) }
+        for entry in host.source.listed {
+            host.source.pictures[entry.id] = .icon(NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in true })
+        }
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen, triggeredByHotkey: true)
+        // The items measure themselves once SwiftUI has laid the bar out.
+        try await Task.sleep(for: .milliseconds(300))
+        let bar = panel.frame
+        for keyCode: UInt16 in Array(repeating: 124, count: index) + [36] {
+            try panel.keyDown(with: #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
+            )))
+        }
+        for _ in 0 ..< 100 where panel.clickedItemFrame == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        let icon = try #require(panel.clickedItemFrame)
+        #expect(icon.width > 0 && bar.contains(icon), "\(icon) should be on the bar at \(bar)")
+        #expect((icon.midX < bar.midX) == (index == 0), "each item notes its own place")
+    }
+
+    /// The answer can take an Accessibility read, so the layout passes after show() must not ask again.
+    @Test("A bar opened at the pointer or at an icon asks once whether the pointer is on empty menu bar space", arguments: [false, true])
+    func openingAsksAboutEmptySpaceOnce(fromIcon: Bool) throws {
+        let screen = try #require(NSScreen.main)
+        let host = MinimalHost()
+        host.placement = .dynamic
+        host.source.listed = [ThawBarEntry(item: LayoutEditorWorld.item("Alpha"))]
+        var asks = 0
+        let pointerInEmptySpace: @MainActor (NSScreen) -> Bool = { _ in
+            asks += 1
+            return true
+        }
+        let pointer = CGPoint(x: screen.frame.midX, y: screen.frame.maxY - 4)
+        let panel = ThawBarPanel(pointerLocation: { pointer }, pointerInEmptyMenuBarSpace: pointerInEmptySpace)
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        let icon = CGRect(x: screen.frame.midX - 10, y: 0, width: 20, height: 24)
+        panel.show(section: .hidden, on: screen, openedFrom: fromIcon ? icon : nil)
+
+        #expect(panel.isVisible)
+        #expect(abs(panel.frame.midX - screen.frame.midX) < 1)
+        #expect(asks == 1)
+    }
+
+    @Test("A folder bar that is replaced no longer hangs from the bar")
+    func replacedFolderBarLetsGo() {
+        let bar = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        let first = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        let second = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        bar.folderBar = first
+        #expect(first.parentBar === bar)
+        bar.folderBar = second
+        #expect(first.parentBar == nil)
+        #expect(second.parentBar === bar)
+        bar.folderBar = nil
+        #expect(second.parentBar == nil)
+    }
+
     @Test("A closed bar gives up its content once the display it was shown on is gone")
     func closedBarReleasesTheContentOfADisconnectedDisplay() throws {
         let screen = try #require(NSScreen.main)
@@ -146,6 +218,7 @@ struct ThawBarHostTests {
         let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
         defer { panel.close() }
         panel.performSetup(host: MinimalHost(), spaceOrDisplayChanges: spaceOrDisplayChanges)
+        panel.morph = PanelMorphAnimator(window: panel, schedule: { _, step in step() })
         panel.dismissesOnOutsideClick = false
         panel.show(section: .hidden, on: screen)
         panel.close()
@@ -173,6 +246,7 @@ struct ThawBarHostTests {
         let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
         defer { panel.close() }
         panel.performSetup(host: host, spaceOrDisplayChanges: spaceOrDisplayChanges)
+        panel.morph = PanelMorphAnimator(window: panel, schedule: { _, step in step() })
         panel.dismissesOnOutsideClick = false
         panel.show(section: .hidden, on: screen)
         try #require(panel.isVisible)

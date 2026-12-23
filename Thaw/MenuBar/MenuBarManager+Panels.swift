@@ -26,6 +26,23 @@ extension MenuBarManager {
         return panel
     }
 
+    /// The bar that hangs from the Thaw Bar with the items of a folder kept in Hidden.
+    var folderBarPanel: ThawBarPanel {
+        if let folderBar = thawBarPanel.folderBar {
+            return folderBar
+        }
+        let panel = ThawBarPanel()
+        thawBarPanel.folderBar = panel
+        if let appState {
+            panel.performSetup(
+                with: appState,
+                displayInvalidations: appState.displayEnvironment.invalidations,
+                displaySettlements: appState.displayEnvironment.settlements
+            )
+        }
+        return panel
+    }
+
     var searchPanel: MenuBarSearchPanel {
         if let searchPanelIfCreated {
             return searchPanelIfCreated

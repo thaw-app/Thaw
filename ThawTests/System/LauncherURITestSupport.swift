@@ -91,6 +91,7 @@ final class FakeLauncherEnvironment {
         hasRoundedShape: true,
         isDark: true
     )
+    let beam = SearchFieldBeam.ocean
 
     var environment: SettingsURIHandler.LauncherEnvironment {
         SettingsURIHandler.LauncherEnvironment(
@@ -103,6 +104,7 @@ final class FakeLauncherEnvironment {
                 self.appearanceReads += 1
                 return self.appearance
             },
+            beam: { self.beam },
             profiles: {
                 self.profileReads += 1
                 return self.profiles

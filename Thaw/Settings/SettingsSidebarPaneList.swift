@@ -47,11 +47,43 @@ enum SettingsSidebarPanes {
         .widgets: .widgets,
     ]
 
-    /// The pages whose module is switched off in Modules, Profiles included.
-    static func panesTurnedOff(isEnabled: (ModuleIdentifier) -> Bool, profilesOn: Bool = true) -> Set<SettingsNavigationIdentifier> {
+    /// Pages Simple Mode leaves out: the modules and their page.
+    static let fullModeOnly: Set<SettingsNavigationIdentifier> = [
+        .profiles, .scripts, .triggers, .widgets, .modules,
+    ]
+
+    /// The page Simple Mode opens when the open page is one it leaves out.
+    static let simpleModeLanding = SettingsNavigationIdentifier.menuBarLayout
+
+    /// Pages Simple Mode shows inside another, by that page: General takes Visibility and
+    /// Displays' spacing, and Privacy, named Advanced there, takes Troubleshooting.
+    static let simpleModeFolds: [SettingsNavigationIdentifier: SettingsNavigationIdentifier] = [
+        .visibility: .general, .displays: .general, .tools: .privacy,
+    ]
+
+    /// The pages a Simple Mode page shows, itself first, then the pages it takes in sidebar order.
+    static func simpleModeParts(of page: SettingsNavigationIdentifier) -> [SettingsNavigationIdentifier] {
+        [page] + all.filter { simpleModeFolds[$0] == page }
+    }
+
+    /// Where a page shown inside another starts, so opening it scrolls there.
+    static func simpleModeAnchor(of pane: SettingsNavigationIdentifier) -> String {
+        "page.\(pane.rawValue)"
+    }
+
+    /// The pages whose module is switched off in Modules, Profiles included, and in Simple Mode the pages only the full
+    /// settings show.
+    static func panesTurnedOff(
+        isEnabled: (ModuleIdentifier) -> Bool,
+        profilesOn: Bool = true,
+        simpleMode: Bool = false
+    ) -> Set<SettingsNavigationIdentifier> {
         var off = Set(modulePanes.filter { !isEnabled($0.value) }.map(\.key))
         if !profilesOn {
             off.insert(.profiles)
+        }
+        if simpleMode {
+            off.formUnion(fullModeOnly)
         }
         return off
     }
@@ -61,12 +93,20 @@ enum SettingsSidebarPanes {
 
     /// The sidebar's rows, headings included, without the pages that are
     /// turned off. A group left with no pages loses its heading too, and a
-    /// group with no heading after another group opens with a gap.
-    static func rows(turnedOff: Set<SettingsNavigationIdentifier>) -> [SettingsSidebarRow] {
+    /// group with no heading after another group opens with a gap. Simple Mode
+    /// also leaves out the pages it shows inside others, and lists the few it
+    /// keeps as one run, with no headings or gaps.
+    static func rows(turnedOff: Set<SettingsNavigationIdentifier>, simpleMode: Bool = false) -> [SettingsSidebarRow] {
         var rows = [SettingsSidebarRow]()
         for group in groups {
-            let pages = group.panes.filter { !turnedOff.contains($0) }.map(SettingsSidebarRow.page)
+            let pages = group.panes
+                .filter { !turnedOff.contains($0) && !(simpleMode && simpleModeFolds[$0] != nil) }
+                .map(SettingsSidebarRow.page)
             guard !pages.isEmpty else { continue }
+            if simpleMode {
+                rows += pages
+                continue
+            }
             if let heading = group.heading {
                 rows.append(.heading(heading))
             } else if !rows.isEmpty {
@@ -101,6 +141,7 @@ typealias SettingsSidebarRow = ThawSidebarRow<SettingsNavigationIdentifier>
 /// The shared sidebar with Thaw's pages, on the default gold selection.
 struct SettingsSidebarPaneList: View {
     @Environment(SearchModel.self) private var searchModel
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     let navigationState: AppNavigationState
     /// Pages whose module is off, left out of the list.
     var turnedOff: Set<SettingsNavigationIdentifier> = []
@@ -110,7 +151,7 @@ struct SettingsSidebarPaneList: View {
     }
 
     private var rows: [SettingsSidebarRow] {
-        SettingsSidebarPanes.rows(turnedOff: turnedOff)
+        SettingsSidebarPanes.rows(turnedOff: turnedOff, simpleMode: isSimpleMode)
     }
 
     var body: some View {
@@ -120,9 +161,9 @@ struct SettingsSidebarPaneList: View {
             current: current,
             showsSelection: SettingsSidebarPanes.showsSelection(current: current, isSearching: isSearching),
             select: { SettingsSidebarPanes.open($0, searchModel: searchModel, navigationState: navigationState) },
-            title: { Text($0.localized) },
-            spokenTitle: { String(localized: $0.localized) },
-            icon: { $0.iconResource.view }
+            title: { Text($0.title(simpleMode: isSimpleMode)) },
+            spokenTitle: { String(localized: $0.title(simpleMode: isSimpleMode)) },
+            icon: { $0.iconResource(simpleMode: isSimpleMode).view }
         )
     }
 }

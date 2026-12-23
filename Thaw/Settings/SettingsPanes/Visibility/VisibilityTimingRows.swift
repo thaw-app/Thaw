@@ -45,24 +45,12 @@ struct RehideDelayRow: View {
     }
 }
 
-/// A plain click on the icon swaps instead of revealing.
-struct SwapOnIconClickToggle: View {
-    @Bindable var settings: VisibilitySettings
-
-    var body: some View {
-        Toggle("Click the \(Constants.displayName) icon to swap", isOn: $settings.swapOnThawIconClick)
-            .settingsSearchAnchor("visibility.swapOnThawIconClick")
-            .annotation("A click on the icon swaps your shown and hidden items instead of showing the hidden ones.")
-    }
-}
-
 #if DEBUG
     #Preview("Visibility timing") {
         VisibilitySettingsPreview { settings in
             HoverDelayRow(settings: settings)
             TooltipDelayRow(settings: settings)
             RehideDelayRow(settings: settings)
-            SwapOnIconClickToggle(settings: settings)
         }
     }
 #endif

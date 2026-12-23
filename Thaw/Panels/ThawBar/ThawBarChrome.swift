@@ -46,6 +46,7 @@ struct ThawBarChrome<Content: View>: View {
             // The bar itself switches the shadow on and off.
             .onChange(of: appearance, initial: true) {
                 menuBarManager.thawBarPanelIfCreated?.invalidateShadow()
+                menuBarManager.thawBarPanelIfCreated?.folderBar?.invalidateShadow()
             }
     }
 }

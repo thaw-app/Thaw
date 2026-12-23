@@ -12,6 +12,7 @@ import ThawUI
 /// are showing, to make room for them, and while the desktop is in front,
 /// where the Finder's menus would otherwise sit.
 struct AppMenuHidingRow: View {
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
     @Bindable var settings: GeneralSettings
 
     var body: some View {
@@ -22,16 +23,25 @@ struct AppMenuHidingRow: View {
             Toggle("On the desktop", isOn: $settings.enableDesktopMenuHiding)
                 .settingsSearchAnchor("lab.enableDesktopMenuHiding")
                 .help("Covers the Finder's menus after you click the desktop, until you switch to something else.")
+                .fullModeOnly()
         }
         .annotation(
             "Makes room in the menu bar by taking app menus out of it. The Apple menu always stays.",
-            more: """
-            When showing items, macOS requires \(Constants.displayName) to show itself in the Dock while the \
-            menus are hidden. On the desktop, Finder windows keep their menus, and the cover is a \
-            capture of what sits behind the bar so it matches your wallpaper. Without Screen Recording it \
-            falls back to a flat patch of the bar's average color, which can show against the wallpaper.
-            """
+            more: Self.more(simpleMode: isSimpleMode)
         )
+    }
+
+    /// Simple Mode has no On the desktop choice, so its text leaves the desktop out.
+    static func more(simpleMode: Bool) -> LocalizedStringResource {
+        if simpleMode {
+            return "When showing items, macOS requires \(Constants.displayName) to show itself in the Dock while the menus are hidden."
+        }
+        return """
+        When showing items, macOS requires \(Constants.displayName) to show itself in the Dock while the \
+        menus are hidden. On the desktop, Finder windows keep their menus, and the cover is a \
+        capture of what sits behind the bar so it matches your wallpaper. Without Screen Recording it \
+        falls back to a flat patch of the bar's average color, which can show against the wallpaper.
+        """
     }
 }
 

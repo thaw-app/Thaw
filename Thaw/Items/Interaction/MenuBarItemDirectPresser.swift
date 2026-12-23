@@ -8,6 +8,7 @@
 
 import Cocoa
 import MenuBarModel
+import ThawAXCore
 import ThawAXProvider
 
 /// Opens a menu-bar item's menu without posting into the global HID event
@@ -26,13 +27,13 @@ nonisolated enum MenuBarItemDirectPresser {
     /// @concurrent keeps the blocking hit-test and press off the main actor,
     /// where a hung app would hold the desktop's input.
     @concurrent
-    static func press(item: MenuBarItem) async -> ClickReactionVerifier.Reaction? {
+    static func press(item: MenuBarItem, isMultiItemOwner: Bool = false) async -> ClickReactionVerifier.Reaction? {
         guard AXHelpers.isProcessTrusted() else {
             diagLog.info("press: not trusted for accessibility")
             return nil
         }
 
-        guard let point = await pressPoint(for: item) else {
+        guard let point = await pressPoint(for: item, isMultiItemOwner: isMultiItemOwner) else {
             return nil
         }
         // Logged at info because debug messages are not persisted. Can drop to
@@ -71,10 +72,58 @@ nonisolated enum MenuBarItemDirectPresser {
         return await ClickReactionVerifier.verify(against: snapshot)
     }
 
-    /// Where to hit-test for item: where it is drawn, as the real click aims. Nil for a parked or
-    /// off-bar frame, where an open window of the same app would pass the process check.
-    private static func pressPoint(for item: MenuBarItem) async -> CGPoint? {
+    /// Where to hit-test for item: where it is drawn, as the real click aims. Nil for a parked,
+    /// off-bar or overflow-folded frame, where an open window of the same app would pass the process check.
+    private static func pressPoint(for item: MenuBarItem, isMultiItemOwner: Bool = false) async -> CGPoint? {
         let displays = BarAxis.liveDisplayBounds()
+        let itemDisplay = displays.first { $0.contains(item.bounds.center) }
+        let point = await pressPoint(
+            for: item,
+            displays: displays,
+            isMultiItemOwner: isMultiItemOwner,
+            drawnRead: { await MenuBarItemAXProvider.drawnBarReadConcurrent(onDisplay: itemDisplay) },
+            overflowOnDisplay: {
+                await ClickTargetCheck.liveOverflow(on: $0, walkingAfresh: item.isFoldedBehindNativeOverflow)
+            }
+        )
+        // The lookups wait on other processes, and a point worked out for displays that changed meanwhile is stale.
+        guard BarAxis.liveDisplayBounds() == displays else {
+            diagLog.info("press: \(item.logString) displays changed during the lookup; not pressing")
+            return nil
+        }
+        return point
+    }
+
+    /// Pure-injectable press target resolver so tests exercise the full drawn-seat and overflow path.
+    static func pressPoint(
+        for item: MenuBarItem,
+        displays: [CGRect],
+        isMultiItemOwner: Bool = false,
+        drawnEntries: () async -> [MenuBarAgentWindow.Entry]?,
+        overflowOnDisplay: (CGDirectDisplayID) async -> NativeOverflowObservation,
+        displayForFrame: (CGRect) -> CGDirectDisplayID? = ClickTargetCheck.displayID(holding:)
+    ) async -> CGPoint? {
+        await pressPoint(
+            for: item,
+            displays: displays,
+            isMultiItemOwner: isMultiItemOwner,
+            drawnRead: {
+                await drawnEntries().flatMap(MenuBarAgentWindow.settled).map { .settled($0) } ?? .unavailable
+            },
+            overflowOnDisplay: overflowOnDisplay,
+            displayForFrame: displayForFrame
+        )
+    }
+
+    /// Settled-read variant of `pressPoint` that fails closed when per-Space windows disagree.
+    static func pressPoint(
+        for item: MenuBarItem,
+        displays: [CGRect],
+        isMultiItemOwner: Bool = false,
+        drawnRead: () async -> MenuBarAgentWindow.SettledRead,
+        overflowOnDisplay: (CGDirectDisplayID) async -> NativeOverflowObservation,
+        displayForFrame: (CGRect) -> CGDirectDisplayID? = ClickTargetCheck.displayID(holding:)
+    ) async -> CGPoint? {
         if let rejection = ClickTargetCheck.rejection(
             for: item.bounds,
             barWidth: ClickTargetCheck.barWidth(for: item.bounds, displays: displays),
@@ -83,17 +132,36 @@ nonisolated enum MenuBarItemDirectPresser {
             diagLog.info("press: \(item.logString) frame \(item.bounds) is \(rejection.rawValue); not pressing")
             return nil
         }
-        guard let aimed = await DrawnItemFrame.clickFrame(
+        let requireDrawnVerification = item.isFoldedBehindNativeOverflow
+        let overflow: NativeOverflowObservation = if let displayID = displayForFrame(item.bounds) {
+            await overflowOnDisplay(displayID)
+        } else {
+            .unavailable
+        }
+        guard let aimed = DrawnItemFrame.clickFrame(
             for: item.bounds,
             ownerPID: item.ownerPID,
             sourcePID: item.sourcePID,
-            in: MenuBarItemAXProvider.drawnBarConcurrent(),
-            displays: displays
+            in: await drawnRead(),
+            displays: displays,
+            isMultiItemOwner: isMultiItemOwner,
+            isTransientIndicator: item.tag.isTransientIndicator,
+            requireDrawnVerification: requireDrawnVerification
         ) else {
-            diagLog.info("press: \(item.logString) frame \(item.bounds) sits on another app's item and it is not drawn; not pressing")
+            diagLog.info("press: \(item.logString) frame \(item.bounds) sits on another app's item or is folded; not pressing")
             return nil
         }
-        return aimed.center
+        guard let point = ClickTargetCheck.verifiedClickPoint(
+            for: aimed,
+            destinationDisplay: nil,
+            displays: displays,
+            overflow: overflow,
+            requireOverflowConfirmation: requireDrawnVerification
+        ) else {
+            diagLog.info("press: \(item.logString) aimed frame \(aimed) failed overflow or destination verification; not pressing")
+            return nil
+        }
+        return point
     }
 
     /// Where the process-targeted record may be aimed, or nil to withhold

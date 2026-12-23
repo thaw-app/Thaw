@@ -99,7 +99,7 @@ A view that reads `@Environment(AppState.self)` needs that environment supplied 
 
 [SettingsPagePreview](../Thaw/Settings/SettingsPanes/SettingsPagePreview.swift) supplies such an AppState for a whole settings page, as the Displays and Thaw Bar previews do. It keeps settings in a throwaway suite, profiles in a temporary folder and menu bar spacing nowhere, and gives the page a settings link that leads nowhere. Settings changed on the page stay in that suite. What the page hands to the app goes over the link, as it does from the settings process, and gets no answer. Color samples and opening the Thaw Bar do nothing. A change saved to profiles, such as Apply on spacing, Use Template or applying the template to all displays, shows "Couldn't save display settings" after 30 seconds and puts the old value back. The Spaces tab shows its unsupported notice, because only the app can say whether the menu bar agent takes requests. A page's other actions still run. On these two pages, Identify flashes each display's name, Reapply Spacing first shows its confirmation alert, and a color well opens the Colors panel. Read a page's actions before previewing it this way.
 
-Layout and Simple Mode preload captures from the live bar, so their pages need more isolation than a settings model and an environment value. Use the existing [offscreen settings tests](../ThawTests/Settings/SettingsPanes/SettingsPaneRenderTests.swift) as a guide to which pages can be rendered without starting the app. Live opening, hiding and item moves still need manual validation under the [agent workflow](../AGENTS.md#build-and-run).
+Layout preloads captures from the live bar, so its page needs more isolation than a settings model and an environment value. Use the existing [offscreen settings tests](../ThawTests/Settings/SettingsPanes/SettingsPaneRenderTests.swift) as a guide to which pages can be rendered without starting the app. Live opening, hiding and item moves still need manual validation under the [agent workflow](../AGENTS.md#build-and-run).
 
 ## Code style
 
@@ -127,7 +127,7 @@ sh scripts/test-packages.sh ThawConcurrency
 
 For most packages that runs `swift test --package-path packages/<name>`, which also works on its own. A package that links PlatformRuntimeKit (`prk-bin` in its `Package.swift`, such as `Punkto` and `ThawAXProvider`) can't load it under `swift test`, so the script tests that one with `xcodebuild` and the package's scheme.
 
-Punkto compiles some of Thaw's engine files through links in `packages/PunktoEngine`; [VENDORED.md](../packages/PunktoEngine/VENDORED.md) says how to list them. After changing one of those files under `Thaw/`, also run `sh scripts/test-packages.sh PunktoEngine Punkto` and build `packages/Punkto/App/Punkto.xcodeproj` with the command in the `packages` job of [ci.yml](../.github/workflows/ci.yml). CI does both for a pull request that changes a linked file.
+Punkto compiles some of Thaw's engine files through links in `packages/PunktoEngine`; [VENDORED.md](../packages/PunktoEngine/VENDORED.md) says how to list them. It compiles the panel pieces in `Thaw/UI/MenuBarPanel` and `Thaw/MenuBar/ControlItem/BadgeDot.swift` through links in `packages/Punkto/Sources/PunktoApp/Shared`. After changing one of those files under `Thaw/`, also run `sh scripts/test-packages.sh PunktoEngine Punkto` and build `packages/Punkto/App/Punkto.xcodeproj` with the command in the `packages` job of [ci.yml](../.github/workflows/ci.yml). CI does both for a pull request that changes a linked file.
 
 To run every package's tests, use `sh scripts/test-packages.sh`. Name packages to run only those: `sh scripts/test-packages.sh ThawLayout ThawCapture`. CI runs the packages a change can break, which `git diff --name-only origin/development...HEAD | sh scripts/affected-packages.sh` lists, and builds the Punkto app when Punkto is among them.
 
@@ -154,6 +154,25 @@ Thaw then quits the normal way, and the script prints a table. It exits 1 when a
 It uses the live menu bar and your real settings. The Thaw Bar, search and Settings open on screen as they do when you open them. It moves no items and changes no settings. Settings remembers the page it last showed, so the benchmark puts your page back after showing Layout. Thaw needs its usual permissions: without Accessibility the first scan never starts and the run fails.
 
 The budgets are in [ResidentBench.swift](../Thaw/App/ResidentBench.swift). They are first guesses from one Mac and need calibrating. The benchmark is not part of CI. `scripts/check-memory-budget.sh` is a separate check that draws Settings and search off screen without starting the app.
+
+## Latency benchmark
+
+`scripts/bench-latency.sh` measures how fast the installed Thaw Debug answers. Install Thaw Debug with `./scripts/devrun.sh`, quit it, then run:
+
+```sh
+./scripts/bench-latency.sh
+```
+
+The script opens Thaw Debug with `--bench-latency`. After the first scan of the menu bar settles, Thaw opens and closes the Thaw Bar, search and the icon pane, and shows and hides the hidden section, seven times each. It times each one from the request until the frame that answers it is committed, which is when the window server has it:
+
+- `thaw-bar-open`, `search-open`, `icon-pane-open`, `section-show` and `section-hide`: Thaw's own work.
+- `agent-show` and `agent-hide`: MenuBarAgent's part, from PlatformRuntimeKit reporting that it started showing or hiding the items until it reports that it finished. This is macOS's time, so it has no budget.
+
+The first of the seven runs starts cold and is printed apart. The median and the worst of the other six are checked against the budgets. Thaw then quits the normal way, and the script prints a table. It exits 1 when a row misses its budget or the run doesn't finish. A run takes about two minutes.
+
+It uses the live menu bar and your real settings. The Thaw Bar, search, the icon pane and the hidden section's items appear on screen as they do when you open them, and the hidden section is shown in the menu bar even if you use the Thaw Bar. It moves no items and changes no settings. When Always show hidden items is on for the display, the hidden section is already shown, so its rows aren't timed and the run fails. Thaw needs its usual permissions: without Accessibility the first scan never starts and the run fails.
+
+Each interval is also a signpost under Points of Interest in Instruments, named as its row, except that both agent rows are `agent-transition`. A trace then shows them next to the work they contain. The budgets are in [LatencyBench.swift](../Thaw/App/LatencyBench.swift): one frame at 120 Hz for the median and two for the worst run. They come from the goal, not from runs, and need calibrating. The benchmark is not part of CI.
 
 ## Project documentation
 

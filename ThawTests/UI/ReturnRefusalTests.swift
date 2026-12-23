@@ -33,6 +33,40 @@ struct ReturnRefusalTests {
         #expect(refusal.count == 2)
     }
 
+    @Test("Closing Search takes its refusal away, also when Remember last search keeps the query")
+    func closingSearchClearsTheRefusal() throws {
+        let world = LayoutEditorWorld()
+        let (panel, returnKey) = try searchPanel(in: world)
+        Defaults.set(true, forKey: .rememberSearchQuery)
+        panel.model.searchText = "zzzz"
+        #expect(panel.handleKeyDown(returnKey) == nil)
+        #expect(panel.model.returnRefusal.isShown)
+
+        panel.close()
+        #expect(panel.model.searchText == "zzzz")
+        #expect(!panel.model.returnRefusal.isShown)
+    }
+
+    @Test("In the sidebar's search, Return with no match is refused until the query changes; under the icon it isn't")
+    func sidebarRefusesUntilTheQueryChanges() throws {
+        let pane = IconPaneFixture.pane(IconPaneFixture.content())
+        let refusal = pane.state.returnRefusal
+        let returnKey = try IconPaneFixture.key(36, "\r")
+        try IconPaneFixture.type("zzz", into: pane)
+        #expect(pane.handle(returnKey) === returnKey, "under the icon Return doesn't search")
+        #expect(!refusal.isShown)
+
+        pane.state.frame = IconPaneFixture.sidebar
+        #expect(pane.handle(returnKey) == nil)
+        #expect(refusal.isShown)
+        #expect(pane.handle(returnKey) == nil)
+        #expect(refusal.count == 2, "each refusal shakes again")
+
+        #expect(try pane.handle(IconPaneFixture.key(51)) == nil)
+        #expect(!refusal.isShown)
+        #expect(refusal.count == 2)
+    }
+
     @Test("With the keyboard on one of Search's buttons, Return passes on and nothing is refused")
     func returnOnAButtonIsNotRefused() throws {
         let world = LayoutEditorWorld()

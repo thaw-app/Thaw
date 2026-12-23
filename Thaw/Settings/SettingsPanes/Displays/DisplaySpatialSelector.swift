@@ -85,6 +85,7 @@ struct DisplaySpatialSelector: View {
         displays.filter { !$0.isConnected }
     }
 
+    /// The selection when it is a disconnected display, drawn as an outline beside the desk.
     private var selectedDisconnected: DisplaySettingsManager.DisplayInfo? {
         disconnected.first { $0.id == selectedDisplayID }
     }

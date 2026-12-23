@@ -161,15 +161,18 @@ final class MenuBarPlacedStatusEdge {
     nonisolated static func visitPlacedFrames(
         in bar: [MenuBarAgentWindow.Entry], on screen: CGRect, ownPID: pid_t, _ visit: (CGRect) -> Void
     ) -> Bool {
+        let control = bar.first { $0.isOverflowIndicator && screen.intersects($0.frame) }
         for entry in bar {
             let frame = entry.frame
             if frame.isEmpty {
                 guard entry.isDepartingPlaceholder else { return false }
-            } else if !(entry.ownerPID == ownPID && frame.width <= 1),
-                      MenuBarItemGeometry.barScreen(holding: frame, among: [screen]) != nil
-            {
-                visit(frame)
+                continue
             }
+            guard !(entry.ownerPID == ownPID && frame.width <= 1),
+                  MenuBarItemGeometry.barScreen(holding: frame, among: [screen]) != nil
+            else { continue }
+            if let control, !entry.isVisible(alongside: control) { continue }
+            visit(frame)
         }
         return true
     }

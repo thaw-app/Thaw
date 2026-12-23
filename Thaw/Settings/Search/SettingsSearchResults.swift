@@ -11,6 +11,7 @@ import ThawUI
 /// Search results in the detail column, on the same reading width as the
 /// panes they stand in for.
 struct SettingsSearchResults: View {
+    @Environment(AppState.self) private var appState
     @Environment(SearchModel.self) private var searchModel
     let navigationState: AppNavigationState
 
@@ -32,11 +33,16 @@ struct SettingsSearchResults: View {
                     .padding(.bottom, ThawSpacing.compact)
 
                 SearchResultsList(groups: searchModel.displayedGroups) { entry in
-                    SettingsSearchNavigation.selectSearchResult(
-                        entry,
-                        navigationState: navigationState,
-                        query: &searchModel.searchText
-                    )
+                    if let pane = ModuleOffer.pane(of: entry) {
+                        ModuleOffer.turnOn(pane, moduleHost: appState.moduleHost, profiles: appState.profilesFeature)
+                        SettingsSidebarPanes.open(pane, searchModel: searchModel, navigationState: navigationState)
+                    } else {
+                        SettingsSearchNavigation.selectSearchResult(
+                            entry,
+                            navigationState: navigationState,
+                            query: &searchModel.searchText
+                        )
+                    }
                 }
                 .frame(maxWidth: SettingsDetailLayout.columnMaxWidth)
                 .padding(.horizontal, SettingsDetailLayout.titleHorizontalInset - 10)

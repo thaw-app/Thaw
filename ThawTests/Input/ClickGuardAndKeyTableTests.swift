@@ -240,11 +240,12 @@ struct ShowOnClickGuardTests {
         #expect(route(press, frame: frame) == nil)
     }
 
-    @Test("A title opens only for a complete click; only intercepted cancellations go back to the original app", arguments: [
+    @Test("A title click cannot open or replay to an app that lost the menu bar", arguments: [
         (target: 907, owner: 907, drag: false, outside: false, terminated: false, opens: true, replays: false),
         (target: 907, owner: 907, drag: true, outside: false, terminated: false, opens: false, replays: true),
         (target: 907, owner: 907, drag: false, outside: true, terminated: false, opens: false, replays: true),
-        (target: 907, owner: 908, drag: false, outside: false, terminated: false, opens: false, replays: true),
+        (target: 907, owner: 908, drag: false, outside: false, terminated: false, opens: false, replays: false),
+        (target: 907, owner: 908, drag: true, outside: false, terminated: false, opens: false, replays: false),
         (target: 907, owner: 908, drag: false, outside: false, terminated: true, opens: false, replays: false),
         (target: 113, owner: 907, drag: true, outside: false, terminated: false, opens: false, replays: false),
         (target: 113, owner: 907, drag: false, outside: false, terminated: false, opens: true, replays: false),
@@ -269,7 +270,9 @@ struct ShowOnClickGuardTests {
             #expect(recorded)
         }
         var posted: [(event: CGEvent, pid: pid_t)] = []
-        let title = click.finish(release: up, currentOwner: owner, ownerTerminated: terminated, post: { posted.append(($0, $1)) })
+        let title = click.finish(
+            release: up, currentOwner: owner, managerEnabled: true, ownerTerminated: terminated, post: { posted.append(($0, $1)) }
+        )
         #expect((title?.owner == 907) == opens)
         guard replays else {
             #expect(posted.isEmpty)
@@ -280,6 +283,34 @@ struct ShowOnClickGuardTests {
         #expect(posted.allSatisfy { $0.pid == 907 && MenuBarEventReplay.isReplay($0.event) })
     }
 
+    @Test("A title click intercepted before the manager turns off goes back to its app")
+    func applicationTitleReleaseWhileOff() throws {
+        let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+        let down = try mouseEvent(.leftMouseDown, at: point, target: 907)
+        let up = try mouseEvent(.leftMouseUp, at: point, target: 909)
+        let click = try #require(
+            NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
+        )
+        var posted: [(event: CGEvent, pid: pid_t)] = []
+        let title = click.finish(
+            release: up, currentOwner: 907, managerEnabled: false, ownerTerminated: false, post: { posted.append(($0, $1)) }
+        )
+        #expect(title == nil)
+        #expect(posted.map(\.event.type) == [.leftMouseDown, .leftMouseUp])
+        #expect(posted.allSatisfy { $0.pid == 907 && MenuBarEventReplay.isReplay($0.event) })
+    }
+
+    @Test("A replacement app at the same position never receives a pending title click")
+    func applicationTitleSwitch() {
+        let frame = CGRect(x: 43, y: 0, width: 45, height: 56)
+        let point = CGPoint(x: 62, y: 28)
+        let title = NativeApplicationMenuClick.Title(owner: 907, frame: frame, pressLocation: point)
+        #expect(!title.matches(frame, ownerAtPoint: 908, release: point))
+        #expect(!title.matches(frame, ownerAtPoint: nil, release: point))
+        #expect(title.matches(frame, ownerAtPoint: 907, release: point))
+    }
+
     @Test("A live title may round its edges but cannot move away from either half of the click")
     func applicationTitleRounding() throws {
         let frame = CGRect(x: 88, y: 0, width: 42, height: 56)
@@ -288,12 +319,12 @@ struct ShowOnClickGuardTests {
             NativeApplicationMenuClick(press: down, owner: 907, agentPID: 113, titleFrame: frame, isTrackingMenu: false)
         ).title
         let release = CGPoint(x: 129.5, y: 10)
-        #expect(title.matches(CGRect(x: 88.25, y: 0.5, width: 42.5, height: 55), release: release))
-        #expect(!title.matches(frame.offsetBy(dx: 1, dy: 0), release: release))
-        #expect(!title.matches(frame.offsetBy(dx: -1, dy: 0), release: release))
-        #expect(!title.matches(frame.offsetBy(dx: 0, dy: 2), release: release))
-        #expect(!title.matches(CGRect(x: 88, y: 0, width: 45, height: 56), release: release))
-        #expect(!title.matches(nil, release: release))
+        #expect(title.matches(CGRect(x: 88.25, y: 0.5, width: 42.5, height: 55), ownerAtPoint: 907, release: release))
+        #expect(!title.matches(frame.offsetBy(dx: 1, dy: 0), ownerAtPoint: 907, release: release))
+        #expect(!title.matches(frame.offsetBy(dx: -1, dy: 0), ownerAtPoint: 907, release: release))
+        #expect(!title.matches(frame.offsetBy(dx: 0, dy: 2), ownerAtPoint: 907, release: release))
+        #expect(!title.matches(CGRect(x: 88, y: 0, width: 45, height: 56), ownerAtPoint: 907, release: release))
+        #expect(!title.matches(nil, ownerAtPoint: 907, release: release))
     }
 
     @Test("The application menu region includes the Apple menu edge and title seams, but ends at Help")

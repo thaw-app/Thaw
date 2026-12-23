@@ -103,3 +103,13 @@ extension MenuBarGeometryRefresh {
         }
     }
 }
+
+extension MenuBarOverlayPanel {
+    func followMenuBarClick(_ click: CGEvent) {
+        followNativeOverflowClick(
+            at: click.location,
+            inMenuBar: frame.contains(click.unflippedLocation),
+            withCommand: click.flags.contains(.maskCommand)
+        )
+    }
+}

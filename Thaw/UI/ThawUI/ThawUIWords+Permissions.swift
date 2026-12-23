@@ -39,7 +39,7 @@ extension Permission: PermissionRowPresentable {
 }
 
 extension PermissionLabel {
-    init(permission: any PermissionPresentable, titleFont: Font? = nil, badgePlacement: BadgePlacement = .adjacent) {
+    init(permission: any PermissionPresentable, titleFont: ThawFont? = nil, badgePlacement: BadgePlacement = .adjacent) {
         self.init(permission: permission, strings: .thaw, titleFont: titleFont, badgePlacement: badgePlacement)
     }
 }

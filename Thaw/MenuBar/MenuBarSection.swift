@@ -23,10 +23,12 @@ final class MenuBarSection {
 
     private nonisolated let diagLog = DiagLog(category: "MenuBarSection")
 
-    /// Whether a reveal on screen uses the Thaw Bar, by that display's own setting.
-    private func usesThawBar(on screen: NSScreen?) -> Bool {
-        guard let appState else { return false }
-        return appState.menuBarManager.shouldUseThawBar(for: screen?.displayID ?? CGMainDisplayID(), section: name)
+    /// Why a reveal on screen uses the Thaw Bar, or nil to reveal inline.
+    private func thawBarReason(on screen: NSScreen?) -> ThawBarReason? {
+        guard let appState else { return nil }
+        return appState.menuBarManager.thawBarReason(for: screen?.displayID ?? CGMainDisplayID(), section: name) {
+            screen.map(overflowsInline(on:)) ?? false
+        }
     }
 
     /// The gap that macOS leaves to the left and right of the notch (in points).
@@ -74,14 +76,6 @@ final class MenuBarSection {
             return false
         }
         return totalItemsWidth > width
-    }
-
-    private func opensThawBarWhenItemsDoNotFit(usesThawBar: Bool, on screen: NSScreen?) -> Bool {
-        Self.opensThawBarWhenItemsDoNotFit(
-            usesThawBar: usesThawBar,
-            useThawBarOnOverflow: appState?.settings.thawBar.useThawBarOnNotchOverflow ?? true,
-            overflowsInline: { screen.map { overflowsInline(on: $0) } ?? false }
-        )
     }
 
     /// Use the Thaw Bar only when even a native overflow reveal cannot fit.
@@ -254,18 +248,20 @@ final class MenuBarSection {
             }
             return
         }
+        let showing = ResponseSignposts.begin(.sectionShow)
+        defer { ResponseSignposts.endAtNextFrame(showing) }
 
         menuBarManager.rehideController?.revealed()
 
         // ThawBarPanel captures glyphs during a brief reveal and forwards clicks through revealClickAndConceal.
         // Use it when requested, or when the menu bar cannot fit the reveal and the notch switch is on.
         let revealScreen = eventScreen ?? screenForThawBar
-        let useThawBar = usesThawBar(on: revealScreen)
-        let overflowsInline = opensThawBarWhenItemsDoNotFit(usesThawBar: useThawBar, on: revealScreen)
-        if overflowsInline {
+        let reason = thawBarReason(on: revealScreen)
+        if reason == .itemsDontFit {
             diagLog.info("show(\(name.logString)): the items do not fit inline; using the Thaw Bar")
         }
-        if !forcingInline, useThawBar || overflowsInline, let screen = revealScreen {
+        if !forcingInline, let reason, let screen = revealScreen {
+            menuBarManager.thawBarFallbacks.record(reason, on: screen.displayID)
             // A section left revealed inline would stay expanded behind the panel.
             let revealedInline = menuBarManager.sectionController.revealedSection
             if revealedInline != nil {
@@ -278,14 +274,15 @@ final class MenuBarSection {
             menuBarManager.thawBarPanel.show(
                 section: name == .alwaysHidden ? .alwaysHidden : .hidden,
                 on: screen,
-                triggeredByHotkey: triggeredByHotkey
+                triggeredByHotkey: triggeredByHotkey,
+                openingNote: reason.voiceOverNote
             )
             menuBarManager.rehideController?.revealed(name)
             return
         }
 
         menuBarManager.thawBarPanelIfCreated?.close()
-        menuBarManager.sectionController.show(name)
+        menuBarManager.followingReveal { menuBarManager.sectionController.show(name) }
         switch name {
         case .visible, .hidden:
             for section in menuBarManager.sections {
@@ -340,10 +337,14 @@ extension MenuBarSection {
 
         menuBarManager.rehideController?.hidden(name, closingPresentation: !isHidden)
         if !isHidden {
-            if menuBarManager.shouldAlwaysShowHiddenItems {
-                menuBarManager.synchronizeAlwaysShowHiddenItems(closingSections: true)
-            } else {
-                menuBarManager.sectionController.hideRevealedSections()
+            let hiding = ResponseSignposts.begin(.sectionHide)
+            defer { ResponseSignposts.endAtNextFrame(hiding) }
+            menuBarManager.followingReveal {
+                if menuBarManager.shouldAlwaysShowHiddenItems {
+                    menuBarManager.synchronizeAlwaysShowHiddenItems(closingSections: true)
+                } else {
+                    menuBarManager.sectionController.hideRevealedSections()
+                }
             }
             menuBarManager.thawBarPanelIfCreated?.close()
         }

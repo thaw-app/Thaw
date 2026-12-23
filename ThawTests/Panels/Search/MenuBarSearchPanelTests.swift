@@ -209,6 +209,70 @@ struct MenuBarSearchPanelTests {
         #expect(world.appState.layoutFeedback.refusal == nil)
     }
 
+    @Test("A row's right click gets the actions menu ⌘K opens, which keeps the panel up; none while renaming or once the item is gone")
+    func rowActionsMenu() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.seat([alpha])
+        let panel = panel(world)
+
+        let menu = try #require(panel.itemActionsMenu(for: MenuBarSearchModel.ItemID(alpha)))
+        #expect(menu.items.last?.keyEquivalent == "l", "the item's actions, ending with Open Layout Settings…")
+        #expect(menu.delegate === panel)
+        #expect(panel.itemActionsMenu(for: MenuBarSearchModel.ItemID(tag: alpha.tag, windowID: 1)) == nil)
+
+        panel.model.renameSession = .init(tag: alpha.tag, windowID: alpha.windowID, draft: "")
+        #expect(panel.itemActionsMenu(for: MenuBarSearchModel.ItemID(alpha)) == nil)
+    }
+
+    @Test("The actions menu starts with Rename…, which renames the row in place")
+    func actionsMenuRenames() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.seat([alpha])
+        let panel = panel(world)
+        panel.model.selection = MenuBarSearchModel.ItemID(alpha)
+
+        let rename = try #require(panel.itemActionsMenu(for: MenuBarSearchModel.ItemID(alpha))?.items.first as? ClosureMenuItem)
+        #expect(rename.title == String(localized: "Rename…"))
+        _ = rename.target?.perform(rename.action)
+        #expect(panel.model.renameSession?.targets(alpha) == true)
+    }
+
+    @Test("⌘Z takes back the layout edits made while search is open, newest first, and none from before")
+    func commandZUndoesSearchEdits() throws {
+        let world = World()
+        let panel = panel(world)
+        let history = world.appState.layoutUndo
+        history.groupsByEvent = false
+        func edit(_ name: String) {
+            history.beginUndoGrouping()
+            history.registerUndo(withTarget: panel) { _ in /* Taking the step back is all the test needs. */ }
+            history.setActionName(name)
+            history.endUndoGrouping()
+        }
+        let undoKey = try #require(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: panel.windowNumber,
+            context: nil, characters: "z", charactersIgnoringModifiers: "z", isARepeat: false, keyCode: UInt16(KeyCode.z.rawValue)
+        ))
+
+        edit("Before")
+        world.appState.navigationState.isSearchPresented = true
+        edit("First")
+        edit("Second")
+        #expect(panel.handleKeyDown(undoKey) == nil)
+        #expect(history.undoActionName == "First")
+        #expect(panel.handleKeyDown(undoKey) == nil)
+        #expect(panel.handleKeyDown(undoKey) == nil)
+        #expect(history.undoActionName == "Before", "an edit from before search opened stays")
+
+        edit("Third")
+        panel.close()
+        world.appState.navigationState.isSearchPresented = true
+        #expect(panel.handleKeyDown(undoKey) == nil)
+        #expect(history.undoActionName == "Third", "closing search ends its undo")
+    }
+
     /// Global events and another window's keys must not act on the search selection.
     @Test("Search command shortcuts only handle their own window", arguments: [false, true])
     func commandShortcutsStayInTheirWindow(otherWindow: Bool) throws {

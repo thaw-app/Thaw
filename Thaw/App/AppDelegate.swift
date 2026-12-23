@@ -168,11 +168,11 @@ extension AppDelegate {
 
         Task { @MainActor in
             await appState.itemManager.prepareForTermination()
-            guard terminationAttemptID == attemptID else {
-                return
-            }
+            guard terminationAttemptID == attemptID else { return }
             // macOS 27 can leave dead status icons on exit; remove them explicitly and let MenuBarAgent reclaim them before quitting.
             appState.menuBarManager.tearDownControlItemsForTermination()
+            // Persist updated concealed flags after pending drag membership is adopted.
+            await appState.imageCache.saveToDiskIfPopulatedAndLand()
             try? await Task.sleep(for: .milliseconds(150))
             guard terminationAttemptID == attemptID else {
                 return

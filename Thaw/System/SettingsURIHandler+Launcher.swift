@@ -17,6 +17,8 @@ extension SettingsURIHandler {
         var hasAccessibilityPermission: () -> Bool
         var items: () -> [LauncherURIPayload.Item]
         var appearance: () -> SharedAppearance
+        /// The look's beam, which get-appearance adds to the shared appearance.
+        var beam: () -> SearchFieldBeam = { .off }
         var profiles: () -> [ProfileMetadata]
         var activeProfileID: () -> UUID?
         /// Whether the Profiles module is on; off, no profile is applied.
@@ -94,7 +96,11 @@ extension SettingsURIHandler {
         case .listItems:
             listItemsResponse(environment: environment, requestId: requestId)
         case .getAppearance:
-            LauncherURIResponse.success(environment.appearance(), operation: .getAppearance, requestId: requestId)
+            LauncherURIResponse.success(
+                SharedAppearanceReply(appearance: environment.appearance(), beam: environment.beam()),
+                operation: .getAppearance,
+                requestId: requestId
+            )
         case .listProfiles, .activateItem, .applyProfile, .moveItem, .getItems, .getItemImage, .openItem:
             listProfilesResponse(environment: environment, requestId: requestId)
         }
@@ -244,6 +250,7 @@ extension SettingsURIHandler.LauncherEnvironment {
                     isDark: SystemAppearance.current == .dark
                 )
             },
+            beam: { appState.appearanceManager.effectiveConfiguration.current.beam },
             profiles: { appState.profileManager.profiles },
             activeProfileID: { appState.profileManager.activeProfileID },
             profilesOn: { ProfilesFeature.isOnInDefaults },

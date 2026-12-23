@@ -187,10 +187,11 @@ private struct LayoutSingleItemEditor: View {
         }
         LayoutItemPlacementSection(item: item, section: section, selection: selection, lock: lock)
         ThawSection("Shortcut and behavior") {
-            LabeledContent("Shortcut") {
-                if let hotkey = appState.menuBarManager.itemHotkeys[item.uniqueIdentifier] {
-                    HotkeyRecorder(hotkey: hotkey) { EmptyView() }
-                } else {
+            if let hotkey = appState.menuBarManager.itemHotkeys[item.uniqueIdentifier] {
+                HotkeyRecorder(hotkey: hotkey) { Text("Shortcut") }
+                    .shortcutNotice(for: hotkey)
+            } else {
+                LabeledContent("Shortcut") {
                     Text("Available while its app runs")
                         .foregroundStyle(.secondary)
                 }

@@ -19,16 +19,15 @@ import ThawCapture
 struct MenuBarItemCaptureFallbackTests {
     private static let noLedger: @Sendable (MenuBarItem) -> Bool = { _ in false }
 
-    @Test("Layout and Simple Mode use the same fresh-position capture pipeline", arguments: [false, true])
-    func visibleCaptureRefreshesStalePositionsOnEveryPass(simpleMode: Bool) async throws {
+    @Test("Layout's capture refreshes stale positions on every pass")
+    func visibleCaptureRefreshesStalePositionsOnEveryPass() async throws {
         let nav = MenuBarItemImageCache.NavigationStateSnapshot(
             isThawBarPresented: false,
             isSearchPresented: false,
             isAppFrontmost: true,
             isSettingsPresented: true,
-            settingsNavigationIdentifier: simpleMode ? .general : .menuBarLayout,
-            isItemHotkeyListExpanded: false,
-            isSimpleModeSettings: simpleMode
+            settingsNavigationIdentifier: .menuBarLayout,
+            isItemHotkeyListExpanded: false
         )
         let sections = MenuBarBackendProvider.current.capturableSections(
             from: nav.liveCaptureScope.sections(thawBarSection: nil),

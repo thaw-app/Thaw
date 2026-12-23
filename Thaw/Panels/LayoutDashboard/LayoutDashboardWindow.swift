@@ -111,7 +111,7 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
         window.collectionBehavior.formUnion(Self.collectionBehavior)
         window.contentMinSize = LayoutDashboardMetrics.windowMinSize
         window.delegate = self
-        let host = NSHostingController(rootView: LayoutDashboardView(appState: appState, model: model))
+        let host = NSHostingController(rootView: LayoutDashboardView(appState: appState, model: model).thawTextSize())
         // Lets the view's .toolbar, title and subtitle reach the window, as a native toolbar.
         host.sceneBridgingOptions = [.toolbars, .title]
         window.contentViewController = host

@@ -27,12 +27,17 @@ struct PaletteCandidate: Searchable {
     let displayName: String
     let ownerName: String
     let identityKey: String
+    /// The name the item had before the person renamed it, so it can still be found by it. Empty when not renamed.
+    var originalName = ""
 
     var properties: [FuseProp] {
         let weights = SearchWeights.palette
         var props = [FuseProp(displayName, weight: weights.title)]
         if !ownerName.isEmpty, ownerName != displayName {
             props.append(FuseProp(ownerName, weight: weights.keywords))
+        }
+        if let originalName = renamedFrom {
+            props.append(FuseProp(originalName, weight: weights.keywords))
         }
         if let identityKey = Self.matchableIdentityKey(identityKey) {
             props.append(FuseProp(identityKey, weight: weights.description))
@@ -46,6 +51,12 @@ struct PaletteCandidate: Searchable {
             return nil
         }
         return ownerName
+    }
+
+    /// The original name, when it differs from the one shown and from the owner's, which are matched already.
+    private var renamedFrom: String? {
+        guard !originalName.isEmpty, originalName != displayName, originalName != ownerName else { return nil }
+        return originalName
     }
 
     /// Exclude untitled AX placeholders such as Item-0 so every nameless child does not match "item".
@@ -72,13 +83,15 @@ extension PaletteCandidate {
         let items = cache.managedItems.filter(\.isUserActionable).uniqued(on: \.uniqueIdentifier)
         // Menu bar order breaks equal-rank ties left to right.
         let ordered = items.sorted { $0.bounds.minX < $1.bounds.minX }
+        let customNames = MenuBarItemDisplayName.customNames()
         return ordered.map { item in
             PaletteCandidate(
                 item: item,
                 // Memoize owner resolution rather than repeating item.displayName's process lookup.
-                displayName: MenuBarItemDisplayName.displayName(for: item),
+                displayName: MenuBarItemDisplayName.displayName(for: item, customNames: customNames),
                 ownerName: MenuBarItemDisplayName.ownerName(for: item) ?? "",
-                identityKey: item.uniqueIdentifier
+                identityKey: item.uniqueIdentifier,
+                originalName: MenuBarItemDisplayName.originalName(for: item, customNames: customNames)
             )
         }
     }
@@ -87,6 +100,11 @@ extension PaletteCandidate {
 // MARK: - Ranking
 
 extension PaletteCandidate {
+    /// The matcher Search ranks names with, so every place that matches names agrees with it.
+    static nonisolated func matcher() -> Fuse {
+        Fuse(threshold: 0.5)
+    }
+
     /// Prefer prefixes because fuzzy scores can rank short mid-word matches above longer prefix matches.
     /// Keep Ifrit out of SearchRanker while sharing its relevance and tie ordering within each block.
     static nonisolated func ranked(
@@ -99,8 +117,7 @@ extension PaletteCandidate {
 
         let needle = query.lowercased()
         let (rest, prefixed) = scored.partitioned {
-            $0.item.displayName.lowercased().hasPrefix(needle)
-                || $0.item.ownerName.lowercased().hasPrefix(needle)
+            [$0.item.displayName, $0.item.ownerName, $0.item.originalName].contains { $0.lowercased().hasPrefix(needle) }
         }
 
         return SearchRanker.sortedByRelevance(prefixed) + SearchRanker.sortedByRelevance(rest)

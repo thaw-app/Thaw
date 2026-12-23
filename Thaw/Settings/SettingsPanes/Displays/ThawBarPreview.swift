@@ -88,6 +88,11 @@ struct ThawBarPreview: View {
         return menuBarHeight
     }
 
+    /// The real panel's bar height: the content height, or a row's when items are drawn larger.
+    private var barHeight: CGFloat {
+        itemSizing.barHeight(fitting: contentHeight)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             if isAlwaysHiddenOn, !alwaysHiddenOnly {
@@ -121,7 +126,7 @@ struct ThawBarPreview: View {
         let screen = previewScreen
         let sample = screen.flatMap { appState.menuBarManager.averageColors[$0.displayID] }
         let clipShape = ThawBarBorderShape.thawBarClip(
-            height: contentHeight,
+            height: barHeight,
             roundness: appearance.cornerRoundness
         )
 
@@ -141,9 +146,9 @@ struct ThawBarPreview: View {
                 .padding(.vertical, ThawSpacing.inset)
                 .frame(maxWidth: 320)
             } else if layout == .horizontal {
-                // Match the real panel: menu-bar-height row, base end gaps, and vertical padding only at a notch.
+                // Match the real panel: bar-height row, base end gaps, and vertical padding only at a notch.
                 arrangedItems(items, images: images)
-                    .frame(height: contentHeight)
+                    .frame(height: barHeight)
             } else {
                 arrangedItems(items, images: images)
                     .frame(maxHeight: maxBarHeight)
@@ -171,7 +176,7 @@ struct ThawBarPreview: View {
         .overlay {
             if appearance.hasBorder {
                 ThawBarBorderShape.thawBarBorder(
-                    height: contentHeight,
+                    height: barHeight,
                     roundness: appearance.cornerRoundness,
                     borderWidth: CGFloat(appearance.borderWidth)
                 )
@@ -268,18 +273,19 @@ struct ThawBarPreview: View {
     }
 
     private var previewItems: [MenuBarItem] {
-        ThawBarItems.items(
+        let items = ThawBarItems.items(
             in: shownSection,
             itemManager: itemManager,
             menuBarManager: appState.menuBarManager
         )
+        return appState.groupFolders.listing(items, in: shownSection, .init(appState: appState), hidesMembers: true)
     }
 
     /// Share the editor renderer's captures, app-icon fallback, oversize rule, system-item padding, and tint.
     /// With trimming on, a picture loses its transparent sides as in the real panel; an app icon keeps them.
     private func resolvedImages(for items: [MenuBarItem]) -> [MenuBarItemTag: NSImage] {
         items.reduce(into: [MenuBarItemTag: NSImage]()) { result, item in
-            let tile = LayoutBarItemView.renderedTile(for: item, in: shownSection, appState: appState)
+            let tile = LayoutBarItemView.renderedTile(for: item, in: shownSection, appState: appState, magnification: itemSizing.scale)
             result[item.tag] = trimsItemMargins && showsPicture(item) ? Self.trimmingSides(of: tile) : tile
         }
     }

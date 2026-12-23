@@ -674,10 +674,12 @@ final class LayoutBarItemView: LayoutBarArrangedView {
 
     /// Shares capture, fallback, and system-padding rules with external previews to avoid a drifting second pipeline.
     /// Captures retain their colors; template fallbacks use editor tint.
+    /// A preview that enlarges the tile passes its magnification, so an icon has the pixels to stay sharp.
     static func renderedTile(
         for item: MenuBarItem,
         in section: MenuBarSection.Name,
-        appState: AppState
+        appState: AppState,
+        magnification: CGFloat = 1
     ) -> NSImage {
         let capture = appState.imageCache.image(for: item.tag)
         let prefersFallback = prefersFallback(
@@ -693,13 +695,11 @@ final class LayoutBarItemView: LayoutBarArrangedView {
             desiredPadding: Metrics.defaultSystemItemHorizontalPadding + CGFloat(appState.spacingManager.offset)
         )
         let size = preferredSize(for: item, image: tileCapture, additionalHorizontalPadding: padding)
-        let fallbackIcon = tileCapture == nil
-            ? OverflowFallbackIcon.preferredImage(for: item, appState: appState)
-            : nil
+        let fallbackIcon = tileCapture == nil ? OverflowFallbackIcon.preferredImage(for: item, appState: appState) : nil
 
         // Rendered to a bitmap at the capture's own scale, so the tile keeps
-        // every pixel of the capture wherever it is shown.
-        let scale = tileCapture?.scale ?? NSScreen.main?.backingScaleFactor ?? 2
+        // every pixel of the capture wherever it is shown. An icon gets the pixels its magnified size needs.
+        let scale = tileCapture?.scale ?? (NSScreen.main?.backingScaleFactor ?? 2) * max(magnification, 1)
         let tile = NSImage(size: size)
         if let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil,

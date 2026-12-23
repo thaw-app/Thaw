@@ -176,7 +176,7 @@ struct StrandedAlwaysHiddenDividerStoreTests {
         ]
     }
 
-    @Test("The display-name row the bar sorts by moves left of the Hidden section")
+    @Test("The display-name row the bar sorts by moves left of the Hidden section, its other spelling with it, in one write")
     func reseatsTheRowTheBarReads() {
         let fake = TablePositionStore(positions: positions, resolveKey: { [resolved] item, _ in resolved[item.uniqueIdentifier] })
 
@@ -185,6 +185,7 @@ struct StrandedAlwaysHiddenDividerStoreTests {
         #expect(reseated == [alwaysHidden.uniqueIdentifier])
         var expected = positions
         expected["status:Thaw::Thaw.ControlItem.AlwaysHidden"] = 937
+        expected["status:com.stonerl.Thaw::Thaw.ControlItem.AlwaysHidden"] = 937
         #expect(fake.writes == [expected])
     }
 
@@ -210,7 +211,7 @@ struct StrandedAlwaysHiddenDividerStoreTests {
             divider,
             rightOf: [],
             leftOf: [jamf, hidden],
-            liveItems: [jamf, hidden, orbStack, alwaysHidden, claude],
+            liveItems: [jamf, hidden, orbStack, claude] + [divider].compactMap(\.self),
             owners: ["com.stonerl.Thaw", "Thaw"],
             store: PermittedPositionStore(wrapping: fake),
             permit: .unsequenced("stranded divider test")

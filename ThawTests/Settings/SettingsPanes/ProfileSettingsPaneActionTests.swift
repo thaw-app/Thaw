@@ -299,6 +299,28 @@ struct ProfileSettingsPaneActionTests {
         }
     }
 
+    @Test("The top of the page says why the active profile is active, and its rule shows that profile's switches")
+    func saysWhyAProfileIsActive() async throws {
+        try await withPage(seeding: ["Work", "Home"], prepare: { manager, _ in
+            let home = manager.profiles[1].id
+            manager.setAssociatedDisplay(uuid: "DISPLAY", displayName: "Studio", forProfileID: home)
+            manager.activeProfileID = home
+            manager.holdForFocus(home)
+        }) { _, _, page in
+            let texts = await page.texts(once: "Home is active")
+            #expect(texts.contains { $0.contains("Applied by your Focus.") })
+
+            try OffscreenAccessibility.press(row("Work", in: page))
+            await page.settle { !page.popUpValues().contains("Studio · Disconnected") }
+            let rule = try #require(page.elements().first {
+                OffscreenAccessibility.role(of: $0) == .button && OffscreenAccessibility.label(of: $0)?.hasPrefix("Your Focus") == true
+            })
+            OffscreenAccessibility.press(rule)
+            await page.settle { page.popUpValues().contains("Studio · Disconnected") }
+            #expect(page.popUpValues().contains("Studio · Disconnected"), "the rule shows its profile's switches")
+        }
+    }
+
     @Test("The arrow keys step through the rows once the list has keyboard focus")
     func arrowKeysStepThroughRows() async throws {
         try await withPage(seeding: ["Work", "Home"], prepare: { manager, _ in

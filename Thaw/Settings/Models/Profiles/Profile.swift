@@ -63,12 +63,12 @@ nonisolated struct MenuBarLayoutSnapshot: Codable, Equatable {
     /// Nil in older profiles.
     var newItemsPlacement: MenuBarItemManager.NewItemsPlacement?
 
-    /// Encoded KeyCombination per uniqueIdentifier, the same shape as the
-    /// menuBarItemHotkeys default. Nil in older profiles.
+    /// Encoded KeyCombination per uniqueIdentifier, as in the menuBarItemHotkeys default. Nil in older profiles.
     var itemHotkeys: [String: Data]?
 
-    /// Nil in older profiles, meaning no groups.
+    /// Nil in older profiles: no groups, and folders left as they are.
     var itemGroups: MenuBarItemGroupSet?
+    var folders: GroupFolderState?
 }
 
 // MARK: - ProfileContent

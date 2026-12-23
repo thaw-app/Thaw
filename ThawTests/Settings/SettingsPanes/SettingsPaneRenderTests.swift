@@ -78,7 +78,6 @@ struct SettingsPaneRenderTests {
         visibility.showOnScroll = false
         visibility.autoRehide = false
         visibility.rehideStrategy = .smart
-        appState.settings.layout.enableAlwaysHiddenSection = false
         let page = render(MenuBarAccessPane(settings: visibility), appState: appState)
         let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
 
@@ -87,7 +86,6 @@ struct SettingsPaneRenderTests {
         #expect(shows(iconAlone))
         #expect(!shows("Hover delay"))
         #expect(!shows("Hide after"))
-        #expect(shows("Always Hidden is off"))
 
         visibility.showOnHover = true
         await page.settle { shows("Hover delay") && !shows(iconAlone) }
@@ -97,12 +95,17 @@ struct SettingsPaneRenderTests {
         visibility.autoRehide = true
         await page.settle { shows("Hide after") }
         #expect(shows("Hide after"))
+    }
 
-        let doubleClick = "Double-click the \(Constants.displayName) icon to show Always Hidden"
-        appState.settings.layout.enableAlwaysHiddenSection = true
-        await page.settle { shows(doubleClick) && !shows("Always Hidden is off") }
-        #expect(shows(doubleClick))
-        #expect(!shows("Always Hidden is off"))
+    @Test("General draws the icon's double-click choice with Always Hidden on, and changing it redraws it")
+    func generalDoubleClickChoice() async throws {
+        let appState = AppState()
+        let settings = appState.settings
+        settings.layout.enableAlwaysHiddenSection = true
+        let render = render(GeneralSettingsPane(settings: settings.general), appState: appState)
+        let before = try await drawnPixels(render)
+        settings.visibility.showAlwaysHiddenOnIconDoubleClick.toggle()
+        await expectRedraw(render, from: before)
     }
 
     @Test("Shortcuts draws each of its tabs")
@@ -124,7 +127,9 @@ struct SettingsPaneRenderTests {
         let swap = "Swap shown and hidden items"
         _ = await page.texts(once: swap)
 
-        let tabs = try #require(page.views(NSSegmentedControl.self).first)
+        // The filter above the tabs is a segmented control too.
+        let strips = { page.views(NSSegmentedControl.self).filter { $0.segmentCount >= ShortcutsTab.allCases.count - 1 } }
+        let tabs = try #require(strips().first)
         tabs.selectedSegment = try #require(ShortcutsTab.allCases.firstIndex(of: .profiles))
         tabs.sendAction(tabs.action, to: tabs.target)
         #expect(await page.texts(once: "Desk").contains("Desk"))
@@ -132,7 +137,7 @@ struct SettingsPaneRenderTests {
 
         try profiles.deleteProfile(id: #require(profiles.profiles.first?.id))
         #expect(await page.texts(once: swap).contains(swap))
-        let strip = { page.views(NSSegmentedControl.self).first }
+        let strip = { strips().first }
         await page.settle { strip()?.selectedSegment == 0 }
         #expect(strip()?.selectedSegment == 0)
         #expect(strip()?.segmentCount == ShortcutsTab.allCases.count - 1)

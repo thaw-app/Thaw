@@ -379,10 +379,10 @@ extension LayoutBarPaddingView {
                 )
             }
 
-            let sectionController = appState.menuBarManager.sectionController
-            sectionController.setSectionOrder(
-                from: sectionOrderToCommit,
-                for: section
+            appState.groupFolders.save(
+                sectionOrderToCommit,
+                of: section,
+                to: appState.menuBarManager.sectionController
             )
             if !isPlaced() {
                 // An explicitly requested group order still needs convergence.

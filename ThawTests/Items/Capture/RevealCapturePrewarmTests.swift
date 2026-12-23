@@ -90,6 +90,15 @@ struct RevealCapturePrewarmTests {
 
         world.sections[.alwaysHidden] = [missing]
         #expect(world.prewarm().hiddenItemsNeedPictures)
+        #expect(world.prewarm().itemsNeedingPictures == [missing.tag.tagIdentifier])
+
+        #expect(world.prewarm().itemsCapturableNow == [missing.tag.tagIdentifier])
+        world.nativeOverflow = true
+        #expect(world.prewarm().itemsCapturableNow.isEmpty, "a full bar leaves a capture nothing to reveal")
+        world.nativeOverflow = false
+        world.mayReveal = false
+        #expect(world.prewarm().itemsCapturableNow.isEmpty)
+        world.mayReveal = true
 
         world.blacklisted = [missing.tag]
         #expect(!world.prewarm().hiddenItemsNeedPictures, "an item that keeps failing isn't offered again")
@@ -348,6 +357,19 @@ struct RevealCapturePrewarmTests {
         let result = await world.prewarm().captureHiddenItems(retakingAll: false)
         #expect(world.captured.map(\.items) == [[clipped.tag]])
         #expect(result == HiddenItemCaptureResult(captured: 1, total: 1, missing: [], kept: 1))
+    }
+
+    @Test("A prewarm given identifiers reveals none of the other items missing a picture")
+    func onlyNamedItemsAreRevealed() async {
+        let world = World()
+        let tried = Self.item("Tried"), new = Self.item("New")
+        world.sections[.hidden] = [tried, new]
+        world.sections[.alwaysHidden] = [Self.item("Other")]
+
+        await world.prewarm().capture(
+            sections: [.hidden, .alwaysHidden], onlyMissingImages: true, among: [new.tag.tagIdentifier], tally: nil
+        )
+        #expect(world.captured.map(\.items) == [[new.tag]])
     }
 
     @Test("Capture Hidden Items reports nothing when no capture can run")

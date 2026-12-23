@@ -178,4 +178,14 @@ struct DisplayIdentifyOverlayTests {
             }
         }
     }
+
+    @Test("The card grows with the text size and stays centered on its display")
+    func cardGrowsWithText() throws {
+        try requireDisplay()
+        let screen = try #require(NSScreen.managedScreens.first)
+        let base = DisplayIdentifyOverlay.frame(centeredOn: screen, textSize: .default)
+        let large = DisplayIdentifyOverlay.frame(centeredOn: screen, textSize: .extraLarge)
+        #expect(large.width > base.width && large.height > base.height)
+        #expect(large.midX == base.midX && large.midY == base.midY)
+    }
 }

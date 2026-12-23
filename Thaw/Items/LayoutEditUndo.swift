@@ -50,17 +50,19 @@ enum LayoutEditUndo {
         name: String,
         manager: MenuBarItemGroupManager,
         folders: GroupFolders,
-        undoManager: UndoManager?
+        undoManager: UndoManager?,
+        keptInHidden: Bool = false
     ) {
         guard folders.isFolder(origin) != isFolder else { return }
         let before = manager.snapshot()
-        let moved = folders.setFolder(isFolder, for: origin, members: members)
+        let wasKept = if case let .user(id) = origin { folders.isKeptInHidden(id) } else { false }
+        let moved = folders.setFolder(isFolder, for: origin, members: members, keptInHidden: keptInHidden)
         // setFolder does nothing for a group it can't resolve; then there's nothing to undo.
         guard folders.isFolder(origin) == isFolder else { return }
         // A new folder takes in its members' app siblings, which undo takes out again.
         let changedGroups = manager.snapshot() != before
         undoManager?.registerUndo(withTarget: folders) { [weak undoManager] folders in
-            setFolder(!isFolder, for: origin, members: moved, name: name, manager: manager, folders: folders, undoManager: undoManager)
+            setFolder(!isFolder, for: origin, members: moved, name: name, manager: manager, folders: folders, undoManager: undoManager, keptInHidden: wasKept)
             if changedGroups {
                 manager.apply(before)
             }

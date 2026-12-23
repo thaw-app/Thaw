@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
-import MenuBarModel
 
 extension MenuBarItemManager {
     /// What a complete scan does once the cache it read is published: the saved-order mirror, unseen
@@ -28,8 +27,10 @@ extension MenuBarItemManager {
         MenuBarItemManager.diagLog.debug("Updated menu bar item cache: visible=\(context.cache[.visible].count), hidden=\(context.cache[.hidden].count), alwaysHidden=\(context.cache[.alwaysHidden].count)")
 
         // Rebalance external item floods here; coalesce tasks so assertion reflow cannot trigger rebalance thrashing.
+        let immediate = cacheCycleState.pendingDeferredOverflowRebalance
+        cacheCycleState.pendingDeferredOverflowRebalance = false
         if configuration.enableMenuBarItemOverflow == true {
-            scheduleOverflowRebalance(cause: .cachePublished, reason: .externalChange)
+            scheduleOverflowRebalance(cause: .cachePublished, reason: .externalChange, immediate: immediate)
         }
     }
 
@@ -49,5 +50,70 @@ extension MenuBarItemManager {
     /// Whether a complete scan that finds the published cache unchanged still owes the work a partial scan left it.
     static nonisolated func unchangedCacheOwesDeferredWork(observationOnly: Bool, awaitsFullScan: Bool) -> Bool {
         !observationOnly && awaitsFullScan
+    }
+
+    /// Whether a published read may consume a pending deferred overflow rebalance without waiting for a full scan.
+    static nonisolated func canConsumeDeferredOverflowRebalance(pending: Bool, hasFreshKnownInventory: Bool) -> Bool {
+        pending && hasFreshKnownInventory
+    }
+
+    /// Whether a coalesced rerun reads the bar again. A changed bar always does. An unchanged one ends the
+    /// chain, except when a deferred overflow rebalance is waiting: this fetch is never published, so the
+    /// rebalance needs a pass of its own, which consumes it on publication. After a stale read the chain
+    /// still ends, since nothing could consume it.
+    static nonisolated func coalescedRerunTakesPass(signatureChanged: Bool, pendingDeferredRebalance: Bool, hasFreshKnownInventory: Bool) -> Bool {
+        signatureChanged || canConsumeDeferredOverflowRebalance(pending: pendingDeferredRebalance, hasFreshKnownInventory: hasFreshKnownInventory)
+    }
+
+    /// Consumes a deferred overflow rebalance once a fresh read (complete or fresh merged) publishes.
+    func consumePendingDeferredOverflowRebalanceIfFresh() {
+        guard Self.canConsumeDeferredOverflowRebalance(
+            pending: cacheCycleState.pendingDeferredOverflowRebalance,
+            hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory
+        ) else { return }
+        cacheCycleState.pendingDeferredOverflowRebalance = false
+        if configuration.enableMenuBarItemOverflow == true {
+            scheduleOverflowRebalance(cause: .cachePublished, reason: .externalChange, immediate: true)
+        }
+    }
+
+    /// Advances not-shown observation streaks on an accepted unchanged read and completes any
+    /// deferred publication work left by an earlier partial scan.
+    func handleUnchangedCache(
+        _ context: CacheContext,
+        running: RunningApplicationSnapshot,
+        observationOnly: Bool
+    ) {
+        refreshItemsNotShownOnBar()
+        if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
+            MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
+            finishPublishedCache(context, running: running)
+        } else if Self.canConsumeDeferredOverflowRebalance(
+            pending: cacheCycleState.pendingDeferredOverflowRebalance,
+            hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory
+        ) {
+            consumePendingDeferredOverflowRebalanceIfFresh()
+        } else {
+            MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; leaving the published cache alone")
+        }
+    }
+
+    /// Refreshes the cache after an overflow rebalance, and continues bounded multi-read confirmation
+    /// across distinct reads even when the cache snapshot does not change or ran observation-only.
+    func runOverflowRebalanceFollowUp(didRebalance: Bool) async {
+        let shouldConfirm = overflowDeficits.hasPendingConfirmation && overflowDeficits.consumeConfirmationFollowUp()
+        guard didRebalance || shouldConfirm else { return }
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled else { return }
+        let beforePublished = cacheCycleState.lastRead.publishedGeneration
+        await cacheItemsRegardless(skipRecentMoveCheck: true)
+        guard shouldConfirm, !Task.isCancelled, overflowDeficits.hasPendingConfirmation else { return }
+        if cacheCycleState.lastRead.publishedGeneration > beforePublished,
+           cacheCycleState.lastRead.hasFreshKnownInventory
+        {
+            scheduleOverflowRebalance(cause: .cachePublished, reason: .externalChange, immediate: true)
+        } else {
+            cacheCycleState.pendingDeferredOverflowRebalance = true
+        }
     }
 }
