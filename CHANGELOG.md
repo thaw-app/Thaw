@@ -35,6 +35,7 @@ the items under New and Fixed.
 - The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
 - The Thaw Bar can show each item's name below its icon, set for each display with Show names below icons in Settings › Thaw Bar. Suggested by @Ofenbank in [#1973](https://github.com/thaw-app/Thaw/issues/1973).
 - Removing a spacer or ungrouping a group on the Layout page offers Undo for a few seconds.
+- Shortcuts has actions to set Zen Mode on or off, search menu bar items, toggle the Thaw Bar and get the active profile.
 
 ### Changed
 

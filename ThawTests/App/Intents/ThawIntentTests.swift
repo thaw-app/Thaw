@@ -7,6 +7,7 @@
 
 import AppIntents
 import AppKit
+import MenuBarModel
 import SwiftUI
 import Testing
 @testable import Thaw
@@ -44,6 +45,66 @@ struct ThawIntentTests {
             var apply = ApplyProfileIntent()
             apply.profile = ProfileEntity(id: UUID().uuidString, name: "Work")
             await #expect(throws: ThawIntentError.self) { try await apply.perform() }
+            await #expect(throws: ThawIntentError.appNotReady) { try await SetZenModeIntent(isOn: true).perform() }
+            await #expect(throws: ThawIntentError.appNotReady) { try await SearchMenuBarItemsIntent().perform() }
+            await #expect(throws: ThawIntentError.appNotReady) { try await ToggleThawBarIntent().perform() }
+            await #expect(throws: ThawIntentError.appNotReady) { try await GetActiveProfileIntent().perform() }
+        }
+    }
+
+    @Test("Setting Zen Mode gives the same state however often it runs", arguments: [true, false])
+    func setZenMode(isOn: Bool) async throws {
+        let appState = AppState()
+        try await withIntentAppState(appState) {
+            for _ in 0 ..< 2 {
+                _ = try await SetZenModeIntent(isOn: isOn).perform()
+                #expect(appState.menuBarManager.isZenModeActive == isOn)
+            }
+        }
+    }
+
+    @Test("Zen Mode turned on by a recording stays on after the action asked for it")
+    func setZenModeTakesOver() async throws {
+        let appState = AppState()
+        let manager = appState.menuBarManager
+        manager.setAutomaticZenMode(.camera, reason: .recording)
+        try await withIntentAppState(appState) {
+            _ = try await SetZenModeIntent(isOn: true).perform()
+        }
+        manager.setAutomaticZenMode(nil, reason: .recording)
+        #expect(manager.isZenModeActive)
+    }
+
+    @Test("The Thaw Bar action switches it for the active display, and back")
+    func toggleThawBar() async throws {
+        let appState = AppState()
+        let display = try #require(Bridging.getActiveMenuBarDisplayUUID())
+        let usesBar = { appState.settings.displaySettings.configuration(forUUID: display).useThawBar }
+        let before = usesBar()
+        try await withIntentAppState(appState) {
+            _ = try await ToggleThawBarIntent().perform()
+            #expect(usesBar() != before)
+            _ = try await ToggleThawBarIntent().perform()
+        }
+        #expect(usesBar() == before)
+    }
+
+    @Test("The active profile is returned by name, nothing when none is, and an error when profiles are off")
+    func activeProfile() async throws {
+        let directory = try ProfileTestDirectory.make(seeding: [])
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (appState, id) = try appStateWithSavedProfile(named: "Work", in: directory)
+
+        try await withIntentAppState(appState) {
+            appState.profileManager.activeProfileID = nil
+            let none = try await GetActiveProfileIntent().perform().value ?? nil
+            #expect(none?.id == nil)
+            appState.profileManager.activeProfileID = id
+            let active = try await GetActiveProfileIntent().perform().value ?? nil
+            #expect(active?.id == id.uuidString)
+            #expect(active?.name == "Work")
+            appState.profilesFeature.isOn = false
+            await #expect(throws: ThawIntentError.profilesOff) { try await GetActiveProfileIntent().perform() }
         }
     }
 
@@ -207,9 +268,9 @@ struct ThawIntentTests {
         #expect(String(localized: entity.displayRepresentation.title) == "Clock")
     }
 
-    @Test("Thaw publishes seven App Shortcuts")
+    @Test("Thaw publishes eight App Shortcuts")
     func shortcutsList() {
-        #expect(ThawShortcuts.appShortcuts.count == 7)
+        #expect(ThawShortcuts.appShortcuts.count == 8)
         #expect(ThawShortcuts.shortcutTileColor == .blue)
     }
 
