@@ -71,6 +71,7 @@ the items under New and Fixed.
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
 - Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
+- Opening a hidden item while macOS is slow to show it no longer leaves the menu bar stuck over full-screen apps.
 
 ## [3.0.2] - 2026-12-23
 
