@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
-import MenuBarModel
 
 extension MenuBarItemImageCache {
     /// The display a grouped reveal captures from, and the one its item cache

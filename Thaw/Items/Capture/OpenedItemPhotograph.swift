@@ -7,7 +7,6 @@
 
 import CoreGraphics
 import MenuBarModel
-import ThawAXCore
 
 /// One try at the picture of a hidden item opened from the Thaw Bar, while the item is still in
 /// the menu bar. OpenedItemRecapture decides when to try.

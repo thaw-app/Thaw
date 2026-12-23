@@ -60,10 +60,6 @@ final class AutomaticHiddenItemCapture {
     /// The last hold logged, so a tick that changes nothing logs nothing.
     private var loggedHold: AutomaticCaptureRules.Hold?
 
-    var isWaitingForQuiet: Bool {
-        timer != nil
-    }
-
     init(environment: Environment) {
         self.environment = environment
         earliestPass = environment.now() + AutomaticCaptureRules.startDelay
