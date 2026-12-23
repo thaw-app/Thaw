@@ -11,37 +11,6 @@ import Combine
 import ThawAXCore
 import ThawAXProvider
 
-/// Keep the latest matching movement so a drag back to the press isn't replayed as a click.
-nonisolated struct NativeMenuBarGesture {
-    let press: CGEvent
-    private(set) var drag: CGEvent?
-
-    func matches(_ event: CGEvent) -> Bool {
-        event.getIntegerValueField(.mouseEventNumber) == press.getIntegerValueField(.mouseEventNumber)
-    }
-
-    mutating func recordDrag(_ event: CGEvent) -> Bool {
-        guard matches(event) else { return false }
-        drag = event
-        return true
-    }
-
-    func replay(release: CGEvent, to recipient: pid_t, post: (CGEvent, pid_t) -> Void) {
-        guard let down = press.copy(), let up = release.copy() else { return }
-        let movement = drag?.copy()
-        guard drag == nil || movement != nil else { return }
-
-        func send(_ event: CGEvent) {
-            MenuBarEventReplay.mark(event)
-            event.setTargetPID(recipient)
-            post(event, recipient)
-        }
-        send(down)
-        if let movement { send(movement) }
-        send(up)
-    }
-}
-
 nonisolated struct NativeOverflowClick {
     let display: CGDirectDisplayID
     let frame: CGRect
@@ -158,6 +127,9 @@ nonisolated struct NativeApplicationMenuClick {
 /// under the pointer. Posting directly to MenuBarAgent can miss the same hit.
 @MainActor
 final class NativeMenuBarInput {
+    static let tapTypes: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
+    static let laterInputTypes: [CGEventType] = [.keyDown, .rightMouseDown, .otherMouseDown]
+
     private enum Click {
         case overflow(NativeOverflowClick)
         case application(NativeApplicationMenuClick, NSRunningApplication)
@@ -167,6 +139,7 @@ final class NativeMenuBarInput {
     private var capturedClick: Click?
     private var applicationRecovery: Task<Void, Never>?
     private var tap: EventTap?
+    private var laterInputTap: EventTap?
     private var notchedDisplays: [CGDirectDisplayID] = []
     private var targetPoll: AnyCancellable?
     private var isSampling = false
@@ -174,13 +147,27 @@ final class NativeMenuBarInput {
     private func makeTap() -> EventTap {
         EventTap(
             label: "nativeMenuBarClickTap",
-            types: [.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown, .keyDown],
+            types: Self.tapTypes,
             location: .annotatedSessionEventTap,
             placement: .headInsertEventTap,
             option: .defaultTap
         ) { [weak self] _, event in
             guard let self else { return event }
             return handle(event)
+        }
+    }
+
+    /// Listens only, so typing and other buttons never wait for Thaw.
+    private func makeLaterInputTap() -> EventTap {
+        EventTap(
+            label: "nativeMenuBarLaterInputTap",
+            types: Self.laterInputTypes,
+            location: .annotatedSessionEventTap,
+            placement: .headInsertEventTap,
+            option: .listenOnly
+        ) { [weak self] _, event in
+            self?.cancelApplicationRecovery()
+            return event
         }
     }
 
@@ -194,9 +181,14 @@ final class NativeMenuBarInput {
             let tap = tap ?? makeTap()
             self.tap = tap
             if tap.ensureValid(), !tap.isEnabled { tap.enable() }
+            let laterInputTap = laterInputTap ?? makeLaterInputTap()
+            self.laterInputTap = laterInputTap
+            if laterInputTap.ensureValid(), !laterInputTap.isEnabled { laterInputTap.enable() }
         } else {
             tap?.invalidate()
             tap = nil
+            laterInputTap?.invalidate()
+            laterInputTap = nil
         }
 
         guard !notchedDisplays.isEmpty, tap?.isEnabled == true else {
@@ -226,8 +218,6 @@ final class NativeMenuBarInput {
         case .leftMouseDown:
             cancelApplicationRecovery()
             return beginClick(event)
-        case .rightMouseDown, .otherMouseDown, .keyDown:
-            cancelApplicationRecovery()
         case .leftMouseDragged:
             return drag(event)
         case .leftMouseUp:
