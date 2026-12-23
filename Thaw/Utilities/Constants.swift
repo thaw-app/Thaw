@@ -196,6 +196,9 @@ nonisolated enum Constants {
     /// Punkto's page, where Reduced mode points the people still using it.
     static let punktoURL = URL(string: "https://www.getthaw.app/punkto")!
 
+    /// What each app asks for, sends over the network and leaves at risk.
+    static let trustURL = URL(string: "https://www.getthaw.app/trust")!
+
     /// The Crowdin project URL for community translations.
     static let translateURL = URL(string: "https://crowdin.com/project/thaw")!
 

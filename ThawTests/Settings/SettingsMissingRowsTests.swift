@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import SwiftUI
 import Testing
 @testable import Thaw
 
@@ -41,6 +42,21 @@ struct SettingsMissingRowsTests {
         let command = try #require(text.range(of: "⌘"))
         #expect(below.lowerBound < command.lowerBound)
         #expect(SimpleModeHowItWorks.hide.contains("⌘"), "the welcome has no picture to drag in")
+    }
+
+    @Test("Privacy questions open the website's trust page or Discord")
+    func privacyQuestions() async throws {
+        var opened: [URL] = []
+        let size = CGSize(width: 600, height: 240)
+        let view = PrivacyQuestionsDisclaimer()
+            .environment(\.openURL, OpenURLAction { opened.append($0); return .handled })
+            .frame(width: size.width, height: size.height)
+        let page = OffscreenRender(view, size: size)
+        for title in ["See what \(Constants.displayName) can access", "Ask on Discord"] {
+            await page.settle { !page.elements(role: .button, label: title).isEmpty }
+            try OffscreenAccessibility.press(#require(page.elements(role: .button, label: title).first))
+        }
+        #expect(opened == [Constants.trustURL, Constants.discordURL])
     }
 
     @Test("With the Dock icon off, a window you open only activates Thaw")

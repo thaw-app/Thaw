@@ -47,6 +47,7 @@ the items under New and Fixed.
 - The welcome screens offer the same update choices as Settings: Off, Check only, or Check and download.
 - The line under the Layout page's bars is shorter, with the rest behind an info button, and Capture Hidden Items stands out when pictures are missing.
 - Settings › Thaw Bar picks the display from the same picture as Displays, and When opened by a shortcut is now under All Displays.
+- Settings › Privacy has a button that opens the website page on what Thaw can access.
 - Settings › Profiles names the selected profile in each section, and keeps replacing a profile apart from applying it.
 
 ### Fixed

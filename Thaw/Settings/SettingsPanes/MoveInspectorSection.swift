@@ -122,10 +122,17 @@ struct PrivacyQuestionsDisclaimer: View {
             )
             .font(ThawType.footnote)
             .foregroundStyle(ThawInk.supporting)
-            Button {
-                openURL(Constants.discordURL)
-            } label: {
-                Text("Ask on Discord")
+            HStack(spacing: ThawSpacing.base) {
+                Button {
+                    openURL(Constants.trustURL)
+                } label: {
+                    Text("See what \(Constants.displayName) can access")
+                }
+                Button {
+                    openURL(Constants.discordURL)
+                } label: {
+                    Text("Ask on Discord")
+                }
             }
             .buttonStyle(.settingsGlass)
         }
