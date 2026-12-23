@@ -286,6 +286,7 @@ extension SettingsBackup {
         "ResetsTipsAtNextLaunch",
         "FocusFilterRequestedProfileID",
         "ManualBarAtQuit",
+        "RetiredItemNames",
         "OverrideIndicatorSwitchedOff",
         "OverrideIndicatorSectionsBefore",
         "MenuBarItemManager.knownItemIdentifiers",

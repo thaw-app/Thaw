@@ -145,8 +145,12 @@ struct LiveActivityPillTests {
         #expect(!MenuBarItemTag(namespace: .string("com.example.App"), title: "live-activity-pill-x").isLiveActivityPill)
     }
 
-    @Test("It is shown and cannot be moved or hidden, with or without the Everything method")
-    func shownAndPinned() {
+    @Test("It is shown and cannot be moved or hidden, with or without the Everything method", arguments: [
+        "live-activity-pill-com.apple.chrono.WidgetRenderer-Activities",
+        "av-module-pill-35A8E341-D1AB-46D8-8359-DE6C5F2921B7",
+    ])
+    func shownAndPinned(title: String) {
+        let pill = MenuBarItem.agent(title)
         #expect(!pill.isMovable)
         #expect(!pill.isMovable(experimentalSystemItemHiding: false))
         #expect(!pill.isMovable(experimentalSystemItemHiding: true))

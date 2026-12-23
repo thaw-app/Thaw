@@ -103,13 +103,9 @@ final class HIDEventManager {
     /// The deadline for the temporary show-on-click protection region.
     var showOnClickGuardDeadline: ContinuousClock.Instant?
 
-    /// The temporary protected region around the first reveal click, in
-    /// Core Graphics coordinates. Newly revealed items inside it are protected
+    /// The temporary protected region around the first click. Newly revealed items inside it are protected
     /// until the click pairing window expires.
-    var showOnClickGuardRegion: CGRect?
-
-    /// The display hosting the current protected region.
-    var showOnClickGuardDisplayID: CGDirectDisplayID?
+    var showOnClickGuardRegion: ShowOnClickGuardRegion?
 
     /// Fallback teardown when the paired mouse-up never arrives.
     let deferredDisarmSlot = TaskSlot()

@@ -1065,7 +1065,7 @@ extension MenuBarItemManager {
                         experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding
                     )
                 }) {
-                    await seatItemsWhileHoldingMutation(items, to: section, orderedAs: order, permit: permit)
+                    await seatItemsWhileHoldingMutation(items + switchCompanions(of: items, outside: section), to: section, orderedAs: order, permit: permit)
                 }
                 try Task.checkCancellation()
                 commitKeepingAppsTogether(items, to: section, commit)

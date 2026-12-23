@@ -7,7 +7,6 @@
 
 import AppKit
 import MenuBarModel
-import ThawAXCore
 import ThawAXProvider
 
 /// Starts Thaw again, once, when other apps refuse its Accessibility reads though it has the permission.

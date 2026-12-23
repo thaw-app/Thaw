@@ -33,12 +33,14 @@ extension RevealCaptureSession {
         let maxAttempts = 20
         var previousByIdentifier = [String: MenuBarItem]()
         var settledByIdentifier = [String: MenuBarItem]()
+        var lastRead: [MenuBarItem]?
         let deadline = clock.now() + Constants.MenuBarTuning.revealCaptureSettleBudget
 
         for attempt in 0 ..< maxAttempts {
             guard !Task.isCancelled, clock.now() < deadline else { break }
 
             let liveItems = await read()
+            lastRead = liveItems
 
             // Settled members stay in the match so their claim can't go to a second request.
             let matches = MenuBarItemImageCache.revealMatches(requests: items, live: liveItems)
@@ -69,7 +71,7 @@ extension RevealCaptureSession {
         if settledByIdentifier.count < items.count {
             let missing = items
                 .filter { settledByIdentifier[$0.uniqueIdentifier] == nil }
-                .map(\.logString)
+                .map { "\($0.logString) (\(missReason(for: $0, wasMoving: previousByIdentifier[$0.uniqueIdentifier] != nil, lastRead: lastRead)))" }
             let budgetEnding = clock.now() < deadline ? "in \(maxAttempts) polls" : "within the settle budget"
             let ending = Task.isCancelled ? "before the wait was cancelled" : budgetEnding
             MenuBarItemImageCache.diagLog.debug(
@@ -79,6 +81,16 @@ extension RevealCaptureSession {
         return items.compactMap { item in
             settledByIdentifier[item.uniqueIdentifier].map { (requested: item, live: $0) }
         }
+    }
+
+    /// Why a revealed item never settled, for the log.
+    static nonisolated func missReason(for item: MenuBarItem, wasMoving: Bool, lastRead: [MenuBarItem]?) -> String {
+        if wasMoving {
+            return "still moving"
+        }
+        guard let lastRead else { return "the bar was never read" }
+        let titles = lastRead.filter { $0.tag.namespace == item.tag.namespace }.map(\.tag.title)
+        return titles.isEmpty ? "its app had nothing on the bar" : "its app was on the bar as \(titles)"
     }
 
     /// Which frames of a settle wait were still changing when it ended.

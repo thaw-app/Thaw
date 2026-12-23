@@ -7,7 +7,6 @@
 
 import Cocoa
 import MenuBarModel
-import ThawAXCore
 import ThawCapture
 
 extension MenuBarItemImageCache {

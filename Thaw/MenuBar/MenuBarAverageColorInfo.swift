@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
-import MenuBarModel
 import ThawUI
 
 /// A color sample and its source, kept as a Hashable value so equality determines whether repainting is needed.

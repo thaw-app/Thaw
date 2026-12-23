@@ -101,15 +101,39 @@ final class HeldItemReveals {
 extension MenuBarSectionControlling {
     /// Conceals a temporarily revealed item now, unless a module holds it
     /// shown with thaw://reveal-item?hold=true.
-    func concealTemporarilyRevealedItemUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current) {
-        guard HeldItemReveals.mayConceal(identifier, holds: holds) else { return }
-        concealTemporarilyRevealedItem(identifier)
+    func concealTemporarilyRevealedItemUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
+        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: concealTemporarilyRevealedItem)
     }
 
     /// Schedules the re-concealment of a temporarily revealed item, unless a
     /// module holds it shown.
-    func scheduleTemporaryItemConcealUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current) {
-        guard HeldItemReveals.mayConceal(identifier, holds: holds) else { return }
-        scheduleTemporaryItemConceal(identifier)
+    func scheduleTemporaryItemConcealUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
+        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: scheduleTemporaryItemConceal)
+    }
+
+    /// Conceals an item nobody holds any more, with every reveal the hold kept shown.
+    func concealReleasedItem(_ identifier: String, ledger: SharedSwitchReveals = .shared) {
+        for companions in ledger.takeKeptForHold(identifier) {
+            for revealed in [identifier] + companions {
+                concealTemporarilyRevealedItem(revealed)
+            }
+        }
+    }
+
+    /// The kit counts reveals, so one that a hold keeps from being handed back now is owed at the release.
+    private func handBackReveal(of identifier: String, holds: HeldItemReveals?, ledger: SharedSwitchReveals, conceal: (String) -> Void) {
+        let companions = ledger.handBack(for: identifier)
+        guard HeldItemReveals.mayConceal(identifier, holds: holds) else {
+            ledger.keepForHold(identifier, companions: companions)
+            return
+        }
+        conceal(identifier)
+        for companion in companions {
+            if HeldItemReveals.mayConceal(companion, holds: holds) {
+                conceal(companion)
+            } else {
+                ledger.keepForHold(companion, companions: [])
+            }
+        }
     }
 }

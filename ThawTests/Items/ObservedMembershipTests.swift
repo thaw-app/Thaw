@@ -74,6 +74,36 @@ struct ObservedMembershipTests {
         #expect(ObservedMembership.Dividers(hidden: 161, alwaysHidden: 900, visibleControl: 161) == nil)
     }
 
+    // MARK: Thaw's icon past the Hidden divider
+
+    /// The weights in #1976: the icon went from 202 to 385, past the Hidden divider, and shifted its neighbors.
+    @Test("Dragging Thaw's icon past the Hidden divider moves no item, dragged there or back")
+    func iconPastHiddenDividerMovesNothing() throws {
+        let before = try #require(ObservedMembership.Dividers(hidden: 214, alwaysHidden: nil, visibleControl: 202))
+        let after = try #require(ObservedMembership.Dividers(hidden: 183, alwaysHidden: nil, visibleControl: 385))
+        let start = [Self.candidate("rift", weight: 196, authored: .visible)]
+        let end = [Self.candidate("rift", weight: 125, authored: .visible)]
+        #expect(after.section(for: 125) == .hidden)
+
+        #expect(ObservedMembership.DividerReading.ordered(after)
+            .moves(for: end, since: .init(candidates: start, dividers: before)).isEmpty)
+        #expect(ObservedMembership.DividerReading.ordered(before)
+            .moves(for: start, since: .init(candidates: end, dividers: after)).isEmpty)
+        #expect(ObservedMembership.DividerReading.ordered(after)
+            .moves(for: end, movedSince: .init(candidates: start, dividers: before)).isEmpty)
+    }
+
+    @Test("An item dragged past the Hidden divider still moves when the icon stays put")
+    func itemPastHiddenDividerStillMoves() throws {
+        let dividers = try #require(ObservedMembership.Dividers(hidden: 214, alwaysHidden: nil, visibleControl: 202))
+        let baseline = ObservedMembership.DragBaseline(
+            candidates: [Self.candidate("rift", weight: 196, authored: .visible)], dividers: dividers
+        )
+        let moves = ObservedMembership.DividerReading.ordered(dividers)
+            .moves(for: [Self.candidate("rift", weight: 300, authored: .visible)], since: baseline)
+        #expect(moves.map(\.section) == [.hidden])
+    }
+
     // MARK: Reading the dividers
 
     @Test("With Always Hidden off, a stray Always Hidden weight between Visible and Hidden is ignored")

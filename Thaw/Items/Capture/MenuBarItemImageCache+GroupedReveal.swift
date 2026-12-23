@@ -70,7 +70,9 @@ extension MenuBarItemImageCache {
             sources: RevealCaptureSession.Sources(
                 settledItems: { batch in
                     await RevealCaptureSession.waitForRevealedItems(matching: batch) {
-                        await MenuBarItem.getMenuBarItems(on: displayID)
+                        let live = await MenuBarItem.getMenuBarItems(on: displayID)
+                        appState.itemManager.noteRetiredNames(onBar: live)
+                        return live
                     }
                 },
                 renderSettle: { await RevealCaptureSession.settleRevealedPixels($0, displayID: displayID, reader: LiveMenuBarCaptureReader()) },
@@ -97,7 +99,7 @@ extension MenuBarItemImageCache {
         let session = RevealCaptureSession(
             sources: sources,
             displayID: target.displayID,
-            reveal: { controller.revealItemTemporarily($0) },
+            reveal: { appState.itemManager.revealTemporarily($0, controller: controller) },
             conceal: { controller.concealTemporarilyRevealedItemUnlessHeld($0) },
             waitWhileMoving: { await self.moveActivity?.waitUntilIdle() },
             isLocked: { self.skipCaptureWhileScreenLocked($0) },
@@ -198,7 +200,10 @@ extension MenuBarItemImageCache {
             slot: prewarmSlot,
             isLocked: { self.skipCaptureWhileScreenLocked($0) },
             mayReveal: { ConcealedPrewarmGate.mayReveal(for: self.appState) },
-            sectionItems: { self.appState?.itemManager.itemCache[$0] },
+            // A retired name never comes back to the bar, so revealing it costs a full wait for nothing.
+            sectionItems: { section in
+                self.appState.map { $0.itemManager.itemCache.leavingOut(retired: $0.itemManager.retiredItemNames)[section] }
+            },
             displayID: {
                 self.appState?.itemManager.itemDisplayID ?? Bridging.activeMenuBarDisplayID
             },

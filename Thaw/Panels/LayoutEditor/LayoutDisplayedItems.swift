@@ -42,14 +42,6 @@ enum LayoutDisplayedItems {
 
     /// The items the reorder editor lists for a section: those a drag may pick up, each once.
     /// The same item can be read twice; the leftmost one is kept, as in the Layout bars.
-    static func editorItems(
-        in section: MenuBarSection.Name,
-        appState: AppState,
-        runningApplications: [NSRunningApplication]
-    ) -> [MenuBarItem] {
-        editorItems(in: section, from: DisplayedItemInventory.cache(appState: appState, runningApplications: runningApplications), appState: appState)
-    }
-
     static func editorItems(in section: MenuBarSection.Name, from inventory: MenuBarItemCache, appState: AppState) -> [MenuBarItem] {
         items(in: section, from: inventory, appState: appState)
             .filter(LayoutBarPaddingView.acceptsLayoutDrag(of:))

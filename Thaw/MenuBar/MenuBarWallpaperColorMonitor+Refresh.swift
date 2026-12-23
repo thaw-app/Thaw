@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
-import MenuBarModel
 
 extension MenuBarWallpaperColorMonitor {
     /// The adaptive poll's cadence; the palette fallback derives from it rather than running its own timer.

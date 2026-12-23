@@ -15,11 +15,6 @@ import ThawAXProvider
 /// click needs only its item's frame, so it reads the item's own app first and asks every app
 /// only when that app didn't answer or no longer lists the item.
 nonisolated enum ClickBoundsRead {
-    /// The item's frame now: see bounds(for:ownApp:everyApp:).
-    static func current(for item: MenuBarItem) async throws -> CGRect {
-        try await currentItem(for: item).bounds
-    }
-
     /// The resolved fresh item now, preserving folded-synthesis provenance.
     /// When `exactMatchingAmong` is provided (for multi-item owners), requires an exact identity
     /// match with unchanged same-title sibling count so a disappearing sibling cannot shift

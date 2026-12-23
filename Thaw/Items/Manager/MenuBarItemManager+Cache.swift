@@ -30,16 +30,16 @@ extension MenuBarItemManager {
         /// Whether the cache's last read saw the whole bar, which settling and the structural pass check.
         fileprivate(set) var lastRead = BarReadRecord()
 
-        /// Armed by deferred profile applies or coalesced confirmation follow-ups so an immediate
-        /// overflow rebalance runs only after an accepted complete cache publication lands.
+        let retiredItemNames = RetiredItemNames()
+
+        /// Armed by a deferred profile apply or a follow-up, so the rebalance waits for a complete cache.
         var pendingDeferredOverflowRebalance = false
     }
 
     /// Defined in MenuBarModel so backends can use section buckets without linking the orchestrator.
     typealias ItemCache = MenuBarModel.MenuBarItemCache
 
-    /// The Thaw dividers pulled out of an enumeration, which the sections are
-    /// measured against. Defined alongside ItemCache in MenuBarModel.
+    /// The Thaw dividers pulled out of an enumeration, which the sections are measured against.
     typealias ControlItemPair = MenuBarModel.ControlItemPair
 
     /// Scratch state for a single pass: the dividers it measures against, the
@@ -48,8 +48,7 @@ extension MenuBarItemManager {
         /// The dividers this pass measures sections against.
         let controlItems: ControlItemPair
 
-        /// The cache being filled in, published only if it differs from the
-        /// one already on the manager.
+        /// The cache being filled in, published only if it differs from the one already on the manager.
         var cache: ItemCache
 
         init(controlItems: ControlItemPair, displayID: CGDirectDisplayID?) {
@@ -290,10 +289,11 @@ extension MenuBarItemManager {
             hider: sectionController,
             allowsAlwaysHidden: configuration.isAlwaysHiddenSectionEnabled
         )
-        // Conceal snapshots survive exits; filter after rebucketing to avoid resurrecting departed items in both UIs.
-        // Preserve assignments for relaunch placement.
+        if scanSanityViolation(for: context.cache, on: displayID) == nil { noteRetiredNames(onBar: items) }
+        // Conceal snapshots survive exits, so departed items are filtered after rebucketing; assignments stay for relaunch.
         context.cache = context.cache
             .retainingRunningOwners(processIDs: running.processIDs, bundleIdentifiers: running.bundleIdentifiers)
+            .leavingOut(retired: retiredItemNames)
             .orderingOverflowStack(savedOrder: savedSectionOrder)
 
         return context

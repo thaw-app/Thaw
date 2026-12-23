@@ -138,6 +138,22 @@ struct AbsentAppSiblingsTests {
     }
 
     @MainActor
+    @Test("A refused section change leaves the app's undrawn items where they are")
+    func refusedChangeKeepsUndrawnItems() {
+        let manager = MenuBarItemManager()
+        let main = item(droppy, "DroppyMenuBar")
+        let controller = RecordingSectionController(order: [.visible: ["iordv.Droppy:Item-0"]])
+        controller.sectionsByIdentifier = ["iordv.Droppy:Item-0": .visible]
+        controller.authoredSections = [main.uniqueIdentifier: .visible]
+        manager.host.sectionController = { controller }
+        manager.host.isNativeHidingActive = { true }
+
+        manager.commitKeepingAppsTogether([main], to: .hidden) {}
+
+        #expect(controller.identifierAssignments.isEmpty)
+    }
+
+    @MainActor
     @Test("A new item refused by its app's section still counts as filed, so it isn't placed apart from its app")
     func refusedItemCountsAsFiled() {
         let manager = MenuBarItemManager()

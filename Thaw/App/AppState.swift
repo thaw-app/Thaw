@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
-import AsyncAlgorithms
 import Combine
 import MenuBarModel
 import Observation

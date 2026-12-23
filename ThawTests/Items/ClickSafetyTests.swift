@@ -20,31 +20,25 @@ struct ClickSafetyTests {
         CGRect(x: 2560, y: 290, width: 1710, height: 1107),
     ]
 
-    @Test("Synthetic clicks follow the pointer only in its display's top bar")
-    func clickUsesTopBar() {
+    @Test("A click aims at the bar asked for, then the bar the pointer is in, then the item's own")
+    func clickPicksItsBar() {
         let bounds = CGRect(x: 2400, y: 5, width: 24, height: 24)
-        let lower = Self.screens[1]
+        let (own, lower) = (Self.screens[0], Self.screens[1])
+        func display(bar: CGRect? = nil, pointer: CGPoint) -> CGRect? {
+            ClickTargetCheck.destinationDisplay(
+                for: bounds, barDisplay: bar, pointer: pointer, pointerDisplay: lower,
+                pointerMenuBarHeight: 34, displays: Self.screens
+            )
+        }
         for y: CGFloat in [290, 307, 324] {
-            #expect(ClickTargetCheck.clickPoint(
-                for: bounds, pointer: CGPoint(x: 4100, y: y), display: lower,
-                menuBarHeight: 34, displays: Self.screens
-            ) == CGPoint(x: 4122, y: 307))
+            #expect(display(pointer: CGPoint(x: 4100, y: y)) == lower)
         }
-        for point in [CGPoint(x: 4100, y: 325), CGPoint(x: 4100, y: 1390), CGPoint(x: 2000, y: 307)] {
-            #expect(ClickTargetCheck.clickPoint(
-                for: bounds, pointer: point, display: lower,
-                menuBarHeight: 34, displays: Self.screens
-            ) == CGPoint(x: 2412, y: 17))
+        for y: CGFloat in [325, 1390] {
+            #expect(display(pointer: CGPoint(x: 4100, y: y)) == own)
         }
-    }
-
-    @Test("A click meant for another display's bar lands there, and aims by the pointer once that display is gone")
-    func clickAimsAtChosenBar() {
-        let bounds = CGRect(x: 2400, y: 5, width: 24, height: 24)
-        #expect(ClickTargetCheck.clickPoint(for: bounds, onBarOf: Self.screens[1], displays: Self.screens) == CGPoint(x: 4122, y: 307))
-        #expect(ClickTargetCheck.clickPoint(for: bounds, onBarOf: Self.screens[0], displays: Self.screens) == CGPoint(x: 2412, y: 17))
+        #expect(display(bar: own, pointer: CGPoint(x: 4100, y: 307)) == own)
         let unplugged = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
-        #expect(ClickTargetCheck.clickPoint(for: bounds, onBarOf: unplugged, displays: Self.screens) == nil)
+        #expect(display(bar: unplugged, pointer: CGPoint(x: 4100, y: 307)) == lower)
     }
 
     @Test("A lower bar is safe to click, while frames below it and host windows are refused")

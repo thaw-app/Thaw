@@ -20,9 +20,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/App/AppState.swift",
-    "line": 766
+    "line": 765
    },
-   "reason": "File should contain 400 lines or less: currently contains 766",
+   "reason": "File should contain 400 lines or less: currently contains 765",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -52,7 +52,7 @@
     "file": "Thaw/Input/Events/HIDEventManager.swift",
     "line": 27
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 369 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 368 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -65,9 +65,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 692
+    "line": 688
    },
-   "reason": "File should contain 400 lines or less: currently contains 692",
+   "reason": "File should contain 400 lines or less: currently contains 688",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1355,9 +1355,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Settings/Models/Profiles/ProfileManager.swift",
-    "line": 1000
+    "line": 999
    },
-   "reason": "File should contain 400 lines or less: currently contains 1000",
+   "reason": "File should contain 400 lines or less: currently contains 999",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1370,9 +1370,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/System/Defaults.swift",
-    "line": 502
+    "line": 501
    },
-   "reason": "File should contain 400 lines or less: currently contains 502",
+   "reason": "File should contain 400 lines or less: currently contains 501",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

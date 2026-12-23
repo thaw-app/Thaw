@@ -212,3 +212,10 @@ nonisolated extension MenuBarItem {
         Set([ownerPID, sourcePID].compactMap(\.self))
     }
 }
+
+extension MenuBarItemManager {
+    /// The processes whose open menu keeps the item shown: hiding it would hide the items that share its switch.
+    func menuPIDs(keepingShown item: MenuBarItem) -> Set<pid_t> {
+        itemsSharingSwitch(with: item).reduce(into: item.reactionPIDs) { $0.formUnion($1.reactionPIDs) }
+    }
+}

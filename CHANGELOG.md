@@ -24,6 +24,15 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-beta.1] - 2026-12-23
+
+**macOS 27 only · Build 141**
+
+Includes everything in 3.0.2.
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
 - Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
@@ -72,6 +81,19 @@ the items under New and Fixed.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
 - Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
 - Opening a hidden item while macOS is slow to show it no longer leaves the menu bar stuck over full-screen apps.
+- ⌘-dragging Thaw's icon to the left, past the Hidden section's edge, no longer moves visible items to Hidden. Reported by @flwrenn in [#1976](https://github.com/thaw-app/Thaw/issues/1976).
+- Double-clicking empty menu bar space while your hidden items are open now shows the Always Hidden ones instead of only closing the section.
+- A hidden app no longer stays listed twice when its menu bar item gets a real name in place of a generic one, or only the capitals in its name change. Reported by @EncodeTS in [#1966](https://github.com/thaw-app/Thaw/issues/1966).
+- Layout no longer offers to hide AV Controls, the camera and microphone indicator, which macOS keeps shown. Reported by @mapoftheisland in [#1965](https://github.com/thaw-app/Thaw/issues/1965).
+- An app and the helper app inside it, which macOS can only hide together, now move, show and hide together, so neither icon goes missing. Reported by @mrtomatwo in [#1971](https://github.com/thaw-app/Thaw/issues/1971).
+- An item another app keeps shown through a `thaw://` link now hides when that app lets go of it.
+
+### Thanks
+
+- @MattyB95 made folders work in Hidden and open from the Thaw Bar ([#1961](https://github.com/thaw-app/Thaw/pull/1961)).
+- @EncodeTS made hidden items open across Spaces and displays ([#1949](https://github.com/thaw-app/Thaw/pull/1949)), kept items you drag to Visible from going back to Hidden beside the notch ([#1944](https://github.com/thaw-app/Thaw/pull/1944)) and kept captured icons after a restart ([#1967](https://github.com/thaw-app/Thaw/pull/1967)).
+- @arcaartem kept key presses and other clicks from waiting for Thaw on Macs with a notch ([#1983](https://github.com/thaw-app/Thaw/pull/1983)).
+- @oenderg kept the menu bar from getting stuck over full-screen apps ([#1988](https://github.com/thaw-app/Thaw/pull/1988)).
 
 ## [3.0.2] - 2026-12-23
 

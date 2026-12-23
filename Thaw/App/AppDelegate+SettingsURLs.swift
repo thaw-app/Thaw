@@ -174,7 +174,7 @@ extension AppDelegate {
             appState.diagLog.info("Settings URI reveal-item: holding \(identifier) for sender \(sender)")
             return
         }
-        sectionController.revealItemTemporarily(identifier)
+        appState.itemManager.revealTemporarily(identifier, controller: sectionController)
         sectionController.scheduleTemporaryItemConcealUnlessHeld(identifier)
         appState.diagLog.info("Settings URI reveal-item: revealed \(identifier) for sender \(sender)")
     }

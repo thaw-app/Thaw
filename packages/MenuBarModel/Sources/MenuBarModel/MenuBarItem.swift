@@ -41,7 +41,7 @@ public struct MenuBarItem: CustomStringConvertible, Sendable {
                 experimentalSystemItemHiding &&
                     sectionManagementPolicy.isForcedVisible &&
                     !tag.isAgentUngoverned &&
-                    !tag.isLiveActivityPill && !tag.isPinnedControlCenterControl
+                    !tag.isTransientIndicator && !tag.isPinnedControlCenterControl
             )
     }
 
@@ -80,7 +80,7 @@ public struct MenuBarItem: CustomStringConvertible, Sendable {
             return nil
         }
         // Forced-visible like the modules below, but no assertion makes macOS move them: a pinned control's chrono row is one Thaw cannot address.
-        if tag.isLiveActivityPill || tag.isPinnedControlCenterControl {
+        if tag.isTransientIndicator || tag.isPinnedControlCenterControl {
             return .systemAnchored
         }
 

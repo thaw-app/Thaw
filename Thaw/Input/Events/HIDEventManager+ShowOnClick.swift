@@ -123,8 +123,20 @@ extension HIDEventManager {
         // Already out, or the Thaw Bar's outside-click monitor closed it on this
         // press: put it away and don't reveal it again.
         if !hiddenSection.isHidden || dismissedThawBar {
-            cancelPendingMenuBarClick()
-            disarmShowOnClickGuard()
+            let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden)
+            if Self.closingClickPairs(
+                dismissedThawBar: dismissedThawBar,
+                isAlwaysHiddenEnabled: alwaysHiddenSection?.isEnabled == true,
+                isAlwaysHiddenShown: alwaysHiddenSection?.isHidden == false
+            ) {
+                let coversMenus = appState.menuBarManager.applicationMenuHider.isHidingApplicationMenus
+                beginMenuBarClickPairing(on: screen.displayID) {
+                    armShowOnClickGuard(screen: screen, at: clickLocation, coversMenus: coversMenus)
+                }
+            } else {
+                cancelPendingMenuBarClick()
+                disarmShowOnClickGuard()
+            }
             Self.diagLog.debug("click: hiding the hidden section")
             hiddenSection.hide()
             return
@@ -144,6 +156,15 @@ extension HIDEventManager {
             armShowOnClickGuard(screen: screen, at: clickLocation)
         }
         revealSection(.hidden)
+    }
+
+    /// Whether a click that closes the hidden section can be the first of a double-click that shows Always Hidden.
+    static nonisolated func closingClickPairs(
+        dismissedThawBar: Bool,
+        isAlwaysHiddenEnabled: Bool,
+        isAlwaysHiddenShown: Bool
+    ) -> Bool {
+        !dismissedThawBar && isAlwaysHiddenEnabled && !isAlwaysHiddenShown
     }
 
     /// Only pair clicks when the tap can protect newly revealed items from the second press.
@@ -195,7 +216,7 @@ extension HIDEventManager {
         }
     }
 
-    private func armShowOnClickGuard(screen: NSScreen, at clickLocation: CGPoint) -> Bool {
+    private func armShowOnClickGuard(screen: NSScreen, at clickLocation: CGPoint, coversMenus: Bool = false) -> Bool {
         guard let menuBarHeight = screen.getMenuBarHeight() else {
             disarmShowOnClickGuard()
             return false
@@ -203,13 +224,16 @@ extension HIDEventManager {
 
         let protectionWidth = max(44, menuBarHeight * 2)
         let displayBounds = CGDisplayBounds(screen.displayID)
-        showOnClickGuardRegion = CGRect(
-            x: clickLocation.x - protectionWidth / 2,
-            y: displayBounds.minY,
-            width: protectionWidth,
-            height: menuBarHeight + 3
-        ).intersection(displayBounds)
-        showOnClickGuardDisplayID = screen.displayID
+        showOnClickGuardRegion = ShowOnClickGuardRegion(
+            frame: CGRect(
+                x: clickLocation.x - protectionWidth / 2,
+                y: displayBounds.minY,
+                width: protectionWidth,
+                height: menuBarHeight + 3
+            ).intersection(displayBounds),
+            displayID: screen.displayID,
+            coversMenus: coversMenus
+        )
         let deadline = ContinuousClock.now + Self.menuBarClickPairingWindow()
         showOnClickGuardDeadline = deadline
         guardMouseUpState = .idle
@@ -247,7 +271,6 @@ extension HIDEventManager {
             guardMouseUpState = deferredState
             showOnClickGuardDeadline = nil
             showOnClickGuardRegion = nil
-            showOnClickGuardDisplayID = nil
             clickGuardSlot.cancel()
             scheduleDeferredShowOnClickGuardDisarm()
             return
@@ -270,7 +293,6 @@ extension HIDEventManager {
         deferredDisarmSlot.cancel()
         showOnClickGuardDeadline = nil
         showOnClickGuardRegion = nil
-        showOnClickGuardDisplayID = nil
         guardMouseUpState = .idle
         guardedMouseNumber = nil
         stopShowOnClickTapIfIdle()
@@ -313,20 +335,21 @@ extension HIDEventManager {
 
     func shouldSwallowGuardedPress(_ event: CGEvent) -> Bool {
         guard let region = showOnClickGuardRegion,
-              let displayID = showOnClickGuardDisplayID,
               let deadline = showOnClickGuardDeadline
         else {
             return false
         }
 
-        let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowHitBounds(on: displayID)
+        let nativeOverflowBounds = MenuBarItemAXProvider.nativeOverflowHitBounds(on: region.displayID)
         guard Self.shouldSwallowClick(
             clickLocation: event.location,
-            guardRegion: region,
+            guardRegion: region.frame,
             withinDoubleClickWindow: deadline > .now,
             nativeOverflowBounds: nativeOverflowBounds
         ) else { return false }
-        guard let screen = NSScreen.screen(containingCGPoint: event.location) else { return true }
+        guard !region.coversMenus,
+              let screen = NSScreen.screen(containingCGPoint: event.location)
+        else { return true }
         return !isMouseInsideApplicationMenuClickRegion(screen: screen, at: event.location)
     }
 

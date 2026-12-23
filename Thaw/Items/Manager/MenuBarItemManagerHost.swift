@@ -61,6 +61,8 @@ extension MenuBarItemManager {
         var requestAgentPositionRefresh: () -> Bool = { false }
 
         var isNativeHidingActive: () -> Bool = { false }
+        /// The app an item's process belongs to, counting a helper inside an app as that app.
+        var appPath: @MainActor (MenuBarItem) -> String? = { SharedSwitchReveals.outermostAppPath(of: $0) }
 
         /// The apps Native hiding has switched off, which publish no items on purpose.
         var nativeHiddenBundleIDs: () -> Set<String> = { [] }

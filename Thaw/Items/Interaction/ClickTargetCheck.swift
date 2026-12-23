@@ -34,27 +34,6 @@ nonisolated enum ClickTargetCheck {
         return (under.isEmpty ? displays : under).map(\.width).max() ?? 0
     }
 
-    /// A pointer on another bar selects its mirrored copy; desktop activation keeps the reported seat.
-    static func clickPoint(
-        for bounds: CGRect,
-        pointer: CGPoint,
-        display: CGRect,
-        menuBarHeight: CGFloat,
-        displays: [CGRect]
-    ) -> CGPoint {
-        guard MenuBarItemGeometry.contains(pointer, inTopBandOf: display, height: menuBarHeight) else {
-            return bounds.center
-        }
-        return MirroredBarGeometry.frame(bounds, on: display, displayBounds: displays).center
-    }
-
-    /// A click meant for one display's bar aims at its mirrored copy there, wherever the pointer is.
-    /// Nil when that display is gone, so the caller aims by the pointer instead.
-    static func clickPoint(for bounds: CGRect, onBarOf display: CGRect, displays: [CGRect]) -> CGPoint? {
-        guard displays.contains(display) else { return nil }
-        return MirroredBarGeometry.frame(bounds, on: display, displayBounds: displays).center
-    }
-
     /// - Parameter barWidth: The width of the bar the frame sits on; zero skips the width check.
     static func rejection(
         for bounds: CGRect,
@@ -78,7 +57,8 @@ nonisolated enum ClickTargetCheck {
         return nil
     }
 
-    /// Resolves the destination display bounds for a synthetic click, matching `ClickAim.point(for:)`.
+    /// Resolves the destination display bounds for a synthetic click: the bar
+    /// asked for, else the bar the pointer is in, else the item's own.
     static func destinationDisplay(
         for bounds: CGRect,
         barDisplay: CGRect? = nil,
