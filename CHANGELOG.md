@@ -57,6 +57,7 @@ the items under New and Fixed.
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
 - The message under the menu bar no longer cuts off its last letters.
 - Thaw no longer stops responding for a few seconds when another app asks it for its item pictures.
+- Finding a setting in Settings search that another setting hides now opens that setting and says what to turn on.
 - Moving through the Thaw Bar with the arrow keys keeps the highlighted item in view, and up and down stay in the same column of a grid.
 - On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 - Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.

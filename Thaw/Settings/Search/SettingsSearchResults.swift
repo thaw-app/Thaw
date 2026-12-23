@@ -37,8 +37,9 @@ struct SettingsSearchResults: View {
                         ModuleOffer.turnOn(pane, moduleHost: appState.moduleHost, profiles: appState.profilesFeature)
                         SettingsSidebarPanes.open(pane, searchModel: searchModel, navigationState: navigationState)
                     } else {
-                        SettingsSearchNavigation.selectSearchResult(
+                        SettingsSearchNavigation.openSearchResult(
                             entry,
+                            state: SettingsSearchState(appState: appState),
                             navigationState: navigationState,
                             query: &searchModel.searchText
                         )

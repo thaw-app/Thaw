@@ -131,6 +131,9 @@ final class AppNavigationState {
     /// The search result's row, scrolled to once its page and tab show.
     var requestedSettingsRow: String?
 
+    /// What to turn on for the setting a search asked for, shown at the row search opened instead of it.
+    var settingsRowNote: SettingsRowNote?
+
     /// The display or profile the opened page selects, taken by the page once it shows.
     var requestedSettingsSelection: SettingsSelection?
 

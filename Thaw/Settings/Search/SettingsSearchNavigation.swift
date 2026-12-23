@@ -26,6 +26,22 @@ enum SettingsSearchNavigation {
         query = ""
     }
 
+    /// Opens a result a person chose. When its row isn't on the page because another setting is off, this
+    /// opens that setting instead and says what to turn on; it changes nothing itself.
+    static func openSearchResult(
+        _ entry: SearchEntry,
+        state: SettingsSearchState,
+        navigationState: AppNavigationState,
+        query: inout String
+    ) {
+        navigationState.settingsRowNote = nil
+        let target = SettingsSearchTarget(for: entry.id, state: state)
+        guard let shown = SearchIndex.entry(withID: target.row) else { return }
+        selectSearchResult(shown, navigationState: navigationState, query: &query)
+        navigationState.requestedSettingsSelection = target.display.map { .display($0) }
+        navigationState.settingsRowNote = target.note.map { SettingsRowNote(row: target.row, text: $0) }
+    }
+
     /// Opens a setting's page and tab and scrolls to its row, as its search result does, for a button that points at it.
     /// A selection has the page open on that display or profile.
     static func showSetting(
