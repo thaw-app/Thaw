@@ -20,6 +20,7 @@ final class RetiredItemNames {
     private static let key = "RetiredItemNames"
 
     private let defaults: UserDefaults
+    /// Only names missing from every read since; an app that leaves the bar starts over when it returns.
     private var firstSeenStale = [String: ContinuousClock.Instant]()
 
     private(set) var retired: Set<String> {
@@ -42,20 +43,20 @@ final class RetiredItemNames {
 
         let itemsByApp = Dictionary(grouping: live.filter { $0.isOnScreen && $0.bounds.width > 0 }, by: \.tag.namespace)
         var confirmed = Set<String>()
+        var stillStale = [String: ContinuousClock.Instant]()
         for item in listed where !retired.contains(item.canonicalIdentifier) {
-            guard let appItems = itemsByApp[item.tag.namespace] else { continue }
             let identifier = item.canonicalIdentifier
-            guard !current.contains(identifier), Self.isOldName(item, of: appItems) else {
-                firstSeenStale[identifier] = nil
-                continue
-            }
+            guard let appItems = itemsByApp[item.tag.namespace],
+                  !current.contains(identifier), Self.isOldName(item, of: appItems)
+            else { continue }
             let firstSeen = firstSeenStale[identifier] ?? now
-            firstSeenStale[identifier] = firstSeen
             if firstSeen.duration(to: now) >= Self.confirmationInterval {
-                firstSeenStale[identifier] = nil
                 confirmed.insert(identifier)
+            } else {
+                stillStale[identifier] = firstSeen
             }
         }
+        firstSeenStale = stillStale
         retired.formUnion(confirmed)
         return confirmed
     }

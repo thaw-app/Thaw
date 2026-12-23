@@ -50,6 +50,17 @@ struct RetiredItemNamesTests {
         #expect(names.note(onBar: [item("AlphaApp")], listed: listed, now: later).isEmpty)
     }
 
+    @Test("An app that left the bar in between needs two reads again")
+    func absenceStartsOver() {
+        let names = RetiredItemNames()
+        let listed = [item("Item-0"), item("AlphaApp")]
+        let back = start + .seconds(60)
+        names.note(onBar: [item("AlphaApp")], listed: listed, now: start)
+        names.note(onBar: [], listed: listed, now: start + .seconds(1))
+        #expect(names.note(onBar: [item("AlphaApp")], listed: listed, now: back).isEmpty)
+        #expect(!names.note(onBar: [item("AlphaApp")], listed: listed, now: back + RetiredItemNames.confirmationInterval).isEmpty)
+    }
+
     @Test("Items an app may really have are kept", arguments: [
         ("Upload", ["Download"]),
         ("Item-1", ["Item-0"]),
