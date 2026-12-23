@@ -6,9 +6,11 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 
 nonisolated struct RunningApplicationSnapshot: Sendable, Equatable {
     let processIDs: Set<pid_t>
+    /// The running apps' bundle IDs, with the process name of an app that has none.
     let bundleIdentifiers: Set<String>
     /// Each running process's bundle, for callers that need to know which app a process is.
     let bundleIdentifiersByPID: [pid_t: String]
@@ -31,7 +33,7 @@ nonisolated struct RunningApplicationSnapshot: Sendable, Equatable {
         let applications = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
         return Self(
             processIDs: Set(applications.map(\.processIdentifier)),
-            bundleIdentifiers: Set(applications.compactMap(\.bundleIdentifier)),
+            bundleIdentifiers: applications.itemOwnerNames,
             bundleIdentifiersByPID: Dictionary(
                 applications.compactMap { app in app.bundleIdentifier.map { (app.processIdentifier, $0) } },
                 uniquingKeysWith: { first, _ in first }

@@ -19,6 +19,12 @@ final class ThawBarAppHost: ThawBarHost {
     /// Samples the backdrop behind the bar for the chrome.
     let colorManager = ThawBarColorManager()
 
+    let menuBarCover = ThawBarMenuBarCover()
+    /// The room found for the open under way, or the one the bar is in.
+    var menuBarRoom: ThawBarMenuBarRoom?
+    /// Whether this host's bar covers the menus, which outlives a later open that finds no room.
+    var coversMenus = false
+
     /// Spans an open from barWillOpen to the first frame after the panel orders in.
     private var opening: ResponseSignposts.Mark?
 
@@ -51,7 +57,8 @@ final class ThawBarAppHost: ThawBarHost {
             gridColumns: configuration.gridColumns,
             itemSpacing: configuration.thawBarItemSpacing,
             itemScale: configuration.thawBarItemScale,
-            trimsItemMargins: configuration.thawBarTrimsItemMargins
+            trimsItemMargins: configuration.thawBarTrimsItemMargins,
+            showsItemNames: configuration.thawBarShowsItemNames
         )
     }
 
@@ -153,6 +160,7 @@ final class ThawBarAppHost: ThawBarHost {
 
     /// Updates the color before the panel shows; queued frame-change updates would flash the wrong color.
     func barWillAppear(_ panel: ThawBarPanel, on screen: NSScreen) {
+        coverMenus(for: panel, on: screen)
         colorManager.updateAllProperties(with: panel.frame, screen: screen)
         if let opening {
             ResponseSignposts.endAtNextFrame(opening)
@@ -181,6 +189,7 @@ final class ThawBarAppHost: ThawBarHost {
     }
 
     func barDidClose(owningSection: MenuBarSectionName?) {
+        barDidLeaveMenuBar()
         if let owningSection {
             resetSectionState(after: owningSection)
         } else {

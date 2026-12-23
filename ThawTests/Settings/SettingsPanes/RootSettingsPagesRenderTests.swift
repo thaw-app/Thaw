@@ -133,7 +133,7 @@ struct RootSettingsPagesRenderTests {
             appState: appState
         )
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Hold ⌘ and drag") })
+        #expect(texts.contains { $0.contains("Drag icons from Visible to Hidden") })
         #expect(texts.contains { $0 == "Hiding method" })
         #expect(texts.contains { $0 == "Section divider style" })
         #expect(!texts.contains { $0 == "Groups" })
@@ -597,7 +597,7 @@ enum MergedPage: CaseIterable {
     var first: String {
         switch self {
         case .general: "Launch at Login"
-        case .advanced: "Nothing leaves this Mac"
+        case .advanced: "No analytics or tracking"
         }
     }
 

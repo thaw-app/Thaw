@@ -125,7 +125,7 @@ public nonisolated enum MenuBarItemAXProvider {
                 )
                 return (restoredIdentities(assemble(raw)), false)
             }
-            let appBundleID = runningApp.bundleIdentifier ?? runningApp.localizedName ?? "(pid \(runningApp.processIdentifier))"
+            let appBundleID = runningApp.itemOwnerName ?? "(pid \(runningApp.processIdentifier))"
             if skipsKnownEmptyApp(runningApp, appBundleID: appBundleID, alwaysRead: alwaysRead, formerHosts: formerHosts) {
                 continue
             }

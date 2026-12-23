@@ -111,7 +111,7 @@ extension ThawBarPanel {
                 }
                 return anchor.midX - frame.width / 2
             }
-        case .leftAligned:
+        case .leftAligned, .menuBar:
             screen.frame.minX + 24
         case .rightAligned:
             screen.frame.maxX - frame.width - 24
@@ -193,7 +193,8 @@ extension ThawBarPanel {
 
     func updateOrigin(for screen: NSScreen) {
         guard let host else { return }
-        let origin = floatingOrigin(for: host.location(on: screen.thawBarDisplayID), on: screen, host: host)
+        let origin = menuBarOrigin(on: screen)
+            ?? floatingOrigin(for: host.location(on: screen.thawBarDisplayID), on: screen, host: host)
         guard origin != frame.origin else { return }
         setFrameOrigin(origin)
     }
@@ -205,9 +206,9 @@ extension ThawBarPanel {
 
     /// The point the bar's glass eases in from: the menu bar's lower edge under the icon or pointer that opened it,
     /// or the Thaw icon it sits under, or else its own middle. Nil when a shortcut centred it on the pointer: it grows
-    /// in place.
+    /// in place, as it does inside the menu bar.
     func morphOrigin(on screen: NSScreen, host: any ThawBarHost) -> CGRect? {
-        guard !hotkeyLocationOverride else { return nil }
+        guard !hotkeyLocationOverride, !isInMenuBar else { return nil }
         let underIcon = [.thawIcon, .dynamic].contains(host.location(on: screen.thawBarDisplayID)) && host.showsAnchorIcon
         let iconX = underIcon ? desiredX(for: .thawIcon, on: screen, host: host).map { $0 + frame.width / 2 } : nil
         let x = openingIconFrame?.midX ?? openingPointerX ?? iconX ?? glassFrame.midX

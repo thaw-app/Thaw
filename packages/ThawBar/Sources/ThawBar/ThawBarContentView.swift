@@ -16,6 +16,20 @@ private struct KeyboardLayoutKey: Equatable {
     let columns: Int
 }
 
+/// The bar's one highlight, drawn behind its items.
+struct ThawBarHighlight: ViewModifier {
+    let item: String?
+    let isPressed: Bool
+
+    func body(content: Content) -> some View {
+        content.thawGlidingHighlight(
+            item,
+            strength: isPressed ? .selected : .hover,
+            in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
+        )
+    }
+}
+
 struct ThawBarContentView: View {
     let host: any ThawBarHost
     let source: any ThawBarSource
@@ -26,11 +40,16 @@ struct ThawBarContentView: View {
     @State var scrollIndicatorsFlashTrigger = 0
     @State var cacheGracePeriodActive = true
     @State var loadingTimedOut = false
+    /// The item under the pointer, by identifier.
+    @State private var hoveredItem: String?
+    @State private var isPressingItem = false
 
     let screen: NSScreen
     let section: MenuBarSectionName
     /// False once the bar has closed, so its beam stops with it and eases in again at the next open.
     var isOpen = true
+    /// Inside the menu bar the items stand in one row at the menu bar's own size, with no backdrop, border or beam.
+    var isInMenuBar = false
 
     private var outline: ThawBarOutline {
         host.outline
@@ -38,7 +57,13 @@ struct ThawBarContentView: View {
 
     /// The layout and item sizing saved for this bar's display.
     var arrangement: ThawBarArrangement {
-        host.arrangement(on: screen.thawBarDisplayID)
+        var arrangement = host.arrangement(on: screen.thawBarDisplayID)
+        if isInMenuBar {
+            arrangement.layout = .horizontal
+            arrangement.itemScale = 1
+            arrangement.showsItemNames = false
+        }
+        return arrangement
     }
 
     var layout: ThawBarLayout {
@@ -58,12 +83,12 @@ struct ThawBarContentView: View {
     }
 
     private var verticalPadding: CGFloat {
-        host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
+        !isInMenuBar && host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
     }
 
     var contentHeight: CGFloat {
         let menuBarHeight = host.menuBarHeight(on: screen)
-        if outline.notchInset > 0, host.hasNotch(screen) {
+        if !isInMenuBar, outline.notchInset > 0, host.hasNotch(screen) {
             return menuBarHeight - outline.notchInset * 2
         }
         return menuBarHeight
@@ -96,7 +121,7 @@ struct ThawBarContentView: View {
     }
 
     private var clipShape: ThawBarBorderShape {
-        ThawBarBorderShape.thawBarClip(height: barHeight, roundness: outline.cornerRoundness)
+        ThawBarBorderShape.thawBarClip(height: cornerHeight, roundness: outline.cornerRoundness)
     }
 
     func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
@@ -108,12 +133,39 @@ struct ThawBarContentView: View {
             section: section,
             displayID: screen.thawBarDisplayID,
             sizing: itemSizing,
+            label: itemLabel,
+            glyphRowHeight: glyphRowHeight,
             tooltipDelay: host.tooltipDelay,
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
             activationRequest: keyboardFocus.activationRequest,
-            onPointerEntered: { keyboardFocus.pointerEntered(index) }
+            onHoverChange: { hovering in
+                if hovering {
+                    hoveredItem = item.uniqueIdentifier
+                    keyboardFocus.pointerEntered(index)
+                } else if hoveredItem == item.uniqueIdentifier {
+                    hoveredItem = nil
+                }
+            },
+            onPressChange: { isPressingItem = $0 }
         )
+    }
+
+    func highlight(among items: [MenuBarItem]) -> ThawBarHighlight {
+        ThawBarHighlight(
+            item: Self.highlighted(items, hovered: hoveredItem, keyboardIndex: keyboardFocus.index) { source.isOpen(ThawBarEntry(item: $0)) },
+            isPressed: isPressingItem
+        )
+    }
+
+    /// The keyboard's item, or else the one under the pointer, if it is still in the bar. An open folder has its own fill, and two would stack.
+    static func highlighted(_ items: [MenuBarItem], hovered: String?, keyboardIndex: Int?, isOpen: (MenuBarItem) -> Bool) -> String? {
+        let item = if let keyboardIndex {
+            items.indices.contains(keyboardIndex) ? items[keyboardIndex] : nil
+        } else {
+            items.first { $0.uniqueIdentifier == hovered }
+        }
+        return item.flatMap { isOpen($0) ? nil : $0.uniqueIdentifier }
     }
 
     /// Resolve each picture once by tag, shared by layout measurement and drawing.
@@ -130,28 +182,25 @@ struct ThawBarContentView: View {
         let clipShape = self.clipShape
         ZStack {
             // The host's backdrop and ink, clipped here so its own view needn't.
-            host.chrome(
-                Group {
-                    if layout == .horizontal {
-                        content(items: items).frame(height: barHeight)
-                    } else {
-                        content(items: items)
-                            .frame(height: min(totalContentHeight(items: items), maxContentHeight))
-                    }
-                }
-                .padding(.horizontal, horizontalPadding)
-                .padding(.vertical, verticalPadding)
-                // On the host's backdrop and under the items.
-                .background { beam(.spill, along: clipShape) },
-                shape: clipShape,
-                on: screen
-            )
-            .clipShape(clipShape)
+            if isInMenuBar {
+                host.menuBarChrome(paddedContent(items: items), on: screen)
+                    // Clicks fall through a window where it is fully clear.
+                    .background(Color.black.opacity(0.01))
+            } else {
+                host.chrome(
+                    paddedContent(items: items)
+                        // On the host's backdrop and under the items.
+                        .background { beam(.spill, along: clipShape) },
+                    shape: clipShape,
+                    on: screen
+                )
+                .clipShape(clipShape)
+            }
 
-            if let border = outline.border {
+            if !isInMenuBar, let border = outline.border {
                 // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
                 ThawBarBorderShape.thawBarBorder(
-                    height: barHeight,
+                    height: cornerHeight,
                     roundness: outline.cornerRoundness,
                     borderWidth: border.width
                 )
@@ -164,7 +213,7 @@ struct ThawBarContentView: View {
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
         .onChange(of: outline.castsShadow) { _, castsShadow in
-            panel?.hasShadow = castsShadow
+            panel?.morph.setShadow(castsShadow && !isInMenuBar)
             panel?.invalidateShadow()
         }
         .frame(maxWidth: screen.frame.width)
@@ -208,9 +257,22 @@ struct ThawBarContentView: View {
     /// The inset around the glass that makes it read as a floating bar.
     static let floatInset: CGFloat = 5
 
+    private func paddedContent(items: [MenuBarItem]) -> some View {
+        Group {
+            if layout == .horizontal {
+                content(items: items).frame(height: barHeight)
+            } else {
+                content(items: items)
+                    .frame(height: min(totalContentHeight(items: items), maxContentHeight))
+            }
+        }
+        .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, verticalPadding)
+    }
+
     @ViewBuilder
     private func beam(_ part: SearchFieldBeamView<ThawBarBorderShape>.Part, along shape: ThawBarBorderShape) -> some View {
-        if isOpen, outline.beam != .off {
+        if isOpen, !isInMenuBar, outline.beam != .off {
             SearchFieldBeamView(outline: shape, beam: outline.beam, part: part)
         }
     }

@@ -102,6 +102,34 @@ struct ThawBarKeyboardFocusTests {
         #expect(focus.index == 7)
     }
 
+    @Test("Up and down in a grid keep the column, and stop where there is no item in it")
+    func gridKeepsItsColumn() {
+        let focus = ThawBarKeyboardFocus()
+        focus.update(itemCount: 8, arrangement: .grid(columns: 3))
+        focus.begin()
+        focus.move(dx: 1, dy: 0)
+        focus.move(dx: 1, dy: 0)
+        focus.move(dx: 0, dy: -1)
+        #expect(focus.index == 2, "nothing is above the first row")
+        focus.move(dx: 0, dy: 1)
+        focus.move(dx: 0, dy: 1)
+        #expect(focus.index == 5, "the last row has no third item")
+    }
+
+    @Test("The bar scrolls for the keyboard's moves and not for the pointer's")
+    func scrollFollowsTheKeyboard() {
+        let focus = ThawBarKeyboardFocus()
+        focus.update(itemCount: 3, arrangement: .row)
+        focus.begin()
+        let opened = focus.scrollRequest
+        #expect(opened > 0)
+        focus.pointerEntered(2)
+        focus.move(dx: 1, dy: 0)
+        #expect(focus.scrollRequest == opened, "the pointer's item is in view, and the last item has none after it")
+        focus.move(dx: -1, dy: 0)
+        #expect(focus.scrollRequest == opened + 1)
+    }
+
     @Test("Removing items keeps the highlight inside them")
     func clampsWhenItemsLeave() {
         let focus = ThawBarKeyboardFocus()

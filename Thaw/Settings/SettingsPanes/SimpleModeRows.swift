@@ -46,11 +46,8 @@ struct SimpleModeLayoutIntro: View {
         }
         ThawSection {
             Label {
-                Text(SimpleModeHowItWorks.text(
-                    showsIcon: appState.settings.general.showThawIcon,
-                    showsOnClick: appState.settings.visibility.showOnClick
-                ))
-                .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: "\(SimpleModeHowItWorks.hideInPicture) \(SimpleModeHowItWorks.show(settings: appState.settings))")
+                    .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "hand.draw")
                     .foregroundStyle(ThawInk.supporting)

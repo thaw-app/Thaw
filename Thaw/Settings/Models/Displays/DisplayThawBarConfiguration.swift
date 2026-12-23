@@ -50,6 +50,9 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
     /// picture keeps the space macOS and its app leave around the item.
     private(set) var thawBarTrimsItemMargins = false
 
+    /// Whether the Thaw Bar shows each item's name under it on this display.
+    private(set) var thawBarShowsItemNames = false
+
     /// Whether only Always Hidden opens in the Thaw Bar on this display, as in
     /// Thaw 2: reaching it inline would also open Hidden. Ignored while useThawBar is on.
     var useThawBarForAlwaysHidden = false
@@ -65,6 +68,7 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
         thawBarItemScale: ThawBarItemSize.defaultScale,
         thawBarItemSpacing: ThawBarItemSize.defaultItemSpacing,
         thawBarTrimsItemMargins: false,
+        thawBarShowsItemNames: false,
         useThawBarForAlwaysHidden: false
     )
 
@@ -108,6 +112,10 @@ nonisolated struct DisplayThawBarConfiguration: Codable, Equatable {
         with { $0.thawBarTrimsItemMargins = value }
     }
 
+    func withThawBarShowsItemNames(_ value: Bool) -> DisplayThawBarConfiguration {
+        with { $0.thawBarShowsItemNames = value }
+    }
+
     func withUseThawBarForAlwaysHidden(_ value: Bool) -> DisplayThawBarConfiguration {
         with { $0.useThawBarForAlwaysHidden = value }
     }
@@ -145,6 +153,9 @@ nonisolated extension DisplayThawBarConfiguration {
         // to disk use them, and changing them would silently drop settings.
         case useThawBar = "useIceBar"
         case thawBarLocation = "iceBarLocation"
+        /// Written only for the menu bar location. iceBarLocation then says left edge, since a version without
+        /// the menu bar location can't read its number and would drop every display's settings.
+        case thawBarIsInMenuBar
         case alwaysShowHiddenItems
         case thawBarLayout = "iceBarLayout"
         case gridColumns
@@ -152,13 +163,15 @@ nonisolated extension DisplayThawBarConfiguration {
         case thawBarItemScale
         case thawBarItemSpacing
         case thawBarTrimsItemMargins
+        case thawBarShowsItemNames
         case useThawBarForAlwaysHidden
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.useThawBar = try container.decode(Bool.self, forKey: .useThawBar)
-        self.thawBarLocation = try container.decode(ThawBarLocation.self, forKey: .thawBarLocation)
+        let isInMenuBar = try container.decodeIfPresent(Bool.self, forKey: .thawBarIsInMenuBar) ?? false
+        self.thawBarLocation = try isInMenuBar ? .menuBar : container.decode(ThawBarLocation.self, forKey: .thawBarLocation)
         self.alwaysShowHiddenItems = try container.decode(Bool.self, forKey: .alwaysShowHiddenItems)
         self.thawBarLayout = try container.decodeIfPresent(ThawBarLayout.self, forKey: .thawBarLayout) ?? .horizontal
         let decodedGridColumns = try container.decodeIfPresent(Int.self, forKey: .gridColumns) ?? 4
@@ -171,7 +184,26 @@ nonisolated extension DisplayThawBarConfiguration {
         self.thawBarItemSpacing = try container.decodeIfPresent(Double.self, forKey: .thawBarItemSpacing)
             .map(ThawBarItemSize.clampedItemSpacing) ?? ThawBarItemSize.defaultItemSpacing
         self.thawBarTrimsItemMargins = try container.decodeIfPresent(Bool.self, forKey: .thawBarTrimsItemMargins) ?? false
+        self.thawBarShowsItemNames = try container.decodeIfPresent(Bool.self, forKey: .thawBarShowsItemNames) ?? false
         // Thaw 2 wrote this key; reading it again restores the choice for configurations Thaw 3 hasn't rewritten.
         self.useThawBarForAlwaysHidden = try container.decodeIfPresent(Bool.self, forKey: .useThawBarForAlwaysHidden) ?? false
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(useThawBar, forKey: .useThawBar)
+        try container.encode(thawBarLocation == .menuBar ? .leftAligned : thawBarLocation, forKey: .thawBarLocation)
+        if thawBarLocation == .menuBar {
+            try container.encode(true, forKey: .thawBarIsInMenuBar)
+        }
+        try container.encode(alwaysShowHiddenItems, forKey: .alwaysShowHiddenItems)
+        try container.encode(thawBarLayout, forKey: .thawBarLayout)
+        try container.encode(gridColumns, forKey: .gridColumns)
+        try container.encode(itemSpacingOffset, forKey: .itemSpacingOffset)
+        try container.encode(thawBarItemScale, forKey: .thawBarItemScale)
+        try container.encode(thawBarItemSpacing, forKey: .thawBarItemSpacing)
+        try container.encode(thawBarTrimsItemMargins, forKey: .thawBarTrimsItemMargins)
+        try container.encode(thawBarShowsItemNames, forKey: .thawBarShowsItemNames)
+        try container.encode(useThawBarForAlwaysHidden, forKey: .useThawBarForAlwaysHidden)
     }
 }

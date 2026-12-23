@@ -10,7 +10,7 @@
 // Thin clients like thawctl-cli: perform() forwards to HotkeyAction. An
 // intent needing more than one line of dispatch belongs in HotkeyAction first.
 //
-// Parameterized intents live in ApplyProfileIntent.swift and
+// Parameterized intents live in ApplyProfileIntent.swift, AutomationIntents.swift and
 // HiddenItemsSnippetIntents.swift. ThawShortcuts below registers all of them,
 // so the ten-shortcut budget is visible in one place.
 
@@ -192,9 +192,16 @@ struct ThawShortcuts: AppShortcutsProvider {
             intent: ToggleZenModeIntent(),
             phrases: [
                 "Toggle zen mode in \(.applicationName)",
-                "Turn on zen mode in \(.applicationName)",
             ],
             shortTitle: "Toggle Zen Mode",
+            systemImageName: "leaf"
+        )
+        AppShortcut(
+            intent: SetZenModeIntent(isOn: true),
+            phrases: [
+                "Turn on zen mode in \(.applicationName)",
+            ],
+            shortTitle: "Turn On Zen Mode",
             systemImageName: "leaf"
         )
         AppShortcut(

@@ -22,6 +22,7 @@ private struct SettingsSearchAnchor: ViewModifier {
     @Environment(AppState.self) private var appState: AppState?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHighlighted = false
+    @State private var note: SettingsRowNote?
 
     let id: String
 
@@ -37,6 +38,14 @@ private struct SettingsSearchAnchor: ViewModifier {
             .onChange(of: appState?.navigationState.highlightedSettingsRow, initial: true) { _, row in
                 guard row == id else { return }
                 flash()
+                if let pending = appState?.navigationState.settingsRowNote, pending.row == id {
+                    appState?.navigationState.settingsRowNote = nil
+                    note = pending
+                    AccessibilityAnnouncements.post(String(localized: pending.text))
+                }
+            }
+            .popover(item: $note, arrowEdge: .bottom) { note in
+                SettingsPopoverText(text: note.text, width: 280)
             }
     }
 

@@ -22,7 +22,7 @@ struct PrivacySettingsPane: View {
     var body: some View {
         SettingsPageForm {
             SettingsPrivacyNotice(
-                title: "Nothing leaves this Mac",
+                title: "No analytics or tracking",
                 message: "\(Constants.displayName) collects no analytics or usage data. Permission checks stay on your Mac. The only network calls are the ones listed below, and each has a switch."
             )
 

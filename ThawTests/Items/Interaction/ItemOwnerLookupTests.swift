@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import CoreGraphics
 import Foundation
 import MenuBarModel
@@ -63,6 +64,34 @@ struct ItemOwnerLookupTests {
         #expect(ItemOwnerLookup.pid(for: item(.null, owner: 0)) { _ in [812] } == 0)
     }
 
+    @Test("An app without a bundle ID is found by its exact process name")
+    func unbundledAppIsFoundByName() {
+        let apps = [
+            StubApplication(pid: 21, bundleID: nil, name: "StatusItemTest"),
+            StubApplication(pid: 22, bundleID: nil, name: "StatusItemTest2"),
+            StubApplication(pid: 23, bundleID: "com.example.other", name: "StatusItemTest"),
+        ]
+        #expect(ItemOwnerLookup.runningPIDs(forBundleID: "StatusItemTest", among: apps) == [21])
+        #expect(ItemOwnerLookup.pid(for: item(.string("StatusItemTest"), owner: 0)) {
+            ItemOwnerLookup.runningPIDs(forBundleID: $0, among: apps)
+        } == 21)
+    }
+
+    @MainActor
+    @Test("A hidden item stays while its app without a bundle ID runs, and goes when it quits")
+    func unbundledAppKeepsItsHiddenItem() {
+        var cache = MenuBarItemCache(displayID: nil)
+        cache[.hidden] = [item(.string("StatusItemTest"), owner: 0)]
+        let running = [
+            StubApplication(pid: 21, bundleID: nil, name: "StatusItemTest"),
+            StubApplication(pid: 23, bundleID: "com.example.other", name: "Other"),
+        ].itemOwnerNames
+
+        #expect(running == ["StatusItemTest", "com.example.other"])
+        #expect(cache.retainingRunningOwners(processIDs: [21, 23], bundleIdentifiers: running)[.hidden].count == 1)
+        #expect(cache.retainingRunningOwners(processIDs: [23], bundleIdentifiers: ["com.example.other"])[.hidden].isEmpty)
+    }
+
     // MARK: resolving
 
     @Test("An item listed with no owner gets its app's process as owner and source")
@@ -98,4 +127,20 @@ struct ItemOwnerLookupTests {
         let ambiguous = ItemOwnerLookup.resolving(item(lulu, owner: 0)) { _ in [812, 813] }
         #expect(ambiguous.ownerPID == 0 && ambiguous.sourcePID == nil)
     }
+}
+
+private final class StubApplication: NSRunningApplication, @unchecked Sendable {
+    private let pid: pid_t
+    private let bundleID: String?
+    private let name: String
+
+    init(pid: pid_t, bundleID: String?, name: String) {
+        self.pid = pid
+        self.bundleID = bundleID
+        self.name = name
+    }
+
+    override var processIdentifier: pid_t { pid }
+    override var bundleIdentifier: String? { bundleID }
+    override var localizedName: String? { name }
 }

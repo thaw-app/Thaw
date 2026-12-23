@@ -25,16 +25,16 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     @Binding var itemScale: Double
     @Binding var itemSpacing: Double
     @Binding var trimsItemMargins: Bool
+    @Binding var showsItemNames: Bool
 
-    /// App-wide, so only the Thaw Bar page passes it; the template for new displays has no row for it.
-    private let shortcutPlacement: Binding<ThawBarShortcutPlacement>?
+    @Environment(\.settingsSimpleMode) private var isSimpleMode
+
     private let useThawBarForAlwaysHidden: Bool
     private let context: Context
     private let extraControls: () -> ExtraControls
 
     init(
         bindings: ThawBarConfigurationBindings,
-        shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context,
         @ViewBuilder extraControls: @escaping () -> ExtraControls
@@ -47,7 +47,7 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
         _itemScale = bindings.itemScale
         _itemSpacing = bindings.itemSpacing
         _trimsItemMargins = bindings.trimsItemMargins
-        self.shortcutPlacement = shortcutPlacement
+        _showsItemNames = bindings.showsItemNames
         self.useThawBarForAlwaysHidden = useThawBarForAlwaysHidden
         self.context = context
         self.extraControls = extraControls
@@ -73,22 +73,12 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 
         if useThawBar || useThawBarForAlwaysHidden {
             ThawPicker("Location", selection: $location) {
-                ForEach(ThawBarLocation.allCases) { location in
+                ForEach(ThawBarLocation.choices(isSimpleMode: isSimpleMode, current: location)) { location in
                     Text(location.localized).tag(location)
                 }
             }
             .settingsSearchAnchor("displays.thawBarLocation")
             .annotation { locationAnnotation }
-
-            if let shortcutPlacement {
-                ThawPicker("When opened by a shortcut", selection: shortcutPlacement) {
-                    ForEach(ThawBarShortcutPlacement.allCases) { placement in
-                        Text(placement.localized).tag(placement)
-                    }
-                }
-                .settingsSearchAnchor("general.thawBarLocationOnHotkey")
-                .annotation { shortcutPlacementAnnotation(shortcutPlacement.wrappedValue) }
-            }
 
             ThawPillPicker(
                 "Arrangement",
@@ -112,6 +102,10 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             ThawBarItemSizeRow(scale: $itemScale)
                 .settingsSearchAnchor("displays.thawBarItemSize")
 
+            Toggle("Show names below icons", isOn: $showsItemNames)
+                .settingsSearchAnchor("displays.thawBarShowsItemNames")
+                .annotation { namesAnnotation }
+
             SliderRow("Item spacing", value: $itemSpacing, in: ThawBarItemSize.itemSpacingRange, step: ThawBarItemSize.itemSpacingStep) { value in
                 Text(verbatim: "\(Int(value)) pt")
             }
@@ -121,6 +115,15 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             Toggle("Trim space around items", isOn: $trimsItemMargins)
                 .settingsSearchAnchor("displays.thawBarTrimsItemMargins")
                 .annotation("Removes the empty space around each item, so items are spaced evenly. When this is off, items keep the space they have in the menu bar.")
+        }
+    }
+
+    @ViewBuilder
+    private var namesAnnotation: some View {
+        if location == .menuBar {
+            Text("Has no effect while the \(Constants.displayName) Bar opens in the menu bar, where names don't fit.")
+        } else {
+            Text("The names get larger with the item size.")
         }
     }
 
@@ -164,16 +167,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             Text("Opens under the menu bar at the left edge of the display.")
         case .rightAligned:
             Text("Opens under the menu bar at the right edge of the display.")
-        }
-    }
-
-    @ViewBuilder
-    private func shortcutPlacementAnnotation(_ placement: ThawBarShortcutPlacement) -> some View {
-        switch placement {
-        case .location:
-            Text("Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar where Location says. This applies on every display.")
-        case .pointer:
-            Text("Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar centered on the pointer, wherever it is on the screen. This applies on every display.")
+        case .menuBar:
+            Text("Opens in place of the front app’s menus, in one row at menu bar size. The menus return when it closes. Without enough room, it opens under the menu bar at the left edge.")
         }
     }
 
@@ -193,13 +188,11 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
 extension ThawBarConfigurationControls where ExtraControls == EmptyView {
     init(
         bindings: ThawBarConfigurationBindings,
-        shortcutPlacement: Binding<ThawBarShortcutPlacement>? = nil,
         useThawBarForAlwaysHidden: Bool = false,
         context: Context
     ) {
         self.init(
             bindings: bindings,
-            shortcutPlacement: shortcutPlacement,
             useThawBarForAlwaysHidden: useThawBarForAlwaysHidden,
             context: context
         ) {

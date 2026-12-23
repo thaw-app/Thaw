@@ -8,7 +8,7 @@
 import SwiftUI
 import ThawUI
 
-/// The Thaw Bar page: per-display fields, where a shortcut opens the bar, and the app-wide options.
+/// The Thaw Bar page: per-display fields, the look, and the app-wide options.
 ///
 /// Spacing and the template for new displays live on the Displays pane, which owns the relaunch-guarded apply.
 struct ThawBarSettingsPane: View {
@@ -35,6 +35,7 @@ struct ThawBarSettingsPane: View {
                     itemSpacing: configuration.thawBarItemSpacing,
                     trimsItemMargins: configuration.thawBarTrimsItemMargins,
                     itemScale: configuration.thawBarItemScale,
+                    showsItemNames: configuration.thawBarShowsItemNames && configuration.thawBarLocation != .menuBar,
                     useThawBarForAlwaysHidden: configuration.useThawBarForAlwaysHidden
                 )
             }
@@ -53,6 +54,11 @@ struct ThawBarSettingsPane: View {
                     }
                 case .look:
                     // The look sits under the preview it changes; it applies on every display.
+                    ThawSection {
+                        Text("These choices apply to the \(Constants.displayName) Bar on every display.")
+                            .font(ThawType.detail)
+                            .foregroundStyle(ThawInk.supporting)
+                    }
                     ThawBarAppearanceEditor(configuration: Bindable(appState.appearanceManager).configuration)
                 case .allDisplays:
                     ThawSection("Options for all displays") {
@@ -113,17 +119,17 @@ struct ThawBarSettingsPane: View {
                     .font(ThawType.detail)
                     .foregroundStyle(ThawInk.supporting)
             } else {
-                ThawPicker(selection: Binding(
-                    get: { editedDisplayUUID ?? displays[0].id },
-                    set: { selectedDisplayUUID = $0 }
-                )) {
-                    ForEach(displays) { display in
-                        Text(verbatim: display.name).tag(display.id)
-                    }
-                } label: {
-                    Text("Display")
+                DisplaySpatialSelector(
+                    displays: displays,
+                    selectedDisplayID: Binding(
+                        get: { editedDisplayUUID },
+                        set: { selectedDisplayUUID = $0 }
+                    )
+                )
+                if let display = displays.first(where: { $0.id == editedDisplayUUID }) {
+                    Text(verbatim: display.name)
+                        .annotation { displayAnnotation }
                 }
-                .annotation { displayAnnotation }
             }
         }
     }
@@ -183,10 +189,6 @@ struct ThawBarSettingsPane: View {
         } content: {
             ThawBarConfigurationControls(
                 bindings: displaySettings.thawBarBindings(for: target),
-                shortcutPlacement: Binding(
-                    get: { ThawBarShortcutPlacement(opensAtPointer: appState.settings.thawBar.thawBarLocationOnHotkey) },
-                    set: { appState.settings.thawBar.thawBarLocationOnHotkey = $0.opensAtPointer }
-                ),
                 useThawBarForAlwaysHidden: displaySettings.configuration(forUUID: uuid).useThawBarForAlwaysHidden
                     && appState.settings.layout.isAlwaysHiddenSectionEnabled,
                 context: .display
@@ -209,8 +211,21 @@ struct ThawBarSettingsPane: View {
 
     // MARK: - App-wide options
 
-    /// The app-wide position lock. The notch switch, app-wide too, sits with what happens when there isn't room.
+    /// The notch switch, app-wide too, sits with what happens when there isn't room.
+    @ViewBuilder
     private var appWideOptions: some View {
+        let placement = ThawBarShortcutPlacement(opensAtPointer: appState.settings.thawBar.thawBarLocationOnHotkey)
+        ThawPicker("When opened by a shortcut", selection: Binding(
+            get: { placement },
+            set: { appState.settings.thawBar.thawBarLocationOnHotkey = $0.opensAtPointer }
+        )) {
+            ForEach(ThawBarShortcutPlacement.allCases) { placement in
+                Text(placement.localized).tag(placement)
+            }
+        }
+        .settingsSearchAnchor("general.thawBarLocationOnHotkey")
+        .annotation(Self.shortcutNote(placement))
+
         Toggle(
             "Lock \(Constants.displayName) Bar position",
             isOn: Binding(
@@ -220,6 +235,15 @@ struct ThawBarSettingsPane: View {
         )
         .settingsSearchAnchor("general.lockThawBarPosition")
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
+    }
+
+    private static func shortcutNote(_ placement: ThawBarShortcutPlacement) -> LocalizedStringResource {
+        switch placement {
+        case .location:
+            "Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar where Location says. This applies on every display."
+        case .pointer:
+            "Keyboard shortcuts, the Shortcuts app and Control Center open the \(Constants.displayName) Bar centered on the pointer, wherever it is on the screen. This applies on every display."
+        }
     }
 }
 

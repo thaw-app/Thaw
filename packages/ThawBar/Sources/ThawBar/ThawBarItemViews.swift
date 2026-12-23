@@ -25,15 +25,19 @@ struct ThawBarItemView: View {
     let displayID: CGDirectDisplayID
     /// The menu bar height glyphs fit to, and the Thaw Bar's item size.
     let sizing: ThawBarItemSize
+    /// The name under the item, when the bar shows names, and the height its row keeps for pictures.
+    var label: ThawBarItemLabel?
+    var glyphRowHeight: CGFloat = 0
     let tooltipDelay: TimeInterval
     let displayImage: MenuBarItemDisplayImage?
     /// Whether the keyboard has highlighted this item.
     var isKeyboardFocused = false
     /// Changes when Return or Space asks the highlighted item to click.
     var activationRequest = 0
-    /// Told when the pointer enters this item, so the keyboard highlight can
-    /// give way to it.
-    var onPointerEntered: () -> Void = { /* Items outside a keyboard-driven list have no highlight to clear. */ }
+    /// Told when the pointer enters or leaves this item, so the bar's one highlight can follow it.
+    var onHoverChange: (Bool) -> Void = { _ in /* An item drawn on its own has no highlight to move. */ }
+    /// Told when a press starts or ends.
+    var onPressChange: (Bool) -> Void = { _ in /* As above. */ }
 
     @State private var isHovered = false
     @State private var isPressed = false
@@ -96,7 +100,7 @@ struct ThawBarItemView: View {
     }
 
     /// Pressed in, lifted while highlighted, or at rest. Reduce Motion drops the lift.
-    private var glyphScale: CGFloat {
+    var glyphScale: CGFloat {
         if isPressed {
             return 0.96
         }
@@ -107,95 +111,63 @@ struct ThawBarItemView: View {
         let badge = source.badge(for: entry)
         let isOpen = source.isOpen(entry)
         if let image = displayImage {
-            // Colour icons keep their own colours so they stay recognizable;
-            // single-ink captures take the bar's ink, since the bar they were
-            // cropped from can be the opposite brightness of this one.
-            MenuBarItemGlyph(
-                image: image,
-                fittingHeight: sizing.fittingHeight,
-                reinksCaptures: true,
-                trimsCapturePadding: sizing.trimsCapturePadding,
-                drawnSize: sizing.glyphSize(for: image)
-            )
-            .contentShape(Rectangle())
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInPanel = $0 }
-            .background {
-                if isHighlighted || isPressed || isOpen {
-                    Color.clear.thawGlass(
-                        .selection(.accentColor, strength: isPressed || isOpen ? .selected : .hover),
-                        in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
+            face(image, badge: badge)
+                .contentShape(Rectangle())
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frameInPanel = $0 }
+                .background {
+                    // An open folder keeps its own fill while the bar's highlight moves on.
+                    if isOpen {
+                        Color.clear.thawGlass(
+                            .selection(.accentColor, strength: .selected),
+                            in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
+                        )
+                    }
+                }
+                // The bar draws the highlight behind the items; inside the scale, so it grows with the glyph.
+                .thawHighlightTarget(entry.item.uniqueIdentifier)
+                // A stronger lift than the 1.02 row token, for the small glyph.
+                // Only the pointer springs it; arrow keys and presses show at once.
+                .scaleEffect(label == nil ? glyphScale : 1)
+                .thawAnimation(ThawMotion.interactive, value: isHovered)
+                .overlay(alignment: .topTrailing) {
+                    if label == nil {
+                        badgeView(badge)
+                    }
+                }
+                .onChange(of: activationRequest) {
+                    if isKeyboardFocused {
+                        leftClickAction()
+                    }
+                }
+                .overlay {
+                    ThawBarItemClickView(
+                        item: entry.item,
+                        name: source.name(for: entry),
+                        tooltipDelay: tooltipDelay,
+                        leftClickAction: leftClickAction,
+                        rightClickAction: rightClickAction,
+                        onHover: { hovering in
+                            isHovered = hovering
+                            onHoverChange(hovering)
+                        },
+                        thawMenuProvider: thawMenuProvider,
+                        menuOnRightClick: source.keepsBarOpen(for: entry),
+                        onPress: {
+                            isPressed = $0
+                            onPressChange($0)
+                        }
                     )
                 }
-            }
-            // Stronger lift than the 1.02 row token for the small glyph. Reduce
-            // Motion drops the lift and leaves the hover wash. Only the pointer
-            // springs it; arrow keys move the highlight at once, and a press shows at once.
-            .scaleEffect(glyphScale)
-            .thawAnimation(ThawMotion.interactive, value: isHovered)
-            .overlay(alignment: .topTrailing) {
-                if let badge {
-                    ThawBarItemBadge(label: badge)
-                        .offset(x: 4, y: -4)
-                }
-            }
-            .onChange(of: activationRequest) {
-                if isKeyboardFocused {
-                    leftClickAction()
-                }
-            }
-            .overlay {
-                ThawBarItemClickView(
-                    item: entry.item,
-                    name: source.name(for: entry),
-                    tooltipDelay: tooltipDelay,
-                    leftClickAction: leftClickAction,
-                    rightClickAction: rightClickAction,
-                    onHover: { hovering in
-                        isHovered = hovering
-                        if hovering {
-                            onPointerEntered()
-                        }
-                    },
-                    thawMenuProvider: thawMenuProvider,
-                    menuOnRightClick: source.keepsBarOpen(for: entry),
-                    onPress: { isPressed = $0 }
-                )
-            }
-            // The source caches names: an app's name mints an NSRunningApplication
-            // per call, faster than the autorelease pool drains here.
-            .accessibilityLabel(source.name(for: entry))
-            .accessibilityValue(badge ?? "")
-            .accessibilityAddTraits(.isButton)
-            .thawSelectionCue(isSelected: isOpen, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
-            .accessibilityAction(.default, leftClickAction)
-            .accessibilityAction(named: "Click", leftClickAction)
-            .accessibilityAction(named: "Right-click", rightClickAction)
+                // The source caches names: an app's name mints an NSRunningApplication
+                // per call, faster than the autorelease pool drains here.
+                .accessibilityLabel(source.name(for: entry))
+                .accessibilityValue(badge ?? "")
+                .accessibilityAddTraits(.isButton)
+                .thawSelectionCue(isSelected: isOpen, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
+                .accessibilityAction(.default, leftClickAction)
+                .accessibilityAction(named: "Click", leftClickAction)
+                .accessibilityAction(named: "Right-click", rightClickAction)
         }
-    }
-}
-
-// MARK: - ThawBarItemBadge
-
-/// An app's badge, drawn as the Dock draws it: white text on a red capsule.
-public struct ThawBarItemBadge: View {
-    let label: String
-
-    public init(label: String) {
-        self.label = label
-    }
-
-    public var body: some View {
-        Text(label)
-            .font(ThawType.micro)
-            .fontWeight(.semibold)
-            .monospacedDigit()
-            .lineLimit(1)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 3)
-            .frame(minWidth: 13, minHeight: 13)
-            .background(Capsule().fill(.red))
-            .fixedSize()
-            .accessibilityHidden(true)
     }
 }
 

@@ -43,7 +43,8 @@ struct ThawBarConfigurationControlsTests {
                 gridColumns: .constant(4),
                 itemScale: .constant(1),
                 itemSpacing: .constant(8),
-                trimsItemMargins: .constant(false)
+                trimsItemMargins: .constant(false),
+                showsItemNames: .constant(false)
             ),
             context: context
         )
@@ -95,20 +96,6 @@ struct ThawBarConfigurationControlsTests {
         let switches = Switches(useThawBar: useThawBar, alwaysShowHiddenItems: !useThawBar)
         let view = Form {
             controls(for: switches, context: context)
-        }
-        .frame(width: 520, height: 600)
-        let render = OffscreenRender(view, size: CGSize(width: 520, height: 600))
-        #expect(try render.pixels().contains { $0 != 0 })
-    }
-
-    @Test("The shortcut placement row draws while the Thaw Bar is on")
-    func shortcutPlacementDraws() throws {
-        let view = Form {
-            ThawBarConfigurationControls(
-                bindings: .constant(Self.configuration.withThawBarItemSpacing(8)),
-                shortcutPlacement: .constant(.pointer),
-                context: .display
-            )
         }
         .frame(width: 520, height: 600)
         let render = OffscreenRender(view, size: CGSize(width: 520, height: 600))

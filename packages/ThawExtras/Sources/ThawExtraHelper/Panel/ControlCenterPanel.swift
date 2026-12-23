@@ -55,7 +55,6 @@ final class ControlCenterPanel {
         self.panel = panel
         button.highlight(true)
         watchForDismissal()
-        Self.reshapeShadow(of: panel)
     }
 
     func close() {
@@ -78,15 +77,6 @@ final class ControlCenterPanel {
         frame.origin.y += frame.height - size.height
         frame.size = size
         panel.setFrame(frame, display: true)
-        Self.reshapeShadow(of: panel)
-    }
-
-    /// The shadow keeps the shape from before the glass drew its rounded corners, which lands a pass later.
-    private static func reshapeShadow(of panel: NSPanel) {
-        panel.invalidateShadow()
-        DispatchQueue.main.async { [weak panel] in
-            panel?.invalidateShadow()
-        }
     }
 
     /// Centred under the item and kept on the screen, as Apple's module panels sit.
@@ -95,7 +85,7 @@ final class ControlCenterPanel {
         return CGPoint(x: x, y: itemFrame.minY - gap - size.height)
     }
 
-    private static func makePanel() -> NSPanel {
+    static func makePanel() -> NSPanel {
         let panel = KeyPanel(
             contentRect: .zero,
             styleMask: [.nonactivatingPanel, .borderless],
@@ -105,7 +95,8 @@ final class ControlCenterPanel {
         panel.level = .popUpMenu
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        // The window's shadow outlines the panel in black, with square corners until it catches up with the glass.
+        panel.hasShadow = false
         panel.animationBehavior = .utilityWindow
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         panel.hidesOnDeactivate = false

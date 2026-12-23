@@ -13,7 +13,7 @@ import Testing
 @testable import Thaw
 import ThawUI
 
-/// The "What switches to this profile" section drawn off screen and read as VoiceOver reads it.
+/// The "What switches to" section drawn off screen and read as VoiceOver reads it.
 /// Its pickers open menus and its Focus button opens System Settings, so neither is pressed;
 /// what they save is checked through the bindings they write to.
 @MainActor
@@ -33,7 +33,7 @@ struct ProfileSwitchesSectionTests {
         .environment(appState)
         .frame(width: Self.size.width, height: Self.size.height)
         let render = OffscreenRender(AnyView(view), size: Self.size)
-        let title = "What switches to this profile"
+        let title = "What switches to “\(profile.name)”"
         await render.settle { render.texts().contains(title) }
         #expect(render.texts().contains(title), "the section has appeared")
         return render

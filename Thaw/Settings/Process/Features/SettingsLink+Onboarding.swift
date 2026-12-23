@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import ThawUI
 
 /// The welcome and access window in the settings process. Finishing it launches Thaw, which only the
 /// app may do, so the process hands the outcome to the app and closes the window when the app says so.
@@ -19,7 +20,17 @@ enum OnboardingLink {
     }
 
     struct Outcome: Codable, Equatable {
-        var automaticUpdates: Bool
+        var checksForUpdates: Bool
+        var downloadsUpdates: Bool
+
+        init(_ outcome: OnboardingOutcome) {
+            checksForUpdates = outcome.automaticUpdates.checks
+            downloadsUpdates = outcome.automaticUpdates.downloads
+        }
+
+        var choices: OnboardingOutcome {
+            OnboardingOutcome(automaticUpdates: AutomaticUpdates(checks: checksForUpdates, downloads: downloadsUpdates))
+        }
     }
 
     struct Answer: Codable, Equatable {
@@ -42,7 +53,7 @@ enum OnboardingLink {
 extension AppState {
     /// Finishes the welcome, through the app when called in the settings process.
     func finishOnboarding(outcome: OnboardingOutcome) {
-        finish(OnboardingLink.Finish(outcome: OnboardingLink.Outcome(automaticUpdates: outcome.automaticUpdates)))
+        finish(OnboardingLink.Finish(outcome: OnboardingLink.Outcome(outcome)))
     }
 
     /// Finishes the access screen, with access granted or Reduced mode chosen.
@@ -68,7 +79,7 @@ extension AppState {
     func completeFinish(_ request: OnboardingLink.Finish) -> OnboardingLink.Answer {
         permissions.refreshPermissionsState()
         if let outcome = request.outcome {
-            completeOnboarding(outcome: OnboardingOutcome(automaticUpdates: outcome.automaticUpdates))
+            completeOnboarding(outcome: outcome.choices)
         } else {
             completeFirstLaunchSetup()
         }

@@ -187,10 +187,20 @@ nonisolated enum MenuBarItemDirectPresser {
     /// Whether elementPID runs the app the item is named for. MenuBarAgent hosts other apps'
     /// items, so its elements never count as the item's own app.
     private static func isSameApp(elementPID: pid_t, as item: MenuBarItem) -> Bool {
-        guard let bundleID = NSRunningApplication(processIdentifier: elementPID)?.bundleIdentifier,
-              bundleID != SharedConstants.menuBarHostingBundleID
+        guard let app = NSRunningApplication(processIdentifier: elementPID), let owner = app.itemOwnerName,
+              owner != SharedConstants.menuBarHostingBundleID
         else { return false }
-        return bundleID == item.tag.namespace.description
+        return isSameApp(owner: owner, hasBundleID: app.bundleIdentifier != nil, itemOwner: item.tag.namespace.description)
+    }
+
+    /// A bundle ID names one app. A bare process name can belong to several, so it counts only while one runs.
+    static func isSameApp(
+        owner: String,
+        hasBundleID: Bool,
+        itemOwner: String,
+        runningPIDs: (String) -> [pid_t] = { ItemOwnerLookup.runningPIDs(forBundleID: $0) }
+    ) -> Bool {
+        owner == itemOwner && (hasBundleID || runningPIDs(owner).count == 1)
     }
 
     /// The accessibility element at a screen point.

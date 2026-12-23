@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import MenuBarModel
 import SwiftUI
 
 extension ThawBarItemSize {
@@ -42,14 +43,35 @@ extension ThawBarContentView {
         )
     }
 
-    /// One row's height in the vertical and grid arrangements.
-    var itemRowHeight: CGFloat {
+    /// The names under the items, when this bar's display shows them.
+    var itemLabel: ThawBarItemLabel? {
+        arrangement.showsItemNames ? ThawBarItemLabel(scale: itemSizing.scale) : nil
+    }
+
+    /// The height a row keeps for its pictures.
+    var glyphRowHeight: CGFloat {
         itemSizing.rowHeight(fitting: contentHeight)
     }
 
-    /// The horizontal bar's height, which its corners also follow in every arrangement: the
-    /// menu bar's, so the bar lines up under it, until items are drawn larger than in the menu bar.
-    var barHeight: CGFloat {
+    /// One row's height in the vertical and grid arrangements.
+    var itemRowHeight: CGFloat {
+        itemLabel?.itemHeight(inRow: glyphRowHeight) ?? glyphRowHeight
+    }
+
+    /// The height the bar's corners are rounded for in every arrangement: the menu bar's, so the bar
+    /// lines up under it, until items are drawn larger than in the menu bar. Names leave it alone, since
+    /// rounder corners would cut into them.
+    var cornerHeight: CGFloat {
         itemSizing.barHeight(fitting: contentHeight)
+    }
+
+    /// The horizontal bar's height.
+    var barHeight: CGFloat {
+        max(cornerHeight, itemRowHeight)
+    }
+
+    /// The width item takes in the bar: its picture's, or its name's when that is wider.
+    func itemWidth(_ item: MenuBarItem, image: MenuBarItemDisplayImage) -> CGFloat {
+        max(itemSizing.glyphSize(for: image).width, itemLabel?.width(of: source.name(for: ThawBarEntry(item: item))) ?? 0)
     }
 }

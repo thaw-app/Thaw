@@ -121333,6 +121333,9 @@
     "Spacer mark" : {
 
     },
+    "Spacer removed" : {
+
+    },
     "Spacers" : {
       "comment" : "Section header in the Layout pane for user-created menu bar spacer items.",
       "localizations" : {
@@ -153214,6 +153217,9 @@
           }
         }
       }
+    },
+    "“%@” ungrouped" : {
+
     },
     "“%@” will be deleted. If its saved content is available, you can undo this with Command-Z." : {
       "localizations" : {

@@ -170,7 +170,7 @@ final class LayoutBarGroupHandleView: NSView {
            let snapshot = container.snapshotCluster(memberIdentifiers: memberIdentifiers)
         {
             let frameInSelf = convert(snapshot.rect, from: container)
-            draggingItem.setDraggingFrame(frameInSelf, contents: snapshot.image)
+            draggingItem.setLiftedFrame(frameInSelf, image: snapshot.image)
         } else {
             draggingItem.setDraggingFrame(bounds, contents: nil)
         }

@@ -15,6 +15,12 @@ extension ThawBarLocation {
         case .thawIcon: "Under the \(Constants.displayName) icon"
         case .leftAligned: "Left edge"
         case .rightAligned: "Right edge"
+        case .menuBar: "In the menu bar, on the left"
         }
+    }
+
+    /// Simple Mode leaves the menu bar out, unless it is already chosen.
+    nonisolated static func choices(isSimpleMode: Bool, current: ThawBarLocation) -> [ThawBarLocation] {
+        allCases.filter { $0 != .menuBar || !isSimpleMode || current == .menuBar }
     }
 }

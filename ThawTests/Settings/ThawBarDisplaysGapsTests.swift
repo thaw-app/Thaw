@@ -113,6 +113,7 @@ struct ThawBarDisplaysGapsTests {
         #expect(apply("thawBarItemSpacing", ["stringValue": "nan"]) == nil)
         #expect(apply("thawBarTrimsItemMargins", ["toggle": true])?.thawBarTrimsItemMargins == !base.thawBarTrimsItemMargins)
         #expect(apply("thawBarTrimsItemMargins", ["value": true])?.thawBarTrimsItemMargins == true)
+        #expect(apply("thawBarShowsItemNames", ["value": true])?.thawBarShowsItemNames == true)
         #expect(apply("useThawBar", [:]) == nil)
         #expect(apply("unknown", ["value": true]) == nil)
     }
@@ -142,14 +143,15 @@ struct ThawBarDisplaysGapsTests {
             "thawBarLocation": .allEnabledDisplays, "thawBarLayout": .allEnabledDisplays,
             "gridColumns": .allEnabledDisplays, "thawBarItemScale": .allEnabledDisplays,
             "thawBarItemSpacing": .allEnabledDisplays, "thawBarTrimsItemMargins": .allEnabledDisplays,
+            "thawBarShowsItemNames": .allEnabledDisplays,
         ])
         #expect(SettingsURIHandler.perDisplayKeys == [
             "useThawBar", "thawBarLocation", "alwaysShowHiddenItems", "thawBarLayout",
             "gridColumns", "thawBarItemScale", "thawBarItemSpacing", "thawBarTrimsItemMargins",
-            "itemSpacingOffset", "useThawBarForAlwaysHidden",
+            "thawBarShowsItemNames", "itemSpacingOffset", "useThawBarForAlwaysHidden",
         ])
         #expect(PerDisplayURIKeys.all.filter(\.isFlag).map(\.name) == [
-            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "useThawBarForAlwaysHidden",
+            "useThawBar", "alwaysShowHiddenItems", "thawBarTrimsItemMargins", "thawBarShowsItemNames", "useThawBarForAlwaysHidden",
         ])
 
         func forwarded(_ key: String, _ value: String) -> String? {
@@ -179,7 +181,7 @@ struct ThawBarDisplaysGapsTests {
 
         let location = try #require(PerDisplayURIKeys.key("thawBarLocation")).reading(config)
         #expect(location["rawValue"] as? Int == ThawBarLocation.leftAligned.rawValue)
-        #expect(location["validValues"] as? [String: Int] == ["dynamic": 0, "mousePointer": 1, "thawIcon": 2, "leftAligned": 3, "rightAligned": 4])
+        #expect(location["validValues"] as? [String: Int] == ["dynamic": 0, "mousePointer": 1, "thawIcon": 2, "leftAligned": 3, "rightAligned": 4, "menuBar": 5])
     }
 
     // MARK: Displays

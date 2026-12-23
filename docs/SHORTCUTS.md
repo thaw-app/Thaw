@@ -41,22 +41,27 @@ This is in the Thaw 3 beta. Open the Shortcuts app, add an action, and search fo
 | Reveal Hidden Menu Bar Section, Hide Menu Bar Section | Shows or hides the section you choose |
 | Swap Shown and Hidden Items | Swaps what is in view with what is hidden |
 | Toggle Zen Mode | Turns Zen Mode on or off |
+| Set Zen Mode | Turns Zen Mode on, or turns it off, whichever you choose |
+| Search Menu Bar Items | Opens search |
+| Toggle Thaw Bar | Turns the Thaw Bar on or off for the display with the active menu bar |
 | Toggle Application Menus | Shows or hides the app's menus |
 | Open Menu Bar Item | Opens the menu of the item you choose, revealing it first if it is hidden |
 | Reveal Menu Bar Item | Brings one item into view |
 | Apply Menu Bar Profile | Switches to the profile you choose |
+| Get Active Menu Bar Profile | Gives the profile in use to the next action, or nothing when there is none |
 | Open Thaw Settings | Opens Settings |
 
 ### Ask Siri
 
-Seven of these actions have phrases Siri understands, with no setup. Say the phrase as written, with "Thaw" in it.
+Eight of these actions have phrases Siri understands, with no setup. Say the phrase as written, with "Thaw" in it.
 
 | Say | What it does |
 |---|---|
 | "What is Thaw hiding" | Lists the hidden items |
 | "Toggle hidden menu bar items in Thaw" | Shows or hides the Hidden section |
 | "Swap the menu bar with Thaw" | Swaps what is in view with what is hidden |
-| "Turn on zen mode in Thaw" | Turns Zen Mode on or off |
+| "Turn on zen mode in Thaw" | Turns Zen Mode on |
+| "Toggle zen mode in Thaw" | Turns Zen Mode on or off |
 | "Switch Thaw to Work" | Switches to the profile you name |
 | "Open Wi-Fi in Thaw" | Opens the item you name |
 | "Open Thaw settings" | Opens Settings |

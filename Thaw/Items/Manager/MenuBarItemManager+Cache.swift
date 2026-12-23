@@ -843,7 +843,7 @@ extension MenuBarItemManager {
             snapshotItems: items,
             previousCachedItems: itemCache.managedItems,
             processIDs: Set(runningApplications.map(\.processIdentifier)),
-            bundleIdentifiers: Set(runningApplications.compactMap(\.bundleIdentifier))
+            bundleIdentifiers: runningApplications.itemOwnerNames
         )
         // Publish only when the cache gave back Thaw's icon; without it the pass can't place any item.
         guard mergedItems.contains(where: { $0.tag == .visibleControlItem }) else {

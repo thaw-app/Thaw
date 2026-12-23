@@ -289,7 +289,7 @@ extension NSScreen {
 
     /// The display corner hits MenuBarAgent's window on macOS 27.3. Read inside
     /// the title strip instead: it can switch before NSWorkspace reports the new owner.
-    private func displayedApplicationMenuBar() -> AXElement? {
+    func displayedApplicationMenuBar() -> AXElement? {
         let origin = CGDisplayBounds(displayID).origin
         let height = getMenuBarHeightEstimate()
         let point = CGPoint(x: origin.x + height, y: origin.y + height / 2)
@@ -305,13 +305,13 @@ extension NSScreen {
         }
     }
 
+    func owningApplicationMenuBar() -> AXElement? {
+        NSWorkspace.shared.menuBarOwningApplication.flatMap(AXHelpers.application(for:)).flatMap(AXHelpers.menuBar(for:))
+    }
+
     /// The owner's AX tree only describes the main display.
     private func axApplicationMenuFrame(allowOwnerFallback: Bool) -> CGRect? {
-        var menuBar = displayedApplicationMenuBar()
-        if menuBar == nil, allowOwnerFallback, let app = NSWorkspace.shared.menuBarOwningApplication {
-            menuBar = AXHelpers.application(for: app).flatMap(AXHelpers.menuBar(for:))
-        }
-        guard let menuBar else {
+        guard let menuBar = displayedApplicationMenuBar() ?? (allowOwnerFallback ? owningApplicationMenuBar() : nil) else {
             return nil
         }
 

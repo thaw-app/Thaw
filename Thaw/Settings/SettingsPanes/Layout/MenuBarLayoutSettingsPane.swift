@@ -26,17 +26,25 @@ struct MenuBarLayoutSettingsPane: View {
     }
 
     private var showsHideByDragHint: Bool {
-        FirstRunHintStore.shared.isPending(.hideByDrag) && isNothingHidden
+        // Simple Mode's intro already says this.
+        !isSimpleMode && FirstRunHintStore.shared.isPending(.hideByDrag) && isNothingHidden
     }
 
     /// Each editor hides an app its own way.
     private var hideByDragHint: LocalizedStringResource {
         switch editor {
+        case .bars where !iconShowsHiddenItems:
+            "Drag an icon into Hidden to tuck it away."
         case .bars:
             "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
         case .workshop:
             "Drag an app down off the menu bar in the picture below to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
         }
+    }
+
+    private var iconShowsHiddenItems: Bool {
+        let settings = appState.settings
+        return settings.general.showThawIcon && !settings.visibility.swapOnThawIconClick && !settings.visibility.searchOnThawIconClick
     }
 
     private func syncHiddenSectionOccupancy() {
@@ -92,6 +100,7 @@ struct MenuBarLayoutSettingsPane: View {
         }
         .thawAnimation(ThawMotion.settle, value: showsHideByDragHint)
         .modifier(LayoutUndoShortcuts(undoManager: appState.layoutUndo))
+        .modifier(LayoutRemovalUndoBar(undoManager: appState.layoutUndo))
         .modifier(LayoutWarningSync(state: $warnings, itemManager: itemManager))
         .modifier(
             HiddenSectionOccupancySync(itemManager: itemManager) {

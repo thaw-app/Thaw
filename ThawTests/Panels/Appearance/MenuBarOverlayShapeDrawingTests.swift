@@ -27,6 +27,16 @@ struct MenuBarOverlayShapeDrawingTests {
     }
 
     private func draw(_ configuration: MenuBarAppearancePartialConfiguration, fills: Bool = true) throws -> NSBitmapImageRep {
+        try bitmap { context in
+            MenuBarOverlayShapeDrawing.draw(path: NSBezierPath(rect: Self.shape), in: Self.bounds, context: context, configuration: configuration) {
+                guard fills else { return }
+                NSColor.red.setFill()
+                Self.bounds.fill()
+            }
+        }
+    }
+
+    private func bitmap(_ body: (NSGraphicsContext) -> Void) throws -> NSBitmapImageRep {
         let bitmap = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 60, pixelsHigh: 60, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
@@ -35,11 +45,7 @@ struct MenuBarOverlayShapeDrawingTests {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         NSGraphicsContext.current = context
-        MenuBarOverlayShapeDrawing.draw(path: NSBezierPath(rect: Self.shape), in: Self.bounds, context: context, configuration: configuration) {
-            guard fills else { return }
-            NSColor.red.setFill()
-            Self.bounds.fill()
-        }
+        body(context)
         context.flushGraphics()
         return bitmap
     }
@@ -92,6 +98,32 @@ struct MenuBarOverlayShapeDrawingTests {
         let bitmap = try draw(configuration)
         let edge = (22 ..< 38).map { isBorder(bitmap, $0, 20) }
         #expect(edge.contains(true) && edge.contains(false))
+    }
+
+    /// Bitmap rows count from the top, so the shape's lower edge at y 20 is row 40.
+    @Test("The background's border sits on its lower edge and its shadow below it, each only when on")
+    func backgroundEdges() throws {
+        var configuration = Self.plain
+        configuration.backgroundHasShadow = false
+        configuration.backgroundHasBorder = false
+        configuration.backgroundBorderColor = CGColor(red: 0, green: 1, blue: 0, alpha: 1)
+        configuration.backgroundBorderWidth = 2
+        func edges() throws -> NSBitmapImageRep {
+            try bitmap { _ in
+                MenuBarOverlayShapeDrawing.drawBackgroundShadow(in: Self.shape, configuration: configuration)
+                MenuBarOverlayShapeDrawing.drawBackgroundBorder(in: Self.shape, configuration: configuration)
+            }
+        }
+        let off = try edges()
+        #expect(alpha(off, 30, 39) == 0 && alpha(off, 30, 40) == 0)
+
+        configuration.backgroundHasShadow = true
+        configuration.backgroundHasBorder = true
+        let on = try edges()
+        #expect(isBorder(on, 30, 38) && isBorder(on, 30, 39))
+        #expect(alpha(on, 30, 37) == 0)
+        #expect(alpha(on, 30, 40) > alpha(on, 30, 43))
+        #expect(alpha(on, 30, 46) == 0)
     }
 
     @Test("Glass draws no border of its own")

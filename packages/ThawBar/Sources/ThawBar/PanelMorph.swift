@@ -191,6 +191,15 @@ public final class PanelMorphAnimator {
         }
     }
 
+    /// Gives the window a shadow or takes it away, once the glass settles if it is moving.
+    public func setShadow(_ hasShadow: Bool) {
+        if heldShadow == nil {
+            window?.hasShadow = hasShadow
+        } else {
+            heldShadow = hasShadow
+        }
+    }
+
     private func holdShadow(of window: NSWindow) {
         heldShadow = heldShadow ?? window.hasShadow
         window.hasShadow = false

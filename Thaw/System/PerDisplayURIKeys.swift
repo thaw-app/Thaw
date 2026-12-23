@@ -155,6 +155,7 @@ enum PerDisplayURIKeys {
             }
         ),
         .flag("thawBarTrimsItemMargins", scope: .allEnabledDisplays, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
+        .flag("thawBarShowsItemNames", scope: .allEnabledDisplays, \.thawBarShowsItemNames) { $0.withThawBarShowsItemNames($1) },
         .number(
             "itemSpacingOffset",
             scope: .activeDisplay,

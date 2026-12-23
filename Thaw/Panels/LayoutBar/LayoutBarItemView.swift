@@ -771,7 +771,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         marker.setData(Data(), forType: .layoutBarItem)
 
         let drag = NSDraggingItem(pasteboardWriter: marker)
-        drag.setDraggingFrame(bounds, contents: draggingImage())
+        drag.setLiftedFrame(bounds, image: draggingImage())
 
         beginDraggingSession(with: [drag], event: event, source: self)
     }

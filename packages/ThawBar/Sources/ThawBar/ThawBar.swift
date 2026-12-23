@@ -61,6 +61,9 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     /// Override configured placement with the pointer location.
     private(set) var hotkeyLocationOverride = false
 
+    /// The x range the bar opened in inside the menu bar; nil while it floats below it.
+    var menuBarSlot: ClosedRange<CGFloat>?
+
     /// Suppress auto-hide when activating an inactive screen posts a notification racing with show().
     private(set) var lastShowTimestamp: ContinuousClock.Instant?
 
@@ -86,7 +89,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     var escapeMonitor: ThawBarEventMonitor?
 
     /// The keyboard highlight, shared with the content view.
-    private let keyboardFocus = ThawBarKeyboardFocus()
+    let keyboardFocus = ThawBarKeyboardFocus()
 
     /// Take key focus for shortcut opens and every open under VoiceOver; other clicks keep the front app's focus.
     private(set) var acceptsKeyboard = false
@@ -183,7 +186,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
             let changes = Observations { host.isPositionLocked }
             for await locked in changes {
                 guard let self else { return }
-                isMovableByWindowBackground = !locked
+                isMovableByWindowBackground = !locked && !isInMenuBar
             }
         }
 
@@ -248,7 +251,8 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         // Probe once per open; the stale marker only suppresses repeated layout-pass lookups.
         staleAnchorWindowID = nil
 
-        hasShadow = host.outline.castsShadow
+        menuBarSlot = openingMenuBarSlot(for: location, on: screen, host: host)
+        applyPlacementTraits(host: host)
 
         // Tell the host before taking the section, ahead of any cache update.
         reportPresented(true)
@@ -285,23 +289,6 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         }
 
         startRefreshAfterOpening(host: host)
-    }
-
-    /// Show cached data immediately; Observation renders background updates as they arrive.
-    private func installContent(host: any ThawBarHost, source: any ThawBarSource, screen: NSScreen, section: MenuBarSectionName) {
-        let inputs = ThawBarHostingView.Inputs(
-            host: host,
-            source: source,
-            keyboardFocus: keyboardFocus,
-            panel: self,
-            screen: screen,
-            section: section
-        )
-        if let hostingView = contentView as? ThawBarHostingView {
-            hostingView.update(inputs)
-        } else {
-            contentView = ThawBarHostingView(inputs)
-        }
     }
 
     private func startRefreshAfterOpening(host: any ThawBarHost) {
@@ -350,7 +337,13 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         let ownedSection = presentation == .section
         presentation = .section
         reportPresented(false)
-        morph.dismiss(glass: glassFrame) { [self] in closeWindow() }
+        if isInMenuBar {
+            // At once, so its items don't fade out over the menus coming back.
+            closeWindow()
+            menuBarSlot = nil
+        } else {
+            morph.dismiss(glass: glassFrame) { [self] in closeWindow() }
+        }
         host?.barDidClose(owningSection: ownedSection ? closingSection : nil)
         returnKeyboardToParentBar()
     }
@@ -365,6 +358,10 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         guard let contentView, let screen = targetScreen ?? screen else { return }
         let ideal = contentView.intrinsicContentSize
         guard ideal.width.isFinite, ideal.height.isFinite, ideal.width > 0, ideal.height > 0 else { return }
+        guard fitsMenuBarSlot(width: ideal.width) else {
+            leaveMenuBar(on: screen, duringLayout: targetScreen == nil)
+            return
+        }
         guard ideal != frame.size || targetScreen != nil else { return }
         if ideal != frame.size {
             setFrame(NSRect(origin: frame.origin, size: ideal), display: true, animate: false)

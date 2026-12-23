@@ -479,6 +479,16 @@ private final class MenuBarOverlayPanelContentView: NSView {
         followLeadingEdge(to: edge)
     }
 
+    private var workspaceBarFrames: [CGRect] = []
+    private lazy var workspaceBarFollow = WorkspaceBarFollow { [weak self] in
+        guard let self, let panel = overlayPanel, panel.showsMenuBarGeometry else { return nil }
+        let screenFrame = panel.owningScreen.cgFrame
+        return CGRect(x: screenFrame.minX, y: screenFrame.minY, width: screenFrame.width, height: getDrawableBounds().height)
+    } onChange: { [weak self] frames in
+        self?.workspaceBarFrames = frames
+        self?.needsDisplay = true
+    }
+
     private lazy var geometryRefresh: MenuBarGeometryRefresh = .init(
         read: { [weak self] minimumReadTime, refreshOwners in
             guard let panel = self?.overlayPanel else { return nil }
@@ -743,7 +753,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
         stableSplitBounds = resolvedBounds.nextStable
 
         return MenuBarShapePathBuilder.splitShapePath(
-            resolvedBounds.draw,
+            addingWorkspaceBars(to: resolvedBounds.draw, in: rect),
             info: info,
             in: rect,
             leftMargin: fullConfiguration.leftMargin,
@@ -1032,38 +1042,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
         }
     }
 
-    /// Draws the background shadow at the top edge of the given rectangle.
-    private func drawBackgroundShadow(in rect: CGRect) {
-        guard configuration.backgroundHasShadow else { return }
-        guard let gradient = NSGradient(
-            colors: [
-                NSColor(white: 0.0, alpha: 0.0),
-                NSColor(white: 0.0, alpha: 0.2),
-            ]
-        ) else { return }
-        let shadowBounds = CGRect(
-            x: rect.minX,
-            y: rect.minY - 5,
-            width: rect.width,
-            height: 5
-        )
-        gradient.draw(in: shadowBounds, angle: 90)
-    }
-
-    /// Draws the background border at the top edge of the given rectangle.
-    private func drawBackgroundBorder(in rect: CGRect) {
-        guard configuration.backgroundHasBorder else { return }
-        guard let color = NSColor(cgColor: configuration.backgroundBorderColor) else { return }
-        let borderBounds = CGRect(
-            x: rect.minX,
-            y: rect.minY,
-            width: rect.width,
-            height: configuration.backgroundBorderWidth
-        )
-        color.setFill()
-        NSBezierPath(rect: borderBounds).fill()
-    }
-
     /// AppKit asks for a finished picture instead of calling draw(_:); see showBitmapOfOwnDrawing().
     override var wantsUpdateLayer: Bool {
         true
@@ -1131,8 +1109,8 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
         // Draw the full-area background behind shapes.
         drawBackground(in: drawableBounds)
-        drawBackgroundShadow(in: drawableBounds)
-        drawBackgroundBorder(in: drawableBounds)
+        MenuBarOverlayShapeDrawing.drawBackgroundShadow(in: drawableBounds, configuration: configuration)
+        MenuBarOverlayShapeDrawing.drawBackgroundBorder(in: drawableBounds, configuration: configuration)
 
         if fullConfiguration.shapeKind != .noShape {
             MenuBarOverlayShapeDrawing.draw(path: shapePath, in: bounds, context: context, configuration: configuration) {
@@ -1181,7 +1159,17 @@ private extension MenuBarOverlayPanelContentView {
         }
     }
 
+    func addingWorkspaceBars(to pills: MenuBarSplitPillGeometry.PillBounds, in rect: CGRect) -> MenuBarSplitPillGeometry.PillBounds {
+        guard let screenFrame = overlayPanel?.owningScreen.cgFrame else { return pills }
+        var pills = pills
+        pills.workspaceBars = MenuBarSplitPillGeometry.workspaceBarPills(
+            workspaceBarFrames, in: rect, screenFrame: screenFrame, outset: 4, avoiding: pills
+        )
+        return pills
+    }
+
     func scheduleAXItemBoundsRefresh(_ event: MenuBarGeometryRefresh.Event = .geometryChanged) {
+        workspaceBarFollow.update(wanted: overlayPanel != nil && fullConfiguration.shapeKind.followsItems)
         guard let panel = overlayPanel, fullConfiguration.shapeKind.followsItems else {
             geometryRefresh.cancel()
             cachedAXItemBounds = []

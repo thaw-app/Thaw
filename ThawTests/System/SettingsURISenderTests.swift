@@ -211,4 +211,28 @@ struct SettingsURISenderSignatureTests {
         #expect(SettingsURISender.identify(appAt: FileManager.default.temporaryDirectory) == nil)
         #expect(SettingsURISender.identify(appAt: URL(fileURLWithPath: "/nonexistent/Thaw Test.app")) == nil)
     }
+
+    @Test("An app with one running process is identified by that process")
+    func runningAppIsIdentifiedByItsProcess() throws {
+        let launchd = URL(fileURLWithPath: "/sbin/launchd")
+        let sender = try #require(SettingsURISender.identify(runningAppAt: launchd) { _ in [1] })
+        #expect(sender.bundleIdentifier == "com.apple.xpc.launchd")
+        #expect(try SettingsURISender.holdsCode(withHash: #require(sender.codeHash), at: launchd))
+    }
+
+    @Test("An app replaced on disk while it runs is identified by what is there now")
+    func replacedAppIsIdentifiedOnDisk() throws {
+        let app = URL(fileURLWithPath: "/System/Applications/Calculator.app")
+        let sender = try #require(SettingsURISender.identify(runningAppAt: app) { _ in [1] })
+        #expect(sender.bundleIdentifier == "com.apple.calculator")
+        #expect(!SettingsURISender.holdsCode(withHash: "aa", at: URL(fileURLWithPath: "/nonexistent/Thaw Test.app")))
+    }
+
+    @Test("An app without exactly one readable process is identified by its files", arguments: [
+        [], [1, 1], [Int32.max],
+    ] as [[pid_t]])
+    func appWithoutOneProcessIsIdentifiedOnDisk(processes: [pid_t]) {
+        let app = URL(fileURLWithPath: "/System/Applications/Calculator.app")
+        #expect(SettingsURISender.identify(runningAppAt: app) { _ in processes } == SettingsURISender.identify(appAt: app))
+    }
 }

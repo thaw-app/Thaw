@@ -107,7 +107,7 @@ final class LayoutBarNewItemsBadgeView: LayoutBarArrangedView {
         pasteboardItem.setData(Data(), forType: .layoutBarItem)
 
         let draggingItem = NSDraggingItem(pasteboardWriter: pasteboardItem)
-        draggingItem.setDraggingFrame(bounds, contents: draggingImage())
+        draggingItem.setLiftedFrame(bounds, image: draggingImage())
 
         beginDraggingSession(with: [draggingItem], event: event, source: self)
     }

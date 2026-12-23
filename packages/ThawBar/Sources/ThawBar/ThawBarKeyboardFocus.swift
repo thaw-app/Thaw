@@ -33,6 +33,10 @@ final class ThawBarKeyboardFocus {
     /// Bumped when Return or Space asks the highlighted item to click.
     private(set) var activationRequest = 0
 
+    /// Bumped when the keyboard moves the highlight, so the bar scrolls to it. The pointer's own moves
+    /// don't count: the item is already under it.
+    private(set) var scrollRequest = 0
+
     private var itemCount = 0
     private var arrangement = Arrangement.row
     /// Apart from index, which is also nil while a bar opened by the keyboard has no items yet.
@@ -44,6 +48,7 @@ final class ThawBarKeyboardFocus {
     func begin() {
         isInUse = true
         index = itemCount > 0 ? 0 : nil
+        scrollRequest += 1
     }
 
     /// Ends keyboard use.
@@ -60,12 +65,13 @@ final class ThawBarKeyboardFocus {
         let wasEmpty = index == nil
         self.index = itemCount > 0 ? min(index ?? 0, itemCount - 1) : nil
         if wasEmpty, self.index != nil {
+            scrollRequest += 1
             onLateHighlight()
         }
     }
 
     /// Moves the highlight. dx is -1 or 1 for left and right, dy for up
-    /// and down.
+    /// and down. A grid keeps the column: up and down stop where the next row has no item in it.
     func move(dx: Int, dy: Int) {
         guard itemCount > 0, let index else { return }
         let step = switch arrangement {
@@ -73,8 +79,10 @@ final class ThawBarKeyboardFocus {
         case .column: dx + dy
         case let .grid(columns): dx + dy * max(1, columns)
         }
-        guard step != 0 else { return }
-        self.index = min(itemCount - 1, max(0, index + step))
+        let target = index + step
+        guard step != 0, target >= 0, target < itemCount else { return }
+        self.index = target
+        scrollRequest += 1
     }
 
     /// The pointer moved onto an item: the highlight follows it, so only one

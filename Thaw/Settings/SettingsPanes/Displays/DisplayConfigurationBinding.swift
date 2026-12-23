@@ -41,7 +41,7 @@ extension DisplaySettingsManager {
         )
     }
 
-    /// The eight Thaw Bar fields a display's or the template's controls edit, each bound like binding(for:_:update:).
+    /// The Thaw Bar fields a display's or the template's controls edit, each bound like binding(for:_:update:).
     func thawBarBindings(for target: ConfigurationTarget) -> ThawBarConfigurationBindings {
         ThawBarConfigurationBindings(
             alwaysShowHiddenItems: binding(for: target, \.alwaysShowHiddenItems) { $0.withAlwaysShowHiddenItems($1) },
@@ -51,12 +51,13 @@ extension DisplaySettingsManager {
             gridColumns: binding(for: target, \.gridColumns) { $0.withGridColumns($1) },
             itemScale: binding(for: target, \.thawBarItemScale) { $0.withThawBarItemScale($1) },
             itemSpacing: binding(for: target, \.thawBarItemSpacing) { $0.withThawBarItemSpacing($1) },
-            trimsItemMargins: binding(for: target, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) }
+            trimsItemMargins: binding(for: target, \.thawBarTrimsItemMargins) { $0.withThawBarTrimsItemMargins($1) },
+            showsItemNames: binding(for: target, \.thawBarShowsItemNames) { $0.withThawBarShowsItemNames($1) }
         )
     }
 }
 
-/// The per-display settings ThawBarConfigurationControls edits, so a page passes one value instead of eight.
+/// The per-display settings ThawBarConfigurationControls edits, so a page passes one value instead of one for each.
 struct ThawBarConfigurationBindings {
     var alwaysShowHiddenItems: Binding<Bool>
     var useThawBar: Binding<Bool>
@@ -66,6 +67,7 @@ struct ThawBarConfigurationBindings {
     var itemScale: Binding<Double>
     var itemSpacing: Binding<Double>
     var trimsItemMargins: Binding<Bool>
+    var showsItemNames: Binding<Bool>
 
     /// Bindings that read one fixed configuration and ignore writes, for previews and tests.
     static func constant(_ configuration: DisplayThawBarConfiguration) -> Self {
@@ -77,7 +79,8 @@ struct ThawBarConfigurationBindings {
             gridColumns: .constant(configuration.gridColumns),
             itemScale: .constant(configuration.thawBarItemScale),
             itemSpacing: .constant(configuration.thawBarItemSpacing),
-            trimsItemMargins: .constant(configuration.thawBarTrimsItemMargins)
+            trimsItemMargins: .constant(configuration.thawBarTrimsItemMargins),
+            showsItemNames: .constant(configuration.thawBarShowsItemNames)
         )
     }
 }

@@ -130,6 +130,7 @@ final class MenuBarSpacerManager {
             undoManager?.setActionName(Self.removeActionName)
         }
         undoManager?.setActionName(Self.removeActionName)
+        LayoutRemovalNotice.mark("Spacer removed", on: undoManager)
     }
 
     nonisolated static var removeActionName: String {

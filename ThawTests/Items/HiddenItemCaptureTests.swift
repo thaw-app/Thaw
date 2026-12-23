@@ -56,8 +56,8 @@ struct HiddenItemCaptureTests {
 
     @Test("Holding Option shows what the click will do, and a result with kept pictures says how to retake them")
     func optionIsDiscoverable() {
-        #expect(HiddenItemCaptureButton.title(retakingAll: false) == "Capture Hidden Items")
-        #expect(HiddenItemCaptureButton.title(retakingAll: true) == "Retake All Pictures")
+        #expect(String(localized: HiddenItemCaptureButton.title(retakingAll: false)) == "Capture Hidden Items")
+        #expect(String(localized: HiddenItemCaptureButton.title(retakingAll: true)) == "Retake All Pictures")
         let kept = HiddenItemCaptureButton.message(for: .tally([(name: "Tailscale", hasImage: true)], kept: 2))
         #expect(kept.hasSuffix("Option-click to retake them too."))
         let none = HiddenItemCaptureButton.message(for: .tally([(name: "Tailscale", hasImage: true)]))
@@ -133,6 +133,11 @@ struct HiddenItemCaptureTests {
     @Test("Each outcome gets a message, naming what's missing")
     func messages() {
         #expect(HiddenItemCaptureButton.message(for: nil).contains("Screen Recording"))
+        #expect(!HiddenItemCaptureButton.succeeded(nil))
+        #expect(!HiddenItemCaptureButton.succeeded(.fullBar))
+        #expect(HiddenItemCaptureButton.succeeded(HiddenItemCaptureResult(captured: 0, total: 0, missing: [])))
+        #expect(HiddenItemCaptureButton.succeeded(HiddenItemCaptureResult(captured: 0, total: 2, missing: ["A"], kept: 1)))
+        #expect(!HiddenItemCaptureButton.succeeded(HiddenItemCaptureResult(captured: 0, total: 1, missing: ["A"])))
         let complete = HiddenItemCaptureResult(captured: 2, total: 2, missing: [])
         #expect(!HiddenItemCaptureButton.message(for: complete).contains("No new picture"))
         let partial = HiddenItemCaptureResult(captured: 1, total: 2, missing: ["Tailscale"])

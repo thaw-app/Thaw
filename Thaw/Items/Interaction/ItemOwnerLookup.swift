@@ -18,7 +18,7 @@ nonisolated enum ItemOwnerLookup {
     /// running app its bundle ID names. Two running copies stay ambiguous.
     static func pid(
         for item: MenuBarItem,
-        runningPIDs: (String) -> [pid_t] = runningPIDs(forBundleID:)
+        runningPIDs: (String) -> [pid_t] = { runningPIDs(forBundleID: $0) }
     ) -> pid_t {
         let pid = item.sourcePID ?? item.ownerPID
         guard pid <= 0, let bundleID = item.tag.namespace.bundleIdentifier else {
@@ -33,7 +33,7 @@ nonisolated enum ItemOwnerLookup {
     /// spot. With PID 0 none of them found anything, so an item that opened counted as a miss.
     static func resolving(
         _ item: MenuBarItem,
-        runningPIDs: (String) -> [pid_t] = runningPIDs(forBundleID:)
+        runningPIDs: (String) -> [pid_t] = { runningPIDs(forBundleID: $0) }
     ) -> MenuBarItem {
         guard (item.sourcePID ?? item.ownerPID) <= 0 else { return item }
         let pid = pid(for: item, runningPIDs: runningPIDs)
@@ -50,7 +50,15 @@ nonisolated enum ItemOwnerLookup {
         )
     }
 
-    static func runningPIDs(forBundleID bundleID: String) -> [pid_t] {
-        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)
+    /// An app without a bundle ID is found by its exact process name, which its items carry instead.
+    static func runningPIDs(
+        forBundleID bundleID: String,
+        among applications: @autoclosure () -> [NSRunningApplication] = NSWorkspace.shared.runningApplications
+    ) -> [pid_t] {
+        let bundled = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        guard bundled.isEmpty else { return bundled.map(\.processIdentifier) }
+        return applications()
+            .filter { $0.bundleIdentifier == nil && $0.localizedName == bundleID }
+            .map(\.processIdentifier)
     }
 }

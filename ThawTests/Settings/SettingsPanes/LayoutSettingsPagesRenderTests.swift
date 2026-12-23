@@ -232,7 +232,7 @@ struct LayoutSettingsPagesRenderTests {
         #expect(texts.contains("Plain footer"))
         #expect(texts.contains("Anchored footer"))
         // Holding Option retitles the buttons, so count either title.
-        let buttons = [false, true].flatMap { page.elements(role: .button, label: HiddenItemCaptureButton.title(retakingAll: $0)) }
+        let buttons = [false, true].flatMap { page.elements(role: .button, label: String(localized: HiddenItemCaptureButton.title(retakingAll: $0))) }
         #expect(buttons.count == 2, "one button per footer")
     }
 

@@ -35,7 +35,8 @@ struct ThawBarPreviewTests {
         columns: Int = 3,
         useThawBar: Bool = true,
         displayID: CGDirectDisplayID? = ThawBarPreviewTests.missingDisplay,
-        trims: Bool = false
+        trims: Bool = false,
+        names: Bool = false
     ) -> Page {
         render(
             ThawBarPreview(
@@ -46,7 +47,8 @@ struct ThawBarPreviewTests {
                 displayID: displayID,
                 itemSpacing: 8,
                 trimsItemMargins: trims,
-                itemScale: 1
+                itemScale: 1,
+                showsItemNames: names
             ),
             appState: world.appState
         )
@@ -110,6 +112,9 @@ struct ThawBarPreviewTests {
         let twoColumns = try await drawn(preview(world, layout: .grid, columns: 2))
         let fiveColumns = try await drawn(preview(world, layout: .grid, columns: 5))
         #expect(twoColumns != fiveColumns, "the grid follows its column count")
+
+        let named = try await drawn(preview(world, names: true))
+        #expect(named != drawings[.horizontal], "the names show under the items")
     }
 
     @Test("With Always Hidden on, the preview can show either section, and says when one is empty")

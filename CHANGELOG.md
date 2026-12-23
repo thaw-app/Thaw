@@ -24,9 +24,6 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Fixed
-
-- On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 ### New
 
 - Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
@@ -34,6 +31,26 @@ the items under New and Fixed.
 - A group shown as a folder can be kept in Hidden: drag its icon to the place you want in Hidden in Settings › Layout. Click it in the Thaw Bar and its items open underneath, while the Thaw Bar stays open. Until then they wait in Always Hidden, if you use that section. The folder shows the badges of the apps in it as one. On a Mac with a display where Hidden opens in the menu bar, the folder keeps its menu bar icon too. Suggested by @MattyB95 in [#1960](https://github.com/orgs/thaw-app/discussions/1960).
 - Profiles remember which groups are folders, how they look and whether they are in Hidden.
 - Turning a folder on or off in the Groups tab can be undone.
+- With the Split menu bar shape, a supported window manager's workspace bar that sits in the menu bar gets its own pill when there is room for one.
+- The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
+- The Thaw Bar can show each item's name below its icon, set for each display with Show names below icons in Settings › Thaw Bar. Suggested by @Ofenbank in [#1973](https://github.com/thaw-app/Thaw/issues/1973).
+- Removing a spacer or ungrouping a group on the Layout page offers Undo for a few seconds.
+- Shortcuts has actions to set Zen Mode on or off, search menu bar items, toggle the Thaw Bar and get the active profile.
+
+### Changed
+
+- While you record a shortcut, the keys you hold show as key caps.
+- Showing and hiding items in quick succession changes the message under the menu bar in place.
+- The highlight in the Thaw Bar slides from icon to icon.
+- Icons you drag on the Layout page cast a shadow while you hold them.
+- Capture Hidden Items shows a check when it's done.
+- Switching tabs on the Layout page brings the new tab in from its side.
+- Simple Mode explains dragging icons between the sections on its Layout page, and says what clicking the Thaw icon does with your settings.
+- The welcome screens offer the same update choices as Settings: Off, Check only, or Check and download.
+- The line under the Layout page's bars is shorter, with the rest behind an info button, and Capture Hidden Items stands out when pictures are missing.
+- Settings › Thaw Bar picks the display from the same picture as Displays, and When opened by a shortcut is now under All Displays.
+- Settings › Privacy has a button that opens the website page on what Thaw can access.
+- Settings › Profiles names the selected profile in each section, and keeps replacing a profile apart from applying it.
 
 ### Fixed
 
@@ -44,7 +61,16 @@ the items under New and Fixed.
 - Settings export says so when one of your profiles is damaged, instead of saving a file that can't be imported.
 - If you had zoomed Thaw in or out, updating now picks the closest text size instead of going back to the default.
 - Turning on the switch that hides the System & App Protection Override indicator no longer moves the indicator when Thaw couldn't save your choice.
+- Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
+- The message under the menu bar no longer cuts off its last letters.
+- Thaw no longer stops responding for a few seconds when another app asks it for its item pictures.
+- Finding a setting in Settings search that another setting hides now opens that setting and says what to turn on.
+- Going through the welcome screens again keeps your update choice.
+- Moving through the Thaw Bar with the arrow keys keeps the highlighted item in view, and up and down stay in the same column of a grid.
+- On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
+- Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
+- Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
 
 ## [3.0.2] - 2026-12-23
 

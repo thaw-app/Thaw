@@ -233,6 +233,7 @@ struct ThawBarLocationTests {
             (2, .thawIcon),
             (3, .leftAligned),
             (4, .rightAligned),
+            (5, .menuBar),
         ]
     )
     func storedRawValues(raw: Int, location: ThawBarLocation) {
@@ -249,6 +250,20 @@ struct ThawBarLocationTests {
         #expect(decoded.thawBarLocation == location)
     }
 
+    @Test("The menu bar location is saved so that a version without it reads the left edge")
+    func menuBarLocationSurvivesADowngrade() throws {
+        let saved = DisplayThawBarConfiguration.defaultConfiguration
+            .withUseThawBar(true).withThawBarLocation(.menuBar).withAlwaysShowHiddenItems(true)
+            .withThawBarLayout(.grid).withGridColumns(7).withItemSpacingOffset(-5)
+            .withThawBarItemScale(1.5).withThawBarItemSpacing(6)
+            .withThawBarTrimsItemMargins(true).withUseThawBarForAlwaysHidden(true)
+        let data = try JSONEncoder().encode(saved)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object["iceBarLocation"] as? Int == ThawBarLocation.leftAligned.rawValue)
+        #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: data) == saved)
+    }
+
     @Test("Link values written for the old labels still choose the same location")
     func oldLinkValues() {
         #expect(ThawBarLocation.fromString("dynamic") == .dynamic)
@@ -257,6 +272,7 @@ struct ThawBarLocationTests {
         #expect(ThawBarLocation.fromString("iceIcon") == .thawIcon)
         #expect(ThawBarLocation.fromString("leftAligned") == .leftAligned)
         #expect(ThawBarLocation.fromString("rightAligned") == .rightAligned)
+        #expect(ThawBarLocation.fromString("menuBar") == .menuBar)
     }
 
     @Test("The default for new installs is still Pointer or Thaw icon")

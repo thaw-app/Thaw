@@ -12,9 +12,13 @@ import ThawUI
 /// A line of text with Capture Hidden Items at its end, under the Layout page's bars.
 struct HiddenItemCaptureFooter<Trailing: View>: View {
     let text: Text
+    /// The rest of the explanation, behind an info button after the text.
+    var more: LocalizedStringResource?
     /// Where Settings search lands for the button, on the page that has one.
     var searchAnchor: String?
     @ViewBuilder var trailing: Trailing
+
+    @State private var isShowingMore = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
@@ -22,6 +26,9 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
                 .font(ThawType.footnote)
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
+            if let more {
+                moreButton(more)
+            }
             Spacer(minLength: ThawSpacing.base)
             if let searchAnchor {
                 HiddenItemCaptureButton()
@@ -34,29 +41,54 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
         // A section footer inks its content grey, which made these working buttons read as disabled.
         .foregroundStyle(.primary)
     }
+
+    private func moreButton(_ more: LocalizedStringResource) -> some View {
+        Button {
+            isShowingMore = true
+        } label: {
+            Image(systemName: "info.circle")
+                .font(ThawType.footnote)
+                .foregroundStyle(ThawInk.supporting)
+        }
+        .buttonStyle(.plain)
+        .help(Text("More about moving items"))
+        .accessibilityLabel(Text("More about moving items"))
+        .popover(isPresented: $isShowingMore, arrowEdge: .bottom) {
+            SettingsPopoverText(text: more, width: 320)
+        }
+    }
 }
 
 /// Takes new pictures of the Hidden and Always Hidden items, and says how it went.
 struct HiddenItemCaptureButton: View {
     @Environment(AppState.self) private var appState
 
-    @State private var isCapturing = false
     @State private var result: String?
     @State private var isOptionDown = false
     @State private var flagsMonitor: Any?
+    /// Read when the items or their pictures change and after a capture, so drawing doesn't walk them.
+    @State private var needsPictures = false
 
     var body: some View {
-        Button(Self.title(retakingAll: isOptionDown), action: capture)
+        let title = Self.title(retakingAll: isOptionDown)
+        // The hidden title keeps the button's full width, so the text beside it doesn't rewrap while the button folds.
+        Button(title) { /* Never clicked: it only holds the space. */ }
             .buttonStyle(.settingsGlass)
-            .disabled(isCapturing)
-            // A capture can take seconds, so a spinner takes the button's place until it ends, as Apply's does.
-            .opacity(isCapturing ? 0 : 1)
-            .overlay {
-                if isCapturing {
-                    ProgressView().controlSize(.small)
-                }
+            .hidden()
+            .overlay(alignment: .trailing) {
+                ThawProgressButton(title, done: "Done", failed: "Nothing was captured", announcesResult: false, action: capture)
             }
             .help("Takes pictures of your Hidden and Always Hidden items that have none or a poor one. Hold Option to retake every picture. They may appear in the menu bar for a moment, and with the Native hiding method other icons can move.")
+            .background {
+                if needsPictures {
+                    Capsule(style: .continuous)
+                        .fill(Color.accentColor.opacity(0.22))
+                        .accessibilityHidden(true)
+                }
+            }
+            .thawAnimation(ThawMotion.quick, value: needsPictures, reduced: .fade)
+            .onChange(of: appState.itemManager.itemCache, initial: true) { syncNeed() }
+            .onChange(of: appState.imageCache.capturesByTag.mapValues { ObjectIdentifier($0.cgImage) }) { syncNeed() }
             .onAppear(perform: watchOption)
             .onDisappear(perform: stopWatchingOption)
             .popover(isPresented: isShowingResult) {
@@ -72,17 +104,27 @@ struct HiddenItemCaptureButton: View {
         Binding(get: { result != nil }, set: { if !$0 { result = nil } })
     }
 
-    private func capture() {
-        isCapturing = true
+    private struct NothingCaptured: Error {}
+
+    private func capture() async throws {
         result = nil
         let retakingAll = Self.retakesAll(modifierFlags: NSEvent.modifierFlags)
-        Task {
-            let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
-            let message = Self.message(for: outcome)
-            result = message
-            isCapturing = false
-            AccessibilityAnnouncements.post(message)
-        }
+        let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        syncNeed()
+        let message = Self.message(for: outcome)
+        result = message
+        AccessibilityAnnouncements.post(message)
+        guard Self.succeeded(outcome) else { throw NothingCaptured() }
+    }
+
+    private func syncNeed() {
+        needsPictures = appState.imageCache.hiddenItemsNeedPictures
+    }
+
+    /// Whether the capture ran and left something with a picture, or had nothing to do.
+    static func succeeded(_ result: HiddenItemCaptureResult?) -> Bool {
+        guard let result, !result.barIsFull else { return false }
+        return result.captured > 0 || result.kept > 0 || result.total == 0
     }
 
     /// Option-click retakes every picture; a plain click leaves good ones alone.
@@ -91,8 +133,8 @@ struct HiddenItemCaptureButton: View {
     }
 
     /// The title says what a click does now, as a menu item's Option alternate does.
-    static func title(retakingAll: Bool) -> String {
-        retakingAll ? String(localized: "Retake All Pictures") : String(localized: "Capture Hidden Items")
+    static func title(retakingAll: Bool) -> LocalizedStringResource {
+        retakingAll ? "Retake All Pictures" : "Capture Hidden Items"
     }
 
     private func watchOption() {

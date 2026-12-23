@@ -29,6 +29,8 @@ struct ThawBarPreview: View {
     let trimsItemMargins: Bool
     /// The Thaw Bar item size saved for the display being edited.
     let itemScale: Double
+    /// Whether the display being edited shows names under the items.
+    var showsItemNames = false
     /// The per-display choice; it only takes effect while Always Hidden is enabled.
     var useThawBarForAlwaysHidden = false
 
@@ -88,9 +90,22 @@ struct ThawBarPreview: View {
         return menuBarHeight
     }
 
-    /// The real panel's bar height: the content height, or a row's when items are drawn larger.
-    private var barHeight: CGFloat {
+    private var itemLabel: ThawBarItemLabel? {
+        showsItemNames ? ThawBarItemLabel(scale: itemSizing.scale) : nil
+    }
+
+    private var glyphRowHeight: CGFloat {
+        itemSizing.rowHeight(fitting: contentHeight)
+    }
+
+    /// The height the real panel rounds its corners for: the content height, or a row's when items are drawn larger.
+    private var cornerHeight: CGFloat {
         itemSizing.barHeight(fitting: contentHeight)
+    }
+
+    /// The real panel's bar height, with the names when they show.
+    private var barHeight: CGFloat {
+        max(cornerHeight, itemLabel?.itemHeight(inRow: glyphRowHeight) ?? 0)
     }
 
     var body: some View {
@@ -126,7 +141,7 @@ struct ThawBarPreview: View {
         let screen = previewScreen
         let sample = screen.flatMap { appState.menuBarManager.averageColors[$0.displayID] }
         let clipShape = ThawBarBorderShape.thawBarClip(
-            height: barHeight,
+            height: cornerHeight,
             roundness: appearance.cornerRoundness
         )
 
@@ -176,7 +191,7 @@ struct ThawBarPreview: View {
         .overlay {
             if appearance.hasBorder {
                 ThawBarBorderShape.thawBarBorder(
-                    height: barHeight,
+                    height: cornerHeight,
                     roundness: appearance.cornerRoundness,
                     borderWidth: CGFloat(appearance.borderWidth)
                 )
@@ -188,6 +203,7 @@ struct ThawBarPreview: View {
         .thawAnimation(ThawMotion.settle, value: layout)
         .thawAnimation(ThawMotion.quick, value: gridColumns)
         .thawAnimation(ThawMotion.quick, value: itemScale)
+        .thawAnimation(ThawMotion.settle, value: showsItemNames)
         .thawAnimation(ThawMotion.settle, value: appearance.cornerRoundness)
         .thawAnimation(ThawMotion.settle, value: appearance.hasBorder)
     }
@@ -201,7 +217,7 @@ struct ThawBarPreview: View {
         switch layout {
         case .horizontal:
             let row = HStack(spacing: itemGap) {
-                ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
+                ForEach(items, id: \.tag) { item in tile(for: item, image: images[item.tag]) }
             }
             ViewThatFits(in: .horizontal) {
                 row
@@ -209,7 +225,7 @@ struct ThawBarPreview: View {
             }
         case .vertical:
             let column = VStack(spacing: itemGap) {
-                ForEach(items, id: \.tag) { item in icon(for: images[item.tag]) }
+                ForEach(items, id: \.tag) { item in tile(for: item, image: images[item.tag]) }
             }
             ViewThatFits(in: .vertical) {
                 column
@@ -235,9 +251,23 @@ struct ThawBarPreview: View {
         return Grid(horizontalSpacing: itemGap, verticalSpacing: itemGap) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 GridRow {
-                    ForEach(row, id: \.tag) { item in icon(for: images[item.tag]) }
+                    ForEach(row, id: \.tag) { item in tile(for: item, image: images[item.tag]) }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func tile(for item: MenuBarItem, image: NSImage?) -> some View {
+        if let itemLabel {
+            ThawBarLabeledItem(
+                name: GroupFolders.label(for: item.tag) ?? MenuBarItemDisplayName.displayName(for: item),
+                label: itemLabel,
+                glyphWidth: image.map { itemSizing.scaledGlyphSize($0.size).width } ?? 0,
+                rowHeight: glyphRowHeight
+            ) { icon(for: image) }
+        } else {
+            icon(for: image)
         }
     }
 
@@ -296,7 +326,9 @@ struct ThawBarPreview: View {
         return capture != nil
             && !LayoutBarItemView.prefersFallback(for: item, in: shownSection, appState: appState, capture: capture)
     }
+}
 
+extension ThawBarPreview {
     /// The tile without the fully transparent columns at its sides, the way the
     /// real panel trims a picture, or the tile itself when there is nothing to trim.
     static func trimmingSides(of tile: NSImage) -> NSImage {

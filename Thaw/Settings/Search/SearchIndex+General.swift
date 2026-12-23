@@ -212,6 +212,7 @@ nonisolated extension SearchIndex {
             title: "When opened by a shortcut",
             descriptionText: String(localized: "Choose whether a shortcut opens the \(Constants.displayName) Bar where Location says or centered on the pointer."),
             pane: .thawBar,
+            section: "Options for all displays",
             keywords: String(
                 localized: "ice bar, thaw bar, mouse, pointer, hotkey, shortcut, keyboard, location, show at mouse pointer",
                 comment: "Words that find the When opened by a shortcut setting in Settings search, separated by commas."

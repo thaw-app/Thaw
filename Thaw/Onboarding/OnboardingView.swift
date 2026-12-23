@@ -15,11 +15,16 @@ enum ThawOnboardingWindowMetrics {
 
 /// The host applies all decisions at completion; the flow never writes settings, so quitting leaves no partial changes.
 nonisolated struct OnboardingOutcome: Equatable, Sendable {
-    var automaticUpdates: Bool
+    var automaticUpdates: AutomaticUpdates
 
     /// A first onboarding starts in Simple Mode; a replay, or an upgrade from an earlier tour, keeps the mode in use.
     static func simpleMode(current: Bool, hasSeenOnboarding: Bool) -> Bool {
         hasSeenOnboarding ? current : true
+    }
+
+    /// The update choice the last page starts on: the one in use once someone has made it, else checking and downloading.
+    static func startingUpdates(current: AutomaticUpdates, hasChosen: Bool) -> AutomaticUpdates {
+        hasChosen ? current : .download
     }
 }
 

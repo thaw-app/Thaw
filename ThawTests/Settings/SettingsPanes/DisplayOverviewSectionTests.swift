@@ -160,9 +160,9 @@ struct DisplayOverviewDestinationTests {
         let navigation = appState.navigationState
         navigation.requestedSettingsSelection = .display(Self.desk)
         let page = OffscreenRender(settingsPage: ThawBarSettingsPane(displaySettings: settings), appState: appState, size: Self.size)
-        await page.settle { navigation.requestedSettingsSelection == nil && pickerValues(in: page).contains("Desk") }
+        await page.settle { navigation.requestedSettingsSelection == nil && page.texts().contains("Desk") }
         #expect(navigation.requestedSettingsSelection == nil)
-        #expect(pickerValues(in: page).contains("Desk"))
+        #expect(page.texts().contains("Desk"))
 
         let profile = UUID()
         navigation.requestedSettingsSelection = .profile(profile)
