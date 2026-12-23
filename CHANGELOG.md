@@ -24,9 +24,6 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Fixed
-
-- On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
 ### New
 
 - Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
@@ -45,6 +42,8 @@ the items under New and Fixed.
 - If you had zoomed Thaw in or out, updating now picks the closest text size instead of going back to the default.
 - Turning on the switch that hides the System & App Protection Override indicator no longer moves the indicator when Thaw couldn't save your choice.
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
+- On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
+- Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
 
 ## [3.0.2] - 2026-12-23
 

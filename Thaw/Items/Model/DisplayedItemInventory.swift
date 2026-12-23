@@ -20,7 +20,7 @@ enum DisplayedItemInventory {
             allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection
         ).retainingRunningOwners(
             processIDs: Set(runningApplications.map(\.processIdentifier)),
-            bundleIdentifiers: Set(runningApplications.compactMap(\.bundleIdentifier))
+            bundleIdentifiers: runningApplications.itemOwnerNames
         ).orderingOverflowStack(savedOrder: appState.itemManager.savedSectionOrder)
     }
 
