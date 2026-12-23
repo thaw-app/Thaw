@@ -33,7 +33,7 @@ extension RevealCaptureSession {
         let maxAttempts = 20
         var previousByIdentifier = [String: MenuBarItem]()
         var settledByIdentifier = [String: MenuBarItem]()
-        var lastRead = [MenuBarItem]()
+        var lastRead: [MenuBarItem]?
         let deadline = clock.now() + Constants.MenuBarTuning.revealCaptureSettleBudget
 
         for attempt in 0 ..< maxAttempts {
@@ -84,10 +84,11 @@ extension RevealCaptureSession {
     }
 
     /// Why a revealed item never settled, for the log.
-    static nonisolated func missReason(for item: MenuBarItem, wasMoving: Bool, lastRead: [MenuBarItem]) -> String {
+    static nonisolated func missReason(for item: MenuBarItem, wasMoving: Bool, lastRead: [MenuBarItem]?) -> String {
         if wasMoving {
             return "still moving"
         }
+        guard let lastRead else { return "the bar was never read" }
         let titles = lastRead.filter { $0.tag.namespace == item.tag.namespace }.map(\.tag.title)
         return titles.isEmpty ? "its app had nothing on the bar" : "its app was on the bar as \(titles)"
     }

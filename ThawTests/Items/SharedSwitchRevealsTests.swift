@@ -170,6 +170,7 @@ struct SharedSwitchRevealsTests {
         let renamed = ItemsFixture.item("Alpha", bundle: "com.example.alpha")
         let other = ItemsFixture.item("Beta")
         #expect(RevealCaptureSession.missReason(for: item, wasMoving: true, lastRead: [item]) == "still moving")
+        #expect(RevealCaptureSession.missReason(for: item, wasMoving: false, lastRead: nil) == "the bar was never read")
         #expect(RevealCaptureSession.missReason(for: item, wasMoving: false, lastRead: [other]) == "its app had nothing on the bar")
         #expect(RevealCaptureSession.missReason(for: item, wasMoving: false, lastRead: [other, renamed]).contains("Alpha"))
     }
