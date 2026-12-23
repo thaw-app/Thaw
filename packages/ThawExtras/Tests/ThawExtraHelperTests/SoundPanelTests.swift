@@ -41,6 +41,12 @@ struct SoundPanelTests {
         let edge = ControlCenterPanel.origin(for: size, below: CGRect(x: 970, y: 800, width: 20, height: 24), on: screen)
         #expect(edge.x == 694)
     }
+
+    @MainActor
+    @Test("The panel leaves its outline to the glass")
+    func panelHasNoWindowShadow() {
+        #expect(!ControlCenterPanel.makePanel().hasShadow)
+    }
 }
 
 @Suite("Bluetooth panel")
