@@ -101,7 +101,7 @@ the items under New and Fixed.
 - @rodrigomcps added Thaw's and the permissions' state to Punkto's Copy Details ([#1933](https://github.com/thaw-app/Thaw/pull/1933)).
 - @AeroCrafter shared Punkto's position reads and reused its owner map on restore ([#1894](https://github.com/thaw-app/Thaw/pull/1894)).
 
-Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) into all 19 languages, by ChartFreak and gerstemann into German, by Corentin Cras-Méneur, DaSNyB and Dahu-l-Arthropode into French, by Ryuichi Arafune, Takeshi Nishimura and Yoshizaki Subaru into Japanese, by Max Zhang into Simplified Chinese, by 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, by Adrao Apxan into Indonesian, by Gabriel Ečegi into Czech, by abelman into Russian, by Alexandre Martins into Brazilian Portuguese, and by Luca Tronchin into Italian.
+Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) into French, Czech, and Simplified and Traditional Chinese, by ChartFreak and gerstemann into German, by Corentin Cras-Méneur, DaSNyB and Dahu-l-Arthropode into French, by Ryuichi Arafune, Takeshi Nishimura and Yoshizaki Subaru into Japanese, by Max Zhang into Simplified Chinese, by 謝昀捷 into Traditional Chinese, by Adam Konopka into Polish, by Adrao Apxan into Indonesian, by Gabriel Ečegi into Czech, by abelman into Russian, by Alexandre Martins into Brazilian Portuguese, and by Luca Tronchin into Italian.
 
 ## [3.0.2-rc] - 2026-12-21
 
