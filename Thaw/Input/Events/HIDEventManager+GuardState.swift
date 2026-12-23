@@ -24,6 +24,14 @@ struct BlankMenuBarPress {
     }
 }
 
+/// Where a second press belongs to the double-click, in Core Graphics coordinates.
+struct ShowOnClickGuardRegion {
+    let frame: CGRect
+    let displayID: CGDirectDisplayID
+    /// The first click gave the app its menus back under the pointer, so a press on them counts too.
+    let coversMenus: Bool
+}
+
 extension HIDEventManager {
     private func captureInlineBlankPress(_ event: CGEvent, appState: AppState) -> Bool {
         guard configuration.showOnClick,

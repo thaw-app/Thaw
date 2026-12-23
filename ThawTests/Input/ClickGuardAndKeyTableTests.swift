@@ -74,6 +74,18 @@ struct ShowOnClickGuardTests {
         #expect(manager.pendingMenuBarClick == nil)
     }
 
+    @Test("A click that closes Hidden starts a double-click only when Always Hidden is still to be shown", arguments: [
+        (false, true, false, true),
+        (true, true, false, false),
+        (false, false, false, false),
+        (false, true, true, false),
+    ])
+    func closingClickPairs(dismissedThawBar: Bool, isEnabled: Bool, isShown: Bool, pairs: Bool) {
+        #expect(HIDEventManager.closingClickPairs(
+            dismissedThawBar: dismissedThawBar, isAlwaysHiddenEnabled: isEnabled, isAlwaysHiddenShown: isShown
+        ) == pairs)
+    }
+
     @Test("A blank-space reveal waits for its own left-button release")
     func blankSpaceClickCompletesOnPairedRelease() throws {
         func event(_ type: CGEventType, number: Int64) throws -> CGEvent {

@@ -73,6 +73,7 @@ the items under New and Fixed.
 - Thaw's Sound, Wi-Fi and Bluetooth panels no longer have a black outline.
 - Opening a hidden item while macOS is slow to show it no longer leaves the menu bar stuck over full-screen apps.
 - ⌘-dragging Thaw's icon to the left, past the Hidden section's edge, no longer moves visible items to Hidden. Reported by @flwrenn in [#1976](https://github.com/thaw-app/Thaw/issues/1976).
+- Double-clicking empty menu bar space while your hidden items are open now shows the Always Hidden ones instead of only closing the section.
 
 ## [3.0.2] - 2026-12-23
 
