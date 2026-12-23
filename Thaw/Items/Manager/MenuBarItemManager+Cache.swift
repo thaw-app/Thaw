@@ -289,7 +289,7 @@ extension MenuBarItemManager {
             hider: sectionController,
             allowsAlwaysHidden: configuration.isAlwaysHiddenSectionEnabled
         )
-        noteRetiredNames(onBar: items)
+        if scanSanityViolation(for: context.cache, on: displayID) == nil { noteRetiredNames(onBar: items) }
         // Conceal snapshots survive exits, so departed items are filtered after rebucketing; assignments stay for relaunch.
         context.cache = context.cache
             .retainingRunningOwners(processIDs: running.processIDs, bundleIdentifiers: running.bundleIdentifiers)
