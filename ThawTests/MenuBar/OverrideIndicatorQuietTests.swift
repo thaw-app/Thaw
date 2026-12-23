@@ -272,6 +272,32 @@ struct OverrideIndicatorQuietTests {
         #expect(rehides.value.first == true)
     }
 
+    @Test("Turning it on moves the icon only once the go-ahead is on record and the switches can be written", arguments: [
+        (true, true), (false, true), (true, false),
+    ])
+    @MainActor
+    func firstRehideNeedsGoAheadAndAccess(consentIsRecorded: Bool, hasAccess: Bool) async throws {
+        let scratch = try Scratch()
+        defer { scratch.remove() }
+        scratch.consent.value = false
+        scratch.recordsConsent.value = consentIsRecorded
+        let quieter = scratch.quieter(hasAccess: hasAccess, rehideDelay: .milliseconds(1))
+        let rehides = Box<[Bool]>([])
+        quieter.rehide = { rehides.value.append($0) }
+        quieter.choose(true)
+        defer { quieter.stop(restoring: false) }
+
+        if consentIsRecorded, hasAccess {
+            try await scratch.wait { !rehides.value.isEmpty }
+            #expect(rehides.value.first == true)
+        } else {
+            try await scratch.wait { !consentIsRecorded || scratch.consent.value }
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(rehides.value.isEmpty)
+            #expect(scratch.writeCalls.value == 0)
+        }
+    }
+
     /// A quieter over a list the test owns, with one candidate, a.app, and the go-ahead on record.
     @MainActor
     private final class Scratch {
@@ -282,6 +308,8 @@ struct OverrideIndicatorQuietTests {
         let landsAnyway = Box(false)
         let writeCalls = Box(0)
         let consent = Box(true)
+        /// Whether a write of the go-ahead goes through.
+        let recordsConsent = Box(true)
         /// The journal as the last list write found it.
         let journalAtWrite = Box<[String]>([])
         /// The writes, in order: "list", "go-ahead on", "go-ahead off".
@@ -313,7 +341,8 @@ struct OverrideIndicatorQuietTests {
                 candidates: { [candidates] in candidates.value },
                 hasAccess: { hasAccess },
                 hasConsent: { [consent] in consent.value },
-                writeConsent: { [consent, events] in
+                writeConsent: { [consent, recordsConsent, events] in
+                    guard recordsConsent.value else { return false }
                     consent.value = $0
                     events.value.append($0 ? "go-ahead on" : "go-ahead off")
                     return true

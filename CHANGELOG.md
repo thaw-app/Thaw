@@ -40,6 +40,7 @@ the items under New and Fixed.
 - Settings export no longer saves a file that import refuses for holding more than 100 profiles or being larger than 32 MB, and import leaves out a profile that is listed without its file.
 - Settings export says so when one of your profiles is damaged, instead of saving a file that can't be imported.
 - If you had zoomed Thaw in or out, updating now picks the closest text size instead of going back to the default.
+- Turning on the switch that hides the System & App Protection Override indicator no longer moves the indicator when Thaw couldn't save your choice.
 - Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
 
 ## [3.0.2] - 2026-12-23

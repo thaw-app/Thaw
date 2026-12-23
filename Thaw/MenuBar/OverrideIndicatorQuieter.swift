@@ -14,9 +14,8 @@ import MenuBarModel
 /// without a Dock icon, which menu bar apps are), when macOS grants the override to something new
 /// (the grants database changes), when a switch is flipped back on in System Settings (it posts the
 /// same notification the agent listens for), and every few minutes, since macOS gives a reinstalled
-/// app a fresh switch. What it added
-/// is journaled, so turning the setting off puts the user's own choices back. After each pass that
-/// switched something off, `rehide` runs a moment later: the indicator has become a plain icon by
+/// app a fresh switch. What it added is journaled, so turning the setting off puts the user's own choices back.
+/// After a run's first pass, and each pass that switched something off, `rehide` runs a moment later: the indicator has become a plain icon by
 /// then, and Native hiding puts it away.
 ///
 /// Nothing is switched off on the stored choice alone, which anything running as the user can
@@ -65,6 +64,8 @@ final class OverrideIndicatorQuieter {
     private var lastWritten: [String]?
     /// Bumped by start, so a pass left over from an earlier run can tell it was stopped meanwhile.
     private var run = 0
+    /// Whether this run got past the access and the go-ahead yet. The first pass that does forces a rehide.
+    private var hasPassed = false
     /// The pass or restore queued last. Each reads the list, writes it and journals what it did, so
     /// they run one at a time: two interleaved would journal against a list the other has changed.
     private var lastWork: Task<Void, Never>?
@@ -143,13 +144,13 @@ final class OverrideIndicatorQuieter {
         isRunning = true
         run += 1
         let run = run
+        hasPassed = false
         Task {
             if recordingConsent {
                 await recordConsent(ofRun: run)
             }
             await pass(ofRun: run)
         }
-        scheduleRehide(force: true)
         if watchesSystem {
             launches = RunningApplicationsWatch { [weak self] change in
                 guard !change.launched.isEmpty else { return }
@@ -244,7 +245,8 @@ final class OverrideIndicatorQuieter {
         let plan = OverrideIndicatorQuiet.switchedOff(current: readList(), candidates: candidates)
         // The icon can come back on its own (macOS re-creates it), so every pass puts it away again;
         // without a write that costs nothing when the icon is already where it belongs.
-        scheduleRehide(force: false)
+        scheduleRehide(force: !hasPassed)
+        hasPassed = true
         guard !plan.added.isEmpty else { return 0 }
         // Journaled before the write, and flushed: were Thaw to quit between the two, the switches
         // would be off with no record, and the next launch would take them for the person's own.
