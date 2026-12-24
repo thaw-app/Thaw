@@ -31,7 +31,7 @@ the items under New and Fixed.
 - You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
 - With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
 - Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
-- You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. By @mackid1993.
+- You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. In a bar opened with a shortcut, Option or Command-Option with an arrow key moves the highlighted item, and VoiceOver has the moves in its actions menu. By @mackid1993.
 
 ### Fixed
 

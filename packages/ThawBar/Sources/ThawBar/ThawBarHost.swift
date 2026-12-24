@@ -102,7 +102,8 @@ public nonisolated struct ThawBarAnchorIcon: Equatable, Sendable {
 ///
 /// The bar's own text is looked up in the host app's Localizable string catalog, which needs these
 /// keys to show it translated: "%@ Bar" (the panel's title, with the app's name), "Loading menu bar
-/// items…", "Couldn’t load menu bar items", "Couldn’t show menu bar items", "Click" and "Right-click".
+/// items…", "Couldn’t load menu bar items", "Couldn’t show menu bar items", "Click", "Right-click",
+/// "Move left" and "Moved %@ left", and the last two for right, up and down.
 @MainActor
 public protocol ThawBarHost: AnyObject {
     // MARK: Drawing: read while the bar draws, so observable state read here redraws it.
