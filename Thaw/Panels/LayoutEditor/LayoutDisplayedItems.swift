@@ -43,6 +43,14 @@ enum LayoutDisplayedItems {
         return appState.groupFolders.listing(listed, in: section, .init(appState: appState))
     }
 
+    /// Hidden items are cached by the seats they last had, so a drop would spring back.
+    nonisolated static func authoredOrdered(_ items: [MenuBarItem], own: [String], visible: [String]) -> [MenuBarItem] {
+        let keys = Set(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let visibleKeys = keys.intersection(visible.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        let ownOrdered = OverflowLaneOrder.displayed(items, identifier: \.uniqueIdentifier, authored: own, concealed: keys.subtracting(visibleKeys))
+        return OverflowLaneOrder.displayed(ownOrdered, identifier: \.uniqueIdentifier, authored: visible, concealed: visibleKeys)
+    }
+
     /// Pills cannot be moved or hidden. The overflow budget still reserves their room.
     nonisolated static func isArrangeable(_ item: MenuBarItem) -> Bool {
         !item.tag.isTransientIndicator

@@ -60,7 +60,7 @@ extension MenuBarItemImageCache {
         let preApplyImages = capturesByTag
 
         var didChange = dropDisprovenCaptures(of: pass)
-        evictCaptures(notIn: allValidTags.union(assignedSnapshotTags))
+        evictCaptures(notIn: allValidTags.union(assignedSnapshotTags).union(CapturedTagValidity.recordedTags(lookAlikeIdentifiers(in: appState))))
         markMostRecentlyUsed(pass.captured.keys)
         if dropSupersededCaptures(by: Set(pass.captured.keys)) {
             didChange = true

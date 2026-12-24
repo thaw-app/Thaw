@@ -17,13 +17,54 @@ enum ThawBarItems {
         itemManager: MenuBarItemManager,
         menuBarManager: MenuBarManager
     ) -> [MenuBarItem] {
-        menuBarManager.sectionController.overflowOrdered(items(
+        let controller = menuBarManager.sectionController
+        let listed = controller.overflowOrdered(items(
             in: section,
             folderMembers: folderMembers,
             itemManager: itemManager,
             switchedOff: menuBarManager.nativeAppHidingExperiment.userSwitchedOffBundleIDs,
             replacedOriginals: menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
         ))
+        guard folderMembers == nil, controller.revealedSection == nil, itemManager.host.isNativeHidingActive() else { return listed }
+        let shown = excludingDrawnApps(listed) { controller.isEffectivelyConcealed($0) }
+        let order = controller.sectionItemOrder
+        let completed = completingOverflowedApps(
+            shown,
+            visible: order[.visible] ?? [],
+            present: Set(itemManager.managedItems.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(itemManager.retiredItemNames)
+        ) { controller.authoredSection(for: $0.uniqueIdentifier) == .visible }
+        return LayoutDisplayedItems.authoredOrdered(completed, own: order[section] ?? [], visible: order[.visible] ?? [])
+    }
+
+    /// Native hiding switches an app on whole, so an app with any item shown is on the menu bar already.
+    /// With nothing concealed the hiding is not applied yet, and the list stays as it is.
+    nonisolated static func excludingDrawnApps(_ items: [MenuBarItem], isConcealed: (MenuBarItem) -> Bool) -> [MenuBarItem] {
+        let concealed = items.map(isConcealed)
+        guard concealed.contains(true) else { return items }
+        let drawn = Set(zip(items, concealed).filter { !$0.1 }.map(\.0.tag.namespace))
+        return items.filter { !drawn.contains($0.tag.namespace) }
+    }
+
+    /// While overflow has an app switched off the inventory keeps only the items it last read.
+    nonisolated static func completingOverflowedApps(
+        _ items: [MenuBarItem],
+        visible: [String],
+        present: Set<String>,
+        isOverflowed: (MenuBarItem) -> Bool
+    ) -> [MenuBarItem] {
+        let apps = Set(items.filter(isOverflowed).map(\.tag.namespace))
+        guard !apps.isEmpty else { return items }
+        var seen = present.union(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        var result = items
+        for identifier in visible {
+            guard let standIn = LayoutAbsentItems.standIn(for: identifier), apps.contains(standIn.tag.namespace),
+                  !standIn.tag.isTransientIndicator, !MenuBarItemTag.hasVolatileTitles(FoldedAbsentees.namespace(of: identifier)),
+                  seen.insert(MenuBarItemTag.canonicalPersistentIdentifier(identifier)).inserted,
+                  let last = result.lastIndex(where: { $0.tag.namespace == standIn.tag.namespace })
+            else { continue }
+            result.insert(standIn, at: last + 1)
+        }
+        return result
     }
 
     /// A folder's members when one is open, otherwise the section's items without the apps you switched off.
