@@ -53636,6 +53636,9 @@
         }
       }
     },
+    "Forget Item" : {
+
+    },
     "Forget this display?" : {
       "localizations" : {
         "cs" : {
@@ -53669,6 +53672,9 @@
           }
         }
       }
+    },
+    "Forgot %@. Undo brings it back." : {
+      "comment" : "VoiceOver, after Forget Item in Layout"
     },
     "Forward" : {
       "localizations" : {
