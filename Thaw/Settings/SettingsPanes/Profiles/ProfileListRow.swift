@@ -84,3 +84,52 @@ struct ProfileListRow<Actions: View>: View {
         .contentShape(Rectangle())
     }
 }
+
+#if DEBUG
+    /// One row in each state it can be in.
+    struct ProfileListRowStates: View {
+        @State private var editingName = ProfilePreviewSamples.travel.name
+
+        var body: some View {
+            VStack(spacing: ThawSpacing.hairline) {
+                row(ProfilePreviewSamples.work)
+                row(ProfilePreviewSamples.focus, isSelected: true, isActive: true)
+                row(ProfilePreviewSamples.travel, showsApplyProgress: true)
+                row(ProfilePreviewSamples.travel, isEditing: true)
+            }
+        }
+
+        private func row(
+            _ profile: ProfileMetadata,
+            isSelected: Bool = false,
+            isActive: Bool = false,
+            showsApplyProgress: Bool = false,
+            isEditing: Bool = false
+        ) -> some View {
+            ProfileListRow(
+                profile: profile,
+                isSelected: isSelected,
+                showsFocus: isSelected,
+                isActive: isActive,
+                isApplying: showsApplyProgress,
+                showsApplyProgress: showsApplyProgress,
+                isEditing: isEditing,
+                editingName: $editingName,
+                select: { /* Preview only. */ },
+                apply: { /* Preview only. */ },
+                commitRename: { /* Preview only. */ },
+                actions: sampleActions
+            )
+        }
+
+        private func sampleActions() -> some View {
+            Button("Rename") { /* Preview only. */ }
+        }
+    }
+
+    #Preview("Profile rows") {
+        ProfileListRowStates()
+            .padding()
+            .frame(width: 560)
+    }
+#endif

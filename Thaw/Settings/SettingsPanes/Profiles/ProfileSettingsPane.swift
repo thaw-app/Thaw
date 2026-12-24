@@ -363,3 +363,30 @@ extension ProfileSettingsPane {
         }
     }
 }
+
+#if DEBUG
+    /// The page asks a stand-in for the app, which refuses to apply, save or delete anything, and no
+    /// file panel opens. See ProfilePreviewSamples.link.
+    #Preview("Profiles") {
+        SettingsPagePreview(
+            prepare: { ProfilePreviewSamples.fill($0.profileManager) },
+            page: { appState in
+                ProfileSettingsPane(
+                    profileManager: appState.profileManager,
+                    fileChoosers: .init(save: { _ in nil }, open: { nil }),
+                    remote: ProfilePreviewSamples.link(to: appState.profileManager)
+                )
+            }
+        )
+    }
+
+    #Preview("No profiles") {
+        SettingsPagePreview { appState in
+            ProfileSettingsPane(
+                profileManager: appState.profileManager,
+                fileChoosers: .init(save: { _ in nil }, open: { nil }),
+                remote: ProfilePreviewSamples.link(to: appState.profileManager)
+            )
+        }
+    }
+#endif

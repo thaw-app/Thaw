@@ -317,3 +317,15 @@ extension ProfilePreviewModel {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Profile preview") {
+        SettingsPagePreview { _ in
+            ProfilePreviewView(
+                profile: ProfilePreviewSamples.profile(),
+                diff: ProfilePreviewSamples.diff,
+                liveImages: ProfilePreviewSamples.liveImages
+            )
+        }
+    }
+#endif

@@ -160,3 +160,15 @@ private struct ProfileStageItem: View {
         .accessibilityLabel(Text(verbatim: title))
     }
 }
+
+#if DEBUG
+    #Preview("Profile's menu bar") {
+        SettingsPagePreview { _ in
+            ProfileMenuBarStage(
+                sections: ProfilePreviewModel.sections(for: ProfilePreviewSamples.profile().menuBarLayout),
+                liveImages: ProfilePreviewSamples.liveImages
+            )
+            .padding()
+        }
+    }
+#endif

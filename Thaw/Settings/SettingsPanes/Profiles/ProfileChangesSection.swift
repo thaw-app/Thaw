@@ -63,3 +63,31 @@ struct ProfileChangesSection: View {
         }
     }
 }
+
+#if DEBUG
+    /// The preview's bar holds no items, so the profile's bar is drawn empty here. "Profile preview"
+    /// in ProfilePreviewView.swift draws one with items.
+    #Preview("What applying changes") {
+        ProfilesSettingsPreview { _ in
+            ProfileChangesSection(
+                name: ProfilePreviewSamples.work.name,
+                profile: ProfilePreviewSamples.profile(),
+                diff: ProfilePreviewSamples.diff,
+                update: { _ in /* Preview only. */ },
+                updateAll: { /* Preview only. */ }
+            )
+        }
+    }
+
+    #Preview("Unreadable profile") {
+        ProfilesSettingsPreview { _ in
+            ProfileChangesSection(
+                name: ProfilePreviewSamples.work.name,
+                profile: nil,
+                diff: nil,
+                update: { _ in /* Preview only. */ },
+                updateAll: { /* Preview only. */ }
+            )
+        }
+    }
+#endif

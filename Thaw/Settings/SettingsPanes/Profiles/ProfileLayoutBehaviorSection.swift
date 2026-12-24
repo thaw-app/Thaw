@@ -50,3 +50,17 @@ struct ProfileLayoutBehaviorSection: View {
         }
     }
 }
+
+#if DEBUG
+    /// Without a link the switches save to the preview's own profile list, so they can be tried.
+    #Preview("Layout behavior") {
+        ProfilesSettingsPreview { appState in
+            ProfileLayoutBehaviorSection(
+                profileManager: appState.profileManager,
+                profile: ProfilePreviewSamples.work,
+                errorMessage: .constant(nil),
+                remote: nil
+            )
+        }
+    }
+#endif
