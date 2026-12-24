@@ -20482,6 +20482,9 @@
         }
       }
     },
+    "Arrange freely; nothing is hidden until you finish." : {
+
+    },
     "Arrange menu bar items" : {
       "localizations" : {
         "cs" : {
@@ -26388,6 +26391,9 @@
           }
         }
       }
+    },
+    "Capturing pictures of icons that have none. The menu bar may change for a moment." : {
+
     },
     "Caution" : {
       "localizations" : {
@@ -46687,6 +46693,9 @@
           }
         }
       }
+    },
+    "Edit to arrange the menu bar." : {
+
     },
     "Editing" : {
       "localizations" : {
@@ -77337,6 +77346,9 @@
         }
       }
     },
+    "Move left in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
+    },
     "Move menu bar items from Visible into Hidden when they don’t fit beside the notch. Disable to keep the saved profile layout exactly as authored." : {
       "localizations" : {
         "cs" : {
@@ -77558,6 +77570,9 @@
           }
         }
       }
+    },
+    "Move right in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
     },
     "Move some items to Hidden to make room." : {
       "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
@@ -122532,6 +122547,9 @@
           }
         }
       }
+    },
+    "Stop Editing" : {
+
     },
     "Stop Showing as Folder" : {
       "localizations" : {

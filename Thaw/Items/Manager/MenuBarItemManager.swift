@@ -625,9 +625,9 @@ final class MenuBarItemManager {
         // any other pass would only burn the convergence budget and log a failure.
         guard !arrangementForbidsMoves else { return }
         writeConcealedOrderForManualEdit(in: section)
-        let identifiers = savedSectionOrder[sectionKey(for: section)] ?? []
+        let identifiers = overflowArrangingHold.placing ?? savedSectionOrder[sectionKey(for: section)] ?? []
         if section == .visible, !identifiers.isEmpty {
-            authoredVisibleOrderPendingPhysicalApply = true
+            authoredVisibleOrderPendingPhysicalApply = true; overflowArrangingHold.noteOrder(identifiers, isUserEdit: ExplicitLayoutEdit.isActive)
             noteAuthoredEditCommitted()
         }
         if section == .visible,
@@ -639,7 +639,7 @@ final class MenuBarItemManager {
             authoredVisibleOrderApplyTask = Task { @MainActor [weak self] in
                 // Debounce successive drops of one pane drag session.
                 try? await Task.sleep(for: .milliseconds(400))
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, !overflowArrangingHold.isHeld else { return }
                 defer {
                     // A cancelled predecessor must not clear its replacement.
                     if !Task.isCancelled {

@@ -47,6 +47,7 @@ extension LayoutBarContainer {
             return handleDrag(draggingInfo, phase: .updated)
         case .exited:
             setIsDropTarget(false)
+            noteGroupLeft(by: sourceView)
             releaseDraggedBlock(from: sourceView)
             return .move
         case .updated:
@@ -146,9 +147,8 @@ extension LayoutBarContainer {
             return
         }
         let cursorX = sweepX(at: windowLocation)
-        // The whole group travels together, so a drop onto any of its own
-        // members is a no-op rather than a reorder.
-        let unitViews = dragUnitViews(for: sourceView)
+        // Inside its group an item moves alone; once it has left, the group travels whole until the drop.
+        guard let unitViews = groupDragUnit(of: sourceView, at: cursorX) else { return }
         sourceView.dragUnitCount = unitViews.count
         let unitIdentities = Set(unitViews.map(ObjectIdentifier.init))
         guard

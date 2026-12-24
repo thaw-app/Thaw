@@ -46,6 +46,7 @@ struct LayoutSelectionToolbar: View {
 /// the two.
 struct LayoutSelectionToolbarSwap: ViewModifier {
     let selection: LayoutSelectionModel
+    var isEnabled = true
 
     func body(content: Content) -> some View {
         let isShown = selection.count > 1
@@ -59,14 +60,14 @@ struct LayoutSelectionToolbarSwap: ViewModifier {
                 .opacity(isShown ? 1 : 0)
                 .allowsHitTesting(isShown)
                 .accessibilityHidden(!isShown)
-                .disabled(!isShown)
+                .disabled(!isShown || !isEnabled)
         }
         .thawAnimation(ThawMotion.quick, value: isShown, reduced: .fade)
     }
 }
 
 extension View {
-    func layoutSelectionToolbar(_ selection: LayoutSelectionModel) -> some View {
-        modifier(LayoutSelectionToolbarSwap(selection: selection))
+    func layoutSelectionToolbar(_ selection: LayoutSelectionModel, isEnabled: Bool = true) -> some View {
+        modifier(LayoutSelectionToolbarSwap(selection: selection, isEnabled: isEnabled))
     }
 }

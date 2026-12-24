@@ -64,10 +64,10 @@ extension MenuBarItemManager {
         // Includes stand-ins for folded items and items overflow conceals.
         let items = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
         let groups = appState.itemGroupManager.resolvedGroups(for: items)
-        guard Self.commitSorted(items, in: section, direction: direction, groups: groups, controller: controller) else { return }
-        Self.diagLog.info("Alphabetical sort: section=\(section.rawValue) direction=\(String(describing: direction)) items=\(items.count)")
         // The sort menu is the user arranging in Layout, so Manual lets it move the items.
         ExplicitLayoutEdit.perform {
+            guard Self.commitSorted(items, in: section, direction: direction, groups: groups, controller: controller) else { return }
+            Self.diagLog.info("Alphabetical sort: section=\(section.rawValue) direction=\(String(describing: direction)) items=\(items.count)")
             scheduleSectionOrderApply(for: section)
             Task { @MainActor [weak self] in
                 guard let self else { return }

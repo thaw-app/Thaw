@@ -103,7 +103,7 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard isStarted, !overflowRevealRoom.blocks(reason), !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
+        guard isStarted, !overflowHoldBlocks(reason), !overflowRevealRoom.blocks(reason), !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
             resetOverflowState()
@@ -315,7 +315,7 @@ extension MenuBarItemManager {
         let overflowSet = Set(overflowResult.overflowUIDs)
         let overflowItems = visibleLive.filter { overflowSet.contains($0.uniqueIdentifier) }
         // Concealment needs no cursor or synthetic drag and is the only action permitted for observed changes.
-        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, controller: controller, permit: permit), nativeOverflowActive: isNativeOverflowActive)
+        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, reason: reason, controller: controller, permit: permit), nativeOverflowActive: isNativeOverflowActive)
         if didChange {
             MenuBarItemManager.diagLog.info(
                 "macOS 27 overflow: temporarily concealing \(overflowSet.count) authored-visible item(s)"
@@ -323,7 +323,7 @@ extension MenuBarItemManager {
         }
 
         // Only explicit requests restore authored order; oscillating overflow sets would repeatedly drag the boundary item.
-        if reason.permitsOrderEnforcement {
+        if reason.permitsOrderEnforcement, !overflowHoldBlocks(reason) {
             await applySectionItemOrder(
                 sections: [.visible],
                 controller: controller,

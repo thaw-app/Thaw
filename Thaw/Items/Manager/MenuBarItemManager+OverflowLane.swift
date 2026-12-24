@@ -150,9 +150,12 @@ extension MenuBarItemManager {
     func concealOverflow(
         _ items: [MenuBarItem],
         planned: Set<String>,
+        reason: LayoutChangeReason? = nil,
         controller: any MenuBarSectionControlling,
         permit: borrowing StoreWritePermit
     ) -> Bool {
+        // Edit can begin while the pass reads the arrow.
+        if let reason, overflowHoldBlocks(reason) { return false }
         let held = overflowReturnsHeldForSeating(planned: planned, controller: controller, permit: permit)
         noteOverflowReturns(planned: planned.union(held), controller: controller)
         photographAppsKeptDrawn()

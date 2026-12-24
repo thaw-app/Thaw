@@ -18,6 +18,8 @@ struct LayoutBarsSection: View {
     var onBarsHeightChange: ((CGFloat) -> Void)?
     /// macOS is leaving items off the bar, as the page's warning has settled it.
     var isOutOfRoom = false
+    /// Under Native hiding only while editing.
+    var isEditable = true
     /// The items selected across the bars in Settings, which the toolbar under them acts on.
     @State private var ownSelection = LayoutSelectionModel(onMultiSelect: { FeatureTips.shared.noteMultiSelect() })
     /// One surface in Settings; the three bars as cards in the Layout window, the Pop Out Editor.
@@ -29,7 +31,7 @@ struct LayoutBarsSection: View {
         // A header avoids row clipping 20pt below the card's top edge; no rows means no card obscuring the first bar.
         Section { /* No rows: the bars are the header. */ } header: {
             // Wrapped, so every item and every section shows without scrolling sideways during a drag.
-            FoldedMenuBar(itemManager: itemManager, arrangement: arrangement, sharedSelection: selection ?? ownSelection, wrapsRows: true, isOutOfRoom: isOutOfRoom)
+            FoldedMenuBar(itemManager: itemManager, arrangement: arrangement, sharedSelection: selection ?? ownSelection, wrapsRows: true, isOutOfRoom: isOutOfRoom, isEditable: isEditable)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { onBarsHeightChange?($0) }
                 .textCase(nil)
                 .font(ThawType.body)
@@ -50,7 +52,14 @@ struct LayoutBarsSection: View {
                     LayoutPopOutButton()
                 }
                 // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
-                .layoutSelectionToolbar(ownSelection)
+                .layoutSelectionToolbar(ownSelection, isEnabled: isEditable)
+            }
+        }
+        // A selection made while editing would keep its toolbar's moves after Done.
+        .onChange(of: isEditable) { _, editable in
+            if !editable {
+                ownSelection.clear()
+                selection?.clear()
             }
         }
 

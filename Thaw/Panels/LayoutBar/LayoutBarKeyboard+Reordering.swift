@@ -190,9 +190,9 @@ extension LayoutBarKeyboard {
             undoManager.setActionName(actionName)
         }
         let controller = appState.menuBarManager.sectionController
-        appState.groupFolders.save(order, of: section, to: controller)
         // Marked here rather than at the key handler so undo and redo are explicit edits too.
         ExplicitLayoutEdit.perform {
+            appState.groupFolders.save(order, of: section, to: controller)
             appState.itemManager.scheduleSectionOrderApply(for: section)
             Task { @MainActor in
                 if section != .visible,
@@ -218,7 +218,7 @@ extension LayoutBarKeyboard {
     // MARK: Focus restoration
 
     /// Recycled item views can lose focus before a move lands; retry by tag after the cache refresh rebuilds them.
-    private static func refocusAfterRebuild(
+    static func refocusAfterRebuild(
         tag: MenuBarItemTag,
         in section: MenuBarSection.Name,
         window: NSWindow?
@@ -274,11 +274,11 @@ extension LayoutBarKeyboard {
 
     // MARK: Helpers
 
-    private static func moveActionName(_ item: MenuBarItem) -> String {
+    static func moveActionName(_ item: MenuBarItem) -> String {
         String(localized: "Move \(item.displayName)")
     }
 
-    private static func announce(_ message: String) {
+    static func announce(_ message: String) {
         NSAccessibility.post(
             element: NSApp as Any,
             notification: .announcementRequested,
