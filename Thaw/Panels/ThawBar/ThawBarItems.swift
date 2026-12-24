@@ -26,13 +26,23 @@ enum ThawBarItems {
             replacedOriginals: menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
         ))
         guard folderMembers == nil, controller.revealedSection == nil, itemManager.host.isNativeHidingActive() else { return listed }
+        let shown = excludingDrawnApps(listed) { controller.isEffectivelyConcealed($0) }
         let order = controller.sectionItemOrder
         let completed = completingOverflowedApps(
-            listed,
+            shown,
             visible: order[.visible] ?? [],
             present: Set(itemManager.managedItems.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(itemManager.retiredItemNames)
         ) { controller.authoredSection(for: $0.uniqueIdentifier) == .visible }
         return LayoutDisplayedItems.authoredOrdered(completed, own: order[section] ?? [], visible: order[.visible] ?? [])
+    }
+
+    /// Native hiding switches an app on whole, so an app with any item shown is on the menu bar already.
+    /// With nothing concealed the hiding is not applied yet, and the list stays as it is.
+    nonisolated static func excludingDrawnApps(_ items: [MenuBarItem], isConcealed: (MenuBarItem) -> Bool) -> [MenuBarItem] {
+        let concealed = items.map(isConcealed)
+        guard concealed.contains(true) else { return items }
+        let drawn = Set(zip(items, concealed).filter { !$0.1 }.map(\.0.tag.namespace))
+        return items.filter { !drawn.contains($0.tag.namespace) }
     }
 
     /// While overflow has an app switched off the inventory keeps only the items it last read.
