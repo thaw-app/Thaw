@@ -36,10 +36,10 @@ struct DragSettleOrderTests {
         bar(names)[.visible].map(\.uniqueIdentifier)
     }
 
-    /// A manager on the test clock whose saved Visible order is alpha, beta, gamma.
-    private static func manager(clock: TestClock, native: Bool = true) -> MenuBarItemManager {
+    /// A manager on the test clock, under Native hiding, whose saved Visible order is alpha, beta, gamma.
+    private static func manager(clock: TestClock) -> MenuBarItemManager {
         let manager = MenuBarItemManager(barSettling: BarSettling(now: { clock.now }))
-        manager.host.isNativeHidingActive = { native }
+        manager.host.isNativeHidingActive = { true }
         manager.savedSectionOrder = [key: ids(["alpha", "beta", "gamma"])]
         return manager
     }
@@ -77,7 +77,7 @@ struct DragSettleOrderTests {
     func arrivalInsideSettleKeepsDrag() {
         let clock = TestClock()
         let start = clock.now
-        let manager = Self.manager(clock: clock, native: false)
+        let manager = Self.manager(clock: clock)
         // A settled mirror before the drag saw the three items.
         let mirroredBefore = manager.mirrorSavedSectionOrderIfSettled(from: Self.bar(["alpha", "beta", "gamma"]), displays: Self.displays)
         #expect(mirroredBefore)
