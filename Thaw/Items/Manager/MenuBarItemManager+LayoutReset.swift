@@ -150,24 +150,8 @@ extension MenuBarItemManager {
                 )
         }
 
-        let transientTags: [MenuBarItemTag] = [
-            .audioVideoModule,
-            .faceTime,
-            .screenCaptureUI,
-            .gameMode,
-        ]
-        let permanentNonProfileBounds = items.compactMap { item -> CGRect? in
-            guard !isProfileItem(item),
-                  item.tag != .controlCenter,
-                  item.tag != .visibleControlItem
-            else { return nil }
-            if transientTags.contains(where: {
-                $0.namespace == item.tag.namespace && $0.title == item.tag.title
-            }) || item.isTransientControlCenterItem {
-                return nil
-            }
-            return item.bounds
-        }
+        let reservations = overflowReservations(items, on: screen.displayID, isProfileItem: isProfileItem)
+        let permanentNonProfileBounds = reservations.bounds
 
         let overflowControlBounds = controller.nativeOverflowControlBounds(on: screen.displayID)
         let referenceBudget = MenuBarCapacitySnapshot
@@ -181,7 +165,7 @@ extension MenuBarItemManager {
         let availableWidth = capacity.availableWidth(
             applicationMenus: .visible,
             reserving: permanentNonProfileBounds
-        )
+        ).map { $0 - reservations.pillShortfall }
 
         let controlUIDs = Self.overflowControlUIDs(in: items)
         let visibleCtrl = items.first(where: { $0.tag == .visibleControlItem })
