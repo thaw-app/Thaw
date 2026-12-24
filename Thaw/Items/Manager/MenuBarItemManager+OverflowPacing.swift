@@ -208,6 +208,7 @@ extension MenuBarItemManager {
     /// Arranging, a revealed section, or an item in use from the Thaw Bar.
     private var isBarChangingForUser: Bool {
         barSettling.isSettling || isUserArrangingMenuBar || isSectionShownByUser
+            || !overflowRevealRoom.added.isEmpty
     }
 
     /// `insists` only skips the wait for a complete read, which a folded bar may never give.
