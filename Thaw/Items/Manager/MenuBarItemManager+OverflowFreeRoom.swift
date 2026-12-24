@@ -80,7 +80,8 @@ extension MenuBarItemManager {
             freeRoom: isUp ? nil : OverflowSlackCheck.freeRoom(
                 drawn: drawn.map(\.bounds),
                 laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
-            ).map { max(0, $0 - pillShortfall) }
+            ).map { max(0, $0 - pillShortfall) },
+            laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
         )
     }
 
@@ -100,6 +101,8 @@ extension MenuBarItemManager {
         let unit = members.map { uids in
             (width: uids.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) }, items: uids.count)
         }
+        // A failed return holds back units as wide as it, not narrower ones the room may hold.
+        if let unit, overflowReturnFailed(arrow: arrow, unitWidth: unit.width) { return }
         guard let lowered = OverflowSlackCheck.lowered(
             held: held,
             headroom: arrow.headroom,

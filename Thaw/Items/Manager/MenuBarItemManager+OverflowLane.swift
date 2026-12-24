@@ -154,6 +154,7 @@ extension MenuBarItemManager {
         permit: borrowing StoreWritePermit
     ) -> Bool {
         let held = overflowReturnsHeldForSeating(planned: planned, controller: controller, permit: permit)
+        noteOverflowReturns(planned: planned.union(held), controller: controller)
         let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held)
         guard !absent.isEmpty else {
             return controller.setOverflowHiddenItems(items)

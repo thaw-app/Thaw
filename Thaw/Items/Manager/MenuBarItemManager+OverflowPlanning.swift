@@ -52,7 +52,7 @@ extension MenuBarItemManager {
         let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
-        _ = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
+        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
@@ -60,12 +60,13 @@ extension MenuBarItemManager {
         let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
         let groupPolicy = overflowGroups(context.visibleLive)
         let (budget, result, accepted, isPending) = resolveOverflowPlan(context: context, candidate: candidate, partition: partition, occlusion: occlusion, occludedWidth: occludedWidth, parked: parked, carriedAfterPrune: overflowDeficits.parkedLanes[context.display.id]?.width, confirmedSeatedWidth: (isBarSettled && hasFreshRead) ? partition.seatedWidth : nil, wasPendingOnDisplay: overflowDeficits.pendingParkedObservation?.displayID == context.display.id, readGeneration: readGeneration, groupPolicy: groupPolicy, controller: controller)
-        overflowDeficits.recordConcealedTrustedWidths(for: result.overflowUIDs, measuredWidths: context.visibleLive.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0.bounds.width) }, fallbackWidths: prePlanTrusted)
+        let final = planWithHeldReturns(result, context: context, budget: budget, groups: groupPolicy, partition: partition, failed: overflowDeficits.parkedLanes[context.display.id]?.failedUIDs ?? [], concealed: Set(controller.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier)), reading: returnReading)
+        overflowDeficits.recordConcealedTrustedWidths(for: final.overflowUIDs, measuredWidths: context.visibleLive.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0.bounds.width) }, fallbackWidths: prePlanTrusted)
         if accepted {
             logParkedDeficitChange(parked: parked, parkedCount: partition.parkedItems.count, isNativeOverflowActive: context.isNativeOverflowActive)
         }
         logOverflowBudget(context: context, partition: partition, occlusion: occlusion, isPendingConfirmation: isPending, budget: budget)
-        return result
+        return final
     }
 
     private func prePlanTrustedWidths(context: OverflowPlanContext, readGeneration: UInt64?, allowPending: Bool) -> [String: CGFloat] {
@@ -308,18 +309,20 @@ extension MenuBarItemManager {
         budget: CGFloat,
         seatedCanonicalUIDs: Set<String>,
         concealedFailedCanonicalUIDs: Set<String>,
-        groups: MenuBarItemGroupPolicy.GroupSet
+        groups: MenuBarItemGroupPolicy.GroupSet,
+        heldReturns: Set<String> = []
     ) -> LayoutSolver.NotchOverflowResult {
-        guard !concealedFailedCanonicalUIDs.isEmpty,
-              result.overflowUIDs.contains(where: { seatedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) })
-        else { return result }
+        let evictsSeated = result.overflowUIDs.contains { seatedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
+        let failed = evictsSeated ? concealedFailedCanonicalUIDs : []
+        guard !failed.isEmpty || !heldReturns.isEmpty else { return result }
         let visibleUIDs = Array(context.desiredFiltered.prefix(while: { $0 != context.controlUIDs.hidden }))
-        var reservedCanonical = concealedFailedCanonicalUIDs
-        for uid in visibleUIDs where concealedFailedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) {
+        var reservedCanonical = failed
+        for uid in visibleUIDs where failed.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) {
             guard let groupIndex = groups.groupIndex(of: uid) else { continue }
             let members = Set(groups.members(ofGroup: groupIndex).map(MenuBarItemTag.canonicalPersistentIdentifier))
             if members.isDisjoint(with: seatedCanonicalUIDs) { reservedCanonical.formUnion(members) } else { reservedCanonical.subtract(members) }
         }
+        reservedCanonical.formUnion(heldReturns.map(MenuBarItemTag.canonicalPersistentIdentifier))
         let reservedUIDs = visibleUIDs.filter { $0 != context.controlUIDs.visible && reservedCanonical.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
         guard !reservedUIDs.isEmpty else { return result }
         let reservedSet = Set(reservedUIDs)
