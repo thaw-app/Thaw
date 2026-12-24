@@ -234,7 +234,7 @@ extension LayoutBarPaddingView {
     private func dropWithinSection(_ drop: ItemDrop, view: LayoutBarArrangedView) -> DropResult {
         guard let index = arrangedViews.firstIndex(of: view) else { return .refused }
         let previousOrder = LayoutReorderUndo.orderBeforeDrag(view.dragStartSectionOrder, matching: drop.orderedItems)
-        if sectionIsPhysicallyLive(container.section, controller: drop.controller) {
+        if sectionIsPhysicallyLive(container.section, controller: drop.controller), !LayoutAbsentItems.isStandIn(drop.item) {
             if container.section == .visible, let appState = container.appState {
                 return reorderVisible(drop, view: view, at: index, previousOrder: previousOrder, appState: appState)
             }

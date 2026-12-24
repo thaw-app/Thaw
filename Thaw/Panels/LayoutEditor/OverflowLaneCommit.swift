@@ -23,13 +23,13 @@ extension MenuBarSectionControlling {
         }
         let concealed = overflowHiddenIdentifiers
         guard !concealed.isEmpty || section != .visible else {
-            setSectionOrder(from: items, for: section)
+            commitLane(items, for: section)
             return
         }
         let authored = overflowAuthoredVisibleOrder
         let edited: [String]
         if section == .visible {
-            setSectionOrder(from: items, for: .visible)
+            commitLane(items, for: .visible)
             edited = OverflowLaneOrder.visibleOrder(
                 committed: sectionItemOrder[.visible] ?? [],
                 lane: items.map(\.uniqueIdentifier),
@@ -42,7 +42,7 @@ extension MenuBarSectionControlling {
             }
             let before = sectionItemOrder[section] ?? []
             let listed = items.filter { !isOverflowed($0) }
-            setSectionOrder(from: listed, for: section)
+            commitLane(listed, for: section)
             let committed = sectionItemOrder[section] ?? []
             let placed = OverflowLaneOrder.keepingPlaces(ofUnlistedIn: before, committed: committed, listed: listed.map(\.uniqueIdentifier))
             if placed != committed { setSectionOrder(placed, for: section) }
@@ -54,6 +54,17 @@ extension MenuBarSectionControlling {
             setSectionOrder(edited, for: .visible)
         }
         OverflowSlotReference.noteEdited(edited)
+    }
+
+    /// Stand-ins have no item on the bar, so their slots are written by identifier.
+    func commitLane(_ items: [MenuBarItem], for section: MenuBarSectionName) {
+        setSectionOrder(from: items, for: section)
+        let committed = sectionItemOrder[section] ?? []
+        let kept = Set(committed.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        let missing = items.filter(LayoutAbsentItems.isStandIn).map(\.uniqueIdentifier)
+            .filter { !kept.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
+        guard !missing.isEmpty else { return }
+        setSectionOrder(FoldedAbsentees.lane(committed, inserting: missing, recorded: items.map(\.uniqueIdentifier)), for: section)
     }
 
     private func keepDroppedVisibleEntries(previous: [String]) {
