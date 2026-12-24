@@ -19,7 +19,7 @@ struct StaleEntriesSheetTests {
         let sheet = StaleEntriesSheet(entries: entries, unsure: [entries[1]], isRemoving: false, onCancel: {}, onRemove: { _ in })
         let render = OffscreenRender(sheet.frame(width: 520, height: 420), size: CGSize(width: 520, height: 420))
         let cancel = String(localized: "Cancel")
-        await render.settle(within: .seconds(20)) { !render.elements(role: .button, label: cancel).isEmpty }
+        await render.settle { !render.elements(role: .button, label: cancel).isEmpty }
         #expect(render.elements(role: .button, label: cancel).count == 1)
         let title = String(localized: "Apps no longer on this Mac")
         #expect(render.elements().contains { element in
