@@ -29,9 +29,8 @@ extension StaleMenuBarEntries {
         var read: () throws -> [String: Any]
         /// Returns the copy's name.
         var backup: () throws -> String
+        /// Changes only the list. Throws unless the list then reads as written.
         var write: ([String: Any]) throws -> Void
-        /// Puts the named copy's bytes back over the list. Throws unless the list then holds them.
-        var restore: (String) throws -> Void
         /// Restarts whatever caches the list.
         var restart: () async -> Void
     }
@@ -70,8 +69,8 @@ extension StaleMenuBarEntries {
 
     @MainActor
     static func find(in store: Store = .live, liveness: Liveness? = nil) async throws -> Found {
-        let listed = try entries(inPreferences: readList(from: store))
-        return await found(among: listed, liveness: (liveness ?? .live()).verifyingSpotlight())
+        let listed = try readList(from: store)
+        return await found(among: entries(inPreferences: listed), menuItems: menuItems(inPreferences: listed), liveness: (liveness ?? .live()).verifyingSpotlight())
     }
 
     @MainActor
@@ -83,23 +82,34 @@ extension StaleMenuBarEntries {
 
     /// Looks again first, so an app put back since the list was shown stays.
     /// With nothing left to remove, nothing is backed up, written or restarted.
+    /// `waitForMoves` runs after that look, which can take long enough for an item move to start.
     @MainActor
-    static func remove(_ checked: Set<Entry>, from store: Store = .live, liveness: Liveness? = nil) async throws -> Removal {
+    static func remove(
+        _ checked: Set<Entry>,
+        from store: Store = .live,
+        liveness: Liveness? = nil,
+        waitForMoves: () async -> Void
+    ) async throws -> Removal {
         guard !checked.isEmpty else { return Removal(removed: []) }
-        let listed = try entries(inPreferences: readList(from: store))
-        let gone = await stale(among: listed, liveness: (liveness ?? .live()).verifyingSpotlight()).filter(checked.contains)
+        let listed = try readList(from: store)
+        let governed = menuItems(inPreferences: listed)
+        let gone = await found(among: entries(inPreferences: listed), menuItems: governed, liveness: (liveness ?? .live()).verifyingSpotlight())
+            .entries.filter(checked.contains)
         guard !gone.isEmpty else { return Removal(removed: []) }
+        await waitForMoves()
         // Nothing awaits from this read to the write, so a change made during the check is kept.
         let fresh = try readList(from: store)
-        let doomed = gone.filter(Set(entries(inPreferences: fresh)).contains)
+        let freshEntries = Set(entries(inPreferences: fresh))
+        let freshItems = menuItems(inPreferences: fresh)
+        let doomed = gone.filter { freshEntries.contains($0) && freshItems[$0] == governed[$0] }
         guard !doomed.isEmpty else { return Removal(removed: []) }
         let backup = try store.backup()
         do {
             try store.write(removing(Set(doomed), fromPreferences: fresh))
         } catch {
-            // The write is in place, so a failed one can leave the file cut off.
+            // The list read just now, since the backup's file can lack a change macOS has yet to save to it.
             do {
-                try store.restore(backup)
+                try store.write(fresh)
             } catch {
                 throw ListLeftDamaged(backupName: backup)
             }
@@ -114,33 +124,57 @@ extension StaleMenuBarEntries {
     }
 }
 
+extension StaleMenuBarEntries {
+    /// The list in the preferences at a path, read and written through cfprefsd, which can hold changes the file does not have yet.
+    /// The other preferences beside it are never written.
+    nonisolated struct StoredList {
+        var domain: String
+
+        var file: URL {
+            URL(fileURLWithPath: domain + ".plist")
+        }
+
+        /// Only the list. Empty when macOS has not made one.
+        func read() throws -> [String: Any] {
+            _ = synchronize()
+            if let value { return [listKey: value] }
+            // A refused read also comes back as no value, so only the file can show that there is no list.
+            guard let data = try? Data(contentsOf: file) else { throw ListUnreadable() }
+            guard let preferences = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { throw ListDamaged() }
+            guard preferences[listKey] == nil else { throw ListUnreadable() }
+            return [:]
+        }
+
+        func write(_ preferences: [String: Any]) throws {
+            guard let list = preferences[listKey] as? Data else { throw CocoaError(.fileWriteUnknown) }
+            CFPreferencesSetValue(listKey as CFString, list as CFData, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+            guard synchronize(), value as? Data == list else { throw CocoaError(.fileWriteUnknown) }
+        }
+
+        private var value: Any? {
+            CFPreferencesCopyValue(listKey as CFString, domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        }
+
+        private func synchronize() -> Bool {
+            CFPreferencesSynchronize(domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        }
+    }
+}
+
 @MainActor
 extension StaleMenuBarEntries.Store {
     /// Read and written through the grant on the Privacy page or Full Disk Access.
     static var live: Self {
-        let file = URL(fileURLWithPath: CFPreferencesTrackedApplications.defaultDomain + ".plist")
+        let list = StaleMenuBarEntries.StoredList(domain: CFPreferencesTrackedApplications.defaultDomain)
         return Self(
             read: {
                 // Takes the picked file's grant; without it or Full Disk Access the read fails.
-                guard PickedFileAccess.controlCenterAppList.hasAccess || PickedFileAccess.controlCenterVisibilityRecovery.hasAccess,
-                      let data = try? Data(contentsOf: file)
+                guard PickedFileAccess.controlCenterAppList.hasAccess || PickedFileAccess.controlCenterVisibilityRecovery.hasAccess
                 else { throw StaleMenuBarEntries.ListUnreadable() }
-                guard let preferences = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
-                    throw StaleMenuBarEntries.ListDamaged()
-                }
-                return preferences
+                return try list.read()
             },
-            backup: { try MenuBarAppListBackups.save(file) },
-            write: { preferences in
-                // In place: the grant covers this one file, not its folder.
-                try PropertyListSerialization.data(fromPropertyList: preferences, format: .binary, options: 0).write(to: file)
-            },
-            restore: { name in
-                let copy = MenuBarAppListBackups.folder.appending(path: name, directoryHint: .isDirectory).appending(path: file.lastPathComponent)
-                let saved = try Data(contentsOf: copy)
-                try saved.write(to: file)
-                guard try Data(contentsOf: file) == saved else { throw CocoaError(.fileWriteUnknown) }
-            },
+            backup: { try MenuBarAppListBackups.save(list.file) },
+            write: list.write,
             restart: { await MaintenanceTools.restartControlCenterAndMenuBar() }
         )
     }

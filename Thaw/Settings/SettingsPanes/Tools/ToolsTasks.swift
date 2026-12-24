@@ -171,7 +171,9 @@ struct ToolsTaskPerformer {
             restoreBackup: { try await restore(backupAt: $0, among: MenuBarLayoutBackups.list()) },
             importSettings: { try SettingsBackup.importFile(at: $0, into: .live) { MigrationManager().migrateSettings() } },
             findStaleEntries: { try await StaleMenuBarEntries.find() },
-            removeStaleEntries: { try await StaleMenuBarEntries.remove($0) },
+            removeStaleEntries: { checked in
+                try await StaleMenuBarEntries.remove(checked) { await appState.itemManager.moveActivity.waitUntilIdle() }
+            },
             relaunch: { appState.restartSelf() },
             quit: { ApplicationTermination.request() }
         )

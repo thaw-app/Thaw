@@ -76,7 +76,30 @@ struct StaleMenuBarEntriesTests {
     func staleness() async throws {
         let entries = try StaleMenuBarEntries.entries(inPreferences: preferences())
         #expect(entries.count == Self.bundles.count + Self.programs.count)
-        #expect(await StaleMenuBarEntries.stale(among: entries, liveness: liveness) == Self.gone)
+        #expect(await StaleMenuBarEntries.found(among: entries, liveness: liveness).entries == Self.gone)
+    }
+
+    @Test("A deleted app's entry stays while a menu item it governs is still here or cannot be read", arguments: [
+        (["bundle": ["_0": "com.example.gone"]], true),
+        (["bundle": ["_0": "com.example.other"]], true),
+        (["bundle": ["_0": "com.example.installed"]], false),
+        (["adhocBinary": ["_0": ["relative": "file:///usr/local/bin/tool"]]], false),
+        (["adhocBinary": ["_0": ["relative": "file:///tmp/gone%20tool"]]], true),
+        (["newForm": ["_0": "com.example.gone"]], false),
+    ] as [([String: [String: any Sendable]], Bool)])
+    func governedItems(item: [String: [String: any Sendable]], goes: Bool) async throws {
+        let own: [String: Any] = ["bundle": ["_0": "com.example.gone"]]
+        let fake = try FakeStore([StaleMenuBarEntries.listKey: encoded([own, ["isAllowed": false, "menuItemLocations": [own, item]]])])
+        #expect(try await StaleMenuBarEntries.find(in: fake.store, liveness: liveness).entries == (goes ? [Self.gone[0]] : []))
+        let removal = try await remove([Self.gone[0]], from: fake)
+        #expect(removal.removed == (goes ? [Self.gone[0]] : []))
+    }
+
+    @Test("A menu item on a drive that is away leaves its app's entry unsure")
+    func governedItemAway() async {
+        let away = Entry(kind: .program, name: "file:///Volumes/Away/tool")
+        let found = await StaleMenuBarEntries.found(among: [Self.gone[0]], menuItems: [Self.gone[0]: [away]], liveness: liveness)
+        #expect(found == .init(entries: [Self.gone[0]], unsure: [Self.gone[0]]))
     }
 
     @Test("Removing drops only the list's pairs, and never touches the iPhone Live Activity apps")
@@ -97,8 +120,8 @@ struct StaleMenuBarEntriesTests {
         var preferences: [String: Any]
         var steps = [String]()
         var backupFails = false
-        var writeFails = false
-        var restoreFails = false
+        /// How many of the next writes leave the list cut off and throw.
+        var failingWrites = 0
         var refusesWrites = false
         var isDamagedByRestart = false
 
@@ -121,17 +144,13 @@ struct StaleMenuBarEntriesTests {
                 },
                 write: { written in
                     self.steps.append("write")
-                    if self.writeFails {
+                    if self.failingWrites > 0 {
+                        self.failingWrites -= 1
+                        self.preferences = [StaleMenuBarEntries.listKey: Data([0, 1, 2])]
                         throw CocoaError(.fileWriteOutOfSpace)
                     }
                     if !self.refusesWrites {
                         self.preferences = written
-                    }
-                },
-                restore: { name in
-                    self.steps.append("restore \(name)")
-                    if self.restoreFails {
-                        throw CocoaError(.fileWriteOutOfSpace)
                     }
                 },
                 restart: {
@@ -144,36 +163,40 @@ struct StaleMenuBarEntriesTests {
         }
     }
 
+    private func remove(_ checked: Set<Entry>, from fake: FakeStore) async throws -> StaleMenuBarEntries.Removal {
+        try await StaleMenuBarEntries.remove(checked, from: fake.store, liveness: liveness) { fake.steps.append("wait") }
+    }
+
     @Test("Only the checked entries go; one the person unchecked stays though stale")
     func uncheckedStays() async throws {
         let fake = try FakeStore(preferences())
-        let removal = try await StaleMenuBarEntries.remove(Set(Self.gone.dropFirst()), from: fake.store, liveness: liveness)
+        let removal = try await remove(Set(Self.gone.dropFirst()), from: fake)
         #expect(removal == StaleMenuBarEntries.Removal(removed: Array(Self.gone.dropFirst()), backupName: "2026-12-19_120000"))
-        let left = await StaleMenuBarEntries.stale(among: StaleMenuBarEntries.entries(inPreferences: fake.preferences), liveness: liveness)
+        let left = await StaleMenuBarEntries.found(among: StaleMenuBarEntries.entries(inPreferences: fake.preferences), liveness: liveness).entries
         #expect(left == [Self.gone[0]])
     }
 
-    @Test("The backup is taken before the write, and a failed backup writes and restarts nothing")
+    @Test("Moves end before the list is read for the write, the backup is taken before it, and a failed backup writes and restarts nothing")
     func backupBeforeWrite() async throws {
         let fake = try FakeStore(preferences())
-        _ = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
-        #expect(fake.steps == ["read", "read", "backup", "write", "restart", "read"])
+        _ = try await remove(Set(Self.gone), from: fake)
+        #expect(fake.steps == ["read", "wait", "read", "backup", "write", "restart", "read"])
 
         let failing = try FakeStore(preferences())
         failing.backupFails = true
         await #expect(throws: CocoaError.self) {
-            _ = try await StaleMenuBarEntries.remove(Set(Self.gone), from: failing.store, liveness: liveness)
+            _ = try await remove(Set(Self.gone), from: failing)
         }
-        #expect(failing.steps == ["read", "read", "backup"])
+        #expect(failing.steps == ["read", "wait", "read", "backup"])
     }
 
     @Test("Nothing checked, or nothing still stale, touches nothing")
     func nothingToDo() async throws {
         let fake = try FakeStore(preferences())
-        #expect(try await StaleMenuBarEntries.remove([], from: fake.store, liveness: liveness).removed.isEmpty)
+        #expect(try await remove([], from: fake).removed.isEmpty)
         #expect(fake.steps.isEmpty)
         let installed = Entry(kind: .bundle, name: "com.example.installed")
-        #expect(try await StaleMenuBarEntries.remove([installed], from: fake.store, liveness: liveness).removed.isEmpty)
+        #expect(try await remove([installed], from: fake).removed.isEmpty)
         #expect(fake.steps == ["read"])
     }
 
@@ -195,7 +218,7 @@ struct StaleMenuBarEntriesTests {
     func refusedWrite() async throws {
         let fake = try FakeStore(preferences())
         fake.refusesWrites = true
-        let removal = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
+        let removal = try await remove(Set(Self.gone), from: fake)
         #expect(removal.removed.isEmpty)
         #expect(removal.kept == Self.gone)
         #expect(removal.backupName == "2026-12-19_120000")
@@ -205,7 +228,7 @@ struct StaleMenuBarEntriesTests {
     func unreadableAfterRestart() async throws {
         let fake = try FakeStore(preferences())
         fake.isDamagedByRestart = true
-        let removal = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
+        let removal = try await remove(Set(Self.gone), from: fake)
         #expect(removal == .init(removed: Self.gone, backupName: "2026-12-19_120000", isVerified: false))
         #expect(ToolsTaskPerformer.describe(removal).hasPrefix("\(Constants.displayName) could not read the menu bar list after the restart."))
     }
@@ -238,19 +261,63 @@ struct StaleMenuBarEntriesTests {
         #expect(fake.steps == ["read"])
     }
 
-    @Test("A failed write puts the backup back, and says so when that fails too")
+    @Test("A failed write puts the list back, and says so when that fails too")
     func failedWrite() async throws {
         let fake = try FakeStore(preferences())
-        fake.writeFails = true
+        fake.failingWrites = 1
         await #expect(throws: StaleMenuBarEntries.WriteFailed.self) {
-            _ = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
+            _ = try await remove(Set(Self.gone), from: fake)
         }
-        #expect(fake.steps.suffix(2) == ["write", "restore 2026-12-19_120000"])
-        fake.restoreFails = true
+        #expect(fake.steps.suffix(3) == ["backup", "write", "write"])
+        #expect(try fake.preferences[StaleMenuBarEntries.listKey] as? Data == preferences()[StaleMenuBarEntries.listKey] as? Data)
+        fake.failingWrites = 2
         await #expect(throws: StaleMenuBarEntries.ListLeftDamaged.self) {
-            _ = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
+            _ = try await remove(Set(Self.gone), from: fake)
         }
         #expect(!fake.steps.contains("restart"))
+    }
+
+    /// Preferences in a folder of this test's own, seeded with the given values.
+    private func withStoredList(_ seed: Data?, _ body: (StaleMenuBarEntries.StoredList) throws -> Void) throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "StaleMenuBarEntriesTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let list = StaleMenuBarEntries.StoredList(domain: folder.appending(path: "list").path(percentEncoded: false))
+        try seed?.write(to: list.file)
+        try body(list)
+    }
+
+    @Test("Writing the list changes nothing beside it, and reads back as written")
+    func storedListWritesOneKey() throws {
+        let original = try preferences()
+        try withStoredList(encoded(original)) { list in
+            func stored(_ key: String) -> Any? {
+                CFPreferencesCopyValue(key as CFString, list.domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+            }
+            #expect(try StaleMenuBarEntries.entries(inPreferences: list.read()) == StaleMenuBarEntries.entries(inPreferences: original))
+            // A change made by someone else after the read, which rewriting all the preferences would undo.
+            CFPreferencesSetValue("showSpotlight" as CFString, kCFBooleanTrue, list.domain as CFString, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+            let cleaned = StaleMenuBarEntries.removing(Set(Self.gone), fromPreferences: original)
+            try list.write(cleaned)
+            #expect(try list.read()[StaleMenuBarEntries.listKey] as? Data == cleaned[StaleMenuBarEntries.listKey] as? Data)
+            #expect(stored("showSpotlight") as? Bool == true)
+            #expect(stored("remoteLiveActivityApplications") as? Data == original["remoteLiveActivityApplications"] as? Data)
+            #expect(throws: CocoaError.self) { try list.write([:]) }
+        }
+    }
+
+    @Test("Preferences without a list are an empty list; none at all, or damaged ones, are an error")
+    func storedListMissing() throws {
+        try withStoredList(encoded(["showSpotlight": true])) { list in
+            let preferences = try list.read()
+            #expect(preferences.isEmpty)
+        }
+        try withStoredList(nil) { list in
+            #expect(throws: StaleMenuBarEntries.ListUnreadable.self) { try list.read() }
+        }
+        try withStoredList(Data([0, 1, 2])) { list in
+            #expect(throws: StaleMenuBarEntries.ListDamaged.self) { try list.read() }
+        }
     }
 
     @Test("A list that cannot be read is an error, not an empty list")
