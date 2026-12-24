@@ -77337,6 +77337,9 @@
         }
       }
     },
+    "Move left in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
+    },
     "Move menu bar items from Visible into Hidden when they don’t fit beside the notch. Disable to keep the saved profile layout exactly as authored." : {
       "localizations" : {
         "cs" : {
@@ -77558,6 +77561,9 @@
           }
         }
       }
+    },
+    "Move right in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
     },
     "Move some items to Hidden to make room." : {
       "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
