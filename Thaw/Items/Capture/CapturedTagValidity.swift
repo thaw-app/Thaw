@@ -30,6 +30,11 @@ nonisolated struct CapturedTagValidity {
         ignoringWindowID = Set(tags.map(Key.init))
     }
 
+    /// While overflow has an app switched off the inventory lists only what it last read, so the saved order names the pictures to keep.
+    static func recordedTags(_ identifiers: some Sequence<String>) -> Set<MenuBarItemTag> {
+        Set(identifiers.compactMap { LayoutAbsentItems.standIn(for: $0)?.tag })
+    }
+
     func keeps(_ tag: MenuBarItemTag) -> Bool {
         tag.isSystemItem ? exact.contains(tag) : ignoringWindowID.contains(Key(tag))
     }
