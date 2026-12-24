@@ -100,6 +100,8 @@ extension MenuBarItemManager {
         }
         // Switching off one that shares the clicked app's switch would take the clicked app with it.
         let companions = Set(SharedSwitchReveals.companions(of: item, among: onBar, appPath: host.appPath).map { FoldedAbsentees.namespace(of: $0.uniqueIdentifier) })
+        let widths = Dictionary(grouping: onBar) { FoldedAbsentees.namespace(of: $0.canonicalIdentifier) }
+            .mapValues { $0.reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem } }
         let added = RevealRoomPlan.switchedOff(
             drawnVisible: (onBar.map(\.uniqueIdentifier) + returning.sorted()).filter { !companions.contains(FoldedAbsentees.namespace(of: $0)) },
             authoredVisible: (controller.sectionItemOrder[.visible] ?? []) + itemCache[.visible].map(\.uniqueIdentifier),
@@ -107,7 +109,11 @@ extension MenuBarItemManager {
             concealed: concealed,
             need: need,
             free: free,
-            arrowUp: arrowUp && store.knownFree == nil
+            arrowUp: arrowUp && store.knownFree == nil,
+            widths: arrowUp ? [:] : widths,
+            // Returning items leave the measured room uncertain, and then one app may not be enough.
+            isRoomCertain: returning.isEmpty,
+            leavingFirst: HiddenWhenFull.apps()
         )
         let freed = free + onBar.filter { added.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) }
             .reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem }
@@ -124,7 +130,7 @@ extension MenuBarItemManager {
     }
 
     func fits(_ item: MenuBarItem, inFree free: CGFloat) -> Bool {
-        revealWidth(of: item) * 1.5 <= free
+        revealWidth(of: item) <= free
     }
 
     /// The app is switched on whole, and the cache can lack some items of an app saved in Visible.
@@ -280,6 +286,7 @@ extension MenuBarItemManager {
         }
         let store = overflowRevealRoom
         let added = store.added
+        await waitForRoom(for: added, controller: controller)
         await seatRowsBeforeReturn(ofApps: Set(added.map(FoldedAbsentees.namespace)))
         // A click during that wait took the room over.
         guard !Task.isCancelled else { return }
@@ -366,26 +373,5 @@ nonisolated struct ClickedItemDone {
     /// Taller than the bar leaves out the app's own icons and a tooltip of one line. `countsOrdinary` is for a window known to belong to the click.
     static func isPanel(layer: Int, height: CGFloat, barHeight: CGFloat, countsOrdinary: Bool = false, tooltipLayer: Int = Int(CGWindowLevelForKey(.helpWindow))) -> Bool {
         height > barHeight && layer != tooltipLayer && (layer > 0 || (countsOrdinary && layer == 0))
-    }
-}
-
-nonisolated enum RevealRoomPlan {
-    /// None when the measured room holds the app with half its width to spare. With the arrow up there is no room.
-    static func switchedOff(
-        drawnVisible: [String],
-        authoredVisible: [String] = [],
-        clickedApp: String,
-        concealed: Set<String>,
-        need: CGFloat,
-        free: CGFloat,
-        arrowUp: Bool
-    ) -> Set<String> {
-        guard arrowUp || need * 1.5 > free else { return [] }
-        let candidates = drawnVisible.map(MenuBarItemTag.canonicalPersistentIdentifier)
-        let owners = Set(candidates.filter { !ItemConcealment.isConcealed($0, in: concealed) }.map(FoldedAbsentees.namespace))
-            .filter { $0 != clickedApp && FoldedAbsentees.isMovable(namespace: $0) }
-        return Set((candidates + authoredVisible.map(MenuBarItemTag.canonicalPersistentIdentifier)).filter {
-            owners.contains(FoldedAbsentees.namespace(of: $0)) && !ItemConcealment.isConcealed($0, in: concealed)
-        })
     }
 }
