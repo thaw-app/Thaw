@@ -117,15 +117,6 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         announceHighlight()
     }
 
-    /// Reads the highlighted item to VoiceOver, which can't see a highlight that is only drawn.
-    private func announceHighlight(openingWith barName: String? = nil) {
-        guard voiceOver.isRunning() else { return }
-        let itemName = keyboardFocus.index.flatMap { (contentView as? ThawBarHostingView)?.itemName(at: $0) }
-        let message = [barName, itemName].compactMap(\.self).joined(separator: ". ")
-        guard !message.isEmpty else { return }
-        voiceOver.announce(message)
-    }
-
     /// Presentation tests disable global outside-click dismissal so unrelated clicks cannot close the test panel.
     var dismissesOnOutsideClick = true
 
