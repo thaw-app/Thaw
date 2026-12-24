@@ -318,6 +318,8 @@ final class ExtraHelperLauncher<Helper: ExtraHelperBundle> {
         let stopWatching = app.watchTermination { [weak self] pid in
             Task { @MainActor in self?.standInExited(standIn, pid: pid) }
         }
+        // Two opens can overlap, and an app freed while it is still observed crashes Thaw later.
+        watched[standIn]?.stopWatching()
         watched[standIn] = (app, stopWatching)
         if app.isTerminated {
             standInExited(standIn, pid: app.processIdentifier)
