@@ -30,10 +30,13 @@ final class SavedOrderMirrorGate {
         lastMirror = instant
     }
 
-    /// Whether a drag on the bar ended after the saved order last caught up with it.
-    /// Until the next mirror the saved order predates the drag and must not be laid back over the bar.
-    func mirrorIsBehind(userDragEndedAt dragEnd: ContinuousClock.Instant?) -> Bool {
-        guard let dragEnd else { return false }
+    /// The settle before the drag's order is recorded, plus the quiet period that holds other writes off.
+    static let dragRecordWindow = MenuBarItemManager.manualMembershipSettle + MenuBarItemManager.userArrangementQuietPeriod
+
+    /// Past the window a mirror still behind was held off, and the bar shows macOS reseating items, not the user's order.
+    /// `windowed` is false under Standard hiding, where nothing reseats them.
+    func mirrorIsBehind(userDragEndedAt dragEnd: ContinuousClock.Instant?, now: ContinuousClock.Instant? = nil, windowed: Bool = true) -> Bool {
+        guard let dragEnd, !windowed || (now ?? settling.now()) - dragEnd < Self.dragRecordWindow else { return false }
         guard let lastMirror else { return true }
         return dragEnd > lastMirror
     }

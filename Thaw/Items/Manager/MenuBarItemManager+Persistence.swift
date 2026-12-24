@@ -150,7 +150,7 @@ extension MenuBarItemManager {
         controller: (any MenuBarSectionControlling)?,
         placedByUser: Bool = false
     ) {
-        let userArranged = placedByUser || savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd)
+        let userArranged = placedByUser || savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd, windowed: host.isNativeHidingActive())
         let resolved = userArranged ? mirrored : keepingAuthoredOrder(mirrored)
         if let controller, let recorder = controller as? any ObservedOrderRecording {
             recorder.recordObservedOrder(OrderRecording.observedOrder(from: resolved))
