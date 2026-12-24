@@ -308,7 +308,32 @@ struct ThawBarHostTests {
         host.source.canReorder = false
         try press(123, .option)
         #expect(host.source.listed.map(\.item.title) == ["Beta", "Alpha", "Gamma"])
-        #expect(spoken.count == 3)
+        #expect(panel.keyboardFocus.index == 0, "where nothing can be moved, the arrow keys move the highlight")
+        #expect(spoken.dropFirst(3) == ["Beta"])
+    }
+
+    @Test("A VoiceOver move takes its own item, also when the bar's items changed since it was offered")
+    func voiceOverMovesItsOwnItem() throws {
+        let screen = try #require(NSScreen.main)
+        let host = MinimalHost()
+        let items = ["Alpha", "Beta", "Gamma"].map(LayoutEditorWorld.item)
+        host.source.listed = items.map(ThawBarEntry.init)
+        host.source.canReorder = true
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        let content = ThawBarContentView(host: host, source: host.source, keyboardFocus: panel.keyboardFocus, panel: panel, screen: screen, section: .hidden)
+        let alpha = content.itemView(for: items[0], image: nil, at: 0)
+
+        host.source.listed = [items[1], items[0], items[2]].map(ThawBarEntry.init)
+        alpha.onMove(.right)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Gamma", "Alpha"])
+
+        host.source.listed = [items[1], items[2]].map(ThawBarEntry.init)
+        alpha.onMove(.right)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Gamma"], "it left the bar")
     }
 
     @Test("The highlight waits on a moved item until the bar lists it in its new place")

@@ -199,6 +199,49 @@ struct ThawBarItemSourceTests {
         #expect(menu.items.last?.title == String(localized: "Open Layout Settings…"))
     }
 
+    @Test("Rearranging the bar saves the section's order, and a move that changes nothing or is in a folder saves none")
+    func reorderSavesOrder() {
+        let world = World()
+        let items = ["Alpha", "Beta", "Gamma"].map(World.item)
+        world.seat(items, in: .hidden)
+        let ids = items.map(\.uniqueIdentifier)
+        let controller = RecordingSectionController(order: [.hidden: ids, .visible: ["com.example.other:Other"]])
+        controller.commitsOrders = true
+        world.appState.menuBarManager.sectionController = controller
+        let entries = items.map(ThawBarEntry.init)
+
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden)
+        #expect(source.reorder(entries[0], nextTo: entries[2], after: true))
+        #expect(controller.sectionItemOrder == [.hidden: [ids[1], ids[2], ids[0]], .visible: ["com.example.other:Other"]])
+
+        #expect(!source.reorder(entries[0], nextTo: entries[0], after: true))
+        let folder = ThawBarItemSource(appState: world.appState, section: .hidden, folderMembers: ids)
+        #expect(!folder.reorder(entries[1], nextTo: entries[2], after: true))
+        #expect(controller.sectionItemOrder[.hidden] == [ids[1], ids[2], ids[0]])
+    }
+
+    @Test("Layout's undo takes back a move made in the bar, and redo makes it again")
+    func reorderIsUndoneInLayout() {
+        let world = World()
+        let items = ["Alpha", "Beta", "Gamma"].map(World.item)
+        world.seat(items, in: .hidden)
+        let ids = items.map(\.uniqueIdentifier)
+        let controller = RecordingSectionController(order: [.hidden: ids])
+        controller.commitsOrders = true
+        world.appState.menuBarManager.sectionController = controller
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden)
+        let entries = items.map(ThawBarEntry.init)
+        let undo = world.appState.layoutUndo
+
+        #expect(!source.reorder(entries[0], nextTo: entries[0], after: true))
+        #expect(!undo.canUndo)
+        #expect(source.reorder(entries[0], nextTo: entries[2], after: true))
+        undo.undo()
+        #expect(controller.sectionItemOrder[.hidden] == ids)
+        undo.redo()
+        #expect(controller.sectionItemOrder[.hidden] == [ids[1], ids[2], ids[0]])
+    }
+
     /// Alpha, Beta, Gamma and Delta in Hidden, with Beta and Delta in a folder.
     private func folderWorld(keepsInHidden: Bool) throws -> (world: World, items: [MenuBarItem], folder: UUID) {
         let world = World()
@@ -225,6 +268,24 @@ struct ThawBarItemSourceTests {
 
         world.seat([], in: .alwaysHidden)
         #expect(source.entries(on: CGMainDisplayID()).count == 2, "a folder with nothing running isn't listed")
+    }
+
+    @Test("Moving a kept folder past an item counts as a move, and Layout's undo takes it back")
+    func movesKeptFolder() throws {
+        let (world, items, folder) = try folderWorld(keepsInHidden: true)
+        let controller = RecordingSectionController(order: [.hidden: items.map(\.uniqueIdentifier)])
+        world.appState.menuBarManager.sectionController = controller
+        let source = ThawBarItemSource(appState: world.appState, section: .hidden, foldsKeptFolders: true)
+        let entry = ThawBarEntry(item: GroupFolders.entryItem(for: folder))
+        let gamma = ThawBarEntry(item: items[2])
+        let undo = world.appState.layoutUndo
+        undo.removeAllActions()
+
+        #expect(source.reorder(entry, nextTo: gamma, after: false))
+        #expect(source.entries(on: CGMainDisplayID()).map(\.item) == [items[0], entry.item, items[2]])
+        undo.undo()
+        #expect(source.entries(on: CGMainDisplayID()).map(\.item) == [items[0], items[2], entry.item])
+        #expect(!source.reorder(ThawBarEntry(item: items[0]), nextTo: gamma, after: true), "no saved order took this one")
     }
 
     @Test("thaw:// requests and folders with a menu bar icon keep listing every item")

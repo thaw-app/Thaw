@@ -21,6 +21,13 @@ nonisolated enum PicturePace {
         mayRunIdleWork && !isScreenLocked
     }
 
+    static let quietRounds = 10
+
+    /// How many pauses to wait before the next picture. After `quietRounds` that showed no change, pictures come 2 seconds apart.
+    static func pauses(unchanged: Int, pause: TimeInterval) -> Int {
+        unchanged < quietRounds ? 1 : max(1, Int((2 / pause).rounded()))
+    }
+
     /// False for what ends them on purpose: Native hiding turned off, or the one picture per opening taken.
     /// `wasCutShort` is for pictures that something other than the user ended.
     static func startAgain(refreshes: Bool, wasCutShort: Bool, isNativeHiding: Bool) -> Bool {

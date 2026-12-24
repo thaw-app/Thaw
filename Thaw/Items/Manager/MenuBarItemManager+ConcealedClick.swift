@@ -191,7 +191,8 @@ extension MenuBarItemManager {
             learned: LearnedOpenMethods.standard.method(for: identity),
             onAnotherDisplay: otherDisplay != nil,
             pressEndsApp: LearnedOpenMethods.standard.pressEndsApp(identity),
-            clicksForReal: clicksForReal(item)
+            clicksForReal: clicksForReal(item),
+            mayIgnoreClick: isElectronItem(item)
         )
         // Prime the menu-open baseline once before any attempt so subsequent press attempts
         // never mistake the newly opened menu for a pre-existing one.

@@ -26,7 +26,7 @@ enum ThawBarItems {
             replacedOriginals: menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
         ))
         guard folderMembers == nil, controller.revealedSection == nil, itemManager.host.isNativeHidingActive() else { return listed }
-        let shown = excludingDrawnApps(listed) { controller.isEffectivelyConcealed($0) }
+        let shown = excludingDrawnApps(listed, hidesOthers: !controller.effectivelyConcealedIdentifiers.isEmpty) { controller.isEffectivelyConcealed($0) }
         let order = controller.sectionItemOrder
         let completed = completingOverflowedApps(
             shown,
@@ -41,10 +41,10 @@ enum ThawBarItems {
     }
 
     /// Native hiding switches an app on whole, so an app with any item shown is on the menu bar already.
-    /// With nothing concealed the hiding is not applied yet, and the list stays as it is.
-    nonisolated static func excludingDrawnApps(_ items: [MenuBarItem], isConcealed: (MenuBarItem) -> Bool) -> [MenuBarItem] {
+    /// With nothing concealed anywhere the hiding is not applied yet, and the list stays as it is.
+    nonisolated static func excludingDrawnApps(_ items: [MenuBarItem], hidesOthers: Bool = false, isConcealed: (MenuBarItem) -> Bool) -> [MenuBarItem] {
         let concealed = items.map(isConcealed)
-        guard concealed.contains(true) else { return items }
+        guard hidesOthers || concealed.contains(true) else { return items }
         let drawn = Set(zip(items, concealed).filter { !$0.1 }.map(\.0.tag.namespace))
         return items.filter { !drawn.contains($0.tag.namespace) }
     }

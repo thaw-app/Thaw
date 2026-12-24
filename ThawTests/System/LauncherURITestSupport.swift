@@ -193,7 +193,7 @@ final class FakeThawBarSource: ThawBarSource {
     }
 
     func reorder(_ entry: ThawBarEntry, nextTo target: ThawBarEntry, after: Bool) -> Bool {
-        guard let order = ThawBarItemSource.reordered(listed.map(\.item), moving: entry.id, nextTo: target.id, after: after) else { return false }
+        guard canReorder, let order = ThawBarItemSource.reordered(listed.map(\.item), moving: entry.id, nextTo: target.id, after: after) else { return false }
         listed = order.map(ThawBarEntry.init)
         return true
     }

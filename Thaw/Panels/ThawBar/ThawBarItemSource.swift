@@ -163,7 +163,9 @@ final class ThawBarItemSource: ThawBarSource {
             actionName: String(localized: "Move \(entry.item.displayName)")
         )
         // A move no saved order can hold changed nothing, and must not be announced.
-        guard savedOrder() != saved else { return false }
+        // A kept folder's place is saved apart from the order, so a move past it can show only in the list.
+        guard savedOrder() != saved || entries(on: 0).map(\.id) != current.map(\.uniqueIdentifier) else { return false }
+        LayoutReorderUndo.register(order, previous: current, of: entry.item, section: section, appState: appState)
         appState.itemManager.coveredBar?.didReorder(section, to: order)
         return true
     }

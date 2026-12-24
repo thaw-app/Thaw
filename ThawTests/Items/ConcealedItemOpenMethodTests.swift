@@ -98,11 +98,13 @@ struct ConcealedItemOpenMethodTests {
         }
     }
 
-    @Test("where the real click goes first, a press follows only for an item it is known to open")
+    @Test("where the real click goes first, a press follows for an item it is known to open or whose app may ignore the click")
     func realClickFirst() {
-        func attempts(_ learned: ConcealedItemOpenMethod?) -> [[ConcealedItemOpenMethod]] {
-            ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned, clicksForReal: true)
+        func attempts(_ learned: ConcealedItemOpenMethod?, mayIgnoreClick: Bool = false) -> [[ConcealedItemOpenMethod]] {
+            ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned, clicksForReal: true, mayIgnoreClick: mayIgnoreClick)
         }
+        #expect(attempts(nil, mayIgnoreClick: true) == [[.revealAndClick], [.pressInPlace]])
+        #expect(attempts(.revealAndClick, mayIgnoreClick: true) == [[.revealAndClick]])
         #expect(attempts(nil) == [[.revealAndClick]])
         #expect(attempts(.revealAndClick) == [[.revealAndClick]])
         #expect(attempts(.pressInPlace) == [[.revealAndClick], [.pressInPlace]])

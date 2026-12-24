@@ -78,7 +78,7 @@ extension ThawBarPanel {
     func handleItemKey(_ event: NSEvent) -> Bool {
         switch event.modifierFlags.intersection([.command, .option, .control, .shift]) {
         case .option, [.command, .option]:
-            guard let move = ThawBarMove(keyCode: event.keyCode) else { return false }
+            guard let move = ThawBarMove(keyCode: event.keyCode), (contentView as? ThawBarHostingView)?.source.canReorder == true else { return false }
             if let index = keyboardFocus.index {
                 arrange(move, at: index)
             }
@@ -91,7 +91,15 @@ extension ThawBarPanel {
         }
     }
 
-    func arrange(_ move: ThawBarMove, at index: Int) {
+    /// The bar can list other items by the time VoiceOver runs a move.
+    func arrange(_ move: ThawBarMove, itemID: String) {
+        guard let content = contentView as? ThawBarHostingView,
+              let index = content.source.entries(on: content.displayID).firstIndex(where: { $0.id == itemID })
+        else { return }
+        arrange(move, at: index)
+    }
+
+    private func arrange(_ move: ThawBarMove, at index: Int) {
         guard let content = contentView as? ThawBarHostingView else { return }
         let name = content.itemName(at: index) ?? ""
         let target = keyboardFocus.neighbor(of: index, dx: move.dx, dy: move.dy)

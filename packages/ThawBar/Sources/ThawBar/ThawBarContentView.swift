@@ -149,7 +149,7 @@ struct ThawBarContentView: View {
             },
             onPressChange: { isPressingItem = $0 },
             moves: source.canReorder ? ThawBarMove.actions(in: layout) : [],
-            onMove: { [weak panel] in panel?.arrange($0, at: index) }
+            onMove: { [weak panel] in panel?.arrange($0, itemID: item.uniqueIdentifier) }
         )
     }
 

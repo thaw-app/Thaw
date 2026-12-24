@@ -101,7 +101,8 @@ struct ThawBarItemView: View {
         }
     }
 
-    private var reorderAction: (MenuBarItem, Bool) -> Void {
+    private var reorderAction: ((MenuBarItem, Bool) -> Void)? {
+        guard source.canReorder else { return nil }
         let entry = self.entry
         return { [source] target, after in
             let moved = source.reorder(entry, nextTo: ThawBarEntry(item: target), after: after)

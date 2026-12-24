@@ -109,6 +109,21 @@ struct SystemExtraStandInLauncherTests {
         #expect(!dead.isWatched)
     }
 
+    @Test("An instance adopted twice is still watched, so it is started again when it exits")
+    func adoptedTwiceStaysWatched() async throws {
+        let running = FakeStandInProcess(pid: 12)
+        fake.running[SystemExtraStandIn.focus.bundleIdentifier] = [running]
+        let (launcher, _) = makeLauncher()
+        try await launcher.launch(.focus, replacing: original, in: .visible)
+        try await launcher.launch(.focus, replacing: original, in: .visible)
+        #expect(running.watchStops == 1)
+        #expect(running.isWatched)
+
+        running.exit()
+        await waitUntil { fake.opens.count == 1 }
+        #expect(fake.opens.count == 1)
+    }
+
     @Test("Stopping forgets the stand-in, stops watching it and quits every running instance")
     func stopQuitsEverything() async throws {
         let (launcher, _) = makeLauncher()

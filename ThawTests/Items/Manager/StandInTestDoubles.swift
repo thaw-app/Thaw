@@ -67,7 +67,7 @@ final class FakeStandInProcess: StandInProcess {
     private(set) var terminateCalls = 0
     private(set) var forceTerminateCalls = 0
     private(set) var watchStops = 0
-    private var exited: (@Sendable (pid_t) -> Void)?
+    private var watches: [UUID: @Sendable (pid_t) -> Void] = [:]
     private var lastHandler: (@Sendable (pid_t) -> Void)?
 
     init(pid: pid_t, isTerminated: Bool = false) {
@@ -76,7 +76,7 @@ final class FakeStandInProcess: StandInProcess {
     }
 
     var isWatched: Bool {
-        exited != nil
+        !watches.isEmpty
     }
 
     func terminate() -> Bool {
@@ -94,18 +94,19 @@ final class FakeStandInProcess: StandInProcess {
     }
 
     func watchTermination(_ exited: @escaping @Sendable (pid_t) -> Void) -> () -> Void {
-        self.exited = exited
+        let watch = UUID()
+        watches[watch] = exited
         lastHandler = exited
         return { [weak self] in
             self?.watchStops += 1
-            self?.exited = nil
+            self?.watches[watch] = nil
         }
     }
 
     /// Ends the process on its own, as a crash or a quit from elsewhere would.
     func exit() {
         isTerminated = true
-        exited?(processIdentifier)
+        watches.values.forEach { $0(processIdentifier) }
     }
 
     /// Delivers an exit through a watch already stopped, as a callback queued before the stop would.

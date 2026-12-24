@@ -290,7 +290,7 @@ final class CoveredBar {
     /// No faster than the user's refresh setting. Returns how many.
     private func photograph(_ app: [MenuBarItem], beneath cover: CoverSession, limit: Int?) async -> Int {
         let keys = Set(app.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        var rounds = 0, taken = 0, failures = 0
+        var rounds = 0, taken = 0, failures = 0, unchanged = 0
         while !Task.isCancelled, !cover.isBarWanted, canCover(cover), isWatched, failures < Self.failureLimit, rounds < limit ?? .max {
             let pass = Task { [appState, known = cover.known] in
                 await appState.imageCache.photographDrawnTargets(keys, appState: appState, replacing: true, known: known)
@@ -305,12 +305,16 @@ final class CoveredBar {
             if taken == 0, result.captured > 0 { diagLog.debug("first live picture: \(result.line)") }
             if !result.wasDrawn, failures == 3 { diagLog.debug("no live picture yet: \(result.line)") }
             taken += result.captured
+            unchanged = result.wasDrawn && result.captured == 0 ? unchanged + 1 : 0
             // Done ahead, so a click later has nothing to wait for.
             if rounds == 1, result.wasDrawn { await manager.prepareRevealRoomReturn() }
             guard !Task.isCancelled, !cover.isBarWanted else { break }
-            await cover.refreshLiveSeats()
-            let interval = appState.imageCache.configuration.iconRefreshInterval
-            await pause(rounds == 0 ? .milliseconds(250) : .seconds(max(interval, 0.5)), beneath: cover)
+            let interval = max(appState.imageCache.configuration.iconRefreshInterval, 0.5)
+            // What the still shows live, such as a clock, keeps its pace.
+            for _ in 0 ..< PicturePace.pauses(unchanged: unchanged, pause: interval) where !Task.isCancelled && !cover.isBarWanted && canCover(cover) {
+                await cover.refreshLiveSeats()
+                await pause(rounds == 0 ? .milliseconds(250) : .seconds(interval), beneath: cover)
+            }
         }
         return rounds
     }
