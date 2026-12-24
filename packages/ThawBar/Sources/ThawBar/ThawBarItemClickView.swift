@@ -28,6 +28,11 @@ struct ThawBarItemClickView: NSViewRepresentable {
         private var rightPress = ThawBarItemPress()
         /// Told when a press starts, and when it ends or turns into a drag of the panel.
         var onPress: (Bool) -> Void = { _ in /* Set by the SwiftUI side. */ }
+        /// The item dropped on, and whether on its trailing half.
+        var reorderAction: ((MenuBarItem, Bool) -> Void)?
+        /// Whether the bar's items run top to bottom.
+        var arrangesInColumn = false
+        private var commandPress = ThawBarCommandPress()
 
         /// The name comes from the bar's source, which caches it, so the continuous
         /// updateNSView calls do not leak an NSRunningApplication per tick.
@@ -108,6 +113,12 @@ struct ThawBarItemClickView: NSViewRepresentable {
         }
 
         override func mouseDown(with event: NSEvent) {
+            // A Command-drag arranges items instead of moving the panel.
+            if event.modifierFlags.contains(.command), reorderAction != nil {
+                tooltipController.cancel()
+                commandPress.began(at: NSEvent.mouseLocation)
+                return
+            }
             super.mouseDown(with: event)
             tooltipController.cancel()
             pressedAt = event.timestamp
@@ -117,6 +128,12 @@ struct ThawBarItemClickView: NSViewRepresentable {
         }
 
         override func mouseDragged(with event: NSEvent) {
+            if commandPress.isActive {
+                if commandPress.dragged(to: NSEvent.mouseLocation) {
+                    NSCursor.closedHand.set()
+                }
+                return
+            }
             super.mouseDragged(with: event)
             if leftPress.isActive, !leftPress.isClick(at: NSEvent.mouseLocation) {
                 onPress(false)
@@ -146,6 +163,19 @@ struct ThawBarItemClickView: NSViewRepresentable {
         }
 
         override func mouseUp(with event: NSEvent) {
+            if commandPress.isActive {
+                let target = commandPress.isArranging ? arrangingTarget(for: event) : nil
+                if commandPress.isArranging {
+                    NSCursor.arrow.set()
+                }
+                let release = commandPress.ended(hasTarget: target != nil, overSelf: bounds.contains(convert(event.locationInWindow, from: nil)))
+                if release == .arrange, let (dropTarget, after) = target {
+                    reorderAction?(dropTarget.item, after)
+                } else if release == .click {
+                    leftClickAction()
+                }
+                return
+            }
             super.mouseUp(with: event)
             let pressBegan = leftPress.isActive
             let isClick = leftPress.isClick(at: NSEvent.mouseLocation)
@@ -181,6 +211,9 @@ struct ThawBarItemClickView: NSViewRepresentable {
     var thawMenuProvider: (() -> NSMenu?)?
     var menuOnRightClick = false
     var onPress: (Bool) -> Void = { _ in /* Callers without a pressed look ignore presses. */ }
+    /// Nil where the bar's items cannot be arranged.
+    var reorderAction: ((MenuBarItem, Bool) -> Void)?
+    var arrangesInColumn = false
 
     func makeNSView(context _: Context) -> Represented {
         let view = Represented(
@@ -194,6 +227,8 @@ struct ThawBarItemClickView: NSViewRepresentable {
         view.thawMenuProvider = thawMenuProvider
         view.menuOnRightClick = menuOnRightClick
         view.onPress = onPress
+        view.reorderAction = reorderAction
+        view.arrangesInColumn = arrangesInColumn
         return view
     }
 
@@ -211,5 +246,73 @@ struct ThawBarItemClickView: NSViewRepresentable {
         nsView.thawMenuProvider = thawMenuProvider
         nsView.menuOnRightClick = menuOnRightClick
         nsView.onPress = onPress
+        nsView.reorderAction = reorderAction
+        nsView.arrangesInColumn = arrangesInColumn
+    }
+}
+
+/// Stays a click until the pointer moves past the threshold, or a Command-click would open nothing.
+nonisolated struct ThawBarCommandPress: Equatable {
+    enum Release: Equatable {
+        case click
+        case arrange
+        /// Let go away from every item.
+        case ignored
+    }
+
+    private var press = ThawBarItemPress()
+    private(set) var isArranging = false
+
+    var isActive: Bool {
+        press.isActive
+    }
+
+    mutating func began(at location: CGPoint) {
+        press.began(at: location)
+        isArranging = false
+    }
+
+    /// Returns whether the press now arranges the bar.
+    mutating func dragged(to location: CGPoint) -> Bool {
+        if press.isActive, !press.isClick(at: location) {
+            isArranging = true
+        }
+        return isArranging
+    }
+
+    mutating func ended(hasTarget: Bool, overSelf: Bool) -> Release {
+        defer {
+            press.ended()
+            isArranging = false
+        }
+        guard press.isActive else { return .ignored }
+        if isArranging {
+            if hasTarget {
+                return .arrange
+            }
+            // Dragged off and back onto the item: the click it began as.
+            return overSelf ? .click : .ignored
+        }
+        return .click
+    }
+
+    /// Whether a release at point lands after the item: its lower half in a column, its trailing half in a row.
+    static func isAfter(_ point: CGPoint, in bounds: CGRect, column: Bool, flipped: Bool) -> Bool {
+        guard column else { return point.x > bounds.midX }
+        return flipped ? point.y > bounds.midY : point.y < bounds.midY
+    }
+}
+
+extension ThawBarItemClickView.Represented {
+    /// Also whether the release was on the half that comes after it.
+    func arrangingTarget(for event: NSEvent) -> (ThawBarItemClickView.Represented, Bool)? {
+        guard let content = window?.contentView else { return nil }
+        var view = content.hitTest(content.convert(event.locationInWindow, from: nil))
+        while let candidate = view, !(candidate is ThawBarItemClickView.Represented) {
+            view = candidate.superview
+        }
+        guard let target = view as? ThawBarItemClickView.Represented, target !== self else { return nil }
+        let point = target.convert(event.locationInWindow, from: nil)
+        return (target, ThawBarCommandPress.isAfter(point, in: target.bounds, column: arrangesInColumn, flipped: target.isFlipped))
     }
 }

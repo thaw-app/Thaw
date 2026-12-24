@@ -31,6 +31,7 @@ the items under New and Fixed.
 - You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
 - With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
 - Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
+- You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. By @mackid1993.
 
 ### Fixed
 
@@ -38,7 +39,7 @@ the items under New and Fixed.
 - An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
 - Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
 - With Native hiding, the order you set in Layout is no longer replaced by the menu bar's own order when macOS does not take it, so a group such as iStat Menus keeps the order you gave it. A Command-drag on the menu bar still sets the order, and macOS moving items around later no longer replaces it. By @mackid1993.
-- With Native hiding, a group of items, from one app or one you made, keeps its order when the menu bar is full and it moves to the Thaw Bar, and when it comes back. The Thaw Bar and Layout list it in that order. By @mackid1993.
+- With Native hiding, a group of items, from one app or one you made, keeps its order when the menu bar is full and it moves to the Thaw Bar, and when it comes back. The Thaw Bar and Layout list it in that order, and a new order you give it there holds on the menu bar. By @mackid1993.
 - With Native hiding, Thaw remembers how wide each hidden item is across a relaunch, so it no longer brings back an item that has no room on a full menu bar. By @mackid1993.
 - With Native hiding, items no longer flip between the menu bar and the Thaw Bar every few seconds while a Live Activity such as a timer is showing. By @mackid1993.
 - With Native hiding, macOS's overflow arrow no longer stays up after Thaw starts on a full menu bar. By @mackid1993.

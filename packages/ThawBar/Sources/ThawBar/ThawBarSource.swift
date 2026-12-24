@@ -87,6 +87,12 @@ public protocol ThawBarSource: AnyObject {
 
     /// The badge on the item's app, such as an unread count. Read while the bar draws, like entries(on:).
     func badge(for entry: ThawBarEntry) -> String?
+
+    /// Defaults to false.
+    var canReorder: Bool { get }
+
+    /// Returns whether the move was taken.
+    func reorder(_ entry: ThawBarEntry, nextTo target: ThawBarEntry, after: Bool) -> Bool
 }
 
 public extension ThawBarSource {
@@ -96,6 +102,14 @@ public extension ThawBarSource {
 
     func tooltip(for entry: ThawBarEntry) -> String {
         name(for: entry)
+    }
+
+    var canReorder: Bool {
+        false
+    }
+
+    func reorder(_: ThawBarEntry, nextTo _: ThawBarEntry, after _: Bool) -> Bool {
+        false
     }
 
     func keepsBarOpen(for _: ThawBarEntry) -> Bool {
