@@ -71,4 +71,17 @@ struct OverflowPacingTests {
         #expect(second)
         #expect(!gone)
     }
+
+    @Test("A pass nobody asked for waits for a Command-drag and its quiet period, under Native hiding only")
+    func waitsForArranging() {
+        func wait(native: Bool = true, observing: Bool = true, dragging: Bool = false, since: Duration? = nil) -> Duration? {
+            MenuBarItemManager.arrangingWait(nativeHiding: native, observing: observing, isDragging: dragging, sinceDragEnd: since, quiet: .seconds(5))
+        }
+        #expect(wait(dragging: true) == .seconds(5))
+        #expect(wait(since: .seconds(2)) == .seconds(3))
+        #expect(wait(since: .seconds(5)) == nil)
+        #expect(wait() == nil)
+        #expect(wait(native: false, dragging: true) == nil)
+        #expect(wait(observing: false, dragging: true) == nil)
+    }
 }
