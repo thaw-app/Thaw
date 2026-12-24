@@ -5,8 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import CoreGraphics
-import Foundation
+import AppKit
 import MenuBarModel
 
 /// The parked deficit only grows, so it is lowered when the arrow is down and the measured room holds the next unit with its margin.
@@ -114,5 +113,39 @@ extension MenuBarItemManager {
         MenuBarItemManager.diagLog.info(
             "macOS 27 overflow: \(arrow.freeRoom ?? 0) pt free in the lane; deficit \(lowered) pt (was \(held ?? 0)) to hand back a \(unit?.width ?? 0) pt unit"
         )
+    }
+}
+
+// MARK: - Room for the apps that made room
+
+extension MenuBarItemManager {
+    /// Items opened while there was room are still out, and with the others back macOS would raise its arrow.
+    /// Those done with are hidden first. One with something open keeps the others away until it is closed.
+    func waitForRoom(for added: Set<String>, controller: any MenuBarSectionControlling) async {
+        let need = added.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) + OverflowSlackCheck.gapPerItem }
+        let end = SuspendingClock.now + RevealRoomHold.longest
+        // An app that was hidden is drawn for up to 1.5 seconds more.
+        var lastOut = SuspendingClock.now
+        while SuspendingClock.now < end, SuspendingClock.now - lastOut < .seconds(2), !Task.isCancelled {
+            if let free = await freeRoomNow(), free >= need { return }
+            let out = managedItems.filter { !$0.isControlItem && controller.authoredSection(for: $0.uniqueIdentifier) != .visible && !controller.isEffectivelyConcealed($0) }
+            if !out.isEmpty { lastOut = .now }
+            for item in out {
+                guard !Task.isCancelled else { return }
+                if await menuOpenMonitor.isMenuOpen(ownedBy: menuPIDs(keepingShown: item)) || hasPanel(of: item, sinceClickOnly: true) { continue }
+                controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier)
+            }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
+    /// None with macOS's arrow up. Nil when the bar can't be read.
+    private func freeRoomNow() async -> CGFloat? {
+        guard let screen = NSScreen.screens.first(where: { $0.displayID == Bridging.activeMenuBarDisplayID }),
+              let entries = await LiveMenuBarCaptureReader().drawnBarOnDisplay(CGDisplayBounds(screen.displayID))
+        else { return nil }
+        guard !entries.contains(where: \.isOverflowIndicator) else { return 0 }
+        let capacity = MenuBarCapacitySnapshot.capture(on: screen, items: MenuBarSection.Name.allCases.flatMap { itemCache[$0] })
+        return OverflowSlackCheck.freeRoom(drawn: entries.map(\.frame), laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity))
     }
 }
