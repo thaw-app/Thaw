@@ -129,6 +129,50 @@ struct ProvisionalIdentityTests {
         )
     }
 
+    private func appItem(_ bundleID: String, title: String, windowID: CGWindowID) -> MenuBarItem {
+        MenuBarItem.fixture(
+            tag: .appItem(bundleID: bundleID, title: title),
+            windowID: windowID,
+            sourcePID: 900
+        )
+    }
+
+    /// The Clock resolved to Qbserve's PID was dragged to the new-items anchor
+    /// on every apply, and the move always timed out.
+    @Test("A misattributed Clock or Control Center is never placed as a new arrival", arguments: ["Clock", "BentoBox-0"])
+    func misattributedAnchorIsNotUnmanaged(title: String) {
+        let anchor = appItem("com.QotoQot.Qbserve", title: title, windowID: 52)
+        let newArrival = appItem("com.example.app", title: "Item-0", windowID: 53)
+        let items = [newArrival, anchor]
+
+        let unmanaged = LayoutSolver.partitionUnmanagedUIDs(
+            currentFlat: items.map(\.uniqueIdentifier),
+            desiredUIDs: [],
+            hiddenCtrlUID: nil,
+            ahCtrlUID: nil,
+            visibleCtrlUID: nil,
+            provisionalIdentityUIDs: LayoutSolver.provisionalIdentityUIDs(items: items)
+        )
+
+        #expect(unmanaged == [newArrival.uniqueIdentifier])
+    }
+
+    @Test("An app's own item titled Clock is still placed beside the real one")
+    func appClockBesideTheRealOneIsTrusted() {
+        let items = [
+            ccItem(title: "Clock", windowID: 52, sourcePID: 673),
+            appItem("com.fabriceleyne.theclock", title: "Clock", windowID: 53),
+        ]
+        #expect(LayoutSolver.provisionalIdentityUIDs(items: items).isEmpty)
+    }
+
+    /// macOS lets these modules move, and an app may use their titles.
+    @Test("Other module titles under an app's name are still placed", arguments: ["Battery", "Sound", "Display"])
+    func movableModuleTitleIsTrusted(title: String) {
+        let items = [appItem("com.example.app", title: title, windowID: 54)]
+        #expect(LayoutSolver.provisionalIdentityUIDs(items: items).isEmpty)
+    }
+
     @Test("No items yields an empty set")
     func noItemsYieldsAnEmptySet() {
         #expect(LayoutSolver.provisionalIdentityUIDs(items: []).isEmpty)

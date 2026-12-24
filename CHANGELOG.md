@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **Double-clicking empty menu bar space shows Always Hidden items while Hidden ones are already open,** instead of closing them and bringing the app's menus back.
+- **Thaw no longer takes the pointer to move the Clock** when it mistakes it for another app's item, which always ended with a message that the app took too long.
 
 ## [2.2.0-rc] - 2026-12-05
 
