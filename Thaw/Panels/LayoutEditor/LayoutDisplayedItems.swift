@@ -34,7 +34,7 @@ enum LayoutDisplayedItems {
         replacedOriginals: Set<String>
     ) -> [MenuBarItem] {
         let controller = appState.menuBarManager.sectionController
-        let managed = planned(in: section, from: inventory, controller: controller, appState: appState)
+        let managed = LayoutAbsentItems.adding(to: planned(in: section, from: inventory, controller: controller, appState: appState), in: section, inventory: inventory, appState: appState)
         let listed = controller.overflowOrdered(ReplacedOriginals.excluding(managed, replaced: replacedOriginals))
             // A switched-off Thaw icon stays registered at zero width so it can
             // return in place, but it is not on the bar, so it gets no slot.

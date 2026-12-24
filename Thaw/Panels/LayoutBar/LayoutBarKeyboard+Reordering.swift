@@ -114,14 +114,14 @@ extension LayoutBarKeyboard {
             MenuBarSearchItemActions.move(item, to: target, appState: appState)
             return
         }
-        performSectionMove(
+        guard performSectionMove(
             tag: item.tag,
             from: source,
             to: target,
             appState: appState,
             undoManager: appState.layoutUndo,
             actionName: moveActionName(item)
-        )
+        ) else { return }
         announce(
             String(
                 localized: "Moved \(item.displayName) to \(target.localizedName)"
@@ -131,6 +131,8 @@ extension LayoutBarKeyboard {
     }
 
     /// Register reverse-move undo before using VoiceOver's shared refusal-aware move path.
+    /// Returns false when the item is listed nowhere, so nothing is announced as moved.
+    @discardableResult
     static func performSectionMove(
         tag: MenuBarItemTag,
         from source: MenuBarSection.Name,
@@ -138,8 +140,8 @@ extension LayoutBarKeyboard {
         appState: AppState,
         undoManager: UndoManager?,
         actionName: String
-    ) {
-        guard let item = appState.itemManager.managedItem(withTag: tag) else { return }
+    ) -> Bool {
+        guard let item = LayoutAbsentItems.listedItem(withTag: tag, appState: appState) else { return false }
         if let undoManager {
             // The target is the long-lived app state: the undo manager doesn't keep a throwaway one alive.
             undoManager.registerUndo(withTarget: appState) { [weak undoManager] appState in
@@ -159,6 +161,7 @@ extension LayoutBarKeyboard {
         ExplicitLayoutEdit.perform {
             MenuBarSearchItemActions.move(item, to: target, appState: appState)
         }
+        return true
     }
 
     // MARK: Order commit
