@@ -165,8 +165,25 @@ nonisolated enum LayoutSolver {
         }
     }
 
+    /// Identifiers that can't be trusted, so their items stay where they are.
+    ///
+    /// Includes the Clock and Control Center read as another app's item. They
+    /// look like new arrivals, but macOS never lets them move. With the real one
+    /// also live, the name belongs to an app that chose the same title.
     static nonisolated func provisionalIdentityUIDs(items: [MenuBarItem]) -> Set<String> {
-        Set(items.filter(\.hasProvisionalIdentity).map(\.uniqueIdentifier))
+        let liveSystemTitles = Set(items.lazy.filter { $0.tag.namespace == .controlCenter }.map(\.tag.title))
+
+        func isMisattributedAnchor(_ item: MenuBarItem) -> Bool {
+            item.tag.isMisattributedControlCenterModule
+                && !MenuBarItemTag(namespace: .controlCenter, title: item.tag.title).isMovable
+                && !liveSystemTitles.contains(item.tag.title)
+        }
+
+        return Set(
+            items
+                .filter { $0.hasProvisionalIdentity || isMisattributedAnchor($0) }
+                .map(\.uniqueIdentifier)
+        )
     }
 
     // MARK: - Leftmost relocation
