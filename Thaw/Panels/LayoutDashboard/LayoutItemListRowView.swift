@@ -88,6 +88,7 @@ struct LayoutItemListRowView: View {
         .thawAnimation(ThawMotion.interactive, value: showsGap)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel(Text(verbatim: [MenuBarItemTooltip.text(for: row.item), row.ownerName].compactMap(\.self).joined(separator: ", ")))
         .accessibilityValue(Text(row.section.localizedName))
     }
 

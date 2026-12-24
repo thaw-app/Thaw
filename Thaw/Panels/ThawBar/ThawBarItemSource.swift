@@ -129,6 +129,10 @@ final class ThawBarItemSource: ThawBarSource {
         GroupFolders.label(for: entry.item.tag) ?? MenuBarItemDisplayName.displayName(for: entry.item)
     }
 
+    func tooltip(for entry: ThawBarEntry) -> String {
+        GroupFolders.label(for: entry.item.tag) ?? MenuBarItemTooltip.text(for: entry.item)
+    }
+
     func badge(for entry: ThawBarEntry) -> String? {
         if let folder = GroupFolders.folderID(for: entry.item.tag) {
             return appState.groupFolders.badge(for: folder, from: appState.hiddenAppBadges, appState: appState)

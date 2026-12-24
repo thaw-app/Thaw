@@ -30,6 +30,7 @@ the items under New and Fixed.
 - In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.
 - You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
 - With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
+- Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
 
 ### Fixed
 

@@ -38,6 +38,8 @@ public struct AXItemObservation: Codable, Sendable, Equatable {
     /// The nested status-bar button's AXDescription, the description
     /// counterpart of childIdentifier.
     public var childDescription: String?
+    /// AXHelp, the tooltip the app set.
+    public var help: String?
 
     public init(
         bundleID: String?,
@@ -49,7 +51,8 @@ public struct AXItemObservation: Codable, Sendable, Equatable {
         frame: CGRect,
         isOverflowControl: Bool,
         childIdentifier: String? = nil,
-        childDescription: String? = nil
+        childDescription: String? = nil,
+        help: String? = nil
     ) {
         self.bundleID = bundleID
         self.processName = processName
@@ -61,6 +64,7 @@ public struct AXItemObservation: Codable, Sendable, Equatable {
         self.isOverflowControl = isOverflowControl
         self.childIdentifier = childIdentifier
         self.childDescription = childDescription
+        self.help = help
     }
 }
 

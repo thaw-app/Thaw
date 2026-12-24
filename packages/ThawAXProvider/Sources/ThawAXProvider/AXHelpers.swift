@@ -53,21 +53,25 @@ public nonisolated enum AXHelpers {
         public var title: String?
         public var accessibilityDescription: String?
         public var children: [AXElement] = []
+        /// Read only with includingHelp.
+        public var help: String?
     }
 
     /// Pass includingRole only for MenuBarAgent's bar. The walks also read Thaw's own bar off the
     /// main thread, where AppKit answers in-process and is not thread-safe, so that read stays minimal.
-    public static func menuBarChildAttributes(for element: AXElement, includingRole: Bool = false) -> MenuBarChildAttributes {
+    /// Pass includingHelp for other apps' bars, to name their items by the tooltip the app set.
+    public static func menuBarChildAttributes(for element: AXElement, includingRole: Bool = false, includingHelp: Bool = false) -> MenuBarChildAttributes {
         let values = element.values((includingRole ? [kAXRoleAttribute] : []) + [
             frameAttribute, kAXIdentifierAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXChildrenAttribute,
-        ])
+        ] + (includingHelp ? [kAXHelpAttribute] : []))
         return MenuBarChildAttributes(
             role: values[kAXRoleAttribute] as? String,
             frame: values[frameAttribute] as? CGRect,
             identifier: values[kAXIdentifierAttribute] as? String,
             title: values[kAXTitleAttribute] as? String,
             accessibilityDescription: values[kAXDescriptionAttribute] as? String,
-            children: values[kAXChildrenAttribute] as? [AXElement] ?? []
+            children: values[kAXChildrenAttribute] as? [AXElement] ?? [],
+            help: values[kAXHelpAttribute] as? String
         )
     }
 

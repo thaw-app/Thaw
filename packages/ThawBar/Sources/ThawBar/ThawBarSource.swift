@@ -72,8 +72,11 @@ public protocol ThawBarSource: AnyObject {
     /// right-click shows its menu too.
     func menu(for entry: ThawBarEntry) -> NSMenu?
 
-    /// The item's name for its tooltip and accessibility label. Read while the bar draws, so keep it cheap.
+    /// Read while the bar draws, so keep it cheap.
     func name(for entry: ThawBarEntry) -> String
+
+    /// Read while the bar draws, so keep it cheap. Defaults to the name.
+    func tooltip(for entry: ThawBarEntry) -> String
 
     /// Read while the bar draws. When there are no entries and this is non-nil, the bar shows a loading row
     /// for its grace period, then this message. Nil keeps the loading row, then the failure row.
@@ -89,6 +92,10 @@ public protocol ThawBarSource: AnyObject {
 public extension ThawBarSource {
     func badge(for _: ThawBarEntry) -> String? {
         nil
+    }
+
+    func tooltip(for entry: ThawBarEntry) -> String {
+        name(for: entry)
     }
 
     func keepsBarOpen(for _: ThawBarEntry) -> Bool {

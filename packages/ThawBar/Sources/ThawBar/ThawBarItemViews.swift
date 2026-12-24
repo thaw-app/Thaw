@@ -142,7 +142,7 @@ struct ThawBarItemView: View {
                 .overlay {
                     ThawBarItemClickView(
                         item: entry.item,
-                        name: source.name(for: entry),
+                        name: source.tooltip(for: entry),
                         tooltipDelay: tooltipDelay,
                         leftClickAction: leftClickAction,
                         rightClickAction: rightClickAction,
@@ -160,7 +160,7 @@ struct ThawBarItemView: View {
                 }
                 // The source caches names: an app's name mints an NSRunningApplication
                 // per call, faster than the autorelease pool drains here.
-                .accessibilityLabel(source.name(for: entry))
+                .accessibilityLabel(source.tooltip(for: entry))
                 .accessibilityValue(badge ?? "")
                 .accessibilityAddTraits(.isButton)
                 .thawSelectionCue(isSelected: isOpen, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
