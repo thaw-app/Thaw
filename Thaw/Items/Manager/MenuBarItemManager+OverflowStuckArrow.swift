@@ -19,5 +19,7 @@ nonisolated enum OverflowStuckArrow {
         var displayWidth: CGFloat = 0
         /// Nil with the arrow up or when unmeasured.
         var freeRoom: CGFloat?
+        /// Where the lane starts, which moves with the front app's menus. Nil when unknown.
+        var laneLeadingEdge: CGFloat?
     }
 }
