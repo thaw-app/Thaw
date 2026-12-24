@@ -1,0 +1,115 @@
+//
+//  MenuBarItemManager+OverflowFreeRoom.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import CoreGraphics
+import Foundation
+import MenuBarModel
+
+/// The parked deficit only grows, so it is lowered when the arrow is down and the measured room holds the next unit with its margin.
+/// The leading edge can read a few points short, which keeps a unit concealed rather than returning one that does not fit.
+nonisolated enum OverflowSlackCheck {
+    static let gapPerItem: CGFloat = 8
+
+    /// The same edge as the overflow budget's. Nil when neither the notch nor the app menus are known.
+    static func laneLeadingEdge(_ capacity: MenuBarCapacitySnapshot) -> CGFloat? {
+        let menus = capacity.applicationMenuFrame.flatMap { $0.isNull || $0.isEmpty ? nil : $0.maxX }
+        guard let notch = capacity.notchFrame, !notch.isNull, !notch.isEmpty else {
+            return menus
+        }
+        return max(notch.maxX + MenuBarCapacitySnapshot.notchGap, menus ?? notch.maxX)
+    }
+
+    static func freeRoom(drawn: [CGRect], laneLeadingEdge edge: CGFloat?) -> CGFloat? {
+        guard let edge,
+              let leftmost = drawn.filter({ !$0.isNull && $0.midX >= edge }).map(\.minX).min()
+        else { return nil }
+        return max(0, leftmost - edge)
+    }
+
+    /// Nil keeps the held deficit. `headroom` is the arrow-free budget less what the lane draws.
+    static func lowered(
+        held: CGFloat?,
+        headroom: CGFloat,
+        freeRoom: CGFloat?,
+        unit: (width: CGFloat, items: Int)?,
+        margin: CGFloat
+    ) -> CGFloat? {
+        guard let held, held > 0, let freeRoom, let unit, unit.items > 0,
+              freeRoom >= unit.width + gapPerItem * CGFloat(unit.items) + margin
+        else { return nil }
+        let lowered = max(0, held - unit.width - margin, headroom - unit.width - margin)
+        return lowered < held ? lowered : nil
+    }
+}
+
+extension MenuBarItemManager {
+    /// Leaves out concealed items: they carry their last width, which is not on the bar.
+    static func drawnHeadroom(arrowFree: CGFloat, widths: [String: CGFloat], concealed: [Set<String>]) -> CGFloat {
+        let drawn = widths
+            .filter { entry in !concealed.contains { ItemConcealment.isConcealed(entry.key, in: $0) } }
+            .values
+            .reduce(CGFloat.zero, +)
+        return arrowFree - drawn
+    }
+
+    /// The free room is unknown while returned items may be missing from the bar.
+    /// `pillShortfall` is room a pill that just left may take again.
+    func overflowArrowReading(
+        isUp: Bool,
+        arrowFree: CGFloat,
+        widths: [String: CGFloat],
+        items: [MenuBarItem],
+        capacity: MenuBarCapacitySnapshot,
+        concealed: [Set<String>],
+        pillShortfall: CGFloat = 0
+    ) -> OverflowStuckArrow.Reading {
+        let drawn = isUp ? [] : items.filter { item in
+            capacity.displayBounds.contains(item.bounds.center)
+                && !MenuBarItemImageCache.isCollapsedWidth(item.bounds.width)
+                && !concealed.contains { ItemConcealment.isConcealed(item.uniqueIdentifier, in: $0) }
+        }
+        return OverflowStuckArrow.Reading(
+            isUp: isUp,
+            headroom: Self.drawnHeadroom(arrowFree: arrowFree, widths: widths, concealed: concealed),
+            display: capacity.displayID,
+            displayWidth: capacity.displayBounds.width,
+            freeRoom: isUp ? nil : OverflowSlackCheck.freeRoom(
+                drawn: drawn.map(\.bounds),
+                laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
+            ).map { max(0, $0 - pillShortfall) }
+        )
+    }
+
+    /// Runs on a settled pass, so a bar that stays full schedules nothing.
+    func ageParkedDeficit(
+        _ visibleLive: [MenuBarItem],
+        arrow: OverflowStuckArrow.Reading,
+        concealed: Set<String>
+    ) {
+        guard !arrow.isUp else { return }
+        let display = OverflowDeficits.Display(id: arrow.display, width: arrow.displayWidth)
+        let held = overflowDeficits.parkedLanes[arrow.display].flatMap { $0.displayWidth == display.width ? $0.width : nil }
+        let members = OverflowLaneUnits.rightmostConcealedUnit(
+            overflowLaneUnits(visibleLive),
+            isConcealed: { ItemConcealment.isConcealed($0, in: concealed) }
+        )
+        let unit = members.map { uids in
+            (width: uids.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) }, items: uids.count)
+        }
+        guard let lowered = OverflowSlackCheck.lowered(
+            held: held,
+            headroom: arrow.headroom,
+            freeRoom: arrow.freeRoom,
+            unit: unit,
+            margin: OverflowReturnHysteresis.margin
+        ) else { return }
+        overflowDeficits.replaceParkedLane(width: lowered, display: display)
+        MenuBarItemManager.diagLog.info(
+            "macOS 27 overflow: \(arrow.freeRoom ?? 0) pt free in the lane; deficit \(lowered) pt (was \(held ?? 0)) to hand back a \(unit?.width ?? 0) pt unit"
+        )
+    }
+}

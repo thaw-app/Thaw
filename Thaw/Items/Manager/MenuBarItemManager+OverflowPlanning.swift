@@ -37,7 +37,8 @@ extension MenuBarItemManager {
         context: OverflowPlanContext,
         controller: any MenuBarSectionControlling,
         screens: [CGRect] = BarAxis.liveDisplayBounds(),
-        lastRead: BarReadRecord? = nil
+        lastRead: BarReadRecord? = nil,
+        pillShortfall: CGFloat = 0
     ) -> LayoutSolver.NotchOverflowResult {
         let readRecord = lastRead ?? cacheCycleState.lastRead
         let occludedWidth = context.items
@@ -51,6 +52,7 @@ extension MenuBarItemManager {
         let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
+        _ = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
