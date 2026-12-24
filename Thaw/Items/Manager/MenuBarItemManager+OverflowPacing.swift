@@ -209,7 +209,7 @@ extension MenuBarItemManager {
     /// Arranging, a revealed section, or an item in use from the Thaw Bar.
     private var isBarChangingForUser: Bool {
         barSettling.isSettling || isUserArrangingMenuBar || overflowArrangingHold.isHeld || isSectionShownByUser
-            || !overflowRevealRoom.added.isEmpty
+            || coveredBar?.cover != nil || !overflowRevealRoom.added.isEmpty
     }
 
     /// No plan can count it, so no plan makes room for it.

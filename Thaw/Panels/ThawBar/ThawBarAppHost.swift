@@ -19,6 +19,8 @@ final class ThawBarAppHost: ThawBarHost {
     /// Samples the backdrop behind the bar for the chrome.
     let colorManager = ThawBarColorManager()
 
+    /// The bar tells the host that it opened before it takes the section itself.
+    private var contents = CoveredBar.Contents()
     let menuBarCover = ThawBarMenuBarCover()
     /// The room found for the open under way, or the one the bar is in.
     var menuBarRoom: ThawBarMenuBarRoom?
@@ -125,7 +127,7 @@ final class ThawBarAppHost: ThawBarHost {
 
     /// The Thaw icon, as the item cache last saw it.
     var anchorIcon: ThawBarAnchorIcon? {
-        appState?.itemManager.managedItems.first(matching: .visibleControlItem).map {
+        appState?.itemManager.coveredBar?.anchorIcon ?? appState?.itemManager.managedItems.first(matching: .visibleControlItem).map {
             ThawBarAnchorIcon(windowID: $0.windowID, cachedBounds: $0.bounds)
         }
     }
@@ -144,6 +146,7 @@ final class ThawBarAppHost: ThawBarHost {
         guard let appState else {
             return nil
         }
+        contents = .init(section: folderMembers == nil ? section : nil)
         return ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers, foldsKeptFolders: folderMembers == nil)
     }
 
@@ -156,6 +159,8 @@ final class ThawBarAppHost: ThawBarHost {
     /// The item image cache reads the bar's section while this is set, so the bar sets it first and clears it last.
     func barPresentedDidChange(_ isPresented: Bool) {
         appState?.navigationState.isThawBarPresented = isPresented
+        guard let appState else { return }
+        appState.itemManager.thawBarPresentationDidChange(isPresented ? contents : nil, appState: appState)
     }
 
     /// Updates the color before the panel shows; queued frame-change updates would flash the wrong color.

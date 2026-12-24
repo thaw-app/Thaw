@@ -35,7 +35,8 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     func entries(on _: CGDirectDisplayID) -> [ThawBarEntry] {
-        let items = ThawBarItems.items(
+        let covered = folderMembers == nil ? appState.itemManager.coveredBar?.listed(in: section) : nil
+        let items = covered ?? ThawBarItems.items(
             in: section,
             folderMembers: folderMembers,
             itemManager: appState.itemManager,
@@ -159,6 +160,7 @@ final class ThawBarItemSource: ThawBarSource {
         )
         // A move no saved order can hold changed nothing, and must not be announced.
         guard savedOrder() != saved else { return false }
+        appState.itemManager.coveredBar?.didReorder(section, to: order)
         return true
     }
 

@@ -221,10 +221,11 @@ final class BarCover {
         MenuBarPresence.barFrame(on: displayID) != nil
     }
 
-    func letPressesThrough(_ through: Bool) {
+    func letPressesThrough(_ through: Bool, isClear: Bool = false) {
         letsPressesThrough = through
         for panel in [panel, stand, late].compactMap(\.self) {
             panel.ignoresMouseEvents = through
+            panel.alphaValue = isClear ? 0 : 1
         }
     }
 

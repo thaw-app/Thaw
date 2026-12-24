@@ -145,10 +145,15 @@ final class CoverSession {
         for cover in covers { cover.close() }
     }
 
-    /// Lets a click Thaw posts reach the item beneath.
-    func handOver() {
+    /// A click has the covers, which go on taking presses until it is about to press.
+    func claim() {
         isHandedOver = true
-        for cover in covers { cover.letPressesThrough(true) }
+    }
+
+    /// The real bar is in sight through the covers, and a click Thaw posts reaches the item beneath.
+    func lift() {
+        isHandedOver = true
+        for cover in covers { cover.letPressesThrough(true, isClear: true) }
     }
 
     func refreshLiveSeats() async {
