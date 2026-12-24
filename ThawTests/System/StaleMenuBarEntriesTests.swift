@@ -100,6 +100,7 @@ struct StaleMenuBarEntriesTests {
         var writeFails = false
         var restoreFails = false
         var refusesWrites = false
+        var isDamagedByRestart = false
 
         init(_ preferences: [String: Any]) {
             self.preferences = preferences
@@ -133,7 +134,12 @@ struct StaleMenuBarEntriesTests {
                         throw CocoaError(.fileWriteOutOfSpace)
                     }
                 },
-                restart: { self.steps.append("restart") }
+                restart: {
+                    self.steps.append("restart")
+                    if self.isDamagedByRestart {
+                        self.preferences = [StaleMenuBarEntries.listKey: Data([0, 1, 2])]
+                    }
+                }
             )
         }
     }
@@ -193,6 +199,43 @@ struct StaleMenuBarEntriesTests {
         #expect(removal.removed.isEmpty)
         #expect(removal.kept == Self.gone)
         #expect(removal.backupName == "2026-12-19_120000")
+    }
+
+    @Test("A list that cannot be read after the restart leaves the removal unconfirmed")
+    func unreadableAfterRestart() async throws {
+        let fake = try FakeStore(preferences())
+        fake.isDamagedByRestart = true
+        let removal = try await StaleMenuBarEntries.remove(Set(Self.gone), from: fake.store, liveness: liveness)
+        #expect(removal == .init(removed: Self.gone, backupName: "2026-12-19_120000", isVerified: false))
+        #expect(ToolsTaskPerformer.describe(removal).hasPrefix("\(Constants.displayName) could not read the menu bar list after the restart."))
+    }
+
+    @Test("What is said after a removal counts only the apps that went, and names the backup", arguments: [
+        (0, 2, "macOS kept Control Center's app list as it was. Nothing was removed."),
+        (1, 1, "Removed 1 app from the menu bar list. macOS kept the others."),
+        (2, 0, "Removed 2 apps from the menu bar list."),
+    ])
+    func removalText(removed: Int, kept: Int, said: String) {
+        let removal = StaleMenuBarEntries.Removal(removed: Array(Self.gone.prefix(removed)), backupName: "Backup 1", kept: Array(Self.gone.suffix(kept)))
+        #expect(ToolsTaskPerformer.describe(removal) == "\(said) Backup saved as Backup 1. Relaunching…")
+    }
+
+    @Test("An error says whether the list was changed, and names the backup when there is one")
+    func errorTexts() {
+        #expect(StaleMenuBarEntries.ListUnreadable().localizedDescription.contains("Privacy page"))
+        #expect(StaleMenuBarEntries.ListDamaged().localizedDescription.contains("Nothing was changed."))
+        let failed = StaleMenuBarEntries.WriteFailed(backupName: "Backup 1").localizedDescription
+        #expect(failed.contains("put back as it was") && failed.contains("Backup 1"))
+        let damaged = StaleMenuBarEntries.ListLeftDamaged(backupName: "Backup 1").localizedDescription
+        #expect(damaged.contains("may be damaged") && damaged.contains("Backup 1"))
+    }
+
+    @Test("Looking for removed apps reads the list once and changes nothing")
+    func findOnlyReads() async throws {
+        let fake = try FakeStore(preferences())
+        let found = try await StaleMenuBarEntries.find(in: fake.store, liveness: liveness)
+        #expect(found.entries == Self.gone)
+        #expect(fake.steps == ["read"])
     }
 
     @Test("A failed write puts the backup back, and says so when that fails too")

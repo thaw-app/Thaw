@@ -341,6 +341,18 @@ final class SettingsLinkToolsTests {
         #expect(app.steps == ["wait", "removeStale []"], "with nothing removed the menu bar kept its host, so Thaw stays")
     }
 
+    @Test("Find Removed Apps asks the app, and says so when every listed app is still here")
+    func findButton() async throws {
+        app.staleEntries = []
+        let row = StaleEntriesToolRow(remote: connect()).environment(child).frame(width: 600, height: 200)
+        let render = OffscreenRender(row, size: CGSize(width: 600, height: 200))
+        let find = String(localized: "Find Removed Apps…")
+        #expect(await render.settle { !render.elements(role: .button, label: find).isEmpty })
+        try render.press(find)
+        #expect(await render.settle { render.shows(String(localized: "Every app in the menu bar list is still on this Mac.")) })
+        #expect(app.steps == ["findStale"])
+    }
+
     // MARK: The app's side
 
     private func appStatus(_ feature: SettingsAppFeature) -> ToolsAppStatus? {
