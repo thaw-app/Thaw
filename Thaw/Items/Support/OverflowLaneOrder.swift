@@ -24,6 +24,38 @@ nonisolated enum OverflowLaneOrder {
         return AuthoredLayout.reinsertingConcealed(held, into: kept, reference: reference)
     }
 
+    /// A concealed item the lane lists was placed by the user and stays there.
+    static func visibleOrder(committed: [String], lane: [String], authored: [String], concealed: Set<String>) -> [String] {
+        let laneKeys = Set(lane.map(key))
+        let unlisted = authored.filter { concealed.contains(key($0)) && !laneKeys.contains(key($0)) }
+        guard !unlisted.isEmpty else { return committed }
+        let unlistedKeys = Set(unlisted.map(key))
+        let kept = committed.filter { !unlistedKeys.contains(key($0)) }
+        return AuthoredLayout.reinsertingConcealed(unlisted, into: kept, reference: authored)
+    }
+
+    /// Entries in another section (`elsewhere`) and transient indicators were left out on purpose.
+    static func keepingDropped(
+        previous: [String],
+        committed: [String],
+        elsewhere: Set<String>,
+        isTransient: (String) -> Bool
+    ) -> [String] {
+        let kept = Set(committed.map(key))
+        let dropped = previous.filter { !kept.contains(key($0)) && !elsewhere.contains(key($0)) && !isTransient($0) }
+        guard !dropped.isEmpty else { return committed }
+        return AuthoredLayout.reinsertingConcealed(dropped, into: committed, reference: previous)
+    }
+
+    /// Entries of an app that is not running keep their places. Only entries the commit kept are placed.
+    static func keepingPlaces(ofUnlistedIn previous: [String], committed: [String], listed: [String]) -> [String] {
+        let known = Set(committed.map(key)).subtracting(listed.map(key))
+        let unlisted = previous.filter { known.contains(key($0)) }
+        guard !unlisted.isEmpty else { return committed }
+        let placed = Set(unlisted.map(key))
+        return AuthoredLayout.reinsertingConcealed(unlisted, into: committed.filter { !placed.contains(key($0)) }, reference: previous)
+    }
+
     /// Every other entry keeps its index.
     static func refilling(_ authored: [String], inOrderOf members: [String]) -> [String] {
         var rank = [String: Int]()
@@ -38,6 +70,33 @@ nonisolated enum OverflowLaneOrder {
         }
         return result
     }
+
+    /// Every other item keeps its slot.
+    static func displayed<Item>(
+        _ items: [Item],
+        identifier: (Item) -> String,
+        authored: [String],
+        concealed: Set<String>
+    ) -> [Item] {
+        guard !concealed.isEmpty else { return items }
+        var rank = [String: Int]()
+        for (index, entry) in authored.enumerated() where rank[key(entry)] == nil {
+            rank[key(entry)] = index
+        }
+        let slots = items.indices.filter {
+            let itemKey = key(identifier(items[$0]))
+            return concealed.contains(itemKey) && rank[itemKey] != nil
+        }
+        guard slots.count > 1 else { return items }
+        let refill = slots.map { items[$0] }.enumerated().sorted {
+            (rank[key(identifier($0.element))] ?? 0, $0.offset) < (rank[key(identifier($1.element))] ?? 0, $1.offset)
+        }.map(\.element)
+        var result = items
+        for (slot, item) in zip(slots, refill) {
+            result[slot] = item
+        }
+        return result
+    }
 }
 
 /// The controller's record can move a concealed group, so everything that needs its slot reads it here.
@@ -49,6 +108,12 @@ enum OverflowSlotReference {
 
     static func notePlanned(_ order: [String]) {
         self.order = order
+    }
+
+    /// The next pass keeps this order rather than the slots from before the edit.
+    static func noteEdited(_ order: [String]) {
+        self.order = order
+        pendingEdit = order
     }
 
     /// Answers once.

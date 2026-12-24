@@ -208,7 +208,7 @@ extension LayoutBarPaddingView {
     private func commitAssignment(of drop: ItemDrop, groupMembers: [MenuBarItem]?, to targetSection: MenuBarSection.Name) {
         guard let groupMembers else {
             LayoutSectionMoveUndo.setSection(targetSection, of: drop.item, from: drop.sourceSection, controller: drop.controller, appState: container.appState, undoManager: container.appState?.layoutUndo)
-            drop.controller?.setSectionOrder(from: drop.orderedItems, for: targetSection)
+            drop.controller?.setLaneOrder(from: drop.orderedItems, for: targetSection)
             container.appState?.itemManager.scheduleSectionOrderApply(for: targetSection)
             return
         }
@@ -314,7 +314,7 @@ extension LayoutBarPaddingView {
             into: drop.controller?.sectionItemOrder[.visible] ?? [],
             candidates: appState.itemManager.managedItems(for: .visible)
         )
-        drop.controller?.setSectionOrder(from: committed, for: .visible)
+        drop.controller?.setLaneOrder(from: committed, for: .visible)
         Task { await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true) }
         return .accepted
     }
