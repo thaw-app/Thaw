@@ -9,7 +9,7 @@ import CoreGraphics
 import Foundation
 
 /// App updates can change responses, so learned methods are version-specific.
-nonisolated struct OpenMethodIdentity: Equatable {
+nonisolated struct OpenMethodIdentity: Hashable {
     let key: String
     let appVersion: String
 }
@@ -143,6 +143,16 @@ nonisolated struct LearnedOpenMethods {
     func forgetIgnoredClicks(_ identity: OpenMethodIdentity) {
         guard !ignoredClicks(of: identity).isEmpty else { return }
         setIgnoredClicks(nil, of: identity)
+    }
+
+    /// What a real click on a shown item, and the press after it, say about the click.
+    /// `reacted` is nil when no click went out, which says nothing about the app.
+    func noteShownClick(reacted: Bool?, pressOpened: Bool, for identity: OpenMethodIdentity) {
+        switch reacted {
+        case true: forgetIgnoredClicks(identity)
+        case false where pressOpened: recordIgnoredClick(identity)
+        default: break
+        }
     }
 
     private func ignoredClicks(of identity: OpenMethodIdentity) -> [String] {

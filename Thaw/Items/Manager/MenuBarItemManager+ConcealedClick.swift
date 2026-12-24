@@ -56,7 +56,7 @@ extension MenuBarItemManager {
                 return .completed(reactionObserved: false)
             }
             if mouseButton == .left {
-                return await openShownItem(item)
+                return clicksForReal(item) ? await clickShownItemForReal(item) : await openShownItem(item)
             }
             guard let reaction = try? await click(item: item, with: mouseButton) else {
                 return .activationFailed
@@ -92,7 +92,7 @@ extension MenuBarItemManager {
     @MainActor
     private func openShownItem(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
         let identity = openMethodIdentity(for: item)
-        let opening = clicksForReal(item) ? .clickOnly : ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
+        let opening = ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
         // Taken before the press, so a window it opens or closes late still counts when the click is judged.
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         let windowsBefore = ownerWindowIDs(item)
@@ -164,7 +164,7 @@ extension MenuBarItemManager {
     /// Whether a shown item reacted within the late budget: one of the owner's windows closed, or
     /// it put up a new one. A closed window is checked first: only a new one ends the wait early.
     @MainActor
-    private func reactedLate(
+    func reactedLate(
         _ item: MenuBarItem,
         against snapshot: ClickReactionVerifier.Snapshot,
         windowsBefore: Set<CGWindowID>
@@ -192,7 +192,8 @@ extension MenuBarItemManager {
             onAnotherDisplay: otherDisplay != nil,
             pressEndsApp: LearnedOpenMethods.standard.pressEndsApp(identity),
             clicksForReal: clicksForReal(item),
-            mayIgnoreClick: isElectronItem(item)
+            mayIgnoreClick: isElectronItem(item),
+            staysQuiet: QuietItems.shared.contains(identity)
         )
         // Prime the menu-open baseline once before any attempt so subsequent press attempts
         // never mistake the newly opened menu for a pre-existing one.
@@ -231,6 +232,8 @@ extension MenuBarItemManager {
         }
         // Nothing opened it. Leave it in the bar for the temporary-show interval.
         LearnedOpenMethods.standard.record(nil, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
+        let posting = attemptContext.posting
+        QuietItems.shared.note(clickReacted: posting.wasPosted ? false : nil, pressReacted: posting.pressLanded ? false : nil, for: identity)
         MenuBarItemManager.diagLog.warning("clickConcealedItem: no method opened \(item.logString); leaving it shown in the menu bar")
         if !hasActiveReveal || controller.isEffectivelyConcealed(item) { await seatAndRevealTemporarily(item, controller: controller) }
         controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
@@ -305,6 +308,7 @@ extension MenuBarItemManager {
         on displayID: CGDirectDisplayID = Bridging.activeMenuBarDisplayID,
         alreadyRevealed: Bool = false,
         keepRevealOnFailure: Bool = false,
+        posting: ClickPosting? = nil,
         controller: any MenuBarSectionControlling
     ) async -> Bool {
         guard method.showsItem(nativeHiding: host.isNativeHidingActive()) else {
@@ -327,7 +331,7 @@ extension MenuBarItemManager {
             }
             target = matched
         }
-        guard !Task.isCancelled, drawn, await pressConcealedItemInPlace(target, method: method, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
+        guard !Task.isCancelled, drawn, await pressConcealedItemInPlace(target, method: method, allowHostedFallback: !hasMultipleOwnedItems(item), posting: posting) else {
             if !keepRevealOnFailure {
                 Self.handBackPressReveal(identifier, pressed: false, controller: controller)
             }
@@ -357,8 +361,8 @@ extension MenuBarItemManager {
     /// Presses the item's AX element without revealing it. Returns whether the
     /// owner reacted. The extras-bar press is frame-matched, so it goes first;
     /// the hosted press covers MenuBarAgent's parked, frameless elements.
-    private func pressConcealedItemInPlace(
-        _ item: MenuBarItem, method: ConcealedItemOpenMethod = .pressInPlace, allowHostedFallback: Bool = true, closing menus: Set<CGWindowID> = []
+    func pressConcealedItemInPlace(
+        _ item: MenuBarItem, method: ConcealedItemOpenMethod = .pressInPlace, allowHostedFallback: Bool = true, closing menus: Set<CGWindowID> = [], posting: ClickPosting? = nil
     ) async -> Bool {
         if method == .showMenuInPlace {
             return await InPlaceMenuOpener.showMenu(for: item, pid: resolvedPID(for: item))
@@ -379,6 +383,7 @@ extension MenuBarItemManager {
             )
             return false
         }
+        posting?.pressLanded = true
         let reaction = await ClickReactionVerifier.verifyAllowingLateOpen(against: snapshot)
         MenuBarItemManager.diagLog.debug(
             "pressInPlace: pressed \(item.logString) via \(ownPress ? "own bar" : "hosted"); reacted=\(reaction.didReact)"

@@ -67,6 +67,21 @@ struct ItemOwnerLookupTests {
         #expect(owners((1, true, true), (2, true, true)) == [1, 2])
     }
 
+    @Test("Copies of one app are each asked for menu bar items, and the one that has them owns the item")
+    func copiesAreAskedForItems() {
+        let copies = [
+            StubApplication(pid: 41, bundleID: "com.example.app", name: "App"),
+            StubApplication(pid: 42, bundleID: "com.example.app", name: "App", policy: .accessory),
+        ]
+        var asked = [pid_t]()
+        let owners = ItemOwnerLookup.itemOwnerPIDs(forBundleID: "com.example.app", copies: { _ in copies }, menuBarItemCount: {
+            asked.append($0)
+            return $0 == 41 ? 1 : 0
+        })
+        #expect(owners == [41])
+        #expect(asked == [41, 42])
+    }
+
     @Test("The running apps are found by bundle ID, this one among them, and an owned item keeps its owner")
     func realLookupFindsThisProcess() throws {
         let bundleID = try #require(Bundle.main.bundleIdentifier)

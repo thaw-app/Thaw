@@ -19,7 +19,7 @@ nonisolated enum ItemOwnerLookup {
     /// running app its bundle ID names; see itemOwners(among:) for two copies.
     static func pid(
         for item: MenuBarItem,
-        runningPIDs: (String) -> [pid_t] = { runningPIDs(forBundleID: $0) }
+        runningPIDs: (String) -> [pid_t] = { itemOwnerPIDs(forBundleID: $0) }
     ) -> pid_t {
         let pid = item.sourcePID ?? item.ownerPID
         guard pid <= 0, let bundleID = item.tag.namespace.bundleIdentifier else {
@@ -34,7 +34,7 @@ nonisolated enum ItemOwnerLookup {
     /// spot. With PID 0 none of them found anything, so an item that opened counted as a miss.
     static func resolving(
         _ item: MenuBarItem,
-        runningPIDs: (String) -> [pid_t] = { runningPIDs(forBundleID: $0) }
+        runningPIDs: (String) -> [pid_t] = { itemOwnerPIDs(forBundleID: $0) }
     ) -> MenuBarItem {
         guard (item.sourcePID ?? item.ownerPID) <= 0 else { return item }
         let pid = pid(for: item, runningPIDs: runningPIDs)
@@ -61,11 +61,22 @@ nonisolated enum ItemOwnerLookup {
             // The same name can be two different programs, which the rule for copies of one app can't tell apart.
             return applications().filter { $0.bundleIdentifier == nil && $0.localizedName == bundleID }.map(\.processIdentifier)
         }
-        guard copies.count > 1 else { return copies.map(\.processIdentifier) }
+        return copies.map(\.processIdentifier)
+    }
+
+    /// runningPIDs(forBundleID:), with two copies of an app told apart where itemOwners(among:) can.
+    /// Asks every copy over Accessibility when there are several, and one that hangs holds the caller up.
+    static func itemOwnerPIDs(
+        forBundleID bundleID: String,
+        copies: (String) -> [NSRunningApplication] = { NSRunningApplication.runningApplications(withBundleIdentifier: $0) },
+        menuBarItemCount: (pid_t) -> Int = { AXPrimitives.extrasMenuBar(pid: $0).map { AXPrimitives.children(of: $0).count } ?? 0 }
+    ) -> [pid_t] {
+        let copies = copies(bundleID)
+        guard copies.count > 1 else { return runningPIDs(forBundleID: bundleID) }
         return itemOwners(among: copies.map { copy in
             RunningCopy(
                 pid: copy.processIdentifier,
-                hasMenuBarItems: AXPrimitives.extrasMenuBar(pid: copy.processIdentifier) != nil,
+                hasMenuBarItems: menuBarItemCount(copy.processIdentifier) > 0,
                 isAccessory: copy.activationPolicy == .accessory
             )
         })
