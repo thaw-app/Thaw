@@ -288,7 +288,35 @@ extension MenuBarItemImageCache {
             return []
         }
         let itemCache = appState.itemManager.itemCache
-        return [MenuBarSection.Name.hidden, .alwaysHidden].flatMap { itemCache[$0].map(\.tag) }
+        let nativeHiding = appState.itemManager.host.isNativeHidingActive()
+        let listed = Self.protectedFromTrim(
+            hidden: [MenuBarSection.Name.hidden, .alwaysHidden].flatMap { itemCache[$0].map(\.tag) },
+            visible: itemCache[.visible].map(\.tag),
+            nativeHiding: nativeHiding
+        )
+        guard nativeHiding else { return listed }
+        let recorded = Self.recordedIdentifiers(
+            savedOrder: appState.itemManager.savedSectionOrder,
+            overflowHidden: appState.menuBarManager.sectionController.overflowHiddenIdentifiers,
+            retired: appState.itemManager.retiredItemNames
+        )
+        return listed + capturesByTag.keys.filter { recorded.contains($0.tagIdentifier) }
+    }
+
+    /// An item hidden since the last run is not listed after a launch, so the saved order names it. Apple's Visible items are left out.
+    static nonisolated func recordedIdentifiers(savedOrder: [String: [String]], overflowHidden: Set<String>, retired: Set<String>) -> Set<String> {
+        let saved = savedOrder.flatMap { section, identifiers in
+            identifiers.map(MenuBarItemTag.canonicalPersistentIdentifier).filter {
+                section != MenuBarSectionName.visible.rawValue || FoldedAbsentees.isMovable(namespace: FoldedAbsentees.namespace(of: $0))
+            }
+        }
+        return Set(saved + overflowHidden.map(MenuBarItemTag.canonicalPersistentIdentifier)).subtracting(retired)
+    }
+
+    /// Under Native hiding a Visible item can be switched off when the bar fills, and photographing it again needs room the bar lacks.
+    static nonisolated func protectedFromTrim(hidden: [MenuBarItemTag], visible: [MenuBarItemTag], nativeHiding: Bool) -> [MenuBarItemTag] {
+        guard nativeHiding else { return hidden }
+        return hidden + visible.filter { FoldedAbsentees.isMovable(namespace: $0.namespace.description) && !$0.isTransientIndicator }
     }
 
     /// The cached tags an idle trim keeps: those naming an item in

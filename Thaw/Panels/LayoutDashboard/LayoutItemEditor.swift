@@ -18,7 +18,7 @@ struct LayoutItemEditor: View {
     var isEditable = true
 
     var body: some View {
-        switch LayoutItemEditorContent.make(selectedIDs: selection.orderedItemIDs, itemCache: appState.itemManager.itemCache) {
+        switch LayoutItemEditorContent.make(selectedIDs: selection.orderedItemIDs, appState: appState) {
         case .empty:
             ThawEmptyState(
                 systemImage: "cursorarrow.click",

@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import ThawAXCore
 
 /// The process a click on an item is aimed at.
 ///
@@ -15,7 +16,7 @@ import MenuBarModel
 /// item failed. Its identity still names the app's bundle ID.
 nonisolated enum ItemOwnerLookup {
     /// The item's own process, or for an item listed without one, the single
-    /// running app its bundle ID names. Two running copies stay ambiguous.
+    /// running app its bundle ID names; see itemOwners(among:) for two copies.
     static func pid(
         for item: MenuBarItem,
         runningPIDs: (String) -> [pid_t] = { runningPIDs(forBundleID: $0) }
@@ -55,10 +56,35 @@ nonisolated enum ItemOwnerLookup {
         forBundleID bundleID: String,
         among applications: @autoclosure () -> [NSRunningApplication] = NSWorkspace.shared.runningApplications
     ) -> [pid_t] {
-        let bundled = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-        guard bundled.isEmpty else { return bundled.map(\.processIdentifier) }
-        return applications()
-            .filter { $0.bundleIdentifier == nil && $0.localizedName == bundleID }
-            .map(\.processIdentifier)
+        let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        guard !copies.isEmpty else {
+            // The same name can be two different programs, which the rule for copies of one app can't tell apart.
+            return applications().filter { $0.bundleIdentifier == nil && $0.localizedName == bundleID }.map(\.processIdentifier)
+        }
+        guard copies.count > 1 else { return copies.map(\.processIdentifier) }
+        return itemOwners(among: copies.map { copy in
+            RunningCopy(
+                pid: copy.processIdentifier,
+                hasMenuBarItems: AXPrimitives.extrasMenuBar(pid: copy.processIdentifier) != nil,
+                isAccessory: copy.activationPolicy == .accessory
+            )
+        })
+    }
+
+    struct RunningCopy: Equatable {
+        let pid: pid_t
+        /// False for every copy while Native hiding has the app switched off.
+        let hasMenuBarItems: Bool
+        let isAccessory: Bool
+    }
+
+    /// An app can run a second copy of itself, for its settings, beside the menu bar one.
+    /// Copies this can't tell apart are all returned.
+    static func itemOwners(among copies: [RunningCopy]) -> [pid_t] {
+        for rule in [\RunningCopy.hasMenuBarItems, \.isAccessory] {
+            let matches = copies.filter { $0[keyPath: rule] }
+            if matches.count == 1 { return [matches[0].pid] }
+        }
+        return copies.map(\.pid)
     }
 }

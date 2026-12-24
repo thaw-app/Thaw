@@ -27,6 +27,33 @@ the items under New and Fixed.
 ### New
 
 - You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
+- With Native hiding, right-click an item or group in Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
+- In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.
+
+### Fixed
+
+- Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
+- Thaw no longer lets go of a hidden app it still watches for a badge, which could crash it some time after that app quit or restarted. By @mackid1993.
+- Turning one of Thaw's own items, such as the Space indicator, off and on again before it has started can no longer crash Thaw later. By @mackid1993.
+- Opening an item from the Thaw Bar no longer leaves that app's tooltip stuck on screen until you click the item again. By @mackid1993.
+- An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
+- Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
+- With Native hiding, the order you set in Layout is no longer replaced by the menu bar's own order when macOS does not take it, so a group such as iStat Menus keeps the order you gave it. A Command-drag on the menu bar still sets the order, and macOS moving items around later no longer replaces it. By @mackid1993.
+- With Native hiding, a group of items, from one app or one you made, keeps its order when the menu bar is full and it moves to the Thaw Bar, and when it comes back. The Thaw Bar and Layout list it in that order. By @mackid1993.
+- With Native hiding, Thaw remembers how wide each hidden item is across a relaunch, so it no longer brings back an item that has no room on a full menu bar. By @mackid1993.
+- With Native hiding, items no longer flip between the menu bar and the Thaw Bar every few seconds while a Live Activity such as a timer is showing. By @mackid1993.
+- With Native hiding, macOS's overflow arrow no longer stays up after Thaw starts on a full menu bar. By @mackid1993.
+- With Native hiding, an app with several menu bar items now moves to the Thaw Bar whole when the menu bar is full, even when macOS has already folded some of its items behind its overflow arrow. By @mackid1993.
+- With Native hiding, when the menu bar is full, Thaw hides enough items that macOS no longer folds one behind its overflow arrow. By @mackid1993.
+- On macOS 27, when macOS's overflow arrow stays up, Thaw reads the menu bar again within seconds and makes room, instead of waiting for something else to change. By @mackid1993.
+- With Native hiding, an app that comes back from the Thaw Bar when the menu bar has room again, as after you end a timer, takes the places you gave it in Layout. Its items could come back out of order and on both sides of Thaw's icon. By @mackid1993.
+- On macOS 27, items moved to the Thaw Bar because the menu bar was full come back on their own once there is room again, instead of staying there until the display changes. Thaw measures the free room on the menu bar first, so they no longer come back while it is still full and bring macOS's overflow arrow back. By @mackid1993.
+- With Native hiding, opening an app with several menu bar items from the Thaw Bar again right after closing it no longer brings back macOS's overflow arrow. By @mackid1993.
+- With Native hiding, the pictures of an app's items that Thaw has not read lately, such as three of iStat Menus' readouts, stay in the Thaw Bar instead of dropping back to the app icon until the app publishes them again. By @mackid1993.
+- With Native hiding on macOS 27, an app that does not fit keeps its own pictures in Layout and the Thaw Bar instead of its app icon. Thaw keeps the app on the menu bar until it has a picture of each of its items, then moves it to the Thaw Bar, and keeps those pictures across relaunches and updates. By @mackid1993.
+- With Native hiding, the Thaw Bar lists every item of an app that does not fit on the menu bar, in the order you saved, instead of only the items Thaw last read, in their old places. By @mackid1993.
+- Layout lists every item you placed whose app is running, including items macOS folded behind its overflow arrow and stopped reporting, Apple's among them while macOS's overflow arrow is up. They show their last picture or their app's icon and can be dragged like any other, and the order you give them holds when they come back to the menu bar. By @mackid1993.
+- With Native hiding, an item that Thaw once read twice while its app was being shown no longer stays in the Thaw Bar and Layout as a second copy. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 

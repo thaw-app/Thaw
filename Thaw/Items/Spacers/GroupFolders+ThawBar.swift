@@ -100,7 +100,7 @@ extension GroupFolders {
 
     /// Saves an order Layout made for a section, and notes where the folders in Hidden are in it.
     func save(_ order: [MenuBarItem], of section: MenuBarSection.Name, to controller: any MenuBarSectionControlling) {
-        controller.setSectionOrder(from: order, for: section)
+        controller.setLaneOrder(from: order, for: section)
         if section == .hidden {
             notePlaces(inHiddenOrder: order.map(\.uniqueIdentifier))
         }

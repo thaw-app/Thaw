@@ -83,6 +83,8 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     private(set) var generation: UInt64 = 0
     /// Goes up by one only when an accepted read publishes (changed or unchanged) to the cache.
     private(set) var publishedGeneration: UInt64 = 0
+    /// Such a read says nothing about what macOS folded.
+    private(set) var lastUnfreshGeneration: UInt64 = 0
     /// True after a read where every known item owner answered without truncation, even if
     /// missing control items required merging older cached entries (for example when macOS folds
     /// Thaw's own control item behind its native overflow chevron).
@@ -100,6 +102,15 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     /// also populated when an unmerged read retains stale observations alongside fresh items,
     /// and nil when every item in the cache came from the fresh read.
     private(set) var freshCanonicalUIDs: Set<String>?
+
+    /// With the arrow up and every owner answering, only Thaw's own folded icon explains the gap.
+    func provesFolds(arrowUp: Bool) -> Bool {
+        isComplete || (arrowUp && hasFreshKnownInventory)
+    }
+
+    func isFresh(since published: UInt64) -> Bool {
+        publishedGeneration > published && hasFreshKnownInventory
+    }
 
     /// Resolves canonical UIDs in `items` that correspond to items observed fresh in the current pass.
     /// Matches by non-zero `windowID` so post-read identity corrections (source-PID reversion, volatile
@@ -174,6 +185,9 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
         generation &+= 1
         if read.wasPublished {
             publishedGeneration &+= 1
+        }
+        if !read.wasPublished || !read.hasFreshKnownInventory {
+            lastUnfreshGeneration = generation
         }
         hasFreshKnownInventory = read.hasFreshKnownInventory
         hasSteadyKnownInventory = read.hasSteadyKnownInventory

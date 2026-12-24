@@ -180,7 +180,8 @@ final class AppState {
     // MARK: - Window bookkeeping
 
     /// Track open windows to prevent duplicates
-    private var openWindows = Set<ThawWindowIdentifier>()
+    private(set) var openWindows = Set<ThawWindowIdentifier>()
+    let closingContent = ClosingWindowContent()
 
     /// Whether any Thaw window is open.
     var hasOpenWindow: Bool {
@@ -580,7 +581,7 @@ final class AppState {
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            self.openWindows.remove(id)
+            if self.openWindows.remove(id) != nil { self.closingContent.hold(id) }
             self.pendingOpenWindows.remove(id)
             self.diagLog.debug("Dismissing window with id: \(id)")
             self.dismissWindowAction?(id: id)
@@ -612,19 +613,14 @@ final class AppState {
             }
     }
 
-    /// Gates scene content because SwiftUI retains closed NSWindows and would otherwise retain every built view.
-    /// Set before ordering the window front so content returns before display.
-    func isWindowOpen(_ id: ThawWindowIdentifier) -> Bool {
-        openWindows.contains(id)
-    }
-
     /// Applies the side effects of a tracked window's visibility changing.
     private func handleWindowVisibilityChanged(id: ThawWindowIdentifier, isVisible: Bool) {
         if isVisible {
             openWindows.insert(id)
         } else {
+            closingContent.hold(id)
             openWindows.remove(id)
-            // Removing the id tears down scene content, allowing its memory pages to be reclaimed.
+            // Scene content goes once the hold ends, allowing its memory pages to be reclaimed.
             MemoryReclaimer.scheduleRelief(reason: "\(id) closed")
         }
 

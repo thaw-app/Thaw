@@ -58,6 +58,7 @@ extension AppState {
     func setUpItemManager() async {
         installItemManagerHost()
         await itemManager.performSetup(with: self)
+        itemManager.startOverflowArrowWatch()
         PartnerItemsNotifier.shared.start(watching: self)
     }
 }

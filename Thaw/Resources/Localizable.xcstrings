@@ -53636,6 +53636,9 @@
         }
       }
     },
+    "Forget Item" : {
+
+    },
     "Forget this display?" : {
       "localizations" : {
         "cs" : {
@@ -53669,6 +53672,9 @@
           }
         }
       }
+    },
+    "Forgot %@. Undo brings it back." : {
+      "comment" : "VoiceOver, after Forget Item in Layout"
     },
     "Forward" : {
       "localizations" : {
@@ -58445,6 +58451,9 @@
       }
     },
     "Hide Visible Items" : {
+
+    },
+    "Hide When There’s No Room" : {
 
     },
     "Hide after" : {
@@ -136345,6 +136354,9 @@
         }
       }
     },
+    "Turn on “Move items that don’t fit into Hidden” in Layout to use this." : {
+      "comment" : "A disabled line under Hide When There’s No Room in an item's menu in Layout. The quoted name is the switch in Layout settings."
+    },
     "Turn saved layouts that switch by display, Space, Focus or shortcut on or off." : {
       "localizations" : {
         "cs" : {
@@ -143962,6 +143974,9 @@
           }
         }
       }
+    },
+    "When the menu bar is full, this goes first and isn’t listed in the %@ Bar. It comes back when there’s room." : {
+
     },
     "When there isn't room" : {
       "comment" : "Section heading on the Thaw Bar page"
