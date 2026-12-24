@@ -126,7 +126,7 @@ struct OverflowArrangingHoldTests {
     }
 
     @Test("At quit an item that overflow conceals or the bar lacks is not waited for")
-    func quitPlacesWhatIsOnTheBar() {
+    func quitPlacesWhatIsOnTheBar() async {
         let manager = MenuBarItemManager()
         let items = ["one", "two", "three"].map { ItemsFixture.item($0) }
         let ids = items.map(\.uniqueIdentifier)
@@ -136,6 +136,8 @@ struct OverflowArrangingHoldTests {
         manager.itemCache[.visible] = items
         manager.overflowArrangingHold.acquire()
         #expect(manager.visibleOrderOwedAtQuit() == nil)
+        await manager.placeDropsBeforeQuit()
+        #expect(controller.sectionOrderCalls.isEmpty && controller.identifierOrderCalls.isEmpty, "nothing owed, nothing placed")
 
         manager.mirrorSectionOrderNow([ids[1], "com.example.away:Item-0", ids[2], ids[0]], for: .visible)
         ExplicitLayoutEdit.perform { manager.scheduleSectionOrderApply(for: .visible) }

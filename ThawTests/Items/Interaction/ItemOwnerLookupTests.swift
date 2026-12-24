@@ -50,6 +50,9 @@ struct ItemOwnerLookupTests {
     func noSingleAppLeavesItUnowned() {
         #expect(ItemOwnerLookup.pid(for: item(lulu, owner: 0)) { _ in [] } == 0)
         #expect(ItemOwnerLookup.pid(for: item(lulu, owner: 0)) { _ in [812, 813] } == 0)
+        let absent = item(.string("com.example.not-running"), owner: 0)
+        #expect(ItemOwnerLookup.pid(for: absent) == 0)
+        #expect(ItemOwnerLookup.resolving(absent).ownerPID == 0)
     }
 
     @Test("Of two copies the one with the menu bar item owns it, and while it is hidden the one without a Dock icon")

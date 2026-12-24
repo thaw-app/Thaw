@@ -290,7 +290,8 @@ final class CoveredBar {
     /// No faster than the user's refresh setting. Returns how many.
     private func photograph(_ app: [MenuBarItem], beneath cover: CoverSession, limit: Int?) async -> Int {
         let keys = Set(app.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        var rounds = 0, taken = 0, failures = 0, unchanged = 0
+        var rounds = 0, taken = 0, failures = 0
+        var unchanged = 0
         while !Task.isCancelled, !cover.isBarWanted, canCover(cover), isWatched, failures < Self.failureLimit, rounds < limit ?? .max {
             let pass = Task { [appState, known = cover.known] in
                 await appState.imageCache.photographDrawnTargets(keys, appState: appState, replacing: true, known: known)
