@@ -42,6 +42,15 @@ extension MenuBarItemManager {
         }
     }
 
+    /// True when every owner answered, the icon is on, and the arrow is up without it. Native hiding only.
+    func isThawIconFolded(_ items: [MenuBarItem], isFresh: Bool, displayID: CGDirectDisplayID?) async -> Bool {
+        guard isFresh, host.isNativeHidingActive(), !items.isEmpty, !items.contains(where: { $0.tag == .visibleControlItem }),
+              (configuration as? any ThawIconSetting)?.showThawIcon != false,
+              let sectionController, let display = displayID ?? Bridging.getActiveMenuBarDisplayID()
+        else { return false }
+        return await nativeOverflowUpOnBar(sectionController, on: display)
+    }
+
     /// Schedule a settled follow-up pass after relocation.
     func scheduleRecacheAfterRelocation() {
         MenuBarItemManager.diagLog.debug("Relocated new leftmost items; scheduling recache")
