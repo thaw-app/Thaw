@@ -34,13 +34,50 @@ enum LayoutDisplayedItems {
         replacedOriginals: Set<String>
     ) -> [MenuBarItem] {
         let controller = appState.menuBarManager.sectionController
-        let listed = controller.overflowOrdered(ReplacedOriginals.excluding(inventory.managedItems(for: section), replaced: replacedOriginals))
+        let managed = LayoutAbsentItems.adding(to: planned(in: section, from: inventory, controller: controller, appState: appState), in: section, inventory: inventory, appState: appState)
+        let listed = controller.overflowOrdered(ReplacedOriginals.excluding(managed, replaced: replacedOriginals))
             // A switched-off Thaw icon stays registered at zero width so it can
             // return in place, but it is not on the bar, so it gets no slot.
             .filter { appState.settings.general.showThawIcon || !$0.tag.matchesVisibleControlItem }
             .filter(isArrangeable)
+        // Under Native hiding every row follows its saved order, not the seats.
+        let ordered = appState.itemManager.host.isNativeHidingActive()
+            ? authoredOrdered(listed, own: controller.sectionItemOrder[section] ?? [], visible: controller.sectionItemOrder[.visible] ?? [])
+            : listed
         // Last, since a folder kept in Hidden has a place of its own that the saved order does not know.
-        return appState.groupFolders.listing(listed, in: section, .init(appState: appState))
+        return appState.groupFolders.listing(ordered, in: section, .init(appState: appState))
+    }
+
+    /// The cache files an app overflow switched off under Hidden, which would read as a move the user never made.
+    /// Standard hiding keeps the cache's sections, since its moves act on the items where they sit.
+    static func planned(
+        in section: MenuBarSection.Name,
+        from inventory: MenuBarItemCache,
+        controller: any MenuBarSectionControlling,
+        appState: AppState
+    ) -> [MenuBarItem] {
+        guard appState.itemManager.host.isNativeHidingActive() else { return inventory.managedItems(for: section) }
+        let order = controller.sectionItemOrder
+        let allowsAlwaysHidden = appState.settings.layout.isAlwaysHiddenSectionEnabled
+        return MenuBarSection.Name.allCases.flatMap { inventory.managedItems(for: $0) }.filter { item in
+            item.isControlItem ? inventory.managedItems(for: section).contains(item)
+                : plannedSection(of: item.uniqueIdentifier, saved: order, assigned: controller.authoredSection(for: item.uniqueIdentifier), allowsAlwaysHidden: allowsAlwaysHidden) == section
+        }
+    }
+
+    /// Visible first; `assigned` when the saved order names none.
+    /// With Always Hidden off its row is not shown, so what is saved there is listed in Hidden.
+    nonisolated static func plannedSection(
+        of identifier: String,
+        saved: [MenuBarSection.Name: [String]],
+        assigned: MenuBarSection.Name,
+        allowsAlwaysHidden: Bool = true
+    ) -> MenuBarSection.Name {
+        let key = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
+        let planned = MenuBarSection.Name.allCases.first { section in
+            (saved[section] ?? []).contains { MenuBarItemTag.canonicalPersistentIdentifier($0) == key }
+        } ?? assigned
+        return planned == .alwaysHidden && !allowsAlwaysHidden ? .hidden : planned
     }
 
     /// Hidden items are cached by the seats they last had, so a drop would spring back.

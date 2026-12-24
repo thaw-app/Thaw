@@ -23,6 +23,7 @@ extension MenuBarItemManager {
 
         mirrorSavedSectionOrderIfSettled(from: context.cache, controlItems: context.controlItems)
         noteUnseenMenuBarHosts(in: context.cache, running: running)
+        noteCacheSightings(in: context.cache)
 
         MenuBarItemManager.diagLog.debug("Updated menu bar item cache: visible=\(context.cache[.visible].count), hidden=\(context.cache[.hidden].count), alwaysHidden=\(context.cache[.alwaysHidden].count)")
 

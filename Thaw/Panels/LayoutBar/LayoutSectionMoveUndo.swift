@@ -50,7 +50,7 @@ enum LayoutSectionMoveUndo {
         let undoManager = appState.layoutUndo
         let tags = members.map(\.tag)
         undoManager.registerUndo(withTarget: appState) { appState in
-            let current = tags.compactMap { appState.itemManager.managedItem(withTag: $0) }
+            let current = tags.compactMap { LayoutAbsentItems.listedItem(withTag: $0, appState: appState) }
             var refusal: MenuBarGroupMoveRefusal?
             appState.itemManager.commitKeepingAppsTogether(current, to: source) {
                 refusal = appState.menuBarManager.setSection(source, items: current, atomically: true)
@@ -77,7 +77,7 @@ enum LayoutSectionMoveUndo {
         undoManager.registerUndo(withTarget: appState) { appState in
             registerMoves(back: forward, forward: restoring, appState: appState)
             for (section, tags) in restoring {
-                let items = tags.compactMap { appState.itemManager.managedItem(withTag: $0) }
+                let items = tags.compactMap { LayoutAbsentItems.listedItem(withTag: $0, appState: appState) }
                 MenuBarSearchItemActions.move(items, to: section, appState: appState)
             }
         }

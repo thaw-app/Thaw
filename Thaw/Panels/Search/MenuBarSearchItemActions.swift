@@ -296,20 +296,33 @@ enum MenuBarSearchItemActions {
     ///
     /// "One section per group": the whole group moves together even when its
     /// members are not currently adjacent. Resolution goes through the shared
-    /// resolver over display order, the same sequence the layout editor
-    /// resolves against.
+    /// resolver over the items Layout lists, the same sequence the layout
+    /// editor resolves against, so a stand-in for an item macOS folded away
+    /// travels with its group instead of splitting it.
     static func crossSectionGroupMembers(
         for item: MenuBarItem,
         in sourceSection: MenuBarSection.Name,
         appState: AppState
     ) -> [MenuBarItem]? {
-        let sourceItems = displayOrderedItems(in: sourceSection, appState: appState)
-        guard let group = appState.itemGroupManager.resolvedGroup(containing: item, in: sourceItems),
-              group.count >= 2
-        else {
-            return nil
+        let sourceItems = layoutItems(in: sourceSection, appState: appState)
+        let group = appState.itemGroupManager.resolvedGroup(containing: item, in: sourceItems).map { group in
+            group.memberIndices.compactMap { sourceItems.indices.contains($0) ? sourceItems[$0] : nil }
         }
-        return group.memberIndices.compactMap { sourceItems.indices.contains($0) ? sourceItems[$0] : nil }
+        let members = withAppItems(of: group ?? [item], among: sourceItems, appState: appState)
+        return members.count >= 2 ? members : nil
+    }
+
+    static func handleMembers(_ identifiers: [String], among sourceItems: [MenuBarItem], appState: AppState) -> [MenuBarItem] {
+        let members = identifiers.compactMap { identifier in sourceItems.first { $0.uniqueIdentifier == identifier } }
+        return members.isEmpty ? [] : withAppItems(of: members, among: sourceItems, appState: appState)
+    }
+
+    static func layoutItems(in section: MenuBarSection.Name, appState: AppState) -> [MenuBarItem] {
+        LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
+    }
+
+    private static func withAppItems(of members: [MenuBarItem], among sourceItems: [MenuBarItem], appState: AppState) -> [MenuBarItem] {
+        LayoutAbsentItems.withAppItems(of: members, among: sourceItems, nativeHiding: appState.settings.layout.enableNativeAppHiding)
     }
 
     /// A user-facing name for the group these members belong to, for use in

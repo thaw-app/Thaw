@@ -23,10 +23,10 @@ extension LayoutBarPaddingView {
         }
         guard let appState = container.appState else { return .move }
 
-        let sourceItems = appState.itemManager.managedItems(for: handle.sourceSection)
-        let members = handle.memberIdentifiers.compactMap { identifier in
-            sourceItems.first { $0.uniqueIdentifier == identifier }
-        }
+        let sourceItems = MenuBarSearchItemActions.layoutItems(in: handle.sourceSection, appState: appState)
+        let members = MenuBarSearchItemActions.handleMembers(
+            handle.memberIdentifiers, among: sourceItems, appState: appState
+        )
         guard !members.isEmpty else { return [] }
 
         let canMove = MenuBarBackendProvider.current.canMoveGroup(
@@ -121,9 +121,9 @@ extension LayoutBarPaddingView {
             return true
         }
 
-        if sectionIsPhysicallyLive(container.section, controller: controller) {
-            let firstIndex = insertionIndex
-            let afterBlockIndex = firstIndex + members.count
+        let firstIndex = insertionIndex
+        let afterBlockIndex = firstIndex + members.count
+        if sectionIsPhysicallyLive(container.section, controller: controller), !LayoutAbsentItems.blockTouchesStandIn(reordered, block: firstIndex ..< afterBlockIndex) {
             startGroupMove(
                 of: members,
                 rightAnchor: afterBlockIndex < reordered.count ? reordered[afterBlockIndex] : nil,
@@ -149,10 +149,10 @@ extension LayoutBarPaddingView {
         guard let appState = container.appState else {
             return false
         }
-        let sourceItems = appState.itemManager.managedItems(for: handle.sourceSection)
-        let members = handle.memberIdentifiers.compactMap { identifier in
-            sourceItems.first { $0.uniqueIdentifier == identifier }
-        }
+        let sourceItems = MenuBarSearchItemActions.layoutItems(in: handle.sourceSection, appState: appState)
+        let members = MenuBarSearchItemActions.handleMembers(
+            handle.memberIdentifiers, among: sourceItems, appState: appState
+        )
         guard !members.isEmpty else {
             return false
         }
