@@ -253,7 +253,7 @@ struct ThawBarItemViewsTests {
         view.onMove = { made.append($0) }
         let render = OffscreenRender(view.frame(width: 60, height: 40), size: CGSize(width: 60, height: 40))
         let name = MenuBarItemTooltip.text(for: World.item("Alpha"))
-        await render.settle(within: .seconds(20)) { !render.elements(role: .button, label: name).isEmpty }
+        await render.settle { !render.elements(role: .button, label: name).isEmpty }
         let button = try #require(render.elements(role: .button, label: name).first)
         let actions = OffscreenAccessibility.object("accessibilityCustomActions", of: button) as? [NSAccessibilityCustomAction] ?? []
         #expect(actions.map(\.name).contains(String(localized: "Move left")))
