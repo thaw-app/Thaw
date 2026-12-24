@@ -36,11 +36,15 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     /// takes the real click on that display's bar first and keeps its in-place method as a fallback.
     ///
     /// An item whose app quit right after a press gets only the real click.
+    ///
+    /// With `clicksForReal` the real click goes first: some apps answer a press with their menu and a click with
+    /// their window. The press follows only for an item it is known to open, since on a toggle it would undo the click.
     static func openAttempts(
         for mouseButton: CGMouseButton,
         learned: ConcealedItemOpenMethod?,
         onAnotherDisplay: Bool = false,
-        pressEndsApp: Bool = false
+        pressEndsApp: Bool = false,
+        clicksForReal: Bool = false
     ) -> [[ConcealedItemOpenMethod]] {
         if pressEndsApp {
             return [[.revealAndClick]]
@@ -50,6 +54,10 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
         }
         if mouseButton == .right {
             return [[.showMenuInPlace], [.revealAndClick]]
+        }
+        if clicksForReal {
+            let isKnownToOpen = learned == .pressInPlace || learned == .revealAndPress
+            return isKnownToOpen ? [[.revealAndClick], [.pressInPlace]] : [[.revealAndClick]]
         }
         let reveal: [ConcealedItemOpenMethod] = switch learned {
         case .revealAndPress: [.revealAndPress]

@@ -16,11 +16,52 @@ nonisolated extension ConcealedItemOpenMethod {
 }
 
 extension MenuBarItemManager {
-    /// A click can arrive before a just shown item takes any.
-    /// Only for an item known to open something: a second click on a mute button would undo the first.
+    /// Under Native hiding the item is on the bar before it is opened, so it can be clicked as the user would.
+    /// Some Electron apps ignore a synthetic click, and others, such as Dropbox, open their window only for one, so it is tried.
+    @MainActor
+    func clicksForReal(_ item: MenuBarItem) -> Bool {
+        host.isNativeHidingActive() && !LearnedOpenMethods.standard.ignoresClick(openMethodIdentity(for: item))
+    }
+
+    /// For an item the user just clicked. The posted click carries no modifiers, so a held key, such as one held to
+    /// dictate, does not delay it, and a pointer that keeps moving delays it a second at most. A held button does.
+    nonisolated func waitToPostRequestedClick() async throws {
+        let deadline = ContinuousClock.now + .seconds(1)
+        while !hasUserPausedInput(for: Self.inputPauseThreshold, ignoringModifiers: true) {
+            if ContinuousClock.now >= deadline, !MouseHelpers.isButtonPressed() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+    }
+
+    func clickRevealed(_ item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?) async throws -> ClickReactionVerifier.Reaction {
+        let isForReal = clicksForReal(item)
+        if isForReal { try await waitToPostRequestedClick() }
+        // A hidden item keeps the mark of a fold behind macOS's arrow from before, and confirming one that is over takes
+        // a slow walk that can fail. The read before the click marks the item again when it is folded now.
+        let item = isForReal ? item.replacing(tag: item.tag, isFoldedBehindNativeOverflow: false) : item
+        return try await ClickAim.$barDisplay.withValue(displayID) {
+            try await click(item: item, with: mouseButton, skipInputPause: isForReal, requireObservedReaction: true, pressFirst: false)
+        }
+    }
+
+    /// A click that was never posted says nothing about the app.
+    func noteRealClick(openedBy opened: ConcealedItemOpenMethod, after attempts: [[ConcealedItemOpenMethod]], context: ConcealedOpenContext, identity: OpenMethodIdentity) {
+        guard attempts.first == [.revealAndClick], context.otherDisplay == nil, context.posting.wasPosted else { return }
+        switch opened {
+        case .revealAndClick: LearnedOpenMethods.standard.forgetIgnoredClicks(identity)
+        case .pressInPlace: LearnedOpenMethods.standard.recordIgnoredClick(identity)
+        case .revealAndPress, .showMenuInPlace: break
+        }
+    }
+
+    /// A click can arrive before a just shown item takes any, or open something slowly.
+    /// Clicked again only for an item known to open something: a second click on a mute button would undo the first.
     @MainActor
     func clickAgain(context: ConcealedOpenContext, windowsBefore: Set<CGWindowID>, panelsBefore: Set<CGWindowID>) async -> ConcealedItemOpenMethod? {
-        guard LearnedOpenMethods.standard.method(for: openMethodIdentity(for: context.item)) == .revealAndClick else { return nil }
+        guard context.posting.wasPosted else {
+            MenuBarItemManager.diagLog.debug("clickConcealedItem: the click on \(context.item.logString) was not posted; clicking once more")
+            return await runConcealedOpenAttempt([.revealAndClick], context: context, alreadyRevealed: false, keepRevealOnFailure: true)
+        }
         let deadline = ContinuousClock.now + ClickReactionVerifier.lateBudget
         while deadline > .now {
             let windows = ownerWindowIDs(context.item)
@@ -32,6 +73,7 @@ extension MenuBarItemManager {
             try? await Task.sleep(for: .milliseconds(40))
             guard !Task.isCancelled else { return nil }
         }
+        guard LearnedOpenMethods.standard.method(for: openMethodIdentity(for: context.item)) == .revealAndClick else { return nil }
         MenuBarItemManager.diagLog.debug("clickConcealedItem: \(context.item.logString) did not react to the click; clicking once more")
         return await runConcealedOpenAttempt([.revealAndClick], context: context, alreadyRevealed: true, keepRevealOnFailure: true)
     }
@@ -49,6 +91,13 @@ extension MenuBarItemManager {
         let mouseButton: CGMouseButton
         let otherDisplay: CGDirectDisplayID?
         let controller: any MenuBarSectionControlling
+        let posting = ClickPosting()
+    }
+
+    /// Whether a real click went out, which an attempt that opened nothing does not say.
+    @MainActor
+    final class ClickPosting {
+        var wasPosted = false
     }
 
     /// Runs one open attempt, keeping an active temporary reveal across consecutive reveal-based
@@ -71,7 +120,7 @@ extension MenuBarItemManager {
         case .showMenuInPlace:
             await revealAndPressConcealedItem(context.item, method: .showMenuInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller) ? .showMenuInPlace : nil
         case .revealAndPress, .revealAndClick:
-            await revealInPlaceAndClick(item: context.item, with: context.mouseButton, on: context.otherDisplay, trying: attempt, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller)
+            await revealInPlaceAndClick(item: context.item, with: context.mouseButton, on: context.otherDisplay, trying: attempt, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, posting: context.posting, controller: context.controller)
         }
     }
 }

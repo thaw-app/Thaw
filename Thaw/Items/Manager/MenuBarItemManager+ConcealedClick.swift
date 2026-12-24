@@ -48,7 +48,7 @@ extension MenuBarItemManager {
             await coveredBar?.willPress(item)
             // Electron/Chromium tray items ignore a synthetic click wherever they
             // sit and take an AX press; other apps' normal click preserves their toggle.
-            if mouseButton == .left, isElectronItem(item), beginPress(on: item), await pressItemViaAccessibility(item) {
+            if mouseButton == .left, !clicksForReal(item), isElectronItem(item), beginPress(on: item), await pressItemViaAccessibility(item) {
                 MenuBarItemManager.diagLog.info(
                     "clickConcealedItem: opened visible \(item.logString) via AX press"
                 )
@@ -92,7 +92,7 @@ extension MenuBarItemManager {
     @MainActor
     private func openShownItem(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
         let identity = openMethodIdentity(for: item)
-        let opening = ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
+        let opening = clicksForReal(item) ? .clickOnly : ClickAttemptPolicy.shownItemOpening(learned: LearnedOpenMethods.standard.method(for: identity))
         // Taken before the press, so a window it opens or closes late still counts when the click is judged.
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         let windowsBefore = ownerWindowIDs(item)
@@ -190,7 +190,8 @@ extension MenuBarItemManager {
             for: mouseButton,
             learned: LearnedOpenMethods.standard.method(for: identity),
             onAnotherDisplay: otherDisplay != nil,
-            pressEndsApp: LearnedOpenMethods.standard.pressEndsApp(identity)
+            pressEndsApp: LearnedOpenMethods.standard.pressEndsApp(identity),
+            clicksForReal: clicksForReal(item)
         )
         // Prime the menu-open baseline once before any attempt so subsequent press attempts
         // never mistake the newly opened menu for a pre-existing one.
@@ -206,7 +207,7 @@ extension MenuBarItemManager {
             }
             let stillRevealed = hasActiveReveal && !controller.isEffectivelyConcealed(item)
             var opened = await runConcealedOpenAttempt(attempt, context: attemptContext, alreadyRevealed: stillRevealed, keepRevealOnFailure: true)
-            if opened == nil, attempt == [.revealAndClick], coveredBar?.hasShown(item) == true {
+            if opened == nil, attempt == [.revealAndClick], coveredBar?.hasShown(item) == true || clicksForReal(item) {
                 opened = await clickAgain(context: attemptContext, windowsBefore: windowsBefore, panelsBefore: panelsBefore)
             }
             if attempt[0].showsItem(nativeHiding: isNative) { hasActiveReveal = opened == nil }
@@ -218,6 +219,7 @@ extension MenuBarItemManager {
                 MenuBarItemManager.diagLog.info("clickConcealedItem: opened \(item.logString) via \(opened.rawValue)")
                 menusOpenedByClick[key] = ownerMenuWindowIDs(item).subtracting(menusBefore)
                 LearnedOpenMethods.standard.record(opened, for: identity, clickedWith: mouseButton, fromAnotherDisplay: otherDisplay != nil)
+                noteRealClick(openedBy: opened, after: attempts, context: attemptContext, identity: identity)
                 return .completed(reactionObserved: true)
             }
             if Task.isCancelled {
