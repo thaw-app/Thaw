@@ -192,6 +192,8 @@ extension MenuBarItemManager {
     ) {
         controller.applyProfileLayout(itemSectionMap: itemSectionMap, itemOrder: itemOrder)
         adoptControllerOrder(from: controller)
+        // Hidden items take the profile's places, not the ones the last pass knew.
+        OverflowSlotReference.noteEdited(controller.sectionItemOrder[.visible] ?? [])
     }
 
     /// Resets the controller's assignment, then keeps the order it left rather than clearing Thaw's copy.

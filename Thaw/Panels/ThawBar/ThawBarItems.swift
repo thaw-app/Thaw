@@ -17,13 +17,13 @@ enum ThawBarItems {
         itemManager: MenuBarItemManager,
         menuBarManager: MenuBarManager
     ) -> [MenuBarItem] {
-        items(
+        menuBarManager.sectionController.overflowOrdered(items(
             in: section,
             folderMembers: folderMembers,
             itemManager: itemManager,
             switchedOff: menuBarManager.nativeAppHidingExperiment.userSwitchedOffBundleIDs,
             replacedOriginals: menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
-        )
+        ))
     }
 
     /// A folder's members when one is open, otherwise the section's items without the apps you switched off.
