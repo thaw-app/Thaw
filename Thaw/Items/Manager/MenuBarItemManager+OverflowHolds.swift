@@ -10,8 +10,7 @@ import MenuBarModel
 import ThawLayout
 
 extension MenuBarItemManager {
-    /// The plan with the items of returns the arrow answered kept concealed.
-    func planWithHeldReturns(
+    func planWithPictureHold(
         _ baseline: LayoutSolver.NotchOverflowResult,
         context: OverflowPlanContext,
         budget: CGFloat,
@@ -27,27 +26,47 @@ extension MenuBarItemManager {
             display: context.display,
             reading: reading
         )
-        guard !held.isEmpty else { return baseline }
-        let reserved = Self.reservingConcealedFailedItems(
-            in: baseline,
-            context: context,
-            budget: budget,
-            seatedCanonicalUIDs: partition.seatedCanonicalUIDs,
-            concealedFailedCanonicalUIDs: failed.intersection(concealed),
+        return planKeepingAppsForPictures(
+            desiredFiltered: context.desiredFiltered,
+            controlUIDs: context.controlUIDs,
+            uidWidths: context.uidWidths,
+            availableWidth: budget,
             groups: groups,
             heldReturns: held
-        )
-        return Self.protectingSeatedItems(
-            in: reserved,
-            seatedCanonicalUIDs: partition.seatedCanonicalUIDs,
-            parkedCanonicalUIDs: Set(partition.parkedItems.map(\.canonicalUID)),
-            groups: groups,
-            originalDesiredFiltered: context.desiredFiltered,
-            originalSectionMap: context.sectionMap,
-            alwaysHiddenControlUID: context.controlUIDs.alwaysHidden,
-            uidWidths: context.uidWidths,
-            budget: budget
-        ).result
+        ) { desired, groups, available, kept in
+            let replanned = kept.isEmpty ? baseline : LayoutSolver.planNotchOverflow(
+                desiredFiltered: desired,
+                unmanagedUIDs: context.unmanagedUIDs.filter { !kept.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) },
+                controlUIDs: context.controlUIDs,
+                sectionMap: context.sectionMap,
+                uidWidths: context.uidWidths,
+                availableWidth: available,
+                groups: groups
+            )
+            guard !kept.isEmpty || !held.isEmpty else { return baseline }
+            let seated = partition.seatedCanonicalUIDs.subtracting(kept)
+            let reserved = Self.reservingConcealedFailedItems(
+                in: replanned,
+                context: context,
+                budget: available,
+                seatedCanonicalUIDs: seated,
+                concealedFailedCanonicalUIDs: failed.intersection(concealed).subtracting(kept),
+                groups: groups,
+                desiredFiltered: desired,
+                heldReturns: held
+            )
+            return Self.protectingSeatedItems(
+                in: reserved,
+                seatedCanonicalUIDs: seated,
+                parkedCanonicalUIDs: Set(partition.parkedItems.map(\.canonicalUID)).subtracting(kept),
+                groups: groups,
+                originalDesiredFiltered: desired,
+                originalSectionMap: context.sectionMap,
+                alwaysHiddenControlUID: context.controlUIDs.alwaysHidden,
+                uidWidths: context.uidWidths,
+                budget: available
+            ).result
+        }
     }
 
     /// Never adds to a learned shortfall.

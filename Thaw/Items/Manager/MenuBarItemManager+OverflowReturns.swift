@@ -177,8 +177,9 @@ extension MenuBarItemManager {
     func noteOverflowReturns(planned: Set<String>, controller: any MenuBarSectionControlling) {
         let store = returnStore
         let plannedSet = Set(planned.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        // An app kept drawn until it has pictures was let out of the plan, not handed back.
         let returned = Set(controller.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier))
-            .subtracting(plannedSet)
+            .subtracting(plannedSet.union(overflowKeptForPictures()))
             .intersection(store.lane)
         defer { store.arrowDownReading = nil }
         guard !returned.isEmpty, let reading = store.arrowDownReading else { return }
