@@ -390,41 +390,6 @@ extension MenuBarItemManager {
         return true
     }
 
-    /// Coalesce environment and cache rebalances to prevent assertion-reflow feedback.
-    /// Run the merged request so later observations cannot weaken explicit or immediate intent.
-    func scheduleOverflowRebalance(
-        cause: RepairOrchestrator.Cause,
-        reason: LayoutChangeReason,
-        immediate: Bool = false
-    ) {
-        let request = OverflowRebalanceRequest(reason: reason, immediate: immediate)
-        let merged = request.merged(into: overflowRebalance.intent)
-        overflowRebalance.request(merged, cause: cause, on: repairs)
-        let readCache: @MainActor () async -> Void = { [weak self] in await self?.cacheItemsRegardless(skipRecentMoveCheck: true) }
-        overflowRebalance.arm { turn in
-            Task { [weak self] in
-                guard let self else { return }
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled, let hold = await self.repairs.enter(.overflowRebalance) else { return }
-                // Read after the wait, so requests merged while queued are honoured.
-                let effective = self.overflowRebalance.intent ?? request
-                let aftermath = RepairTurn.Aftermath()
-                let didRebalance = await self.rebalanceOverflowIfNeeded(
-                    reason: effective.reason,
-                    immediate: effective.immediate,
-                    aftermath: aftermath,
-                    permit: StoreWritePermit(hold)
-                )
-                self.repairs.leave(hold)
-                await aftermath.readCacheIfOwed(readCache)
-                // Cancelled tasks leave merged intent for their replacements.
-                guard !Task.isCancelled else { return }
-                self.overflowRebalance.fulfil(turn)
-                await self.runOverflowRebalanceFollowUp(didRebalance: didRebalance)
-            }
-        }
-    }
-
     /// Match the exact bundle namespace in namespace:title IDs; the colon prevents loose-prefix collisions.
     /// Arm relaunch settling only for apps with tracked status items.
     static nonisolated func tracksMenuBarItem(bundleID: String, in identifiers: Set<String>) -> Bool {
@@ -448,39 +413,6 @@ extension MenuBarItemManager {
             guard Self.coalescedRerunTakesPass(signatureChanged: signature != cacheCycleState.cachedItemSignature, pendingDeferredRebalance: cacheCycleState.pendingDeferredOverflowRebalance, hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory) else { return }
             await self.cacheItemsRegardless(items.reversed().map(\.windowID), skipRecentMoveCheck: skipRecentMoveCheck)
         })
-    }
-
-    /// The dividers for a pass that works off the item cache, which drops them: the pair the last
-    /// walk found, otherwise stand-ins at the leading edge of the display the pass works on.
-    func cacheDividers(on displayID: CGDirectDisplayID? = nil) -> ControlItemPair {
-        let display = displayID ?? itemCache.displayID ?? Bridging.getActiveMenuBarDisplayID()
-        return CacheDividers.pair(
-            live: lastKnownControlItems,
-            // NSScreen.main is the screen with the key window, so it is only the last fallback.
-            leadingX: CacheDividers.leadingX(display: display.map { CGDisplayBounds($0) }, mainScreen: NSScreen.main?.frame),
-            alwaysHiddenEnabled: configuration.isAlwaysHiddenSectionEnabled,
-            ownerPID: ProcessInfo.processInfo.processIdentifier
-        )
-    }
-
-    /// Retain the last good cache across control publication gaps to avoid vanishing icons and losing recovery snapshots.
-    /// Suppress missing-control alerts during startup registration; report gaps that survive settling.
-    private func logMissingControlItems(
-        items: [MenuBarItem],
-        itemWindowIDs: [CGWindowID],
-        hiddenControlItemWID: CGWindowID?,
-        alwaysHiddenControlItemWID: CGWindowID?
-    ) async {
-        if barSettling.isSettling {
-            MenuBarItemManager.diagLog.debug(
-                "cacheItemsRegardless: control items not yet registered by MenuBarAgent (startup settling); retaining last-good cache silently. Items remaining: \(items.count)"
-            )
-        } else {
-            MenuBarItemManager.diagLog.warning("cacheItemsRegardless: Missing control item for hidden section (expected tag: \(MenuBarItemTag.hiddenControlItem)); retaining last-good cache. Items remaining: \(items.count), windowIDs: \(itemWindowIDs.count). hiddenControlItemWID=\(hiddenControlItemWID.map { "\($0)" } ?? "nil"), alwaysHiddenControlItemWID=\(alwaysHiddenControlItemWID.map { "\($0)" } ?? "nil")")
-            await MainActor.run {
-                self.areControlItemsMissing = true
-            }
-        }
     }
 
     /// Discover dividers or synthesize them on macOS 27; nil requires retaining the last good cache.
@@ -522,15 +454,6 @@ extension MenuBarItemManager {
             alwaysHiddenControlItemWID: alwaysHiddenControlItemWID
         )
         return nil
-    }
-
-    /// Schedule a settled follow-up pass after relocation.
-    private func scheduleRecacheAfterRelocation() {
-        MenuBarItemManager.diagLog.debug("Relocated new leftmost items; scheduling recache")
-        Task { [weak self] in
-            try? await Task.sleep(for: MenuBarItemManager.uiSettleDelay)
-            await self?.cacheItemsRegardless(skipRecentMoveCheck: true)
-        }
     }
 
     /// Rebuild on app, space, move, or layout events, but defer recent moves, active command-drags, and concurrent passes to avoid unstable positions.
