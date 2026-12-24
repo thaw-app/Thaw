@@ -47,4 +47,16 @@ struct CapturedTagValidityTests {
             }
         }
     }
+
+    @Test("Recorded items missing from the inventory keep their pictures, other missing items do not")
+    func recordedItemsKeepPictures() {
+        let cpu = MenuBarItemTag(namespace: .string("com.bjango.istatmenus.status"), title: "com.bjango.istatmenus.cpu", windowID: nil)
+        let stray = MenuBarItemTag(namespace: .string("com.example.gone"), title: "Item-0", windowID: nil)
+        let recorded = CapturedTagValidity.recordedTags(["com.bjango.istatmenus.status:com.bjango.istatmenus.cpu", "not an identifier"])
+        let validity = CapturedTagValidity(keeping: Set([Self.live]).union(recorded))
+        #expect(validity.keeps(cpu))
+        #expect(validity.keeps(Self.fromDisk))
+        #expect(!validity.keeps(stray))
+        #expect(recorded.count == 1)
+    }
 }
