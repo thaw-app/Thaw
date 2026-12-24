@@ -50,3 +50,17 @@ nonisolated extension MenuBarItemAXProvider {
         return matches
     }
 }
+
+public nonisolated extension MenuBarItemAXProvider {
+    /// The engine's own view can trail the arrow's removal.
+    static func nativeOverflowRecentlyAbsent(
+        on display: CGDirectDisplayID, within window: Duration, now: ContinuousClock.Instant = .now
+    ) -> Bool {
+        overflowObservationMemo.withLock { memo in
+            guard let entry = memo[display], entry.observation == .absent, let fullReadAt = entry.fullReadAt else {
+                return false
+            }
+            return now - fullReadAt < window
+        }
+    }
+}

@@ -223,6 +223,7 @@ extension MenuBarItemManager {
         } else {
             visibleLive
         }
+        let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID)
         var desiredFiltered = visibleSegment.map(\.uniqueIdentifier)
         let hiddenCtrlUID = controlUIDs.hidden
         desiredFiltered.append(hiddenCtrlUID)
@@ -296,7 +297,6 @@ extension MenuBarItemManager {
             availableWidth
         }
 
-        let isNativeOverflowActive = controller.isNativeOverflowActive(on: screen.displayID)
         // capacity.availableWidth already reserves measured overflowControlBounds once; only fall back
         // to a nominal width when native overflow is active without a measured indicator frame.
         let geometricAvailableWidth = (isNativeOverflowActive && overflowControlBounds.isEmpty)

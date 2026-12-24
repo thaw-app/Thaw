@@ -13,7 +13,7 @@ import ThawAXCore
 
 public nonisolated extension MenuBarItemAXProvider {
     /// The most recent answer, ordered by read start time, from the window, the full read or the item walk.
-    private struct OverflowObservationMemo {
+    struct OverflowObservationMemo: Sendable {
         // Allow for the 250 ms placed-edge poll plus timer and AX latency.
         static let placementLifetime = Duration.milliseconds(325)
 
@@ -48,7 +48,7 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     /// Reached from detached tasks, so a lock rather than actor isolation.
-    private static let overflowObservationMemo = OSAllocatedUnfairLock(
+    static let overflowObservationMemo = OSAllocatedUnfairLock(
         initialState: [CGDirectDisplayID: OverflowObservationMemo]()
     )
 
