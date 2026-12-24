@@ -453,8 +453,8 @@ final class MenuBarItemManager {
     var lastOverflowRebalance: ContinuousClock.Instant?
 
     /// Width the macOS 27 overflow budget gives up for a notch-covered control item and for parked
-    /// Visible items. Forgotten while overflow is off, so toggling it clears a wrong one. See OverflowDeficits.
-    var overflowDeficits = OverflowDeficits()
+    /// Visible items, and what the overflow passes remember. Forgotten while overflow is off. See OverflowPassState.
+    var overflowDeficits = OverflowDeficits(); @ObservationIgnored let overflowPassState = OverflowPassState()
 
     /// The pending overflow rebalance: its in-flight task and the strongest
     /// request coalesced into it.
@@ -754,7 +754,7 @@ final class MenuBarItemManager {
         } else {
             return nil
         }
-        return AuthoredLayout.authoredLayoutProjection(for: cache, source: source)
+        return AuthoredLayout.authoredLayoutProjection(for: cache, source: host.isNativeHidingActive() ? OverflowSlotReference.slotting(source, live: sectionController?.overflowHiddenIdentifiers) : source)
     }
 
     /// Computes the per-section order dict from cache with the same filter and
