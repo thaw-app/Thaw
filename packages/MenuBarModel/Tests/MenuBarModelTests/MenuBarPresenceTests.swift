@@ -57,6 +57,11 @@ struct MenuBarPresenceTests {
         #expect(incoming([window(6, -551), window(9, 1600)], others: [9]) == nil)
     }
 
+    @Test("The bar of a display above or below is not one coming in", arguments: [-1050.0, 1050])
+    func stackedDisplay(y: Double) {
+        #expect(MenuBarPresence.incoming(on: first, home: 6, others: [], among: MenuBarPresence.bars(in: [bar(0, y, 1680)])) == nil)
+    }
+
     @Test("Other windows at the top are not the bar")
     func others() {
         #expect(MenuBarPresence.barFrame(in: [bar(0, 0, 1680, layer: 26), bar(0, 0, 1680, owner: "App"), bar(0, 0, 400)], display: first) == nil)

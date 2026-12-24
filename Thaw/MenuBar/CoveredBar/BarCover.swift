@@ -144,7 +144,10 @@ final class BarCover {
         guard let hiddenItems, !isCoveringLate, !isClosed, !letsPressesThrough else { return }
         isCoveringLate = true
         Task {
-            guard let behind = await backgroundNow(), let still = Self.laid(hiddenItems, on: behind), !isClosed, !letsPressesThrough else {
+            let still = await backgroundNow().flatMap { Self.laid(hiddenItems, on: $0) }
+            // A click that took the bar meanwhile says nothing about whether it can be covered.
+            guard !isClosed, !letsPressesThrough else { return isCoveringLate = false }
+            guard let still else {
                 lateFailures += 1
                 return isCoveringLate = false
             }
