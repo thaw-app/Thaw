@@ -131,7 +131,8 @@ extension MenuBarItemImageCache {
         concealedIdentifiers: Set<String> = [],
         forgivenTags: Set<MenuBarItemTag> = [],
         geometryOwners: Set<pid_t> = [],
-        seatsOnDrawnBar: Bool = false
+        seatsOnDrawnBar: Bool = false,
+        menuEdge: CGFloat? = nil
     ) async -> CapturePass {
         let capturable = items.filter(Self.isCapturable)
 
@@ -174,7 +175,7 @@ extension MenuBarItemImageCache {
             options: AXBoundsCropper.Options(
                 freshBounds: freshBounds, concealedIdentifiers: concealedIdentifiers, forgivenTags: forgivenTags, seatsOnDrawnBar: seatsOnDrawnBar
             ),
-            using: LiveMenuBarCaptureReader(geometryOwners: geometryOwners),
+            using: LiveMenuBarCaptureReader(geometryOwners: geometryOwners, menuEdge: menuEdge),
             skipping: { self.shouldSkipCapture(for: $0) }
         )
     }

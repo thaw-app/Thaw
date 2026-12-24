@@ -52,6 +52,8 @@ nonisolated struct DrawnSeats: Equatable, Sendable {
 nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
     /// The item owners a geometry read refreshes. Empty reads every running app.
     var geometryOwners: Set<pid_t> = []
+    /// Set for a bar out of sight, where the app's menus can't be asked where they end.
+    var menuEdge: CGFloat?
 
     /// MenuBarAgent's drawn bar, which places items whose app answers no AX. Tests pass their own.
     var drawnBar: @Sendable () async -> [MenuBarAgentWindow.Entry]? = { await MenuBarItemAXProvider.drawnBarConcurrent() }
@@ -77,7 +79,7 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
             let menuMaxX = screen.getApplicationMenuFrame().flatMap { frame in
                 frame.width > 0 ? frame.maxX : nil
             }
-            return (screen.frame, menuMaxX)
+            return (screen.frame, menuMaxX ?? menuEdge)
         }
     }
 
@@ -117,9 +119,19 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         )
     }
 
+    private func stillDrawn(_ candidates: [(item: MenuBarItem, bounds: CGRect)]) async -> [String: CGRect] {
+        guard let display = displayBounds().first(where: { bounds in candidates.allSatisfy { bounds.intersects($0.bounds) } }) else { return [:] }
+        let drawn = await drawnBarOnDisplay(display) ?? []
+        let still = candidates.filter { candidate in
+            drawn.contains { abs($0.frame.minX - candidate.bounds.minX) < 0.5 && abs($0.frame.width - candidate.bounds.width) < 0.5 }
+        }
+        return Dictionary(still.map { ($0.item.uniqueIdentifier, $0.bounds) }, uniquingKeysWith: { first, _ in first })
+    }
+
     func liveBounds(
         for candidates: [(item: MenuBarItem, bounds: CGRect)]
     ) async -> (bounds: [String: CGRect], ambiguous: Set<String>) {
+        if menuEdge != nil { return (await stillDrawn(candidates), []) }
         guard !candidates.isEmpty else { return ([:], []) }
         let hostPIDs = candidates.compactMap { candidate -> pid_t? in
             guard let app = candidate.item.sourceApplication ?? candidate.item.owningApplication else {
