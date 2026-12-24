@@ -30,6 +30,7 @@ private final class FakeStrandBar: StrandRepairEnvironment {
     var barAfterDrag: [MenuBarItem]?
     var writesSucceed = true
     var hiddenBySystem = Set<String>()
+    var outForNow = Set<String>()
     var dragError: (any Error)?
     var onRead: () -> Void = {}
     var onWait: () -> Void = {}
@@ -64,6 +65,10 @@ private final class FakeStrandBar: StrandRepairEnvironment {
 
     func isHiddenBySystemPreferences(_ item: MenuBarItem) -> Bool {
         hiddenBySystem.contains(item.uniqueIdentifier)
+    }
+
+    func isOutForNow(_ identifier: String) -> Bool {
+        outForNow.contains(identifier)
     }
 
     func moveInStore(
@@ -181,6 +186,18 @@ struct StrandRepairPassTests {
         #expect(!outcome.aborted)
         #expect(outcome.strandsRemaining)
         #expect(memory.breaker.trips(for: strandID) == 1)
+    }
+
+    @Test("An item opened from the Thaw Bar left of Thaw's icon is no strand, and is one once overflow brought it back")
+    func shownForNowIsLeftAlone() async {
+        let fake = strandedBar()
+        fake.outForNow = [stranded.uniqueIdentifier]
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.strandsRemaining)
+        fake.outForNow = []
+        _ = await run(fake)
+        #expect(fake.calls.first == "store")
     }
 
     @Test("A write the bar confirms ends that strand's rungs")

@@ -290,21 +290,41 @@ final class BarCover {
 // MARK: - Waiting for the bar
 
 extension BarCover {
-    /// Empty when they never stood still. `othersReturn` says that the items which made room are on their way back.
-    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, shown: Set<String>, until deadline: SuspendingClock.Instant, while isValid: () -> Bool) async -> [CGRect] {
+    /// Empty when they never stood still. `othersReturn` says that the items which made room are on their way back, `leaving` names apps that make room.
+    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, leaving: Set<String>, shown: Set<String>, until deadline: SuspendingClock.Instant, while isValid: () -> Bool) async -> [CGRect] {
         let owners = Self.clickable(owners)
         guard !owners.isEmpty else { return [] }
-        let isLeaving = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName.map(shown.contains) ?? false }
+        let app = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName }
+        let isLeaving = { (pid: pid_t) in app(pid).map(shown.contains) ?? false }
+        // An app the cover showed that also has an item on the still never leaves the bar.
+        let seated = Set(layout.seats.map(\.ownerPID))
+        let makesRoom = { (pid: pid_t) in app(pid).map(leaving.contains) ?? false || (!seated.contains(pid) && isLeaving(pid)) }
         var last = [CGRect]()
         while deadline > .now, isValid(), !Task.isCancelled {
             let entries = await Self.drawnBar(on: displayID) ?? []
-            let isSettled = !othersReturn || layout.isSettled(around: owners, among: entries, isMovable: Self.isMovable, isRunning: Self.isRunning, isLeaving: isLeaving)
+            let isSettled = othersReturn
+                ? layout.isSettled(around: owners, among: entries, isMovable: Self.isMovable, isRunning: Self.isRunning, isLeaving: isLeaving)
+                : leaving.isEmpty || layout.isUndisturbed(owners, among: entries, isLeaving: makesRoom)
             let now = isSettled ? entries.filter { owners.contains($0.ownerPID) && $0.frame.width > 4 }.map(\.frame).sorted { $0.minX < $1.minX } : []
             if !now.isEmpty, now == last { return now }
             last = now
             try? await Task.sleep(for: .milliseconds(40))
         }
         return []
+    }
+
+    /// An app drawn beneath the cover all along is off its place until the others are back, and a click would meet another item.
+    func waitForItem(of seat: CoveredBarLayout.Seat, wasAway: Bool, until deadline: SuspendingClock.Instant) async -> CGRect? {
+        var last: CGRect?, latest: CGRect?
+        while deadline > .now, !Task.isCancelled {
+            let now = await Self.drawnBar(on: displayID)?.filter { $0.ownerPID == seat.ownerPID && $0.frame.width > 4 }.map(\.frame)
+                .min { abs($0.midX - seat.frame.midX) < abs($1.midX - seat.frame.midX) }
+            if let now, now == last, wasAway || seat.isBack(at: now) { return now }
+            last = now
+            latest = now ?? latest
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        return wasAway || Task.isCancelled ? nil : latest
     }
 
     /// Accessibility has the items in place while macOS still slides them there, so the pixels decide.

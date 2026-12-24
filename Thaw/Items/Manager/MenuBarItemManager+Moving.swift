@@ -1207,7 +1207,7 @@ extension MenuBarItemManager {
         // The write completed a Visible order the same way, so judge it the same way.
         let completedOrder = section == .visible
             ? VisibleOrderCompletion.completed(
-                desiredOrder,
+                desiredOrder.filter { !isOutForNow($0) },
                 liveItems: items,
                 controller: controller,
                 experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding
@@ -1287,7 +1287,7 @@ extension MenuBarItemManager {
             controlItemWindowIDs: .init(hidden: hiddenControlItemWindowID, alwaysHidden: alwaysHiddenControlItemWindowID),
             whileRevealing: revealedSection
         )
-        return await repair.run(liveItems: liveItems, permit: permit)
+        return await repair.run(liveItems: seatingAppsLeftBehind(liveItems, revealing: revealedSection, permit: permit), permit: permit)
     }
 
     /// Reads live weights, not the desired order, which can be gathered while
@@ -1377,7 +1377,7 @@ extension MenuBarItemManager {
                 for: section,
                 recorded: controller.sectionItemOrder[section],
                 visibleOverride: visibleOrderOverride,
-                sectionOf: controller.section(for:)
+                sectionOf: { self.isOutForNow($0) ? nil : controller.section(for: $0) }
             )
             guard desiredOrder.count > 1 else {
                 continue

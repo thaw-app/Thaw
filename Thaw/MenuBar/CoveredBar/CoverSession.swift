@@ -27,8 +27,12 @@ final class CoverSession {
     var returningApps = Set<String>()
     /// By title. A folder's icon moves beneath the cover as well.
     private let ownIcons: [String: CGRect]
-    /// The covers then only wait for the bar to stand still.
+    /// A click has the covers. They show the still and take presses until it clears them.
     private(set) var isHandedOver = false
+    /// Clicks beneath these covers between willOpen and didOpen.
+    var openings = 0
+    /// The real bar is in sight through them, for an item that was opened.
+    private(set) var isClear = false
     /// Stays true: the bar is on its way.
     private(set) var isBarWanted = false
     /// Stays true, as that cover has to go.
@@ -52,9 +56,9 @@ final class CoverSession {
         displays = Self.attachedDisplays
         follow()
         following = Task { [weak self] in
-            // Often enough that a sliding bar and its cover don't come apart.
+            // Often enough that a sliding bar and its cover don't come apart. A clear cover hides nothing and can lag.
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(33))
+                try? await Task.sleep(for: .milliseconds(self?.isClear == true ? 100 : 33))
                 // Once closed, following the bar would put a cover back up that nobody takes down.
                 guard !Task.isCancelled else { return }
                 self?.follow()
@@ -98,6 +102,10 @@ final class CoverSession {
         lead.displayID
     }
 
+    var free: CGFloat {
+        lead.free
+    }
+
     /// Stands in for the item list, which lacks most of a hidden bar's items.
     var known: [MenuBarItem] {
         listed.values.flatMap(\.self) + folders.values.flatMap(\.self)
@@ -110,6 +118,24 @@ final class CoverSession {
     /// Nil when it shows none there.
     func itemFrames(on displayID: CGDirectDisplayID) -> [CGRect]? {
         standing.first { $0.displayID == displayID && !$0.isUnseen }?.layout.itemFrames
+    }
+
+    /// Not a folder's icon or a spacer of Thaw's.
+    func isThawIcon(_ seat: CoveredBarLayout.Seat, on cover: BarCover) -> Bool {
+        guard seat.ownerPID == ProcessInfo.processInfo.processIdentifier else { return false }
+        guard let icon = anchorIcon?.cachedBounds else { return true }
+        return isSeat(seat, on: cover, of: icon)
+    }
+
+    func folder(at seat: CoveredBarLayout.Seat, on cover: BarCover) -> UUID? {
+        guard seat.ownerPID == ProcessInfo.processInfo.processIdentifier else { return nil }
+        let title = ownIcons.first { $0.key.hasPrefix(GroupFolders.autosavePrefix) && isSeat(seat, on: cover, of: $0.value) }?.key
+        return title.flatMap { UUID(uuidString: String($0.dropFirst(GroupFolders.autosavePrefix.count))) }
+    }
+
+    /// Every bar is laid out from the right, so an item is as far from that edge on each display.
+    private func isSeat(_ seat: CoveredBarLayout.Seat, on cover: BarCover, of icon: CGRect) -> Bool {
+        abs((CGDisplayBounds(cover.displayID).maxX - seat.frame.midX) - (CGDisplayBounds(lead.displayID).maxX - icon.midX)) < 4
     }
 
     var hasSameDisplays: Bool {
@@ -160,10 +186,19 @@ final class CoverSession {
         isHandedOver = true
     }
 
-    /// The real bar is in sight through the covers, and a click Thaw posts reaches the item beneath.
+    /// The covers wait, to put the bar back in order behind them. A click Thaw posts reaches the item beneath.
     func lift() {
         isHandedOver = true
+        isClear = true
         for cover in covers { cover.letPressesThrough(true, isClear: true) }
+    }
+
+    func takeBack() {
+        isHandedOver = false
+        isClear = false
+        // The stills are about to show again, and have to be where the bars are now.
+        if following?.isCancelled == false { follow() }
+        for cover in covers { cover.letPressesThrough(false) }
     }
 
     func refreshLiveSeats() async {
@@ -171,8 +206,8 @@ final class CoverSession {
     }
 
     /// On the display Thaw arranges, where items are opened.
-    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, for limit: Duration, while isValid: () -> Bool = { true }) async -> [CGRect] {
-        await lead.waitForClicked(owners, othersReturn: othersReturn, shown: shownApps, until: .now + limit, while: isValid)
+    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, leaving: Set<String> = [], for limit: Duration, while isValid: () -> Bool = { true }) async -> [CGRect] {
+        await lead.waitForClicked(owners, othersReturn: othersReturn, leaving: leaving, shown: shownApps, until: .now + limit, while: isValid)
     }
 
     /// True when all items are back, false when the bar only stood still without some.

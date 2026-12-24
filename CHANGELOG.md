@@ -58,6 +58,8 @@ the items under New and Fixed.
 - With Native hiding, the Thaw Bar lists every item of an app that does not fit on the menu bar, in the order you saved, instead of only the items Thaw last read, in their old places. By @mackid1993.
 - Layout lists every item you placed whose app is running, including items macOS folded behind its overflow arrow and stopped reporting, Apple's among them while macOS's overflow arrow is up. They show their last picture or their app's icon and can be dragged like any other, and the order you give them holds when they come back to the menu bar. By @mackid1993.
 - With Native hiding, an item that Thaw once read twice while its app was being shown no longer stays in the Thaw Bar and Layout as a second copy. By @mackid1993.
+- With Native hiding, an app you keep in Visible that did not fit now comes out left of Thaw's icon when you open it from the Thaw Bar, a group whole, like any hidden item. It takes the place you gave it again once there is room for it. By @mackid1993.
+- With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 

@@ -28,6 +28,11 @@ final class OverflowReturnSeats: OverflowPassPart {
         }
     }
 
+    /// The next pass that brings the app back has to seat its rows again.
+    func forget(_ app: String) {
+        seatedAt[app] = nil
+    }
+
     /// macOS may still draw the old rows.
     func settling(_ apps: Set<String>, settle: Duration, now: ContinuousClock.Instant = .now) -> Set<String> {
         apps.filter { app in seatedAt[app].map { $0.duration(to: now) < settle } ?? false }
@@ -64,6 +69,7 @@ final class OverflowReturnSeats: OverflowPassPart {
 
 extension MenuBarItemManager {
     /// MenuBarAgent draws an app by the table it last read, so its rows are written a pass ahead.
+    /// An app shown for a click is held as long as it is shown, or it would jump under its own menu.
     func overflowReturnsHeldForSeating(
         planned: Set<String>,
         controller: any MenuBarSectionControlling,
@@ -71,18 +77,28 @@ extension MenuBarItemManager {
     ) -> Set<String> {
         let returning = OverflowReturnSeats.returning(concealed: controller.overflowHiddenIdentifiers, planned: planned)
         let seats: OverflowReturnSeats = overflowPassState.part()
-        let apps = Set(returning.map(FoldedAbsentees.namespace))
+        let shown = overflowedAppsShown
+        let shownNow = returning.filter { shown.contains(FoldedAbsentees.namespace(of: $0)) }
+        let apps = Set(returning.map(FoldedAbsentees.namespace)).subtracting(shown)
         // Another pass can run before macOS has read the rows; the app waits for the one asked for.
         let settling = seats.settling(apps, settle: Self.rowWriteSettle)
-        guard settling.isEmpty else { return returning.filter { settling.contains(FoldedAbsentees.namespace(of: $0)) } }
+        guard settling.isEmpty else { return returning.filter { settling.contains(FoldedAbsentees.namespace(of: $0)) }.union(shownNow) }
         seats.answered()
         let due = seats.due(apps)
-        guard !due.isEmpty, seatVisibleRows(ofApps: due, permit: permit) > 0 else { return [] }
+        guard !due.isEmpty, seatVisibleRows(ofApps: due, permit: permit) > 0 else { return shownNow }
         seats.noteSeated(due)
         seats.ask(after: Self.rowWriteSettle) { [weak self] in
             self?.scheduleOverflowRebalance(cause: .nativeOverflowChanged, reason: .externalChange, immediate: true)
         }
-        return returning.filter { due.contains(FoldedAbsentees.namespace(of: $0)) }
+        return returning.filter { due.contains(FoldedAbsentees.namespace(of: $0)) }.union(shownNow)
+    }
+
+    /// The apps overflow conceals that are on the bar for a click or for pictures.
+    var overflowedAppsShown: Set<String> {
+        let out = appsOutForNow
+        guard !out.isEmpty, let controller = sectionController, controller.revealedSection == nil else { return [] }
+        let shown = managedItems.filter { isOutForNow($0.uniqueIdentifier) && !controller.isEffectivelyConcealed($0) }
+        return Set(shown.map(\.tag.namespace.description))
     }
 
     func releaseOverflow(controller: any MenuBarSectionControlling, permit: borrowing StoreWritePermit) async -> Bool {

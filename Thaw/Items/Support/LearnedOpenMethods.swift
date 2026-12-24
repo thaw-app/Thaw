@@ -126,6 +126,36 @@ nonisolated struct LearnedOpenMethods {
         defaults.set(apps, forKey: Self.pressEndedAppKey)
     }
 
+    /// Items whose app took no real click but opened from a press right after: that app's version, once for each time in
+    /// a row. One missed click proves nothing, and the press can open another menu than the click.
+    static let ignoredClicksKey = "MenuBarItemManager.ignoredRealClicks"
+
+    func ignoresClick(_ identity: OpenMethodIdentity) -> Bool {
+        ignoredClicks(of: identity).count >= 2
+    }
+
+    func recordIgnoredClick(_ identity: OpenMethodIdentity) {
+        let ignored = ignoredClicks(of: identity)
+        guard ignored.count < 2 else { return }
+        setIgnoredClicks(ignored + [identity.appVersion], of: identity)
+    }
+
+    func forgetIgnoredClicks(_ identity: OpenMethodIdentity) {
+        guard !ignoredClicks(of: identity).isEmpty else { return }
+        setIgnoredClicks(nil, of: identity)
+    }
+
+    private func ignoredClicks(of identity: OpenMethodIdentity) -> [String] {
+        let apps = defaults.dictionary(forKey: Self.ignoredClicksKey) as? [String: [String]]
+        return apps?[identity.key]?.filter { $0 == identity.appVersion } ?? []
+    }
+
+    private func setIgnoredClicks(_ ignored: [String]?, of identity: OpenMethodIdentity) {
+        var apps = defaults.dictionary(forKey: Self.ignoredClicksKey) as? [String: [String]] ?? [:]
+        apps[identity.key] = ignored
+        defaults.set(apps, forKey: Self.ignoredClicksKey)
+    }
+
     private func pressEndedApps() -> [String: String] {
         defaults.dictionary(forKey: Self.pressEndedAppKey) as? [String: String] ?? [:]
     }

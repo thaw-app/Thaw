@@ -1284,7 +1284,7 @@ extension ControlItem {
     }
 
     /// Applies the click policy for the target/action path.
-    private func respondToClick(
+    func respondToClick(
         modifierFlags: NSEvent.ModifierFlags,
         clickCount: Int,
         appState: AppState

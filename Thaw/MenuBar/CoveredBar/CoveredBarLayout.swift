@@ -122,6 +122,20 @@ nonisolated struct CoveredBarLayout: Equatable {
         return rest.standing == .whole && !rest.owners.contains { !own.contains($0) && isLeaving($0) }
     }
 
+    /// For a click that has other apps switched off. macOS goes on listing those, which matters only while one is drawn over the clicked app
+    /// or has room right of it, since that app slides once it is gone.
+    func isUndisturbed(_ clicked: Set<pid_t>, among entries: [MenuBarAgentWindow.Entry], isLeaving: (pid_t) -> Bool) -> Bool {
+        let drawn = entries.filter { $0.frame.width > 4 && !$0.isOverflowIndicator }
+        let own = drawn.filter { clicked.contains($0.ownerPID) }
+        guard let leading = own.map(\.frame.minX).min() else { return false }
+        let others = drawn.filter { !clicked.contains($0.ownerPID) }
+        let staying = others.filter { !isLeaving($0.ownerPID) }
+        func isOver(_ entry: MenuBarAgentWindow.Entry, _ items: [MenuBarAgentWindow.Entry]) -> Bool {
+            items.contains { $0.frame.insetBy(dx: 1, dy: 0).intersects(entry.frame) }
+        }
+        return !others.contains { isLeaving($0.ownerPID) && (isOver($0, own) || ($0.frame.minX > leading && !isOver($0, staying))) }
+    }
+
     /// The Thaw icon and Apple's own, such as a timer. Empty while they can't be told apart for certain.
     func liveSeats(among entries: [MenuBarAgentWindow.Entry], isLive: (pid_t) -> Bool) -> [(seat: CGRect, now: CGRect)] {
         let before = seats.filter { isLive($0.ownerPID) && $0.frame.width > 4 }.sorted { $0.frame.minX < $1.frame.minX }

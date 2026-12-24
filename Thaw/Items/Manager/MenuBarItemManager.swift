@@ -366,11 +366,11 @@ final class MenuBarItemManager {
     private var navigationStateObservationTask: Task<Void, Never>?
 
     /// Answers "is any menu open" with caching and in-flight-probe joining.
-    /// The item inventory is supplied lazily so the monitor can be constructed
-    /// without a self-capture in a stored-property initializer.
+    /// The item inventory is supplied lazily, so the monitor needs no self-capture in a stored-property initializer,
+    /// and with the process of each item listed without one: a menu counts only when its owner is on that list.
     @ObservationIgnored
     lazy var menuOpenMonitor = MenuOpenMonitor(
-        onScreenItems: { [weak self] in self?.itemCache.managedItems.filter(\.isOnScreen) ?? [] },
+        onScreenItems: { [weak self] in self?.itemCache.managedItems.filter(\.isOnScreen).map { ItemOwnerLookup.resolving($0) } ?? [] },
         measuredBarHeight: { NSScreen.screen(for: $0)?.getMenuBarHeight() }
     )
 
@@ -770,7 +770,7 @@ final class MenuBarItemManager {
     /// because their identifiers churn. planSectionOrder then merges in closed
     /// apps from the previous order, so a slot survives a quit.
     func computeSectionOrder(from cache: ItemCache) -> [String: [String]] {
-        computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache))
+        keepingSlotsOfAppsOutForNow(computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache)), cache: cache)
     }
 
     /// The projection-aware computation. A nil projection keeps the effective

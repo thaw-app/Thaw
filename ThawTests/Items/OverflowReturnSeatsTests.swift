@@ -51,5 +51,8 @@ struct OverflowReturnSeatsTests {
         seats.noteSeated(["a"], now: start)
         #expect(seats.due(["a", "b"], now: start + .seconds(1)) == ["b"])
         #expect(seats.due(["a"], now: start + OverflowReturnSeats.retryAfter) == ["a"])
+        // A click moved its rows left of Thaw's icon meanwhile, so they have to be seated again.
+        seats.forget("a")
+        #expect(seats.due(["a", "b"], now: start + .seconds(1)) == ["a", "b"])
     }
 }

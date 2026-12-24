@@ -65,6 +65,8 @@ extension MenuBarItemManager {
     /// Runs on quit and restart before Thaw's controls are torn down, since the saved dividers are read from them.
     func prepareForTermination() async {
         await adoptPendingDragBeforeQuit()
+        // Quitting switches the apps overflow conceals back on.
+        await seatAppsOutForNowBackAndSettle()
         recordBarAtQuit()
     }
 

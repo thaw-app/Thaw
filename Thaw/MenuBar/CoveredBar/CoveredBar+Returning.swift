@@ -121,6 +121,7 @@ extension CoveredBar {
     }
 
     func putBack() async {
+        guard !leavesBarToShownItem() else { return }
         let ownsRoom = manager.overflowRevealRoom.isOwnedByCover
         concealRevealed()
         if ownsRoom { await handBackRoom() }
@@ -137,6 +138,7 @@ extension CoveredBar {
     }
 
     func uncover() {
+        manager.overflowRevealRoom.knownFree = nil
         // Nothing may stay away or shown without a cover that will put it right.
         if manager.overflowRevealRoom.isOwnedByCover || !revealed.isEmpty {
             Task { [appState] in

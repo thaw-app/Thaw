@@ -21,10 +21,16 @@ final class CoveredBar {
     var revealed: [MenuBarItem] = []
     /// Nil while it is closed.
     private(set) var contents: Contents?
+    /// Set when the Thaw Bar closes.
+    private(set) var closedFolder: [String]?
+    /// On the clock events are stamped with.
+    var closedAt: TimeInterval = 0
     var readers = BarReaders()
     /// Kept until the bar is read again: its items are where it showed them.
     var uncovered: CoverSession?
     var rereading: Task<Void, Never>?
+    /// A second click must not forget what the first showed, or nothing hides it again.
+    var shownForClicks: [String: Int] = [:]
     let diagLog = DiagLog(category: "CoveredBar")
 
     /// `folder` hangs from the section, or opened on its own when there is none.
@@ -38,6 +44,8 @@ final class CoveredBar {
     private static let failureLimit = 12
     private static let turnLength = 3
     static let clickLimit: Duration = .milliseconds(2500)
+    static let ownerLimit: Duration = .milliseconds(300)
+    static let pressLimit: Duration = .milliseconds(1500)
     private static let appearLimit: Duration = .milliseconds(1500)
     /// Longer than any capture of a pass may take by its own limits.
     private static let passLimit: Duration = .seconds(15)
@@ -84,8 +92,10 @@ final class CoveredBar {
     }
 
     func thawBarDidClose() {
-        guard contents != nil else { return }
-        contents = nil
+        guard let contents else { return }
+        closedFolder = contents.section == nil ? contents.folder : nil
+        self.contents = nil
+        closedAt = ProcessInfo.processInfo.systemUptime
         replaceTask { covered in
             try? await Task.sleep(for: Self.clickGrace)
             guard !Task.isCancelled else { return }
@@ -119,7 +129,7 @@ final class CoveredBar {
 
     func present(_ contents: Contents) async {
         // An item clicked a moment ago has the real bar; start over from what it looks like now.
-        if cover?.isHandedOver == true { uncover() }
+        if !leavesBarToShownItem(), cover?.isHandedOver == true { uncover() }
         guard manager.host.isNativeHidingActive(), ScreenCapture.hasCachedScreenRecordingPermission, !readers.areInUse(),
               !appState.settings.alwaysUseAppIconForMenuBarItems, ConcealedPrewarmGate.mayReveal(for: appState)
         else { return await putBack() }
@@ -205,8 +215,8 @@ final class CoveredBar {
         // One that macOS goes on drawing all the same must not keep the pictures from ever starting.
         let going = tries < Self.goingTries ? hiddenApps() : []
         let isGoing = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName.map(going.contains) ?? false }
-        cover = await CoverSession.make(leadDisplay: Bridging.activeMenuBarDisplayID, items: manager.managedItems, listed: listed, isGoing: isGoing) { [weak self] _, _, event in
-            self?.press(with: event)
+        cover = await CoverSession.make(leadDisplay: Bridging.activeMenuBarDisplayID, items: manager.managedItems, listed: listed, isGoing: isGoing) { [weak self] cover, x, event in
+            self?.press(on: cover, atX: x, with: event)
         }
         diagLog.debug(cover.map { "covered \($0.summary)" } ?? "not covering the bar yet: it is changing")
         // The still has to be on screen before anything moves beneath it.
