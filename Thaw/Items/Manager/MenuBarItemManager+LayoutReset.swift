@@ -116,14 +116,13 @@ extension MenuBarItemManager {
            let last = lastOverflowRebalance,
            last.duration(to: .now) < .seconds(2)
         {
-            return false
+            return deferOverflowPass(by: .seconds(2) - last.duration(to: .now), reason: reason)
         }
 
         let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
         if Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
-            // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
             cacheCycleState.pendingDeferredOverflowRebalance = true
-            aftermath?.needsCachePass = true
+            aftermath?.needsCachePass = true // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
             return false
         }
         let items: [MenuBarItem] = if let liveItems {
@@ -321,7 +320,7 @@ extension MenuBarItemManager {
             )
         }
         // Concealment needs no cursor or synthetic drag and is the only action permitted for observed changes.
-        let didChange = controller.setOverflowHiddenItems(overflowItems)
+        let didChange = followingUpOverflowPass(changed: controller.setOverflowHiddenItems(overflowItems), nativeOverflowActive: isNativeOverflowActive)
         if didChange {
             MenuBarItemManager.diagLog.info(
                 "macOS 27 overflow: temporarily concealing \(overflowSet.count) authored-visible item(s)"
