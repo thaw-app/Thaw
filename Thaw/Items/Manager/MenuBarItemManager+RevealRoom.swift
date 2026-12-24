@@ -110,8 +110,10 @@ extension MenuBarItemManager {
             need: need,
             free: free,
             arrowUp: arrowUp,
-            // Folded or returning items leave the measured room uncertain, and then one app may not be enough.
-            widths: arrowUp || !returning.isEmpty ? [:] : widths
+            widths: arrowUp ? [:] : widths,
+            // Returning items leave the measured room uncertain, and then one app may not be enough.
+            isRoomCertain: returning.isEmpty,
+            leavingFirst: HiddenWhenFull.apps()
         )
         let freed = free + onBar.filter { added.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) }
             .reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem }
