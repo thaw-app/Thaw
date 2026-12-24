@@ -287,6 +287,7 @@ extension SettingsBackup {
         "FocusFilterRequestedProfileID",
         "ManualBarAtQuit",
         "RetiredItemNames",
+        Defaults.Key.overflowItemWidths.rawValue,
         "OverrideIndicatorSwitchedOff",
         "OverrideIndicatorSectionsBefore",
         "MenuBarItemManager.knownItemIdentifiers",

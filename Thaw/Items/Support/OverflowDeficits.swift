@@ -104,31 +104,6 @@ nonisolated struct OverflowDeficits {
         return concealedTrustedWidths[uid] ?? parkedLanes[displayID]?.trustedWidths[uid]
     }
 
-    static func carriedWidth(from previous: Held?, membership: Set<String>) -> CGFloat {
-        previous.flatMap { $0.visibleUIDs == membership ? $0.width : nil } ?? 0
-    }
-
-    /// The overflow budget to withhold for notch-covered control items.
-    ///
-    /// Each pass that finds a control item under the notch withholds its width
-    /// plus one nominal item on top of what earlier passes withheld, so the
-    /// conceal set grows until the icon clears the notch. The deficit then
-    /// holds while the same items compete for the bar, counting the ones it
-    /// concealed, and is dropped once an item arrives or leaves.
-    static func notchOcclusionDeficit(
-        previous: Held?,
-        occludedControlWidth: CGFloat,
-        visibleUIDs: Set<String>,
-        overflowUIDs: Set<String>
-    ) -> Held? {
-        let membership = visibleUIDs.union(overflowUIDs)
-        let carried = carriedWidth(from: previous, membership: membership)
-        let width = occludedControlWidth > 0
-            ? min(maximumNotchOcclusionDeficit, carried + occludedControlWidth + nominalStatusItemWidth)
-            : carried
-        return width > 0 ? (width, membership) : nil
-    }
-
     /// Uses the tighter of live geometry and held capacity (never below confirmed seated width), then applies notch protection.
     static func effectiveBudget(
         geometricAvailable: CGFloat,
@@ -174,6 +149,7 @@ nonisolated struct OverflowDeficits {
         isCompleteRead: Bool = true,
         hasFreshRead: Bool? = nil,
         readGeneration: UInt64? = nil,
+        lastUnfreshGeneration: UInt64? = nil,
         requiredConfirmations: Int = 1
     ) -> Update {
         let previousWidth = parkedLanes[display.id]?.width
@@ -197,6 +173,7 @@ nonisolated struct OverflowDeficits {
             parkedItems: parkedItems,
             observedShortfall: max(0, referenceBudget - seatedWidth),
             readGeneration: readGeneration,
+            lastUnfreshGeneration: lastUnfreshGeneration,
             requiredConfirmations: requiredConfirmations
         )
         switch confirmation {
@@ -319,6 +296,7 @@ nonisolated private extension OverflowDeficits {
         parkedItems: [ParkedItem],
         observedShortfall: CGFloat,
         readGeneration: UInt64?,
+        lastUnfreshGeneration: UInt64?,
         requiredConfirmations: Int
     ) -> ConfirmationState {
         let parkedUIDs = Set(parkedItems.map(\.canonicalUID))
@@ -336,7 +314,12 @@ nonisolated private extension OverflowDeficits {
             if let readGeneration, readGeneration == pending.lastGeneration {
                 return .duplicateRead
             }
-            let hasGap = readGeneration.map { $0 != (pending.lastGeneration &+ 1) } ?? false
+            // Other reads land between two passes; only a bad one is a reason to start over.
+            let hasGap = if let lastUnfreshGeneration {
+                lastUnfreshGeneration > pending.lastGeneration
+            } else {
+                readGeneration.map { $0 != (pending.lastGeneration &+ 1) } ?? false
+            }
             let overlap = pending.parkedUIDs.intersection(parkedUIDs)
             if hasGap || overlap.isEmpty {
                 nextCount = 1

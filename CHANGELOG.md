@@ -34,6 +34,11 @@ the items under New and Fixed.
 - Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
 - With Native hiding, the order you set in Layout is no longer replaced by the menu bar's own order when macOS does not take it, so a group such as iStat Menus keeps the order you gave it. A Command-drag on the menu bar still sets the order, and macOS moving items around later no longer replaces it. By @mackid1993.
 - With Native hiding, a group of items, from one app or one you made, keeps its order when the menu bar is full and it moves to the Thaw Bar, and when it comes back. The Thaw Bar and Layout list it in that order. By @mackid1993.
+- With Native hiding, Thaw remembers how wide each hidden item is across a relaunch, so it no longer brings back an item that has no room on a full menu bar. By @mackid1993.
+- With Native hiding, items no longer flip between the menu bar and the Thaw Bar every few seconds while a Live Activity such as a timer is showing. By @mackid1993.
+- With Native hiding, macOS's overflow arrow no longer stays up after Thaw starts on a full menu bar. By @mackid1993.
+- With Native hiding, an app with several menu bar items now moves to the Thaw Bar whole when the menu bar is full, even when macOS has already folded some of its items behind its overflow arrow. By @mackid1993.
+- With Native hiding, when the menu bar is full, Thaw hides enough items that macOS no longer folds one behind its overflow arrow. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
