@@ -188,6 +188,7 @@ extension MenuBarItemManager {
                 case .ask: await askForOverflow(insists: false)
                 case .insist:
                     guard !isBarChangingForUser else { continue }
+                    hideLeftovers()
                     await askForOverflow(insists: true)
                 }
             }
@@ -209,6 +210,16 @@ extension MenuBarItemManager {
     private var isBarChangingForUser: Bool {
         barSettling.isSettling || isUserArrangingMenuBar || isSectionShownByUser
             || !overflowRevealRoom.added.isEmpty
+    }
+
+    /// No plan can count it, so no plan makes room for it.
+    private func hideLeftovers() {
+        guard let controller = sectionController, controller.revealedSection == nil else { return }
+        for item in managedItems where !item.isControlItem && !item.tag.isSystemItem && !controller.isEffectivelyConcealed(item) {
+            let isAway = controller.authoredSection(for: item.uniqueIdentifier) != .visible
+                || ItemConcealment.isConcealed(item.uniqueIdentifier, in: controller.overflowHiddenIdentifiers)
+            if isAway { controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier) }
+        }
     }
 
     /// `insists` only skips the wait for a complete read, which a folded bar may never give.
