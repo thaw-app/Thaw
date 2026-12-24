@@ -37,6 +37,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon.
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
 - Thaw no longer lets go of a hidden app it still watches for a badge, which could crash it some time after that app quit or restarted. By @mackid1993.
 - Turning one of Thaw's own items, such as the Space indicator, off and on again before it has started can no longer crash Thaw later. By @mackid1993.

@@ -513,6 +513,15 @@ struct StrandRepairPassTests {
         #expect(busy.calls.isEmpty && noDivider.calls.isEmpty && wrapped.calls == ["store", "commit", "read"])
     }
 
+    @Test("A Hidden divider past Thaw’s icon leaves visible items alone until the next pass")
+    func reversedControlsAskForARetry() async {
+        controller.authoredSections[stranded.uniqueIdentifier] = .visible
+        let fake = FakeStrandBar(bar: [stranded, StrandSelectionTests.visibleControl, StrandSelectionTests.hiddenDivider(x: 1700), Self.clock])
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted && outcome.strandsRemaining)
+    }
+
     @Test("A Hidden divider read right of the Clock skips the pass and asks for a retry")
     func misplacedDividerAsksForARetry() async {
         controller.authoredSections[stranded.uniqueIdentifier] = .visible
