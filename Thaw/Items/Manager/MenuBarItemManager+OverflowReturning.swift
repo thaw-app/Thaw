@@ -124,6 +124,7 @@ final class OverflowReturningState: OverflowPassPart {
     static let askLimit = 24
 
     var returning = OverflowReturning()
+    var areDrawn = false
     private var recheck: Task<Void, Never>?
     private var isAsking = false
 
@@ -162,6 +163,18 @@ extension MenuBarItemManager {
         return state.returning.items(at: .now)
     }
 
+    /// For a click, which reads the drawn bar and not the cache.
+    var overflowReturningUndrawn: Set<String> {
+        let state: OverflowReturningState = overflowPassState.part()
+        return state.areDrawn ? [] : overflowReturning
+    }
+
+    /// Overflow passes measure from the cache and still wait.
+    func overflowItemsAreDrawn() {
+        let state: OverflowReturningState = overflowPassState.part()
+        state.areDrawn = true
+    }
+
     func noteOverflowMeasured() {
         let state: OverflowReturningState = overflowPassState.part()
         state.measured()
@@ -179,6 +192,7 @@ extension MenuBarItemManager {
         let after = controller.overflowHiddenIdentifiers
         let state: OverflowReturningState = overflowPassState.part()
         state.returning.note(before: before, after: after, at: .now)
+        if before != after { state.areDrawn = false }
         // Only Native hiding measures the bar's free room.
         let alwaysShown = controller.revealedSection != nil && appState?.menuBarManager.shouldAlwaysShowHiddenItems == true
         guard OverflowReturningState.measuresRoom(nativeHiding: host.isNativeHidingActive(), sectionAlwaysShown: alwaysShown), !before.isSubset(of: after) else { return result }

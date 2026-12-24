@@ -9,6 +9,16 @@ import AppKit
 import MenuBarModel
 import ThawAXProvider
 
+extension CoveredBar {
+    /// A clicked item's timer can hide it while its pictures are taken.
+    func showAgain(_ app: [MenuBarItem], beneath cover: CoverSession) async {
+        guard !Task.isCancelled, !cover.isBarWanted, let lead = app.first, app.allSatisfy(controller.isEffectivelyConcealed) else { return }
+        revealed = app
+        await manager.seatAndRevealTemporarily(lead, controller: controller)
+        controller.refresh(forceRestrictionPulse: false, forceReapply: true)
+    }
+}
+
 extension BarCover {
     func hidesMenus(items: [MenuBarItem]) -> Bool {
         guard let screen = NSScreen.screens.first(where: { $0.displayID == displayID }),

@@ -16,6 +16,8 @@ final class OverflowRevealRoom: OverflowPassPart {
     var added = Set<String>()
     var restore: Task<Void, Never>?
     var held: [Held] = []
+    /// Set while CoveredBar hands the room back itself.
+    var isOwnedByCover = false
 
     struct Held {
         let item: MenuBarItem
@@ -26,12 +28,12 @@ final class OverflowRevealRoom: OverflowPassPart {
     }
 
     func blocks(_ reason: LayoutChangeReason) -> Bool {
-        !added.isEmpty && (reason == .externalChange || reason == .userReorder)
+        (!added.isEmpty || isOwnedByCover) && (reason == .externalChange || reason == .userReorder)
     }
 
     /// Overflow turned off must not strand the apps that made room.
     var survivesReset: Bool {
-        !added.isEmpty
+        !added.isEmpty || isOwnedByCover
     }
 
     func cancelTasks() {
@@ -91,7 +93,7 @@ extension MenuBarItemManager {
         let concealed = controller.overflowHiddenIdentifiers
         let arrowUp = entries.contains(where: \.isOverflowIndicator)
         // Apps handed back a moment ago are not all drawn yet, and their old places look free.
-        let returning = overflowReturning
+        let returning = overflowReturningUndrawn
         let free = arrowUp || !returning.isEmpty ? 0 : OverflowSlackCheck.freeRoom(
             drawn: entries.map(\.frame), laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
         ) ?? 0
@@ -123,6 +125,26 @@ extension MenuBarItemManager {
             "reveal room: \(item.logString) needs \(need) pt, \(free) pt free\(arrowUp ? " (arrow up)" : ""); switched off \(added.sorted()) for \(freed - free) pt"
         )
         holdRevealRoom(for: item, controller: controller)
+    }
+
+    /// Handing the room back later then finds the rows in place.
+    func prepareRevealRoomReturn() async {
+        await seatRowsBeforeReturn(ofApps: Set(overflowRevealRoom.added.map(FoldedAbsentees.namespace)))
+    }
+
+    func returnRevealRoomNow(controller: any MenuBarSectionControlling) async {
+        let store = overflowRevealRoom
+        store.restore?.cancel()
+        store.restore = nil
+        store.held = []
+        store.isOwnedByCover = false
+        let added = store.added
+        guard !added.isEmpty else { return }
+        await seatRowsBeforeReturn(ofApps: Set(added.map(FoldedAbsentees.namespace)))
+        // A click or the cover took the room over during that wait, and returns it itself.
+        guard store.held.isEmpty, !store.isOwnedByCover else { return }
+        store.added = []
+        setOverflowHidden(controller.overflowHiddenIdentifiers.subtracting(added), controller: controller)
     }
 
     /// From here on, the item is done with once nothing it opened is open any more.
@@ -173,6 +195,7 @@ extension MenuBarItemManager {
     private func holdRevealRoom(for item: MenuBarItem, controller: any MenuBarSectionControlling) {
         let store = overflowRevealRoom
         store.restore?.cancel()
+        guard !store.isOwnedByCover else { return }
         // Read now: the reveal that follows would make a hidden item look like one that is always shown.
         let hidesAgain = controller.authoredSection(for: item.uniqueIdentifier) != .visible
             || ItemConcealment.isConcealed(item.uniqueIdentifier, in: controller.overflowHiddenIdentifiers)
