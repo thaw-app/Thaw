@@ -30,8 +30,9 @@ extension MenuBarItemManager {
         guard let controller = sectionController else { return .activationFailed }
         noteWindowsBeforeClick(on: item, controller: controller)
         defer { revealRoomClickDidEnd(item) }
-        let cover = await coveredBar?.willOpen()
-        defer { coveredBar?.didOpen(under: cover) }
+        let opensMenu = mouseButton == .left && menusOpenedByClick[item.canonicalIdentifier]?.isDisjoint(with: ownerMenuWindowIDs(item)) != false
+        let cover = await coveredBar?.willOpen(item, showsAtOnce: opensMenu && displayID == Bridging.activeMenuBarDisplayID)
+        defer { coveredBar?.didOpen(item, under: cover) }
 
         // A press opens the menu on the active bar, so an item opened from another display is clicked there.
         let otherDisplay = displayID != Bridging.activeMenuBarDisplayID ? displayID : nil
@@ -43,7 +44,7 @@ extension MenuBarItemManager {
         // A visible item macOS is not drawing cannot be clicked where its
         // frame says it is; that seat belongs to something else.
         let isNotShown = itemsNotShownOnBarTags.contains(item.tag)
-        guard section != .visible || isEffectivelyConcealed || isNotShown else {
+        guard section != .visible || isEffectivelyConcealed || isNotShown || coveredBar?.hasShown(item) == true else {
             await coveredBar?.willPress()
             // Electron/Chromium tray items ignore a synthetic click wherever they
             // sit and take an AX press; other apps' normal click preserves their toggle.
@@ -195,14 +196,18 @@ extension MenuBarItemManager {
         // never mistake the newly opened menu for a pre-existing one.
         _ = await menuOpenMonitor.isAnyMenuOpen()
         let attemptContext = ConcealedOpenContext(item: item, mouseButton: mouseButton, otherDisplay: otherDisplay, controller: controller)
-        var hasActiveReveal = false
+        var hasActiveReveal = coveredBar?.hasShown(item) == true
+        let windowsBefore = ownerWindowIDs(item), panelsBefore = ownerPanelIDs(item)
         for attempt in attempts {
             if Task.isCancelled {
                 if hasActiveReveal { controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier) }
                 return .activationFailed
             }
             let stillRevealed = hasActiveReveal && !controller.isEffectivelyConcealed(item)
-            let opened = await runConcealedOpenAttempt(attempt, context: attemptContext, alreadyRevealed: stillRevealed, keepRevealOnFailure: true)
+            var opened = await runConcealedOpenAttempt(attempt, context: attemptContext, alreadyRevealed: stillRevealed, keepRevealOnFailure: true)
+            if opened == nil, attempt == [.revealAndClick], coveredBar?.hasShown(item) == true {
+                opened = await clickAgain(context: attemptContext, windowsBefore: windowsBefore, panelsBefore: panelsBefore)
+            }
             if attempt[0] != .showMenuInPlace { hasActiveReveal = opened == nil }
             // A menu that opened is recorded even when the click was cancelled meanwhile, so the next click closes it.
             if let opened {
@@ -236,8 +241,8 @@ extension MenuBarItemManager {
 
     /// Resolves a fresh press target after revealing, enforcing exact identity matching for
     /// multi-item owners so a visible sibling is never opened in place of a folded item.
-    func resolvedRevealedPressTarget(for item: MenuBarItem) async -> MenuBarItem? {
-        await ClickBoundsRead.revealedTarget(for: item, held: itemCache.managedItems)
+    func resolvedRevealedPressTarget(for item: MenuBarItem, isDrawn: Bool = true) async -> MenuBarItem? {
+        await ClickBoundsRead.revealedTarget(for: item, held: itemCache.managedItems, asksEveryApp: isDrawn)
     }
 
     /// Reveals a concealed item (unless already revealed), waits past Native App Hiding's write
@@ -256,10 +261,9 @@ extension MenuBarItemManager {
             await eventSleep(for: Constants.MenuBarTuning.thawBarRevealSettle)
         }
         guard !Task.isCancelled else { return false }
-        let waitBudget: Duration = revealsNow ? Constants.MenuBarTuning.thawBarRevealAXWait : .milliseconds(800)
         let isDrawn = await MenuBarAXQueries.waitForDrawnStatusItem(
             pid: resolvedPID(for: item),
-            timeout: waitBudget,
+            timeout: revealsNow || coveredBar?.hasShown(item) == true ? Constants.MenuBarTuning.thawBarRevealAXWait : .milliseconds(800),
             displayID: displayID,
             expandNativeOverflow: true,
             expandPartiallyFolded: hasMultipleOwnedItems(item)
@@ -270,12 +274,12 @@ extension MenuBarItemManager {
 
     /// The owner's windows on screen at pop-up menu level. Not the status bar
     /// level, which also holds the owner's own icons.
-    private func ownerMenuWindowIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
+    func ownerMenuWindowIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
         ownerWindowIDs(item) { WindowLevelPredicates.isPopUpMenu(layer: $0.layer) }
     }
 
     /// The owner's windows on screen that pass include, at any level when it is left out.
-    private func ownerWindowIDs(_ item: MenuBarItem, where include: (WindowInfo) -> Bool = { _ in true }) -> Set<CGWindowID> {
+    func ownerWindowIDs(_ item: MenuBarItem, where include: (WindowInfo) -> Bool = { _ in true }) -> Set<CGWindowID> {
         let pids = item.reactionPIDs
         let windowIDs = Bridging.getWindowList(option: .onScreen)
         let windows = autoreleasepool {
@@ -312,7 +316,7 @@ extension MenuBarItemManager {
         }
         var target = item
         if hasMultipleOwnedItems(item) {
-            guard let matched = await resolvedRevealedPressTarget(for: item) else {
+            guard let matched = await resolvedRevealedPressTarget(for: item, isDrawn: drawn) else {
                 if !keepRevealOnFailure { Self.handBackPressReveal(identifier, pressed: false, controller: controller) }
                 return false
             }

@@ -9,6 +9,34 @@ import CoreGraphics
 import MenuBarModel
 
 extension MenuBarItemManager {
+    /// A click can arrive before a just shown item takes any.
+    /// Only for an item known to open something: a second click on a mute button would undo the first.
+    @MainActor
+    func clickAgain(context: ConcealedOpenContext, windowsBefore: Set<CGWindowID>, panelsBefore: Set<CGWindowID>) async -> ConcealedItemOpenMethod? {
+        guard LearnedOpenMethods.standard.method(for: openMethodIdentity(for: context.item)) == .revealAndClick else { return nil }
+        let deadline = ContinuousClock.now + ClickReactionVerifier.lateBudget
+        while deadline > .now {
+            let windows = ownerWindowIDs(context.item)
+            // A click that closed a panel puts up no window, and one more would open it again.
+            guard windows.isSubset(of: windowsBefore), !ClickAttemptPolicy.closedAWindow(before: panelsBefore, after: windows) else {
+                context.controller.scheduleTemporaryItemConcealUnlessHeld(context.item.uniqueIdentifier)
+                return .revealAndClick
+            }
+            try? await Task.sleep(for: .milliseconds(40))
+            guard !Task.isCancelled else { return nil }
+        }
+        MenuBarItemManager.diagLog.debug("clickConcealedItem: \(context.item.logString) did not react to the click; clicking once more")
+        return await runConcealedOpenAttempt([.revealAndClick], context: context, alreadyRevealed: true, keepRevealOnFailure: true)
+    }
+
+    /// The owner's panels on screen. A tooltip going away, or a menu of another of its items, is not the click closing something.
+    func ownerPanelIDs(_ item: MenuBarItem) -> Set<CGWindowID> {
+        let barHeight = tallestMenuBar
+        return ownerWindowIDs(item) { window in
+            !WindowLevelPredicates.isPopUpMenu(layer: window.layer) && ClickedItemDone.isPanel(layer: window.layer, height: window.bounds.height, barHeight: barHeight, countsOrdinary: true)
+        }
+    }
+
     struct ConcealedOpenContext {
         let item: MenuBarItem
         let mouseButton: CGMouseButton

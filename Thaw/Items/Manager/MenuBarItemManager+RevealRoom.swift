@@ -16,6 +16,8 @@ final class OverflowRevealRoom: OverflowPassPart {
     var added = Set<String>()
     var restore: Task<Void, Never>?
     var held: [Held] = []
+    /// Free room when the bar was last whole, for while its own reading is wrong; see CoveredBar.
+    var knownFree: CGFloat?
     /// Set while CoveredBar hands the room back itself.
     var isOwnedByCover = false
 
@@ -88,9 +90,9 @@ extension MenuBarItemManager {
         let arrowUp = entries.contains(where: \.isOverflowIndicator)
         // Apps handed back a moment ago are not all drawn yet, and their old places look free.
         let returning = overflowReturningUndrawn
-        let free = arrowUp || !returning.isEmpty ? 0 : OverflowSlackCheck.freeRoom(
+        let free = if let known = store.knownFree { known } else { arrowUp || !returning.isEmpty ? 0 : OverflowSlackCheck.freeRoom(
             drawn: entries.map(\.frame), laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
-        ) ?? 0
+        ) ?? 0 }
         // By the saved section: the cache files an app handed back since the last read under Hidden.
         let onBar = managedItems.filter { visible in
             !visible.isControlItem && !visible.tag.isTransientIndicator && !isUnhideable(visible, among: overflowUnhideableApps())
@@ -105,7 +107,7 @@ extension MenuBarItemManager {
             concealed: concealed,
             need: need,
             free: free,
-            arrowUp: arrowUp
+            arrowUp: arrowUp && store.knownFree == nil
         )
         let freed = free + onBar.filter { added.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) }
             .reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem }
@@ -121,6 +123,10 @@ extension MenuBarItemManager {
         holdRevealRoom(for: item, controller: controller)
     }
 
+    func fits(_ item: MenuBarItem, inFree free: CGFloat) -> Bool {
+        revealWidth(of: item) * 1.5 <= free
+    }
+
     /// The app is switched on whole, and the cache can lack some items of an app saved in Visible.
     private func revealWidth(of item: MenuBarItem) -> CGFloat {
         let app = item.tag.namespace.description
@@ -131,6 +137,13 @@ extension MenuBarItemManager {
         }
         if keys.isEmpty { keys = [item.canonicalIdentifier] }
         return keys.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) + OverflowSlackCheck.gapPerItem } + OverflowReturnHysteresis.margin
+    }
+
+    /// There it moves none of the others.
+    func comesOutLeft(_ item: MenuBarItem) -> Bool {
+        guard sectionController?.authoredSection(for: item.uniqueIdentifier) == .visible else { return true }
+        let app = item.tag.namespace.description
+        return isOutForNow(item.uniqueIdentifier) && !overflowRevealRoom.added.contains { FoldedAbsentees.namespace(of: $0) == app }
     }
 
     /// Handing the room back later then finds the rows in place.
@@ -151,6 +164,15 @@ extension MenuBarItemManager {
         guard store.held.isEmpty, !store.isOwnedByCover else { return }
         store.added = []
         setOverflowHidden(controller.overflowHiddenIdentifiers.subtracting(added), controller: controller)
+    }
+
+    /// The room goes back once the clicked item is done with. `isClickOver` is for an item opened a while ago.
+    func handRevealRoom(to item: MenuBarItem, controller: any MenuBarSectionControlling, isClickOver: Bool = false) {
+        let store = overflowRevealRoom
+        store.isOwnedByCover = false
+        guard !store.added.isEmpty else { return }
+        holdRevealRoom(for: item, controller: controller)
+        if isClickOver { revealRoomClickDidEnd(item) }
     }
 
     /// From here on, the item is done with once nothing it opened is open any more.

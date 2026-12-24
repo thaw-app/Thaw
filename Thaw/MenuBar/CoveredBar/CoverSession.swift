@@ -29,6 +29,8 @@ final class CoverSession {
     private let ownIcons: [String: CGRect]
     /// The covers then only wait for the bar to stand still.
     private(set) var isHandedOver = false
+    /// Clicks beneath these covers between willOpen and didOpen.
+    var openings = 0
     /// Stays true: the bar is on its way.
     private(set) var isBarWanted = false
     /// Stays true, as that cover has to go.
@@ -96,6 +98,10 @@ final class CoverSession {
     /// The display whose bar Thaw arranges and photographs.
     var displayID: CGDirectDisplayID {
         lead.displayID
+    }
+
+    var free: CGFloat {
+        lead.free
     }
 
     /// Stands in for the item list, which lacks most of a hidden bar's items.
