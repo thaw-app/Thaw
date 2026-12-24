@@ -61,6 +61,7 @@ struct CoveredBarFolderTests {
         #expect(await source.open(entry, with: .left, on: screen.displayID))
         bar.close()
         #expect(covered.contents == nil, "the bar takes its folder along")
+        #expect(covered.closedFolder == nil)
         await covered.task?.value
     }
 
@@ -95,5 +96,19 @@ struct CoveredBarFolderTests {
         let apps = CoveredBarTargets.apps(among: items.map { .init(identifier: $0.uniqueIdentifier, app: $0.tag.namespace.description, changes: false) })
         #expect(apps == ["com.example.monitor", "com.example.Pair"])
         #expect(CoveredBarTargets.items(ofFolder: [], thenOf: sensors) == sensors)
+    }
+
+    @Test("A press on the open folder's icon closes it, whichever of the two is seen first, and any other does not")
+    func pressOnFolderIcon() {
+        let folder = ["com.example.monitor:cpu"], other = ["com.example.other:0"]
+        let isOpen = { (contents: CoveredBar.Contents?, closed: [String]?, closedAt: TimeInterval) in
+            CoveredBar.isFolderOpen(folder, in: contents, orClosed: closed, at: closedAt, byPressAt: 100)
+        }
+        #expect(isOpen(.init(folder: folder), nil, 0))
+        #expect(isOpen(nil, folder, 100.01))
+        #expect(!isOpen(nil, folder, 99))
+        #expect(!isOpen(nil, other, 100.01))
+        #expect(!isOpen(.init(folder: other), nil, 0))
+        #expect(!isOpen(.init(section: .hidden), nil, 0))
     }
 }

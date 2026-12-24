@@ -36,8 +36,10 @@ struct CoveredBarOpeningTests {
         #expect(covered.contents == nil)
         panel.show(section: .hidden, on: screen, presentation: .folder, folderMembers: ["com.example.one:a"])
         #expect(covered.contents == .init(folder: ["com.example.one:a"]))
+        #expect(covered.closedFolder == nil)
         panel.close()
         #expect(covered.contents == nil)
+        #expect(covered.closedFolder == ["com.example.one:a"])
         // A folder's icon reached with the keyboard takes the panel over without closing it.
         panel.show(section: .hidden, on: screen)
         #expect(covered.contents == .init(section: .hidden))
@@ -45,6 +47,15 @@ struct CoveredBarOpeningTests {
         #expect(covered.contents == .init(folder: ["com.example.one:a"]))
         panel.show(section: .hidden, on: screen)
         #expect(covered.contents == .init(section: .hidden))
+    }
+
+    @Test("Another item of an app already shown takes over without the app being hidden in between")
+    func takesOver() {
+        let controller = RecordingSectionController()
+        CoveredBar.show("istat:cpu", insteadOf: "istat:sensors", controller: controller)
+        #expect(controller.temporarySteps == ["+istat:cpu", "-istat:sensors"])
+        CoveredBar.show("istat:cpu", insteadOf: "istat:cpu", controller: controller)
+        #expect(controller.temporarySteps.count == 2)
     }
 
     @Test("Closing goes on safely when the app state it works on goes away meanwhile")

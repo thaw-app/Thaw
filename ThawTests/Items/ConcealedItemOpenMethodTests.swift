@@ -97,4 +97,31 @@ struct ConcealedItemOpenMethodTests {
             }
         }
     }
+
+    @Test("where the real click goes first, a press follows only for an item it is known to open")
+    func realClickFirst() {
+        func attempts(_ learned: ConcealedItemOpenMethod?) -> [[ConcealedItemOpenMethod]] {
+            ConcealedItemOpenMethod.openAttempts(for: .left, learned: learned, clicksForReal: true)
+        }
+        #expect(attempts(nil) == [[.revealAndClick]])
+        #expect(attempts(.revealAndClick) == [[.revealAndClick]])
+        #expect(attempts(.pressInPlace) == [[.revealAndClick], [.pressInPlace]])
+        #expect(attempts(.revealAndPress) == [[.revealAndClick], [.pressInPlace]])
+    }
+
+    @Test("the real click going first changes neither a right click, another display nor an app that quits on a press")
+    func realClickFirstLeavesOthersAlone() {
+        #expect(
+            ConcealedItemOpenMethod.openAttempts(for: .right, learned: nil, clicksForReal: true)
+                == [[.showMenuInPlace], [.revealAndClick]]
+        )
+        #expect(
+            ConcealedItemOpenMethod.openAttempts(for: .left, learned: nil, onAnotherDisplay: true, clicksForReal: true)
+                == [[.revealAndClick], [.pressInPlace]]
+        )
+        #expect(
+            ConcealedItemOpenMethod.openAttempts(for: .left, learned: .pressInPlace, pressEndsApp: true, clicksForReal: true)
+                == [[.revealAndClick]]
+        )
+    }
 }

@@ -60,4 +60,16 @@ struct CoveredBarRoomTests {
         manager.setOverflowHidden([], controller: controller)
         #expect(manager.overflowReturningUndrawn == ["com.example.one:a", "com.example.two:b"])
     }
+
+    @Test("A click takes the cover's room over, and only then does it wait for the item")
+    func roomHandedToClick() {
+        let manager = MenuBarItemManager()
+        let store = manager.overflowRevealRoom
+        let item = ItemsFixture.item("clicked", bundle: "com.example.clicked", x: 1200, width: 30, windowID: 9302)
+        store.isOwnedByCover = true
+        store.added = ["com.example.one:a"]
+        manager.handRevealRoom(to: item, controller: RecordingSectionController())
+        #expect(!store.isOwnedByCover && store.held.count == 1 && store.restore != nil)
+        store.restore?.cancel()
+    }
 }

@@ -15,7 +15,7 @@ import ThawAXCore
 @Suite("The still over the menu bar")
 struct CoveredBarLayoutTests {
     private typealias Entry = MenuBarAgentWindow.Entry
-    private static let apple: pid_t = 1, thaw: pid_t = 2, onePassword: pid_t = 3, aldente: pid_t = 4, istat: pid_t = 5
+    private static let apple: pid_t = 1, thaw: pid_t = 2, onePassword: pid_t = 3, aldente: pid_t = 4, istat: pid_t = 5, droppy: pid_t = 6
     private let bar = CGRect(x: 0, y: 0, width: 1728, height: 33)
     private let isMovable: (pid_t) -> Bool = { $0 != Self.apple }
 
@@ -79,6 +79,62 @@ struct CoveredBarLayoutTests {
         #expect(standing(layout, [entry(Self.apple, 1130, 71)] + before.dropFirst()) == .whole)
     }
 
+    @Test("A clicked item may open once the others are back, though macOS still lists the app that left")
+    func settledAroundClicked() throws {
+        let layout = try #require(layout(before))
+        let clicked = entry(Self.droppy, 1260, 32)
+        let leaving = entry(Self.istat, 1330, 214)
+        func isSettled(_ entries: [Entry]) -> Bool {
+            layout.isSettled(around: [Self.droppy], among: entries, isMovable: isMovable)
+        }
+        #expect(isSettled(before + [clicked]))
+        #expect(isSettled(before + [clicked, leaving]))
+        // It fitted beside the others and still holds that room, so the clicked item will slide into it.
+        #expect(!isSettled([entry(Self.apple, 969, 71)] + before.dropFirst() + [entry(Self.droppy, 1040, 32), entry(Self.istat, 1072, 214)]))
+        #expect(layout.reading(of: before + [leaving], isMovable: isMovable, wasShown: { $0 == leaving.ownerPID }).standing == .changing)
+        // Not drawn yet, one still missing, the arrow up, or the others still pushed aside by the app that leaves.
+        #expect(!isSettled(before))
+        #expect(!isSettled(before.filter { $0.ownerPID != Self.aldente } + [clicked]))
+        #expect(!isSettled(before + [clicked, Entry(ownerPID: Self.apple, frame: CGRect(x: 1240, y: 0, width: 12, height: 33), isOverflowIndicator: true)]))
+        #expect(!isSettled([entry(Self.droppy, 1046, 32), entry(Self.thaw, 1078, 21), entry(Self.onePassword, 1099, 20), leaving, entry(Self.aldente, 1454, 32)]))
+        // Drawn right of where the icon was, since one that belongs right of the icon is not back.
+        #expect(!isSettled([entry(Self.droppy, 1401, 32), entry(Self.thaw, 1433, 21), entry(Self.aldente, 1454, 32)]))
+    }
+
+    @Test("An app launched meanwhile holds no menu up, as it stays where it is")
+    func settledBesideLaunched() throws {
+        let layout = try #require(layout(before))
+        let bar = [entry(Self.apple, 969, 71)] + before.dropFirst() + [entry(Self.droppy, 1040, 32), entry(Self.istat, 1072, 214)]
+        #expect(layout.isSettled(around: [Self.droppy], among: bar, isMovable: isMovable, isLeaving: { _ in false }))
+        #expect(!layout.isSettled(around: [Self.droppy], among: bar, isMovable: isMovable, isLeaving: { $0 == Self.istat }))
+    }
+
+    @Test("A clicked item may open once nothing that makes room is over it or still pushes it aside")
+    func undisturbed() throws {
+        let layout = try #require(layout(before))
+        func isUndisturbed(_ entries: [Entry]) -> Bool {
+            layout.isUndisturbed([Self.droppy], among: entries, isLeaving: { $0 == Self.istat })
+        }
+        let clicked = entry(Self.droppy, 1000, 32)
+        #expect(isUndisturbed(before + [clicked]))
+        #expect(!isUndisturbed(before), "not drawn yet")
+        #expect(!isUndisturbed(before + [clicked, entry(Self.istat, 1010, 60)]), "drawn over it")
+        #expect(!isUndisturbed(before + [clicked, entry(Self.istat, 1050, 60)]), "holds room right of it")
+        #expect(isUndisturbed(before + [clicked, entry(Self.istat, 1310, 20)]), "listed beneath one that stays")
+        #expect(isUndisturbed(before + [clicked, entry(Self.istat, 970, 25)]), "left of it")
+    }
+
+    @Test("A readout that got wider, or a folder icon left of the clicked item, does not hold its menu up")
+    func settledThoughMoved() throws {
+        let layout = try #require(layout(before + [entry(Self.thaw, 1271, 21)]))
+        let folderMoved = before + [entry(Self.thaw, 1239, 21), entry(Self.droppy, 1260, 32)]
+        #expect(layout.isSettled(around: [Self.droppy], among: folderMoved, isMovable: isMovable))
+        let plain = try #require(self.layout(before))
+        let wider = [entry(Self.droppy, 1254, 32), entry(Self.thaw, 1286, 21), entry(Self.onePassword, 1307, 26), entry(Self.aldente, 1454, 32)]
+        #expect(plain.isSettled(around: [Self.droppy], among: wider, isMovable: isMovable))
+        #expect(!plain.isSettled(around: [Self.droppy], among: wider + [entry(Self.istat, 1100, 154)], isMovable: isMovable))
+    }
+
     @Test("A smaller second display may have macOS's arrow up for good, and gets it back")
     func arrowOnSecondDisplay() throws {
         let arrow = Entry(ownerPID: Self.apple, frame: CGRect(x: 1280, y: 0, width: 12, height: 33), isOverflowIndicator: true)
@@ -123,5 +179,24 @@ struct CoveredBarLayoutTests {
         let items = [item("droppy", "0"), item("istat", "cpu"), item("tailscale", "0"), item("istat", "network"), item("meter", "0", changes: true)]
         #expect(CoveredBarTargets.apps(among: items) == ["istat", "meter"])
         #expect(CoveredBarTargets.apps(among: [item("droppy", "0")]).isEmpty)
+    }
+}
+
+/// A press on the still opens the item once it is back where the still shows it.
+@Suite("An item pressed on the still is back at its place")
+struct CoveredBarSeatReturnTests {
+    /// Two timers in the field: the second was drawn at 1266.5 while covered and returns to 1212.
+    private let seat = CoveredBarLayout.Seat(ownerPID: 7, frame: CGRect(x: 1212, y: 0, width: 64.5, height: 33))
+
+    @Test("Off its place it is not back, however still it stands")
+    func displacedTimer() {
+        #expect(!seat.isBack(at: CGRect(x: 1266.5, y: 0, width: 64.5, height: 33)))
+    }
+
+    @Test("At its place it is back, also when it changed its width there")
+    func returned() {
+        #expect(seat.isBack(at: seat.frame))
+        #expect(seat.isBack(at: seat.frame.offsetBy(dx: 0.5, dy: 0)))
+        #expect(seat.isBack(at: CGRect(x: 1218, y: 0, width: 58.5, height: 33)))
     }
 }
