@@ -43,6 +43,7 @@ enum LayoutBarItemMenu {
             addGroupEntries(to: menu, group: group, orderedItems: orderedItems, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
         }
 
+        addHiddenWhenFullEntry(to: menu, subject: subject, groups: groups, orderedItems: orderedItems, appState: appState)
         if case let .item(item) = subject {
             addItemSwitchEntries(to: menu, item: item)
         }
@@ -50,11 +51,43 @@ enum LayoutBarItemMenu {
         return menu.items.isEmpty ? nil : menu
     }
 
+    /// For the item's app, or for every app in its group. Native hiding only.
+    private static func addHiddenWhenFullEntry(to menu: NSMenu, subject: Subject, groups: [ResolvedGroup], orderedItems: [MenuBarItem], appState: AppState) {
+        let availability = HiddenWhenFull.entry(
+            nativeHiding: appState.itemManager.host.isNativeHidingActive(),
+            overflowEnabled: appState.settings.layout.enableMenuBarItemOverflow
+        )
+        guard availability != .absent else { return }
+        let (item, resolved): (MenuBarItem?, ResolvedGroup?) = switch subject {
+        case let .item(item): (item, group(of: item, in: groups, orderedItems: orderedItems))
+        case let .group(group): (nil, group)
+        }
+        let members = resolved?.memberIndices.compactMap { orderedItems.indices.contains($0) ? orderedItems[$0] : nil } ?? []
+        let apps = Set((members + [item].compactMap(\.self)).map { HiddenWhenFull.app(of: $0.uniqueIdentifier) }).filter(FoldedAbsentees.isMovable(namespace:))
+        guard !apps.isEmpty else { return }
+        let isOn = apps.isSubset(of: HiddenWhenFull.apps())
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        let entry = ClosureMenuItem(title: String(localized: "Hide When There’s No Room"), isEnabled: availability == .enabled) {
+            HiddenWhenFull.set(!isOn, apps: apps)
+            appState.itemManager.scheduleOverflowRebalance(cause: .settingChanged, reason: .externalChange, immediate: true)
+        }
+        entry.toolTip = String(localized: "When the menu bar is full, this goes first and isn’t listed in the \(Constants.displayName) Bar. It comes back when there’s room.")
+        entry.state = isOn ? .on : .off
+        menu.addItem(entry)
+        if availability == .disabled {
+            let note = String(localized: "Turn on “Move items that don’t fit into Hidden” in Layout to use this.", comment: "A disabled line under Hide When There’s No Room in an item's menu in Layout. The quoted name is the switch in Layout settings.")
+            menu.addItem(ClosureMenuItem(title: note, isEnabled: false) {
+                // A note, not a command: the item is disabled and never runs this.
+            })
+        }
+    }
+
     /// Only the item's group entries, for the Layout window's editor.
     static func groupMenu(for item: MenuBarItem, section: MenuBarSection.Name, orderedItems: [MenuBarItem], appState: AppState) -> NSMenu? {
         let menu = NSMenu()
         let groups = appState.itemGroupManager.resolvedGroups(for: orderedItems)
         addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, section: section, appState: appState)
+        addHiddenWhenFullEntry(to: menu, subject: .item(item), groups: groups, orderedItems: orderedItems, appState: appState)
         return menu.items.isEmpty ? nil : menu
     }
 
