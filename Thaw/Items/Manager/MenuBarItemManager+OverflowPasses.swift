@@ -94,3 +94,29 @@ extension MenuBarItemManager {
         }
     }
 }
+
+extension MenuBarItemManager {
+    /// A recent full read outranks the engine's view.
+    func isNativeOverflowStillUp(_ controller: any MenuBarSectionControlling, on display: CGDirectDisplayID) -> Bool {
+        controller.isNativeOverflowActive(on: display)
+            && !MenuBarItemAXProvider.nativeOverflowRecentlyAbsent(on: display, within: Self.overflowArrowReadFreshness)
+    }
+
+    static let overflowArrowReadFreshness: Duration = .seconds(2)
+
+    /// The engine trails the bar by up to 15 seconds both ways, so under Native hiding the bar itself is read.
+    func nativeOverflowUpOnBar(_ controller: any MenuBarSectionControlling, on display: CGDirectDisplayID) async -> Bool {
+        guard host.isNativeHidingActive() else { return isNativeOverflowStillUp(controller, on: display) }
+        let observed = await MenuBarItemAXProvider.nativeOverflowObservationConcurrent(on: display)
+        return Self.overflowArrowUp(observed: observed) { isNativeOverflowStillUp(controller, on: display) }
+    }
+
+    /// The engine decides only when the bar could not be read.
+    nonisolated static func overflowArrowUp(observed: NativeOverflowObservation, engine: () -> Bool) -> Bool {
+        switch observed {
+        case .present: true
+        case .absent: false
+        default: engine()
+        }
+    }
+}
