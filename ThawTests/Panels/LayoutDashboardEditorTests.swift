@@ -119,6 +119,37 @@ struct LayoutDashboardEditorTests {
         #expect(mixed == nil, "no single section to show")
     }
 
+    @Test("Selecting a folded item's stand-in edits it in its authored section")
+    func editorResolvesStandIns() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        world.seat([alpha], in: .visible)
+        let cache = world.appState.itemManager.itemCache
+        let standIn = try #require(LayoutAbsentItems.standIn(for: "com.example.folded:Item-0"))
+        let listed: [MenuBarSectionName: [MenuBarItem]] = [.visible: [alpha], .hidden: [standIn]]
+
+        guard case let .single(item, section) = LayoutItemEditorContent.make(
+            selectedIDs: [standIn.uniqueIdentifier], listed: listed, itemCache: cache
+        ) else {
+            Issue.record("a stand-in shows its fields")
+            return
+        }
+        #expect(item.uniqueIdentifier == standIn.uniqueIdentifier)
+        #expect(section == .hidden)
+        guard case let .several(count, mixed) = LayoutItemEditorContent.make(
+            selectedIDs: [alpha, standIn].map(\.uniqueIdentifier), listed: listed, itemCache: cache
+        ) else {
+            Issue.record("a stand-in counts with the items selected beside it")
+            return
+        }
+        #expect(count == 2)
+        #expect(mixed == nil)
+        guard case .empty = LayoutItemEditorContent.make(selectedIDs: [standIn.uniqueIdentifier], itemCache: cache) else {
+            Issue.record("the cache alone has no stand-in")
+            return
+        }
+    }
+
     @Test("The editor's app details: a running app by name, Apple's items as part of macOS")
     func appDetails() {
         let alpha = World.item("Alpha")
@@ -129,6 +160,16 @@ struct LayoutDashboardEditorTests {
 
         let wifi = World.item(MenuBarItemTag(namespace: .string("com.apple.menuextra.wifi"), title: "WiFi"))
         #expect(LayoutItemAppDetails(item: wifi).isPartOfMacOS)
+    }
+
+    @Test("A stand-in for a folded item finds its running app by bundle ID")
+    func standInAppDetails() throws {
+        let standIn = try #require(LayoutAbsentItems.standIn(for: "com.example.folded:Item-0"))
+        let current = NSRunningApplication.current
+        let found = LayoutItemAppDetails(item: standIn) { $0 == "com.example.folded" ? [current] : [] }
+        #expect(found.isRunning)
+        #expect(found.name == current.localizedName)
+        #expect(!LayoutItemAppDetails(item: standIn) { _ in [] }.isRunning, "an app that quit is not running")
     }
 
     @Test("An item's place counts from the left of its section, and its width is in whole points")
