@@ -135,6 +135,13 @@ enum LayoutBarItemMenu {
             menu.addItem(.separator())
         }
         menu.addItem(moveEntry(for: item, appState: appState))
+        if LayoutAbsentItems.isStandIn(item), LayoutStandInForget.isOffered(for: item, appState: appState) {
+            // A stand-in can name an item its app no longer has.
+            menu.addItem(ClosureMenuItem(title: String(localized: "Forget Item")) {
+                LayoutStandInForget.forget(item.uniqueIdentifier, controller: appState.menuBarManager.sectionController, undoManager: appState.layoutUndo)
+                AccessibilityAnnouncements.post(String(localized: "Forgot \(item.displayName). Undo brings it back.", comment: "VoiceOver, after Forget Item in Layout"))
+            })
+        }
         menu.addItem(
             ClosureMenuItem(title: String(localized: "Choose Icon…")) {
                 ItemIconPicker.present(for: item, appState: appState)
