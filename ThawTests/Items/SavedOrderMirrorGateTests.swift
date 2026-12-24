@@ -178,6 +178,15 @@ struct SavedOrderMirrorGateTests {
         #expect(gate.mirrorIsBehind(userDragEndedAt: at(2)))
     }
 
+    @Test("A drag counts only within its settle and quiet period")
+    func dragCountsOnlyWithinItsWindow() {
+        gate.noteMirrored(at: at(0))
+        #expect(gate.mirrorIsBehind(userDragEndedAt: at(2), now: at(7)))
+        #expect(!gate.mirrorIsBehind(userDragEndedAt: at(2), now: at(7.5)))
+        clock.now = at(60)
+        #expect(!gate.mirrorIsBehind(userDragEndedAt: at(2)))
+    }
+
     @Test("A Hidden divider read right of the Clock holds the mirror, even after a ⌘-drag")
     func dividerRightOfClockHoldsTheMirror() {
         let clock = MenuBarItem(

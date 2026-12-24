@@ -52,6 +52,21 @@ struct ItemOwnerLookupTests {
         #expect(ItemOwnerLookup.pid(for: item(lulu, owner: 0)) { _ in [812, 813] } == 0)
     }
 
+    @Test("Of two copies the one with the menu bar item owns it, and while it is hidden the one without a Dock icon")
+    func twoCopiesOfOneApp() {
+        func owners(_ copies: (pid: pid_t, items: Bool, accessory: Bool)...) -> [pid_t] {
+            ItemOwnerLookup.itemOwners(among: copies.map { .init(pid: $0.pid, hasMenuBarItems: $0.items, isAccessory: $0.accessory) })
+        }
+        // An app and its settings copy, hidden and then shown.
+        #expect(owners((39508, false, true), (39518, false, false)) == [39508])
+        #expect(owners((39508, true, true), (39518, false, false)) == [39508])
+        // Publishing the item beats the Dock icon.
+        #expect(owners((1, true, false), (2, false, true)) == [1])
+        // Nothing tells these apart.
+        #expect(owners((1, false, true), (2, false, true)) == [1, 2])
+        #expect(owners((1, true, true), (2, true, true)) == [1, 2])
+    }
+
     @Test("The running apps are found by bundle ID, this one among them, and an owned item keeps its owner")
     func realLookupFindsThisProcess() throws {
         let bundleID = try #require(Bundle.main.bundleIdentifier)
@@ -75,6 +90,18 @@ struct ItemOwnerLookupTests {
         #expect(ItemOwnerLookup.pid(for: item(.string("StatusItemTest"), owner: 0)) {
             ItemOwnerLookup.runningPIDs(forBundleID: $0, among: apps)
         } == 21)
+    }
+
+    @Test("Two programs of one name stay ambiguous, though only one has no Dock icon")
+    func sameNameIsNotOneApp() {
+        let apps = [
+            StubApplication(pid: 31, bundleID: nil, name: "helper", policy: .accessory),
+            StubApplication(pid: 32, bundleID: nil, name: "helper"),
+        ]
+        #expect(ItemOwnerLookup.runningPIDs(forBundleID: "helper", among: apps) == [31, 32])
+        #expect(ItemOwnerLookup.pid(for: item(.string("helper"), owner: 0)) {
+            ItemOwnerLookup.runningPIDs(forBundleID: $0, among: apps)
+        } == 0)
     }
 
     @MainActor
@@ -133,8 +160,10 @@ private final class StubApplication: NSRunningApplication, @unchecked Sendable {
     private let pid: pid_t
     private let bundleID: String?
     private let name: String
+    private let policy: NSApplication.ActivationPolicy
 
-    init(pid: pid_t, bundleID: String?, name: String) {
+    init(pid: pid_t, bundleID: String?, name: String, policy: NSApplication.ActivationPolicy = .regular) {
+        self.policy = policy
         self.pid = pid
         self.bundleID = bundleID
         self.name = name
@@ -143,4 +172,5 @@ private final class StubApplication: NSRunningApplication, @unchecked Sendable {
     override var processIdentifier: pid_t { pid }
     override var bundleIdentifier: String? { bundleID }
     override var localizedName: String? { name }
+    override var activationPolicy: NSApplication.ActivationPolicy { policy }
 }

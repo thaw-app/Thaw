@@ -280,12 +280,12 @@ struct ClickPointerTests {
     private final class PointerLog {
         var events = [String]()
 
-        func pointer(settle: @escaping () -> Void = {}) -> ClickPointer {
+        func pointer(posts: Bool = true, settle: @escaping () -> Void = {}) -> ClickPointer {
             ClickPointer(
                 warp: { self.events.append("warp \(Int($0.x)),\(Int($0.y))") },
                 move: {
                     self.events.append("move \(Int($0.x)),\(Int($0.y))")
-                    return true
+                    return posts
                 },
                 hide: { self.events.append("hide") },
                 show: { self.events.append("show") },
@@ -318,6 +318,36 @@ struct ClickPointerTests {
             }
         }
         #expect(log.events == ["warp 1200,12", "hide", "click", "move 400,600", "warp 400,600", "show"])
+    }
+
+    @Test("The pointer leaves the item with a move, so its owner sees it go and closes its tooltip")
+    func returnsWithMove() async throws {
+        let log = PointerLog()
+        try await MenuBarItemManager.withPointerParked(at: Self.item, restoringTo: Self.home, pointer: log.pointer()) {
+            log.events.append("click")
+        }
+        // The move comes first: a warp makes no event, and the owner would keep its tooltip up.
+        // The warp after it only makes sure the pointer is back where it was.
+        #expect(log.events == ["warp 1200,12", "hide", "click", "move 400,600", "warp 400,600", "show"])
+    }
+
+    @Test("The pointer is still warped back when no move could be posted")
+    func warpsBackWhenNoMovePosts() async throws {
+        let log = PointerLog()
+        try await MenuBarItemManager.withPointerParked(at: Self.item, restoringTo: Self.home, pointer: log.pointer(posts: false)) {
+            log.events.append("click")
+        }
+        #expect(log.events == ["warp 1200,12", "hide", "click", "move 400,600", "warp 400,600", "show"])
+    }
+
+    @Test("The cursor is shown only after the move and the warp back have settled")
+    func showsAfterSettling() async throws {
+        let log = PointerLog()
+        let pointer = log.pointer(settle: { log.events.append("settle") })
+        try await MenuBarItemManager.withPointerParked(at: Self.item, restoringTo: Self.home, pointer: pointer) {
+            log.events.append("click")
+        }
+        #expect(log.events == ["warp 1200,12", "settle", "hide", "click", "move 400,600", "warp 400,600", "settle", "show"])
     }
 }
 

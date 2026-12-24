@@ -53,4 +53,19 @@ struct AlphabeticalItemOrderTests {
         let sorted = MenuBarItemAlphabeticalOrder.sorted(items, groups: [], direction: .ascending)
         #expect(sorted.map(\.title) == ["Beta", "Zulu", "Clock", "Alpha", "Delta"])
     }
+
+    @Test("Sorting by name keeps a stand-in for a folded item and sorts it with the rest")
+    func sortKeepsStandIns() throws {
+        OverflowSlotReference.reset()
+        defer { OverflowSlotReference.reset() }
+        let mike = try #require(LayoutAbsentItems.standIn(for: "test.sort.Mike:Mike"))
+        let items = [item("Zulu"), mike, item("Alpha")]
+        let controller = RecordingSectionController(order: [.visible: items.map(\.uniqueIdentifier)])
+        controller.commitsOrders = true
+
+        let changed = MenuBarItemManager.commitSorted(items, in: .visible, direction: .ascending, groups: [], controller: controller)
+
+        #expect(changed)
+        #expect(controller.sectionItemOrder[.visible] == [items[2], mike, items[0]].map(\.uniqueIdentifier))
+    }
 }
