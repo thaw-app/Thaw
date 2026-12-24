@@ -56,7 +56,7 @@ extension MenuBarItemManager {
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
         let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord)
         let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
-        let groupPolicy = Self.groupPolicySet(for: context.visibleLive, groupSet: host.groupSet())
+        let groupPolicy = overflowGroups(context.visibleLive)
         let (budget, result, accepted, isPending) = resolveOverflowPlan(context: context, candidate: candidate, partition: partition, occlusion: occlusion, occludedWidth: occludedWidth, parked: parked, carriedAfterPrune: overflowDeficits.parkedLanes[context.display.id]?.width, confirmedSeatedWidth: (isBarSettled && hasFreshRead) ? partition.seatedWidth : nil, wasPendingOnDisplay: overflowDeficits.pendingParkedObservation?.displayID == context.display.id, readGeneration: readGeneration, groupPolicy: groupPolicy, controller: controller)
         overflowDeficits.recordConcealedTrustedWidths(for: result.overflowUIDs, measuredWidths: context.visibleLive.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0.bounds.width) }, fallbackWidths: prePlanTrusted)
         if accepted {
@@ -138,9 +138,7 @@ extension MenuBarItemManager {
         let candidateFailed = candidate.parkedLanes[context.display.id]?.failedUIDs ?? []
         let rawInitial = runNotchOverflowPlan(context: context, parkedDeficit: parked.width, notchDeficit: occlusion.width, confirmedSeatedWidth: confirmedSeatedWidth, useReferenceBudget: parked.isPendingConfirmation, groupPolicy: groupPolicy)
         let initial = (rawInitial.0, Self.reservingConcealedFailedItems(in: rawInitial.1, context: context, budget: rawInitial.0, seatedCanonicalUIDs: seatedUIDs, concealedFailedCanonicalUIDs: Self.reserveFailedAndConcealedUIDs(rawOverflow: rawInitial.1.overflowUIDs, failedUIDs: candidateFailed, concealedCanonical: concealedCanonical, parkedUIDs: parkedUIDs, seatedUIDs: seatedUIDs), groups: groupPolicy))
-        let ejectedSeated = initial.1.overflowUIDs.filter {
-            seatedUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0))
-        }
+        let ejectedSeated = Self.seatedItemsEjectedAlone(initial.1.overflowUIDs, seated: seatedUIDs, parked: parkedUIDs, groups: host.isNativeHidingActive() ? groupPolicy : .init(groups: []))
         let resolved: (CGFloat, LayoutSolver.NotchOverflowResult)
         let accepted: Bool
         let isPending: Bool
@@ -168,6 +166,15 @@ extension MenuBarItemManager {
             : (result: reserved, sparedSeated: [])
         if !protected.sparedSeated.isEmpty { MenuBarItemManager.diagLog.warning("macOS 27 overflow: sparing confirmed-seated item(s) \(protected.sparedSeated.joined(separator: ", ")) from overflow") }
         return (resolved.0, protected.result, accepted, isPending)
+    }
+
+    /// Under Native hiding a group leaves whole, so a drawn member whose siblings are already folded does not count.
+    static nonisolated func seatedItemsEjectedAlone(_ overflow: [String], seated: Set<String>, parked: Set<String>, groups: MenuBarItemGroupPolicy.GroupSet) -> [String] {
+        overflow.filter { uid in
+            guard seated.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) else { return false }
+            guard let index = groups.groupIndex(of: uid) else { return true }
+            return parked.isDisjoint(with: groups.members(ofGroup: index).map(MenuBarItemTag.canonicalPersistentIdentifier))
+        }
     }
 
     /// Defers a cache-backed observation rebalance its last read can't carry: a read that missed more than

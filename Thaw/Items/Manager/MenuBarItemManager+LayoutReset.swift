@@ -137,10 +137,10 @@ extension MenuBarItemManager {
             return false
         }
 
-        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
+        let (experimentalSystemItemHiding, unhideable) = (configuration.enableExperimentalSystemItemHiding, overflowUnhideableApps())
         /// Control Center modules hide via System Settings toggles, so overflow cannot reclaim their width.
         func isProfileItem(_ item: MenuBarItem) -> Bool {
-            !item.isControlItem
+            !item.isControlItem && !isUnhideable(item, among: unhideable)
                 && !RuntimeModuleController.isGovernable(itemIdentifier: item.uniqueIdentifier)
                 && MenuBarBackendProvider.current.canAssign(
                     item,
