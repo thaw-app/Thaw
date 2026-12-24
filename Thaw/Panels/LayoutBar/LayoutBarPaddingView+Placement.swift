@@ -38,8 +38,8 @@ extension LayoutBarPaddingView {
         controller: (any MenuBarSectionControlling)?
     ) -> Bool {
         switch section {
-        case .visible:
-            return true
+        case .visible: // Under Native hiding the row also lists items that are not on the bar, so a drop records the order first.
+            return container.appState?.itemManager.host.isNativeHidingActive() != true
         case .hidden:
             guard let revealed = controller?.revealedSection else {
                 return false

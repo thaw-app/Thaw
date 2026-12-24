@@ -307,10 +307,12 @@ extension LayoutBarPaddingView {
             desiredOrder: desiredIDs,
             experimentalSystemItemHiding: drop.physicalOrderExperimentalSystemItemHiding
         ).flatMap(\.self)
+        // An item that is not on the bar has its whole order kept.
+        let isLive = liveItems.contains { $0.uniqueIdentifier == drop.item.uniqueIdentifier }
         // Merged into the saved order so live items that are off
         // screen keep their slots instead of dropping out of it.
         let committed = LayoutEditorOrder.itemsMergingAchievableOrder(
-            achievableItems.map(\.uniqueIdentifier),
+            isLive ? achievableItems.map(\.uniqueIdentifier) : desiredIDs,
             into: drop.controller?.sectionItemOrder[.visible] ?? [],
             candidates: appState.itemManager.managedItems(for: .visible)
         )
