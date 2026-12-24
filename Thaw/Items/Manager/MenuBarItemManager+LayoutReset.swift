@@ -105,7 +105,7 @@ extension MenuBarItemManager {
         guard isStarted, let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
-            overflowDeficits = OverflowDeficits()
+            resetOverflowState()
             lastOverflowRebalance = nil
             return controller.setOverflowHiddenIdentifiers([])
         }
@@ -199,9 +199,9 @@ extension MenuBarItemManager {
                 }
                 return lhs.bounds.midX < rhs.bounds.midX
             }
-        let recordedVisibleOrder = controller.sectionItemOrder[.visible]
-            ?? savedSectionOrder[MenuBarSection.Name.visible.rawValue]
-            ?? []
+        let recordedVisibleOrder = overflowPlannerOrder(
+            recorded: controller.sectionItemOrder[.visible] ?? savedSectionOrder[MenuBarSection.Name.visible.rawValue] ?? []
+        )
         let visibleLive = MenuBarBackendProvider.current.overflowOrderedVisibleItems(
             authoredVisibleByGeometry,
             using: recordedVisibleOrder
