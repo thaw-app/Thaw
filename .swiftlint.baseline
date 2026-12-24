@@ -367,7 +367,7 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
     "line": 98
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 208 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 204 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -395,9 +395,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
-    "line": 863
+    "line": 858
    },
-   "reason": "File should contain 400 lines or less: currently contains 863",
+   "reason": "File should contain 400 lines or less: currently contains 858",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
