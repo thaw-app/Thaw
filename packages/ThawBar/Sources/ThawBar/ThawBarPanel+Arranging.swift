@@ -83,6 +83,9 @@ extension ThawBarPanel {
                 arrange(move, at: index)
             }
             return true
+        case .shift where event.keyCode == 109, .control where event.keyCode == 36:
+            showHighlightedMenu()
+            return true
         default:
             return false
         }
@@ -115,6 +118,12 @@ extension ThawBarPanel {
         let entries = content.source.entries(on: content.displayID)
         guard entries.indices.contains(index) else { return nil }
         return content.clickView(for: entries[index].id)
+    }
+
+    private func showHighlightedMenu() {
+        guard let view = highlightedItemView, let menu = view.thawMenuProvider?() else { return }
+        cancelHighlightTooltip()
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: view.isFlipped ? view.bounds.maxY : 0), in: view)
     }
 
     func showHighlightTooltip() {

@@ -36,6 +36,8 @@ The item list in the Layout window (**Pop Out Editor** in Settings > Layout) wor
 
 On Layout's bars the arrow keys move between items, also before you press **Edit**. While editing, the Option and Command keys above work there too, Shift-Option-Left Arrow and Shift-Option-Right Arrow move an item inside its group, Return or Space opens the item's inspector, and Shift-F10 or Control-Return opens its menu.
 
+In a Thaw Bar opened with a shortcut or under VoiceOver, the arrow keys move the highlight, which shows the item's name after a moment. Return or Space opens the item, Option with an arrow key moves it, and Shift-F10 or Control-Return opens its menu.
+
 Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections. Return with no result to open outlines the search field in red.
 
 In the right-click pane, Up Arrow and Down Arrow move between rows, Left Arrow and Right Arrow move the highlighted app to the section before or after its own, Return or Space runs the row, and Escape goes back from Profiles, then closes the pane. As a sidebar, the arrow keys also stop on each section's header, where Return or Space folds or opens the card, and end on the bar's buttons, where Return or Space on **More** opens its menu. While something is typed there, Return opens the highlighted app's item, or the only match's; among several matches it highlights the first, and with no match it outlines the search field in red.

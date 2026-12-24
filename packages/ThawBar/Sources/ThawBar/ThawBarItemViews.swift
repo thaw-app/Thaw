@@ -179,6 +179,7 @@ struct ThawBarItemView: View {
                 .accessibilityAction(.default, leftClickAction)
                 .accessibilityAction(named: "Click", leftClickAction)
                 .accessibilityAction(named: "Right-click", rightClickAction)
+                .accessibilityAction(.showMenu) { ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
                 .accessibilityActions {
                     ForEach(moves, id: \.self) { move in
                         Button(move.actionName) { onMove(move) }
