@@ -21,7 +21,8 @@ extension MenuBarItemImageCache {
     /// Adds every item of an app with several, whose icons look alike, and every item overflow conceals or keeps drawn.
     /// Once overflow has the app switched off, nothing is drawn to photograph.
     func persistedIdentifiers(in appState: AppState, candidateIdentifiers: some Sequence<String> = EmptyCollection<String>()) -> Set<String> {
-        let overflow = appState.menuBarManager.sectionController.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier)
+        let overflow = appState.itemManager.overflowKeptForPictures()
+            .union(appState.menuBarManager.sectionController.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier))
         return concealedIdentifiers(in: appState, candidateIdentifiers: candidateIdentifiers).union(lookAlikeIdentifiers(in: appState)).union(overflow)
     }
 
