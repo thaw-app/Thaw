@@ -1945,6 +1945,9 @@
         }
       }
     },
+    "%@ backs up macOS's menu bar app list, removes the checked apps from it, then restarts Control Center and the menu bar, which blink for a few seconds, and relaunches itself." : {
+
+    },
     "%@ became the active display" : {
       "comment" : "On the Modules page, under Recently: one thing Thaw did on its own, why: this display (%@) became the active one"
     },
@@ -2224,6 +2227,9 @@
           }
         }
       }
+    },
+    "%@ can't read Control Center's app list. Grant Control Center App List on the Privacy page, then try again." : {
+
     },
     "%@ can't read its record of the apps it hid" : {
       "localizations" : {
@@ -2714,6 +2720,9 @@
           }
         }
       }
+    },
+    "%@ could not read the menu bar list after the restart. Backup saved as %@. Relaunching…" : {
+
     },
     "%@ couldn't confirm the items left the menu bar, so it put them back." : {
       "localizations" : {
@@ -19982,6 +19991,9 @@
         }
       }
     },
+    "Apps no longer on this Mac" : {
+
+    },
     "Apps pick up the new spacing the next time they start" : {
       "localizations" : {
         "cs" : {
@@ -35408,6 +35420,9 @@
         }
       }
     },
+    "Control Center's app list is not in a form %@ can read. Nothing was changed." : {
+
+    },
     "Control Center’s settings changed elsewhere, so Thaw stopped hiding apps." : {
       "localizations" : {
         "cs" : {
@@ -36722,6 +36737,9 @@
           }
         }
       }
+    },
+    "Couldn’t look for removed apps" : {
+
     },
     "Couldn’t move %@" : {
       "localizations" : {
@@ -49185,6 +49203,9 @@
     "Every Space without a look of its own uses it." : {
       "comment" : "Under Editing the shared look in Settings > Appearance, when some Spaces have a look of their own."
     },
+    "Every app in the menu bar list is still on this Mac." : {
+
+    },
     "Every menu bar item Thaw can see. Samples are the pictures it captured." : {
       "localizations" : {
         "cs" : {
@@ -52585,6 +52606,9 @@
         }
       }
     },
+    "Find Removed Apps…" : {
+
+    },
     "Find a menu bar item…" : {
       "localizations" : {
         "cs" : {
@@ -52783,6 +52807,9 @@
         }
       }
     },
+    "Find removed apps in the menu bar list" : {
+
+    },
     "Finder" : {
       "localizations" : {
         "cs" : {
@@ -52828,6 +52855,9 @@
           }
         }
       }
+    },
+    "Finds the apps macOS still lists in Control Center's menu bar app list after they were deleted, and removes the ones you check. Thaw saves a backup first, then restarts the menu bar." : {
+
     },
     "Floe" : {
       "localizations" : {
@@ -71455,6 +71485,9 @@
         }
       }
     },
+    "Looking for removed apps…" : {
+
+    },
     "Main display" : {
       "localizations" : {
         "cs" : {
@@ -84425,6 +84458,9 @@
           }
         }
       }
+    },
+    "Nothing was removed. The checked apps are back on this Mac." : {
+
     },
     "Nothing. This profile matches the current setup." : {
       "localizations" : {
@@ -97969,6 +98005,9 @@
         }
       }
     },
+    "Remove ^[%lld App](inflect: true) from the List" : {
+
+    },
     "Remove from All %lld Spaces" : {
       "localizations" : {
         "cs" : {
@@ -98529,6 +98568,15 @@
         }
       }
     },
+    "Removed ^[%lld app](inflect: true) from the menu bar list. Backup saved as %@. Relaunching…" : {
+
+    },
+    "Removed ^[%lld app](inflect: true) from the menu bar list. macOS kept the others. Backup saved as %@. Relaunching…" : {
+
+    },
+    "Removed apps in the menu bar list" : {
+
+    },
     "Removed while hidden" : {
       "localizations" : {
         "cs" : {
@@ -98685,6 +98733,9 @@
     },
     "Removes the shortcut from %@" : {
       "comment" : "Lists the other shortcuts with the same keys."
+    },
+    "Removing" : {
+
     },
     "Rename" : {
       "comment" : "A menu item that lets the user rename a profile.",
@@ -105227,6 +105278,9 @@
           }
         }
       }
+    },
+    "Review this list. These apps look uninstalled, but the check can be wrong. Apps %@ could not check start unchecked. Uncheck anything you still use." : {
+
     },
     "Right" : {
       "localizations" : {
@@ -128955,6 +129009,12 @@
         }
       }
     },
+    "The menu bar app list could not be changed and was put back as it was. Backup saved as %@." : {
+
+    },
+    "The menu bar app list could not be changed or put back, so it may be damaged. A copy from before is in %@'s Menu Bar App List Backups folder, saved as %@." : {
+
+    },
     "The menu bar could not be hidden across all Spaces." : {
       "comment" : "Failure message shown when hiding the menu bar everywhere fails, in the Spaces settings pane.",
       "localizations" : {
@@ -149787,6 +149847,9 @@
         }
       }
     },
+    "macOS keeps every app that ever showed a menu bar item in Control Center's app list, even after you delete the app. Find the ones no longer on this Mac and remove those you check. Apple's items and %@ are never listed. A backup is saved first, then the menu bar restarts." : {
+
+    },
     "macOS keeps it in a protected folder, so a backup holds only the older preference files beside it. Grant Menu Bar Layout Access on the Privacy page to back up and restore the whole layout." : {
       "localizations" : {
         "cs" : {
@@ -149936,6 +149999,9 @@
       }
     },
     "macOS keeps those switches in one protected file. In the file window that opens, choose “com.apple.universalaccess.plist”, and %@ gets access to it alone. Full Disk Access works too, and also covers command-line tools that hold the override." : {
+
+    },
+    "macOS kept Control Center's app list as it was. Nothing was removed. Backup saved as %@. Relaunching…" : {
 
     },
     "macOS leaves %@ off the menu bar while other items are hidden, and %@ can’t change that. Choose the Native hiding method to keep it in the menu bar." : {
@@ -152410,6 +152476,9 @@
     },
     "spacing, padding, menu bar, items, gap" : {
       "comment" : "Words that find the Menu bar item spacing setting in Settings search, separated by commas."
+    },
+    "stale, removed, deleted, uninstalled, apps, menu bar, Control Center, clean up, tools" : {
+      "comment" : "Words that find the Find removed apps in the menu bar list tool in Settings search, separated by commas."
     },
     "swap, click, icon, trade, gesture" : {
       "comment" : "Words that find the Click the Thaw icon to swap setting in Settings search, separated by commas."

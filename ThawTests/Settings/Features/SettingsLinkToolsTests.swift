@@ -26,6 +26,7 @@ private final class FakeApp {
     var holdsFirstWait = false
     var heldWait: CheckedContinuation<Void, Never>?
     var backupName: String? = "Backup 1"
+    var staleEntries = [StaleMenuBarEntries.Entry(kind: .bundle, name: "com.example.gone")]
     var fails = false
     /// How many times the layout table is found missing before it appears.
     var tableMissing = 0
@@ -82,6 +83,15 @@ private final class FakeApp {
                 if self.fails {
                     throw Refused()
                 }
+            },
+            findStaleEntries: {
+                self.steps.append("findStale")
+                return StaleMenuBarEntries.Found(entries: self.staleEntries)
+            },
+            removeStaleEntries: { checked in
+                self.steps.append("removeStale \(checked.map(\.name).sorted())")
+                let removed = self.staleEntries.filter(checked.contains)
+                return StaleMenuBarEntries.Removal(removed: removed, backupName: removed.isEmpty ? nil : self.backupName)
             },
             relaunch: { self.steps.append("relaunch") },
             quit: { self.steps.append("quit") }
@@ -210,13 +220,18 @@ final class SettingsLinkToolsTests {
     @Test("Every task, answer, status and move list survives the link")
     func payloads() throws {
         let file = URL(fileURLWithPath: "/tmp/Thaw Items.json")
-        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file)]
+        let tasks: [ToolsTask] = [
+            .run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file),
+            .findStaleEntries, .removeStaleEntries(Set(app.staleEntries)),
+        ]
         for task in tasks {
             let request = ToolsTaskRequest(id: UUID(), task: task)
             let data = try #require(SettingsLinkPayload.encode(request))
             #expect(SettingsLinkPayload.decode(ToolsTaskRequest.self, from: data) == request)
         }
-        let events: [ToolsTaskEvent] = [.message("Done."), .restored(written: 2, skipped: 1), .itemList(file), .finished, .failed("No.")]
+        let events: [ToolsTaskEvent] = [
+            .message("Done."), .restored(written: 2, skipped: 1), .itemList(file), .staleEntries(app.staleEntries, unsure: Set(app.staleEntries)), .finished, .failed("No."),
+        ]
         for event in events {
             let answer = ToolsTaskAnswer(request: UUID(), event: event)
             let data = try #require(SettingsLinkPayload.encode(answer))
@@ -308,6 +323,34 @@ final class SettingsLinkToolsTests {
             _ = try await self.perform(.importSettings(file))
         }
         #expect(app.steps == ["wait", "import Thaw Settings.plist"])
+    }
+
+    @Test("Finding lists removed apps; removing the checked ones waits for moves, says what went and relaunches")
+    func staleEntries() async throws {
+        let gone = app.staleEntries
+        #expect(try await perform(.findStaleEntries) == [.staleEntries(gone, unsure: [])])
+        #expect(app.steps == ["findStale"])
+
+        app.steps = []
+        let removed = try await perform(.removeStaleEntries(Set(gone)))
+        #expect(removed == [.message("Removed 1 app from the menu bar list. Backup saved as Backup 1. Relaunching…")])
+        #expect(app.steps == ["wait", "removeStale [\"com.example.gone\"]", "relaunch"])
+
+        app.steps = []
+        #expect(try await perform(.removeStaleEntries([])) == [.message("Nothing was removed. The checked apps are back on this Mac.")])
+        #expect(app.steps == ["wait", "removeStale []"], "with nothing removed the menu bar kept its host, so Thaw stays")
+    }
+
+    @Test("Find Removed Apps asks the app, and says so when every listed app is still here")
+    func findButton() async throws {
+        app.staleEntries = []
+        let row = StaleEntriesToolRow(remote: connect()).environment(child).frame(width: 600, height: 200)
+        let render = OffscreenRender(row, size: CGSize(width: 600, height: 200))
+        let find = String(localized: "Find Removed Apps…")
+        #expect(await render.settle { !render.elements(role: .button, label: find).isEmpty })
+        try render.press(find)
+        #expect(await render.settle { render.shows(String(localized: "Every app in the menu bar list is still on this Mac.")) })
+        #expect(app.steps == ["findStale"])
     }
 
     // MARK: The app's side

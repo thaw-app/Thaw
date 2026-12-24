@@ -230,7 +230,7 @@ final class ToolsAppReport {
         remote.perform(ToolsLink.perform, ToolsTaskRequest(id: request, task: task))
         for await event in events {
             switch event {
-            case .message, .restored, .itemList: report(event)
+            case .message, .restored, .itemList, .staleEntries: report(event)
             case .finished: return
             case let .failed(message): throw ToolsTaskFailure(message: message)
             }

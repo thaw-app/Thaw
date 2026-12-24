@@ -20,6 +20,9 @@ nonisolated enum ToolsTask: Codable, Equatable, Sendable {
     case restoreBackup(URL)
     /// Replace settings and profiles with the export at this location, then relaunch.
     case importSettings(URL)
+    case findStaleEntries
+    /// Removes only those that still belong to removed apps.
+    case removeStaleEntries(Set<StaleMenuBarEntries.Entry>)
 }
 
 /// What a task says while it runs. The last two only cross the link, which can't carry a thrown error.
@@ -30,6 +33,8 @@ nonisolated enum ToolsTaskEvent: Codable, Equatable, Sendable {
     case restored(written: Int, skipped: Int)
     /// Where the item list was written.
     case itemList(URL)
+    /// The apps that look removed, and those among them to list unchecked.
+    case staleEntries([StaleMenuBarEntries.Entry], unsure: Set<StaleMenuBarEntries.Entry>)
     case finished
     case failed(String)
 }
@@ -52,6 +57,8 @@ struct ToolsTaskPerformer {
     var writeItemList: () throws -> URL
     var restoreBackup: (URL) async throws -> (written: Int, skipped: Int)
     var importSettings: (URL) throws -> Void
+    var findStaleEntries: () async throws -> StaleMenuBarEntries.Found
+    var removeStaleEntries: (Set<StaleMenuBarEntries.Entry>) async throws -> StaleMenuBarEntries.Removal
     var relaunch: () -> Void
     var quit: () -> Void
 
@@ -75,7 +82,36 @@ struct ToolsTaskPerformer {
             try importSettings(file)
             report(.message(String(localized: "Settings imported. Relaunching…")))
             relaunch()
+        case .findStaleEntries:
+            let found = try await findStaleEntries()
+            report(.staleEntries(found.entries, unsure: found.unsure))
+        case let .removeStaleEntries(checked):
+            // Killing the host mid-move strands the move's events.
+            await waitForMoves()
+            let removal = try await removeStaleEntries(checked)
+            report(.message(Self.describe(removal)))
+            if removal.backupName != nil {
+                // Thaw's hiding and positions sessions ended with the old host.
+                relaunch()
+            }
         }
+    }
+
+    static func describe(_ removal: StaleMenuBarEntries.Removal) -> String {
+        guard let backup = removal.backupName else {
+            return String(localized: "Nothing was removed. The checked apps are back on this Mac.")
+        }
+        guard removal.isVerified else {
+            return String(localized: "\(Constants.displayName) could not read the menu bar list after the restart. Backup saved as \(backup). Relaunching…")
+        }
+        let count = removal.removed.count
+        guard count > 0 else {
+            return String(localized: "macOS kept Control Center's app list as it was. Nothing was removed. Backup saved as \(backup). Relaunching…")
+        }
+        guard removal.kept.isEmpty else {
+            return String(AttributedString(localized: "Removed ^[\(count) app](inflect: true) from the menu bar list. macOS kept the others. Backup saved as \(backup). Relaunching…").characters)
+        }
+        return String(AttributedString(localized: "Removed ^[\(count) app](inflect: true) from the menu bar list. Backup saved as \(backup). Relaunching…").characters)
     }
 
     private func run(_ action: MaintenanceToolAction, say: (String) -> Void) async throws {
@@ -134,6 +170,8 @@ struct ToolsTaskPerformer {
             writeItemList: { try MaintenanceTools.writeItemList() },
             restoreBackup: { try await restore(backupAt: $0, among: MenuBarLayoutBackups.list()) },
             importSettings: { try SettingsBackup.importFile(at: $0, into: .live) { MigrationManager().migrateSettings() } },
+            findStaleEntries: { try await StaleMenuBarEntries.find() },
+            removeStaleEntries: { try await StaleMenuBarEntries.remove($0) },
             relaunch: { appState.restartSelf() },
             quit: { ApplicationTermination.request() }
         )
