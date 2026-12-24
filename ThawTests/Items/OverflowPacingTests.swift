@@ -1,0 +1,74 @@
+//
+//  OverflowPacingTests.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import CoreGraphics
+import Testing
+@testable import Thaw
+
+@Suite("Overflow passes nobody asks for")
+struct OverflowPacingTests {
+    @Test("An unchanged pass with the arrow up asks for one follow-up, not a loop")
+    func oneFollowUpPerArrow() {
+        var pacing = OverflowPassPacing()
+        let step1 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(step1)
+        let step2 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(!step2)
+        let step3 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(!step3)
+    }
+
+    @Test("The arrow going away or a changed pass allows the next follow-up")
+    func followUpRearms() {
+        var pacing = OverflowPassPacing()
+        let step4 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(step4)
+        let step5 = pacing.needsFollowUp(nativeOverflowActive: false, changed: false)
+        #expect(!step5)
+        let step6 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(step6)
+        // A pass that concealed with the arrow up is checked again after a fresh read.
+        let step7 = pacing.needsFollowUp(nativeOverflowActive: true, changed: true)
+        #expect(step7)
+        let step8 = pacing.needsFollowUp(nativeOverflowActive: true, changed: false)
+        #expect(step8)
+    }
+
+    @Test("Without the arrow no follow-up is asked for")
+    func noArrowNoFollowUp() {
+        var pacing = OverflowPassPacing()
+        let step9 = pacing.needsFollowUp(nativeOverflowActive: false, changed: false)
+        #expect(!step9)
+        let step10 = pacing.needsFollowUp(nativeOverflowActive: false, changed: true)
+        #expect(!step10)
+    }
+
+    @Test("A rate-limited pass is delayed once, not dropped and not stacked")
+    func oneDeferralAtATime() {
+        var pacing = OverflowPassPacing()
+        let step11 = pacing.beginDeferral()
+        #expect(step11)
+        let step12 = pacing.beginDeferral()
+        #expect(!step12)
+        pacing.endDeferral()
+        let step13 = pacing.beginDeferral()
+        #expect(step13)
+    }
+
+    /// Field fixture, macOS 27.3: the arrow left at 08:06:50.7 by Accessibility, and the engine still
+    /// reported it up through 08:06:57, so each pass concealed more until 08:07:06.
+    @Test("Every pass that conceals with the arrow up is verified, and a gone arrow stops it")
+    func concealingPassesAreVerified() {
+        var pacing = OverflowPassPacing()
+        let first = pacing.needsFollowUp(nativeOverflowActive: true, changed: true)
+        let second = pacing.needsFollowUp(nativeOverflowActive: true, changed: true)
+        let gone = pacing.needsFollowUp(nativeOverflowActive: false, changed: true)
+        #expect(first)
+        #expect(second)
+        #expect(!gone)
+    }
+}
