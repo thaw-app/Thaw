@@ -151,12 +151,11 @@ extension MenuBarItemManager {
         }
 
         let reservations = overflowReservations(items, on: screen.displayID, isProfileItem: isProfileItem)
-        let permanentNonProfileBounds = reservations.bounds
 
         let overflowControlBounds = controller.nativeOverflowControlBounds(on: screen.displayID)
         let referenceBudget = MenuBarCapacitySnapshot
             .capture(on: screen, items: items, overflowControlBounds: [])
-            .availableWidth(applicationMenus: .visible, reserving: permanentNonProfileBounds)
+            .availableWidth(applicationMenus: .visible, reserving: reservations.bounds)
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
             items: items,
@@ -164,7 +163,7 @@ extension MenuBarItemManager {
         )
         let availableWidth = capacity.availableWidth(
             applicationMenus: .visible,
-            reserving: permanentNonProfileBounds
+            reserving: reservations.bounds
         ).map { $0 - reservations.pillShortfall }
 
         let controlUIDs = Self.overflowControlUIDs(in: items)
@@ -307,7 +306,8 @@ extension MenuBarItemManager {
                 trailingLaneItemWidth: trailingLaneItemWidth,
                 collapsedWidthCount: collapsedWidthCount
             ),
-            controller: controller
+            controller: controller,
+            pillShortfall: reservations.pillShortfall
         )
         Self.logOverflowDiagnostics(overflowResult)
 
