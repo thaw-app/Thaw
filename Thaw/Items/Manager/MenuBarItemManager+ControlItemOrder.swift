@@ -138,7 +138,7 @@ extension MenuBarItemManager {
             // Thaw's own spacers are placed by AppKit's autosave; relocating
             // them would fight it. Checked by window owner, since the tag can
             // still be "Item-0" right after creation.
-            if MenuBarSpacerManager.isSpacerTag(candidate.tag)
+            if MenuBarSpacerManager.isSpacerTag(candidate.tag) || candidate.tag.isTransientIndicator
                 || (candidate.tag.isThawOwnedNamespace && candidate.tag.title.hasPrefix(GroupFolders.autosavePrefix))
                 || host.ownsWindow(candidate.windowID)
             {
