@@ -163,6 +163,32 @@ struct NotShownOnBarTests {
         #expect(partition.seatedCanonicalUIDs.count == 2)
     }
 
+    /// Field 19:00: two timers folded Thaw's icon and three iStat Menus readouts, 392 points were
+    /// wanted, 286 drawn, and the pass learned nothing because the folded ones were in no fresh read.
+    @Test("Items missing from a read that every owner answered count as folded while the arrow is up", arguments: [true, false])
+    func missingItemsCountAsFolded(arrowUp: Bool) {
+        let seated = item("Weather", x: 1200, width: 60, windowID: 1)
+        let folded = item("Memory", x: 1088, width: 29, windowID: 2)
+        let items = [seated, folded]
+        let partition = NotShownOnBar.partitionVisibleLane(
+            visibleLive: items,
+            allItems: items,
+            visibleControlWidth: 21,
+            uidWidths: Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) }),
+            displayBounds: Self.screens[0],
+            screens: Self.screens,
+            overflowControlBounds: [],
+            isBarSettled: true,
+            includeVisibleControlPeer: false,
+            freshCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seated.uniqueIdentifier)],
+            countsMissingAsFolded: arrowUp,
+            isAuthoredVisible: { _ in true },
+            isConcealed: { _ in false }
+        )
+        #expect(partition.parkedItems.map(\.measuredWidth) == (arrowUp ? [29] : []))
+        #expect(partition.seatedWidth == 81)
+    }
+
     @Test("Recovered control geometry does not make a fresh seated item look overlapped when excluded from peers")
     func recoveredControlExcludedFromPeersKeepsSeatedItem() {
         let primaryDisplay = Self.screens[0]
@@ -355,5 +381,16 @@ struct NotShownOnBarTests {
             freshCanonicalUIDs: nil
         )
         #expect(pass5[parked.tag] == NotShownOnBar.notShownStreakThreshold)
+    }
+
+    @Test("A drawn group member may leave the bar with its folded ones; an unrelated drawn item may not")
+    func groupLeavesWhole() {
+        let groups = MenuBarItemGroupPolicy.GroupSet(groups: [["com.x:cpu", "com.x:network", "com.x:weather"]])
+        let overflow = ["com.x:cpu", "com.x:network", "com.x:weather", "com.y:item"]
+        let ejected = { (parked: Set<String>) in
+            MenuBarItemManager.seatedItemsEjectedAlone(overflow, seated: ["com.x:network", "com.x:weather", "com.y:item"], parked: parked, groups: groups)
+        }
+        #expect(ejected(["com.x:cpu"]) == ["com.y:item"])
+        #expect(ejected(["com.z:other"]) == ["com.x:network", "com.x:weather", "com.y:item"])
     }
 }
