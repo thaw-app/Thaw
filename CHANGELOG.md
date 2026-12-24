@@ -28,6 +28,7 @@ the items under New and Fixed.
 
 - Opening an item from the Thaw Bar no longer leaves that app's tooltip stuck on screen until you click the item again. By @mackid1993.
 - An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
+- Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 

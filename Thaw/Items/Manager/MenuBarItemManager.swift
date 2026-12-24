@@ -810,7 +810,7 @@ final class MenuBarItemManager {
                 // Exclude transient Control Center items (Live Activities,
                 // iPhone Mirroring icons) from the identifier set so their
                 // ephemeral UIDs are never written to savedSectionOrder.
-                guard !item.isTransientControlCenterItem else { continue }
+                guard !item.isTransientControlCenterItem, !item.tag.isTransientIndicator else { continue }
                 allCurrentIdentifiers.insert(item.uniqueIdentifier)
                 persistableByIdentifier[item.uniqueIdentifier] = item
             }
@@ -825,7 +825,7 @@ final class MenuBarItemManager {
             let effective = cache[section]
                 .filter {
                     AuthoredLayout.isPersistable($0) &&
-                        !$0.isTransientControlCenterItem
+                        !$0.isTransientControlCenterItem && !$0.tag.isTransientIndicator
                 }
             let currentInSection: [String] = if let projection {
                 AuthoredLayout.authoredCurrentIdentifiers(

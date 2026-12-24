@@ -38,6 +38,12 @@ enum LayoutDisplayedItems {
             // A switched-off Thaw icon stays registered at zero width so it can
             // return in place, but it is not on the bar, so it gets no slot.
             .filter { appState.settings.general.showThawIcon || !$0.tag.matchesVisibleControlItem }
+            .filter(isArrangeable)
+    }
+
+    /// Pills cannot be moved or hidden. The overflow budget still reserves their room.
+    nonisolated static func isArrangeable(_ item: MenuBarItem) -> Bool {
+        !item.tag.isTransientIndicator
     }
 
     /// The items the reorder editor lists for a section: those a drag may pick up, each once.
