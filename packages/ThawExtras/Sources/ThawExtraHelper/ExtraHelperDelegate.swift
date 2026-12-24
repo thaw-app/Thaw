@@ -166,7 +166,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func backUpNow() {
         let process = Process()
         process.executableURL = URL(filePath: "/usr/bin/tmutil")
-        process.arguments = ["startbackup", "--auto"]
+        process.arguments = ["startbackup"]
         // startbackup returns before backupd reports the backup as running, so
         // ask again once it has had a moment to start.
         process.terminationHandler = { [weak self] _ in
