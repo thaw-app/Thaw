@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - Opening an item from the Thaw Bar no longer leaves that app's tooltip stuck on screen until you click the item again. By @mackid1993.
+- An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
