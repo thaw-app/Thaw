@@ -20,12 +20,15 @@ extension MenuBarItemManager {
         concealed: Set<String>,
         reading: OverflowStuckArrow.Reading?
     ) -> LayoutSolver.NotchOverflowResult {
+        let leaving = itemsLeavingFirst(context, planned: baseline.overflowUIDs, groups: groups)
         let held = blockedNativeReturns(
             visibleLive: context.visibleLive,
             concealed: concealed,
             display: context.display,
             reading: reading
-        )
+        ).union(leaving)
+        // Drawn or not, they are meant to go, so nothing may keep them for being drawn.
+        let staying = partition.seatedCanonicalUIDs.subtracting(leaving.map(MenuBarItemTag.canonicalPersistentIdentifier))
         return planKeepingAppsForPictures(
             desiredFiltered: context.desiredFiltered,
             controlUIDs: context.controlUIDs,
@@ -44,7 +47,7 @@ extension MenuBarItemManager {
                 groups: groups
             )
             guard !kept.isEmpty || !held.isEmpty else { return baseline }
-            let seated = partition.seatedCanonicalUIDs.subtracting(kept)
+            let seated = staying.subtracting(kept)
             let reserved = Self.reservingConcealedFailedItems(
                 in: replanned,
                 context: context,
@@ -67,6 +70,13 @@ extension MenuBarItemManager {
                 budget: available
             ).result
         }
+    }
+
+    /// See HiddenWhenFull. Native hiding only.
+    private func itemsLeavingFirst(_ context: OverflowPlanContext, planned: [String], groups: MenuBarItemGroupPolicy.GroupSet) -> Set<String> {
+        guard host.isNativeHidingActive() else { return [] }
+        let lane = context.desiredFiltered.prefix { $0 != context.controlUIDs.hidden }.filter { $0 != context.controlUIDs.visible }
+        return HiddenWhenFull.firstToGo(lane: Array(lane), apps: HiddenWhenFull.apps(), planned: planned, groups: groups)
     }
 
     /// Never adds to a learned shortfall.

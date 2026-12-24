@@ -128,14 +128,16 @@ extension MenuBarItemManager {
             store.kept = store.kept.filter { app, _ in lane.contains { FoldedAbsentees.namespace(of: MenuBarItemTag.canonicalPersistentIdentifier($0)) == app } }
             return planning(store.kept)
         }
+        // An app the Thaw Bar does not list needs no picture.
+        let leaving = HiddenWhenFull.apps()
         let unpictured = OverflowPictureGate.appsToKeepDrawn(lane: lane, planned: Set(lane), pictured: pictured)
-            .filter { !store.givenUp.contains($0.key) }
+            .filter { !store.givenUp.contains($0.key) && !leaving.contains($0.key) }
         var kept = unpictured.filter { store.kept[$0.key] != nil }
         var result = planning(kept)
         // Keeping an app drawn makes the plan conceal other units, which may lack pictures too.
         for _ in 0 ..< unpictured.count {
             let more = OverflowPictureGate.appsToKeepDrawn(lane: lane, planned: Set(result.overflowUIDs), pictured: pictured)
-                .filter { kept[$0.key] == nil && !store.givenUp.contains($0.key) }
+                .filter { kept[$0.key] == nil && !store.givenUp.contains($0.key) && !leaving.contains($0.key) }
             guard !more.isEmpty else { break }
             kept.merge(more) { first, _ in first }
             result = planning(kept)
