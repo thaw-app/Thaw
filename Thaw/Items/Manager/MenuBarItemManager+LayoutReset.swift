@@ -274,7 +274,7 @@ extension MenuBarItemManager {
             if MenuBarItemImageCache.isCollapsedWidth(measured) {
                 collapsedWidthCount += 1
             }
-            let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+            let (rememberedWidth, canonicalUID): (CGFloat?, String) = (host.isNativeHidingActive() ? overflowWidths.budgetWidth(for: item.uniqueIdentifier, measured: measured) : nil, MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier))
             let trustedWidth = overflowDeficits.trustedWidth(
                 forCanonicalUID: canonicalUID,
                 on: screen.displayID,
@@ -283,7 +283,7 @@ extension MenuBarItemManager {
             )
             uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(
                 forMeasuredWidth: measured,
-                trustedWidth: trustedWidth
+                trustedWidth: trustedWidth ?? rememberedWidth
             )
         }
         if let visibleCtrl {
@@ -486,8 +486,8 @@ extension MenuBarItemManager {
     }
 
     private func executeReset(for target: SectionResetTarget) async throws -> Int {
-        // Reassigning every item invalidates the swap state.
-        appState?.menuBarManager.clearSwapState()
+        appState?.menuBarManager.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
+        forgetOverflowMemory()
         switch target {
         case .freshInstallHidden:
             return try await resetAssignments(to: .hidden)
