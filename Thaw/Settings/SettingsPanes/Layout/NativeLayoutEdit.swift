@@ -13,11 +13,18 @@ import SwiftUI
 @Observable
 final class NativeLayoutEdit {
     private(set) var isEditing = false
+    private(set) var isCapturingPictures = false
     @ObservationIgnored private var share: OverflowHoldShare?
 
-    /// Items with no picture are photographed first, with the hold already out.
+    /// Items with no picture are photographed first, in the one run every Layout surface shares.
     func begin(itemManager: MenuBarItemManager) {
         begin(acquire: itemManager.holdOverflowWhileArranging, release: itemManager.releaseOverflowAfterArranging)
+        guard isEditing, let cache = itemManager.appState?.imageCache, cache.editNeedsPictures else { return }
+        isCapturingPictures = true
+        Task { @MainActor [weak self] in
+            await itemManager.editPictureRun.join { await cache.captureMissingPicturesForEditing() }
+            self?.isCapturingPictures = false
+        }
     }
 
     /// For a test that watches the hold itself.
@@ -99,13 +106,20 @@ struct NativeLayoutEditRow: View {
 
     /// VoiceOver reads it as it changes, since focus stays on the button.
     private var status: String {
-        isEditing
+        if edit.isCapturingPictures {
+            return String(localized: "Capturing pictures of icons that have none. The menu bar may change for a moment.")
+        }
+        return isEditing
             ? String(localized: "Arrange freely; nothing is hidden until you finish.")
             : String(localized: "Edit to arrange the menu bar.")
     }
 
     var body: some View {
         HStack {
+            if edit.isCapturingPictures {
+                ProgressView().controlSize(.small)
+                    .accessibilityHidden(true)
+            }
             Text(status)
                 .foregroundStyle(.secondary)
                 .onChange(of: status) { AccessibilityAnnouncements.post(status) }
@@ -120,6 +134,7 @@ struct NativeLayoutEditRow: View {
                 Label(isEditing ? (ownsDefaultAction ? "Done" : "Stop Editing") : "Edit", systemImage: isEditing ? "checkmark" : "pencil")
             }
             .buttonStyle(.settingsGlass)
+            .disabled(edit.isCapturingPictures)
             .keyboardShortcut(isEditing && ownsDefaultAction ? .defaultAction : .none)
         }
     }
