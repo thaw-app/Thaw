@@ -220,13 +220,18 @@ final class SettingsLinkToolsTests {
     @Test("Every task, answer, status and move list survives the link")
     func payloads() throws {
         let file = URL(fileURLWithPath: "/tmp/Thaw Items.json")
-        let tasks: [ToolsTask] = [.run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file)]
+        let tasks: [ToolsTask] = [
+            .run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file),
+            .findStaleEntries, .removeStaleEntries(Set(app.staleEntries)),
+        ]
         for task in tasks {
             let request = ToolsTaskRequest(id: UUID(), task: task)
             let data = try #require(SettingsLinkPayload.encode(request))
             #expect(SettingsLinkPayload.decode(ToolsTaskRequest.self, from: data) == request)
         }
-        let events: [ToolsTaskEvent] = [.message("Done."), .restored(written: 2, skipped: 1), .itemList(file), .finished, .failed("No.")]
+        let events: [ToolsTaskEvent] = [
+            .message("Done."), .restored(written: 2, skipped: 1), .itemList(file), .staleEntries(app.staleEntries, unsure: Set(app.staleEntries)), .finished, .failed("No."),
+        ]
         for event in events {
             let answer = ToolsTaskAnswer(request: UUID(), event: event)
             let data = try #require(SettingsLinkPayload.encode(answer))
@@ -318,6 +323,22 @@ final class SettingsLinkToolsTests {
             _ = try await self.perform(.importSettings(file))
         }
         #expect(app.steps == ["wait", "import Thaw Settings.plist"])
+    }
+
+    @Test("Finding lists removed apps; removing the checked ones waits for moves, says what went and relaunches")
+    func staleEntries() async throws {
+        let gone = app.staleEntries
+        #expect(try await perform(.findStaleEntries) == [.staleEntries(gone, unsure: [])])
+        #expect(app.steps == ["findStale"])
+
+        app.steps = []
+        let removed = try await perform(.removeStaleEntries(Set(gone)))
+        #expect(removed == [.message("Removed 1 app from the menu bar list. Backup saved as Backup 1. Relaunching…")])
+        #expect(app.steps == ["wait", "removeStale [\"com.example.gone\"]", "relaunch"])
+
+        app.steps = []
+        #expect(try await perform(.removeStaleEntries([])) == [.message("Nothing was removed. The checked apps are back on this Mac.")])
+        #expect(app.steps == ["wait", "removeStale []"], "with nothing removed the menu bar kept its host, so Thaw stays")
     }
 
     // MARK: The app's side
