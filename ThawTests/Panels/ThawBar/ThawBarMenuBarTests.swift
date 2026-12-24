@@ -44,6 +44,16 @@ struct ThawBarMenuBarRoomTests {
         #expect(try #require(Self.find()).slot == 44 ... 960)
     }
 
+    @Test("Items on their way back keep their room before the first item of the same display")
+    func roomForReturningItems() throws {
+        let item = CGRect(x: 1500, y: 0, width: 30, height: 30)
+        let elsewhere = CGRect(x: -200, y: 0, width: 30, height: 30)
+        let taken = ThawBarMenuBarRoom.reserving(120, before: [item, elsewhere], in: Self.menuBar)
+        #expect(try #require(Self.find(taken: taken)).slot == 44 ... 1372)
+        #expect(ThawBarMenuBarRoom.reserving(0, before: [item], in: Self.menuBar) == [item])
+        #expect(ThawBarMenuBarRoom.reserving(120, before: [elsewhere], in: Self.menuBar) == [elsewhere])
+    }
+
     @Test("Only the menus inside the room are covered")
     func coveredMenusStopAtTheRoom() throws {
         let workspaceBar = CGRect(x: 200, y: 3, width: 200, height: 24)
@@ -257,6 +267,23 @@ struct ThawBarMenuBarPanelTests {
         host.menuBarRoom = nil
         host.barDidLeaveMenuBar()
         #expect(host.menuBarCover.panel == nil)
+    }
+
+    @Test("Inside the menu bar the bar stands above the still over it, and a picture of the menu bar leaves it out")
+    func standsAboveTheStill() async throws {
+        try await withPanel(slotWidth: 700) { panel, _, screen in
+            let host = ThawBarAppHost(appState: nil)
+            panel.show(section: .hidden, on: screen)
+            host.coverMenus(for: panel, on: screen)
+            #expect(panel.level > CoveredBarPanel.coverLevel)
+            let window = try #require(panel.windowServerID)
+            #expect(ThawBarPanel.windowsInMenuBar.contains(window))
+
+            panel.menuBarSlot = nil
+            host.coverMenus(for: panel, on: screen)
+            #expect(panel.level < CoveredBarPanel.coverLevel)
+            #expect(!ThawBarPanel.windowsInMenuBar.contains(window))
+        }
     }
 
     @Test("One of Thaw's own menus opening leaves the bar open")
