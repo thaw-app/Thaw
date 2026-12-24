@@ -50,8 +50,8 @@ extension MenuBarItemImageCache {
     /// each under revealedInkShrinkTolerance of it. An icon redesigned to be shorter isn't: Docker
     /// Desktop's new whale is 74% of the old icon's height but 95% of its width, and was kept out for good.
     static nonisolated func looksScaledDown(_ candidate: MenuBarItemGlyphCapture, from existing: MenuBarItemGlyphCapture) -> Bool {
-        guard let kept = inkBounds(of: existing), kept.width > 0, kept.height > 0 else { return false }
-        guard let new = inkBounds(of: candidate) else { return true }
+        guard let kept = inkBoundsIgnoringStray(of: existing), kept.width > 0, kept.height > 0 else { return false }
+        guard let new = inkBoundsIgnoringStray(of: candidate) else { return true }
         return new.height < kept.height * revealedInkShrinkTolerance && new.width < kept.width * revealedInkShrinkTolerance
     }
 

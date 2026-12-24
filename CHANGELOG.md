@@ -40,6 +40,7 @@ the items under New and Fixed.
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
 - Thaw no longer lets go of a hidden app it still watches for a badge, which could crash it some time after that app quit or restarted. By @mackid1993.
 - Turning one of Thaw's own items, such as the Space indicator, off and on again before it has started can no longer crash Thaw later. By @mackid1993.
+- Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. If the strip is faint, hold Option for Retake All Pictures. Thaw kept the old picture either way.
 - Opening an item from the Thaw Bar no longer leaves that app's tooltip stuck on screen until you click the item again. By @mackid1993.
 - An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
 - Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
