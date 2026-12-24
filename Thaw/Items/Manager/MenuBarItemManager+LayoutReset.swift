@@ -99,10 +99,11 @@ extension MenuBarItemManager {
         items liveItems: [MenuBarItem]? = nil,
         reason: LayoutChangeReason,
         immediate: Bool = false,
+        insists: Bool = false,
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard isStarted, let controller = sectionController else { return false }
+        guard isStarted, !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
             resetOverflowState()
@@ -116,11 +117,11 @@ extension MenuBarItemManager {
            let last = lastOverflowRebalance,
            last.duration(to: .now) < .seconds(2)
         {
-            return deferOverflowPass(by: .seconds(2) - last.duration(to: .now), reason: reason)
+            return deferOverflowPass(by: .seconds(2) - last.duration(to: .now), reason: reason, insists: insists)
         }
 
         let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
-        if Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
+        if !insists, Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
             cacheCycleState.pendingDeferredOverflowRebalance = true
             aftermath?.needsCachePass = true // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
             return false
@@ -208,8 +209,7 @@ extension MenuBarItemManager {
         }
         let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID)
         var desiredFiltered = withFoldedAbsentees(visibleSegment.map(\.uniqueIdentifier), recorded: recordedVisibleOrder, items: items, controller: controller, arrowUp: isNativeOverflowActive, allowsNewAbsentees: usesCacheInventory && cacheCycleState.lastRead.provesFolds(arrowUp: isNativeOverflowActive))
-        let hiddenCtrlUID = controlUIDs.hidden
-        desiredFiltered.append(hiddenCtrlUID)
+        desiredFiltered.append(controlUIDs.hidden)
         desiredFiltered.append(contentsOf: hiddenLive.map(\.uniqueIdentifier))
         if let ahCtrlUID = ahCtrl?.uniqueIdentifier {
             desiredFiltered.append(ahCtrlUID)

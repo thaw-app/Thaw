@@ -64,9 +64,10 @@ extension MenuBarItemManager {
     func scheduleOverflowRebalance(
         cause: RepairOrchestrator.Cause,
         reason: LayoutChangeReason,
-        immediate: Bool = false
+        immediate: Bool = false,
+        insists: Bool = false
     ) {
-        let request = OverflowRebalanceRequest(reason: reason, immediate: immediate)
+        let request = OverflowRebalanceRequest(reason: reason, immediate: immediate, insists: insists)
         let merged = request.merged(into: overflowRebalance.intent)
         overflowRebalance.request(merged, cause: cause, on: repairs)
         let readCache: @MainActor () async -> Void = { [weak self] in await self?.cacheItemsRegardless(skipRecentMoveCheck: true) }
@@ -81,6 +82,7 @@ extension MenuBarItemManager {
                 let didRebalance = await self.rebalanceOverflowIfNeeded(
                     reason: effective.reason,
                     immediate: effective.immediate,
+                    insists: effective.insists,
                     aftermath: aftermath,
                     permit: StoreWritePermit(hold)
                 )
