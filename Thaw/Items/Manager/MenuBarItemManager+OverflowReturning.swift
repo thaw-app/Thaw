@@ -90,6 +90,111 @@ extension MenuBarItemManager {
         if !apps.isEmpty, seatVisibleRows(ofApps: apps, permit: permit) > 0 {
             try? await Task.sleep(for: Self.rowWriteSettle)
         }
-        return controller.setOverflowHiddenIdentifiers([])
+        return setOverflowHidden([], controller: controller)
+    }
+}
+
+/// Until macOS draws them their places read as free.
+nonisolated struct OverflowReturning {
+    /// How long macOS takes to draw them, after which the bar is read again.
+    static let readAfter: Duration = .seconds(10)
+    /// Leaves time for a second read.
+    static let settling: Duration = .seconds(17)
+
+    private var times = [String: ContinuousClock.Instant]()
+
+    mutating func note(before: Set<String>, after: Set<String>, at now: ContinuousClock.Instant) {
+        let after = Set(after.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        for item in after { times[item] = nil }
+        for item in Set(before.map(MenuBarItemTag.canonicalPersistentIdentifier)).subtracting(after) { times[item] = now }
+    }
+
+    mutating func clear() {
+        times.removeAll()
+    }
+
+    func items(at now: ContinuousClock.Instant) -> Set<String> {
+        Set(times.filter { $0.value.duration(to: now) < Self.settling }.keys)
+    }
+}
+
+@MainActor
+final class OverflowReturningState: OverflowPassPart {
+    static let askAgainAfter: Duration = .seconds(5)
+    static let askLimit = 24
+
+    var returning = OverflowReturning()
+    private var recheck: Task<Void, Never>?
+    private var isAsking = false
+
+    /// One request can be dropped, as while automatic writes are paused. Ends when `pass` answers false.
+    func ask(after delay: Duration, every interval: Duration = askAgainAfter, _ pass: @escaping @MainActor () async -> Bool) {
+        recheck?.cancel()
+        isAsking = true
+        recheck = Task { [weak self] in
+            var wait = delay
+            for _ in 0 ..< Self.askLimit {
+                try? await Task.sleep(for: wait)
+                guard !Task.isCancelled, self?.isAsking == true, await pass() else { return }
+                wait = interval
+            }
+        }
+    }
+
+    /// With a section always shown no pass is settled, so none would measure the room or end the asking.
+    nonisolated static func measuresRoom(nativeHiding: Bool, sectionAlwaysShown: Bool) -> Bool {
+        nativeHiding && !sectionAlwaysShown
+    }
+
+    func measured() {
+        if returning.items(at: .now).isEmpty { isAsking = false }
+    }
+
+    func cancelTasks() {
+        recheck?.cancel()
+    }
+}
+
+extension MenuBarItemManager {
+    /// While there are any, the bar's free room is not known.
+    var overflowReturning: Set<String> {
+        let state: OverflowReturningState = overflowPassState.part()
+        return state.returning.items(at: .now)
+    }
+
+    func noteOverflowMeasured() {
+        let state: OverflowReturningState = overflowPassState.part()
+        state.measured()
+    }
+
+    @discardableResult
+    func setOverflowHidden(_ identifiers: Set<String>, controller: any MenuBarSectionControlling) -> Bool {
+        rememberingHandBack(controller) { controller.setOverflowHiddenIdentifiers(identifiers) }
+    }
+
+    /// Every change to what overflow conceals goes through here.
+    func rememberingHandBack(_ controller: any MenuBarSectionControlling, _ change: () -> Bool) -> Bool {
+        let before = controller.overflowHiddenIdentifiers
+        let result = change()
+        let after = controller.overflowHiddenIdentifiers
+        let state: OverflowReturningState = overflowPassState.part()
+        state.returning.note(before: before, after: after, at: .now)
+        // Only Native hiding measures the bar's free room.
+        let alwaysShown = controller.revealedSection != nil && appState?.menuBarManager.shouldAlwaysShowHiddenItems == true
+        guard OverflowReturningState.measuresRoom(nativeHiding: host.isNativeHidingActive(), sectionAlwaysShown: alwaysShown), !before.isSubset(of: after) else { return result }
+        // The cache can still hold the frames the items had while they were off, so the bar is read first.
+        state.ask(after: OverflowReturning.readAfter) { [weak self, weak state] in
+            guard let self, host.isNativeHidingActive(), !controller.overflowHiddenIdentifiers.isEmpty else { return false }
+            let published = cacheCycleState.lastRead.publishedGeneration
+            await cacheItemsRegardless(skipRecentMoveCheck: true)
+            // Cancelled by another hand-back, which waits for its own read.
+            guard !Task.isCancelled else { return false }
+            // The read can be skipped, as during a drag, which leaves the cache as old as before.
+            guard cacheCycleState.lastRead.isFresh(since: published) else { return true }
+            state?.returning.clear()
+            scheduleOverflowRebalance(cause: .nativeOverflowChanged, reason: .externalChange, immediate: true)
+            return true
+        }
+        return result
     }
 }

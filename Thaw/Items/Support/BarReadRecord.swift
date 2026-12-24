@@ -108,6 +108,10 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
         isComplete || (arrowUp && hasFreshKnownInventory)
     }
 
+    func isFresh(since published: UInt64) -> Bool {
+        publishedGeneration > published && hasFreshKnownInventory
+    }
+
     /// Resolves canonical UIDs in `items` that correspond to items observed fresh in the current pass.
     /// Matches by non-zero `windowID` so post-read identity corrections (source-PID reversion, volatile
     /// titles) keep their corrected canonical UID while retained or recovered stale entries are excluded.

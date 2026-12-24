@@ -77,7 +77,7 @@ extension MenuBarItemManager {
             headroom: Self.drawnHeadroom(arrowFree: arrowFree, widths: widths, concealed: concealed),
             display: capacity.displayID,
             displayWidth: capacity.displayBounds.width,
-            freeRoom: isUp ? nil : OverflowSlackCheck.freeRoom(
+            freeRoom: isUp || !overflowReturning.isEmpty ? nil : OverflowSlackCheck.freeRoom(
                 drawn: drawn.map(\.bounds),
                 laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
             ).map { max(0, $0 - pillShortfall) },

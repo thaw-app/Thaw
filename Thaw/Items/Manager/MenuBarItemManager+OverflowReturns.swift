@@ -124,6 +124,7 @@ extension MenuBarItemManager {
             concealed: [concealed, controller.effectivelyConcealedIdentifiers],
             pillShortfall: pillShortfall
         )
+        noteOverflowMeasured()
         returnAnsweredByArrow(context.visibleLive, arrow: reading)
         if !overflowDeficits.hasPendingConfirmation {
             ageParkedDeficit(context.visibleLive, arrow: reading, concealed: concealed)
