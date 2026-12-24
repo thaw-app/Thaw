@@ -79,13 +79,7 @@ extension MenuBarItemManager {
         guard let screen = NSScreen.screens.first(where: { $0.displayID == Bridging.activeMenuBarDisplayID })
         else { return }
         let app = item.tag.namespace.description
-        // The app is switched on whole, so every item it has is drawn.
-        let siblings = Set(MenuBarSection.Name.allCases.flatMap { itemCache[$0] }
-            .filter { $0.tag.namespace == item.tag.namespace }
-            .map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        let siblingKeys = siblings.isEmpty ? [MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)] : siblings
-        let need = siblingKeys.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) + OverflowSlackCheck.gapPerItem }
-            + OverflowReturnHysteresis.margin
+        let need = revealWidth(of: item)
         let capacity = MenuBarCapacitySnapshot.capture(on: screen, items: MenuBarSection.Name.allCases.flatMap { itemCache[$0] })
         guard let entries = await LiveMenuBarCaptureReader().drawnBarOnDisplay(CGDisplayBounds(screen.displayID)) else { return }
         // Another click or an overflow pass can have changed either during the read.
@@ -125,6 +119,18 @@ extension MenuBarItemManager {
             "reveal room: \(item.logString) needs \(need) pt, \(free) pt free\(arrowUp ? " (arrow up)" : ""); switched off \(added.sorted()) for \(freed - free) pt"
         )
         holdRevealRoom(for: item, controller: controller)
+    }
+
+    /// The app is switched on whole, and the cache can lack some items of an app saved in Visible.
+    private func revealWidth(of item: MenuBarItem) -> CGFloat {
+        let app = item.tag.namespace.description
+        var keys = Set(managedItems.filter { $0.tag.namespace == item.tag.namespace }.map(\.canonicalIdentifier))
+        if isOutForNow(item.uniqueIdentifier) {
+            let saved = sectionController?.sectionItemOrder[.visible] ?? []
+            keys.formUnion(saved.filter { FoldedAbsentees.namespace(of: $0) == app }.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        }
+        if keys.isEmpty { keys = [item.canonicalIdentifier] }
+        return keys.reduce(CGFloat.zero) { $0 + overflowChargedWidth($1) + OverflowSlackCheck.gapPerItem } + OverflowReturnHysteresis.margin
     }
 
     /// Handing the room back later then finds the rows in place.

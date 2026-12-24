@@ -54,3 +54,22 @@ extension CoveredBar {
         appState.menuBarManager.thawBarPanelIfCreated?.hide(dismissedBy: MousePress(event))
     }
 }
+
+extension MenuBarItemManager {
+    /// Has to happen before the item is shown.
+    func seatForReveal(_ item: MenuBarItem) async {
+        let seats: OverflowReturnSeats = overflowPassState.part()
+        let app = item.tag.namespace.description
+        // Before as well: a pass that runs during the wait below must not bring the app back as it stands.
+        seats.forget(app)
+        await seatBeforeReveal(item)
+        await orderAppRowsBeforeReveal(item)
+        seats.forget(app)
+    }
+
+    /// Shows a concealed item for a click, its rows seated first.
+    func seatAndRevealTemporarily(_ item: MenuBarItem, controller: any MenuBarSectionControlling) async {
+        await seatForReveal(item)
+        revealTemporarily(item.uniqueIdentifier, controller: controller)
+    }
+}

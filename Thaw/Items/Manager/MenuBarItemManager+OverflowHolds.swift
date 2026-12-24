@@ -93,8 +93,8 @@ extension MenuBarItemManager {
             let ids = unit.map(MenuBarItemTag.canonicalPersistentIdentifier)
             return ids.contains(where: canonical.contains)
         }
-        // While items are still coming back the room is not known, so the memo cannot lapse.
-        let known = overflowReturning.isEmpty ? reading : nil
+        // While items are still coming back, or one is shown for a click, the room is not known.
+        let known = overflowReturning.isEmpty && overflowedAppsShown.isEmpty ? reading : nil
         return Self.heldNativeReturnUnits(units, reading: known, failed: failed, concealedWidth: overflowConcealedWidth(concealed), width: overflowChargedWidth)
     }
 

@@ -135,6 +135,40 @@ nonisolated enum NativeRevealSeats {
         return seats
     }
 
+    /// Empty when the rows stand in the hidden band in that order, nil when the band has no room for them.
+    static func leftSeats(
+        order: [String],
+        weights: [String: Int],
+        divider: Int,
+        farDivider: Int?,
+        ascending: Bool,
+        isParked: (Int) -> Bool = { _ in false }
+    ) -> [String: Int]? {
+        // Depth grows toward the left of the bar whichever way the weights run.
+        let depth: (Int) -> Int = { ascending ? -$0 : $0 }
+        let near = depth(divider)
+        // A stranded Always Hidden divider bounds nothing; see bandSeat.
+        let far = farDivider.map(depth).flatMap { $0 > near ? $0 : nil }
+        let inBand: (Int) -> Bool = { $0 > near && (far ?? .max) > $0 }
+        // A second copy of an item, read while its app was being shown, resolves to the same row.
+        var seen = Set<String>()
+        let order = order.filter { weights[$0] != nil && seen.insert($0).inserted }
+        let held = order.compactMap { key in weights[key].flatMap { isParked($0) ? nil : depth($0) } }
+        if held.count == order.count, held.allSatisfy(inBand), zip(held, held.dropFirst()).allSatisfy({ $0 > $1 }) {
+            return [:]
+        }
+        let members = Set(order)
+        let taken = Set(weights.filter { !members.contains($0.key) }.values.map(depth))
+        var seats = [String: Int]()
+        var seat = near
+        for key in order.reversed() {
+            repeat { seat += 1 } while taken.contains(seat)
+            guard inBand(seat) else { return nil }
+            seats[key] = ascending ? -seat : seat
+        }
+        return seats.values.allSatisfy { $0 > 0 } ? seats : nil
+    }
+
     /// Reuses the weights the rows hold, so the app keeps its place. Nil when they already follow `order`.
     /// A row beyond `maxSpread` is a stray and is seated with the rest; none lands on an `occupied` weight, since macOS draws a tie in either order.
     static func siblingSeats(

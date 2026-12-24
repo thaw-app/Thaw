@@ -770,7 +770,7 @@ final class MenuBarItemManager {
     /// because their identifiers churn. planSectionOrder then merges in closed
     /// apps from the previous order, so a slot survives a quit.
     func computeSectionOrder(from cache: ItemCache) -> [String: [String]] {
-        computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache))
+        keepingSlotsOfAppsOutForNow(computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache)), cache: cache)
     }
 
     /// The projection-aware computation. A nil projection keeps the effective

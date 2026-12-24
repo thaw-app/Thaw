@@ -70,6 +70,8 @@ extension MenuBarItemImageCache {
             }
         }
         if !targetKeys.isEmpty {
+            // An app opened from the Thaw Bar before stands left of Thaw's icon, and is switched on here to stay a while.
+            await manager.seatAppsOutForNowBackAndSettle()
             let items = MenuBarSection.Name.allCases.flatMap { manager.itemCache[$0] }
             // Switching off one that shares a target's switch would take the target with it.
             let companions = Set(targetKeys.compactMap(LayoutAbsentItems.standIn(for:)).flatMap {

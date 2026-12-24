@@ -66,20 +66,14 @@ extension MenuBarItemManager {
         return items.filter { !isAuthoredVisible($0) }
     }
 
-    /// Shows a concealed item for a click, its rows seated first.
-    func seatAndRevealTemporarily(_ item: MenuBarItem, controller: any MenuBarSectionControlling) async {
-        await seatBeforeReveal(item)
-        await orderAppRowsBeforeReveal(item)
-        revealTemporarily(item.uniqueIdentifier, controller: controller)
-    }
-
     /// macOS places an app's items by rows that drift, so they are put in the saved order first.
     /// The rows only trade weights among themselves, which keeps the app's place. Not in Manual.
     func orderAppRowsBeforeReveal(_ item: MenuBarItem) async {
         guard seatsRowsBeforeReveal, let controller = sectionController else { return }
         let saved = MenuBarSectionName.allCases.flatMap { controller.sectionItemOrder[$0] ?? [] }.map(MenuBarItemTag.canonicalPersistentIdentifier)
         let siblings = Self.appRowSiblings(of: item.tag.namespace, cached: itemCache.managedItems, saved: saved)
-        guard siblings.count > 1 else { return }
+        let app = item.tag.namespace.description
+        guard siblings.count > 1 || appsOutForNow.contains(app) else { return }
         let rank = Dictionary(saved.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = siblings.sorted {
             (rank[MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)] ?? .max) < (rank[MenuBarItemTag.canonicalPersistentIdentifier($1.uniqueIdentifier)] ?? .max)
@@ -88,10 +82,14 @@ extension MenuBarItemManager {
         let nothingToRead: () async -> Bool? = { nil }
         let wrote = await RepairTurn.run(.preRevealOrder, priority: .user, on: repairs, read: nothingToRead) { _, permit in
             guard !self.isUserArrangingMenuBar else { return 0 }
-            var written = self.seatVisibleRows(ofApps: [item.tag.namespace.description], permit: permit)
+            let out = ordered.filter { self.isOutForNow($0.uniqueIdentifier) }
+            let left = out.isEmpty ? nil : self.seatLeftOfIcon(out, permit: permit)
+            if !out.isEmpty, left == nil { MenuBarItemManager.diagLog.info("native reveal seats: no row is free left of Thaw's icon for \(app); seating it at its saved places") }
+            var written = left ?? self.seatVisibleRows(ofApps: [app], permit: permit)
+            let others = left == nil ? ordered : ordered.filter { !self.isOutForNow($0.uniqueIdentifier) }
             // One section at a time: trading weights between sections would swap items across Thaw's icon.
             for section in MenuBarSectionName.allCases {
-                written += self.writeAppRows(ordered.filter { controller.section(for: $0) == section }, permit: permit)
+                written += self.writeAppRows(others.filter { controller.section(for: $0) == section }, permit: permit)
             }
             return written
         }

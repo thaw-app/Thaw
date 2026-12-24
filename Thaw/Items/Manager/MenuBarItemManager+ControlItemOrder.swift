@@ -361,9 +361,9 @@ extension MenuBarItemManager {
         let hiddenItems = controller.ordered(
             ordinaryItems.filter { controller.authoredSection(for: $0.uniqueIdentifier) == .hidden },
             in: .hidden
-        )
+        ) + itemsLeftForNow(among: items, controlItems: controlItems)
         let visibleItems = controller.ordered(
-            ordinaryItems.filter { controller.authoredSection(for: $0.uniqueIdentifier) == .visible },
+            ordinaryItems.filter { item in controller.authoredSection(for: item.uniqueIdentifier) == .visible && !hiddenItems.contains { $0.tag == item.tag } },
             in: .visible
         )
         // Both pre-reveal and settled restoration must honor the latest

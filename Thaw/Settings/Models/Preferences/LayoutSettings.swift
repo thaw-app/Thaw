@@ -62,6 +62,10 @@ final class LayoutSettings: SettingsURIHandling {
 
     /// Manual arrangement disables moves and position-table writes, but keeps hiding and revealing.
     var menuBarArrangementMode = Defaults.DefaultValue.menuBarArrangementMode {
+        willSet {
+            // Manual writes no rows, so what overflow conceals gets its saved places back first.
+            if newValue == .manual, menuBarArrangementMode != .manual { appState?.itemManager.seatAppsOutForNowBack() }
+        }
         didSet {
             guard oldValue != menuBarArrangementMode else { return }
             Defaults.set(menuBarArrangementMode.rawValue, forKey: .menuBarArrangementMode)
