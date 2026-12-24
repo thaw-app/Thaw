@@ -19,14 +19,14 @@ struct NativeLayoutEditRowTests {
         let edit = NativeLayoutEdit()
         let render = OffscreenRender(NativeLayoutEditRow(edit: edit, itemManager: world.appState.itemManager), size: CGSize(width: 700, height: 40))
         let locked = String(localized: "Edit to arrange the menu bar.")
-        await render.settle(within: .seconds(20)) { render.shows(locked) }
+        await render.settle { render.shows(locked) }
         #expect(render.shows(locked))
         #expect(render.elements(role: .button, label: String(localized: "Edit")).count == 1)
 
         let hold = OverflowArrangingHold()
         edit.begin(hold: hold)
         let editing = String(localized: "Arrange freely; nothing is hidden until you finish.")
-        await render.settle(within: .seconds(20)) { render.shows(editing) }
+        await render.settle { render.shows(editing) }
         #expect(render.shows(editing))
         #expect(render.elements(role: .button, label: String(localized: "Done")).count == 1)
         edit.end()
