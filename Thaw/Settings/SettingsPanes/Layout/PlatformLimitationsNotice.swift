@@ -11,6 +11,7 @@ import ThawUI
 /// What macOS 27 does not let Thaw do, behind an info button in the Hiding section,
 /// next to the choice it mostly bears on.
 struct PlatformLimitationsNotice: View {
+    var isFullAvailable = HidingMethod.isFullAvailable
     @State private var isShowingList = false
 
     var body: some View {
@@ -25,7 +26,7 @@ struct PlatformLimitationsNotice: View {
             .padding(.horizontal, -ThawSpacing.tight)
             .help("What macOS 27 does not let \(Constants.displayName) do yet")
             .popover(isPresented: $isShowingList, arrowEdge: .bottom) {
-                PlatformLimitationsList()
+                PlatformLimitationsList(isFullAvailable: isFullAvailable)
                     .frame(width: 420)
                     .padding(ThawSpacing.gutter)
             }
@@ -36,6 +37,8 @@ struct PlatformLimitationsNotice: View {
 
 /// The list the info button opens.
 struct PlatformLimitationsList: View {
+    var isFullAvailable = HidingMethod.isFullAvailable
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.row) {
             VStack(alignment: .leading, spacing: ThawSpacing.tight) {
@@ -50,7 +53,9 @@ struct PlatformLimitationsList: View {
 
             limitation("**Several items from one app:** some apps’ menu bar items cannot be hidden independently with the current macOS 27 mechanism. An item assigned to Hidden can remain visible when another item from the same app is assigned to Visible. To hide them, put all of that app’s items in the same section.")
 
-            limitation("**Apple’s own items:** with the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Clock and Control Center can only be hidden together with Siri. Choose the Native hiding method to keep them on the menu bar, or turn on Replace Control Center items in the Apple’s Items tab to put \(Constants.displayName) icons in their place, which you can move and hide.")
+            if isFullAvailable {
+                limitation("**Apple’s own items:** with the Full hiding method, macOS hides Focus, AirDrop, Now Playing, Fast User Switching, Live Activities and the camera indicator whenever any other item is hidden, and never hides Time Machine or the Input menu. Clock and Control Center can only be hidden together with Siri. Choose the Native hiding method to keep them on the menu bar, or turn on Replace Control Center items in the Apple’s Items tab to put \(Constants.displayName) icons in their place, which you can move and hide.")
+            }
 
             limitation("**Moving Apple’s items:** macOS 27 draws them itself, so \(Constants.displayName) has to ask macOS to move them instead of moving them directly. Some refuse to move, and some return to Visible on their own.")
 

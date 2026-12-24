@@ -50,6 +50,9 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     /// The row only exists where Settings offers Built-in display only, so
     /// search hides the entry with the row.
     var needsBuiltInDisplayOffer = false
+    /// The row only exists where macOS still allows the Full hiding method, so
+    /// search hides the entry with the row.
+    var needsFullHiding = false
 
     /// The title as the page shows it, in locale's language.
     func localizedTitle(in locale: Locale = .current) -> String {
@@ -96,7 +99,8 @@ nonisolated extension SearchEntry {
         keywords: [String],
         property: SettingsProperty?,
         needsDiagnosticLogging: Bool = false,
-        needsBuiltInDisplayOffer: Bool = false
+        needsBuiltInDisplayOffer: Bool = false,
+        needsFullHiding: Bool = false
     ) {
         let titleResource = LocalizedStringResource(title)
         self.init(
@@ -110,7 +114,8 @@ nonisolated extension SearchEntry {
             keywords: keywords,
             property: property,
             needsDiagnosticLogging: needsDiagnosticLogging,
-            needsBuiltInDisplayOffer: needsBuiltInDisplayOffer
+            needsBuiltInDisplayOffer: needsBuiltInDisplayOffer,
+            needsFullHiding: needsFullHiding
         )
     }
 }
@@ -148,7 +153,7 @@ nonisolated enum SearchIndex {
             title: "Use app icons instead of live previews",
             descriptionText: String(localized: "Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot."),
             pane: .menuBarLayout,
-            section: "Overflow and previews",
+            section: "Sections",
             keywords: String(
                 localized: "app icon, live preview, screenshot, capture, overflow, notch, advanced layout controls",
                 comment: "Words that find the Use app icons instead of live previews setting in Settings search, separated by commas."

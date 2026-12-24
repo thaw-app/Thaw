@@ -92,6 +92,10 @@ final class SearchModel {
         }
     }
 
+    /// Whether the Hiding method row is on the page to be found.
+    @ObservationIgnored
+    var isFullHidingAvailable = HidingMethod.isFullAvailable
+
     @ObservationIgnored
     let fuse = Fuse(threshold: 0.5)
 
@@ -122,13 +126,14 @@ final class SearchModel {
         let fuseResults = fuse.searchSync(query, in: searchItems, by: \.properties)
 
         // A row that exists only with diagnostic logging on isn't offered while it is off,
-        // nor one that exists only where Built-in display only is offered.
+        // nor one that exists only where Built-in display only or the Full hiding method is offered.
         let showsLogSettings = Defaults.bool(forKey: .enableDiagnosticLogging)
         let offersBuiltInDisplayOnly = NSScreen.offersBuiltInDisplayOnly(isOn: Defaults.bool(forKey: .showLookOnBuiltInDisplayOnly))
         let matches = fuseResults.compactMap { result -> (item: SearchEntry, diffScore: Double)? in
             let item = searchItems[result.index]
             guard showsLogSettings || !item.entry.needsDiagnosticLogging else { return nil }
             guard offersBuiltInDisplayOnly || !item.entry.needsBuiltInDisplayOffer else { return nil }
+            guard isFullHidingAvailable || !item.entry.needsFullHiding else { return nil }
             guard !isSimpleMode || !SearchIndex.fullModeOnlyIDs.contains(item.entry.id) else { return nil }
             return (item: item.entry, diffScore: result.diffScore)
         }

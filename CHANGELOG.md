@@ -35,6 +35,10 @@ the items under New and Fixed.
 - You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. In a bar opened with a shortcut, Option or Command-Option with an arrow key moves the highlighted item, and VoiceOver has the moves in its actions menu. By @mackid1993.
 - With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders while it is open. By @mackid1993.
 
+### Changed
+
+- On macOS 27.4 and later, Settings › Layout › Options no longer shows Hiding method, since Native is the only one there, and its options are in fewer groups.
+
 ### Fixed
 
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden.
