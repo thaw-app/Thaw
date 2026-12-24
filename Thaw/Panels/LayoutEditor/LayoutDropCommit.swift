@@ -37,6 +37,6 @@ enum LayoutDropCommit {
         if source != target {
             LayoutSectionMoveUndo.setSection(target, of: item, from: source, controller: controller, appState: appState, undoManager: undoManager)
         }
-        controller?.setSectionOrder(from: orderedItems, for: target)
+        controller?.setLaneOrder(from: orderedItems, for: target)
     }
 }

@@ -144,10 +144,14 @@ extension MenuBarItemManager {
     }
 
     /// Hands a mirror to the controller and adopts its committed order, since it may refuse membership changes.
+    /// placedByUser, or a ⌘-drag the last mirror has not seen, makes the bar's order the user's own, so the authored order is not refilled over it.
     func adoptMirroredOrder(
-        _ resolved: [String: [String]],
-        controller: (any MenuBarSectionControlling)?
+        _ mirrored: [String: [String]],
+        controller: (any MenuBarSectionControlling)?,
+        placedByUser: Bool = false
     ) {
+        let userArranged = placedByUser || savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd, windowed: host.isNativeHidingActive())
+        let resolved = userArranged ? mirrored : keepingAuthoredOrder(mirrored)
         if let controller, let recorder = controller as? any ObservedOrderRecording {
             recorder.recordObservedOrder(OrderRecording.observedOrder(from: resolved))
             adoptControllerOrder(from: controller)
@@ -159,6 +163,19 @@ extension MenuBarItemManager {
         MenuBarItemManager.diagLog.debug(
             "Mirrored macOS 27 section order: \(resolved.mapValues(\.count))"
         )
+    }
+
+    /// Native hiding reseats items as it switches apps off and on, so the bar's order is not the user's.
+    /// Hidden items are never drawn and are cached by the seats they last had, so every section is kept this way.
+    func keepingAuthoredOrder(_ mirrored: [String: [String]]) -> [String: [String]] {
+        guard host.isNativeHidingActive() else { return mirrored }
+        var kept = mirrored
+        for section in MenuBarSection.Name.allCases {
+            let key = sectionKey(for: section)
+            guard let order = mirrored[key], let saved = savedSectionOrder[key] else { continue }
+            kept[key] = OverflowLaneOrder.refilling(order, inOrderOf: saved)
+        }
+        return kept
     }
 
     /// Takes the order the controller committed as Thaw's own saved order, so the two agree after it normalized.
@@ -175,6 +192,8 @@ extension MenuBarItemManager {
     ) {
         controller.applyProfileLayout(itemSectionMap: itemSectionMap, itemOrder: itemOrder)
         adoptControllerOrder(from: controller)
+        // Hidden items take the profile's places, not the ones the last pass knew.
+        OverflowSlotReference.noteEdited(controller.sectionItemOrder[.visible] ?? [])
     }
 
     /// Resets the controller's assignment, then keeps the order it left rather than clearing Thaw's copy.

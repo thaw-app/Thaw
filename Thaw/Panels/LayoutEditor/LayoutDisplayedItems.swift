@@ -33,11 +33,19 @@ enum LayoutDisplayedItems {
         appState: AppState,
         replacedOriginals: Set<String>
     ) -> [MenuBarItem] {
-        let items = ReplacedOriginals.excluding(inventory.managedItems(for: section), replaced: replacedOriginals)
-        return appState.groupFolders.listing(items, in: section, .init(appState: appState))
+        let controller = appState.menuBarManager.sectionController
+        let listed = controller.overflowOrdered(ReplacedOriginals.excluding(inventory.managedItems(for: section), replaced: replacedOriginals))
             // A switched-off Thaw icon stays registered at zero width so it can
             // return in place, but it is not on the bar, so it gets no slot.
             .filter { appState.settings.general.showThawIcon || !$0.tag.matchesVisibleControlItem }
+            .filter(isArrangeable)
+        // Last, since a folder kept in Hidden has a place of its own that the saved order does not know.
+        return appState.groupFolders.listing(listed, in: section, .init(appState: appState))
+    }
+
+    /// Pills cannot be moved or hidden. The overflow budget still reserves their room.
+    nonisolated static func isArrangeable(_ item: MenuBarItem) -> Bool {
+        !item.tag.isTransientIndicator
     }
 
     /// The items the reorder editor lists for a section: those a drag may pick up, each once.
