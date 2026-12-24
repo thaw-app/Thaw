@@ -9,9 +9,10 @@ It describes Thaw 3 on macOS 27. Thaw 2, for macOS 15 and 26, hasn't been checke
 ### VoiceOver
 
 - **Menu bar search.** Each result is a button, and the highlighted one is announced as selected. When the arrow keys, Page Up, Page Down, Home, End or Tab move the highlight, VoiceOver reads the new row. It also reads the number of results as they change.
-- **Thaw Bar.** Each item has a name, is announced as a button, and has **Click** and **Right-click** in VoiceOver's actions menu.
+- **Thaw Bar.** Each item has a name, is announced as a button, and has **Click**, **Right-click** and moves to the left or right, or up and down in a vertical bar, in VoiceOver's actions menu. An app's items are named apart, such as iStat Menus: CPU. While VoiceOver or Switch Control is on, Thaw doesn't cover the menu bar to refresh pictures.
 - **The right-click pane.** A right click on Thaw's icon opens it. Each app reads its name and section, and its moves to other sections are in VoiceOver's actions menu. An app macOS keeps in place says why. Section titles are headings, and where a moved app went is read out. As a sidebar, each section's header is a button that says whether its card is open and how many apps it lists, and folds or opens the card. The bar under the cards reads Thaw's name and holds the list switch, **Settings**, **More** and the pin; **More** says when an update is waiting.
 - **Layout window.** Each item row is a button that reads its section, and the selected rows are announced as selected. Typing in the filter field reads how many items match.
+- **Layout bars.** Each item is a button with moves in VoiceOver's actions menu, including moves inside its group. Until you press **Edit**, the items are read as dimmed and offer no moves.
 - **Headings.** Section titles in Settings and the section headers in the Layout window are marked as headings, so the VoiceOver rotor can jump between them.
 - **Announcements.** Some results are read out without moving focus: where moved items went, in Settings > Layout and the Layout window, and the outcome of backups, repairs and resets in Settings > Troubleshooting.
 
@@ -32,6 +33,10 @@ The item list in the Layout window (**Pop Out Editor** in Settings > Layout) wor
 | Command-A | Select all items. |
 | Command-Z, Shift-Command-Z | Undo or redo a move. |
 | Escape | Clear the filter, then close the window. |
+
+On Layout's bars the arrow keys move between items, also before you press **Edit**. While editing, the Option and Command keys above work there too, Shift-Option-Left Arrow and Shift-Option-Right Arrow move an item inside its group, Return or Space opens the item's inspector, and Shift-F10 or Control-Return opens its menu.
+
+In a Thaw Bar opened with a shortcut or under VoiceOver, the arrow keys move the highlight, which shows the item's name after a moment. Return or Space opens the item, Option with an arrow key moves it, and Shift-F10 or Control-Return opens its menu.
 
 Menu bar search works the same way: the arrow keys, Page Up, Page Down, Home and End move the highlight, and Tab and Shift-Tab jump between sections. Return with no result to open outlines the search field in red.
 
@@ -55,7 +60,7 @@ Items you reveal don't have to hide again on a timer. In Settings > Visibility, 
 ## Known limits
 
 - Text size doesn't reach what macOS draws for Thaw: the menu bar, menus, alerts and the item names shown over the menu bar. The Widgets, Triggers and Scripts windows keep the system's size too. macOS Zoom, in System Settings > Accessibility > Zoom, works with all of them.
-- Voice Control's Show numbers hasn't been tested on Thaw Bar items.
+- Voice Control's Show numbers hasn't been tested on Thaw Bar items. With Native hiding, Thaw can cover the menu bar with a picture of itself while the Thaw Bar is open, and stops once Voice Control or Full Keyboard Access reads the Thaw Bar. That hasn't been tested with either yet. If a number is on the wrong menu bar item, close the Thaw Bar first.
 - Full Keyboard Access hasn't been tested across all of Settings. Some custom controls may not be reachable with Tab.
 - The focus ring can be hard to see on some custom menu bar appearances, because macOS draws the ring and Thaw's appearance settings change the colors behind it.
 - macOS 27 draws the menu bar itself. Thaw's icon and the other items are drawn by macOS, so how VoiceOver reads them there is up to macOS. If it reads something wrong, tell us anyway: we can check whether Thaw can help and report it to Apple.

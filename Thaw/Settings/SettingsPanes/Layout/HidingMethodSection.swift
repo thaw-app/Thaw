@@ -16,6 +16,8 @@ struct HidingMethodSection: View {
     @Bindable var settings: LayoutSettings
     var isFullAvailable = HidingMethod.isFullAvailable
     @Environment(AppState.self) private var appState
+    /// The method cannot change mid-edit: the edit and its overflow hold belong to Native hiding.
+    @Environment(\.layoutEditPhase) private var editPhase
     @State private var confirmsSetAside = false
     @State private var setAsideError: String?
     @State private var canWriteSwitches = false
@@ -47,6 +49,7 @@ struct HidingMethodSection: View {
         } content: {
             if isFullAvailable {
                 methodPicker
+                    .disabled(editPhase == .editing)
             } else {
                 nativeOnly
             }

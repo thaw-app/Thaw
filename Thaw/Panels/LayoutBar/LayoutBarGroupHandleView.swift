@@ -127,7 +127,7 @@ final class LayoutBarGroupHandleView: NSView {
 
     /// The group's menu, or nil when the group can no longer be resolved.
     private func groupMenu() -> NSMenu? {
-        guard let container = sourceContainer,
+        guard let container = sourceContainer, container.isEditable,
               let appState = container.appState
         else {
             return nil

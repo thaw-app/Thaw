@@ -291,10 +291,10 @@ extension Defaults {
         case diagnosticLogRetentionDays = "DiagnosticLogRetentionDays"
         case diagnosticLogRotationInterval = "DiagnosticLogRotationInterval"
         case enableMenuBarItemOverflow = "EnableMenuBarItemOverflow"
+        case overflowItemWidths = "OverflowItemWidths.lastMeasured"
         case enableExperimentalSystemItemHiding = "EnableExperimentalSystemItemHiding"
-        /// Who arranges the menu bar: Thaw (MenuBarArrangementMode.automatic)
-        /// or the person using it (MenuBarArrangementMode.manual). Manual
-        /// stops every Thaw-performed move and every position-table write.
+        /// Who arranges the menu bar: Thaw (MenuBarArrangementMode.automatic) or the person using it (MenuBarArrangementMode.manual).
+        /// Manual stops every Thaw-performed move and every position-table write.
         case menuBarArrangementMode = "MenuBarArrangementMode"
         case enableExperimentalOverflowPrevention = "EnableExperimentalOverflowPrevention"
         case alwaysUseAppIconForMenuBarItems = "AlwaysUseAppIconForMenuBarItems"

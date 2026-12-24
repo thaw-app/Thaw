@@ -20,6 +20,7 @@ struct FoldedMenuBar: View {
     }
 
     @Environment(AppState.self) private var appState
+    @Environment(\.layoutEditPhase) private var editPhase
     let itemManager: MenuBarItemManager
     var arrangement: Arrangement = .folded
 
@@ -36,6 +37,7 @@ struct FoldedMenuBar: View {
     var wrapsRows = false
     /// macOS is leaving items off the bar, as the hosting page's warning has settled it.
     var isOutOfRoom = false
+    var isEditable = true
 
     private var selection: LayoutSelectionModel {
         sharedSelection ?? ownSelection
@@ -77,7 +79,7 @@ struct FoldedMenuBar: View {
                     }
                     // In line with the other pages' headings, which sit at their rows' text.
                     .padding(.horizontal, FormCardWidth.contentInset)
-                    LayoutBar(section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
+                    LayoutBar(section: section, chrome: .card, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0, isEditable: isEditable)
                 }
                 .background(LayoutSectionDropZone(section: section))
                 .onReceive(
@@ -100,7 +102,7 @@ struct FoldedMenuBar: View {
     /// The menu bar's room, in Visible's heading only.
     private func room(for section: MenuBarSection.Name) -> LayoutRoom? {
         guard section == .visible else { return nil }
-        return LayoutRoom.live(appState: appState, incomingWidth: incomingVisibleWidth, isOutOfRoom: isOutOfRoom)
+        return editPhase.shownRoom(LayoutRoom.live(appState: appState, incomingWidth: incomingVisibleWidth, isOutOfRoom: isOutOfRoom))
     }
 
     private var folded: some View {
@@ -146,7 +148,7 @@ struct FoldedMenuBar: View {
             LayoutSectionTitle(section: section, count: count, room: room(for: section), isDropTarget: dragTargetSection == section, stacksCount: true)
                 .frame(width: gutterWidth, alignment: .leading)
                 .padding(.leading, ThawSpacing.inset)
-            LayoutBar(section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0)
+            LayoutBar(section: section, chrome: .bare, selection: selection, wrapsRows: wrapsRows, isEmpty: count == 0, isEditable: isEditable)
             sortMenu(section)
                 .padding(.horizontal, ThawSpacing.row)
                 // A borderless menu draws in its color scheme's ink and ignores foregroundStyle, so it takes the bar's scheme.
@@ -173,6 +175,7 @@ struct FoldedMenuBar: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+        .disabled(!isEditable)
         .accessibilityLabel("Sort \(section.localizedName) items")
         .help("Sort this section by name. Groups stay together.")
     }

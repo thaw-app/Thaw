@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import MenuBarModel
 
 enum MenuBarItemSortDirection {
@@ -60,21 +61,13 @@ enum MenuBarItemAlphabeticalOrder {
 extension MenuBarItemManager {
     func sortItems(in section: MenuBarSection.Name, direction: MenuBarItemSortDirection) {
         guard let appState, let controller = sectionController else { return }
-        let items = MenuBarBackendProvider.current.rebucket(
-            itemCache,
-            hider: controller,
-            allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection
-        ).managedItems(for: section)
-        let sorted = MenuBarItemAlphabeticalOrder.sorted(
-            items,
-            groups: appState.itemGroupManager.resolvedGroups(for: items),
-            direction: direction
-        )
-        guard sorted.map(\.uniqueIdentifier) != items.map(\.uniqueIdentifier) else { return }
-        controller.setSectionOrder(from: sorted, for: section)
-        Self.diagLog.info("Alphabetical sort: section=\(section.rawValue) direction=\(String(describing: direction)) items=\(sorted.count)")
+        // Includes stand-ins for folded items and items overflow conceals.
+        let items = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
+        let groups = appState.itemGroupManager.resolvedGroups(for: items)
         // The sort menu is the user arranging in Layout, so Manual lets it move the items.
         ExplicitLayoutEdit.perform {
+            guard Self.commitSorted(items, in: section, direction: direction, groups: groups, controller: controller) else { return }
+            Self.diagLog.info("Alphabetical sort: section=\(section.rawValue) direction=\(String(describing: direction)) items=\(items.count)")
             scheduleSectionOrderApply(for: section)
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -94,5 +87,19 @@ extension MenuBarItemManager {
                 await cacheItemsRegardless(skipRecentMoveCheck: true)
             }
         }
+    }
+
+    /// setLaneOrder keeps stand-ins and items overflow conceals, which setSectionOrder(from:for:) drops.
+    static func commitSorted(
+        _ items: [MenuBarItem],
+        in section: MenuBarSection.Name,
+        direction: MenuBarItemSortDirection,
+        groups: [ResolvedGroup],
+        controller: any MenuBarSectionControlling
+    ) -> Bool {
+        let sorted = MenuBarItemAlphabeticalOrder.sorted(items, groups: groups, direction: direction)
+        guard sorted.map(\.uniqueIdentifier) != items.map(\.uniqueIdentifier) else { return false }
+        controller.setLaneOrder(from: sorted, for: section)
+        return true
     }
 }

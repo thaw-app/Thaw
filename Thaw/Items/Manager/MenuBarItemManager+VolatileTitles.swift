@@ -15,6 +15,8 @@ extension MenuBarItemManager {
     /// The one follow-up read waiting to run, and how many each app has left.
     private static var retitleFollowUps = RetitleFollowUpSchedule()
 
+    private static var doubledItems = DoubledItems()
+
     private static let learnedVolatileTitleOwnersKey = "MenuBarItemManager.learnedVolatileTitleOwners"
 
     /// Restore learned owners before canonicalization so known and saved-order identifiers load collapsed.
@@ -52,9 +54,27 @@ extension MenuBarItemManager {
         })
     }
 
+    /// Skipped while the order or the bar is in the making, or with the arrow up, which can hide one of two items alike.
+    /// It stays a known item, so a real one that comes back is no new arrival.
+    private func dropDoubledItems(fresh: [MenuBarItem]) {
+        guard let sectionController, !overflowArrangingHold.isHeld, !barSettling.isSettling, !authoredVisibleOrderPendingPhysicalApply,
+              host.isNativeHidingActive(), itemDisplayID.map({ isNativeOverflowStillUp(sectionController, on: $0) }) != true
+        else { return }
+        let order = sectionController.sectionItemOrder
+        let dropped = Self.doubledItems.confirmed(saved: order.values.flatMap(\.self), fresh: Set(fresh.map(\.uniqueIdentifier)))
+        guard !dropped.isEmpty else { return }
+        MenuBarItemManager.diagLog.info("Forgetting \(dropped.sorted()): the app lists that item only once")
+        for (section, identifiers) in order where !dropped.isDisjoint(with: identifiers) {
+            sectionController.setSectionOrder(identifiers.filter { !dropped.contains($0) }, for: section)
+        }
+        // The save can outdate the read in progress, which then publishes nothing.
+        Task { [weak self] in await self?.cacheItemsRegardless(skipRecentMoveCheck: true) }
+    }
+
     /// Collapse retitled single-item owners so changing counts or dates do not trigger new-arrival sorting.
     /// Takes fresh answers only: the cache keeps old titles, which look like extra items.
     func learnVolatileTitleOwners(fresh: [MenuBarItem], current: inout [MenuBarItem]) {
+        dropDoubledItems(fresh: fresh)
         let learned = Self.freshVolatileTitleLearner.observe(fresh, displays: BarAxis.liveDisplayBounds())
             .filter { !Self.isThawBundle($0) }
             .filter(MenuBarItemTag.learnVolatileTitleOwner)

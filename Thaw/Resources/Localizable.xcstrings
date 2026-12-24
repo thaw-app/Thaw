@@ -20494,6 +20494,9 @@
         }
       }
     },
+    "Arrange freely; nothing is hidden until you finish." : {
+
+    },
     "Arrange menu bar items" : {
       "localizations" : {
         "cs" : {
@@ -26400,6 +26403,9 @@
           }
         }
       }
+    },
+    "Capturing pictures of icons that have none. The menu bar may change for a moment." : {
+
     },
     "Caution" : {
       "localizations" : {
@@ -46706,6 +46712,9 @@
         }
       }
     },
+    "Edit to arrange the menu bar." : {
+
+    },
     "Editing" : {
       "localizations" : {
         "cs" : {
@@ -53666,6 +53675,9 @@
         }
       }
     },
+    "Forget Item" : {
+
+    },
     "Forget this display?" : {
       "localizations" : {
         "cs" : {
@@ -53699,6 +53711,9 @@
           }
         }
       }
+    },
+    "Forgot %@. Undo brings it back." : {
+      "comment" : "VoiceOver, after Forget Item in Layout"
     },
     "Forward" : {
       "localizations" : {
@@ -58475,6 +58490,9 @@
       }
     },
     "Hide Visible Items" : {
+
+    },
+    "Hide When There’s No Room" : {
 
     },
     "Hide after" : {
@@ -77361,6 +77379,9 @@
         }
       }
     },
+    "Move left in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
+    },
     "Move menu bar items from Visible into Hidden when they don’t fit beside the notch. Disable to keep the saved profile layout exactly as authored." : {
       "localizations" : {
         "cs" : {
@@ -77582,6 +77603,9 @@
           }
         }
       }
+    },
+    "Move right in group" : {
+      "comment" : "VoiceOver action that moves a Layout item one place among its group's items"
     },
     "Move some items to Hidden to make room." : {
       "comment" : "Settings > Troubleshooting, What's happening?: how to fix a check"
@@ -78069,6 +78093,9 @@
         }
       }
     },
+    "Moved %@ down" : {
+      "extractionState" : "manual"
+    },
     "Moved %@ left" : {
       "localizations" : {
         "cs" : {
@@ -78194,6 +78221,9 @@
           }
         }
       }
+    },
+    "Moved %@ up" : {
+      "extractionState" : "manual"
     },
     "Moved ^[%lld item](inflect: true) to %@" : {
       "comment" : "VoiceOver announcement after selected Layout items moved to a section",
@@ -122578,6 +122608,9 @@
         }
       }
     },
+    "Stop Editing" : {
+
+    },
     "Stop Showing as Folder" : {
       "localizations" : {
         "cs" : {
@@ -136399,6 +136432,9 @@
         }
       }
     },
+    "Turn on “Move items that don’t fit into Hidden” in Layout to use this." : {
+      "comment" : "A disabled line under Hide When There’s No Room in an item's menu in Layout. The quoted name is the switch in Layout settings."
+    },
     "Turn saved layouts that switch by display, Space, Focus or shortcut on or off." : {
       "localizations" : {
         "cs" : {
@@ -144016,6 +144052,9 @@
           }
         }
       }
+    },
+    "When the menu bar is full, this goes first and isn’t listed in the %@ Bar. It comes back when there’s room." : {
+
     },
     "When there isn't room" : {
       "comment" : "Section heading on the Thaw Bar page"

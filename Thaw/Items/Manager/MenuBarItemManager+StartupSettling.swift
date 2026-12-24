@@ -38,7 +38,8 @@ extension MenuBarItemManager {
                 return nil
             }),
             readGeneration: cacheCycleState.lastRead.generation,
-            readComplete: cacheCycleState.lastRead.isSteady
+            // A folded Thaw icon stays out of every read until overflow makes room, which waits for this.
+            readComplete: cacheCycleState.lastRead.isSteady || (cacheCycleState.isThawIconFolded && cacheCycleState.lastRead.hasFreshKnownInventory)
         )
     }
 
@@ -83,6 +84,10 @@ extension MenuBarItemManager {
         // settled; intermediate login-item frames can overlap or be parked.
         schedulePostRestrictionRepair(cause: .settled)
         scheduleStructuralNormalization(cause: .settled)
+        // An observation-only read asks for no overflow pass, and this bar is already short of room.
+        if cacheCycleState.isThawIconFolded, configuration.enableMenuBarItemOverflow == true {
+            scheduleOverflowRebalance(cause: .settled, reason: .externalChange, immediate: true)
+        }
 
         if ending.disturbance == .thawLaunched {
             scheduleStartupLateItemRecheck()

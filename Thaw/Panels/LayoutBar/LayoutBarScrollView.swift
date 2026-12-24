@@ -13,6 +13,8 @@ final class LayoutBarScrollView: NSScrollView {
 
     /// The pane's selection, shared by every section's bar.
     let selection: LayoutSelectionModel?
+    /// Under Native hiding, false until the user presses Edit; see LayoutBarEditability.
+    var isEditable = true
 
     private(set) var selectionInteraction: LayoutSelectionInteraction?
 
@@ -210,7 +212,7 @@ extension LayoutBarScrollView: NSDraggingSource {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        takesDraggedSelection = sender.draggingSource is LayoutBarScrollView && container?.acceptsSelection() == true
+        takesDraggedSelection = isEditable && sender.draggingSource is LayoutBarScrollView && container?.acceptsSelection() == true
         if let section = container?.section {
             LayoutDragHaptics.enter(section, accepts: takesDraggedSelection)
         }

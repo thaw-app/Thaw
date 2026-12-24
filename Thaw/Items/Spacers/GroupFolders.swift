@@ -281,8 +281,9 @@ final class GroupFolders {
 
 extension MenuBarItemManager {
     /// Where one of Thaw's own status items is on the bar, by autosave name. On macOS 27 its
-    /// window has no real frame, so the item cache's accessibility bounds are the only measure.
+    /// window has no real frame, so the item cache's accessibility bounds are the only measure. On a
+    /// covered bar it is where the cover shows it.
     func barBounds(ofThawItemNamed autosaveName: String) -> CGRect? {
-        managedItems.first { $0.tag.isThawOwnedNamespace && $0.tag.title == autosaveName }?.bounds
+        coveredBar?.cover?.bounds(ofOwnItem: autosaveName) ?? managedItems.first { $0.tag.isThawOwnedNamespace && $0.tag.title == autosaveName }?.bounds
     }
 }

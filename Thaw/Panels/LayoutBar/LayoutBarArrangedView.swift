@@ -28,6 +28,12 @@ class LayoutBarArrangedView: NSView {
     /// Record block size each updated phase so rejected group drags restore every member, not just self.
     var dragUnitCount = 1
 
+    /// The bar's arrangement when a drag of a grouped item began, which leaving the group puts back.
+    var groupDragStart: [LayoutBarArrangedView]?
+
+    /// Set once the pointer has left the group, which then travels whole until the drop.
+    var movesGroupWhole = false
+
     var hasContainer = false
 
     var isEnabled = true {
@@ -107,6 +113,8 @@ extension LayoutBarArrangedView: NSDraggingSource {
             frozenSourceContainer = nil
             dragStartSectionOrder = nil
             dragUnitCount = 1
+            groupDragStart = nil
+            movesGroupWhole = false
         }
 
         isDraggingPlaceholder = false

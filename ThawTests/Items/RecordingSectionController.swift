@@ -33,6 +33,11 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     private(set) var temporaryReveals = [String]()
     private(set) var scheduledConceals = [String]()
     private(set) var immediateConceals = [String]()
+    /// Temporary reveals (+) and immediate conceals (-) in the order they came.
+    private(set) var temporarySteps = [String]()
+
+    /// What isNativeOverflowActive(on:) answers on every display.
+    var nativeOverflowActive = false
 
     init(order: [MenuBarSectionName: [String]] = [:]) {
         sectionItemOrder = order
@@ -93,15 +98,20 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         true
     }
 
-    var overflowHiddenIdentifiers: Set<String> = []
+    /// What automatic overflow conceals; empty unless a test sets it.
+    var overflowHiddenIdentifiers = Set<String>()
+    /// Whether order commits replace the recorded order the way the kit documents: a lane commit
+    /// records the lane, so a Visible lane that leaves an item out drops it. Off, they only record calls.
+    var commitsOrders = false
+    /// setSectionOrder(_:for:) calls, in order.
+    private(set) var identifierOrderCalls = [(MenuBarSectionName, [String])]()
 
     var assignedSnapshotTags: Set<MenuBarItemTag> {
         []
     }
 
-    var effectivelyConcealedIdentifiers: Set<String> {
-        []
-    }
+    /// What is off the bar right now; empty unless a test sets it.
+    var effectivelyConcealedIdentifiers = Set<String>()
 
     var shouldBridgeClockActivation: Bool {
         false
@@ -120,7 +130,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     }
 
     func isNativeOverflowActive(on _: CGDirectDisplayID) -> Bool {
-        false
+        nativeOverflowActive
     }
 
     func nativeOverflowControlBounds(on _: CGDirectDisplayID) -> [CGRect] {
@@ -162,15 +172,25 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     func hideRevealedSections() {}
     func revealItemTemporarily(_ identifier: String) {
         temporaryReveals.append(identifier)
+        temporarySteps.append("+" + identifier)
     }
 
     func scheduleTemporaryItemConceal(_ identifier: String) {
         scheduledConceals.append(identifier)
     }
 
-    func setSectionOrder(_: [String], for _: MenuBarSectionName) {}
+    func setSectionOrder(_ identifiers: [String], for section: MenuBarSectionName) {
+        identifierOrderCalls.append((section, identifiers))
+        if commitsOrders {
+            sectionItemOrder[section] = identifiers
+        }
+    }
+
     func setSectionOrder(from items: [MenuBarItem], for section: MenuBarSectionName) {
         sectionOrderCalls.append((section, items.map(\.uniqueIdentifier)))
+        if commitsOrders {
+            sectionItemOrder[section] = items.map(\.uniqueIdentifier)
+        }
     }
 
     func setSection(_ section: MenuBarSectionName, identifier: String) {
@@ -183,6 +203,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
 
     func concealTemporarilyRevealedItem(_ identifier: String) {
         immediateConceals.append(identifier)
+        temporarySteps.append("-" + identifier)
     }
 
     func concealItemTemporarily(_: String) {}

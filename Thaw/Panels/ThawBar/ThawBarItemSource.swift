@@ -35,12 +35,16 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     func entries(on _: CGDirectDisplayID) -> [ThawBarEntry] {
-        let items = ThawBarItems.items(
+        let covered = folderMembers == nil ? appState.itemManager.coveredBar?.listed(in: section) : nil
+        let items = covered ?? ThawBarItems.items(
             in: section,
             folderMembers: folderMembers,
             itemManager: appState.itemManager,
             menuBarManager: appState.menuBarManager
         )
+        if let folderMembers {
+            return (appState.itemManager.coveredBar?.completing(items, ofFolder: folderMembers) ?? items).map(ThawBarEntry.init)
+        }
         let listed = foldsKeptFolders
             ? appState.groupFolders.listing(items, in: section, .init(appState: appState), hidesMembers: true)
             : items
@@ -108,6 +112,7 @@ final class ThawBarItemSource: ThawBarSource {
             openedFrom: bar.clickedItemFrame
         )
         appState.groupFolders.openFolder = id
+        appState.itemManager.coveredBar?.hangingFolderDidChange(group.memberIdentifiers)
         return true
     }
 
@@ -123,10 +128,77 @@ final class ThawBarItemSource: ThawBarSource {
         return MenuBarSearchItemActions.menu(for: entry.item, appState: appState, openSettings: openSettings)
     }
 
+    /// A folder's items keep the folder's order.
+    var canReorder: Bool {
+        folderMembers == nil
+    }
+
+    /// An item overflow put here moves within Visible and keeps its new place when it returns.
+    func reorder(_ entry: ThawBarEntry, nextTo target: ThawBarEntry, after: Bool) -> Bool {
+        guard canReorder else { return false }
+        let current = entries(on: 0).map(\.item)
+        let groups = appState.itemGroupManager.resolvedGroups(for: current)
+        let places = { (id: String) -> [Int] in
+            current.firstIndex { $0.uniqueIdentifier == id }.map { MenuBarItemGroupResolver.dragUnitIndices(forIndex: $0, in: groups) } ?? []
+        }
+        guard let order = Self.reordered(
+            current,
+            moving: entry.id,
+            nextTo: target.id,
+            after: after,
+            members: places(entry.id),
+            targetMembers: places(target.id)
+        ) else { return false }
+        let controller = appState.menuBarManager.sectionController
+        // Only the listed items count: a commit can also put back an entry that is not on this bar.
+        let listed = Set(current.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let savedOrder = { controller.sectionItemOrder.mapValues { $0.filter { listed.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) } } }
+        let saved = savedOrder()
+        LayoutBarKeyboard.applySectionOrder(
+            order,
+            previousOrder: current,
+            section: section,
+            appState: appState,
+            undoManager: nil,
+            actionName: String(localized: "Move \(entry.item.displayName)")
+        )
+        // A move no saved order can hold changed nothing, and must not be announced.
+        guard savedOrder() != saved else { return false }
+        appState.itemManager.coveredBar?.didReorder(section, to: order)
+        return true
+    }
+
+    /// Nil when either is missing or the order would not change. members and targetMembers are the places of each one's group.
+    nonisolated static func reordered(
+        _ items: [MenuBarItem],
+        moving: String,
+        nextTo target: String,
+        after: Bool,
+        members: [Int] = [],
+        targetMembers: [Int] = []
+    ) -> [MenuBarItem]? {
+        guard moving != target, let from = items.firstIndex(where: { $0.uniqueIdentifier == moving }),
+              let anchor = items.firstIndex(where: { $0.uniqueIdentifier == target })
+        else { return nil }
+        let result = LayoutGroupMemberDrag.order(
+            items,
+            moving: from,
+            members: members.isEmpty ? [from] : members,
+            nextTo: anchor,
+            after: after,
+            targetMembers: targetMembers
+        )
+        return result.map(\.uniqueIdentifier) == items.map(\.uniqueIdentifier) ? nil : result
+    }
+
     /// Cached, because the bar asks on every draw and an app's name otherwise mints an NSRunningApplication.
     func name(for entry: ThawBarEntry) -> String {
         // The cached name would outlive a rename of the folder.
         GroupFolders.label(for: entry.item.tag) ?? MenuBarItemDisplayName.displayName(for: entry.item)
+    }
+
+    func tooltip(for entry: ThawBarEntry) -> String {
+        GroupFolders.label(for: entry.item.tag) ?? MenuBarItemTooltip.text(for: entry.item)
     }
 
     func badge(for entry: ThawBarEntry) -> String? {

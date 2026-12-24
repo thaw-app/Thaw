@@ -1,0 +1,141 @@
+//
+//  NativeLayoutEdit.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Observation
+import SwiftUI
+
+/// The hold is one counter for all of Thaw: a surface that never gives its share back freezes overflow until Thaw quits.
+@MainActor
+@Observable
+final class NativeLayoutEdit {
+    private(set) var isEditing = false
+    private(set) var isCapturingPictures = false
+    @ObservationIgnored private var share: OverflowHoldShare?
+
+    /// Items with no picture are photographed first, in the one run every Layout surface shares.
+    func begin(itemManager: MenuBarItemManager) {
+        begin(acquire: itemManager.holdOverflowWhileArranging, release: itemManager.releaseOverflowAfterArranging)
+        guard isEditing, let cache = itemManager.appState?.imageCache, cache.editNeedsPictures else { return }
+        isCapturingPictures = true
+        Task { @MainActor [weak self] in
+            await itemManager.editPictureRun.join { await cache.captureMissingPicturesForEditing() }
+            self?.isCapturingPictures = false
+        }
+    }
+
+    /// For a test that watches the hold itself.
+    func begin(hold: OverflowArrangingHold) {
+        begin(acquire: hold.acquire, release: hold.relinquish)
+    }
+
+    private func begin(acquire: () -> Void, release: @escaping @MainActor () -> Void) {
+        guard !isEditing else { return }
+        acquire()
+        share = OverflowHoldShare(release: release)
+        isEditing = true
+    }
+
+    /// Safe to call any number of times.
+    func end() {
+        isEditing = false
+        share?.relinquish()
+        share = nil
+    }
+}
+
+/// Given back at the latest when deallocated, so an edit lost with its view cannot freeze overflow.
+@MainActor
+final class OverflowHoldShare {
+    private var release: (@MainActor () -> Void)?
+
+    init(release: @escaping @MainActor () -> Void) {
+        self.release = release
+    }
+
+    func relinquish() {
+        let pending = release
+        release = nil
+        pending?()
+    }
+
+    isolated deinit {
+        relinquish()
+    }
+}
+
+enum LayoutEditPhase: Equatable {
+    /// Standard hiding.
+    case free
+    /// Native hiding, not editing.
+    case locked
+    /// Native hiding, editing.
+    case editing
+
+    init(usesNativeHiding: Bool, isEditing: Bool) {
+        self = !usesNativeHiding ? .free : isEditing ? .editing : .locked
+    }
+
+    var allowsArranging: Bool {
+        self != .locked
+    }
+
+    /// While editing the heading never says the bar is full.
+    func shownRoom(_ room: LayoutRoom?) -> LayoutRoom? {
+        guard self == .editing, room == .full || room == .overflowing else { return room }
+        return nil
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var layoutEditPhase = LayoutEditPhase.free
+}
+
+struct NativeLayoutEditRow: View {
+    let edit: NativeLayoutEdit
+    let itemManager: MenuBarItemManager
+    /// False for a host with a Done of its own, which then has Return and closes; the row's button ends the edit under another name.
+    var ownsDefaultAction = true
+
+    private var isEditing: Bool {
+        edit.isEditing
+    }
+
+    /// VoiceOver reads it as it changes, since focus stays on the button.
+    private var status: String {
+        if edit.isCapturingPictures {
+            return String(localized: "Capturing pictures of icons that have none. The menu bar may change for a moment.")
+        }
+        return isEditing
+            ? String(localized: "Arrange freely; nothing is hidden until you finish.")
+            : String(localized: "Edit to arrange the menu bar.")
+    }
+
+    var body: some View {
+        HStack {
+            if edit.isCapturingPictures {
+                ProgressView().controlSize(.small)
+                    .accessibilityHidden(true)
+            }
+            Text(status)
+                .foregroundStyle(.secondary)
+                .onChange(of: status) { AccessibilityAnnouncements.post(status) }
+            Spacer()
+            Button {
+                if isEditing {
+                    edit.end()
+                } else {
+                    edit.begin(itemManager: itemManager)
+                }
+            } label: {
+                Label(isEditing ? (ownsDefaultAction ? "Done" : "Stop Editing") : "Edit", systemImage: isEditing ? "checkmark" : "pencil")
+            }
+            .buttonStyle(.settingsGlass)
+            .disabled(edit.isCapturingPictures)
+            .keyboardShortcut(isEditing && ownsDefaultAction ? .defaultAction : .none)
+        }
+    }
+}

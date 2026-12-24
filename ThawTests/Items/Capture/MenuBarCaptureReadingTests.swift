@@ -128,6 +128,33 @@ struct MenuBarCaptureReadingTests {
         #expect(seats == DrawnSeats())
     }
 
+    /// iStat Menus' readouts as its own read listed them after Native hiding rebuilt the bar: still at their old
+    /// seats, the first two under a recording pill, while MenuBarAgent drew them further right.
+    @Test("An app with several items drawn away from what it lists is seated in order when the two pair off")
+    func siblingsAreSeatedInOrder() {
+        let listed = [CGRect(x: 1233, y: 4.5, width: 22, height: 24), CGRect(x: 1257, y: 4.5, width: 27, height: 24), CGRect(x: 1286, y: 4.5, width: 58, height: 24)]
+        let catalog = listed.enumerated().map { AXGeometryCatalog.Entry(ownerPID: 10, itemIndex: $0.offset, identityTitle: nil, frame: $0.element) }
+        let pill = Self.entry(77, x: 1238, width: 46)
+        let bar = [pill, Self.entry(10, x: 1400, width: 21), Self.entry(10, x: 1423, width: 28), Self.entry(10, x: 1453, width: 57)]
+        let candidates: [LiveMenuBarCaptureReader.DrawnSeatCandidate] = [("sensors", listed[0], 10, nil), ("memory", listed[1], 10, nil), ("network", listed[2], 10, nil)]
+
+        #expect(LiveMenuBarCaptureReader.displacedApps(among: candidates, in: bar) == [10], "Its app is asked what it lists")
+        let seats = LiveMenuBarCaptureReader.drawnSeats(for: candidates, in: bar, itemCounts: [10: 3], catalog: catalog)
+        #expect(seats == DrawnSeats(moved: [
+            "sensors": listed[0].offsetBy(dx: 166.5, dy: 0),
+            "memory": listed[1].offsetBy(dx: 166.5, dy: 0),
+            "network": listed[2].offsetBy(dx: 166.5, dy: 0),
+        ]))
+
+        let mismatched = [pill, Self.entry(10, x: 1400, width: 21), Self.entry(10, x: 1423, width: 40), Self.entry(10, x: 1466, width: 57)]
+        #expect(
+            LiveMenuBarCaptureReader.drawnSeats(for: candidates, in: mismatched, itemCounts: [10: 3], catalog: catalog).occupied == ["sensors", "memory"],
+            "Widths that don't pair off seat nothing, and a seat under the pill stays refused"
+        )
+        let oneMissing = Array(bar.dropLast())
+        #expect(LiveMenuBarCaptureReader.drawnSeats(for: candidates, in: oneMissing, itemCounts: [10: 3], catalog: catalog).moved.isEmpty, "Fewer drawn than listed seats nothing")
+    }
+
     @Test("The drawn bar is asked for by the display being captured, and an app only when its item is displaced")
     func drawnBarIsReadForTheCapturedDisplay() async {
         let askedDisplays = OSAllocatedUnfairLock<[CGRect]>(initialState: [])

@@ -32,6 +32,9 @@ extension MenuBarItemManager {
 
         let retiredItemNames = RetiredItemNames()
 
+        /// Set by the last read that reached the dividers.
+        fileprivate(set) var isThawIconFolded = false
+
         /// Armed by a deferred profile apply or a follow-up, so the rebalance waits for a complete cache.
         var pendingDeferredOverflowRebalance = false
     }
@@ -307,7 +310,6 @@ extension MenuBarItemManager {
     ) -> [String]? {
         let liveVisible = Set(cache[.visible].map(\.uniqueIdentifier))
         let previousLiveVisible = lastMirroredLiveVisibleIdentifiers
-        lastMirroredLiveVisibleIdentifiers = liveVisible
         guard !authoredVisibleOrderPendingPhysicalApply,
               !arrangementIsManual,
               !menuBarAgentIgnoresPreferredPositions,
@@ -323,14 +325,14 @@ extension MenuBarItemManager {
     }
 
     /// Mirror only settled, concealed geometry; reveal interleaving must not become saved order that reconciliation enforces.
-    /// placedByUser skips the quiet period after a ⌘-drag, whose order is the user's own; every other guard still applies.
-    func mirrorSavedSectionOrderIfSettled(
+    /// placedByUser skips the quiet period after a ⌘-drag, whose order is the user's own; every other guard still applies. Returns whether the mirror was taken.
+    @discardableResult func mirrorSavedSectionOrderIfSettled(
         from cache: ItemCache,
         controlItems: ControlItemPair? = nil,
         placedByUser: Bool = false,
         displays: [CGRect] = BarAxis.liveDisplayBounds(),
         controller: (any MenuBarSectionControlling)? = nil
-    ) {
+    ) -> Bool {
         let controller = controller ?? sectionController
         let isAnySectionRevealed = controller?.revealedSection != nil
         let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended
@@ -342,18 +344,18 @@ extension MenuBarItemManager {
                 isApplyingProfileLayout: isApplyingProfileLayout
             )
         guard placedByUser || savedOrderMirrorGate.allowsMirror(identifiers: Set(cache.managedItems.map(\.uniqueIdentifier)), sectionRevealed: isAnySectionRevealed, transientFrame: SavedOrderMirrorGate.transientFrame(among: cache[.visible], displays: displays)), shouldPersistLayoutSnapshot else {
-            return
+            return false
         }
         // Concealed buckets retain old frames, which cannot describe the current bar.
         guard !ControlOrderRules.framesSpanSeveralBars(cache[.visible], displays: displays) else {
             MenuBarItemManager.diagLog.debug("Not mirroring section order: item frames span more than one bar")
-            return
+            return false
         }
         if let controlItems,
            let misplaced = ControlOrderRules.dividerMisplacement(controlItems, among: cache[.visible], displays: displays)
         {
             MenuBarItemManager.diagLog.debug("Not mirroring section order: \(misplaced)")
-            return
+            return false
         }
 
         // Consolidate split groups before mirroring them back into savedSectionOrder.
@@ -364,8 +366,9 @@ extension MenuBarItemManager {
         // Preserve pending authored Visible edits over old geometry; otherwise mirror command-drags the controller cannot observe (hidden sections have no live geometry).
         let mirrored = computeSectionOrder(from: cache)
         let visibleKey = sectionKey(for: .visible)
-        let preservedVisible = visibleOrderPreservedAcrossArrival(mirrored: mirrored, cache: cache)
-        if placedByUser || profileOrderHold?.isOver(membersSeenAt: missingRepublishMemo.lastSawMembers, membersStillLeftOut: missingRepublishMemo.hasLeftOutMembers(among: LeftOutMemberWatch.savedVisibleMembers(of: self)), userArrangedAt: lastUserMenuBarDragEnd) == true {
+        let preservedVisible = (host.isNativeHidingActive() && (placedByUser || savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd))) ? nil : visibleOrderPreservedAcrossArrival(mirrored: mirrored, cache: cache)
+        lastMirroredLiveVisibleIdentifiers = Set(cache[.visible].map(\.uniqueIdentifier))
+        if (placedByUser && !profileOrderHoldFollowsDrag) || profileOrderHold?.isOver(membersSeenAt: missingRepublishMemo.lastSawMembers, membersStillLeftOut: missingRepublishMemo.hasLeftOutMembers(among: LeftOutMemberWatch.savedVisibleMembers(of: self)), userArrangedAt: lastUserMenuBarDragEnd) == true {
             profileOrderHold = nil
         }
         let resolvedMirrored: [String: [String]] = if authoredVisibleOrderPendingPhysicalApply || profileOrderHold != nil {
@@ -385,44 +388,9 @@ extension MenuBarItemManager {
                 savedOrderMirrorGate.noteMirrored()
             }
         }
-        // The controller's record follows every accepted mirror, equal or not, or a
-        // ⌘-drag it cannot observe would leave it behind until a membership change.
-        adoptMirroredOrder(resolvedMirrored, controller: controller)
-    }
-
-    /// Coalesce environment and cache rebalances to prevent assertion-reflow feedback.
-    /// Run the merged request so later observations cannot weaken explicit or immediate intent.
-    func scheduleOverflowRebalance(
-        cause: RepairOrchestrator.Cause,
-        reason: LayoutChangeReason,
-        immediate: Bool = false
-    ) {
-        let request = OverflowRebalanceRequest(reason: reason, immediate: immediate)
-        let merged = request.merged(into: overflowRebalance.intent)
-        overflowRebalance.request(merged, cause: cause, on: repairs)
-        let readCache: @MainActor () async -> Void = { [weak self] in await self?.cacheItemsRegardless(skipRecentMoveCheck: true) }
-        overflowRebalance.arm { turn in
-            Task { [weak self] in
-                guard let self else { return }
-                try? await Task.sleep(for: .milliseconds(300))
-                guard !Task.isCancelled, let hold = await self.repairs.enter(.overflowRebalance) else { return }
-                // Read after the wait, so requests merged while queued are honoured.
-                let effective = self.overflowRebalance.intent ?? request
-                let aftermath = RepairTurn.Aftermath()
-                let didRebalance = await self.rebalanceOverflowIfNeeded(
-                    reason: effective.reason,
-                    immediate: effective.immediate,
-                    aftermath: aftermath,
-                    permit: StoreWritePermit(hold)
-                )
-                self.repairs.leave(hold)
-                await aftermath.readCacheIfOwed(readCache)
-                // Cancelled tasks leave merged intent for their replacements.
-                guard !Task.isCancelled else { return }
-                self.overflowRebalance.fulfil(turn)
-                await self.runOverflowRebalanceFollowUp(didRebalance: didRebalance)
-            }
-        }
+        // The record follows equal mirrors too, or a ⌘-drag it cannot observe would leave it behind.
+        adoptMirroredOrder(resolvedMirrored, controller: controller, placedByUser: placedByUser)
+        return true
     }
 
     /// Match the exact bundle namespace in namespace:title IDs; the colon prevents loose-prefix collisions.
@@ -450,37 +418,18 @@ extension MenuBarItemManager {
         })
     }
 
-    /// The dividers for a pass that works off the item cache, which drops them: the pair the last
-    /// walk found, otherwise stand-ins at the leading edge of the display the pass works on.
-    func cacheDividers(on displayID: CGDirectDisplayID? = nil) -> ControlItemPair {
-        let display = displayID ?? itemCache.displayID ?? Bridging.getActiveMenuBarDisplayID()
-        return CacheDividers.pair(
-            live: lastKnownControlItems,
-            // NSScreen.main is the screen with the key window, so it is only the last fallback.
-            leadingX: CacheDividers.leadingX(display: display.map { CGDisplayBounds($0) }, mainScreen: NSScreen.main?.frame),
-            alwaysHiddenEnabled: configuration.isAlwaysHiddenSectionEnabled,
-            ownerPID: ProcessInfo.processInfo.processIdentifier
-        )
-    }
-
-    /// Retain the last good cache across control publication gaps to avoid vanishing icons and losing recovery snapshots.
-    /// Suppress missing-control alerts during startup registration; report gaps that survive settling.
-    private func logMissingControlItems(
-        items: [MenuBarItem],
-        itemWindowIDs: [CGWindowID],
-        hiddenControlItemWID: CGWindowID?,
-        alwaysHiddenControlItemWID: CGWindowID?
+    /// A folded icon comes from the last cache, so the read counts as merged.
+    private func noteThawIconFolded(
+        _ items: [MenuBarItem],
+        freshItems: [MenuBarItem],
+        isFresh: Bool,
+        displayID: CGDirectDisplayID?,
+        read: inout BarReadRecord.Read
     ) async {
-        if barSettling.isSettling {
-            MenuBarItemManager.diagLog.debug(
-                "cacheItemsRegardless: control items not yet registered by MenuBarAgent (startup settling); retaining last-good cache silently. Items remaining: \(items.count)"
-            )
-        } else {
-            MenuBarItemManager.diagLog.warning("cacheItemsRegardless: Missing control item for hidden section (expected tag: \(MenuBarItemTag.hiddenControlItem)); retaining last-good cache. Items remaining: \(items.count), windowIDs: \(itemWindowIDs.count). hiddenControlItemWID=\(hiddenControlItemWID.map { "\($0)" } ?? "nil"), alwaysHiddenControlItemWID=\(alwaysHiddenControlItemWID.map { "\($0)" } ?? "nil")")
-            await MainActor.run {
-                self.areControlItemsMissing = true
-            }
-        }
+        let isFolded = await isThawIconFolded(items, isFresh: isFresh, displayID: displayID)
+        cacheCycleState.isThawIconFolded = isFolded
+        guard isFolded else { return }
+        read.noteFreshInventory(items: items, freshInventoryItems: freshItems, merged: true)
     }
 
     /// Discover dividers or synthesize them on macOS 27; nil requires retaining the last good cache.
@@ -504,7 +453,7 @@ extension MenuBarItemManager {
             return (discoveredControlItems, items)
         }
 
-        if CacheDividers.standInsAllowed(byBackend: MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items), thawIconTurnedOff: (configuration as? any ThawIconSetting)?.showThawIcon == false, walked: items) {
+        if cacheCycleState.isThawIconFolded || CacheDividers.standInsAllowed(byBackend: MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items), thawIconTurnedOff: (configuration as? any ThawIconSetting)?.showThawIcon == false, walked: items) {
             // macOS 27 exposes no AX element or window for zero-length dividers, so no live pair is known any more.
             lastKnownControlItems = nil
             let controlItems = cacheDividers(on: displayID)
@@ -522,15 +471,6 @@ extension MenuBarItemManager {
             alwaysHiddenControlItemWID: alwaysHiddenControlItemWID
         )
         return nil
-    }
-
-    /// Schedule a settled follow-up pass after relocation.
-    private func scheduleRecacheAfterRelocation() {
-        MenuBarItemManager.diagLog.debug("Relocated new leftmost items; scheduling recache")
-        Task { [weak self] in
-            try? await Task.sleep(for: MenuBarItemManager.uiSettleDelay)
-            await self?.cacheItemsRegardless(skipRecentMoveCheck: true)
-        }
     }
 
     /// Rebuild on app, space, move, or layout events, but defer recent moves, active command-drags, and concurrent passes to avoid unstable positions.
@@ -719,9 +659,10 @@ extension MenuBarItemManager {
 
         // Use ControlItem window IDs when macOS 26+ tag and title lookups fail.
         let controlItemWindowIDs = liveControlItemWindowIDs()
-        let hiddenControlItemWID = controlItemWindowIDs.hidden
-        let alwaysHiddenControlItemWID = controlItemWindowIDs.alwaysHidden
+        let (hiddenControlItemWID, alwaysHiddenControlItemWID) = (controlItemWindowIDs.hidden, controlItemWindowIDs.alwaysHidden)
 
+        // Thaw's icon can start out folded, and no walk reaches it until overflow makes room, so this pass only observes.
+        await noteThawIconFolded(items, freshItems: inventory.freshItems, isFresh: inventory.knownInventory.isFresh, displayID: displayID, read: &readCandidate)
         guard let resolved = await resolveControlItems(
             items: items,
             itemWindowIDs: itemWindowIDs,
@@ -748,7 +689,7 @@ extension MenuBarItemManager {
         // Partial inventory, or one merged with cached items, can populate the editor, but cannot
         // authorize boundary repairs or replace saved order with retained geometry.
         lastKnownControlItems = CacheDividers.live(controlItems)
-        if isPartialMerge || !inventory.knownInventory.isFresh {
+        if isPartialMerge || cacheCycleState.isThawIconFolded || !inventory.knownInventory.isFresh {
             await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, read: readCandidate, observationOnly: true)
             return
         }

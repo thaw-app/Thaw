@@ -137,9 +137,11 @@ struct ProfileOrderHoldTests {
         #expect(manager.profileOrderHold != nil)
     }
 
-    @Test("An item the user placed ends the hold, and the record follows the bar")
+    @Test("An item the user placed after the profile ends the hold, and the record follows the bar")
     func userPlacementEndsTheHold() {
         let manager = Self.heldManager()
+        manager.profileOrderHold = ProfileOrderHold(startedAt: .now - .seconds(1))
+        manager.lastUserMenuBarDragEnd = .now
         manager.missingRepublishMemo.noteMissing(["com.apple.TimeMachine:Item-0"])
 
         Self.mirror(manager, placedByUser: true)

@@ -25,6 +25,7 @@ struct CaptureScopeGuardTests {
     /// Bridging defines but does not call private capture primitives; leave the SkyLight loader there and enforce call-site boundaries.
     private static let bridgingDefinitions = [
         "packages/MenuBarModel/Sources/MenuBarModel/Bridging.swift",
+        "packages/MenuBarModel/Sources/MenuBarModel/Bridging+ScreenStill.swift",
         "packages/MenuBarModel/Sources/MenuBarModel/Shims.swift",
     ]
 

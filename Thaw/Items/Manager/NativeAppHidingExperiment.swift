@@ -103,6 +103,12 @@ final class NativeAppHidingExperiment {
         }
     }
 
+    /// The apps among these switched off in System Settings without being in Thaw's record. Empty when the read fails.
+    func userSwitchedOff(among bundleIDs: Set<String>) -> Set<String> {
+        guard !bundleIDs.isEmpty, let switchedOff = try? controller.unjournaledHiddenApps(among: bundleIDs) else { return [] }
+        return UserSwitchedOffApps.bundleIDs(switchedOff: switchedOff, ownedByThaw: ExtraVisibilityChannel.keepsOffSystemList)
+    }
+
     /// Takes the app's answer, for the settings process: it previews the Thaw Bar and never opens one.
     func mirrorUserSwitchedOffApps(_ bundleIDs: Set<String>) {
         if bundleIDs != userSwitchedOffBundleIDs {
@@ -166,7 +172,8 @@ final class NativeAppHidingExperiment {
         controller.recoverPreviousSession()
     }
 
-    func start(controller sectionController: RuntimeSectionController, settings: LayoutSettings) {
+    /// `beforeStopping` runs while Native still hides its apps.
+    func start(controller sectionController: RuntimeSectionController, settings: LayoutSettings, beforeStopping: @escaping @MainActor () async -> Void = {}) {
         controller.attach(to: sectionController)
         self.settings = settings
         // Before the first start, which takes over the apps it hides.
@@ -183,6 +190,7 @@ final class NativeAppHidingExperiment {
                 if enabled {
                     enable(settings: settings, isLaunch: isLaunch)
                 } else {
+                    await beforeStopping()
                     controller.disable()
                 }
                 isRunning = controller.isActive
