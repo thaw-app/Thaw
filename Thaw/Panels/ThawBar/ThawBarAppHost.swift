@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Accessibility
 import AppKit
 import MenuBarModel
 import SwiftUI
@@ -161,6 +162,10 @@ final class ThawBarAppHost: ThawBarHost {
         appState?.navigationState.isThawBarPresented = isPresented
         guard let appState else { return }
         appState.itemManager.thawBarPresentationDidChange(isPresented ? contents : nil, appState: appState)
+    }
+
+    func barWasRead(by technology: AccessibilityTechnology) {
+        appState?.itemManager.coveredBar?.readers.noteRead(by: technology)
     }
 
     /// Updates the color before the panel shows; queued frame-change updates would flash the wrong color.

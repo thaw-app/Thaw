@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Accessibility
 import AppKit
 import MenuBarModel
 import SwiftUI
@@ -174,9 +175,15 @@ public protocol ThawBarHost: AnyObject {
     /// After the bar let go of its section. Its glass may still be closing on screen, taking no input.
     /// owningSection is the closed section in section presentation, nil for folders.
     func barDidClose(owningSection: MenuBarSectionName?)
+    /// Can come often. Defaults to nothing.
+    func barWasRead(by technology: AccessibilityTechnology)
 }
 
 public extension ThawBarHost {
+    func barWasRead(by _: AccessibilityTechnology) {
+        // A host without anything over the menu bar has nothing to do.
+    }
+
     func chrome(_ content: some View, shape: ThawBarBorderShape, on _: NSScreen) -> AnyView {
         AnyView(content.background(.regularMaterial, in: shape))
     }
