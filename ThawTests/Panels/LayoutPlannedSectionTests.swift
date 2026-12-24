@@ -21,10 +21,10 @@ private enum Bar {
 /// Under Native, Layout lists each item in the section the saved order puts it in.
 @Suite("Layout lists the planned section")
 struct LayoutPlannedSectionTests {
-    private let saved: [MenuBarSection.Name: [String]] = [
+    private let saved = LayoutDisplayedItems.savedSections([
         .visible: [Bar.thaw, Bar.cpu, Bar.sensors, Bar.memory, Bar.onePassword],
         .hidden: ["org.cryptomator:Item-0"],
-    ]
+    ])
 
     @Test("iStat switched off by overflow is still Visible in Layout")
     func overflowedStaysVisible() {
@@ -48,9 +48,15 @@ struct LayoutPlannedSectionTests {
         #expect(LayoutDisplayedItems.plannedSection(of: Bar.cpu + ":1", saved: saved, assigned: .hidden) == .hidden)
     }
 
+    @Test("An item saved in two sections is listed in the first of them")
+    func savedTwice() {
+        let saved = LayoutDisplayedItems.savedSections([.hidden: [Bar.dropbox], .visible: [Bar.dropbox]])
+        #expect(LayoutDisplayedItems.plannedSection(of: Bar.dropbox, saved: saved, assigned: .alwaysHidden) == .visible)
+    }
+
     @Test("With Always Hidden off its items are listed in Hidden")
     func alwaysHiddenOff() {
-        let saved: [MenuBarSection.Name: [String]] = [.alwaysHidden: [Bar.dropbox]]
+        let saved = LayoutDisplayedItems.savedSections([.alwaysHidden: [Bar.dropbox]])
         #expect(LayoutDisplayedItems.plannedSection(of: Bar.dropbox, saved: saved, assigned: .hidden, allowsAlwaysHidden: false) == .hidden)
     }
 }

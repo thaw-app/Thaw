@@ -158,7 +158,7 @@ extension MenuBarItemManager {
             returning: returning,
             weights: positions,
             divider: dividerWeight,
-            ascending: ControlItemSeating.axisAscends(members: members) ?? RuntimePreferenceKeys.storeAxisAscending(in: positions) ?? true,
+            ascending: StoredWeights.ascend(members: members, positions: positions),
             fixed: Set(rows.filter(\.tag.isLayoutAnchoredSystemItem).map(\.key)),
             occupied: Set(positions.filter { !order.contains($0.key) }.values),
             isParked: store.isParkedWeight
@@ -200,9 +200,7 @@ extension MenuBarItemManager {
         }
         let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }
             .compactMap { item in key(item).flatMap { positions[$0] }.map { (x: item.bounds.midX, weight: $0) } }
-        let ascending = ControlItemSeating.axisAscends(members: members)
-            ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
-            ?? true
+        let ascending = StoredWeights.ascend(members: members, positions: positions)
         let rows = Self.rows(of: ordered, cached: liveItems, key: key).map(\.key)
         let others = Set(positions.filter { !rows.contains($0.key) }.values)
         guard let seats = NativeRevealSeats.siblingSeats(order: rows, weights: positions, ascending: ascending, occupied: others) else { return 0 }
@@ -241,9 +239,7 @@ extension MenuBarItemManager {
         let farDivider = dividers.alwaysHidden.flatMap(weight)
         let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }
             .compactMap { item in weight(item).map { (x: item.bounds.midX, weight: $0) } }
-        let ascending = ControlItemSeating.axisAscends(members: members)
-            ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
-            ?? true
+        let ascending = StoredWeights.ascend(members: members, positions: positions)
 
         var written: [String: Int] = [:]
         var table = positions

@@ -817,7 +817,7 @@
     "file": "Thaw/MenuBar/Backends/ReadOnlyPositionStore.swift",
     "line": 110
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 72 lines",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 70 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",

@@ -86,15 +86,14 @@ extension MenuBarItemManager {
         observationOnly: Bool
     ) {
         refreshItemsNotShownOnBar()
-        let owesDeferredWork = Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan)
-        if !owesDeferredWork {
-            // Most reads change nothing, and Forget Item waits for several in a row that lack an item.
-            noteCacheSightings(in: context.cache, unchanged: true)
-        }
-        if owesDeferredWork {
+        if Self.unchangedCacheOwesDeferredWork(observationOnly: observationOnly, awaitsFullScan: publishedCacheAwaitsFullScan) {
             MenuBarItemManager.diagLog.debug("Menu bar item cache unchanged; running the work a partial scan left to this one")
             finishPublishedCache(context, running: running)
-        } else if Self.canConsumeDeferredOverflowRebalance(
+            return
+        }
+        // Most reads change nothing, and Forget Item waits for several in a row that lack an item.
+        noteCacheSightings(in: context.cache, unchanged: true)
+        if Self.canConsumeDeferredOverflowRebalance(
             pending: cacheCycleState.pendingDeferredOverflowRebalance,
             hasFreshKnownInventory: cacheCycleState.lastRead.hasFreshKnownInventory
         ) {

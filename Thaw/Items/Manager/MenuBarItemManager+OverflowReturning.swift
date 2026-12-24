@@ -7,13 +7,27 @@
 
 import MenuBarModel
 
+/// Asks for a pass again and again, since one request can be dropped, as while automatic writes are paused.
+@MainActor
+enum OverflowAsking {
+    static let again: Duration = .seconds(5)
+    static let limit = 24
+
+    /// Ends when `pass` answers false or the task is cancelled.
+    static func run(after delay: Duration, every interval: Duration, _ pass: @MainActor () async -> Bool) async {
+        var wait = delay
+        for _ in 0 ..< limit {
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled, await pass() else { return }
+            wait = interval
+        }
+    }
+}
+
 @MainActor
 final class OverflowReturnSeats: OverflowPassPart {
     /// macOS can keep rewriting the table, which must not hold an app back for good.
     static let retryAfter: Duration = .seconds(10)
-
-    static let askAgainAfter: Duration = .seconds(5)
-    static let askLimit = 24
 
     private var seatedAt = [String: ContinuousClock.Instant]()
     private var followUp: Task<Void, Never>?
@@ -38,16 +52,12 @@ final class OverflowReturnSeats: OverflowPassPart {
         apps.filter { app in seatedAt[app].map { $0.duration(to: now) < settle } ?? false }
     }
 
-    /// A single request can be dropped, as while automatic writes are paused.
-    func ask(after delay: Duration, every interval: Duration = askAgainAfter, _ pass: @escaping @MainActor () -> Void) {
+    func ask(after delay: Duration, every interval: Duration = OverflowAsking.again, _ pass: @escaping @MainActor () -> Void) {
         followUp?.cancel()
         followUp = Task {
-            var wait = delay
-            for _ in 0 ..< Self.askLimit {
-                try? await Task.sleep(for: wait)
-                guard !Task.isCancelled else { return }
+            await OverflowAsking.run(after: delay, every: interval) {
                 pass()
-                wait = interval
+                return true
             }
         }
     }
@@ -140,24 +150,19 @@ nonisolated struct OverflowReturning {
 
 @MainActor
 final class OverflowReturningState: OverflowPassPart {
-    static let askAgainAfter: Duration = .seconds(5)
-    static let askLimit = 24
-
     var returning = OverflowReturning()
     var areDrawn = false
     private var recheck: Task<Void, Never>?
     private var isAsking = false
 
-    /// One request can be dropped, as while automatic writes are paused. Ends when `pass` answers false.
-    func ask(after delay: Duration, every interval: Duration = askAgainAfter, _ pass: @escaping @MainActor () async -> Bool) {
+    /// Ends when `pass` answers false.
+    func ask(after delay: Duration, every interval: Duration = OverflowAsking.again, _ pass: @escaping @MainActor () async -> Bool) {
         recheck?.cancel()
         isAsking = true
         recheck = Task { [weak self] in
-            var wait = delay
-            for _ in 0 ..< Self.askLimit {
-                try? await Task.sleep(for: wait)
-                guard !Task.isCancelled, self?.isAsking == true, await pass() else { return }
-                wait = interval
+            await OverflowAsking.run(after: delay, every: interval) {
+                guard self?.isAsking == true else { return false }
+                return await pass()
             }
         }
     }
