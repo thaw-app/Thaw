@@ -83,4 +83,81 @@ nonisolated enum NativeRevealSeats {
         }
         return nil
     }
+
+    /// Nil when the rows already sit right or no seat is free. Only `returning` rows move, or one pushed along to make a gap.
+    /// siblingSeats can't reunite an app split around Thaw's icon, since it only trades the app's own weights.
+    static func returnSeats(
+        order: [String],
+        returning: Set<String>,
+        weights: [String: Int],
+        divider: Int,
+        ascending: Bool,
+        fixed: Set<String> = [],
+        occupied: Set<Int> = [],
+        isParked: (Int) -> Bool = { _ in false }
+    ) -> [String: Int]? {
+        // Depth grows toward the left of the bar whichever way the weights run.
+        let depth: (Int) -> Int = { ascending ? -$0 : $0 }
+        let rows = order.compactMap { key in
+            weights[key].flatMap { isParked($0) && !returning.contains(key) ? nil : (key: key, depth: depth($0), parked: isParked($0)) }
+        }
+        // Rows out of order count too: they are not moved, so a seat on one would be a tie.
+        let taken = Set(occupied.map(depth)).union(rows.filter { !returning.contains($0.key) }.map(\.depth))
+        var written: [String: Int] = [:]
+        // Without the seats written here, to tell a row this pushes aside from one already out of order.
+        var previous = depth(divider)
+        var previousUntouched = previous
+        for (index, row) in rows.enumerated() {
+            if returning.contains(row.key) {
+                let next = rows[(index + 1)...].first { !returning.contains($0.key) && $0.depth < previous }
+                if !row.parked, row.depth < previous, next.map({ row.depth > $0.depth }) ?? true {
+                    previous = row.depth
+                    continue
+                }
+            } else {
+                guard row.depth < previousUntouched else { continue }
+                previousUntouched = row.depth
+                if row.depth < previous {
+                    previous = row.depth
+                    continue
+                }
+                guard !fixed.contains(row.key) else { return nil }
+            }
+            var seat = previous - 1
+            while taken.contains(seat) {
+                seat -= 1
+            }
+            written[row.key] = seat
+            previous = seat
+        }
+        let seats = written.mapValues { ascending ? -$0 : $0 }
+        guard !seats.isEmpty, seats.values.allSatisfy({ $0 > 0 }) else { return nil }
+        return seats
+    }
+
+    /// Reuses the weights the rows hold, so the app keeps its place. Nil when they already follow `order`.
+    /// A row beyond `maxSpread` is a stray and is seated with the rest; none lands on an `occupied` weight, since macOS draws a tie in either order.
+    static func siblingSeats(
+        order: [String],
+        weights: [String: Int],
+        ascending: Bool,
+        occupied: Set<Int> = [],
+        maxSpread: Int = 400
+    ) -> [String: Int]? {
+        let keys = order.filter { weights[$0] != nil }
+        guard keys.count > 1 else { return nil }
+        let held = keys.compactMap { weights[$0] }.sorted()
+        let median = held[held.count / 2]
+        var values = held.map { abs($0 - median) > maxSpread ? median : $0 }.sorted()
+        for index in values.indices {
+            while occupied.contains(values[index]) || (index > 0 && values[index] <= values[index - 1]) {
+                values[index] += 1
+            }
+        }
+        if !ascending {
+            values.reverse()
+        }
+        let seats = Dictionary(uniqueKeysWithValues: zip(keys, values))
+        return seats.allSatisfy { weights[$0.key] == $0.value } ? nil : seats
+    }
 }
