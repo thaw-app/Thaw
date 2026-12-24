@@ -11,7 +11,7 @@ import ThawUI
 
 /// What the keyboard highlight has to follow: the item count and layout.
 private struct KeyboardLayoutKey: Equatable {
-    let count: Int
+    let ids: [String]
     let layout: ThawBarLayout
     let columns: Int
 }
@@ -147,7 +147,9 @@ struct ThawBarContentView: View {
                     hoveredItem = nil
                 }
             },
-            onPressChange: { isPressingItem = $0 }
+            onPressChange: { isPressingItem = $0 },
+            moves: source.canReorder ? ThawBarMove.actions(in: layout) : [],
+            onMove: { [weak panel] in panel?.arrange($0, at: index) }
         )
     }
 
@@ -219,13 +221,14 @@ struct ThawBarContentView: View {
         .frame(maxWidth: screen.frame.width)
         .fixedSize(horizontal: true, vertical: layout == .horizontal)
         // Keep keyboard focus in range and map arrows to the current layout.
-        .onChange(of: KeyboardLayoutKey(count: items.count, layout: layout, columns: gridColumns), initial: true) { _, key in
+        .onChange(of: KeyboardLayoutKey(ids: items.map(\.uniqueIdentifier), layout: layout, columns: gridColumns), initial: true) { _, key in
             let arrangement: ThawBarKeyboardFocus.Arrangement = switch key.layout {
             case .horizontal: .row
             case .vertical: .column
             case .grid: .grid(columns: key.columns)
             }
-            keyboardFocus.update(itemCount: key.count, arrangement: arrangement)
+            keyboardFocus.update(itemCount: key.ids.count, arrangement: arrangement)
+            keyboardFocus.itemsDidChange(key.ids)
         }
         .onAppear {
             Self.diagLog.notice("""

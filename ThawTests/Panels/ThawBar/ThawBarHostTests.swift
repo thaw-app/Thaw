@@ -265,4 +265,75 @@ struct ThawBarHostTests {
         #expect(host.hideSectionCallCount == 1)
         #expect(host.barDidCloseCallCount == 1)
     }
+
+    @Test("Option with an arrow key moves the highlighted item, says so, and keeps the highlight on it")
+    func optionArrowArranges() throws {
+        let screen = try #require(NSScreen.main)
+        let host = MinimalHost()
+        let items = ["Alpha", "Beta", "Gamma"].map(LayoutEditorWorld.item)
+        host.source.listed = items.map(ThawBarEntry.init)
+        host.source.canReorder = true
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        var spoken = [String]()
+        panel.voiceOver = ThawBarVoiceOver(isRunning: { true }, announce: { spoken.append($0) })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen, triggeredByHotkey: true)
+        spoken = []
+        func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = []) throws {
+            try panel.keyDown(with: #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: panel.windowNumber,
+                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
+            )))
+        }
+
+        try press(124, .option)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Alpha", "Gamma"])
+        #expect(panel.keyboardFocus.index == 1)
+        try press(124, .option)
+        try press(124, .option)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Gamma", "Alpha"], "the last press has nowhere to go")
+        try press(123, .option)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Alpha", "Gamma"])
+        let right = String(localized: "Moved \("Alpha") right")
+        #expect(spoken == [right, right, String(localized: "Moved \("Alpha") left")])
+
+        try press(124, [.command, .option])
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Gamma", "Alpha"], "for when another app has Option-arrow")
+        try press(123, [.command, .option])
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Alpha", "Gamma"])
+        spoken.removeLast(2)
+
+        host.source.canReorder = false
+        try press(123, .option)
+        #expect(host.source.listed.map(\.item.title) == ["Beta", "Alpha", "Gamma"])
+        #expect(spoken.count == 3)
+    }
+
+    @Test("The highlight waits on a moved item until the bar lists it in its new place")
+    func highlightFollowsMovedItem() {
+        let focus = ThawBarKeyboardFocus()
+        focus.update(itemCount: 3, arrangement: .row)
+        focus.begin()
+        focus.follow("a", among: ["a", "b", "c"])
+        #expect(focus.index == 0)
+        focus.itemsDidChange(["b", "a", "c"])
+        #expect(focus.index == 1)
+        focus.move(dx: 1, dy: 0)
+        focus.itemsDidChange(["a", "b", "c"])
+        #expect(focus.index == 2, "the arrow keys let go of it")
+        focus.end()
+        focus.follow("a", among: ["a", "b", "c"])
+        #expect(focus.index == nil)
+    }
+
+    @Test("Moves go along a row or a column, and an arrow key names its own", arguments: [
+        (ThawBarLayout.horizontal, [ThawBarMove.left, .right]), (.grid, [.left, .right]), (.vertical, [.up, .down]),
+    ])
+    func movesFollowTheLayout(layout: ThawBarLayout, moves: [ThawBarMove]) {
+        #expect(ThawBarMove.actions(in: layout) == moves)
+        #expect([123, 124, 126, 125].map(ThawBarMove.init(keyCode:)) == ThawBarMove.allCases)
+        #expect(ThawBarMove(keyCode: 36) == nil)
+    }
 }

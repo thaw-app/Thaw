@@ -41,6 +41,8 @@ final class ThawBarKeyboardFocus {
     private var arrangement = Arrangement.row
     /// Apart from index, which is also nil while a bar opened by the keyboard has no items yet.
     private var isInUse = false
+    /// The highlight stays on it until the bar lists it in its new place.
+    private var followedID: String?
     /// Runs when items arrive after begin found none, so the panel can announce the first one.
     @ObservationIgnored var onLateHighlight: () -> Void = {}
 
@@ -54,6 +56,7 @@ final class ThawBarKeyboardFocus {
     /// Ends keyboard use.
     func end() {
         isInUse = false
+        followedID = nil
         index = nil
     }
 
@@ -74,14 +77,34 @@ final class ThawBarKeyboardFocus {
     /// and down. A grid keeps the column: up and down stop where the next row has no item in it.
     func move(dx: Int, dy: Int) {
         guard itemCount > 0, let index else { return }
+        followedID = nil
+        let next = neighbor(of: index, dx: dx, dy: dy)
+        guard next != index else { return }
+        self.index = next
+        scrollRequest += 1
+    }
+
+    /// Index itself where there is no item.
+    func neighbor(of index: Int, dx: Int, dy: Int) -> Int {
         let step = switch arrangement {
         case .row: dx
         case .column: dx + dy
         case let .grid(columns): dx + dy * max(1, columns)
         }
         let target = index + step
-        guard step != 0, target >= 0, target < itemCount else { return }
-        self.index = target
+        return target >= 0 && target < itemCount ? target : index
+    }
+
+    /// Standard hiding lists a moved item in its new place only later.
+    func follow(_ id: String, among ids: [String]) {
+        guard isInUse else { return }
+        followedID = id
+        itemsDidChange(ids)
+    }
+
+    func itemsDidChange(_ ids: [String]) {
+        guard isInUse, let followedID, let place = ids.firstIndex(of: followedID), place != index else { return }
+        index = place
         scrollRequest += 1
     }
 
@@ -90,6 +113,7 @@ final class ThawBarKeyboardFocus {
     /// is. Does nothing while the keyboard is not in use.
     func pointerEntered(_ newIndex: Int) {
         guard index != nil, newIndex >= 0, newIndex < itemCount else { return }
+        followedID = nil
         index = newIndex
     }
 

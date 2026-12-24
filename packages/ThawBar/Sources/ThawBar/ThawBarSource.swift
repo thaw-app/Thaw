@@ -72,8 +72,11 @@ public protocol ThawBarSource: AnyObject {
     /// right-click shows its menu too.
     func menu(for entry: ThawBarEntry) -> NSMenu?
 
-    /// The item's name for its tooltip and accessibility label. Read while the bar draws, so keep it cheap.
+    /// Read while the bar draws, so keep it cheap.
     func name(for entry: ThawBarEntry) -> String
+
+    /// Read while the bar draws, so keep it cheap. Defaults to the name.
+    func tooltip(for entry: ThawBarEntry) -> String
 
     /// Read while the bar draws. When there are no entries and this is non-nil, the bar shows a loading row
     /// for its grace period, then this message. Nil keeps the loading row, then the failure row.
@@ -84,11 +87,29 @@ public protocol ThawBarSource: AnyObject {
 
     /// The badge on the item's app, such as an unread count. Read while the bar draws, like entries(on:).
     func badge(for entry: ThawBarEntry) -> String?
+
+    /// Defaults to false.
+    var canReorder: Bool { get }
+
+    /// Returns whether the move was taken.
+    func reorder(_ entry: ThawBarEntry, nextTo target: ThawBarEntry, after: Bool) -> Bool
 }
 
 public extension ThawBarSource {
     func badge(for _: ThawBarEntry) -> String? {
         nil
+    }
+
+    func tooltip(for entry: ThawBarEntry) -> String {
+        name(for: entry)
+    }
+
+    var canReorder: Bool {
+        false
+    }
+
+    func reorder(_: ThawBarEntry, nextTo _: ThawBarEntry, after _: Bool) -> Bool {
+        false
     }
 
     func keepsBarOpen(for _: ThawBarEntry) -> Bool {

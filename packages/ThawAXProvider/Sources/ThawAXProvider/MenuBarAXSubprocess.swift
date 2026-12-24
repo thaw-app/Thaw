@@ -165,6 +165,7 @@ extension MenuBarItemAXProvider {
         adding extra: ([RawItem]) -> [RawItem] = { _ in [] }
     ) -> [MenuBarItem] {
         var raw: [RawItem] = []
+        var helps: [String?] = []
         var fallbackIndexByBundle: [String: Int] = [:]
 
         for observation in observations where !observation.isOverflowControl {
@@ -190,8 +191,9 @@ extension MenuBarItemAXProvider {
             fallbackIndexByBundle[bundleKey] = derived.fallbackIndex
             guard let item = derived.item else { continue }
             raw.append(item)
+            helps.append(observation.help)
         }
-        let kept = RetitledItemIdentities.resolve(raw)
+        let kept = MenuBarItemHelpMemo.recording(helps, for: RetitledItemIdentities.resolve(raw))
         return assemble(kept + extra(kept))
     }
 

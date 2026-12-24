@@ -23,11 +23,23 @@ enum LayoutGroupMemberDrag {
     }
 
     /// The order with the item at index put before or after the one at target, by the same rule.
-    nonisolated static func order<Item>(_ items: [Item], moving index: Int, members: [Int], nextTo target: Int, after: Bool) -> [Item] {
-        MenuBarItemGroupResolver.placeBlock(
+    /// A target in another group stands for that whole group, since nothing can be put between its items.
+    nonisolated static func order<Item>(
+        _ items: [Item],
+        moving index: Int,
+        members: [Int],
+        nextTo target: Int,
+        after: Bool,
+        targetMembers: [Int] = []
+    ) -> [Item] {
+        var place = after ? target + 1 : target
+        if targetMembers.count > 1, !targetMembers.contains(index), let low = targetMembers.min(), let high = targetMembers.max() {
+            place = after ? high + 1 : low
+        }
+        return MenuBarItemGroupResolver.placeBlock(
             items,
             memberIndices: unit(of: index, members: members, inside: members.contains(target)),
-            toIndexInOriginal: after ? target + 1 : target
+            toIndexInOriginal: place
         )
     }
 
@@ -132,7 +144,7 @@ extension LayoutBarKeyboard {
             undoManager: appState.layoutUndo,
             actionName: moveActionName(view.item)
         )
-        let name = view.item.displayName
+        let name = MenuBarItemTooltip.text(for: view.item)
         announce(direction == .left ? String(localized: "Moved \(name) left") : String(localized: "Moved \(name) right"))
         refocusAfterRebuild(tag: view.item.tag, in: container.section, window: view.window)
     }

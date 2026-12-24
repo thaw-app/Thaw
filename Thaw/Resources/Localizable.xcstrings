@@ -78060,6 +78060,9 @@
         }
       }
     },
+    "Moved %@ down" : {
+      "extractionState" : "manual"
+    },
     "Moved %@ left" : {
       "localizations" : {
         "cs" : {
@@ -78185,6 +78188,9 @@
           }
         }
       }
+    },
+    "Moved %@ up" : {
+      "extractionState" : "manual"
     },
     "Moved ^[%lld item](inflect: true) to %@" : {
       "comment" : "VoiceOver announcement after selected Layout items moved to a section",

@@ -164,6 +164,7 @@ final class FakeThawBarSource: ThawBarSource {
     var hasFoundItems = true
     var canShowPictures = true
     var opens = true
+    var canReorder = false
     private(set) var opened = [Open]()
 
     init(_ items: [MenuBarItem] = []) {
@@ -189,6 +190,12 @@ final class FakeThawBarSource: ThawBarSource {
 
     func name(for entry: ThawBarEntry) -> String {
         entry.item.title ?? entry.id
+    }
+
+    func reorder(_ entry: ThawBarEntry, nextTo target: ThawBarEntry, after: Bool) -> Bool {
+        guard let order = ThawBarItemSource.reordered(listed.map(\.item), moving: entry.id, nextTo: target.id, after: after) else { return false }
+        listed = order.map(ThawBarEntry.init)
+        return true
     }
 
     var emptyState: ThawBarEmptyState? {
