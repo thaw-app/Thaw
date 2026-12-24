@@ -80,6 +80,28 @@ public extension ScreenCapture {
         }
     }
 
+    /// While the bar is hidden, or its display shows a full-screen Space, there is a second window with nothing on it.
+    internal static func hostingOrder(_ windows: [(id: CGWindowID, layer: Int)]) -> [CGWindowID] {
+        let barLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
+        // The highest id is the most recently realized.
+        return windows.sorted { ($0.layer == barLayer ? 0 : 1, $1.id) < ($1.layer == barLayer ? 0 : 1, $0.id) }.map(\.id)
+    }
+
+    internal static func hasInk(_ image: CGImage) -> Bool {
+        var alpha = [UInt8](repeating: 0, count: image.width * image.height)
+        guard let context = CGContext(
+            data: &alpha,
+            width: image.width,
+            height: image.height,
+            bitsPerComponent: 8,
+            bytesPerRow: image.width,
+            space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue
+        ) else { return true }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return alpha.contains { $0 > 12 }
+    }
+
     static func logMenuBarHostingWindowCandidates(
         displayID: CGDirectDisplayID,
         reason: String
@@ -118,10 +140,24 @@ public extension ScreenCapture {
         visibilityGeneration: UInt64,
         forLiveGeometry: Bool = false
     ) async -> MenuBarHostingCapture? {
-        guard let (window, displayFrame) = await findHostingWindow(displayID: displayID, forLiveGeometry: forLiveGeometry),
-              isCaptureUITicketCurrent(visibilityGeneration), !Task.isCancelled
-        else { return nil }
+        guard let (windows, displayFrame) = await findHostingWindows(displayID: displayID, forLiveGeometry: forLiveGeometry) else { return nil }
+        var blank: MenuBarHostingCapture?
+        for window in windows {
+            guard isCaptureUITicketCurrent(visibilityGeneration), !Task.isCancelled else { return nil }
+            let capture = await captureHostingWindow(window, displayID: displayID, displayFrame: displayFrame, visibilityGeneration: visibilityGeneration)
+            // With one window the caller judges the picture, as a bar with nothing on it is blank too.
+            if windows.count == 1 || capture.map({ hasInk($0.image) }) == true { return capture }
+            blank = blank ?? capture
+        }
+        return blank
+    }
 
+    private static func captureHostingWindow(
+        _ window: SCWindow,
+        displayID: CGDirectDisplayID,
+        displayFrame: CGRect,
+        visibilityGeneration: UInt64
+    ) async -> MenuBarHostingCapture? {
         // The scale comes from the display, not a ScreenCaptureKit filter:
         // building that filter trips a SkyLight assertion and aborts the helper.
         let reportedScale = displayPixelScale(displayID)
@@ -163,10 +199,10 @@ public extension ScreenCapture {
         )
     }
 
-    private static func findHostingWindow(
+    private static func findHostingWindows(
         displayID: CGDirectDisplayID,
         forLiveGeometry: Bool
-    ) async -> (SCWindow, CGRect)? {
+    ) async -> ([SCWindow], CGRect)? {
         if isHostingWindowMissFresh(on: displayID) {
             diagLog.debug(
                 "captureMenuBarHostingWindowAsync: no MenuBarAgent hosting window on display \(displayID); " +
@@ -190,19 +226,18 @@ public extension ScreenCapture {
         }
 
         // isOnScreen is not checked: SCK reports these windows off-screen. The
-        // bundle ID filter excludes per-app proxy windows; the highest
-        // windowID is the most recently realized.
-        let window = menuBarHostingWindowCandidates(in: content, displayFrame: displayFrame)
-            .max { $0.windowID < $1.windowID }
+        // bundle ID filter excludes per-app proxy windows.
+        let candidates = menuBarHostingWindowCandidates(in: content, displayFrame: displayFrame)
+        let windows = hostingOrder(candidates.map { ($0.windowID, $0.windowLayer) }).compactMap { id in candidates.first { $0.windowID == id } }
 
-        guard let window else {
+        guard !windows.isEmpty else {
             // No strip fallback: it includes app menus that would poison
             // thumbnails. A clean miss lets callers use app icons.
             logHostingWindowMiss(on: displayID, "no MenuBarAgent hosting window on display \(displayID)")
             return nil
         }
         clearHostingWindowMiss(on: displayID)
-        return (window, displayFrame)
+        return (windows, displayFrame)
     }
 
     private static func captureDesktopIndependentHostingWindow(
