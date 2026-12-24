@@ -42,6 +42,9 @@ final class ThawBarItemSource: ThawBarSource {
             itemManager: appState.itemManager,
             menuBarManager: appState.menuBarManager
         )
+        if let folderMembers {
+            return (appState.itemManager.coveredBar?.completing(items, ofFolder: folderMembers) ?? items).map(ThawBarEntry.init)
+        }
         let listed = foldsKeptFolders
             ? appState.groupFolders.listing(items, in: section, .init(appState: appState), hidesMembers: true)
             : items
@@ -109,6 +112,7 @@ final class ThawBarItemSource: ThawBarSource {
             openedFrom: bar.clickedItemFrame
         )
         appState.groupFolders.openFolder = id
+        appState.itemManager.coveredBar?.hangingFolderDidChange(group.memberIdentifiers)
         return true
     }
 

@@ -26,8 +26,10 @@ final class CoveredBar {
     var rereading: Task<Void, Never>?
     let diagLog = DiagLog(category: "CoveredBar")
 
+    /// `folder` hangs from the section, or opened on its own when there is none.
     nonisolated struct Contents: Equatable {
         var section: MenuBarSection.Name?
+        var folder: [String]?
     }
 
     /// How long after the Thaw Bar closed a click on one of its items can still arrive.
@@ -157,8 +159,9 @@ final class CoveredBar {
         if cover == nil { await rereading?.value }
         guard !Task.isCancelled else { return .finished }
         let listed = cover?.listed ?? currentLists()
+        let folder = contents.folder.map { folderItems($0, listed: listed) } ?? []
         let section = contents.section.flatMap { listed[$0] } ?? []
-        let apps = targets(among: section)
+        let apps = targets(among: CoveredBarTargets.items(ofFolder: folder.filter { !isShownAnyway($0) }, thenOf: section))
         guard !apps.isEmpty else {
             await putBack()
             return .finished
@@ -175,6 +178,7 @@ final class CoveredBar {
             await putBack()
             return .unsettled
         }
+        if let members = contents.folder { cover.folders[members] = folder }
         await photograph(apps, beneath: cover)
         // Closing the Thaw Bar cancels this and puts the bar back itself.
         guard !Task.isCancelled else { return .finished }
