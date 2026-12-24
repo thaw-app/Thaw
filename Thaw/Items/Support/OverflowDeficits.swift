@@ -149,6 +149,7 @@ nonisolated struct OverflowDeficits {
         isCompleteRead: Bool = true,
         hasFreshRead: Bool? = nil,
         readGeneration: UInt64? = nil,
+        lastUnfreshGeneration: UInt64? = nil,
         requiredConfirmations: Int = 1
     ) -> Update {
         let previousWidth = parkedLanes[display.id]?.width
@@ -172,6 +173,7 @@ nonisolated struct OverflowDeficits {
             parkedItems: parkedItems,
             observedShortfall: max(0, referenceBudget - seatedWidth),
             readGeneration: readGeneration,
+            lastUnfreshGeneration: lastUnfreshGeneration,
             requiredConfirmations: requiredConfirmations
         )
         switch confirmation {
@@ -294,6 +296,7 @@ nonisolated private extension OverflowDeficits {
         parkedItems: [ParkedItem],
         observedShortfall: CGFloat,
         readGeneration: UInt64?,
+        lastUnfreshGeneration: UInt64?,
         requiredConfirmations: Int
     ) -> ConfirmationState {
         let parkedUIDs = Set(parkedItems.map(\.canonicalUID))
@@ -311,7 +314,12 @@ nonisolated private extension OverflowDeficits {
             if let readGeneration, readGeneration == pending.lastGeneration {
                 return .duplicateRead
             }
-            let hasGap = readGeneration.map { $0 != (pending.lastGeneration &+ 1) } ?? false
+            // Other reads land between two passes; only a bad one is a reason to start over.
+            let hasGap = if let lastUnfreshGeneration {
+                lastUnfreshGeneration > pending.lastGeneration
+            } else {
+                readGeneration.map { $0 != (pending.lastGeneration &+ 1) } ?? false
+            }
             let overlap = pending.parkedUIDs.intersection(parkedUIDs)
             if hasGap || overlap.isEmpty {
                 nextCount = 1
