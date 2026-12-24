@@ -70,6 +70,16 @@ struct LayoutBarAccessibilityTests {
         #expect(try !LayoutBarKeyboard.handle(key(49), in: tiles[2]))
     }
 
+    @Test("An app's items are named apart, and their help does not repeat the name")
+    func tilesAreNamedApart() throws {
+        let (_, _, _, tiles) = try bar(World.pair())
+        try #require(tiles.count == 2)
+        #expect(tiles[0].accessibilityLabel() != tiles[1].accessibilityLabel())
+        #expect(tiles.map { $0.accessibilityLabel() } == tiles.map { MenuBarItemTooltip.text(for: $0.item) })
+        _ = tiles[0].tooltipController
+        #expect(tiles[0].accessibilityHelp() == nil)
+    }
+
     @Test("Locked bars are dimmed less under Increase Contrast")
     func dim() {
         #expect(LayoutLockedDim.opacity(isLocked: false, increasedContrast: false) == 1)

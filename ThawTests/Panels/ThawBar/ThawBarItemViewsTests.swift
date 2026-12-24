@@ -90,6 +90,18 @@ struct ThawBarItemViewsTests {
         #expect(calls.menuRequests == 0, "a plain right click goes to the app's own menu")
     }
 
+    @Test("A Command-click on an item that can be arranged still clicks it, and arranges nothing")
+    func commandClickClicks() throws {
+        let calls = Calls()
+        let (view, window) = clickView(calls)
+        var reorders = 0
+        view.reorderAction = { _, _ in reorders += 1 }
+        try view.mouseDown(with: mouse(.leftMouseDown, in: window, flags: .command))
+        try view.mouseUp(with: mouse(.leftMouseUp, in: window, flags: .command))
+        #expect(calls.left == 1)
+        #expect(reorders == 0)
+    }
+
     @Test("A release with no press before it is not a click")
     func releaseWithoutPress() throws {
         let calls = Calls()
@@ -230,6 +242,28 @@ struct ThawBarItemViewsTests {
         let widths = try bitmapWidths(in: #require(render.host.layer), drawnAt: size)
         #expect(!widths.isEmpty)
         #expect(widths.allSatisfy { $0 >= side })
+    }
+
+    @Test("VoiceOver is offered the moves a Command-drag makes, by what the item is among its app's items")
+    func itemOffersMoves() async throws {
+        let icon = MenuBarItemDisplayImage.icon(NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in true })
+        var made = [ThawBarMove]()
+        var view = itemView(in: World(), icon)
+        view.moves = [.left, .right]
+        view.onMove = { made.append($0) }
+        let render = OffscreenRender(view.frame(width: 60, height: 40), size: CGSize(width: 60, height: 40))
+        let name = MenuBarItemTooltip.text(for: World.item("Alpha"))
+        await render.settle(within: .seconds(20)) { !render.elements(role: .button, label: name).isEmpty }
+        let button = try #require(render.elements(role: .button, label: name).first)
+        let actions = OffscreenAccessibility.object("accessibilityCustomActions", of: button) as? [NSAccessibilityCustomAction] ?? []
+        #expect(actions.map(\.name).contains(String(localized: "Move left")))
+        let right = try #require(actions.first { $0.name == String(localized: "Move right") })
+        if let handler = right.handler {
+            _ = handler()
+        } else {
+            _ = (right.target as? NSObject)?.perform(right.selector, with: right)
+        }
+        #expect(made == [.right])
     }
 
     @Test("The one highlight is on the keyboard's item while the keyboard is in use, or else under the pointer, and never on an open folder")

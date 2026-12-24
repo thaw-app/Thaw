@@ -49,6 +49,19 @@ struct LayoutSuggestionsTests {
 @MainActor
 @Suite("Thaw Bar keyboard focus")
 struct ThawBarKeyboardFocusTests {
+    @Test("A moved item is scrolled to like a highlighted one, and has no place to go below a grid's last row")
+    func movedItem() {
+        let focus = ThawBarKeyboardFocus()
+        focus.update(itemCount: 5, arrangement: .grid(columns: 3))
+        focus.begin()
+        #expect(focus.neighbor(of: 0, dx: 0, dy: 1) == 3)
+        #expect(focus.neighbor(of: 3, dx: 0, dy: 1) == 3)
+        let opened = focus.scrollRequest
+        focus.follow("a", among: ["b", "a", "c", "d", "e"])
+        #expect(focus.index == 1)
+        #expect(focus.scrollRequest == opened + 1)
+    }
+
     @Test("Nothing is highlighted until the keyboard is used")
     func startsUnfocused() {
         let focus = ThawBarKeyboardFocus()
