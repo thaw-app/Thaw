@@ -20,9 +20,13 @@ final class CoverSession {
     let anchorIcon: ThawBarAnchorIcon?
     /// Items drawn beneath count as shown and those that made room as hidden, so the live list is wrong meanwhile.
     var listed: [MenuBarSection.Name: [MenuBarItem]]
+    /// By its members.
+    var folders: [[String]: [MenuBarItem]] = [:]
     /// These have to be gone again before the covers go.
     var shownApps = Set<String>()
     var returningApps = Set<String>()
+    /// By title. A folder's icon moves beneath the cover as well.
+    private let ownIcons: [String: CGRect]
     /// The covers then only wait for the bar to stand still.
     private(set) var isHandedOver = false
     /// Stays true: the bar is on its way.
@@ -38,11 +42,12 @@ final class CoverSession {
     private static let slideLimit: Duration = .milliseconds(1500)
     private static let iconSlideLimit: Duration = .milliseconds(800)
 
-    private init(covers: [BarCover], lead: BarCover, anchorIcon: ThawBarAnchorIcon?, listed: [MenuBarSection.Name: [MenuBarItem]], look: NSAppearance.Name) {
+    private init(covers: [BarCover], lead: BarCover, anchorIcon: ThawBarAnchorIcon?, ownIcons: [String: CGRect], listed: [MenuBarSection.Name: [MenuBarItem]], look: NSAppearance.Name) {
         self.covers = covers
         self.look = look
         self.lead = lead
         self.anchorIcon = anchorIcon
+        self.ownIcons = ownIcons
         self.listed = listed
         displays = Self.attachedDisplays
         follow()
@@ -80,7 +85,8 @@ final class CoverSession {
         }
         guard !Task.isCancelled, let lead = covers.first(where: { $0.displayID == leadDisplay }) else { return nil }
         let icon = items.first(matching: .visibleControlItem).map { ThawBarAnchorIcon(windowID: $0.windowID, cachedBounds: $0.bounds) }
-        return CoverSession(covers: covers, lead: lead, anchorIcon: icon, listed: listed, look: look)
+        let own = Dictionary(items.filter(\.tag.isThawOwnedNamespace).map { ($0.tag.title, $0.bounds) }, uniquingKeysWith: { first, _ in first })
+        return CoverSession(covers: covers, lead: lead, anchorIcon: icon, ownIcons: own, listed: listed, look: look)
     }
 
     private static var attachedDisplays: Set<CGDirectDisplayID> {
@@ -94,7 +100,11 @@ final class CoverSession {
 
     /// Stands in for the item list, which lacks most of a hidden bar's items.
     var known: [MenuBarItem] {
-        listed.values.flatMap(\.self)
+        listed.values.flatMap(\.self) + folders.values.flatMap(\.self)
+    }
+
+    func bounds(ofOwnItem title: String) -> CGRect? {
+        ownIcons[title]
     }
 
     /// Nil when it shows none there.

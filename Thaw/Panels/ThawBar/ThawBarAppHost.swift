@@ -146,7 +146,7 @@ final class ThawBarAppHost: ThawBarHost {
         guard let appState else {
             return nil
         }
-        contents = .init(section: folderMembers == nil ? section : nil)
+        contents = .init(section: folderMembers == nil ? section : nil, folder: folderMembers)
         return ThawBarItemSource(appState: appState, section: section, folderMembers: folderMembers, foldsKeptFolders: folderMembers == nil)
     }
 
@@ -199,6 +199,7 @@ final class ThawBarAppHost: ThawBarHost {
             resetSectionState(after: owningSection)
         } else {
             appState?.groupFolders.openFolder = nil
+            appState?.itemManager.coveredBar?.hangingFolderDidChange(nil)
         }
         appState?.restoreAccessoryPolicyIfUnused()
         MemoryReclaimer.scheduleRelief(reason: "Thaw Bar closed")
