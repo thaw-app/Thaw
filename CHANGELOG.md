@@ -62,6 +62,7 @@ the items under New and Fixed.
 - With Native hiding, an item that Thaw once read twice while its app was being shown no longer stays in the Thaw Bar and Layout as a second copy. By @mackid1993.
 - With Native hiding, an app you keep in Visible that did not fit now comes out left of Thaw's icon when you open it from the Thaw Bar, a group whole, like any hidden item. It takes the place you gave it again once there is room for it. By @mackid1993.
 - With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
+- The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
