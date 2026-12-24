@@ -215,9 +215,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Cache.swift",
-    "line": 900
+    "line": 899
    },
-   "reason": "File should contain 400 lines or less: currently contains 900",
+   "reason": "File should contain 400 lines or less: currently contains 899",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

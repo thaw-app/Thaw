@@ -385,9 +385,8 @@ extension MenuBarItemManager {
                 savedOrderMirrorGate.noteMirrored()
             }
         }
-        // The controller's record follows every accepted mirror, equal or not, or a
-        // ⌘-drag it cannot observe would leave it behind until a membership change.
-        adoptMirroredOrder(resolvedMirrored, controller: controller)
+        // The record follows equal mirrors too, or a ⌘-drag it cannot observe would leave it behind.
+        adoptMirroredOrder(resolvedMirrored, controller: controller, placedByUser: placedByUser)
     }
 
     /// Coalesce environment and cache rebalances to prevent assertion-reflow feedback.
