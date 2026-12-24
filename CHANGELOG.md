@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
-- Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. Thaw kept the old picture, even with Retake All Pictures.
+- Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. If the strip is faint, hold Option for Retake All Pictures. Thaw kept the old picture either way.
 
 ## [3.1.0-beta.1] - 2026-12-23
 

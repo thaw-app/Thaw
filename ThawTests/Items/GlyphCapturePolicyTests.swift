@@ -498,13 +498,14 @@ struct GlyphLeadingCutTests {
         #expect(!Cache.prewarmNeedsCapture(cachedImage: padded, wouldAttemptCapture: true, retakesClipped: true))
     }
 
-    /// A crop with an icon from inkFrom to inkTo points, and a strip of a neighbour strayWidth points wide at the left edge.
+    /// A 16 pt tall crop with an icon from inkFrom to inkTo points, and a strip of a neighbour strayWidth points wide at
+    /// the left edge, both drawn height points tall.
     private static func strayCrop(
-        strayWidth: CGFloat, inkFrom: CGFloat, inkTo: CGFloat, scale: CGFloat = 1, strayAlpha: CGFloat = 1
+        strayWidth: CGFloat, inkFrom: CGFloat, inkTo: CGFloat, height: CGFloat = 16, scale: CGFloat = 1, strayAlpha: CGFloat = 1
     ) throws -> MenuBarItemGlyphCapture {
         let icon = try crop(width: 24, inkFrom: inkFrom, inkTo: inkTo, scale: scale)
         let stray = try crop(width: 24, inkFrom: 0, inkTo: strayWidth, scale: scale, alpha: strayAlpha)
-        let frame = CGRect(x: 0, y: 0, width: icon.cgImage.width, height: icon.cgImage.height)
+        let frame = CGRect(x: 0, y: 0, width: icon.cgImage.width, height: Int(height * scale))
         let context = try #require(CGContext(
             data: nil, width: icon.cgImage.width, height: icon.cgImage.height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -528,6 +529,21 @@ struct GlyphLeadingCutTests {
         let stray = try Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)
         let cut = try Self.crop(width: 24, inkFrom: 12, inkTo: 21)
         #expect(Cache.preferredRevealedImage(existing: stray, candidate: cut) == stray)
+    }
+
+    @Test("A cut picture with a faint strip of a neighbour loses to a complete one")
+    func cutWithStrayLoses() throws {
+        let complete = try Self.crop(width: 24, inkFrom: 4, inkTo: 21)
+        let cut = try Self.strayCrop(strayWidth: 1, inkFrom: 12, inkTo: 21, strayAlpha: 0.08)
+        #expect(Cache.preferredRevealedImage(existing: complete, candidate: cut) == complete)
+    }
+
+    @Test("A picture caught scaling in loses even when both have a faint strip of a neighbour")
+    func scaledDownWithStraysLoses() throws {
+        let complete = try Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21, strayAlpha: 0.08)
+        let scaledDown = try Self.strayCrop(strayWidth: 1, inkFrom: 9, inkTo: 16, height: 8, strayAlpha: 0.08)
+        #expect(Cache.looksScaledDown(scaledDown, from: complete))
+        #expect(Cache.preferredRevealedImage(existing: complete, candidate: scaledDown) == complete)
     }
 
     @Test("A strip of a neighbour doesn't make a narrow icon look scaled down")
@@ -554,6 +570,15 @@ struct GlyphLeadingCutTests {
 
         let bounds = try #require(Cache.inkBoundsIgnoringStray(of: Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)))
         #expect(bounds == CGRect(x: 4, y: 0, width: 17, height: 16))
+    }
+
+    @Test("A picture saved with a damaged scale is measured without crashing", arguments: [1e300, .infinity])
+    func damagedScale(scale: CGFloat) throws {
+        let stray = try Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)
+        let damaged = MenuBarItemGlyphCapture(cgImage: stray.cgImage, scale: scale)
+        let clean = try Self.crop(width: 24, inkFrom: 4, inkTo: 21)
+        #expect(Cache.inkBoundsIgnoringStray(of: damaged) == Cache.inkBounds(of: damaged))
+        #expect(!Cache.looksScaledDown(clean, from: damaged))
     }
 
     @Test("Ink bounds are in points, and a blank picture has none")

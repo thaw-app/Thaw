@@ -66,8 +66,10 @@ extension MenuBarItemImageCache {
         guard let whole = inkBounds(of: capture) else { return nil }
         guard whole.minX == 0 else { return whole }
         let image = capture.cgImage
-        let gap = Int((strayMinimumGap * capture.scale).rounded(.up))
-        let widestStray = Int(strayMaximumWidth * capture.scale)
+        // A damaged save file can hold a scale whose pixels don't fit an Int.
+        let imageWidth = CGFloat(image.width)
+        let gap = Int(min(strayMinimumGap * capture.scale, imageWidth).rounded(.up))
+        let widestStray = Int(min(strayMaximumWidth * capture.scale, imageWidth))
 
         func columnInk(from start: Int, width: Int) -> CGRect? {
             image.cropping(to: CGRect(x: start, y: 0, width: width, height: image.height))
@@ -115,12 +117,13 @@ extension MenuBarItemImageCache {
 
     /// Whether candidate is the existing picture caught mid-slide: same crop and right edge, left part missing.
     /// Shorter text or a narrower centred symbol doesn't count; identical bytes skip the scan. A strip of a
-    /// neighbour in the existing picture isn't its left part: counting it kept such a picture for good.
+    /// neighbour in either picture isn't its left part: counting one in the existing picture kept it for good,
+    /// and a faint one in the candidate hid a cut.
     static nonisolated func isLeadingCut(_ candidate: MenuBarItemGlyphCapture, of existing: MenuBarItemGlyphCapture) -> Bool {
         guard abs(candidate.pointSize.width - existing.pointSize.width) < 1,
               candidate.cgImage !== existing.cgImage,
               candidate.cgImage.dataProvider?.data != existing.cgImage.dataProvider?.data,
-              let kept = inkBoundsIgnoringStray(of: existing), let new = inkBounds(of: candidate)
+              let kept = inkBoundsIgnoringStray(of: existing), let new = inkBoundsIgnoringStray(of: candidate)
         else { return false }
         let edgeSlack = max(1, kept.width * 0.05)
         return abs(new.maxX - kept.maxX) <= edgeSlack && new.minX - kept.minX > kept.width * leadingCutTolerance
