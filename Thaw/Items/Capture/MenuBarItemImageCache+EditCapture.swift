@@ -116,45 +116,51 @@ extension MenuBarItemImageCache {
     /// An app goes on listing its items at old seats while none is drawn, so only the drawn bar decides.
     /// With `replacing`, targets that have a picture get a new one and the caller saves.
     @MainActor
-    func photographDrawnTargets(_ targetKeys: Set<String>, appState: AppState, notes: EditPictureTargets.Notes? = nil) async -> (line: String, captured: Int, isComplete: Bool) {
+    func photographDrawnTargets(
+        _ targetKeys: Set<String>, appState: AppState, replacing: Bool = false, known: [MenuBarItem] = [], notes: EditPictureTargets.Notes? = nil
+    ) async -> (line: String, captured: Int, isComplete: Bool, wasDrawn: Bool) {
         let manager = appState.itemManager
         let controller = appState.menuBarManager.sectionController
-        guard let displayID = manager.itemDisplayID else { return ("no display", 0, false) }
+        guard let displayID = manager.itemDisplayID else { return ("no display", 0, false, false) }
         let live = await MenuBarItem.getMenuBarItems(on: displayID, freshOnly: true)
-        let targets = live.filter { targetKeys.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) && image(for: $0.tag) == nil }
+        let targets = live.filter { targetKeys.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) && (replacing || image(for: $0.tag) == nil) }
         let reader = LiveMenuBarCaptureReader(
             geometryOwners: Self.captureGeometryOwners(for: targets, knownItems: manager.managedItems, recentItems: manager.onScreenItemSnapshot.items)
         )
         guard let bar = await reader.drawnBarOnDisplay(CGDisplayBounds(displayID)) else {
-            return ("drawn bar unreadable or mid-change", 0, false)
+            return ("drawn bar unreadable or mid-change", 0, false, false)
         }
         notes?.reading = Self.reading(of: live, in: bar)
-        let drawn = targets.filter { !Self.drawnEntries(of: $0, in: bar).isEmpty }
+        // Out of sight, as in full screen, the bar is drawn but the apps list nothing.
+        let isOutOfSight = targets.isEmpty && replacing && MenuBarPresence.barFrame(on: displayID) == nil
+        let drawn = isOutOfSight ? hiddenBarTargets(targetKeys, known: known, drawn: bar, appState: appState) : targets.filter { !Self.drawnEntries(of: $0, in: bar).isEmpty }
         guard !drawn.isEmpty else {
             let line = "drawn 0/\(targets.count): MenuBarAgent draws none of their apps; they report \(targets.map { "\($0.tag.title)@\(Int($0.bounds.minX))w\(Int($0.bounds.width))" })"
-            return (line, 0, false)
+            return (line, 0, false, false)
         }
         let drawnKeys = Set(drawn.flatMap { [$0.uniqueIdentifier, MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)] })
         let admission = CapturePublicationPolicy.admit(layout: manager.layoutPublication, displayID: displayID)
         let pass = await captureImages(
             of: drawn,
             appState: appState,
-            freshBounds: true,
+            freshBounds: !isOutOfSight,
             concealedIdentifiers: controller.effectivelyConcealedIdentifiers.subtracting(drawnKeys),
             // A target that kept failing while it was not drawn gets a fresh try now that it is.
             forgivenTags: Set(drawn.map(\.tag)),
             geometryOwners: reader.geometryOwners,
-            seatsOnDrawnBar: true
+            seatsOnDrawnBar: !isOutOfSight,
+            // The app's menus are out of sight with the bar, and end left of everything drawn on it.
+            menuEdge: isOutOfSight ? drawn.map(\.bounds.minX).min().map { $0 - 1 } : nil
         )
         let committed = commitRecapturePassSavingConcealed(pass, admission: admission, ignoreRecentMove: true, appState: appState)
-        if committed {
+        if committed, !replacing {
             saveToDisk()
         }
         let seats = pass.unreadable.isEmpty ? DrawnSeats() : await reader.drawnSeats(for: pass.unreadable.map { ($0, $0.bounds) }, displayID: displayID)
         let line = "drawn \(drawn.count)/\(targets.count) captured \(pass.captured.count) unreadable \(pass.unreadable.count) committed \(committed)"
             + Self.unreadableReasons(pass, seats: seats, bar: bar)
         let isComplete = targetKeys.allSatisfy { key in live.contains { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) == key && image(for: $0.tag) != nil } }
-        return (line, committed ? pass.captured.count : 0, isComplete)
+        return (line, committed ? pass.captured.count : 0, isComplete, !pass.captured.isEmpty)
     }
 
     private static func reading(of live: [MenuBarItem], in bar: [MenuBarAgentWindow.Entry]) -> EditPictureTargets.Reading {

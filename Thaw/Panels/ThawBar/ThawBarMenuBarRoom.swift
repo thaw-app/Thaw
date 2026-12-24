@@ -38,6 +38,12 @@ nonisolated struct ThawBarMenuBarRoom: Equatable {
         )
     }
 
+    /// macOS draws items about to come back before the first.
+    static func reserving(_ width: CGFloat, before items: [CGRect], in menuBar: CGRect) -> [CGRect] {
+        guard width > 0, let first = items.filter({ $0.intersects(menuBar) }).min(by: { $0.minX < $1.minX }) else { return items }
+        return items + [CGRect(x: first.minX - width, y: first.minY, width: width, height: first.height)]
+    }
+
     @MainActor
     static func live(on screen: NSScreen, appState: AppState) -> Self? {
         let menuBarManager = appState.menuBarManager
@@ -50,7 +56,7 @@ nonisolated struct ThawBarMenuBarRoom: Equatable {
 
         let itemManager = appState.itemManager
         let notDrawn = itemManager.itemsNotShownOnBarTags
-        let items = itemManager.managedItems(for: .visible).filter { !notDrawn.contains($0.tag) }.map(\.bounds)
+        let items = itemManager.managedItems(for: .visible).filter { !notDrawn.contains($0.tag) }
         let overflowControls = menuBarManager.sectionController.nativeOverflowControlBounds(on: screen.displayID)
         let ownerPIDs = WorkspaceBarFollow.runningOwnerPIDs()
         let workspaceBars = ownerPIDs.isEmpty ? [] : WorkspaceBarWindows.frames(
@@ -58,11 +64,14 @@ nonisolated struct ThawBarMenuBarRoom: Equatable {
             ownerPIDs: ownerPIDs,
             menuBar: menuBar
         )
+        let covered = itemManager.coveredBar
+        let shown = covered?.itemFrames(on: screen.displayID)
+            ?? reserving(covered?.awayWidth(besides: items) ?? 0, before: items.map(\.bounds), in: menuBar) + overflowControls
         return find(
             titles: screen.applicationMenuTitles(),
             menuBar: menuBar,
             notch: screen.frameOfNotch,
-            taken: items + overflowControls + workspaceBars
+            taken: shown + workspaceBars
         )
     }
 }

@@ -35,12 +35,16 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     func entries(on _: CGDirectDisplayID) -> [ThawBarEntry] {
-        let items = ThawBarItems.items(
+        let covered = folderMembers == nil ? appState.itemManager.coveredBar?.listed(in: section) : nil
+        let items = covered ?? ThawBarItems.items(
             in: section,
             folderMembers: folderMembers,
             itemManager: appState.itemManager,
             menuBarManager: appState.menuBarManager
         )
+        if let folderMembers {
+            return (appState.itemManager.coveredBar?.completing(items, ofFolder: folderMembers) ?? items).map(ThawBarEntry.init)
+        }
         let listed = foldsKeptFolders
             ? appState.groupFolders.listing(items, in: section, .init(appState: appState), hidesMembers: true)
             : items
@@ -108,6 +112,7 @@ final class ThawBarItemSource: ThawBarSource {
             openedFrom: bar.clickedItemFrame
         )
         appState.groupFolders.openFolder = id
+        appState.itemManager.coveredBar?.hangingFolderDidChange(group.memberIdentifiers)
         return true
     }
 
@@ -159,6 +164,7 @@ final class ThawBarItemSource: ThawBarSource {
         )
         // A move no saved order can hold changed nothing, and must not be announced.
         guard savedOrder() != saved else { return false }
+        appState.itemManager.coveredBar?.didReorder(section, to: order)
         return true
     }
 

@@ -29,11 +29,14 @@ extension ThawBarAppHost {
         guard coversMenus else { return }
         coversMenus = false
         menuBarCover.hide()
-        appState?.menuBarManager.thawBarPanelIfCreated?.unregisterAsMenuBarOverlay()
+        let panel = appState?.menuBarManager.thawBarPanelIfCreated
+        panel?.unregisterAsMenuBarOverlay()
+        panel?.level = ThawBarPanel.level(isInMenuBar: false)
     }
 
     /// Covers the menus before the bar orders in above them.
     func coverMenus(for panel: ThawBarPanel, on screen: NSScreen) {
+        panel.level = ThawBarPanel.level(isInMenuBar: panel.isInMenuBar)
         guard panel.isInMenuBar, let menuBarRoom, let menuBarManager = appState?.menuBarManager else {
             barDidLeaveMenuBar()
             return
@@ -47,6 +50,19 @@ extension ThawBarAppHost {
             capture: { [weak menuBarManager] in await menuBarManager?.backdrop.capture($0) },
             onDismiss: { [weak panel] in panel?.hide() }
         )
+    }
+}
+
+extension ThawBarPanel {
+    /// Above CoveredBar's still, which would hide the bar's end and take its clicks.
+    static func level(isInMenuBar: Bool) -> NSWindow.Level {
+        isInMenuBar ? NSWindow.Level(rawValue: CoveredBarPanel.coverLevel.rawValue + 1) : .mainMenu + 1
+    }
+
+    /// A picture of the menu bar leaves these out.
+    static var windowsInMenuBar: Set<CGWindowID> {
+        let bars = NSApplication.shared.windows.compactMap { $0 as? ThawBarPanel }.filter(\.isInMenuBar)
+        return Set(bars.flatMap { [$0, ($0.host as? ThawBarAppHost)?.menuBarCover.panel] }.compactMap { $0?.windowServerID })
     }
 }
 
