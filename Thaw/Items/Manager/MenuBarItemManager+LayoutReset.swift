@@ -207,7 +207,7 @@ extension MenuBarItemManager {
             visibleLive
         }
         let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID)
-        var desiredFiltered = visibleSegment.map(\.uniqueIdentifier)
+        var desiredFiltered = withFoldedAbsentees(visibleSegment.map(\.uniqueIdentifier), recorded: recordedVisibleOrder, items: items, controller: controller, arrowUp: isNativeOverflowActive, allowsNewAbsentees: usesCacheInventory && cacheCycleState.lastRead.provesFolds(arrowUp: isNativeOverflowActive))
         let hiddenCtrlUID = controlUIDs.hidden
         desiredFiltered.append(hiddenCtrlUID)
         desiredFiltered.append(contentsOf: hiddenLive.map(\.uniqueIdentifier))
@@ -220,6 +220,7 @@ extension MenuBarItemManager {
         for item in visibleSegment {
             sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
         }
+        for identifier in foldedAbsenteeWidths().keys { sectionMap[identifier] = MenuBarSection.Name.visible.rawValue }
         for item in hiddenLive {
             sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.hidden.rawValue
         }
@@ -242,7 +243,7 @@ extension MenuBarItemManager {
         }
 
         let display = OverflowDeficits.Display(id: screen.displayID, width: capacity.displayBounds.width)
-        let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: usesCacheInventory && cacheCycleState.lastRead.isComplete, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
         let allowPendingTrustedWidth = usesCacheInventory && cacheCycleState.lastRead.hasFreshKnownInventory
@@ -250,7 +251,7 @@ extension MenuBarItemManager {
 
         // macOS 27 collapses hidden/overflow AX widths to about 2 pt; floor them to avoid underbudgeting.
         // visibleLive excludes controls, which retain their true thin widths.
-        var uidWidths = [String: CGFloat]()
+        var uidWidths = foldedAbsenteeWidths()
         var collapsedWidthCount = 0
         for item in visibleLive {
             let measured = item.bounds.width
@@ -313,14 +314,8 @@ extension MenuBarItemManager {
         lastOverflowRebalance = .now
         let overflowSet = Set(overflowResult.overflowUIDs)
         let overflowItems = visibleLive.filter { overflowSet.contains($0.uniqueIdentifier) }
-        if overflowItems.count != overflowSet.count {
-            // The setter filters by authored section again, so this unexpected mismatch narrows the set twice.
-            MenuBarItemManager.diagLog.warning(
-                "macOS 27 overflow: \(overflowSet.count) planned but only \(overflowItems.count) resolved to live items"
-            )
-        }
         // Concealment needs no cursor or synthetic drag and is the only action permitted for observed changes.
-        let didChange = followingUpOverflowPass(changed: controller.setOverflowHiddenItems(overflowItems), nativeOverflowActive: isNativeOverflowActive)
+        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, controller: controller), nativeOverflowActive: isNativeOverflowActive)
         if didChange {
             MenuBarItemManager.diagLog.info(
                 "macOS 27 overflow: temporarily concealing \(overflowSet.count) authored-visible item(s)"

@@ -48,7 +48,7 @@ extension MenuBarItemManager {
         let isCompleteRead = context.usesCacheInventory && readRecord.isComplete
         let hasFreshRead = context.usesCacheInventory && readRecord.hasFreshKnownInventory
         let readGeneration: UInt64? = context.usesCacheInventory ? readRecord.generation : nil
-        let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
@@ -99,7 +99,7 @@ extension MenuBarItemManager {
         // carries stale coordinates that must not make a fresh seated item look overlapped.
         let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete
         let freshCanonicalUIDs = context.usesCacheInventory ? lastRead.freshCanonicalUIDs : nil
-        return NotShownOnBar.partitionVisibleLane(
+        let partition = NotShownOnBar.partitionVisibleLane(
             visibleLive: context.visibleLive,
             allItems: context.items,
             visibleControlWidth: context.visibleControlWidth,
@@ -110,11 +110,23 @@ extension MenuBarItemManager {
             isBarSettled: isBarSettled,
             includeVisibleControlPeer: includeControlPeer,
             freshCanonicalUIDs: freshCanonicalUIDs,
+            countsMissingAsFolded: host.isNativeHidingActive() && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true),
             isAuthoredVisible: { controller.authoredSection(for: $0.uniqueIdentifier) == .visible },
             isConcealed: {
                 ItemConcealment.isConcealed($0.uniqueIdentifier, in: overflowIDs)
                     || ItemConcealment.isConcealed($0.uniqueIdentifier, in: concealedIDs)
             }
+        )
+        let absent = isBarSettled && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true)
+            ? foldedAbsenteeWidths().filter { !overflowIDs.contains($0.key) && !concealedIDs.contains($0.key) } : [:]
+        let parked = partition.parkedItems + absent.sorted { $0.key < $1.key }.map {
+            OverflowDeficits.ParkedItem(canonicalUID: $0.key, measuredWidth: $0.value)
+        }
+        return .init(
+            parkedItems: parked,
+            seatedCanonicalUIDs: partition.seatedCanonicalUIDs,
+            seatedWidth: partition.seatedWidth,
+            concealedCount: partition.concealedCount
         )
     }
 

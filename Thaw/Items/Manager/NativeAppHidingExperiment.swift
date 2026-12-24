@@ -103,6 +103,12 @@ final class NativeAppHidingExperiment {
         }
     }
 
+    /// The apps among these switched off in System Settings without being in Thaw's record. Empty when the read fails.
+    func userSwitchedOff(among bundleIDs: Set<String>) -> Set<String> {
+        guard !bundleIDs.isEmpty, let switchedOff = try? controller.unjournaledHiddenApps(among: bundleIDs) else { return [] }
+        return UserSwitchedOffApps.bundleIDs(switchedOff: switchedOff, ownedByThaw: ExtraVisibilityChannel.keepsOffSystemList)
+    }
+
     /// Takes the app's answer, for the settings process: it previews the Thaw Bar and never opens one.
     func mirrorUserSwitchedOffApps(_ bundleIDs: Set<String>) {
         if bundleIDs != userSwitchedOffBundleIDs {

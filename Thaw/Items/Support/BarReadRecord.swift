@@ -103,6 +103,11 @@ nonisolated struct BarReadRecord: Equatable, Sendable {
     /// and nil when every item in the cache came from the fresh read.
     private(set) var freshCanonicalUIDs: Set<String>?
 
+    /// With the arrow up and every owner answering, only Thaw's own folded icon explains the gap.
+    func provesFolds(arrowUp: Bool) -> Bool {
+        isComplete || (arrowUp && hasFreshKnownInventory)
+    }
+
     /// Resolves canonical UIDs in `items` that correspond to items observed fresh in the current pass.
     /// Matches by non-zero `windowID` so post-read identity corrections (source-PID reversion, volatile
     /// titles) keep their corrected canonical UID while retained or recovered stale entries are excluded.
