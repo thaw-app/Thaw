@@ -40,6 +40,7 @@ the items under New and Fixed.
 - With Native hiding, an app with several menu bar items now moves to the Thaw Bar whole when the menu bar is full, even when macOS has already folded some of its items behind its overflow arrow. By @mackid1993.
 - With Native hiding, when the menu bar is full, Thaw hides enough items that macOS no longer folds one behind its overflow arrow. By @mackid1993.
 - On macOS 27, when macOS's overflow arrow stays up, Thaw reads the menu bar again within seconds and makes room, instead of waiting for something else to change. By @mackid1993.
+- With Native hiding, an app that comes back from the Thaw Bar when the menu bar has room again, as after you end a timer, takes the places you gave it in Layout. Its items could come back out of order and on both sides of Thaw's icon. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
