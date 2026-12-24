@@ -132,7 +132,7 @@ extension LayoutBarKeyboard {
             undoManager: appState.layoutUndo,
             actionName: moveActionName(view.item)
         )
-        let name = view.item.displayName
+        let name = MenuBarItemTooltip.text(for: view.item)
         announce(direction == .left ? String(localized: "Moved \(name) left") : String(localized: "Moved \(name) right"))
         refocusAfterRebuild(tag: view.item.tag, in: container.section, window: view.window)
     }

@@ -494,13 +494,13 @@ public nonisolated enum MenuBarItemAXProvider {
             ? nativeOverflowControlSignature(bar: bar, on: display)
             : ([], [])
         var fallbackIndex = 0
-        var raw: [RawItem] = []
+        var raw: [RawItem] = []; var helps: [String?] = []
         let itemHeightCeiling = maxItemHeight(menuBarHeight: AXProviderConfiguration.current.menuBarHeight())
 
         for (childIndex, child) in children.enumerated() {
             guard !isOutOfTime() else { return (raw, false) }
             let readAt = ContinuousClock.now
-            let attributes = AXHelpers.menuBarChildAttributes(for: child, includingRole: namespace == .menuBarAgent)
+            let attributes = AXHelpers.menuBarChildAttributes(for: child, includingRole: namespace == .menuBarAgent, includingHelp: namespace != .menuBarAgent && appBundleID != ourBundleID)
             traceCaptureFrames(of: child, attributes: attributes, childIndex: childIndex, runningApp: runningApp, appBundleID: appBundleID)
             guard let frame = Self.itemFrame(attributes.frame, maximumHeight: itemHeightCeiling) else {
                 continue
@@ -521,9 +521,9 @@ public nonisolated enum MenuBarItemAXProvider {
                 continue
             }
             probedChildren?.append("\(derived.identityTitle) frame=\(NSStringFromRect(frame)) ownerPID=\(ownerPID)")
-            raw.append(item)
+            raw.append(item); helps.append(attributes.help)
         }
-        return (RetitledItemIdentities.resolve(raw), true)
+        return (MenuBarItemHelpMemo.recording(helps, for: RetitledItemIdentities.resolve(raw)), true)
     }
 
     private static func traceCaptureFrames(

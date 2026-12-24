@@ -152,8 +152,13 @@ enum AXReader {
     private static func observation(
         of child: AXUIElement, app: NSRunningApplication, frame: CGRect, isOverflowControl: Bool
     ) -> AXItemObservation {
-        let identifier = AXPrimitives.stringAttribute(child, kAXIdentifierAttribute)
-        let accessibilityDescription = AXPrimitives.stringAttribute(child, kAXDescriptionAttribute)
+        // One message for all labels rather than one per attribute.
+        let labels = AXElement(child).values([kAXIdentifierAttribute, kAXDescriptionAttribute, kAXTitleAttribute, kAXHelpAttribute])
+        func label(_ attribute: String) -> String? {
+            (labels[attribute] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let identifier = label(kAXIdentifierAttribute)
+        let accessibilityDescription = label(kAXDescriptionAttribute)
         // Some apps put the identifier and description on the button, not its container. Read one level
         // deeper only when the item's own value wouldn't win, as the in-process walk does.
         let childElements = needsChildScan(identifier: identifier, description: accessibilityDescription)
@@ -165,7 +170,7 @@ enum AXReader {
             ownerPID: AXPrimitives.pid(of: child) ?? app.processIdentifier,
             identifier: identifier,
             accessibilityDescription: accessibilityDescription,
-            title: AXPrimitives.stringAttribute(child, kAXTitleAttribute),
+            title: label(kAXTitleAttribute),
             frame: frame,
             isOverflowControl: isOverflowControl,
             childIdentifier: childElements
@@ -173,7 +178,8 @@ enum AXReader {
                 .first,
             childDescription: childElements
                 .compactMap { AXPrimitives.stringAttribute($0, kAXDescriptionAttribute) }
-                .first
+                .first,
+            help: label(kAXHelpAttribute)
         )
     }
 
