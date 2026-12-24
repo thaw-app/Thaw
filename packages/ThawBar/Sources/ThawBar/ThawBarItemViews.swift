@@ -99,6 +99,14 @@ struct ThawBarItemView: View {
         }
     }
 
+    private var reorderAction: (MenuBarItem, Bool) -> Void {
+        let entry = self.entry
+        return { [source] target, after in
+            let moved = source.reorder(entry, nextTo: ThawBarEntry(item: target), after: after)
+            ThawBarItemView.diagLog.debug("reorder: \(entry.item.logString) \(after ? "after" : "before") \(target.logString), taken: \(moved)")
+        }
+    }
+
     /// Pressed in, lifted while highlighted, or at rest. Reduce Motion drops the lift.
     var glyphScale: CGFloat {
         if isPressed {
@@ -155,7 +163,8 @@ struct ThawBarItemView: View {
                         onPress: {
                             isPressed = $0
                             onPressChange($0)
-                        }
+                        },
+                        reorderAction: reorderAction
                     )
                 }
                 // The source caches names: an app's name mints an NSRunningApplication
