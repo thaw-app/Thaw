@@ -174,9 +174,92 @@ extension CoveredBar {
         if cover?.isHandedOver == true { revealed = [] }
     }
 
-    /// The menu bar comes back once the Thaw Bar has closed.
-    func press(with event: NSEvent) {
+    /// Handed on once the item is back.
+    func press(on cover: BarCover, atX x: CGFloat, with event: NSEvent) {
+        let seat = cover.layout.seat(atX: x)
+        let isIcon = seat.map { self.cover?.isThawIcon($0, on: cover) ?? false } ?? false
+        let isSecondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
+        let icon = appState.menuBarManager.section(withName: .visible)?.controlItem
+        if isIcon, !isSecondary {
+            // The press closes the Thaw Bar too. Handed on as well, a plain click would open it again.
+            let isPlain = event.modifierFlags.isDisjoint(with: [.command, .option, .shift])
+            guard !isPlain || (contents?.section == nil && closedAt < event.timestamp) else {
+                appState.menuBarManager.thawBarPanelIfCreated?.hide(dismissedBy: MousePress(event))
+                return
+            }
+            icon?.respondToClick(modifierFlags: event.modifierFlags, clickCount: event.clickCount, appState: appState)
+            return
+        }
+        // An item is being opened, and a second click beside it would take what the first was given.
+        guard self.cover?.isHandedOver != true else {
+            // With the Thaw Bar left open by a shortcut or search, the press still closes it.
+            appState.menuBarManager.thawBarPanelIfCreated?.hide(dismissedBy: MousePress(event))
+            return diagLog.debug("dropped a press on the still at \(x): an item is being opened")
+        }
+        let isOpenFolder = !isSecondary && seat.map { closesFolder(at: $0, on: cover, with: event) } ?? false
         appState.menuBarManager.thawBarPanelIfCreated?.hide(dismissedBy: MousePress(event))
+        guard !isOpenFolder else { return }
+        // The app-wide monitor saw this press too, and would open the icon's menu a second time.
+        if isIcon { appState.hidEventManager.pendingControlItemContextMenu = nil }
+        // A Command-press starts a drag, and what it would drag is only now coming back.
+        guard !isIcon, let seat, event.modifierFlags.isDisjoint(with: [.command]) else {
+            replaceTask { covered in
+                await covered.putBack()
+                if isIcon, !Task.isCancelled { icon?.showMenu() }
+            }
+            return
+        }
+        let flags = event.modifierFlags.intersection([.option, .shift])
+        replaceTask { covered in
+            covered.concealRevealed()
+            if covered.manager.overflowRevealRoom.isOwnedByCover { await covered.handBackRoom() }
+            let app = NSRunningApplication(processIdentifier: seat.ownerPID)?.itemOwnerName
+            let wasAway = app.map { covered.cover?.returningApps.contains($0) == true } ?? false
+            let place = await cover.waitForItem(of: seat, wasAway: wasAway, until: .now + Self.clickLimit)
+            guard !Task.isCancelled else { return }
+            guard let place else {
+                covered.diagLog.debug("dropped a press on the still: no item of \(seat.ownerPID) came back near \(seat.frame.minX)")
+                return await covered.putBack()
+            }
+            // On its own: opening an item stops whatever runs here, this task included.
+            Task { [appState = covered.appState] in
+                await covered.open(at: place, of: seat.ownerPID, on: cover.displayID, isSecondary: isSecondary, flags: flags, pressedAt: x, time: event.timestamp)
+                withExtendedLifetime(appState) {}
+            }
+        }
+    }
+
+    private func open(at place: CGRect, of owner: pid_t, on displayID: CGDirectDisplayID, isSecondary: Bool, flags: NSEvent.ModifierFlags, pressedAt x: CGFloat, time: TimeInterval) async {
+        let items = await MenuBarItem.getMenuBarItems(on: displayID, freshOnly: true)
+        let there = items.filter { abs($0.bounds.midX - place.midX) < 3 }
+        guard let item = there.first(where: { $0.reactionPIDs.contains(owner) }) ?? there.first else {
+            diagLog.debug("dropped a press on the still: no item is listed at \(place.minX)")
+            return replaceTask { await $0.putBack() }
+        }
+        // A folder's icon opens on the Thaw Bar's own panel, which has to wait for the bar to be done with.
+        // What macOS itself draws, such as a timer, answers a real click only.
+        guard !item.tag.isThawOwnedNamespace, item.tag.namespace != .menuBarAgent else {
+            return replaceTask { covered in
+                await covered.putBack()
+                // The cover would take the click until the window server has heard that it is gone.
+                try? await Task.sleep(for: .milliseconds(60))
+                guard !Task.isCancelled else { return }
+                guard BarPointer.isLastPress(at: time) else { return covered.diagLog.debug("dropped a press on the still: \(item.logString) was pressed again since") }
+                // The rest of the bar came back meanwhile, which can have moved it.
+                let now = await MenuBarItem.getMenuBarItems(on: displayID, freshOnly: true).first { $0.tag == item.tag }?.bounds
+                guard !Task.isCancelled else { return }
+                guard let now else { return covered.diagLog.debug("dropped a press on the still: \(item.logString) is no longer listed") }
+                BarPointer.postClick(isSecondary: isSecondary, flags: flags, at: CGPoint(x: min(max(x, now.minX + 2), now.maxX - 2), y: now.midY))
+            }
+        }
+        guard flags.isEmpty else {
+            // Only a real click carries modifiers, and Option opens another menu in many apps.
+            let handed = await willOpen(item)
+            await willPress(item)
+            BarPointer.postClick(isSecondary: isSecondary, flags: flags, at: CGPoint(x: min(max(x, place.minX + 2), place.maxX - 2), y: place.midY))
+            return didOpen(item, under: handed)
+        }
+        await manager.clickConcealedItem(item: item, with: isSecondary ? .right : .left, on: displayID)
     }
 }
 

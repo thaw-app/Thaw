@@ -40,4 +40,23 @@ enum BarPointer {
         let bounds = CGDisplayBounds(displayID)
         return bounds.insetBy(dx: 0, dy: -2).contains(location) && location.y < bounds.minY + approach
     }
+
+    /// A click passed on late would close what the user opened meanwhile.
+    static func isLastPress(at time: TimeInterval) -> Bool {
+        let latest = [CGEventType.leftMouseDown, .rightMouseDown].map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min()
+        return isLastPress(age: ProcessInfo.processInfo.systemUptime - time, sinceLatest: latest ?? .infinity)
+    }
+
+    nonisolated static func isLastPress(age: TimeInterval, sinceLatest: TimeInterval) -> Bool {
+        age < 5 && sinceLatest > age - 0.25
+    }
+
+    static func postClick(isSecondary: Bool, flags: NSEvent.ModifierFlags, at point: CGPoint) {
+        let types: [CGEventType] = isSecondary ? [.rightMouseDown, .rightMouseUp] : [.leftMouseDown, .leftMouseUp]
+        for type in types {
+            let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: isSecondary ? .right : .left)
+            event?.flags = CGEventFlags(rawValue: UInt64(flags.rawValue))
+            event?.post(tap: .cghidEventTap)
+        }
+    }
 }

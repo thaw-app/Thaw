@@ -313,6 +313,20 @@ extension BarCover {
         return []
     }
 
+    /// An app drawn beneath the cover all along is off its place until the others are back, and a click would meet another item.
+    func waitForItem(of seat: CoveredBarLayout.Seat, wasAway: Bool, until deadline: SuspendingClock.Instant) async -> CGRect? {
+        var last: CGRect?, latest: CGRect?
+        while deadline > .now, !Task.isCancelled {
+            let now = await Self.drawnBar(on: displayID)?.filter { $0.ownerPID == seat.ownerPID && $0.frame.width > 4 }.map(\.frame)
+                .min { abs($0.midX - seat.frame.midX) < abs($1.midX - seat.frame.midX) }
+            if let now, now == last, wasAway || seat.isBack(at: now) { return now }
+            last = now
+            latest = now ?? latest
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        return wasAway || Task.isCancelled ? nil : latest
+    }
+
     /// Accessibility has the items in place while macOS still slides them there, so the pixels decide.
     func waitForSlide(until deadline: SuspendingClock.Instant, while isValid: () -> Bool) async {
         await waitUntilSame(looks: 2, until: deadline, while: isValid, take: { await self.pictureBeneath() })

@@ -37,6 +37,26 @@ extension CoveredBar {
         guard controller.authoredSection(for: item.uniqueIdentifier) == .visible else { return false }
         return !controller.isEffectivelyConcealed(item) || manager.overflowRevealRoom.added.contains(item.canonicalIdentifier)
     }
+
+    /// On the real bar such a press only closes the folder.
+    func closesFolder(at seat: CoveredBarLayout.Seat, on cover: BarCover, with event: NSEvent) -> Bool {
+        guard let id = self.cover?.folder(at: seat, on: cover),
+              let group = appState.itemGroupManager.groupSet.groups.first(where: { $0.id == id })
+        else { return false }
+        return Self.isFolderOpen(group.memberIdentifiers, in: contents, orClosed: closedFolder, at: closedAt, byPressAt: event.timestamp)
+    }
+
+    /// Also true when a press closed it just before that press gets here.
+    nonisolated static func isFolderOpen(
+        _ members: [String],
+        in contents: Contents?,
+        orClosed closed: [String]?,
+        at closedAt: TimeInterval,
+        byPressAt pressedAt: TimeInterval
+    ) -> Bool {
+        if let contents { return contents == Contents(folder: members) }
+        return closed == members && closedAt >= pressedAt
+    }
 }
 
 extension CoveredBarTargets {

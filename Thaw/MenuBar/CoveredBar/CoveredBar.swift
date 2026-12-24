@@ -21,6 +21,10 @@ final class CoveredBar {
     var revealed: [MenuBarItem] = []
     /// Nil while it is closed.
     private(set) var contents: Contents?
+    /// Set when the Thaw Bar closes.
+    private(set) var closedFolder: [String]?
+    /// On the clock events are stamped with.
+    var closedAt: TimeInterval = 0
     var readers = BarReaders()
     /// Kept until the bar is read again: its items are where it showed them.
     var uncovered: CoverSession?
@@ -88,8 +92,10 @@ final class CoveredBar {
     }
 
     func thawBarDidClose() {
-        guard contents != nil else { return }
-        contents = nil
+        guard let contents else { return }
+        closedFolder = contents.section == nil ? contents.folder : nil
+        self.contents = nil
+        closedAt = ProcessInfo.processInfo.systemUptime
         replaceTask { covered in
             try? await Task.sleep(for: Self.clickGrace)
             guard !Task.isCancelled else { return }
@@ -209,8 +215,8 @@ final class CoveredBar {
         // One that macOS goes on drawing all the same must not keep the pictures from ever starting.
         let going = tries < Self.goingTries ? hiddenApps() : []
         let isGoing = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName.map(going.contains) ?? false }
-        cover = await CoverSession.make(leadDisplay: Bridging.activeMenuBarDisplayID, items: manager.managedItems, listed: listed, isGoing: isGoing) { [weak self] _, _, event in
-            self?.press(with: event)
+        cover = await CoverSession.make(leadDisplay: Bridging.activeMenuBarDisplayID, items: manager.managedItems, listed: listed, isGoing: isGoing) { [weak self] cover, x, event in
+            self?.press(on: cover, atX: x, with: event)
         }
         diagLog.debug(cover.map { "covered \($0.summary)" } ?? "not covering the bar yet: it is changing")
         // The still has to be on screen before anything moves beneath it.

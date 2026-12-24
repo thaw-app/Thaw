@@ -120,6 +120,24 @@ final class CoverSession {
         standing.first { $0.displayID == displayID && !$0.isUnseen }?.layout.itemFrames
     }
 
+    /// Not a folder's icon or a spacer of Thaw's.
+    func isThawIcon(_ seat: CoveredBarLayout.Seat, on cover: BarCover) -> Bool {
+        guard seat.ownerPID == ProcessInfo.processInfo.processIdentifier else { return false }
+        guard let icon = anchorIcon?.cachedBounds else { return true }
+        return isSeat(seat, on: cover, of: icon)
+    }
+
+    func folder(at seat: CoveredBarLayout.Seat, on cover: BarCover) -> UUID? {
+        guard seat.ownerPID == ProcessInfo.processInfo.processIdentifier else { return nil }
+        let title = ownIcons.first { $0.key.hasPrefix(GroupFolders.autosavePrefix) && isSeat(seat, on: cover, of: $0.value) }?.key
+        return title.flatMap { UUID(uuidString: String($0.dropFirst(GroupFolders.autosavePrefix.count))) }
+    }
+
+    /// Every bar is laid out from the right, so an item is as far from that edge on each display.
+    private func isSeat(_ seat: CoveredBarLayout.Seat, on cover: BarCover, of icon: CGRect) -> Bool {
+        abs((CGDisplayBounds(cover.displayID).maxX - seat.frame.midX) - (CGDisplayBounds(lead.displayID).maxX - icon.midX)) < 4
+    }
+
     var hasSameDisplays: Bool {
         displays == Self.attachedDisplays
     }
