@@ -159,21 +159,41 @@ nonisolated enum MouseHelpers {
             diagLog.warning("CGWarpMouseCursorPosition failed (error: \(result.rawValue)), falling back to CGEvent mouseMoved")
             // While a menu tracks the cursor, warp can be blocked but a posted
             // mouseMoved still updates the position.
-            guard
-                let source = CGEventSource(stateID: .hidSystemState),
-                let event = CGEvent(
-                    mouseEventSource: source,
-                    mouseType: .mouseMoved,
-                    mouseCursorPosition: point,
-                    mouseButton: .left
-                )
-            else {
-                diagLog.error("Failed to create fallback mouseMoved event")
-                return
-            }
-            event.post(tap: .cghidEventTap)
+            postMouseMoved(to: point)
         }
     }
+
+    /// A posted event gives windows their mouse-exited events, so a tooltip they opened closes.
+    @discardableResult
+    static func postMouseMoved(to point: CGPoint) -> Bool {
+        guard let event = mouseMovedEvent(to: point) else {
+            diagLog.error("Failed to create mouseMoved event")
+            return false
+        }
+        event.post(tap: .cghidEventTap)
+        return true
+    }
+
+    /// Local events are not held back meanwhile, and a modifier the person holds is not sent along.
+    static func mouseMovedEvent(to point: CGPoint) -> CGEvent? {
+        let event = CGEvent(mouseEventSource: mouseMovedSource(), mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)
+        event?.flags = []
+        return event
+    }
+
+    static func mouseMovedSource() -> CGEventSource? {
+        guard let source = CGEventSource(stateID: .hidSystemState) else { return nil }
+        for state in suppressionStates {
+            source.setLocalEventsFilterDuringSuppressionState(.permitAllEvents, state: state)
+        }
+        source.localEventsSuppressionInterval = 0
+        return source
+    }
+
+    static let suppressionStates: [CGEventSuppressionState] = [
+        .eventSuppressionStateRemoteMouseDrag,
+        .eventSuppressionStateSuppressionInterval,
+    ]
 
     /// Returns a Boolean value that indicates whether a mouse button
     /// is pressed.
