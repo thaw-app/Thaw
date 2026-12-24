@@ -94,6 +94,7 @@ extension ThawBarPanel {
         let target = keyboardFocus.neighbor(of: index, dx: move.dx, dy: move.dy)
         guard let moved = content.source.reorder(from: index, to: target, on: content.displayID) else { return }
         keyboardFocus.follow(moved.id, among: content.source.entries(on: content.displayID).map(\.id))
+        showHighlightTooltip()
         if voiceOver.isRunning() {
             voiceOver.announce(move.announcement(for: name))
         }
@@ -101,10 +102,35 @@ extension ThawBarPanel {
 
     /// Reads the highlighted item to VoiceOver, which can't see a highlight that is only drawn.
     func announceHighlight(openingWith barName: String? = nil) {
+        showHighlightTooltip()
         guard voiceOver.isRunning() else { return }
         let itemName = keyboardFocus.index.flatMap { (contentView as? ThawBarHostingView)?.itemName(at: $0) }
         let message = [barName, itemName].compactMap(\.self).joined(separator: ". ")
         guard !message.isEmpty else { return }
         voiceOver.announce(message)
+    }
+
+    private var highlightedItemView: ThawBarItemClickView.Represented? {
+        guard let index = keyboardFocus.index, let content = contentView as? ThawBarHostingView else { return nil }
+        let entries = content.source.entries(on: content.displayID)
+        guard entries.indices.contains(index) else { return nil }
+        return content.clickView(for: entries[index].id)
+    }
+
+    func showHighlightTooltip() {
+        cancelHighlightTooltip()
+        guard acceptsKeyboard, let host else { return }
+        highlightTooltip = Task { [weak self, delay = host.tooltipDelay] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, acceptsKeyboard, isVisible else { return }
+            highlightedItemView?.showTooltip()
+        }
+    }
+
+    func cancelHighlightTooltip() {
+        guard highlightTooltip != nil else { return }
+        highlightTooltip?.cancel()
+        highlightTooltip = nil
+        CustomTooltipPanel.shared.dismiss()
     }
 }

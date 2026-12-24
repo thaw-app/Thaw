@@ -90,6 +90,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
     /// The keyboard highlight, shared with the content view.
     let keyboardFocus = ThawBarKeyboardFocus()
+    var highlightTooltip: Task<Void, Never>?
 
     /// Take key focus for shortcut opens and every open under VoiceOver; other clicks keep the front app's focus.
     private(set) var acceptsKeyboard = false
@@ -323,6 +324,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         escapeMonitor?.stop()
         escapeMonitor = nil
         acceptsKeyboard = false
+        cancelHighlightTooltip()
         keyboardFocus.end()
         // Keep the hosting graph for the next open; show() replaces its inputs instead of rebuilding.
         currentSection = nil
