@@ -30,6 +30,17 @@ enum LayoutGroupMemberDrag {
             toIndexInOriginal: after ? target + 1 : target
         )
     }
+
+    /// Nil at the group's end.
+    nonisolated static func nudged<Item>(_ items: [Item], at index: Int, members: [Int], left: Bool) -> [Item]? {
+        let places = members.filter(items.indices.contains).sorted()
+        guard let place = places.firstIndex(of: index) else { return nil }
+        let next = left ? place - 1 : place + 1
+        guard places.indices.contains(next) else { return nil }
+        var result = items
+        result.swapAt(index, places[next])
+        return result
+    }
 }
 
 extension LayoutBarContainer {
@@ -64,5 +75,63 @@ extension LayoutBarContainer {
     func noteGroupLeft(by source: LayoutBarArrangedView) {
         source.movesGroupWhole = true
         source.dragUnitCount = dragUnitViews(for: source).count
+    }
+}
+
+extension LayoutBarKeyboard {
+    static func handle(_ event: NSEvent, in view: LayoutBarItemView) -> Bool {
+        return handleGroupKey(event, in: view) || handleKeyDown(event, in: view)
+    }
+
+    private static func handleGroupKey(_ event: NSEvent, in view: LayoutBarItemView) -> Bool {
+        let key = KeyCode(rawValue: Int(event.keyCode))
+        guard event.modifierFlags.intersection([.command, .option, .control, .shift]) == [.option, .shift],
+              key == .leftArrow || key == .rightArrow, group(around: view) != nil
+        else { return false }
+        moveWithinGroup(view, direction: key == .leftArrow ? .left : .right)
+        return true
+    }
+
+    /// Only the moves that lead somewhere.
+    static func groupActions(for view: LayoutBarItemView) -> [NSAccessibilityCustomAction] {
+        guard let group = group(around: view) else { return [] }
+        let moves: [(MoveDirection, String)] = [
+            (.left, String(localized: "Move left in group", comment: "VoiceOver action that moves a Layout item one place among its group's items")),
+            (.right, String(localized: "Move right in group", comment: "VoiceOver action that moves a Layout item one place among its group's items")),
+        ]
+        return moves.compactMap { direction, name in
+            guard LayoutGroupMemberDrag.nudged(group.items, at: group.index, members: group.members, left: direction == .left) != nil else { return nil }
+            return NSAccessibilityCustomAction(name: name) { [weak view] in
+                guard let view else { return false }
+                moveWithinGroup(view, direction: direction)
+                return true
+            }
+        }
+    }
+
+    private static func moveWithinGroup(_ view: LayoutBarItemView, direction: MoveDirection) {
+        guard let container = view.superview as? LayoutBarContainer, let appState = container.appState, let group = group(around: view),
+              let order = LayoutGroupMemberDrag.nudged(group.items, at: group.index, members: group.members, left: direction == .left)
+        else { return }
+        applySectionOrder(
+            order,
+            previousOrder: group.items,
+            section: container.section,
+            appState: appState,
+            undoManager: appState.layoutUndo,
+            actionName: moveActionName(view.item)
+        )
+        let name = view.item.displayName
+        announce(direction == .left ? String(localized: "Moved \(name) left") : String(localized: "Moved \(name) right"))
+        refocusAfterRebuild(tag: view.item.tag, in: container.section, window: view.window)
+    }
+
+    /// Nil for an item in no group.
+    private static func group(around view: LayoutBarItemView) -> (items: [MenuBarItem], index: Int, members: [Int])? {
+        guard view.isEnabled, let container = view.superview as? LayoutBarContainer, let appState = container.appState else { return nil }
+        let items = LayoutBarPaddingView.layoutItemsForPersistence(from: container.arrangedViews)
+        guard let index = items.firstIndex(where: { $0.tag == view.item.tag }) else { return nil }
+        let members = MenuBarItemGroupResolver.dragUnitIndices(forIndex: index, in: appState.itemGroupManager.resolvedGroups(for: items))
+        return members.count > 1 ? (items, index, members) : nil
     }
 }

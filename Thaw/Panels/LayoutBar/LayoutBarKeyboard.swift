@@ -212,7 +212,7 @@ extension LayoutBarItemView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if LayoutBarKeyboard.handleKeyDown(event, in: self) {
+        if LayoutBarKeyboard.handle(event, in: self) {
             return
         }
         super.keyDown(with: event)

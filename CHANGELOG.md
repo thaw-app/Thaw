@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ### New
 
-- With Native hiding, you can rearrange the items inside a group in Layout by dragging them. By @mackid1993.
+- You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
