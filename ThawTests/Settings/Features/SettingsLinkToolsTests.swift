@@ -26,6 +26,7 @@ private final class FakeApp {
     var holdsFirstWait = false
     var heldWait: CheckedContinuation<Void, Never>?
     var backupName: String? = "Backup 1"
+    var staleEntries = [StaleMenuBarEntries.Entry(kind: .bundle, name: "com.example.gone")]
     var fails = false
     /// How many times the layout table is found missing before it appears.
     var tableMissing = 0
@@ -82,6 +83,15 @@ private final class FakeApp {
                 if self.fails {
                     throw Refused()
                 }
+            },
+            findStaleEntries: {
+                self.steps.append("findStale")
+                return StaleMenuBarEntries.Found(entries: self.staleEntries)
+            },
+            removeStaleEntries: { checked in
+                self.steps.append("removeStale \(checked.map(\.name).sorted())")
+                let removed = self.staleEntries.filter(checked.contains)
+                return StaleMenuBarEntries.Removal(removed: removed, backupName: removed.isEmpty ? nil : self.backupName)
             },
             relaunch: { self.steps.append("relaunch") },
             quit: { self.steps.append("quit") }

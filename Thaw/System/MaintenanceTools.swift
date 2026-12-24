@@ -70,6 +70,14 @@ nonisolated enum MaintenanceTools {
         try await run(path: "/usr/bin/killall", arguments: [menuBarHostingProcessName])
     }
 
+    /// In this order, so the relaunched processes read Control Center's app list from its file again.
+    @concurrent
+    static func restartControlCenterAndMenuBar() async {
+        for name in ["cfprefsd", "ControlCenter", menuBarHostingProcessName] {
+            try? await run(path: "/usr/bin/killall", arguments: [name])
+        }
+    }
+
     /// Puts a layout backup back, after snapshotting what it overwrites.
     ///
     /// The undo snapshot is taken before anything is killed, and a failure to

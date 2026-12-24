@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Troubleshooting has a Find Removed Apps tool. It lists the apps macOS still keeps in Control Center's menu bar app list after they were deleted and removes the ones you leave checked. Apps it could not check start unchecked. Apple's items and Thaw are never listed. Thaw backs up the list first, then restarts Control Center and the menu bar. By @mackid1993.
+
 ## [3.1.0-beta.1] - 2026-12-23
 
 **macOS 27 only · Build 141**

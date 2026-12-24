@@ -163,6 +163,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "tools.removeStaleMenuBarEntries",
+            title: "Find removed apps in the menu bar list",
+            descriptionText: String(localized: "Finds the apps macOS still lists in Control Center's menu bar app list after they were deleted, and removes the ones you check. Thaw saves a backup first, then restarts the menu bar."),
+            pane: .tools,
+            section: "Repair",
+            keywords: String(
+                localized: "stale, removed, deleted, uninstalled, apps, menu bar, Control Center, clean up, tools",
+                comment: "Words that find the Find removed apps in the menu bar list tool in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "tools.resetPermissions",
             title: "Reset permissions",
             descriptionText: String(localized: "Clear Accessibility and Screen Recording decisions for \(Constants.displayName)."),

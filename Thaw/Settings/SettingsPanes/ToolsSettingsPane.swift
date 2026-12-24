@@ -168,6 +168,9 @@ struct ToolsSettingsPane: View {
             }
             .settingsSearchAnchor("tools.resetMenuBarLayoutPositions")
 
+            StaleEntriesToolRow(remote: remote)
+                .settingsSearchAnchor("tools.removeStaleMenuBarEntries")
+
             toolRow(
                 title: "Permissions",
                 detail: "Clear Accessibility, Screen Recording and the files you picked for \(Constants.displayName), then quit so you can grant them again on next launch.",
