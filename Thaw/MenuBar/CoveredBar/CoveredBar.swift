@@ -21,6 +21,7 @@ final class CoveredBar {
     var revealed: [MenuBarItem] = []
     /// Nil while it is closed.
     private(set) var contents: Contents?
+    var readers = BarReaders()
     /// Kept until the bar is read again: its items are where it showed them.
     var uncovered: CoverSession?
     var rereading: Task<Void, Never>?
@@ -113,13 +114,13 @@ final class CoveredBar {
     }
 
     func mayStay(_ cover: CoverSession) -> Bool {
-        manager.host.isNativeHidingActive() && cover.stands
+        manager.host.isNativeHidingActive() && cover.stands && !readers.areInUse()
     }
 
     func present(_ contents: Contents) async {
         // An item clicked a moment ago has the real bar; start over from what it looks like now.
         if cover?.isHandedOver == true { uncover() }
-        guard manager.host.isNativeHidingActive(), ScreenCapture.hasCachedScreenRecordingPermission,
+        guard manager.host.isNativeHidingActive(), ScreenCapture.hasCachedScreenRecordingPermission, !readers.areInUse(),
               !appState.settings.alwaysUseAppIconForMenuBarItems, ConcealedPrewarmGate.mayReveal(for: appState)
         else { return await putBack() }
         // The Thaw Bar opens first; nothing here may hold it up.
@@ -157,7 +158,8 @@ final class CoveredBar {
         await waitForWholeBar(every: .milliseconds(250))
         // Before the slot below, which throws away a read that is under way.
         if cover == nil { await rereading?.value }
-        guard !Task.isCancelled else { return .finished }
+        // VoiceOver can have started while the bar was waited for.
+        guard !Task.isCancelled, cover != nil || !readers.areInUse() else { return .finished }
         let listed = cover?.listed ?? currentLists()
         let folder = contents.folder.map { folderItems($0, listed: listed) } ?? []
         let section = contents.section.flatMap { listed[$0] } ?? []
@@ -219,7 +221,7 @@ final class CoveredBar {
         }
     }
 
-    /// Ends early once the user reaches for the bar.
+    /// Ends early once the user reaches for the bar or VoiceOver starts.
     private func pause(_ duration: Duration, beneath cover: CoverSession) async {
         let end = SuspendingClock.now + duration
         while end > .now, !Task.isCancelled, !cover.isBarWanted, canCover(cover) { try? await Task.sleep(for: .milliseconds(40)) }

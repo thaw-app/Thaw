@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Accessibility
 import MenuBarModel
 import SwiftUI
 
@@ -92,6 +93,14 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
             return view.subviews.lazy.compactMap(find).first
         }
         return find(in: self)
+    }
+
+    /// Voice Control and Full Keyboard Access have no switch to ask about, but each says who it is as it reads.
+    override func accessibilityChildren() -> [Any]? {
+        if let technology = AccessibilityRequest.current?.technology {
+            rootView.host.barWasRead(by: technology)
+        }
+        return super.accessibilityChildren()
     }
 
     @available(*, unavailable)
