@@ -64,7 +64,9 @@ extension MenuBarItemManager {
             let ids = unit.map(MenuBarItemTag.canonicalPersistentIdentifier)
             return ids.contains(where: canonical.contains)
         }
-        return Self.heldNativeReturnUnits(units, reading: reading, failed: failed, concealedWidth: overflowConcealedWidth(concealed), width: overflowChargedWidth)
+        // While items are still coming back the room is not known, so the memo cannot lapse.
+        let known = overflowReturning.isEmpty ? reading : nil
+        return Self.heldNativeReturnUnits(units, reading: known, failed: failed, concealedWidth: overflowConcealedWidth(concealed), width: overflowChargedWidth)
     }
 
     nonisolated static func heldNativeReturnUnits(

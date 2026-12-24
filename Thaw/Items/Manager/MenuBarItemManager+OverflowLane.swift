@@ -157,10 +157,10 @@ extension MenuBarItemManager {
         noteOverflowReturns(planned: planned.union(held), controller: controller)
         let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held)
         guard !absent.isEmpty else {
-            return controller.setOverflowHiddenItems(items)
+            return rememberingHandBack(controller) { controller.setOverflowHiddenItems(items) }
         }
         let identifiers = Set(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        return controller.setOverflowHiddenIdentifiers(identifiers.union(absent))
+        return setOverflowHidden(identifiers.union(absent), controller: controller)
     }
 }
 
