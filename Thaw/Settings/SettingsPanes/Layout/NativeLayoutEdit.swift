@@ -75,6 +75,12 @@ enum LayoutEditPhase: Equatable {
     var allowsArranging: Bool {
         self != .locked
     }
+
+    /// While editing the heading never says the bar is full.
+    func shownRoom(_ room: LayoutRoom?) -> LayoutRoom? {
+        guard self == .editing, room == .full || room == .overflowing else { return room }
+        return nil
+    }
 }
 
 extension EnvironmentValues {

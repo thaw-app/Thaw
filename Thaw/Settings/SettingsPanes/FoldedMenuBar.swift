@@ -20,6 +20,7 @@ struct FoldedMenuBar: View {
     }
 
     @Environment(AppState.self) private var appState
+    @Environment(\.layoutEditPhase) private var editPhase
     let itemManager: MenuBarItemManager
     var arrangement: Arrangement = .folded
 
@@ -101,7 +102,7 @@ struct FoldedMenuBar: View {
     /// The menu bar's room, in Visible's heading only.
     private func room(for section: MenuBarSection.Name) -> LayoutRoom? {
         guard section == .visible else { return nil }
-        return LayoutRoom.live(appState: appState, incomingWidth: incomingVisibleWidth, isOutOfRoom: isOutOfRoom)
+        return editPhase.shownRoom(LayoutRoom.live(appState: appState, incomingWidth: incomingVisibleWidth, isOutOfRoom: isOutOfRoom))
     }
 
     private var folded: some View {

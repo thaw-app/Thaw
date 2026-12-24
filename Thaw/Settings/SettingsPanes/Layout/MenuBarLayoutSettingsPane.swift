@@ -104,7 +104,7 @@ struct MenuBarLayoutSettingsPane: View {
                 }
                 switch editor {
                 case .bars:
-                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom, isEditable: editPhase.allowsArranging)
+                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.barsAreOutOfRoom, isEditable: editPhase.allowsArranging)
                         .allowsHitTesting(editPhase.allowsArranging)
                         .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
                 case .workshop:
@@ -129,6 +129,9 @@ struct MenuBarLayoutSettingsPane: View {
         )
         .onAppear {
             syncHidingAvailability()
+        }
+        .onChange(of: nativeEdit.isEditing, initial: true) { _, isEditing in
+            warnings.isEditingNativeLayout = isEditing
         }
         .onChange(of: usesNativeHiding) { _, usesNative in
             if !usesNative {

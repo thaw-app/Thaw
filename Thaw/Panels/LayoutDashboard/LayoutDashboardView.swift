@@ -80,6 +80,9 @@ struct LayoutDashboardView: View {
         .navigationSubtitle(LayoutDashboardText.title(profileName: model.profileName))
         .toolbar { LayoutDashboardToolbar(model: model, canArrange: canArrange) }
         .modifier(LayoutWarningSync(state: $warnings, itemManager: appState.itemManager))
+        .onChange(of: nativeEdit.isEditing, initial: true) { _, isEditing in
+            warnings.isEditingNativeLayout = isEditing
+        }
         .onChange(of: usesNativeHiding) { _, usesNative in
             if !usesNative {
                 nativeEdit.end()
@@ -107,7 +110,7 @@ struct LayoutDashboardView: View {
                             barsContentHeight = height
                         }
                     },
-                    isOutOfRoom: warnings.shortfall.isOutOfRoom,
+                    isOutOfRoom: warnings.barsAreOutOfRoom,
                     isEditable: canArrange
                 )
             }

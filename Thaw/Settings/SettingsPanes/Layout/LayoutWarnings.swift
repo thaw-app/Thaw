@@ -17,6 +17,12 @@ struct LayoutWarningState: Equatable {
     var isDeniedBySystem = false
     /// Set while macOS is not drawing some Visible items on the display the bars show.
     var shortfall = BarShortfall()
+    /// While editing, what does not fit goes to the Thaw Bar on Done, so running out of room is no warning.
+    var isEditingNativeLayout = false
+
+    var barsAreOutOfRoom: Bool {
+        shortfall.isOutOfRoom && !isEditingNativeLayout
+    }
 
     /// The one warning to show, or nil when nothing is wrong.
     @MainActor
@@ -31,8 +37,8 @@ struct LayoutWarningState: Equatable {
         LayoutBanner.mostSerious(
             isDeniedBySystem: isDeniedBySystem,
             hasItemsOutOfReach: hasItemsOutOfReach,
-            isOutOfRoom: shortfall.isOutOfRoom,
-            hasItemsMacOSHides: !shortfall.hiddenByMacOS.isEmpty,
+            isOutOfRoom: barsAreOutOfRoom,
+            hasItemsMacOSHides: !shortfall.hiddenByMacOS.isEmpty && !isEditingNativeLayout,
             hasScreenRecording: hasScreenRecording
         )
     }
