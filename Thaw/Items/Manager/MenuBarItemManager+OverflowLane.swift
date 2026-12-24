@@ -147,11 +147,40 @@ extension MenuBarItemManager {
 
     /// Absentees have no item to hand over, so they go by identifier.
     /// Items whose rows are still being seated stay concealed until the next pass.
-    func concealOverflow(_ items: [MenuBarItem], planned: Set<String>, controller: any MenuBarSectionControlling) -> Bool {
-        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned)
-        guard !absent.isEmpty else { return controller.setOverflowHiddenItems(items) }
+    func concealOverflow(
+        _ items: [MenuBarItem],
+        planned: Set<String>,
+        controller: any MenuBarSectionControlling,
+        permit: borrowing StoreWritePermit
+    ) -> Bool {
+        let held = overflowReturnsHeldForSeating(planned: planned, controller: controller, permit: permit)
+        noteOverflowReturns(planned: planned.union(held), controller: controller)
+        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held).union(overflowRevealRoom.added)
+        guard !absent.isEmpty else {
+            return rememberingHandBack(controller) { controller.setOverflowHiddenItems(items) }
+        }
         let identifiers = Set(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        return controller.setOverflowHiddenIdentifiers(identifiers.union(absent))
+        return setOverflowHidden(identifiers.union(absent), controller: controller)
+    }
+}
+
+/// The planner fits units from Control Center's end, so what it conceals is always a run from the left.
+nonisolated enum OverflowLaneUnits {
+    /// A group's members join the unit of its first member in the lane.
+    static func units(lane: [String], groups: [[String]]) -> [[String]] {
+        var seen = Set<String>()
+        var result = [[String]]()
+        for uid in lane where !seen.contains(uid) {
+            let unit = groups.first { $0.contains(uid) } ?? [uid]
+            seen.formUnion(unit)
+            result.append(unit)
+        }
+        return result
+    }
+
+    /// What a larger budget hands back first.
+    static func rightmostConcealedUnit(_ units: [[String]], isConcealed: (String) -> Bool) -> [String]? {
+        units.last { $0.contains(where: isConcealed) }
     }
 }
 
@@ -191,6 +220,15 @@ extension MenuBarItemManager {
             names[path] = names[path] ?? owner.key
             result[owner.key] = names[path]
         }
+    }
+
+    /// Includes folded absentees, or an app whose only item is absent would never come back.
+    func overflowLaneUnits(_ visibleLive: [MenuBarItem]) -> [[String]] {
+        OverflowLaneUnits.units(lane: laneWithFoldedAbsentees(visibleLive.map(\.uniqueIdentifier)), groups: overflowGroups(visibleLive).groups)
+    }
+
+    func overflowChargedWidth(_ uid: String) -> CGFloat {
+        foldedAbsenteeWidths()[uid] ?? overflowWidths.rememberedWidth(for: uid)
     }
 }
 

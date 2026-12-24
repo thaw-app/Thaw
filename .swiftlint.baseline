@@ -367,7 +367,7 @@
     "file": "Thaw/Items/Manager/MenuBarItemManager+LayoutReset.swift",
     "line": 98
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 204 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 203 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",

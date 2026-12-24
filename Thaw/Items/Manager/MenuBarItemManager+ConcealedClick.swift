@@ -16,8 +16,7 @@ extension MenuBarItemManager {
     /// Opens a concealed item without lending it a seat beside Thaw's icon:
     /// every method presses or reveals the item where it sits. Apps answer
     /// different methods, so they are tried cheapest-first and the one that
-    /// worked is remembered. Electron tray items take an AX press.
-    /// Returns .completed or .activationFailed; callers that only want the click can ignore it.
+    /// worked is remembered. Electron tray items take an AX press. The result can be ignored.
     @MainActor
     @discardableResult
     func clickConcealedItem(
@@ -28,6 +27,8 @@ extension MenuBarItemManager {
         let item = ItemOwnerLookup.resolving(item)
         repairs.interruptAutomaticWork(by: .userClickedItem)
         guard let controller = sectionController else { return .activationFailed }
+        noteWindowsBeforeClick(on: item, controller: controller)
+        defer { revealRoomClickDidEnd(item) }
 
         // A press opens the menu on the active bar, so an item opened from another display is clicked there.
         let otherDisplay = displayID != Bridging.activeMenuBarDisplayID ? displayID : nil
@@ -36,12 +37,10 @@ extension MenuBarItemManager {
         // set, which hides it through the same assertion the hidden sections use.
         let section = controller.section(for: item)
         let isEffectivelyConcealed = controller.isEffectivelyConcealed(item)
-        // A visible item macOS is not drawing cannot be clicked where its
-        // frame says it is; that seat belongs to something else.
+        // A visible item macOS is not drawing can't be clicked where its frame says: that seat is another's.
         let isNotShown = itemsNotShownOnBarTags.contains(item.tag)
         guard section != .visible || isEffectivelyConcealed || isNotShown else {
-            // Electron/Chromium tray items ignore a synthetic click wherever they
-            // sit and take an AX press; other apps' normal click preserves their toggle.
+            // Electron tray items ignore a synthetic click and take an AX press; other apps' click keeps their toggle.
             if mouseButton == .left, isElectronItem(item), beginPress(on: item), await pressItemViaAccessibility(item) {
                 MenuBarItemManager.diagLog.info(
                     "clickConcealedItem: opened visible \(item.logString) via AX press"
@@ -186,8 +185,7 @@ extension MenuBarItemManager {
             onAnotherDisplay: otherDisplay != nil,
             pressEndsApp: LearnedOpenMethods.standard.pressEndsApp(identity)
         )
-        // Prime the menu-open baseline once before any attempt so subsequent press attempts
-        // never mistake the newly opened menu for a pre-existing one.
+        // Prime the menu-open baseline once, so no press attempt takes the menu it opened for an older one.
         _ = await menuOpenMonitor.isAnyMenuOpen()
         let attemptContext = ConcealedOpenContext(item: item, mouseButton: mouseButton, otherDisplay: otherDisplay, controller: controller)
         var hasActiveReveal = false
@@ -239,7 +237,10 @@ extension MenuBarItemManager {
         alreadyRevealed: Bool,
         keepRevealOnFailure: Bool
     ) async -> ConcealedItemOpenMethod? {
-        switch attempt[0] {
+        if context.otherDisplay == nil, attempt[0] != .showMenuInPlace, !alreadyRevealed {
+            await makeRoomForReveal(of: context.item, controller: context.controller)
+        }
+        return switch attempt[0] {
         case .pressInPlace:
             // AX presses always open on the active menu bar display.
             await revealAndPressConcealedItem(context.item, method: .pressInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller) ? .pressInPlace : nil

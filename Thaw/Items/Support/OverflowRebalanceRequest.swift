@@ -12,12 +12,15 @@ import MenuBarModel
 nonisolated struct OverflowRebalanceRequest: Equatable, Sendable {
     var reason: LayoutChangeReason
     var immediate: Bool
+    /// Plans even from an incomplete read.
+    var insists = false
 
     func merged(into pending: OverflowRebalanceRequest?) -> OverflowRebalanceRequest {
         guard let pending else { return self }
         return OverflowRebalanceRequest(
             reason: pending.reason.permitsOrderEnforcement ? pending.reason : reason,
-            immediate: pending.immediate || immediate
+            immediate: pending.immediate || immediate,
+            insists: pending.insists || insists
         )
     }
 }

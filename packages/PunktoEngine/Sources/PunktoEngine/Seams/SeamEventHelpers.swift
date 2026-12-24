@@ -235,6 +235,7 @@ extension MenuBarItemManager {
         items _: [MenuBarItem]? = nil,
         reason _: LayoutChangeReason,
         immediate _: Bool = false,
+        insists _: Bool = false,
         aftermath _: RepairTurn.Aftermath? = nil,
         permit _: borrowing StoreWritePermit
     ) async -> Bool {

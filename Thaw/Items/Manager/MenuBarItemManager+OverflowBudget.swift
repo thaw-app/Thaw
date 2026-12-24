@@ -201,6 +201,7 @@ extension MenuBarItemManager {
             }
         }
         let displayBounds = CGDisplayBounds(display)
+        noteOverflowPills(items.lazy.filter { $0.tag.isTransientIndicator && displayBounds.contains($0.bounds.center) }.map(\.uniqueIdentifier))
         let pills = reserved.filter { $0.tag.isTransientIndicator && displayBounds.contains($0.bounds.center) }
         let holdsRoom = host.isNativeHidingActive()
         let shortfall = !holdsRoom ? 0 : reservationStore.pills.shortfall(

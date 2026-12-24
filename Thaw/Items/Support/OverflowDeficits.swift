@@ -374,3 +374,12 @@ nonisolated private extension OverflowDeficits {
         return width
     }
 }
+
+nonisolated extension OverflowDeficits {
+    mutating func replaceParkedLane(width: CGFloat?, display: Display) {
+        let record = parkedLanes[display.id].flatMap { $0.displayWidth == display.width ? $0 : nil }
+        parkedLanes[display.id] = width.flatMap { $0 > 0 ? $0 : nil }.map {
+            ParkedLaneRecord(displayWidth: display.width, width: $0, failedUIDs: record?.failedUIDs ?? [], trustedWidths: record?.trustedWidths ?? [:])
+        }
+    }
+}
