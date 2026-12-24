@@ -53,7 +53,7 @@ extension LayoutDropCommit {
                 diagLog.warning("Batch move to \(drop.target.logString) refused: \(refusal)")
                 return
             }
-            controller.setSectionOrder(from: drop.targetOrder, for: drop.target)
+            controller.setLaneOrder(from: drop.targetOrder, for: drop.target)
             appState.itemManager.scheduleSectionOrderApply(for: drop.target)
             recorded = true
         }

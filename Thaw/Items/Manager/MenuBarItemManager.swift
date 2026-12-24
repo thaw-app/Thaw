@@ -366,11 +366,11 @@ final class MenuBarItemManager {
     private var navigationStateObservationTask: Task<Void, Never>?
 
     /// Answers "is any menu open" with caching and in-flight-probe joining.
-    /// The item inventory is supplied lazily so the monitor can be constructed
-    /// without a self-capture in a stored-property initializer.
+    /// The item inventory is supplied lazily, so the monitor needs no self-capture in a stored-property initializer,
+    /// and with the process of each item listed without one: a menu counts only when its owner is on that list.
     @ObservationIgnored
     lazy var menuOpenMonitor = MenuOpenMonitor(
-        onScreenItems: { [weak self] in self?.itemCache.managedItems.filter(\.isOnScreen) ?? [] },
+        onScreenItems: { [weak self] in self?.itemCache.managedItems.filter(\.isOnScreen).map { ItemOwnerLookup.resolving($0) } ?? [] },
         measuredBarHeight: { NSScreen.screen(for: $0)?.getMenuBarHeight() }
     )
 
@@ -453,8 +453,8 @@ final class MenuBarItemManager {
     var lastOverflowRebalance: ContinuousClock.Instant?
 
     /// Width the macOS 27 overflow budget gives up for a notch-covered control item and for parked
-    /// Visible items. Forgotten while overflow is off, so toggling it clears a wrong one. See OverflowDeficits.
-    var overflowDeficits = OverflowDeficits()
+    /// Visible items, and what the overflow passes remember. Forgotten while overflow is off. See OverflowPassState.
+    var overflowDeficits = OverflowDeficits(); @ObservationIgnored let overflowPassState = OverflowPassState()
 
     /// The pending overflow rebalance: its in-flight task and the strongest
     /// request coalesced into it.
@@ -625,9 +625,9 @@ final class MenuBarItemManager {
         // any other pass would only burn the convergence budget and log a failure.
         guard !arrangementForbidsMoves else { return }
         writeConcealedOrderForManualEdit(in: section)
-        let identifiers = savedSectionOrder[sectionKey(for: section)] ?? []
+        let identifiers = overflowArrangingHold.placing ?? savedSectionOrder[sectionKey(for: section)] ?? []
         if section == .visible, !identifiers.isEmpty {
-            authoredVisibleOrderPendingPhysicalApply = true
+            authoredVisibleOrderPendingPhysicalApply = true; overflowArrangingHold.noteOrder(identifiers, isUserEdit: ExplicitLayoutEdit.isActive)
             noteAuthoredEditCommitted()
         }
         if section == .visible,
@@ -639,7 +639,7 @@ final class MenuBarItemManager {
             authoredVisibleOrderApplyTask = Task { @MainActor [weak self] in
                 // Debounce successive drops of one pane drag session.
                 try? await Task.sleep(for: .milliseconds(400))
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, !overflowArrangingHold.isHeld else { return }
                 defer {
                     // A cancelled predecessor must not clear its replacement.
                     if !Task.isCancelled {
@@ -754,7 +754,7 @@ final class MenuBarItemManager {
         } else {
             return nil
         }
-        return AuthoredLayout.authoredLayoutProjection(for: cache, source: source)
+        return AuthoredLayout.authoredLayoutProjection(for: cache, source: host.isNativeHidingActive() ? OverflowSlotReference.slotting(source, live: sectionController?.overflowHiddenIdentifiers) : source)
     }
 
     /// Computes the per-section order dict from cache with the same filter and
@@ -770,7 +770,7 @@ final class MenuBarItemManager {
     /// because their identifiers churn. planSectionOrder then merges in closed
     /// apps from the previous order, so a slot survives a quit.
     func computeSectionOrder(from cache: ItemCache) -> [String: [String]] {
-        computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache))
+        keepingSlotsOfAppsOutForNow(computeSectionOrder(from: cache, projection: authoredLayoutProjection(for: cache)), cache: cache)
     }
 
     /// The projection-aware computation. A nil projection keeps the effective
@@ -810,7 +810,7 @@ final class MenuBarItemManager {
                 // Exclude transient Control Center items (Live Activities,
                 // iPhone Mirroring icons) from the identifier set so their
                 // ephemeral UIDs are never written to savedSectionOrder.
-                guard !item.isTransientControlCenterItem else { continue }
+                guard !item.isTransientControlCenterItem, !item.tag.isTransientIndicator else { continue }
                 allCurrentIdentifiers.insert(item.uniqueIdentifier)
                 persistableByIdentifier[item.uniqueIdentifier] = item
             }
@@ -825,7 +825,7 @@ final class MenuBarItemManager {
             let effective = cache[section]
                 .filter {
                     AuthoredLayout.isPersistable($0) &&
-                        !$0.isTransientControlCenterItem
+                        !$0.isTransientControlCenterItem && !$0.tag.isTransientIndicator
                 }
             let currentInSection: [String] = if let projection {
                 AuthoredLayout.authoredCurrentIdentifiers(

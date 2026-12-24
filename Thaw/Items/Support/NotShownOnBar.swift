@@ -167,6 +167,9 @@ nonisolated enum NotShownOnBar {
 
     /// Classifies authored-visible items into parked, seated, and already-concealed buckets
     /// using only on-bar, visible, unconcealed peers on the active display.
+    ///
+    /// macOS can fold Thaw's own icon behind its arrow with the items beside it, and they are then in no fresh snapshot.
+    /// `countsMissingAsFolded` says the arrow is up and every owner answered, so an item missing from the snapshot is behind the arrow.
     static func partitionVisibleLane(
         visibleLive: [MenuBarItem],
         allItems: [MenuBarItem],
@@ -178,6 +181,7 @@ nonisolated enum NotShownOnBar {
         isBarSettled: Bool,
         includeVisibleControlPeer: Bool = true,
         freshCanonicalUIDs: Set<String>? = nil,
+        countsMissingAsFolded: Bool = false,
         isAuthoredVisible: (MenuBarItem) -> Bool,
         isConcealed: (MenuBarItem) -> Bool
     ) -> VisibleLanePartition {
@@ -201,6 +205,9 @@ nonisolated enum NotShownOnBar {
             }
             let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
             if let freshCanonicalUIDs, !freshCanonicalUIDs.contains(canonicalUID) {
+                if countsMissingAsFolded, isBarSettled, FoldedAbsentees.isMovable(namespace: FoldedAbsentees.namespace(of: canonicalUID)) {
+                    parkedItems.append(.init(canonicalUID: canonicalUID, measuredWidth: uidWidths[item.uniqueIdentifier] ?? item.bounds.width))
+                }
                 continue
             }
             let evidence = parkingEvidence(

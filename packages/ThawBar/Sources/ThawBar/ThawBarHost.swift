@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Accessibility
 import AppKit
 import MenuBarModel
 import SwiftUI
@@ -102,7 +103,8 @@ public nonisolated struct ThawBarAnchorIcon: Equatable, Sendable {
 ///
 /// The bar's own text is looked up in the host app's Localizable string catalog, which needs these
 /// keys to show it translated: "%@ Bar" (the panel's title, with the app's name), "Loading menu bar
-/// items…", "Couldn’t load menu bar items", "Couldn’t show menu bar items", "Click" and "Right-click".
+/// items…", "Couldn’t load menu bar items", "Couldn’t show menu bar items", "Click", "Right-click",
+/// "Move left" and "Moved %@ left", and the last two for right, up and down.
 @MainActor
 public protocol ThawBarHost: AnyObject {
     // MARK: Drawing: read while the bar draws, so observable state read here redraws it.
@@ -173,9 +175,15 @@ public protocol ThawBarHost: AnyObject {
     /// After the bar let go of its section. Its glass may still be closing on screen, taking no input.
     /// owningSection is the closed section in section presentation, nil for folders.
     func barDidClose(owningSection: MenuBarSectionName?)
+    /// Can come often. Defaults to nothing.
+    func barWasRead(by technology: AccessibilityTechnology)
 }
 
 public extension ThawBarHost {
+    func barWasRead(by _: AccessibilityTechnology) {
+        // A host without anything over the menu bar has nothing to do.
+    }
+
     func chrome(_ content: some View, shape: ThawBarBorderShape, on _: NSScreen) -> AnyView {
         AnyView(content.background(.regularMaterial, in: shape))
     }

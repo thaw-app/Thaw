@@ -15,17 +15,20 @@ enum LayoutItemEditorContent {
     /// The shared section, or nil when the items are in different ones.
     case several(count: Int, section: MenuBarSectionName?)
 
-    /// Reads the items and their sections from the cache the bars and the list read.
+    /// Asks Layout's list first, which has stand-ins for folded items the cache lacks.
     @MainActor
-    static func make(selectedIDs: [String], itemCache: MenuBarItemManager.ItemCache) -> Self {
-        var found = [(MenuBarItem, MenuBarSectionName)]()
-        for id in selectedIDs {
-            for section in MenuBarSectionName.allCases {
-                if let item = itemCache[section].first(where: { $0.uniqueIdentifier == id }) {
-                    found.append((item, section))
-                    break
-                }
-            }
+    static func make(
+        selectedIDs: [String],
+        listed: [MenuBarSectionName: [MenuBarItem]] = [:],
+        itemCache: MenuBarItemManager.ItemCache
+    ) -> Self {
+        let sources: [(MenuBarSectionName) -> [MenuBarItem]] = [{ listed[$0] ?? [] }, { itemCache[$0] }]
+        let found = selectedIDs.compactMap { id in
+            sources.lazy.compactMap { items in
+                MenuBarSectionName.allCases.lazy.compactMap { section in
+                    items(section).first { $0.uniqueIdentifier == id }.map { ($0, section) }
+                }.first
+            }.first
         }
         switch found.count {
         case 0:
@@ -36,6 +39,19 @@ enum LayoutItemEditorContent {
             let sections = Set(found.map(\.1))
             return .several(count: found.count, section: sections.count == 1 ? sections.first : nil)
         }
+    }
+}
+
+extension LayoutItemEditorContent {
+    @MainActor
+    static func make(selectedIDs: [String], appState: AppState) -> Self {
+        guard !selectedIDs.isEmpty else { return .empty }
+        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let inventory = DisplayedItemInventory.cache(appState: appState, runningApplications: running)
+        let listed = Dictionary(uniqueKeysWithValues: MenuBarSectionName.allCases.map { section in
+            (section, LayoutDisplayedItems.items(in: section, from: inventory, appState: appState))
+        })
+        return make(selectedIDs: selectedIDs, listed: listed, itemCache: appState.itemManager.itemCache)
     }
 }
 
@@ -50,11 +66,16 @@ struct LayoutItemAppDetails {
     /// Thaw's own modules, such as Widgets, run in helpers that have no icon or app to open.
     let isPartOfThaw: Bool
 
-    init(item: MenuBarItem) {
+    /// A stand-in has no process, so its app is looked up by bundle ID.
+    init(
+        item: MenuBarItem,
+        runningApplications: (String) -> [NSRunningApplication] = NSRunningApplication.runningApplications(withBundleIdentifier:)
+    ) {
         let bundleID = item.tag.namespace.bundleIdentifier
         isPartOfMacOS = bundleID.map(SharedConstants.isAppleBundleIdentifier) ?? false
         isPartOfThaw = bundleID.map { Self.isThawModule($0) } ?? false
         let running = item.sourceApplication.flatMap { $0.isTerminated ? nil : $0 }
+            ?? bundleID.flatMap { runningApplications($0).first { !$0.isTerminated } }
         isRunning = running != nil
         url = running?.bundleURL ?? bundleID.flatMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
         name = running?.localizedName ?? url.map { FileManager.default.displayName(atPath: $0.path) }

@@ -99,15 +99,16 @@ extension MenuBarItemManager {
         items liveItems: [MenuBarItem]? = nil,
         reason: LayoutChangeReason,
         immediate: Bool = false,
+        insists: Bool = false,
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard isStarted, let controller = sectionController else { return false }
+        guard isStarted, !overflowHoldBlocks(reason), !overflowRevealRoom.blocks(reason), !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
-            overflowDeficits = OverflowDeficits()
+            resetOverflowState()
             lastOverflowRebalance = nil
-            return controller.setOverflowHiddenIdentifiers([])
+            return await releaseOverflow(controller: controller, permit: permit)
         }
 
         // Explicit requests and dependent probe transitions bypass the observation rate limit.
@@ -116,14 +117,13 @@ extension MenuBarItemManager {
            let last = lastOverflowRebalance,
            last.duration(to: .now) < .seconds(2)
         {
-            return false
+            return deferOverflowPass(by: .seconds(2) - last.duration(to: .now), reason: reason, insists: insists)
         }
 
         let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
-        if Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
-            // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
+        if !insists, Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
             cacheCycleState.pendingDeferredOverflowRebalance = true
-            aftermath?.needsCachePass = true
+            aftermath?.needsCachePass = true // The rebalance waits for a fresh publication, so the turn asks for the read that can bring one.
             return false
         }
         let items: [MenuBarItem] = if let liveItems {
@@ -138,10 +138,10 @@ extension MenuBarItemManager {
             return false
         }
 
-        let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
+        let (experimentalSystemItemHiding, unhideable) = (configuration.enableExperimentalSystemItemHiding, overflowUnhideableApps())
         /// Control Center modules hide via System Settings toggles, so overflow cannot reclaim their width.
         func isProfileItem(_ item: MenuBarItem) -> Bool {
-            !item.isControlItem
+            !item.isControlItem && !isUnhideable(item, among: unhideable)
                 && !RuntimeModuleController.isGovernable(itemIdentifier: item.uniqueIdentifier)
                 && MenuBarBackendProvider.current.canAssign(
                     item,
@@ -150,29 +150,12 @@ extension MenuBarItemManager {
                 )
         }
 
-        let transientTags: [MenuBarItemTag] = [
-            .audioVideoModule,
-            .faceTime,
-            .screenCaptureUI,
-            .gameMode,
-        ]
-        let permanentNonProfileBounds = items.compactMap { item -> CGRect? in
-            guard !isProfileItem(item),
-                  item.tag != .controlCenter,
-                  item.tag != .visibleControlItem
-            else { return nil }
-            if transientTags.contains(where: {
-                $0.namespace == item.tag.namespace && $0.title == item.tag.title
-            }) || item.isTransientControlCenterItem {
-                return nil
-            }
-            return item.bounds
-        }
+        let reservations = overflowReservations(items, on: screen.displayID, isProfileItem: isProfileItem)
 
         let overflowControlBounds = controller.nativeOverflowControlBounds(on: screen.displayID)
         let referenceBudget = MenuBarCapacitySnapshot
             .capture(on: screen, items: items, overflowControlBounds: [])
-            .availableWidth(applicationMenus: .visible, reserving: permanentNonProfileBounds)
+            .availableWidth(applicationMenus: .visible, reserving: reservations.bounds)
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
             items: items,
@@ -180,8 +163,8 @@ extension MenuBarItemManager {
         )
         let availableWidth = capacity.availableWidth(
             applicationMenus: .visible,
-            reserving: permanentNonProfileBounds
-        )
+            reserving: reservations.bounds
+        ).map { $0 - reservations.pillShortfall }
 
         let controlUIDs = Self.overflowControlUIDs(in: items)
         let visibleCtrl = items.first(where: { $0.tag == .visibleControlItem })
@@ -199,9 +182,9 @@ extension MenuBarItemManager {
                 }
                 return lhs.bounds.midX < rhs.bounds.midX
             }
-        let recordedVisibleOrder = controller.sectionItemOrder[.visible]
-            ?? savedSectionOrder[MenuBarSection.Name.visible.rawValue]
-            ?? []
+        let recordedVisibleOrder = overflowPlannerOrder(
+            recorded: controller.sectionItemOrder[.visible] ?? savedSectionOrder[MenuBarSection.Name.visible.rawValue] ?? []
+        )
         let visibleLive = MenuBarBackendProvider.current.overflowOrderedVisibleItems(
             authoredVisibleByGeometry,
             using: recordedVisibleOrder
@@ -223,9 +206,9 @@ extension MenuBarItemManager {
         } else {
             visibleLive
         }
-        var desiredFiltered = visibleSegment.map(\.uniqueIdentifier)
-        let hiddenCtrlUID = controlUIDs.hidden
-        desiredFiltered.append(hiddenCtrlUID)
+        let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID)
+        var desiredFiltered = withFoldedAbsentees(visibleSegment.map(\.uniqueIdentifier), recorded: recordedVisibleOrder, items: items, controller: controller, arrowUp: isNativeOverflowActive, allowsNewAbsentees: usesCacheInventory && cacheCycleState.lastRead.provesFolds(arrowUp: isNativeOverflowActive))
+        desiredFiltered.append(controlUIDs.hidden)
         desiredFiltered.append(contentsOf: hiddenLive.map(\.uniqueIdentifier))
         if let ahCtrlUID = ahCtrl?.uniqueIdentifier {
             desiredFiltered.append(ahCtrlUID)
@@ -236,6 +219,7 @@ extension MenuBarItemManager {
         for item in visibleSegment {
             sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.visible.rawValue
         }
+        for identifier in foldedAbsenteeWidths().keys { sectionMap[identifier] = MenuBarSection.Name.visible.rawValue }
         for item in hiddenLive {
             sectionMap[item.uniqueIdentifier] = MenuBarSection.Name.hidden.rawValue
         }
@@ -258,7 +242,7 @@ extension MenuBarItemManager {
         }
 
         let display = OverflowDeficits.Display(id: screen.displayID, width: capacity.displayBounds.width)
-        let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let competingUIDs = Set(visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: display, competingUIDs: competingUIDs, isCompleteRead: usesCacheInventory && cacheCycleState.lastRead.isComplete, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
         let allowPendingTrustedWidth = usesCacheInventory && cacheCycleState.lastRead.hasFreshKnownInventory
@@ -266,14 +250,14 @@ extension MenuBarItemManager {
 
         // macOS 27 collapses hidden/overflow AX widths to about 2 pt; floor them to avoid underbudgeting.
         // visibleLive excludes controls, which retain their true thin widths.
-        var uidWidths = [String: CGFloat]()
+        var uidWidths = foldedAbsenteeWidths()
         var collapsedWidthCount = 0
         for item in visibleLive {
             let measured = item.bounds.width
             if MenuBarItemImageCache.isCollapsedWidth(measured) {
                 collapsedWidthCount += 1
             }
-            let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
+            let (rememberedWidth, canonicalUID): (CGFloat?, String) = (host.isNativeHidingActive() ? overflowWidths.budgetWidth(for: item.uniqueIdentifier, measured: measured) : nil, MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier))
             let trustedWidth = overflowDeficits.trustedWidth(
                 forCanonicalUID: canonicalUID,
                 on: screen.displayID,
@@ -282,7 +266,7 @@ extension MenuBarItemManager {
             )
             uidWidths[item.uniqueIdentifier] = OverflowDeficits.budgetWidth(
                 forMeasuredWidth: measured,
-                trustedWidth: trustedWidth
+                trustedWidth: trustedWidth ?? rememberedWidth
             )
         }
         if let visibleCtrl {
@@ -296,7 +280,6 @@ extension MenuBarItemManager {
             availableWidth
         }
 
-        let isNativeOverflowActive = controller.isNativeOverflowActive(on: screen.displayID)
         // capacity.availableWidth already reserves measured overflowControlBounds once; only fall back
         // to a nominal width when native overflow is active without a measured indicator frame.
         let geometricAvailableWidth = (isNativeOverflowActive && overflowControlBounds.isEmpty)
@@ -323,21 +306,16 @@ extension MenuBarItemManager {
                 trailingLaneItemWidth: trailingLaneItemWidth,
                 collapsedWidthCount: collapsedWidthCount
             ),
-            controller: controller
+            controller: controller,
+            pillShortfall: reservations.pillShortfall
         )
         Self.logOverflowDiagnostics(overflowResult)
 
         lastOverflowRebalance = .now
         let overflowSet = Set(overflowResult.overflowUIDs)
         let overflowItems = visibleLive.filter { overflowSet.contains($0.uniqueIdentifier) }
-        if overflowItems.count != overflowSet.count {
-            // The setter filters by authored section again, so this unexpected mismatch narrows the set twice.
-            MenuBarItemManager.diagLog.warning(
-                "macOS 27 overflow: \(overflowSet.count) planned but only \(overflowItems.count) resolved to live items"
-            )
-        }
         // Concealment needs no cursor or synthetic drag and is the only action permitted for observed changes.
-        let didChange = controller.setOverflowHiddenItems(overflowItems)
+        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, reason: reason, controller: controller, permit: permit), nativeOverflowActive: isNativeOverflowActive)
         if didChange {
             MenuBarItemManager.diagLog.info(
                 "macOS 27 overflow: temporarily concealing \(overflowSet.count) authored-visible item(s)"
@@ -345,7 +323,7 @@ extension MenuBarItemManager {
         }
 
         // Only explicit requests restore authored order; oscillating overflow sets would repeatedly drag the boundary item.
-        if reason.permitsOrderEnforcement {
+        if reason.permitsOrderEnforcement, !overflowHoldBlocks(reason) {
             await applySectionItemOrder(
                 sections: [.visible],
                 controller: controller,
@@ -486,8 +464,8 @@ extension MenuBarItemManager {
     }
 
     private func executeReset(for target: SectionResetTarget) async throws -> Int {
-        // Reassigning every item invalidates the swap state.
-        appState?.menuBarManager.clearSwapState()
+        appState?.menuBarManager.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
+        forgetOverflowMemory()
         switch target {
         case .freshInstallHidden:
             return try await resetAssignments(to: .hidden)

@@ -114,14 +114,14 @@ extension LayoutBarKeyboard {
             MenuBarSearchItemActions.move(item, to: target, appState: appState)
             return
         }
-        performSectionMove(
+        guard performSectionMove(
             tag: item.tag,
             from: source,
             to: target,
             appState: appState,
             undoManager: appState.layoutUndo,
             actionName: moveActionName(item)
-        )
+        ) else { return }
         announce(
             String(
                 localized: "Moved \(item.displayName) to \(target.localizedName)"
@@ -131,6 +131,8 @@ extension LayoutBarKeyboard {
     }
 
     /// Register reverse-move undo before using VoiceOver's shared refusal-aware move path.
+    /// Returns false when the item is listed nowhere, so nothing is announced as moved.
+    @discardableResult
     static func performSectionMove(
         tag: MenuBarItemTag,
         from source: MenuBarSection.Name,
@@ -138,8 +140,8 @@ extension LayoutBarKeyboard {
         appState: AppState,
         undoManager: UndoManager?,
         actionName: String
-    ) {
-        guard let item = appState.itemManager.managedItem(withTag: tag) else { return }
+    ) -> Bool {
+        guard let item = LayoutAbsentItems.listedItem(withTag: tag, appState: appState) else { return false }
         if let undoManager {
             // The target is the long-lived app state: the undo manager doesn't keep a throwaway one alive.
             undoManager.registerUndo(withTarget: appState) { [weak undoManager] appState in
@@ -159,6 +161,7 @@ extension LayoutBarKeyboard {
         ExplicitLayoutEdit.perform {
             MenuBarSearchItemActions.move(item, to: target, appState: appState)
         }
+        return true
     }
 
     // MARK: Order commit
@@ -187,9 +190,9 @@ extension LayoutBarKeyboard {
             undoManager.setActionName(actionName)
         }
         let controller = appState.menuBarManager.sectionController
-        appState.groupFolders.save(order, of: section, to: controller)
         // Marked here rather than at the key handler so undo and redo are explicit edits too.
         ExplicitLayoutEdit.perform {
+            appState.groupFolders.save(order, of: section, to: controller)
             appState.itemManager.scheduleSectionOrderApply(for: section)
             Task { @MainActor in
                 if section != .visible,
@@ -215,7 +218,7 @@ extension LayoutBarKeyboard {
     // MARK: Focus restoration
 
     /// Recycled item views can lose focus before a move lands; retry by tag after the cache refresh rebuilds them.
-    private static func refocusAfterRebuild(
+    static func refocusAfterRebuild(
         tag: MenuBarItemTag,
         in section: MenuBarSection.Name,
         window: NSWindow?
@@ -271,11 +274,11 @@ extension LayoutBarKeyboard {
 
     // MARK: Helpers
 
-    private static func moveActionName(_ item: MenuBarItem) -> String {
+    static func moveActionName(_ item: MenuBarItem) -> String {
         String(localized: "Move \(item.displayName)")
     }
 
-    private static func announce(_ message: String) {
+    static func announce(_ message: String) {
         NSAccessibility.post(
             element: NSApp as Any,
             notification: .announcementRequested,

@@ -69,7 +69,7 @@ struct StrandRepairPass {
         selection = StrandSelection(
             memory: memory,
             experimentalSystemItemHiding: experimentalSystemItemHiding,
-            authoredSection: { controller.authoredSection(for: $0) },
+            authoredSection: { environment.isOutForNow($0) ? .hidden : controller.authoredSection(for: $0) },
             readWeights: readWeights
         )
     }

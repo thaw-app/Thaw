@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Accessibility
 import MenuBarModel
 import SwiftUI
 
@@ -67,15 +68,39 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
         rootView.isOpen = false
     }
 
+    var source: any ThawBarSource {
+        rootView.source
+    }
+
+    var displayID: CGDirectDisplayID {
+        rootView.screen.thawBarDisplayID
+    }
+
     func leaveMenuBar() {
         rootView.isInMenuBar = false
     }
 
     /// The name VoiceOver reads for the item at index among the bar's items.
     func itemName(at index: Int) -> String? {
-        let entries = rootView.source.entries(on: rootView.screen.thawBarDisplayID)
+        let entries = source.entries(on: displayID)
         guard entries.indices.contains(index) else { return nil }
-        return rootView.source.name(for: entries[index])
+        return source.tooltip(for: entries[index])
+    }
+
+    func clickView(for id: String) -> ThawBarItemClickView.Represented? {
+        func find(in view: NSView) -> ThawBarItemClickView.Represented? {
+            if let match = view as? ThawBarItemClickView.Represented, match.item.uniqueIdentifier == id { return match }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        return find(in: self)
+    }
+
+    /// Voice Control and Full Keyboard Access have no switch to ask about, but each says who it is as it reads.
+    override func accessibilityChildren() -> [Any]? {
+        if let technology = AccessibilityRequest.current?.technology {
+            rootView.host.barWasRead(by: technology)
+        }
+        return super.accessibilityChildren()
     }
 
     @available(*, unavailable)

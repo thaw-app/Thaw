@@ -52,7 +52,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// when the container recycles this view for a refreshed item.
     private(set) var item: MenuBarItem
 
-    lazy var tooltipController = CustomTooltipController(text: item.displayName, view: self)
+    lazy var tooltipController = CustomTooltipController(text: MenuBarItemTooltip.text(for: item), view: self)
     private var tooltipTrackingArea: NSTrackingArea?
 
     /// Delay hover spotlighting so sweeping across the editor does not strobe the agent with highlight calls.
@@ -194,9 +194,9 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         isEnabled = LayoutBarPaddingView.acceptsLayoutDrag(of: item) &&
             item.isMovable(experimentalSystemItemHiding: experimentalSystemItemHiding)
 
-        tooltipController.text = tooltipText
-
         configureAccessibility()
+        // After the label: the tooltip gives no help that only repeats it.
+        tooltipController.text = tooltipText
         configureObservations()
     }
 
@@ -213,7 +213,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     private func configureAccessibility() {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel(item.displayName)
+        setAccessibilityLabel(MenuBarItemTooltip.text(for: item))
         // Which section the tile sits in is what the editor is for, and it is
         // otherwise only shown by position.
         if let section = (superview as? LayoutBarContainer)?.section {
@@ -230,12 +230,12 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         // section; the section moves below mirror the menu's own destinations.
         var actions: [NSAccessibilityCustomAction] = [
             NSAccessibilityCustomAction(name: String(localized: "Move left")) { [weak self] in
-                guard let self else { return false }
+                guard let self, isLayoutEditable else { return false }
                 LayoutBarKeyboard.moveWithinSection(self, direction: .left)
                 return true
             },
             NSAccessibilityCustomAction(name: String(localized: "Move right")) { [weak self] in
-                guard let self else { return false }
+                guard let self, isLayoutEditable else { return false }
                 LayoutBarKeyboard.moveWithinSection(self, direction: .right)
                 return true
             },
@@ -244,8 +244,8 @@ final class LayoutBarItemView: LayoutBarArrangedView {
             guard let name, name != current else { return nil }
             return NSAccessibilityCustomAction(
                 name: String(localized: "Move to \(name.localizedName)")
-            ) { [weak appState] in
-                guard let appState else { return false }
+            ) { [weak self, weak appState] in
+                guard let appState, self?.isLayoutEditable == true else { return false }
                 MenuBarSearchItemActions.move(item, to: name, appState: appState, recordsUndo: true)
                 return true
             }
@@ -255,13 +255,13 @@ final class LayoutBarItemView: LayoutBarArrangedView {
 
     override func accessibilityPerformPress() -> Bool {
         showInspector()
-        return true
+        return isLayoutEditable
     }
 
     override func accessibilityPerformShowMenu() -> Bool {
         closeInspector()
         showItemMenu()
-        return true
+        return isLayoutEditable
     }
 
     /// Lets LayoutBarKeyboard activate the inspector without exposing its private implementation.
@@ -414,7 +414,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// Anchor to the glyph and hold the real item's spotlight for the inspector's lifetime.
     /// Freeze recycling to protect the anchor during renames; group edits dismiss because the frozen bar cannot reflect them.
     private func showInspector() {
-        guard inspectorPopover == nil,
+        guard inspectorPopover == nil, isLayoutEditable,
               let container = superview as? LayoutBarContainer,
               let appState = container.appState,
               window != nil
@@ -507,11 +507,11 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     }
 
     private var tooltipText: String {
-        appWideOverride?.tooltip(itemName: item.displayName) ?? item.displayName
+        appWideOverride?.tooltip(itemName: MenuBarItemTooltip.text(for: item)) ?? MenuBarItemTooltip.text(for: item)
     }
 
     private func showItemMenu(fallbackEvent: NSEvent? = nil) {
-        guard let container = superview as? LayoutBarContainer,
+        guard isLayoutEditable, let container = superview as? LayoutBarContainer,
               let appState = container.appState,
               let menu = LayoutBarItemMenu.menu(
                   subject: .item(item),

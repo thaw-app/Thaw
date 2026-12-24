@@ -14,13 +14,16 @@ struct LayoutBar: View {
         let section: MenuBarSection.Name
         let selection: LayoutSelectionModel?
         let wrapsRows: Bool
+        let isEditable: Bool
 
         func makeNSView(context _: Context) -> LayoutBarScrollView {
-            LayoutBarScrollView(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows)
+            let view = LayoutBarScrollView(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows)
+            view.isEditable = isEditable
+            return view
         }
 
-        func updateNSView(_: LayoutBarScrollView, context _: Context) {
-            // LayoutBarScrollView observes shared state itself; this hook needs no updates.
+        func updateNSView(_ nsView: LayoutBarScrollView, context _: Context) {
+            nsView.isEditable = isEditable
         }
 
         /// A bar that wraps is as tall as its rows at the offered width.
@@ -48,6 +51,8 @@ struct LayoutBar: View {
     var wrapsRows = false
     /// The section holds no items, so the bar says what a drop there does.
     var isEmpty = false
+    /// Under Native hiding only while the user edits.
+    var isEditable = true
 
     private var backgroundShape: some InsettableShape {
         RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous)
@@ -87,7 +92,7 @@ struct LayoutBar: View {
 
     private var mainContent: some View {
         // Concealed items may lack captures; keep placeholders draggable rather than hiding the interactive bar.
-        Representable(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows)
+        Representable(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows, isEditable: isEditable)
             .overlay {
                 if isEmpty {
                     LayoutSectionInvitation(section: section)

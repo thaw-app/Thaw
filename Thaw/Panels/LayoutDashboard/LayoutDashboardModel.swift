@@ -40,6 +40,8 @@ final class LayoutDashboardModel {
     /// The right pane's tab.
     var sidePane = LayoutDashboardSidePane.Pane.item
 
+    let nativeEdit = NativeLayoutEdit()
+
     @ObservationIgnored private let readTarget: @MainActor () -> LayoutEditTarget
     @ObservationIgnored private let readProfileName: @MainActor () -> String?
     @ObservationIgnored private var cancellable: AnyCancellable?
@@ -59,12 +61,22 @@ final class LayoutDashboardModel {
             .sink { [weak self] in self?.refresh() }
     }
 
+    /// An edit belongs to the bar it began on, so moving to another Space or display ends it, as Done would.
     func refresh() {
         pin.observe(readTarget())
+        if !pin.isEditable {
+            nativeEdit.end()
+        }
     }
 
     func retargetToCurrent() {
+        nativeEdit.end()
         pin.retargetToCurrent()
+    }
+
+    /// Only on the bar the window targets, and under Native hiding only while editing.
+    func canArrange(usesNativeHiding: Bool) -> Bool {
+        pin.isEditable && LayoutEditPhase(usesNativeHiding: usesNativeHiding, isEditing: nativeEdit.isEditing).allowsArranging
     }
 }
 

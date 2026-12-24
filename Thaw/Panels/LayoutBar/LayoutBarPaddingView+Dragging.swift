@@ -9,7 +9,7 @@ import Cocoa
 
 extension LayoutBarPaddingView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !isStabilizing else { return container.noteDragEntered([]) }
+        guard !isStabilizing, container.isEditable else { return container.noteDragEntered([]) }
         if let handle = sender.draggingSource as? LayoutBarGroupHandleView {
             // The whole-group drop mutates order/assignment on drop rather than
             // reordering arranged views mid-drag, so there is nothing to
@@ -35,7 +35,7 @@ extension LayoutBarPaddingView {
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard !isStabilizing else { return [] }
+        guard !isStabilizing, container.isEditable else { return [] }
         if let handle = sender.draggingSource as? LayoutBarGroupHandleView {
             return folderDropOperation(for: handle) ?? groupDropOperation(for: handle, at: sender.draggingLocation)
         }
@@ -85,6 +85,6 @@ extension LayoutBarPaddingView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         // A drop is the user arranging in Layout, the one move Manual allows.
-        LayoutDragHaptics.dropping(ExplicitLayoutEdit.perform { performFolderDrop(sender) ?? notingFolderPlaces { performLayoutDrop(sender) } })
+        LayoutDragHaptics.dropping(container.isEditable && ExplicitLayoutEdit.perform { performFolderDrop(sender) ?? notingFolderPlaces { performLayoutDrop(sender) } })
     }
 }

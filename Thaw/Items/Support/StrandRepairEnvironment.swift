@@ -24,6 +24,8 @@ protocol StrandRepairEnvironment {
     func displayWhereApplicationMenuWrapsPastNotch() -> CGDirectDisplayID?
     func readBar() async -> [MenuBarItem]
     func isHiddenBySystemPreferences(_ item: MenuBarItem) -> Bool
+    /// Shown only for a moment, left of Thaw's icon on purpose.
+    func isOutForNow(_ identifier: String) -> Bool
 
     func moveInStore(
         _ item: MenuBarItem,
@@ -56,6 +58,12 @@ protocol StrandRepairEnvironment {
     /// Marks an item stranded across launches.
     func recordStrand(_ item: MenuBarItem)
     func currentPositions() -> [String: Int]
+}
+
+extension StrandRepairEnvironment {
+    func isOutForNow(_: String) -> Bool {
+        false
+    }
 }
 
 /// The item manager's bar, store and drags, for the strand repair.
@@ -94,6 +102,10 @@ struct ItemManagerStrandRepairEnvironment: StrandRepairEnvironment {
 
     func isHiddenBySystemPreferences(_ item: MenuBarItem) -> Bool {
         MenuBarItemManager.isHiddenBySystemPreferences(item)
+    }
+
+    func isOutForNow(_ identifier: String) -> Bool {
+        manager.isOutForNow(identifier)
     }
 
     func moveInStore(

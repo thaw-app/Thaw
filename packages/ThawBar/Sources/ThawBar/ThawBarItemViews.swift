@@ -38,6 +38,8 @@ struct ThawBarItemView: View {
     var onHoverChange: (Bool) -> Void = { _ in /* An item drawn on its own has no highlight to move. */ }
     /// Told when a press starts or ends.
     var onPressChange: (Bool) -> Void = { _ in /* As above. */ }
+    var moves: [ThawBarMove] = []
+    var onMove: (ThawBarMove) -> Void = { _ in /* Offered only with moves. */ }
 
     @State private var isHovered = false
     @State private var isPressed = false
@@ -99,6 +101,14 @@ struct ThawBarItemView: View {
         }
     }
 
+    private var reorderAction: (MenuBarItem, Bool) -> Void {
+        let entry = self.entry
+        return { [source] target, after in
+            let moved = source.reorder(entry, nextTo: ThawBarEntry(item: target), after: after)
+            ThawBarItemView.diagLog.debug("reorder: \(entry.item.logString) \(after ? "after" : "before") \(target.logString), taken: \(moved)")
+        }
+    }
+
     /// Pressed in, lifted while highlighted, or at rest. Reduce Motion drops the lift.
     var glyphScale: CGFloat {
         if isPressed {
@@ -142,7 +152,7 @@ struct ThawBarItemView: View {
                 .overlay {
                     ThawBarItemClickView(
                         item: entry.item,
-                        name: source.name(for: entry),
+                        name: source.tooltip(for: entry),
                         tooltipDelay: tooltipDelay,
                         leftClickAction: leftClickAction,
                         rightClickAction: rightClickAction,
@@ -155,218 +165,26 @@ struct ThawBarItemView: View {
                         onPress: {
                             isPressed = $0
                             onPressChange($0)
-                        }
+                        },
+                        reorderAction: reorderAction,
+                        arrangesInColumn: moves.contains(.down)
                     )
                 }
                 // The source caches names: an app's name mints an NSRunningApplication
                 // per call, faster than the autorelease pool drains here.
-                .accessibilityLabel(source.name(for: entry))
+                .accessibilityLabel(source.tooltip(for: entry))
                 .accessibilityValue(badge ?? "")
                 .accessibilityAddTraits(.isButton)
                 .thawSelectionCue(isSelected: isOpen, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
                 .accessibilityAction(.default, leftClickAction)
                 .accessibilityAction(named: "Click", leftClickAction)
                 .accessibilityAction(named: "Right-click", rightClickAction)
+                .accessibilityAction(.showMenu) { ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
+                .accessibilityActions {
+                    ForEach(moves, id: \.self) { move in
+                        Button(move.actionName) { onMove(move) }
+                    }
+                }
         }
-    }
-}
-
-// MARK: - ThawBarItemClickView
-
-struct ThawBarItemClickView: NSViewRepresentable {
-    final class Represented: NSView {
-        private static let diagLog = DiagLog(category: "ThawBar.ItemView")
-
-        var item: MenuBarItem
-        /// The item's name, shown in its tooltip.
-        var name: String
-        var tooltipDelay: TimeInterval
-
-        var leftClickAction: () -> Void
-        var rightClickAction: () -> Void
-        var onHover: (Bool) -> Void
-
-        private var leftPress = ThawBarItemPress()
-        private var rightPress = ThawBarItemPress()
-        /// Told when a press starts, and when it ends or turns into a drag of the panel.
-        var onPress: (Bool) -> Void = { _ in /* Set by the SwiftUI side. */ }
-
-        /// The name comes from the bar's source, which caches it, so the continuous
-        /// updateNSView calls do not leak an NSRunningApplication per tick.
-        private lazy var tooltipController = CustomTooltipController(
-            text: name,
-            view: self
-        )
-        private var tooltipTrackingArea: NSTrackingArea?
-
-        init(
-            item: MenuBarItem,
-            name: String,
-            tooltipDelay: TimeInterval,
-            leftClickAction: @escaping () -> Void,
-            rightClickAction: @escaping () -> Void,
-            onHover: @escaping (Bool) -> Void
-        ) {
-            self.item = item
-            self.name = name
-            self.tooltipDelay = tooltipDelay
-            self.leftClickAction = leftClickAction
-            self.rightClickAction = rightClickAction
-            self.onHover = onHover
-            super.init(frame: .zero)
-        }
-
-        func update(
-            item: MenuBarItem,
-            name: String,
-            tooltipDelay: TimeInterval,
-            leftClickAction: @escaping () -> Void,
-            rightClickAction: @escaping () -> Void,
-            onHover: @escaping (Bool) -> Void
-        ) {
-            self.item = item
-            self.name = name
-            self.tooltipDelay = tooltipDelay
-            self.leftClickAction = leftClickAction
-            self.rightClickAction = rightClickAction
-            self.onHover = onHover
-            tooltipController.text = name
-        }
-
-        @available(*, unavailable)
-        required init?(coder _: NSCoder) {
-            fatalError("init(coder:) has not been implemented")
-        }
-
-        override func updateTrackingAreas() {
-            super.updateTrackingAreas()
-            if let tooltipTrackingArea {
-                removeTrackingArea(tooltipTrackingArea)
-            }
-            let area = NSTrackingArea(
-                rect: bounds,
-                options: [.mouseEnteredAndExited, .activeAlways],
-                owner: self,
-                userInfo: nil
-            )
-            addTrackingArea(area)
-            tooltipTrackingArea = area
-        }
-
-        override func mouseEntered(with event: NSEvent) {
-            super.mouseEntered(with: event)
-            tooltipController.scheduleShow(delay: tooltipDelay)
-            onHover(true)
-        }
-
-        override func mouseExited(with event: NSEvent) {
-            super.mouseExited(with: event)
-            tooltipController.cancel()
-            onHover(false)
-            onPress(false)
-        }
-
-        override func mouseDown(with event: NSEvent) {
-            super.mouseDown(with: event)
-            tooltipController.cancel()
-            leftPress.began(at: NSEvent.mouseLocation)
-            Self.diagLog.debug("press(left): began on \(item.logString)")
-            onPress(true)
-        }
-
-        override func mouseDragged(with event: NSEvent) {
-            super.mouseDragged(with: event)
-            if leftPress.isActive, !leftPress.isClick(at: NSEvent.mouseLocation) {
-                onPress(false)
-            }
-        }
-
-        override func rightMouseDown(with event: NSEvent) {
-            // Option-right-click is Thaw's own menu for the item; a plain
-            // right-click still goes to the app's secondary menu, for an item that has an app.
-            if menuOnRightClick || event.modifierFlags.contains(.option), let menu = thawMenu() {
-                tooltipController.cancel()
-                NSMenu.popUpContextMenu(menu, with: event, for: self)
-                return
-            }
-            super.rightMouseDown(with: event)
-            tooltipController.cancel()
-            rightPress.began(at: NSEvent.mouseLocation)
-        }
-
-        /// The item menu every Thaw surface offers. See LayoutBarItemMenu.
-        var thawMenuProvider: (() -> NSMenu?)?
-        var menuOnRightClick = false
-
-        private func thawMenu() -> NSMenu? {
-            thawMenuProvider?()
-        }
-
-        override func mouseUp(with event: NSEvent) {
-            super.mouseUp(with: event)
-            let pressBegan = leftPress.isActive
-            let isClick = leftPress.isClick(at: NSEvent.mouseLocation)
-            leftPress.ended()
-            onPress(false)
-            if isClick {
-                leftClickAction()
-            } else {
-                // Says why a press that reached the item opened nothing.
-                Self.diagLog.debug("press(left): released on \(item.logString) without a click (press began here: \(pressBegan))")
-            }
-        }
-
-        override func rightMouseUp(with event: NSEvent) {
-            super.rightMouseUp(with: event)
-            let isClick = rightPress.isClick(at: NSEvent.mouseLocation)
-            rightPress.ended()
-            if isClick {
-                rightClickAction()
-            }
-        }
-    }
-
-    let item: MenuBarItem
-    let name: String
-    let tooltipDelay: TimeInterval
-
-    let leftClickAction: () -> Void
-    let rightClickAction: () -> Void
-    let onHover: (Bool) -> Void
-
-    /// Builds Thaw's item menu on demand. Nil where no app state is at hand.
-    var thawMenuProvider: (() -> NSMenu?)?
-    var menuOnRightClick = false
-    var onPress: (Bool) -> Void = { _ in /* Callers without a pressed look ignore presses. */ }
-
-    func makeNSView(context _: Context) -> Represented {
-        let view = Represented(
-            item: item,
-            name: name,
-            tooltipDelay: tooltipDelay,
-            leftClickAction: leftClickAction,
-            rightClickAction: rightClickAction,
-            onHover: onHover
-        )
-        view.thawMenuProvider = thawMenuProvider
-        view.menuOnRightClick = menuOnRightClick
-        view.onPress = onPress
-        return view
-    }
-
-    func updateNSView(_ nsView: Represented, context _: Context) {
-        // Keep the backing NSView in sync with SwiftUI updates; tooltip text,
-        // tooltip timing, and click handlers can all change after creation.
-        nsView.update(
-            item: item,
-            name: name,
-            tooltipDelay: tooltipDelay,
-            leftClickAction: leftClickAction,
-            rightClickAction: rightClickAction,
-            onHover: onHover
-        )
-        nsView.thawMenuProvider = thawMenuProvider
-        nsView.menuOnRightClick = menuOnRightClick
-        nsView.onPress = onPress
     }
 }

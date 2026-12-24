@@ -90,6 +90,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
     /// The keyboard highlight, shared with the content view.
     let keyboardFocus = ThawBarKeyboardFocus()
+    var highlightTooltip: Task<Void, Never>?
 
     /// Take key focus for shortcut opens and every open under VoiceOver; other clicks keep the front app's focus.
     private(set) var acceptsKeyboard = false
@@ -101,6 +102,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     }
 
     public override func keyDown(with event: NSEvent) {
+        if handleItemKey(event) { return }
         switch event.keyCode {
         case 123: moveHighlight(dx: -1, dy: 0)
         case 124: moveHighlight(dx: 1, dy: 0)
@@ -115,15 +117,6 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     private func moveHighlight(dx: Int, dy: Int) {
         keyboardFocus.move(dx: dx, dy: dy)
         announceHighlight()
-    }
-
-    /// Reads the highlighted item to VoiceOver, which can't see a highlight that is only drawn.
-    private func announceHighlight(openingWith barName: String? = nil) {
-        guard voiceOver.isRunning() else { return }
-        let itemName = keyboardFocus.index.flatMap { (contentView as? ThawBarHostingView)?.itemName(at: $0) }
-        let message = [barName, itemName].compactMap(\.self).joined(separator: ". ")
-        guard !message.isEmpty else { return }
-        voiceOver.announce(message)
     }
 
     /// Presentation tests disable global outside-click dismissal so unrelated clicks cannot close the test panel.
@@ -331,6 +324,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         escapeMonitor?.stop()
         escapeMonitor = nil
         acceptsKeyboard = false
+        cancelHighlightTooltip()
         keyboardFocus.end()
         // Keep the hosting graph for the next open; show() replaces its inputs instead of rebuilding.
         currentSection = nil

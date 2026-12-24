@@ -45,7 +45,7 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
         case .close:
             window.performClose(nil)
         case let .undo(redo):
-            undo(redo: redo, in: window, isEditable: model.pin.isEditable)
+            undo(redo: redo, in: window, isEditable: model.canArrange(usesNativeHiding: appState?.settings.layout.enableNativeAppHiding ?? false))
         case nil:
             return event
         }
@@ -137,6 +137,11 @@ final class LayoutDashboardWindow: NSObject, NSWindowDelegate {
 
     func close() {
         window?.close()
+    }
+
+    /// A minimized window shows no Done button, so minimizing saves the edit.
+    func windowDidMiniaturize(_: Notification) {
+        model?.nativeEdit.end()
     }
 
     func windowWillClose(_: Notification) {

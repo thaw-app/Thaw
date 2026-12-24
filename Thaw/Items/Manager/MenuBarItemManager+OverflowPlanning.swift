@@ -37,7 +37,8 @@ extension MenuBarItemManager {
         context: OverflowPlanContext,
         controller: any MenuBarSectionControlling,
         screens: [CGRect] = BarAxis.liveDisplayBounds(),
-        lastRead: BarReadRecord? = nil
+        lastRead: BarReadRecord? = nil,
+        pillShortfall: CGFloat = 0
     ) -> LayoutSolver.NotchOverflowResult {
         let readRecord = lastRead ?? cacheCycleState.lastRead
         let occludedWidth = context.items
@@ -48,22 +49,24 @@ extension MenuBarItemManager {
         let isCompleteRead = context.usesCacheInventory && readRecord.isComplete
         let hasFreshRead = context.usesCacheInventory && readRecord.hasFreshKnownInventory
         let readGeneration: UInt64? = context.usesCacheInventory ? readRecord.generation : nil
-        let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
+        let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
+        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
         let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord)
-        let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
-        let groupPolicy = Self.groupPolicySet(for: context.visibleLive, groupSet: host.groupSet())
+        let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
+        let groupPolicy = overflowGroups(context.visibleLive)
         let (budget, result, accepted, isPending) = resolveOverflowPlan(context: context, candidate: candidate, partition: partition, occlusion: occlusion, occludedWidth: occludedWidth, parked: parked, carriedAfterPrune: overflowDeficits.parkedLanes[context.display.id]?.width, confirmedSeatedWidth: (isBarSettled && hasFreshRead) ? partition.seatedWidth : nil, wasPendingOnDisplay: overflowDeficits.pendingParkedObservation?.displayID == context.display.id, readGeneration: readGeneration, groupPolicy: groupPolicy, controller: controller)
-        overflowDeficits.recordConcealedTrustedWidths(for: result.overflowUIDs, measuredWidths: context.visibleLive.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0.bounds.width) }, fallbackWidths: prePlanTrusted)
+        let final = planWithPictureHold(result, context: context, budget: budget, groups: groupPolicy, partition: partition, failed: overflowDeficits.parkedLanes[context.display.id]?.failedUIDs ?? [], concealed: Set(controller.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier)), reading: returnReading)
+        overflowDeficits.recordConcealedTrustedWidths(for: final.overflowUIDs, measuredWidths: context.visibleLive.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0.bounds.width) }, fallbackWidths: prePlanTrusted)
         if accepted {
             logParkedDeficitChange(parked: parked, parkedCount: partition.parkedItems.count, isNativeOverflowActive: context.isNativeOverflowActive)
         }
         logOverflowBudget(context: context, partition: partition, occlusion: occlusion, isPendingConfirmation: isPending, budget: budget)
-        return result
+        return final
     }
 
     private func prePlanTrustedWidths(context: OverflowPlanContext, readGeneration: UInt64?, allowPending: Bool) -> [String: CGFloat] {
@@ -99,7 +102,7 @@ extension MenuBarItemManager {
         // carries stale coordinates that must not make a fresh seated item look overlapped.
         let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete
         let freshCanonicalUIDs = context.usesCacheInventory ? lastRead.freshCanonicalUIDs : nil
-        return NotShownOnBar.partitionVisibleLane(
+        let partition = NotShownOnBar.partitionVisibleLane(
             visibleLive: context.visibleLive,
             allItems: context.items,
             visibleControlWidth: context.visibleControlWidth,
@@ -110,11 +113,24 @@ extension MenuBarItemManager {
             isBarSettled: isBarSettled,
             includeVisibleControlPeer: includeControlPeer,
             freshCanonicalUIDs: freshCanonicalUIDs,
+            countsMissingAsFolded: host.isNativeHidingActive() && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true),
             isAuthoredVisible: { controller.authoredSection(for: $0.uniqueIdentifier) == .visible },
             isConcealed: {
                 ItemConcealment.isConcealed($0.uniqueIdentifier, in: overflowIDs)
                     || ItemConcealment.isConcealed($0.uniqueIdentifier, in: concealedIDs)
             }
+        )
+        let pictureKept = overflowKeptForPictures()
+        let absent = isBarSettled && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true)
+            ? foldedAbsenteeWidths().filter { !overflowIDs.contains($0.key) && !concealedIDs.contains($0.key) } : [:]
+        let parked = partition.parkedItems + absent.sorted { $0.key < $1.key }.map {
+            OverflowDeficits.ParkedItem(canonicalUID: $0.key, measuredWidth: $0.value)
+        }
+        return .init(
+            parkedItems: parked.filter { !pictureKept.contains($0.canonicalUID) },
+            seatedCanonicalUIDs: partition.seatedCanonicalUIDs,
+            seatedWidth: partition.seatedWidth,
+            concealedCount: partition.concealedCount
         )
     }
 
@@ -138,9 +154,7 @@ extension MenuBarItemManager {
         let candidateFailed = candidate.parkedLanes[context.display.id]?.failedUIDs ?? []
         let rawInitial = runNotchOverflowPlan(context: context, parkedDeficit: parked.width, notchDeficit: occlusion.width, confirmedSeatedWidth: confirmedSeatedWidth, useReferenceBudget: parked.isPendingConfirmation, groupPolicy: groupPolicy)
         let initial = (rawInitial.0, Self.reservingConcealedFailedItems(in: rawInitial.1, context: context, budget: rawInitial.0, seatedCanonicalUIDs: seatedUIDs, concealedFailedCanonicalUIDs: Self.reserveFailedAndConcealedUIDs(rawOverflow: rawInitial.1.overflowUIDs, failedUIDs: candidateFailed, concealedCanonical: concealedCanonical, parkedUIDs: parkedUIDs, seatedUIDs: seatedUIDs), groups: groupPolicy))
-        let ejectedSeated = initial.1.overflowUIDs.filter {
-            seatedUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0))
-        }
+        let ejectedSeated = Self.seatedItemsEjectedAlone(initial.1.overflowUIDs, seated: seatedUIDs, parked: parkedUIDs, groups: host.isNativeHidingActive() ? groupPolicy : .init(groups: []))
         let resolved: (CGFloat, LayoutSolver.NotchOverflowResult)
         let accepted: Bool
         let isPending: Bool
@@ -168,6 +182,15 @@ extension MenuBarItemManager {
             : (result: reserved, sparedSeated: [])
         if !protected.sparedSeated.isEmpty { MenuBarItemManager.diagLog.warning("macOS 27 overflow: sparing confirmed-seated item(s) \(protected.sparedSeated.joined(separator: ", ")) from overflow") }
         return (resolved.0, protected.result, accepted, isPending)
+    }
+
+    /// Under Native hiding a group leaves whole, so a drawn member whose siblings are already folded does not count.
+    static nonisolated func seatedItemsEjectedAlone(_ overflow: [String], seated: Set<String>, parked: Set<String>, groups: MenuBarItemGroupPolicy.GroupSet) -> [String] {
+        overflow.filter { uid in
+            guard seated.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) else { return false }
+            guard let index = groups.groupIndex(of: uid) else { return true }
+            return parked.isDisjoint(with: groups.members(ofGroup: index).map(MenuBarItemTag.canonicalPersistentIdentifier))
+        }
     }
 
     /// Defers a cache-backed observation rebalance its last read can't carry: a read that missed more than
@@ -287,25 +310,29 @@ extension MenuBarItemManager {
         budget: CGFloat,
         seatedCanonicalUIDs: Set<String>,
         concealedFailedCanonicalUIDs: Set<String>,
-        groups: MenuBarItemGroupPolicy.GroupSet
+        groups: MenuBarItemGroupPolicy.GroupSet,
+        desiredFiltered: [String]? = nil,
+        heldReturns: Set<String> = []
     ) -> LayoutSolver.NotchOverflowResult {
-        guard !concealedFailedCanonicalUIDs.isEmpty,
-              result.overflowUIDs.contains(where: { seatedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) })
-        else { return result }
-        let visibleUIDs = Array(context.desiredFiltered.prefix(while: { $0 != context.controlUIDs.hidden }))
-        var reservedCanonical = concealedFailedCanonicalUIDs
-        for uid in visibleUIDs where concealedFailedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) {
+        let evictsSeated = result.overflowUIDs.contains { seatedCanonicalUIDs.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
+        let failed = evictsSeated ? concealedFailedCanonicalUIDs : []
+        guard !failed.isEmpty || !heldReturns.isEmpty else { return result }
+        let desired = desiredFiltered ?? context.desiredFiltered
+        let visibleUIDs = Array(desired.prefix(while: { $0 != context.controlUIDs.hidden }))
+        var reservedCanonical = failed
+        for uid in visibleUIDs where failed.contains(MenuBarItemTag.canonicalPersistentIdentifier(uid)) {
             guard let groupIndex = groups.groupIndex(of: uid) else { continue }
             let members = Set(groups.members(ofGroup: groupIndex).map(MenuBarItemTag.canonicalPersistentIdentifier))
             if members.isDisjoint(with: seatedCanonicalUIDs) { reservedCanonical.formUnion(members) } else { reservedCanonical.subtract(members) }
         }
+        reservedCanonical.formUnion(heldReturns.map(MenuBarItemTag.canonicalPersistentIdentifier))
         let reservedUIDs = visibleUIDs.filter { $0 != context.controlUIDs.visible && reservedCanonical.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }
         guard !reservedUIDs.isEmpty else { return result }
         let reservedSet = Set(reservedUIDs)
-        let replanned = LayoutSolver.planNotchOverflow(desiredFiltered: context.desiredFiltered.filter { !reservedSet.contains($0) }, unmanagedUIDs: context.unmanagedUIDs.filter { !reservedSet.contains($0) }, controlUIDs: context.controlUIDs, sectionMap: context.sectionMap, uidWidths: context.uidWidths, availableWidth: budget, groups: groups)
+        let replanned = LayoutSolver.planNotchOverflow(desiredFiltered: desired.filter { !reservedSet.contains($0) }, unmanagedUIDs: context.unmanagedUIDs.filter { !reservedSet.contains($0) }, controlUIDs: context.controlUIDs, sectionMap: context.sectionMap, uidWidths: context.uidWidths, availableWidth: budget, groups: groups)
         let combinedSet = reservedSet.union(replanned.overflowUIDs)
         let combinedOverflow = visibleUIDs.filter { $0 != context.controlUIDs.visible && combinedSet.contains($0) }
-        let (updatedOrder, updatedMap) = rebuiltOverflowLayout(originalDesiredFiltered: context.desiredFiltered, originalSectionMap: context.sectionMap, overflowUIDs: combinedOverflow, alwaysHiddenControlUID: context.controlUIDs.alwaysHidden)
+        let (updatedOrder, updatedMap) = rebuiltOverflowLayout(originalDesiredFiltered: desired, originalSectionMap: context.sectionMap, overflowUIDs: combinedOverflow, alwaysHiddenControlUID: context.controlUIDs.alwaysHidden)
         let reservedGroups = groups.groups.filter { members in members.allSatisfy { reservedSet.contains($0) } }
         let combinedGroups = replanned.groupsOverflowedWhole + reservedGroups.filter { !replanned.groupsOverflowedWhole.contains($0) }
         return LayoutSolver.NotchOverflowResult(overflowUIDs: combinedOverflow, updatedDesiredFiltered: updatedOrder, updatedSectionMap: updatedMap, groupsOverflowedWhole: combinedGroups, oversizedGroups: replanned.oversizedGroups, missingWidthUIDs: result.missingWidthUIDs)

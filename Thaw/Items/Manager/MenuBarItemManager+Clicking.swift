@@ -354,7 +354,7 @@ extension MenuBarItemManager {
     /// Reveals item in place (no move), tries each method in `methods`, and schedules re-conceal.
     /// Reveal-and-press presses the drawn element; reveal-and-click posts a real click (required for
     /// right-click), aiming at `displayID`'s bar or the pointer's bar when nil.
-    func revealInPlaceAndClick(item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?, trying methods: [ConcealedItemOpenMethod], alreadyRevealed: Bool = false, keepRevealOnFailure: Bool = false, controller: any MenuBarSectionControlling) async -> ConcealedItemOpenMethod? {
+    func revealInPlaceAndClick(item: MenuBarItem, with mouseButton: CGMouseButton, on displayID: CGDirectDisplayID?, trying methods: [ConcealedItemOpenMethod], alreadyRevealed: Bool = false, keepRevealOnFailure: Bool = false, posting: ClickPosting? = nil, controller: any MenuBarSectionControlling) async -> ConcealedItemOpenMethod? {
         let identifier = item.uniqueIdentifier
         let targetDisplayID = displayID ?? ClickAim.pointerBarDisplay() ?? Bridging.activeMenuBarDisplayID
         // Best-effort wait for overflow expansion and settle; synthetic clicks still re-read and validate bounds.
@@ -377,9 +377,8 @@ extension MenuBarItemManager {
             if let clickTarget = hasMultipleOwnedItems(item) ? pressTarget : (pressTarget ?? item) {
                 if displayID != nil { barSettling.note(.thawPressFlipsDisplay) }
                 do {
-                    let reaction = try await ClickAim.$barDisplay.withValue(displayID) {
-                        try await click(item: clickTarget, with: mouseButton, requireObservedReaction: true, pressFirst: false)
-                    }
+                    let reaction = try await clickRevealed(clickTarget, with: mouseButton, on: displayID)
+                    posting?.wasPosted = true
                     opened = reaction.didReact ? .revealAndClick : nil
                 } catch {
                     MenuBarItemManager.diagLog.error("revealInPlaceAndClick: click failed for \(item.logString): \(error)")

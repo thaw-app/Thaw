@@ -203,7 +203,7 @@ extension LayoutBarPaddingView {
                         proposedOrder: sectionOrderToCommit,
                         liveItems: liveItems
                     ) else { throw MenuBarItemManager.EventError.cannotComplete }
-                    appState.menuBarManager.sectionController.setSectionOrder(from: completedOrder, for: container.section)
+                    appState.menuBarManager.sectionController.setLaneOrder(from: completedOrder, for: container.section)
                 }
                 await stabilizePlacement(
                     of: item,

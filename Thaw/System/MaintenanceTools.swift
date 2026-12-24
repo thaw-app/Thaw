@@ -31,6 +31,8 @@ nonisolated enum MaintenanceTools {
     static func resetMenuBarLayoutPositions() async throws -> MenuBarLayoutBackups.Backup? {
         let fileManager = FileManager.default
         let backup = try MenuBarLayoutBackups.capture(fileManager: fileManager)
+        // Every item measures again on the rebuilt bar.
+        await MainActor.run { OverflowItemWidths.shared.clear() }
 
         // Best-effort: neither process is guaranteed to be running.
         try? await run(path: "/usr/bin/killall", arguments: [menuBarHostingProcessName])
@@ -68,6 +70,14 @@ nonisolated enum MaintenanceTools {
     @concurrent
     static func restartMenuBar() async throws {
         try await run(path: "/usr/bin/killall", arguments: [menuBarHostingProcessName])
+    }
+
+    /// In this order, so the relaunched processes read Control Center's app list from its file again.
+    @concurrent
+    static func restartControlCenterAndMenuBar() async {
+        for name in ["cfprefsd", "ControlCenter", menuBarHostingProcessName] {
+            try? await run(path: "/usr/bin/killall", arguments: [name])
+        }
     }
 
     /// Puts a layout backup back, after snapshotting what it overwrites.

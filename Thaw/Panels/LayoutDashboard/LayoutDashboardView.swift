@@ -21,6 +21,18 @@ struct LayoutDashboardView: View {
     @State private var availableHeight: CGFloat?
     @State private var warnings = LayoutWarningState()
 
+    private var nativeEdit: NativeLayoutEdit {
+        model.nativeEdit
+    }
+
+    private var usesNativeHiding: Bool {
+        appState.settings.layout.enableNativeAppHiding
+    }
+
+    private var canArrange: Bool {
+        model.canArrange(usesNativeHiding: usesNativeHiding)
+    }
+
     private var enabledSectionCount: Int {
         MenuBarSectionName.allCases.count { appState.menuBarManager.section(withName: $0)?.isEnabled == true }
     }
@@ -46,6 +58,12 @@ struct LayoutDashboardView: View {
                     LayoutWarningView(banner: banner, state: $warnings, itemManager: appState.itemManager)
                         .padding(ThawSpacing.inset)
                 }
+                // Done stays reachable for as long as an edit is on, wherever the window is.
+                if usesNativeHiding, model.pin.isEditable || nativeEdit.isEditing {
+                    NativeLayoutEditRow(edit: nativeEdit, itemManager: appState.itemManager)
+                        .padding(.horizontal, ThawSpacing.inset)
+                        .padding(.vertical, ThawSpacing.compact)
+                }
                 editor
                 LayoutRefusalNotice()
                     .padding(.horizontal, ThawSpacing.inset)
@@ -60,8 +78,21 @@ struct LayoutDashboardView: View {
         }
         .navigationTitle("Layout")
         .navigationSubtitle(LayoutDashboardText.title(profileName: model.profileName))
-        .toolbar { LayoutDashboardToolbar(model: model) }
+        .toolbar { LayoutDashboardToolbar(model: model, canArrange: canArrange) }
         .modifier(LayoutWarningSync(state: $warnings, itemManager: appState.itemManager))
+        .onChange(of: nativeEdit.isEditing, initial: true) { _, isEditing in
+            warnings.isEditingNativeLayout = isEditing
+        }
+        .onChange(of: usesNativeHiding) { _, usesNative in
+            if !usesNative {
+                nativeEdit.end()
+            }
+        }
+        .onDisappear {
+            // Closing the window saves the edit, like Done.
+            nativeEdit.end()
+        }
+        .environment(\.layoutEditPhase, LayoutEditPhase(usesNativeHiding: usesNativeHiding, isEditing: nativeEdit.isEditing))
         .environment(appState)
     }
 
@@ -79,7 +110,8 @@ struct LayoutDashboardView: View {
                             barsContentHeight = height
                         }
                     },
-                    isOutOfRoom: warnings.shortfall.isOutOfRoom
+                    isOutOfRoom: warnings.barsAreOutOfRoom,
+                    isEditable: canArrange
                 )
             }
             .frame(height: LayoutDashboardMetrics.barsHeight(
@@ -88,16 +120,16 @@ struct LayoutDashboardView: View {
                 available: availableHeight
             ))
             // The bars always show the live bar, so away from the target they only show it.
-            .disabled(!model.pin.isEditable)
-            .opacity(model.pin.isEditable ? 1 : 0.5)
+            .disabled(!canArrange)
+            .modifier(LayoutLockedDim(isLocked: !canArrange))
             Divider()
-            // The list and the editor stay readable away from the target; they turn off only what would change it.
+            // The list and the editor stay readable while locked.
             HSplitView {
                 LayoutItemListPane(
                     selection: model.selection,
                     query: $model.filterText,
                     scope: $model.scope,
-                    isEditable: model.pin.isEditable,
+                    isEditable: canArrange,
                     showEditor: { model.sidePane = .item },
                     close: { NSApp.keyWindow?.performClose(nil) },
                     filterAnchor: { model.filterAnchor = $0 }
@@ -107,7 +139,7 @@ struct LayoutDashboardView: View {
                     idealWidth: LayoutDashboardMetrics.listIdealWidth,
                     maxWidth: LayoutDashboardMetrics.listMaxWidth
                 )
-                LayoutDashboardSidePane(selection: model.selection, pane: $model.sidePane, isEditable: model.pin.isEditable)
+                LayoutDashboardSidePane(selection: model.selection, pane: $model.sidePane, isEditable: canArrange)
                     .frame(minWidth: LayoutDashboardMetrics.editorMinWidth, maxWidth: .infinity)
             }
         }
@@ -117,6 +149,7 @@ struct LayoutDashboardView: View {
 /// The window toolbar: what it edits, then capture and undo.
 private struct LayoutDashboardToolbar: ToolbarContent {
     let model: LayoutDashboardModel
+    let canArrange: Bool
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
@@ -137,10 +170,10 @@ private struct LayoutDashboardToolbar: ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Undo", systemImage: "arrow.uturn.backward") { model.undo.undo() }
                 .help(model.undo.undoTitle)
-                .disabled(!model.pin.isEditable || !model.undo.canUndo)
+                .disabled(!canArrange || !model.undo.canUndo)
             Button("Redo", systemImage: "arrow.uturn.forward") { model.undo.redo() }
                 .help(model.undo.redoTitle)
-                .disabled(!model.pin.isEditable || !model.undo.canRedo)
+                .disabled(!canArrange || !model.undo.canRedo)
         }
     }
 }

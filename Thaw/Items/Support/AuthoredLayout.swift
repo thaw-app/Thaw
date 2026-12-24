@@ -83,7 +83,7 @@ nonisolated enum AuthoredLayout {
     ) -> Bool {
         for section in MenuBarSectionName.allCases where section != .visible {
             for item in cache[section]
-                where isPersistable(item) && !item.isTransientControlCenterItem
+                where isPersistable(item) && !item.isTransientControlCenterItem && !item.tag.isTransientIndicator
             {
                 if projection.authoredSection(for: item.uniqueIdentifier) == .visible {
                     return true

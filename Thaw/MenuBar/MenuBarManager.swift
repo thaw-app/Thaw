@@ -218,7 +218,7 @@ final class MenuBarManager {
         sectionController = controller
         runtimeSectionController = controller
         revealAttribution.observe(revealedSectionChanges)
-        nativeAppHidingExperiment.start(controller: controller, settings: appState.settings.layout)
+        nativeAppHidingExperiment.start(controller: controller, settings: appState.settings.layout, beforeStopping: { [weak appState] in await appState?.itemManager.seatAppsOutForNowBackAndSettle() })
         systemExtraTakeover.start(controller: controller, settings: appState.settings.layout) { [weak appState] identifier in
             guard let itemManager = appState?.itemManager,
                   itemManager.knownItemIdentifiers.insert(identifier).inserted

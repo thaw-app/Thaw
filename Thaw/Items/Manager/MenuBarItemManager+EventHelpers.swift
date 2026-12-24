@@ -176,8 +176,8 @@ extension MenuBarItemManager {
     ///
     /// - Parameter duration: How far back the movement and scroll history has
     ///   to be clear.
-    nonisolated func hasUserPausedInput(for duration: Duration) -> Bool {
-        guard NSEvent.modifierFlags.isEmpty, !MouseHelpers.isButtonPressed() else {
+    nonisolated func hasUserPausedInput(for duration: Duration, ignoringModifiers: Bool = false) -> Bool {
+        guard ignoringModifiers || NSEvent.modifierFlags.isEmpty, !MouseHelpers.isButtonPressed() else {
             return false
         }
         return !MouseHelpers.lastMovementOccurred(within: duration) &&

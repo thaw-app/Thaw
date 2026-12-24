@@ -52,6 +52,8 @@ nonisolated struct DrawnSeats: Equatable, Sendable {
 nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
     /// The item owners a geometry read refreshes. Empty reads every running app.
     var geometryOwners: Set<pid_t> = []
+    /// Set for a bar out of sight, where the app's menus can't be asked where they end.
+    var menuEdge: CGFloat?
 
     /// MenuBarAgent's drawn bar, which places items whose app answers no AX. Tests pass their own.
     var drawnBar: @Sendable () async -> [MenuBarAgentWindow.Entry]? = { await MenuBarItemAXProvider.drawnBarConcurrent() }
@@ -77,7 +79,7 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
             let menuMaxX = screen.getApplicationMenuFrame().flatMap { frame in
                 frame.width > 0 ? frame.maxX : nil
             }
-            return (screen.frame, menuMaxX)
+            return (screen.frame, menuMaxX ?? menuEdge)
         }
     }
 
@@ -117,9 +119,19 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         )
     }
 
+    private func stillDrawn(_ candidates: [(item: MenuBarItem, bounds: CGRect)]) async -> [String: CGRect] {
+        guard let display = displayBounds().first(where: { bounds in candidates.allSatisfy { bounds.intersects($0.bounds) } }) else { return [:] }
+        let drawn = await drawnBarOnDisplay(display) ?? []
+        let still = candidates.filter { candidate in
+            drawn.contains { abs($0.frame.minX - candidate.bounds.minX) < 0.5 && abs($0.frame.width - candidate.bounds.width) < 0.5 }
+        }
+        return Dictionary(still.map { ($0.item.uniqueIdentifier, $0.bounds) }, uniquingKeysWith: { first, _ in first })
+    }
+
     func liveBounds(
         for candidates: [(item: MenuBarItem, bounds: CGRect)]
     ) async -> (bounds: [String: CGRect], ambiguous: Set<String>) {
+        if menuEdge != nil { return (await stillDrawn(candidates), []) }
         guard !candidates.isEmpty else { return ([:], []) }
         let hostPIDs = candidates.compactMap { candidate -> pid_t? in
             guard let app = candidate.item.sourceApplication ?? candidate.item.owningApplication else {
@@ -184,19 +196,22 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         guard !placed.isEmpty, let entries = await drawnBarOnDisplay(CGDisplayBounds(displayID)) else { return DrawnSeats() }
         // Only an app with a displaced item is asked what it lists.
         let displaced = Self.displacedApps(among: placed, in: entries)
-        let itemCounts = displaced.isEmpty ? [:] : Self.itemCounts(in: await itemCatalog(displaced.sorted()))
-        return Self.drawnSeats(for: placed, in: entries, itemCounts: itemCounts)
+        let catalog = displaced.isEmpty ? [] : await itemCatalog(displaced.sorted())
+        return Self.drawnSeats(for: placed, in: entries, itemCounts: Self.itemCounts(in: catalog), catalog: catalog)
     }
 
     /// One candidate of drawnSeats(for:in:itemCounts:). Its frame is the one its app reports.
     typealias DrawnSeatCandidate = (identifier: String, frame: CGRect, ownerPID: pid_t, sourcePID: pid_t?)
 
-    /// The apps whose one drawn entry is away from the frame a candidate of theirs reports.
+    /// Apps with a candidate whose reported frame is away from what is drawn.
     static func displacedApps(among candidates: [DrawnSeatCandidate], in entries: [MenuBarAgentWindow.Entry]) -> Set<pid_t> {
         Set(candidates.compactMap { candidate in
             let (frame, owner, source) = (candidate.frame, candidate.ownerPID, candidate.sourcePID)
-            guard DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) != frame else { return nil }
-            return DrawnItemFrame.appPID(ownerPID: owner, sourcePID: source)
+            let app = DrawnItemFrame.appPID(ownerPID: owner, sourcePID: source)
+            guard DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) != frame
+                || isOffItsDrawnSiblings(frame, app: app, in: entries)
+            else { return nil }
+            return app
         })
     }
 
@@ -207,18 +222,22 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
 
     /// The candidates MenuBarAgent draws away from their reported frame, given the bar of the display they
     /// are on. An app's one drawn entry is a candidate's own only when itemCounts says the app lists a single
-    /// item: a sibling that isn't drawn would otherwise be moved onto it. Any other candidate is only checked
-    /// for reporting another app's seat.
+    /// item: a sibling that isn't drawn would otherwise be moved onto it. An app with several drawn is seated by
+    /// the order of what catalog lists (siblingSeat). Any other candidate is only checked for reporting another app's seat.
     static func drawnSeats(
         for candidates: [DrawnSeatCandidate],
         in entries: [MenuBarAgentWindow.Entry],
-        itemCounts: [pid_t: Int]
+        itemCounts: [pid_t: Int],
+        catalog: [AXGeometryCatalog.Entry] = []
     ) -> DrawnSeats {
         var seats = DrawnSeats()
         for candidate in candidates {
             let (frame, owner, source) = (candidate.frame, candidate.ownerPID, candidate.sourcePID)
-            let isOnlyItem = DrawnItemFrame.appPID(ownerPID: owner, sourcePID: source).map { itemCounts[$0] == 1 } ?? false
-            let seat = isOnlyItem ? DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries) : frame
+            let app = DrawnItemFrame.appPID(ownerPID: owner, sourcePID: source)
+            let isOnlyItem = app.map { itemCounts[$0] == 1 } ?? false
+            let seat = isOnlyItem
+                ? DrawnItemFrame.cropFrame(for: frame, ownerPID: owner, sourcePID: source, in: entries)
+                : siblingSeat(for: frame, app: app, in: entries, catalog: catalog) ?? frame
             if seat != frame {
                 // The crop keeps the reported width, so it is checked against the items drawn beside the seat.
                 if DrawnItemFrame.takesInNeighbour(seat, ownerPID: owner, sourcePID: source, in: entries) {

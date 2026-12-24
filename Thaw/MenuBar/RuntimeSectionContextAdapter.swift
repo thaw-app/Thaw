@@ -377,7 +377,7 @@ extension RuntimeSectionContextAdapter {
         onScreenItems.completedWalkGeneration
     }
 
-    /// An item no longer in the cache has no known owner, so any open menu holds it.
+    /// An item no longer in the cache has no known owner, so any open menu holds it. One listed without its process is asked for by the process its app runs as.
     func isMenuOpen(forItem identifier: String) async -> Bool {
         let key = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
         guard let itemManager = appState?.itemManager, let item = itemManager.managedItems.first(where: {
@@ -385,7 +385,7 @@ extension RuntimeSectionContextAdapter {
         }) else {
             return await menuOpenMonitor.isAnyMenuOpen()
         }
-        return await menuOpenMonitor.isMenuOpen(ownedBy: itemManager.menuPIDs(keepingShown: item))
+        return await menuOpenMonitor.isMenuOpen(ownedBy: itemManager.menuPIDs(keepingShown: ItemOwnerLookup.resolving(item))) || itemManager.hasClickedPanel(of: item)
     }
 }
 
