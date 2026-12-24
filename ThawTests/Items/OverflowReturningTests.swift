@@ -101,17 +101,19 @@ struct OverflowReturningTests {
     @Test("The pass that measures again is asked for until one has measured, and not while items return")
     func asksUntilMeasured() async {
         let state = OverflowReturningState()
-        state.returning.note(before: ["com.example.back-a:a"], after: [], at: .now)
+        // Handed back in the future: on a busy machine the first pass can run after the item stopped counting as returning.
+        state.returning.note(before: ["com.example.back-a:a"], after: [], at: .now + .seconds(3600))
         var asked = 0
-        await withCheckedContinuation { done in
-            state.ask(after: .zero, every: .milliseconds(5)) {
-                asked += 1
-                // A pass that still sees the item returning measured nothing.
-                state.measured()
-                if asked == 3 { state.returning.clear() }
-                if asked == 4 { done.resume() }
-                return true
-            }
+        state.ask(after: .zero, every: .milliseconds(5)) {
+            asked += 1
+            // A pass that still sees the item returning measured nothing.
+            state.measured()
+            if asked == 3 { state.returning.clear() }
+            return true
+        }
+        // Bounded by turns and not by time, so a slow machine gets as long as it needs and asking which ends early still fails.
+        for _ in 0 ..< 1000 where asked < 4 {
+            try? await Task.sleep(for: .milliseconds(5))
         }
         try? await Task.sleep(for: .milliseconds(100))
         #expect(asked == 4)
