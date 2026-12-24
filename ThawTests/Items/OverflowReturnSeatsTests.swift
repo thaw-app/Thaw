@@ -25,14 +25,12 @@ struct OverflowReturnSeatsTests {
     func asksUntilAnswered() async {
         let seats = OverflowReturnSeats()
         var asked = 0
-        await withCheckedContinuation { done in
-            seats.ask(after: .milliseconds(1), every: .milliseconds(1)) {
-                asked += 1
-                if asked == 3 {
-                    seats.answered()
-                    done.resume()
-                }
-            }
+        seats.ask(after: .milliseconds(1), every: .milliseconds(1)) {
+            asked += 1
+            if asked == 3 { seats.answered() }
+        }
+        for _ in 0 ..< 1000 where asked < 3 {
+            try? await Task.sleep(for: .milliseconds(1))
         }
         try? await Task.sleep(for: .milliseconds(30))
         #expect(asked == 3)
