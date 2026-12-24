@@ -36,6 +36,9 @@ struct ThawBarItemClickView: NSViewRepresentable {
             view: self
         )
         private var tooltipTrackingArea: NSTrackingArea?
+        /// A closing bar can enter the pointer once more, and nothing would take that tooltip down for a long while.
+        private var pressedAt: TimeInterval = -.infinity
+        private static let pressMemory: TimeInterval = 1
 
         init(
             item: MenuBarItem,
@@ -93,7 +96,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
 
         override func mouseEntered(with event: NSEvent) {
             super.mouseEntered(with: event)
-            tooltipController.scheduleShow(delay: tooltipDelay)
+            if event.timestamp - pressedAt > Self.pressMemory { tooltipController.scheduleShow(delay: tooltipDelay) }
             onHover(true)
         }
 
@@ -107,6 +110,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
         override func mouseDown(with event: NSEvent) {
             super.mouseDown(with: event)
             tooltipController.cancel()
+            pressedAt = event.timestamp
             leftPress.began(at: NSEvent.mouseLocation)
             Self.diagLog.debug("press(left): began on \(item.logString)")
             onPress(true)
@@ -129,6 +133,7 @@ struct ThawBarItemClickView: NSViewRepresentable {
             }
             super.rightMouseDown(with: event)
             tooltipController.cancel()
+            pressedAt = event.timestamp
             rightPress.began(at: NSEvent.mouseLocation)
         }
 
