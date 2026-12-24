@@ -267,7 +267,7 @@ extension MenuBarItemManager {
         ControlOrderRules.freshestRecordedVisibleOrder(
             mirroredOrder: savedSectionOrder[sectionKey(for: .visible)],
             controllerOrder: controller.sectionItemOrder[.visible],
-            userDraggedSinceMirror: savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd)
+            userDraggedSinceMirror: savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd, windowed: host.isNativeHidingActive())
         )
     }
 

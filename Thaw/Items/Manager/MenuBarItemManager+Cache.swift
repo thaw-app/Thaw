@@ -307,7 +307,6 @@ extension MenuBarItemManager {
     ) -> [String]? {
         let liveVisible = Set(cache[.visible].map(\.uniqueIdentifier))
         let previousLiveVisible = lastMirroredLiveVisibleIdentifiers
-        lastMirroredLiveVisibleIdentifiers = liveVisible
         guard !authoredVisibleOrderPendingPhysicalApply,
               !arrangementIsManual,
               !menuBarAgentIgnoresPreferredPositions,
@@ -323,14 +322,14 @@ extension MenuBarItemManager {
     }
 
     /// Mirror only settled, concealed geometry; reveal interleaving must not become saved order that reconciliation enforces.
-    /// placedByUser skips the quiet period after a ⌘-drag, whose order is the user's own; every other guard still applies.
-    func mirrorSavedSectionOrderIfSettled(
+    /// placedByUser skips the quiet period after a ⌘-drag, whose order is the user's own; every other guard still applies. Returns whether the mirror was taken.
+    @discardableResult func mirrorSavedSectionOrderIfSettled(
         from cache: ItemCache,
         controlItems: ControlItemPair? = nil,
         placedByUser: Bool = false,
         displays: [CGRect] = BarAxis.liveDisplayBounds(),
         controller: (any MenuBarSectionControlling)? = nil
-    ) {
+    ) -> Bool {
         let controller = controller ?? sectionController
         let isAnySectionRevealed = controller?.revealedSection != nil
         let shouldPersistLayoutSnapshot = !isNotificationCenterLayoutSuspended
@@ -342,18 +341,18 @@ extension MenuBarItemManager {
                 isApplyingProfileLayout: isApplyingProfileLayout
             )
         guard placedByUser || savedOrderMirrorGate.allowsMirror(identifiers: Set(cache.managedItems.map(\.uniqueIdentifier)), sectionRevealed: isAnySectionRevealed, transientFrame: SavedOrderMirrorGate.transientFrame(among: cache[.visible], displays: displays)), shouldPersistLayoutSnapshot else {
-            return
+            return false
         }
         // Concealed buckets retain old frames, which cannot describe the current bar.
         guard !ControlOrderRules.framesSpanSeveralBars(cache[.visible], displays: displays) else {
             MenuBarItemManager.diagLog.debug("Not mirroring section order: item frames span more than one bar")
-            return
+            return false
         }
         if let controlItems,
            let misplaced = ControlOrderRules.dividerMisplacement(controlItems, among: cache[.visible], displays: displays)
         {
             MenuBarItemManager.diagLog.debug("Not mirroring section order: \(misplaced)")
-            return
+            return false
         }
 
         // Consolidate split groups before mirroring them back into savedSectionOrder.
@@ -364,8 +363,9 @@ extension MenuBarItemManager {
         // Preserve pending authored Visible edits over old geometry; otherwise mirror command-drags the controller cannot observe (hidden sections have no live geometry).
         let mirrored = computeSectionOrder(from: cache)
         let visibleKey = sectionKey(for: .visible)
-        let preservedVisible = visibleOrderPreservedAcrossArrival(mirrored: mirrored, cache: cache)
-        if placedByUser || profileOrderHold?.isOver(membersSeenAt: missingRepublishMemo.lastSawMembers, membersStillLeftOut: missingRepublishMemo.hasLeftOutMembers(among: LeftOutMemberWatch.savedVisibleMembers(of: self)), userArrangedAt: lastUserMenuBarDragEnd) == true {
+        let preservedVisible = (host.isNativeHidingActive() && (placedByUser || savedOrderMirrorGate.mirrorIsBehind(userDragEndedAt: lastUserMenuBarDragEnd))) ? nil : visibleOrderPreservedAcrossArrival(mirrored: mirrored, cache: cache)
+        lastMirroredLiveVisibleIdentifiers = Set(cache[.visible].map(\.uniqueIdentifier))
+        if (placedByUser && !profileOrderHoldFollowsDrag) || profileOrderHold?.isOver(membersSeenAt: missingRepublishMemo.lastSawMembers, membersStillLeftOut: missingRepublishMemo.hasLeftOutMembers(among: LeftOutMemberWatch.savedVisibleMembers(of: self)), userArrangedAt: lastUserMenuBarDragEnd) == true {
             profileOrderHold = nil
         }
         let resolvedMirrored: [String: [String]] = if authoredVisibleOrderPendingPhysicalApply || profileOrderHold != nil {
@@ -387,6 +387,7 @@ extension MenuBarItemManager {
         }
         // The record follows equal mirrors too, or a ⌘-drag it cannot observe would leave it behind.
         adoptMirroredOrder(resolvedMirrored, controller: controller, placedByUser: placedByUser)
+        return true
     }
 
     /// Coalesce environment and cache rebalances to prevent assertion-reflow feedback.
