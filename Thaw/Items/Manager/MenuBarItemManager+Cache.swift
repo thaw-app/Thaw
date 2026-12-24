@@ -32,6 +32,9 @@ extension MenuBarItemManager {
 
         let retiredItemNames = RetiredItemNames()
 
+        /// Set by the last read that reached the dividers.
+        fileprivate(set) var isThawIconFolded = false
+
         /// Armed by a deferred profile apply or a follow-up, so the rebalance waits for a complete cache.
         var pendingDeferredOverflowRebalance = false
     }
@@ -415,6 +418,20 @@ extension MenuBarItemManager {
         })
     }
 
+    /// A folded icon comes from the last cache, so the read counts as merged.
+    private func noteThawIconFolded(
+        _ items: [MenuBarItem],
+        freshItems: [MenuBarItem],
+        isFresh: Bool,
+        displayID: CGDirectDisplayID?,
+        read: inout BarReadRecord.Read
+    ) async {
+        let isFolded = await isThawIconFolded(items, isFresh: isFresh, displayID: displayID)
+        cacheCycleState.isThawIconFolded = isFolded
+        guard isFolded else { return }
+        read.noteFreshInventory(items: items, freshInventoryItems: freshItems, merged: true)
+    }
+
     /// Discover dividers or synthesize them on macOS 27; nil requires retaining the last good cache.
     /// Return the list with discovered dividers removed because this async helper cannot take an inout array.
     private func resolveControlItems(
@@ -436,7 +453,7 @@ extension MenuBarItemManager {
             return (discoveredControlItems, items)
         }
 
-        if CacheDividers.standInsAllowed(byBackend: MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items), thawIconTurnedOff: (configuration as? any ThawIconSetting)?.showThawIcon == false, walked: items) {
+        if cacheCycleState.isThawIconFolded || CacheDividers.standInsAllowed(byBackend: MenuBarBackendProvider.current.canSynthesizeControlItems(snapshotItems: items), thawIconTurnedOff: (configuration as? any ThawIconSetting)?.showThawIcon == false, walked: items) {
             // macOS 27 exposes no AX element or window for zero-length dividers, so no live pair is known any more.
             lastKnownControlItems = nil
             let controlItems = cacheDividers(on: displayID)
@@ -642,9 +659,10 @@ extension MenuBarItemManager {
 
         // Use ControlItem window IDs when macOS 26+ tag and title lookups fail.
         let controlItemWindowIDs = liveControlItemWindowIDs()
-        let hiddenControlItemWID = controlItemWindowIDs.hidden
-        let alwaysHiddenControlItemWID = controlItemWindowIDs.alwaysHidden
+        let (hiddenControlItemWID, alwaysHiddenControlItemWID) = (controlItemWindowIDs.hidden, controlItemWindowIDs.alwaysHidden)
 
+        // Thaw's icon can start out folded, and no walk reaches it until overflow makes room, so this pass only observes.
+        await noteThawIconFolded(items, freshItems: inventory.freshItems, isFresh: inventory.knownInventory.isFresh, displayID: displayID, read: &readCandidate)
         guard let resolved = await resolveControlItems(
             items: items,
             itemWindowIDs: itemWindowIDs,
@@ -671,7 +689,7 @@ extension MenuBarItemManager {
         // Partial inventory, or one merged with cached items, can populate the editor, but cannot
         // authorize boundary repairs or replace saved order with retained geometry.
         lastKnownControlItems = CacheDividers.live(controlItems)
-        if isPartialMerge || !inventory.knownInventory.isFresh {
+        if isPartialMerge || cacheCycleState.isThawIconFolded || !inventory.knownInventory.isFresh {
             await uncheckedCacheItems(items: items, controlItems: controlItems, displayID: displayID, publicationGeneration: publicationGeneration, read: readCandidate, observationOnly: true)
             return
         }
