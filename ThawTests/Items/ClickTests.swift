@@ -283,6 +283,10 @@ struct ClickPointerTests {
         func pointer(settle: @escaping () -> Void = {}) -> ClickPointer {
             ClickPointer(
                 warp: { self.events.append("warp \(Int($0.x)),\(Int($0.y))") },
+                move: {
+                    self.events.append("move \(Int($0.x)),\(Int($0.y))")
+                    return true
+                },
                 hide: { self.events.append("hide") },
                 show: { self.events.append("show") },
                 settle: settle
@@ -301,7 +305,7 @@ struct ClickPointerTests {
         }
 
         await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(log.events == ["warp 1200,12", "hide", "warp 400,600", "show"])
+        #expect(log.events == ["warp 1200,12", "hide", "move 400,600", "warp 400,600", "show"])
     }
 
     @Test("A failed click still puts the pointer back")
@@ -313,7 +317,7 @@ struct ClickPointerTests {
                 throw Stopped()
             }
         }
-        #expect(log.events == ["warp 1200,12", "hide", "click", "warp 400,600", "show"])
+        #expect(log.events == ["warp 1200,12", "hide", "click", "move 400,600", "warp 400,600", "show"])
     }
 }
 
