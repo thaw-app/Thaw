@@ -20,18 +20,22 @@ nonisolated enum LayoutAbsentItems {
 
     /// Nil when the identifier names no item.
     static func standIn(for identifier: String) -> MenuBarItem? {
-        guard let (namespace, title) = MenuBarItemTag.persistentIdentifierParts(identifier),
-              !namespace.isEmpty, !title.isEmpty
-        else { return nil }
+        guard let tag = MenuBarItemImageCache.diskEntryTag(identifier: identifier, instanceIndex: instanceIndex(of: identifier)) else { return nil }
         return MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(namespace), title: title),
+            tag: tag,
             windowID: standInWindowID,
             ownerPID: 0,
             sourcePID: nil,
             bounds: .zero,
-            title: title,
+            title: tag.title,
             isOnScreen: false
         )
+    }
+
+    /// A clock's minutes and the number in AppKit's _NS:<number> belong to the title.
+    private static func instanceIndex(of identifier: String) -> Int {
+        guard let original = DoubledItems.original(of: identifier), !original.hasSuffix(":_NS"), !identifier.contains(/\d:\d{2}$/) else { return 0 }
+        return Int(identifier.dropFirst(original.count + 1)) ?? 0
     }
 
     static func absentIdentifiers(recorded: [String], present: Set<String>, runningBundleIDs: Set<String>) -> [String] {
@@ -133,6 +137,11 @@ extension LayoutAbsentItems {
         let listed = sourceItems.filter { moved.contains($0.uniqueIdentifier) || apps.contains($0.tag.namespace) }
         let listedIDs = Set(listed.map(\.uniqueIdentifier))
         return listed + members.filter { !listedIDs.contains($0.uniqueIdentifier) }
+    }
+
+    /// Items that came along with their app count, and so does a member of the handle that is gone, which leaves the group incomplete.
+    static func expectedCount(of handleIdentifiers: [String], moving members: [MenuBarItem]) -> Int {
+        Set(handleIdentifiers).union(members.map(\.uniqueIdentifier)).count
     }
 
     /// A folded item is in no cache, so a move that looks it up by tag would find nothing to move.

@@ -52,7 +52,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// when the container recycles this view for a refreshed item.
     private(set) var item: MenuBarItem
 
-    lazy var tooltipController = CustomTooltipController(text: MenuBarItemTooltip.text(for: item), view: self)
+    lazy var tooltipController = CustomTooltipController(text: MenuBarItemTooltip.text(for: item, in: appState), view: self)
     private var tooltipTrackingArea: NSTrackingArea?
 
     /// Delay hover spotlighting so sweeping across the editor does not strobe the agent with highlight calls.
@@ -213,7 +213,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     private func configureAccessibility() {
         setAccessibilityElement(true)
         setAccessibilityRole(.button)
-        setAccessibilityLabel(MenuBarItemTooltip.text(for: item))
+        setAccessibilityLabel(MenuBarItemTooltip.text(for: item, in: appState))
         // Which section the tile sits in is what the editor is for, and it is
         // otherwise only shown by position.
         if let section = (superview as? LayoutBarContainer)?.section {
@@ -507,7 +507,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     }
 
     private var tooltipText: String {
-        appWideOverride?.tooltip(itemName: MenuBarItemTooltip.text(for: item)) ?? MenuBarItemTooltip.text(for: item)
+        appWideOverride?.tooltip(itemName: MenuBarItemTooltip.text(for: item, in: appState)) ?? MenuBarItemTooltip.text(for: item, in: appState)
     }
 
     private func showItemMenu(fallbackEvent: NSEvent? = nil) {

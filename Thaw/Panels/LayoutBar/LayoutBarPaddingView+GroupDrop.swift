@@ -31,7 +31,7 @@ extension LayoutBarPaddingView {
 
         let canMove = MenuBarBackendProvider.current.canMoveGroup(
             members: members,
-            expectedMemberCount: handle.memberIdentifiers.count,
+            expectedMemberCount: LayoutAbsentItems.expectedCount(of: handle.memberIdentifiers, moving: members),
             to: container.section,
             experimentalSystemItemHiding: appState.settings.layout.enableExperimentalSystemItemHiding,
             isHidingAvailable: appState.menuBarManager.sectionController.isHidingAvailable

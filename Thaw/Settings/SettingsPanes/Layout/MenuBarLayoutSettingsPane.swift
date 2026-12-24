@@ -109,6 +109,8 @@ struct MenuBarLayoutSettingsPane: View {
                         .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
                 case .workshop:
                     LayoutWorkshopSection(itemManager: itemManager)
+                        .disabled(!editPhase.allowsArranging)
+                        .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
                 }
             }
 

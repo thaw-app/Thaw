@@ -198,7 +198,7 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     func tooltip(for entry: ThawBarEntry) -> String {
-        GroupFolders.label(for: entry.item.tag) ?? MenuBarItemTooltip.text(for: entry.item)
+        GroupFolders.label(for: entry.item.tag) ?? MenuBarItemTooltip.text(for: entry.item, in: appState)
     }
 
     func badge(for entry: ThawBarEntry) -> String? {

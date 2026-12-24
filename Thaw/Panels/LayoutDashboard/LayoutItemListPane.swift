@@ -45,6 +45,7 @@ struct LayoutItemListPane: View {
         let shownScope = scope.section.map(enabled.contains) ?? true ? scope : .all
         let sections = LayoutItemList.sections(appState: appState, query: query, scope: shownScope)
         let rows = sections.flatMap(\.rows)
+        let onlyItemIDs = MenuBarItemTooltip.onlyItemIDs(among: appState.itemManager.managedItems)
         return VStack(spacing: 0) {
             LayoutItemListHeader(
                 query: $query,
@@ -55,7 +56,7 @@ struct LayoutItemListPane: View {
             )
             .padding(ThawSpacing.base)
             Divider()
-            list(sections: sections, rows: rows)
+            list(sections: sections, rows: rows, onlyItemIDs: onlyItemIDs)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Menu bar items")
@@ -73,7 +74,7 @@ struct LayoutItemListPane: View {
         }
     }
 
-    private func list(sections: [LayoutItemListSection], rows: [LayoutItemListRow]) -> some View {
+    private func list(sections: [LayoutItemListSection], rows: [LayoutItemListRow], onlyItemIDs: Set<String>) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -88,7 +89,7 @@ struct LayoutItemListPane: View {
                             )
                         }
                         ForEach(section.rows) { row in
-                            rowView(row, in: section, rows: rows)
+                            rowView(row, in: section, rows: rows, isOnlyItem: onlyItemIDs.contains(row.id))
                         }
                     }
                 }
@@ -122,13 +123,14 @@ struct LayoutItemListPane: View {
         }
     }
 
-    private func rowView(_ row: LayoutItemListRow, in section: LayoutItemListSection, rows: [LayoutItemListRow]) -> some View {
+    private func rowView(_ row: LayoutItemListRow, in section: LayoutItemListSection, rows: [LayoutItemListRow], isOnlyItem: Bool) -> some View {
         LayoutItemListRowView(
             row: row,
             selection: selection,
             anchors: anchors,
             isEditable: isEditable,
             showsSectionBadge: section.name == nil || row.section == .alwaysHidden,
+            isOnlyItem: isOnlyItem,
             motion: motion,
             shownRowIDs: { Set(rows.map(\.id)) },
             onTap: {

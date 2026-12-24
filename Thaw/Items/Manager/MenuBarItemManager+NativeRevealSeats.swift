@@ -146,10 +146,8 @@ extension MenuBarItemManager {
             uniquingKeysWith: { first, _ in first }
         )
         let saved = MenuBarItemTag.canonicalPersistentIdentifiers(controller.sectionItemOrder[.visible] ?? [])
-        let rows = saved.compactMap { identifier -> (tag: MenuBarItemTag, key: String)? in
-            guard let item = cached[identifier] ?? Self.rowStandIn(for: identifier), let rowKey = key(item) else { return nil }
-            return (item.tag, rowKey)
-        }
+        // An item saved only under an older title keeps the place that entry names, so it does not count as cached here.
+        let rows = Self.rows(of: saved.compactMap { cached[$0] ?? Self.rowStandIn(for: $0) }, cached: saved.compactMap { cached[$0] }, key: key)
         let returning = Set(rows.filter { !$0.tag.isControlItem && apps.contains($0.tag.namespace.description) }.map(\.key))
         guard !returning.isEmpty else { return 0 }
         let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }
@@ -173,6 +171,22 @@ extension MenuBarItemManager {
         return seats.count
     }
 
+    /// An old saved entry can resolve to the row of an item that is on the bar. The row is that item's,
+    /// so the entry neither names its place nor pulls it into another section. A row is listed once.
+    nonisolated static func rows(of ordered: [MenuBarItem], cached: [MenuBarItem], key: (MenuBarItem) -> String?) -> [(tag: MenuBarItemTag, key: String)] {
+        let apps = Set(ordered.map(\.tag.namespace))
+        let siblings = cached.filter { !$0.isControlItem && apps.contains($0.tag.namespace) }
+        let identifiers = Set(siblings.map(\.uniqueIdentifier))
+        let owned = Set(siblings.compactMap(key))
+        var seen = Set<String>()
+        return ordered.compactMap { item in
+            guard let rowKey = key(item), identifiers.contains(item.uniqueIdentifier) || !owned.contains(rowKey),
+                  seen.insert(rowKey).inserted
+            else { return nil }
+            return (item.tag, rowKey)
+        }
+    }
+
     private func writeAppRows(_ ordered: [MenuBarItem], permit: borrowing StoreWritePermit) -> Int {
         guard let controller = sectionController else { return 0 }
         let store = MenuBarPositionStoreProvider.current
@@ -189,7 +203,7 @@ extension MenuBarItemManager {
         let ascending = ControlItemSeating.axisAscends(members: members)
             ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
             ?? true
-        let rows = ordered.compactMap(key)
+        let rows = Self.rows(of: ordered, cached: liveItems, key: key).map(\.key)
         let others = Set(positions.filter { !rows.contains($0.key) }.values)
         guard let seats = NativeRevealSeats.siblingSeats(order: rows, weights: positions, ascending: ascending, occupied: others) else { return 0 }
         var table = positions

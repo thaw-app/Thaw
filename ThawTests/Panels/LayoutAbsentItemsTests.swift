@@ -175,6 +175,37 @@ struct LayoutAbsentItemsTests {
         #expect(LayoutAbsentItems.withAppItems(of: [weather], among: lane, nativeHiding: true) == [weather])
     }
 
+    @Test("A folded group item that brings its app along may be dropped in another section")
+    func groupWithItsAppMayMove() throws {
+        let readouts = ["a", "b", "c", "d", "e"].map { "com.example.monitor:\($0)" }
+        let other = "com.example.other:Item-0"
+        let source = try (readouts + [other]).map { try #require(LayoutAbsentItems.standIn(for: $0)) }
+        let handle = [readouts[0], other]
+        let members = LayoutAbsentItems.withAppItems(of: source.filter { handle.contains($0.uniqueIdentifier) }, among: source, nativeHiding: true)
+        func canMove(_ expected: Int) -> Bool {
+            MenuBarBackendProvider.current.canMoveGroup(
+                members: members, expectedMemberCount: expected, to: .hidden, experimentalSystemItemHiding: false, isHidingAvailable: true
+            )
+        }
+        #expect(!canMove(handle.count))
+        #expect(canMove(LayoutAbsentItems.expectedCount(of: handle, moving: members)))
+        #expect(LayoutAbsentItems.expectedCount(of: handle + ["com.example.gone:Item-0"], moving: members) == members.count + 1)
+    }
+
+    @Test("A stand-in for the second of two items with one name keeps its number, and a title that ends in one keeps its title", arguments: [
+        ("com.example.app:Status:1", "Status", 1),
+        ("com.example.app:Status", "Status", 0),
+        ("com.example.timer:Break 5:30", "Break 5:30", 0),
+        ("com.example.app:_NS:12", "_NS:12", 0),
+        ("com.example.app:_NS:12:1", "_NS:12", 1),
+    ])
+    func standInKeepsItsNumber(identifier: String, title: String, index: Int) throws {
+        let standIn = try #require(LayoutAbsentItems.standIn(for: identifier))
+        #expect(standIn.tag.title == title)
+        #expect(standIn.tag.instanceIndex == index)
+        #expect(standIn.uniqueIdentifier == MenuBarItemTag(namespace: .string(String(identifier.prefix { $0 != ":" })), title: title, instanceIndex: index).tagIdentifier)
+    }
+
     @Test("A group reorder that holds or borders a stand-in is committed as intent, not AX moves")
     func groupReorderWithStandInIsIntent() throws {
         let lane = LayoutAbsentItems.adding(

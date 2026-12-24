@@ -65,25 +65,35 @@ extension MenuBarItemManager {
     /// Runs on quit and restart before Thaw's controls are torn down, since the saved dividers are read from them.
     func prepareForTermination() async {
         await adoptPendingDragBeforeQuit()
+        await placeDropsBeforeQuit()
         // Quitting switches the apps overflow conceals back on.
         await seatAppsOutForNowBackAndSettle()
         recordBarAtQuit()
     }
 
     /// A ⌘-drag still waiting out the settle delay is read now, or the saved bar would hold its old sections.
-    private func adoptPendingDragBeforeQuit() async {
+    func adoptPendingDragBeforeQuit(displays: [CGRect] = BarAxis.liveDisplayBounds()) async {
         guard manualMembershipTask != nil, dragMembership.baseline != nil else { return }
         manualMembershipTask?.cancel()
         manualMembershipTask = nil
         let alwaysHiddenShown = sectionController?.revealedSection == .alwaysHidden
+        let published = cacheCycleState.lastRead.publishedGeneration
         await cacheItemsRegardless(skipRecentMoveCheck: true, skipSavedLayoutApply: true)
-        adoptDragAtQuit(alwaysHiddenShownAtDrop: alwaysHiddenShown)
+        await adoptDragAtQuit(displays: displays) {
+            adoptObservedMembership(reason: "⌘-drag before quit", afterUserDrag: true, alwaysHiddenShownAtDrop: alwaysHiddenShown)
+        } barWasRead: {
+            // One retry: a quit is cut short after two seconds, before the bar is saved.
+            await barWasRead(since: published, attempt: DragOrderRead.attempts - 1)
+        }
     }
 
-    /// Records the order too, which the settle would have done had Thaw kept running.
-    func adoptDragAtQuit(alwaysHiddenShownAtDrop: Bool, displays: [CGRect] = BarAxis.liveDisplayBounds()) {
-        adoptObservedMembership(reason: "⌘-drag before quit", afterUserDrag: true, alwaysHiddenShownAtDrop: alwaysHiddenShownAtDrop)
-        recordUserDragOrder(displays: displays)
+    /// Records the order too, which the settle would have done had Thaw kept running. The sections come from the stored
+    /// weights, so they are adopted before the wait for a read, which the quit can cut short.
+    func adoptDragAtQuit(displays: [CGRect], adoptSections: () -> Void, barWasRead: () async -> Bool) async {
+        adoptSections()
+        if await barWasRead() {
+            recordUserDragOrder(displays: displays)
+        }
         dragMembership.clear()
     }
 
@@ -309,8 +319,8 @@ extension MenuBarItemManager {
     }
 
     /// False when no read was published in time, or the wait was cancelled.
-    private func barWasRead(since published: UInt64) async -> Bool {
-        var attempt = 1
+    private func barWasRead(since published: UInt64, attempt first: Int = 1) async -> Bool {
+        var attempt = first
         while !Task.isCancelled {
             switch DragOrderRead.step(publishedBefore: published, publishedNow: cacheCycleState.lastRead.publishedGeneration, attempt: attempt) {
             case .record:

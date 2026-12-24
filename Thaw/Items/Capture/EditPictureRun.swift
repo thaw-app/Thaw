@@ -11,6 +11,10 @@ import MenuBarModel
 @MainActor
 final class EditPictureRun: OverflowPassPart {
     private var task: Task<Void, Never>?
+    /// Targets a run gave up on. Trying them again would empty the bar at every Edit.
+    private(set) var failed = Set<String>()
+    /// The failed ones whose app drew nothing at all, which may only have been slow.
+    private var undrawn = Set<String>()
 
     /// Turning overflow off must not let a second run start beside the first.
     var survivesReset: Bool {
@@ -28,6 +32,18 @@ final class EditPictureRun: OverflowPassPart {
         }
         task = running
         await running.value
+    }
+
+    func noteFailed(_ targets: Set<String>, undrawn: Set<String> = []) {
+        failed.formUnion(targets)
+        self.undrawn.formUnion(undrawn.intersection(targets))
+    }
+
+    /// What was drawn and still could not be photographed stays failed.
+    func noteDrawn(apps: Set<String>) {
+        let drawn = undrawn.filter { apps.contains(FoldedAbsentees.namespace(of: $0)) }
+        undrawn.subtract(drawn)
+        failed.subtract(drawn)
     }
 }
 
@@ -77,11 +93,15 @@ nonisolated enum EditPictureTargets {
         static let unreadableLimit = 3
         /// An app goes on drawing and listing its items for a while after its first one shows.
         static let settleTime: Duration = .seconds(5)
+        /// An app with its icon turned off never draws, however long the others stay off.
+        static let undrawnLimit: Duration = .seconds(5)
 
         private var notOffered = [String: Int]()
         private var unreadable = [String: Int]()
         private var appDrawnSince = [String: ContinuousClock.Instant]()
+        private var undrawnSince = [String: ContinuousClock.Instant]()
         private var latest: ContinuousClock.Instant?
+        private var hasReadBar = false
 
         /// With the arrow up a missing item may be folded, so only an arrow that is down says its app dropped it.
         /// Both counts are of looks in a row, so an item that shows up late starts over.
@@ -89,9 +109,14 @@ nonisolated enum EditPictureTargets {
             latest = now
             // Out of sight the bar is drawn while the apps list nothing.
             guard let reading, !reading.listed.isEmpty else { return }
+            hasReadBar = true
             for key in targets.subtracting(pictured) {
                 let app = FoldedAbsentees.namespace(of: key)
-                guard reading.drawnApps.contains(app) else { continue }
+                guard reading.drawnApps.contains(app) else {
+                    undrawnSince[key] = reading.arrowUp ? nil : undrawnSince[key] ?? now
+                    continue
+                }
+                undrawnSince[key] = nil
                 let since = appDrawnSince[key] ?? now
                 appDrawnSince[key] = since
                 if reading.listed.contains(key) {
@@ -109,10 +134,11 @@ nonisolated enum EditPictureTargets {
             }
         }
 
-        /// Reached a limit after its app had the time to draw and list everything.
+        /// Reached a limit after its app had the time to draw and list everything, or drew nothing in that time.
         private func settled(_ missing: Set<String>) -> Set<String> {
             guard let latest else { return [] }
             return missing.filter { key in
+                if let since = undrawnSince[key], latest - since >= Self.undrawnLimit { return true }
                 guard let since = appDrawnSince[key], latest - since >= Self.settleTime else { return false }
                 return notOffered[key, default: 0] >= Self.notOfferedLimit || unreadable[key, default: 0] >= Self.unreadableLimit
             }
@@ -121,6 +147,19 @@ nonisolated enum EditPictureTargets {
         func waiting(targets: Set<String>, pictured: Set<String>) -> Set<String> {
             let missing = targets.subtracting(pictured)
             return missing.subtracting(settled(missing))
+        }
+
+        /// A run that ended early says nothing about what it was still waiting for, nor does one that never read the bar.
+        /// An app overflow had switched off can take longer to draw than a run waits, so it fails only once it has drawn.
+        func failed(targets: Set<String>, pictured: Set<String>, ranToEnd: Bool, switchedOffApps: Set<String> = []) -> Set<String> {
+            guard hasReadBar else { return [] }
+            let missing = targets.subtracting(pictured)
+            let slow = undrawn(missing).filter { switchedOffApps.contains(FoldedAbsentees.namespace(of: $0)) }
+            return (ranToEnd ? missing : settled(missing)).subtracting(slow)
+        }
+
+        func undrawn(_ targets: Set<String>) -> Set<String> {
+            targets.filter { appDrawnSince[$0] == nil }
         }
     }
 }

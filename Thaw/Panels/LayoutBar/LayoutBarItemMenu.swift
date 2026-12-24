@@ -63,7 +63,8 @@ enum LayoutBarItemMenu {
         case let .group(group): (nil, group)
         }
         let members = resolved?.memberIndices.compactMap { orderedItems.indices.contains($0) ? orderedItems[$0] : nil } ?? []
-        let apps = Set((members + [item].compactMap(\.self)).map { HiddenWhenFull.app(of: $0.uniqueIdentifier) }).filter(FoldedAbsentees.isMovable(namespace:))
+        let manager = appState.itemManager
+        let apps = HiddenWhenFull.offeredApps(of: members + [item].compactMap(\.self), manager: manager, unhideable: manager.overflowUnhideableApps())
         guard !apps.isEmpty else { return }
         let isOn = apps.isSubset(of: HiddenWhenFull.apps())
         if !menu.items.isEmpty { menu.addItem(.separator()) }

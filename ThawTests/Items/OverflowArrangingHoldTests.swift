@@ -100,4 +100,79 @@ struct OverflowArrangingHoldTests {
         hold.relinquish()
         #expect(hold.owedOrder == nil)
     }
+
+    @Test("A quit during Edit places the drop: the saved order in Automatic, only the dragged item in Manual")
+    func dropOwedAtQuit() {
+        let hold = OverflowArrangingHold()
+        let saved = ["d", "a", "b", "c"]
+        // Nobody dragged a or b, which the bar has the other way around.
+        func owed(manual: Bool, isPending: Bool = true) -> [String]? {
+            hold.orderOwedAtQuit(bar: ["b", "a", "c", "d"], saved: saved, isPending: isPending, arrangementIsManual: manual, nativeHiding: true)
+        }
+        hold.acquire()
+        hold.noteEditBegins(visibleOrder: ["a", "b", "c", "d"])
+        #expect(owed(manual: false) == nil)
+        #expect(owed(manual: true) == nil)
+
+        hold.noteOrder(saved, isUserEdit: true)
+        #expect(owed(manual: false) == saved)
+        #expect(owed(manual: true) == ["b", "d", "a", "c"])
+        #expect(owed(manual: false, isPending: false) == nil)
+
+        hold.noteEditBegins(visibleOrder: saved)
+        hold.noteOrder(["a", "b", "c", "d"], isUserEdit: true)
+        #expect(owed(manual: false) == nil, "an undo leaves nothing to place")
+        hold.relinquish()
+    }
+
+    @Test("At quit an item that overflow conceals or the bar lacks is not waited for")
+    func quitPlacesWhatIsOnTheBar() {
+        let manager = MenuBarItemManager()
+        let items = ["one", "two", "three"].map { ItemsFixture.item($0) }
+        let ids = items.map(\.uniqueIdentifier)
+        let controller = RecordingSectionController(order: [.visible: ids])
+        controller.effectivelyConcealedIdentifiers = [items[2].canonicalIdentifier]
+        manager.host.sectionController = { controller }
+        manager.itemCache[.visible] = items
+        manager.overflowArrangingHold.acquire()
+        #expect(manager.visibleOrderOwedAtQuit() == nil)
+
+        manager.mirrorSectionOrderNow([ids[1], "com.example.away:Item-0", ids[2], ids[0]], for: .visible)
+        ExplicitLayoutEdit.perform { manager.scheduleSectionOrderApply(for: .visible) }
+        #expect(manager.visibleOrderOwedAtQuit() == [ids[1], ids[0]])
+        manager.cancelPendingSectionOrderApply()
+    }
+
+    @Test("The placement at quit runs as the user's edit, and is cut off in time for the rest of the quit")
+    func placementAtQuitIsBounded() async {
+        var wasEdit = false
+        var wasCutOff = false
+        await OverflowArrangingHold.placeAtQuit(limit: .milliseconds(10)) {
+            wasEdit = ExplicitLayoutEdit.isActive
+            try? await Task.sleep(for: .seconds(60))
+            wasCutOff = Task.isCancelled
+        }
+        #expect(wasEdit)
+        #expect(wasCutOff)
+    }
+
+    @Test("Moving another item to Hidden leaves the earlier drop to be placed, and a Command-drag does not")
+    func laterCommitKeepsTheOwedDrop() {
+        let manager = MenuBarItemManager()
+        let hold = manager.overflowArrangingHold
+        hold.acquire()
+        manager.mirrorSectionOrderNow(["app:B", "app:A", "app:C"], for: .visible)
+        ExplicitLayoutEdit.perform { manager.scheduleSectionOrderApply(for: .visible) }
+
+        let withoutC = ["app:B", "app:A"]
+        manager.mirrorSectionOrderNow(withoutC, for: .visible)
+        #expect(OverflowArrangingHold.releaseIsUserEdit(
+            owed: hold.owedOrder, saved: withoutC, isPending: manager.authoredVisibleOrderPendingPhysicalApply,
+            arrangementIsManual: true, nativeHiding: true
+        ))
+
+        manager.recordExternalMoveOperation()
+        manager.mirrorSectionOrderNow(withoutC, for: .visible)
+        #expect(!manager.authoredVisibleOrderPendingPhysicalApply)
+    }
 }

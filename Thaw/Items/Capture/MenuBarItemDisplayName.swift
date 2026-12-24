@@ -83,9 +83,9 @@ enum MenuBarItemDisplayName {
         if let cached = cache[key] {
             return cached
         }
-        // No custom name is set, so this resolves to the spacer or the
-        // auto-detected name: the expensive half, and the stable one.
-        let resolved = item.displayName
+        // The spacer or the auto-detected name: the expensive half, and the
+        // stable one. A custom name in here would outlive its reset.
+        let resolved = item.nameWithoutCustomName
         if cache.count >= maxCacheSize {
             cache.removeAll()
         }

@@ -83,7 +83,7 @@ struct LayoutGroupActionsTests {
         let action = try #require(LayoutBarKeyboard.groupActions(for: bar.tiles[0]).first)
         bar.container.arrangedViews = Array(bar.container.arrangedViews.dropFirst())
         bar.tiles[0].removeFromSuperview()
-        _ = action.handler?()
+        #expect(action.handler?() == false, "VoiceOver hears that nothing moved")
         #expect(bar.container.arrangedViews == [bar.tiles[1], bar.tiles[2]])
         #expect(!bar.world.appState.layoutUndo.canUndo)
     }

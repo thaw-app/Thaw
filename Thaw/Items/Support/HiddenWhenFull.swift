@@ -32,6 +32,14 @@ enum HiddenWhenFull {
         FoldedAbsentees.namespace(of: MenuBarItemTag.canonicalPersistentIdentifier(identifier))
     }
 
+    /// The planner never plans an app Native hiding cannot switch off, so the entry would do nothing for it
+    /// except clear a choice made earlier.
+    static func offeredApps(of items: [MenuBarItem], manager: MenuBarItemManager, unhideable: Set<String>) -> Set<String> {
+        let chosen = apps()
+        return Set(items.filter { chosen.contains(app(of: $0.uniqueIdentifier)) || !manager.isUnhideable($0, among: unhideable) }.map { app(of: $0.uniqueIdentifier) })
+            .filter(FoldedAbsentees.isMovable(namespace:))
+    }
+
     static func set(_ isOn: Bool, apps changed: Set<String>) {
         let next = isOn ? apps().union(changed) : apps().subtracting(changed)
         Defaults.store.set(next.sorted(), forKey: key)

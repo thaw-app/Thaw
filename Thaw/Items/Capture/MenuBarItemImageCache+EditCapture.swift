@@ -33,6 +33,7 @@ extension MenuBarItemImageCache {
         let saved = (appState.menuBarManager.sectionController.sectionItemOrder[.visible] ?? []).map(MenuBarItemTag.canonicalPersistentIdentifier).filter { !retired.contains($0) }
         let absent = Self.savedKeysMissingPictures(saved: saved, pictured: pictured, running: running)
         return Set(visibleItemsMissingPictures().map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(absent)
+            .subtracting(appState.itemManager.editPictureRun.failed)
     }
 
     nonisolated static func savedKeysMissingPictures(saved: [String], pictured: Set<String>, running: Set<String>) -> [String] {
@@ -84,7 +85,7 @@ extension MenuBarItemImageCache {
             }
             manager.setOverflowHidden(Set(roomMakers.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }), controller: controller)
             lastWritten = controller.overflowHiddenIdentifiers
-            let attempts = await photographWhenDrawn(targetKeys, appState: appState)
+            let attempts = await photographWhenDrawn(targetKeys, switchedOffApps: Set(overflowSet.map(FoldedAbsentees.namespace)), appState: appState)
             Self.diagLog.info(
                 "Edit pictures: \(targetKeys.count) Visible target(s) \(targetKeys.sorted()), room made by switching off \(roomMakers.count); per attempt \(attempts)"
             )
@@ -96,22 +97,29 @@ extension MenuBarItemImageCache {
     }
 
     @MainActor
-    private func photographWhenDrawn(_ targetKeys: Set<String>, appState: AppState) async -> [String] {
+    private func photographWhenDrawn(_ targetKeys: Set<String>, switchedOffApps: Set<String>, appState: AppState) async -> [String] {
         var attempts = [String]()
         var tally = EditPictureTargets.Tally()
+        var ranToEnd = true
         // MenuBarAgent can take several seconds to draw an app it had switched off.
         for _ in 1 ... EditPictureTargets.Tally.longestRun {
             try? await Task.sleep(for: .milliseconds(700))
-            guard EditPictureTargets.isStillWanted(holders: appState.itemManager.overflowArrangingHold.holders) else { break }
+            guard EditPictureTargets.isStillWanted(holders: appState.itemManager.overflowArrangingHold.holders) else {
+                ranToEnd = false
+                break
+            }
             let notes = EditPictureTargets.Notes()
             let attempt = await photographDrawnTargets(targetKeys, appState: appState, notes: notes)
             attempts.append(attempt.line)
             tally.note(notes.reading, targets: targetKeys, pictured: picturedIdentifiers())
             // A target its app no longer offers, or one that cannot be read, would keep the other apps off to the end.
             if attempt.isComplete || tally.waiting(targets: targetKeys, pictured: picturedIdentifiers()).isEmpty {
+                ranToEnd = false
                 break
             }
         }
+        let failed = tally.failed(targets: targetKeys, pictured: picturedIdentifiers(), ranToEnd: ranToEnd, switchedOffApps: switchedOffApps)
+        appState.itemManager.editPictureRun.noteFailed(failed, undrawn: tally.undrawn(failed))
         return attempts
     }
 
@@ -132,7 +140,9 @@ extension MenuBarItemImageCache {
         guard let bar = await reader.drawnBarOnDisplay(CGDisplayBounds(displayID)) else {
             return ("drawn bar unreadable or mid-change", 0, false, false)
         }
-        notes?.reading = Self.reading(of: live, in: bar)
+        let reading = Self.reading(of: live, in: bar)
+        notes?.reading = reading
+        manager.editPictureRun.noteDrawn(apps: reading.drawnApps)
         // Out of sight, as in full screen, the bar is drawn but the apps list nothing.
         let isOutOfSight = targets.isEmpty && replacing && MenuBarPresence.barFrame(on: displayID) == nil
         let drawn = isOutOfSight ? hiddenBarTargets(targetKeys, known: known, drawn: bar, appState: appState) : targets.filter { !Self.drawnEntries(of: $0, in: bar).isEmpty }

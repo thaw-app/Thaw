@@ -187,7 +187,7 @@ struct ThawBarPresentationTests {
         panel.keyDown(with: rightArrow)
 
         #expect(panel.canBecomeKey == voiceOverRunning, "without VoiceOver a click leaves the front app's focus alone")
-        let names = items.map(MenuBarItemTooltip.text(for:))
+        let names = items.map { MenuBarItemTooltip.text(for: $0, in: world.appState) }
         let opening = [panel.title, openingNote, names[0]].compactMap(\.self).joined(separator: ". ")
         #expect(spoken == (voiceOverRunning ? [opening, names[1]] : []))
     }
