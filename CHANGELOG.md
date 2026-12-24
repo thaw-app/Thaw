@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- With Native hiding, you can rearrange the items inside a group in Layout by dragging them. By @mackid1993.
+
 ## [3.1.0-beta.1] - 2026-12-23
 
 **macOS 27 only · Build 141**
