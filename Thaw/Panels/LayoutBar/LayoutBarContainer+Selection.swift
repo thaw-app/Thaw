@@ -127,8 +127,9 @@ extension LayoutBarItemView {
         return LayoutSelectionHighlight.accessibilityValue(section: section, isSelected: isLayoutSelected)
     }
 
-    /// The item's own actions, then selecting it and, once several are selected, moving them all.
+    /// The item's own actions, then selecting it and moving the selection. None on a bar that takes no edits.
     func selectionAccessibilityActions(appendedTo own: [NSAccessibilityCustomAction]) -> [NSAccessibilityCustomAction] {
+        guard isLayoutEditable else { return [] }
         let own = own + LayoutBarKeyboard.groupActions(for: self)
         guard let container = superview as? LayoutBarContainer, container.selection != nil,
               container.selectionUnits().contains(where: { $0.isSelectable && $0.memberIDs.contains(item.uniqueIdentifier) })

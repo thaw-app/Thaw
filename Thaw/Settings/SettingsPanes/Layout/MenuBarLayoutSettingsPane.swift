@@ -20,9 +20,24 @@ struct MenuBarLayoutSettingsPane: View {
     @State private var warnings = LayoutWarningState()
     /// Refresh hidden occupancy from tags, not geometry, to avoid jitter; see MenuBarLayoutGroupsSection.
     @State private var isNothingHidden = false
+    @State private var ownEdit = NativeLayoutEdit()
+    /// The quick popover's edit, which its Done ends before closing; nil keeps the pane's own.
+    var sharedEdit: NativeLayoutEdit?
+
+    private var nativeEdit: NativeLayoutEdit {
+        sharedEdit ?? ownEdit
+    }
+
+    private var editPhase: LayoutEditPhase {
+        LayoutEditPhase(usesNativeHiding: usesNativeHiding, isEditing: nativeEdit.isEditing)
+    }
 
     private var menuBarManager: MenuBarManager {
         appState.menuBarManager
+    }
+
+    private var usesNativeHiding: Bool {
+        appState.settings.layout.enableNativeAppHiding
     }
 
     private var showsHideByDragHint: Bool {
@@ -84,9 +99,14 @@ struct MenuBarLayoutSettingsPane: View {
                         }
                     }
                 }
+                if usesNativeHiding {
+                    NativeLayoutEditRow(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: sharedEdit == nil)
+                }
                 switch editor {
                 case .bars:
-                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom)
+                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.shortfall.isOutOfRoom, isEditable: editPhase.allowsArranging)
+                        .allowsHitTesting(editPhase.allowsArranging)
+                        .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
                 case .workshop:
                     LayoutWorkshopSection(itemManager: itemManager)
                 }
@@ -110,10 +130,20 @@ struct MenuBarLayoutSettingsPane: View {
         .onAppear {
             syncHidingAvailability()
         }
+        .onChange(of: usesNativeHiding) { _, usesNative in
+            if !usesNative {
+                nativeEdit.end()
+            }
+        }
+        .onDisappear {
+            // Leaving the pane saves the edit, like Done.
+            nativeEdit.end()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             menuBarManager.sectionController.refreshHidingAvailability()
             syncHidingAvailability()
         }
+        .environment(\.layoutEditPhase, editPhase)
     }
 }
 
@@ -172,6 +202,7 @@ struct LayoutResetControls: View {
 /// Reset, in its titled section: a sentence beside a glass button.
 struct LayoutResetFlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutEditPhase) private var editPhase
     let itemManager: MenuBarItemManager
     let controlItemsDisabled: Bool
     let alwaysHiddenEnabled: Bool
@@ -188,7 +219,7 @@ struct LayoutResetFlow: View {
                     .foregroundStyle(ThawInk.supporting)
                 Spacer(minLength: 16)
                 trigger
-                    .disabled(isResetting || controlItemsDisabled)
+                    .disabled(isResetting || controlItemsDisabled || !editPhase.allowsArranging)
             }
 
             if let status {

@@ -80,7 +80,18 @@ extension LayoutBarContainer {
 
 extension LayoutBarKeyboard {
     static func handle(_ event: NSEvent, in view: LayoutBarItemView) -> Bool {
+        guard view.isLayoutEditable else {
+            return isNavigation(event) && handleKeyDown(event, in: view)
+        }
         return handleGroupKey(event, in: view) || handleKeyDown(event, in: view)
+    }
+
+    private static func isNavigation(_ event: NSEvent) -> Bool {
+        guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return false }
+        return switch KeyCode(rawValue: Int(event.keyCode)) {
+        case .leftArrow, .rightArrow, .upArrow, .downArrow, .home, .end, .tab: true
+        default: false
+        }
     }
 
     private static func handleGroupKey(_ event: NSEvent, in view: LayoutBarItemView) -> Bool {

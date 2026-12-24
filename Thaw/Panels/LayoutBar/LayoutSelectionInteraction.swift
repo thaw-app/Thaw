@@ -48,6 +48,10 @@ final class LayoutSelectionInteraction {
     /// Returns the event to pass on, or nil when the selection took it.
     func handle(_ event: NSEvent) -> NSEvent? {
         guard let scrollView, event.window === scrollView.window else { return event }
+        guard scrollView.isEditable else {
+            let isPress = event.type != .keyDown
+            return Self.passingLocked(event, hitsBar: isPress && hitView(for: event, in: scrollView) != nil)
+        }
         switch event.type {
         case .leftMouseDown:
             return mouseDown(event, in: scrollView)

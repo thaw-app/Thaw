@@ -20482,6 +20482,9 @@
         }
       }
     },
+    "Arrange freely; nothing is hidden until you finish." : {
+
+    },
     "Arrange menu bar items" : {
       "localizations" : {
         "cs" : {
@@ -46687,6 +46690,9 @@
           }
         }
       }
+    },
+    "Edit to arrange the menu bar." : {
+
     },
     "Editing" : {
       "localizations" : {
@@ -122538,6 +122544,9 @@
           }
         }
       }
+    },
+    "Stop Editing" : {
+
     },
     "Stop Showing as Folder" : {
       "localizations" : {

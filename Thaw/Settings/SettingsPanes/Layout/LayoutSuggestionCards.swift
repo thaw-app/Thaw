@@ -13,6 +13,7 @@ import ThawUI
 /// Isolate notch-suggestion cache reads to avoid re-diffing the whole form.
 struct LayoutSuggestionCards: View {
     @Environment(AppState.self) private var appState
+    @Environment(\.layoutEditPhase) private var editPhase
     let itemManager: MenuBarItemManager
 
     /// Bumped on dismissal, so a card disappears at once.
@@ -33,7 +34,8 @@ struct LayoutSuggestionCards: View {
                 behindNotch.count == 1
                     ? "\(LayoutSuggestions.names(of: behindNotch)) is behind the notch. Move it to Hidden and it opens from the \(Constants.displayName) Bar instead."
                     : "\(LayoutSuggestions.names(of: behindNotch)) are behind the notch. Move them to Hidden and they open from the \(Constants.displayName) Bar instead.",
-                actionTitle: "Move to Hidden",
+                // Under Native hiding the move waits for Edit, like every other change to the bar.
+                actionTitle: editPhase.allowsArranging ? "Move to Hidden" : nil,
                 action: { MenuBarSearchItemActions.move(behindNotch, to: .hidden, appState: appState) },
                 onDismiss: { dismiss(.itemsBehindNotch) }
             )

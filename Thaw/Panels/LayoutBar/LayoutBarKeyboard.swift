@@ -219,7 +219,7 @@ extension LayoutBarItemView {
     }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if LayoutBarKeyboard.handleKeyEquivalent(event, in: self) {
+        if isLayoutEditable, LayoutBarKeyboard.handleKeyEquivalent(event, in: self) {
             return true
         }
         return super.performKeyEquivalent(with: event)

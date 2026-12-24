@@ -280,15 +280,19 @@ final class MenuBarLayoutEditorPanel: NSObject, NSPopoverDelegate {
 private struct MenuBarLayoutEditorContentView: View {
     let appState: AppState
     let onDone: (() -> Void)?
+    /// Done saves it before the panel closes.
+    @State private var nativeEdit = NativeLayoutEdit()
 
     var body: some View {
         EditorPanelChrome(
             "Layout",
             subtitle: "Drag to rearrange. Click an item to inspect it."
         ) {
-            MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars)
+            MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars, sharedEdit: nativeEdit)
         } bottomBar: {
             Button("Done") {
+                // Ending the edit first gives the hold back, so one pass can place what does not fit.
+                nativeEdit.end()
                 onDone?()
             }
             .buttonStyle(.thawProminent)
