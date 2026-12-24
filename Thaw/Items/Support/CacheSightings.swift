@@ -19,7 +19,55 @@ final class CacheSightings {
     /// Thaw clears the arrow within seconds, so an older sighting no longer says what state the item is in.
     static let appleWindow: Duration = .seconds(600)
 
+    /// An app that keeps minting identifiers must not grow it without bound.
+    static let lastInCacheCapacity = 500
+
+    /// One complete read can come before an app has listed all it has.
+    static let appListedReads = 3
+    static let appListedAge: TimeInterval = 5
+
     private var appleDrawn = [String: ContinuousClock.Instant]()
+    private var lastInCache = [String: Date]()
+    /// By bundle namespace: when the latest complete arrow-down reads in a row listed the app, oldest first.
+    private var appListed = [String: [Date]]()
+
+    /// Nothing before it was seen.
+    private(set) var watchingSince: Date?
+
+    /// Pills are skipped: each recording mints a new identifier.
+    func recordPublished(_ items: [MenuBarItem], at now: Date = Date()) {
+        watchingSince = watchingSince ?? now
+        for item in items where !item.tag.isTransientIndicator {
+            lastInCache[MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)] = now
+        }
+        let excess = lastInCache.count - Self.lastInCacheCapacity
+        guard excess > 0 else { return }
+        for (identifier, _) in lastInCache.sorted(by: { $0.value < $1.value }).prefix(excess) {
+            lastInCache[identifier] = nil
+        }
+    }
+
+    func lastInCache(_ identifier: String) -> Date? {
+        lastInCache[MenuBarItemTag.canonicalPersistentIdentifier(identifier)]
+    }
+
+    /// Only for a complete read with the arrow down: an app such a read lacks starts over.
+    func recordAppsListed(_ items: [MenuBarItem], at now: Date = Date()) {
+        let apps = Set(items.map { FoldedAbsentees.namespace(of: MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) })
+        appListed = appListed.filter { apps.contains($0.key) }
+        for app in apps {
+            appListed[app] = Array(((appListed[app] ?? []) + [now]).suffix(Self.appListedReads))
+        }
+    }
+
+    /// The oldest of the app's latest reads in a row, once there are enough of them over a long enough time.
+    /// An item last seen before it was in none of them, however long its app has been running.
+    func appListedSince(_ namespace: String, now: Date = Date()) -> Date? {
+        guard let reads = appListed[namespace], reads.count >= Self.appListedReads, let oldest = reads.first,
+              now.timeIntervalSince(oldest) >= Self.appListedAge
+        else { return nil }
+        return oldest
+    }
 
     /// Apple's items it lacks are forgotten, since with the arrow down they are switched off.
     func recordArrowDown(_ items: [MenuBarItem], at now: ContinuousClock.Instant = .now) {
@@ -43,11 +91,22 @@ final class CacheSightings {
 
 extension MenuBarItemManager {
     /// The engine reports the arrow late, so Apple's items count only when it or a fresh read has the arrow down.
-    func noteCacheSightings(in cache: ItemCache, sightings: CacheSightings = .shared) {
+    /// A read that changed nothing counts for Forget Item only: Apple's items are judged by the reads that changed something.
+    func noteCacheSightings(in cache: ItemCache, sightings: CacheSightings = .shared, unchanged: Bool = false) {
+        let now = Date()
+        sightings.recordPublished(cache.managedItems, at: now)
         guard let display = cache.displayID ?? itemDisplayID, let controller = sectionController else { return }
         let arrowDown = !isNativeOverflowStillUp(controller, on: display)
         if arrowDown {
-            sightings.recordArrowDown(cache.managedItems)
+            if !unchanged {
+                sightings.recordArrowDown(cache.managedItems)
+            }
+            let read = cacheCycleState.lastRead
+            if read.isComplete {
+                // A complete read can still carry items it did not see itself.
+                let fresh = read.freshCanonicalUIDs
+                sightings.recordAppsListed(cache.managedItems.filter { fresh?.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) ?? true }, at: now)
+            }
         }
     }
 }

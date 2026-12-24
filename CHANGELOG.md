@@ -24,6 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- With Native hiding, right-click an item or group in Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
+- In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.
+
 ### Fixed
 
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.

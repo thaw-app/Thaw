@@ -43,6 +43,7 @@ enum LayoutBarItemMenu {
             addGroupEntries(to: menu, group: group, orderedItems: orderedItems, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
         }
 
+        addHiddenWhenFullEntry(to: menu, subject: subject, groups: groups, orderedItems: orderedItems, appState: appState)
         if case let .item(item) = subject {
             addItemSwitchEntries(to: menu, item: item)
         }
@@ -50,11 +51,43 @@ enum LayoutBarItemMenu {
         return menu.items.isEmpty ? nil : menu
     }
 
+    /// For the item's app, or for every app in its group. Native hiding only.
+    private static func addHiddenWhenFullEntry(to menu: NSMenu, subject: Subject, groups: [ResolvedGroup], orderedItems: [MenuBarItem], appState: AppState) {
+        let availability = HiddenWhenFull.entry(
+            nativeHiding: appState.itemManager.host.isNativeHidingActive(),
+            overflowEnabled: appState.settings.layout.enableMenuBarItemOverflow
+        )
+        guard availability != .absent else { return }
+        let (item, resolved): (MenuBarItem?, ResolvedGroup?) = switch subject {
+        case let .item(item): (item, group(of: item, in: groups, orderedItems: orderedItems))
+        case let .group(group): (nil, group)
+        }
+        let members = resolved?.memberIndices.compactMap { orderedItems.indices.contains($0) ? orderedItems[$0] : nil } ?? []
+        let apps = Set((members + [item].compactMap(\.self)).map { HiddenWhenFull.app(of: $0.uniqueIdentifier) }).filter(FoldedAbsentees.isMovable(namespace:))
+        guard !apps.isEmpty else { return }
+        let isOn = apps.isSubset(of: HiddenWhenFull.apps())
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        let entry = ClosureMenuItem(title: String(localized: "Hide When There’s No Room"), isEnabled: availability == .enabled) {
+            HiddenWhenFull.set(!isOn, apps: apps)
+            appState.itemManager.scheduleOverflowRebalance(cause: .settingChanged, reason: .externalChange, immediate: true)
+        }
+        entry.toolTip = String(localized: "When the menu bar is full, this goes first and isn’t listed in the \(Constants.displayName) Bar. It comes back when there’s room.")
+        entry.state = isOn ? .on : .off
+        menu.addItem(entry)
+        if availability == .disabled {
+            let note = String(localized: "Turn on “Move items that don’t fit into Hidden” in Layout to use this.", comment: "A disabled line under Hide When There’s No Room in an item's menu in Layout. The quoted name is the switch in Layout settings.")
+            menu.addItem(ClosureMenuItem(title: note, isEnabled: false) {
+                // A note, not a command: the item is disabled and never runs this.
+            })
+        }
+    }
+
     /// Only the item's group entries, for the Layout window's editor.
     static func groupMenu(for item: MenuBarItem, section: MenuBarSection.Name, orderedItems: [MenuBarItem], appState: AppState) -> NSMenu? {
         let menu = NSMenu()
         let groups = appState.itemGroupManager.resolvedGroups(for: orderedItems)
         addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, section: section, appState: appState)
+        addHiddenWhenFullEntry(to: menu, subject: .item(item), groups: groups, orderedItems: orderedItems, appState: appState)
         return menu.items.isEmpty ? nil : menu
     }
 
@@ -83,26 +116,6 @@ enum LayoutBarItemMenu {
         }
     }
 
-    /// The item's own switches: reveal when its icon changes, and its name and details on hover.
-    private static func addItemSwitchEntries(to menu: NSMenu, item: MenuBarItem) {
-        if !menu.items.isEmpty {
-            menu.addItem(.separator())
-        }
-        let identifier = item.tag.tagIdentifier
-        let isEnabled = MenuBarItemAlertReveals.contains(identifier)
-        let entry = ClosureMenuItem(title: String(localized: "Show When Its Icon Changes")) {
-            MenuBarItemAlertReveals.setEnabled(!isEnabled, for: identifier)
-        }
-        entry.state = isEnabled ? .on : .off
-        menu.addItem(entry)
-        let showsOnHover = MenuBarItemHoverReadouts.isOn(for: identifier)
-        let hoverEntry = ClosureMenuItem(title: String(localized: "Show Name and Details on Hover")) {
-            MenuBarItemHoverReadouts.setOn(!showsOnHover, for: identifier)
-        }
-        hoverEntry.state = showsOnHover ? .on : .off
-        menu.addItem(hoverEntry)
-    }
-
     private static func addItemEntries(
         to menu: NSMenu,
         item: MenuBarItem,
@@ -122,6 +135,13 @@ enum LayoutBarItemMenu {
             menu.addItem(.separator())
         }
         menu.addItem(moveEntry(for: item, appState: appState))
+        if LayoutAbsentItems.isStandIn(item), LayoutStandInForget.isOffered(for: item, appState: appState) {
+            // A stand-in can name an item its app no longer has.
+            menu.addItem(ClosureMenuItem(title: String(localized: "Forget Item")) {
+                LayoutStandInForget.forget(item.uniqueIdentifier, controller: appState.menuBarManager.sectionController, undoManager: appState.layoutUndo)
+                AccessibilityAnnouncements.post(String(localized: "Forgot \(item.displayName). Undo brings it back.", comment: "VoiceOver, after Forget Item in Layout"))
+            })
+        }
         menu.addItem(
             ClosureMenuItem(title: String(localized: "Choose Icon…")) {
                 ItemIconPicker.present(for: item, appState: appState)
@@ -273,6 +293,28 @@ enum LayoutBarItemMenu {
                 UngroupUndo.ungroup(group.origin, name: name, manager: manager, folders: folders, undoManager: undoManager)
             }
         )
+    }
+}
+
+private extension LayoutBarItemMenu {
+    /// The item's own switches: reveal when its icon changes, and its name and details on hover.
+    static func addItemSwitchEntries(to menu: NSMenu, item: MenuBarItem) {
+        if !menu.items.isEmpty {
+            menu.addItem(.separator())
+        }
+        let identifier = item.tag.tagIdentifier
+        let isEnabled = MenuBarItemAlertReveals.contains(identifier)
+        let entry = ClosureMenuItem(title: String(localized: "Show When Its Icon Changes")) {
+            MenuBarItemAlertReveals.setEnabled(!isEnabled, for: identifier)
+        }
+        entry.state = isEnabled ? .on : .off
+        menu.addItem(entry)
+        let showsOnHover = MenuBarItemHoverReadouts.isOn(for: identifier)
+        let hoverEntry = ClosureMenuItem(title: String(localized: "Show Name and Details on Hover")) {
+            MenuBarItemHoverReadouts.setOn(!showsOnHover, for: identifier)
+        }
+        hoverEntry.state = showsOnHover ? .on : .off
+        menu.addItem(hoverEntry)
     }
 }
 

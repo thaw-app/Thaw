@@ -33,7 +33,11 @@ enum ThawBarItems {
             visible: order[.visible] ?? [],
             present: Set(itemManager.managedItems.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(itemManager.retiredItemNames)
         ) { controller.authoredSection(for: $0.uniqueIdentifier) == .visible }
-        return LayoutDisplayedItems.authoredOrdered(completed, own: order[section] ?? [], visible: order[.visible] ?? [])
+        let overflowed = controller.overflowHiddenIdentifiers
+        let listable = HiddenWhenFull.excluding(completed, apps: HiddenWhenFull.apps()) {
+            controller.authoredSection(for: $0.uniqueIdentifier) == .visible && ItemConcealment.isConcealed($0.uniqueIdentifier, in: overflowed)
+        }
+        return LayoutDisplayedItems.authoredOrdered(listable, own: order[section] ?? [], visible: order[.visible] ?? [])
     }
 
     /// Native hiding switches an app on whole, so an app with any item shown is on the menu bar already.
