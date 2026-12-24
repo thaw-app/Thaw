@@ -498,6 +498,64 @@ struct GlyphLeadingCutTests {
         #expect(!Cache.prewarmNeedsCapture(cachedImage: padded, wouldAttemptCapture: true, retakesClipped: true))
     }
 
+    /// A crop with an icon from inkFrom to inkTo points, and a strip of a neighbour strayWidth points wide at the left edge.
+    private static func strayCrop(
+        strayWidth: CGFloat, inkFrom: CGFloat, inkTo: CGFloat, scale: CGFloat = 1, strayAlpha: CGFloat = 1
+    ) throws -> MenuBarItemGlyphCapture {
+        let icon = try crop(width: 24, inkFrom: inkFrom, inkTo: inkTo, scale: scale)
+        let stray = try crop(width: 24, inkFrom: 0, inkTo: strayWidth, scale: scale, alpha: strayAlpha)
+        let frame = CGRect(x: 0, y: 0, width: icon.cgImage.width, height: icon.cgImage.height)
+        let context = try #require(CGContext(
+            data: nil, width: icon.cgImage.width, height: icon.cgImage.height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.draw(icon.cgImage, in: frame)
+        context.draw(stray.cgImage, in: frame)
+        return try MenuBarItemGlyphCapture(cgImage: #require(context.makeImage()), scale: scale)
+    }
+
+    @Test("A clean picture replaces one with a strip of a neighbour at its left edge", arguments: [1, 0.08])
+    func cleanReplacesStray(strayAlpha: CGFloat) throws {
+        // As saved for rcmd (a solid strip) and Alcove (a faint one) on a 1x display, then retaken on a Retina one.
+        let stray = try Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21, strayAlpha: strayAlpha)
+        let clean = try Self.crop(width: 24, inkFrom: 4, inkTo: 21)
+        #expect(Cache.preferredRevealedImage(existing: stray, candidate: clean) == clean)
+        #expect(Cache.preferredRevealedImage(existing: stray, candidate: clean, revealRebuildsBar: false) == clean)
+    }
+
+    @Test("A cut picture still loses to a complete one that has a strip of a neighbour")
+    func cutLosesToStray() throws {
+        let stray = try Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)
+        let cut = try Self.crop(width: 24, inkFrom: 12, inkTo: 21)
+        #expect(Cache.preferredRevealedImage(existing: stray, candidate: cut) == stray)
+    }
+
+    @Test("A strip of a neighbour doesn't make a narrow icon look scaled down")
+    func strayDoesNotHideScale() throws {
+        let stray = try Self.strayCrop(strayWidth: 1, inkFrom: 10, inkTo: 20, scale: 2)
+        let shorter = try ItemsFixture.glyph(
+            width: 48, height: 32, scale: 2, ink: CGRect(x: 20, y: 4, width: 20, height: 24)
+        )
+        #expect(!Cache.looksScaledDown(shorter, from: stray))
+    }
+
+    @Test("Only a thin strip with a clear gap after it is left out of an icon's ink")
+    func strayInkBounds() throws {
+        func leadingEdge(_ capture: MenuBarItemGlyphCapture) throws -> CGFloat {
+            try #require(Cache.inkBoundsIgnoringStray(of: capture)).minX
+        }
+        #expect(try leadingEdge(Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)) == 4)
+        #expect(try leadingEdge(Self.strayCrop(strayWidth: 1.5, inkFrom: 5, inkTo: 21, scale: 2)) == 5)
+        #expect(try leadingEdge(Self.strayCrop(strayWidth: 3, inkFrom: 8, inkTo: 21)) == 0, "Too wide to be a strip")
+        #expect(try leadingEdge(Self.strayCrop(strayWidth: 1, inkFrom: 2, inkTo: 21)) == 0, "Too close to be apart from the icon")
+        #expect(try leadingEdge(Self.crop(width: 24, inkFrom: 0, inkTo: 1)) == 0, "Nothing else in the picture")
+        #expect(try leadingEdge(Self.crop(width: 24, inkFrom: 4, inkTo: 20)) == 4)
+        #expect(try Cache.inkBoundsIgnoringStray(of: Self.crop(width: 24, inkFrom: 10, inkTo: 10)) == nil)
+
+        let bounds = try #require(Cache.inkBoundsIgnoringStray(of: Self.strayCrop(strayWidth: 1, inkFrom: 4, inkTo: 21)))
+        #expect(bounds == CGRect(x: 4, y: 0, width: 17, height: 16))
+    }
+
     @Test("Ink bounds are in points, and a blank picture has none")
     func inkBounds() throws {
         let bounds = try #require(Cache.inkBounds(of: Self.crop(width: 24, inkFrom: 4, inkTo: 20)))

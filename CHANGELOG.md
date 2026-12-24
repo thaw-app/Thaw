@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. Thaw kept the old picture, even with Retake All Pictures.
+
 ## [3.1.0-beta.1] - 2026-12-23
 
 **macOS 27 only · Build 141**
