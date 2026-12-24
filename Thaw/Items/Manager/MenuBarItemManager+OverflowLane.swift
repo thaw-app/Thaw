@@ -155,7 +155,7 @@ extension MenuBarItemManager {
     ) -> Bool {
         let held = overflowReturnsHeldForSeating(planned: planned, controller: controller, permit: permit)
         noteOverflowReturns(planned: planned.union(held), controller: controller)
-        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held)
+        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held).union(overflowRevealRoom.added)
         guard !absent.isEmpty else {
             return rememberingHandBack(controller) { controller.setOverflowHiddenItems(items) }
         }

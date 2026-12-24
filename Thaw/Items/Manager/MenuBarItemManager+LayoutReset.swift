@@ -103,7 +103,7 @@ extension MenuBarItemManager {
         aftermath: RepairTurn.Aftermath? = nil,
         permit: borrowing StoreWritePermit
     ) async -> Bool {
-        guard isStarted, !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
+        guard isStarted, !overflowRevealRoom.blocks(reason), !overflowWaitsForArranging(reason, immediate: immediate, insists: insists), let controller = sectionController else { return false }
 
         guard configuration.enableMenuBarItemOverflow else {
             resetOverflowState()
