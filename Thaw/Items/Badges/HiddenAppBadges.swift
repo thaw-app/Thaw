@@ -248,7 +248,9 @@ private final class DockAppsWatch {
     private let onChange: @MainActor () -> Void
     private var watched: Set<String> = []
     private var launches: RunningApplicationsWatch?
-    private var policies: [NSKeyValueObservation] = []
+    /// Each app is held until its observation ends: AppKit keeps an unretained pointer to an observed app,
+    /// and the next Launch Services notification crashes on one that was freed.
+    private var policies: [(app: NSRunningApplication, observation: NSKeyValueObservation)] = []
     private var watchedTask: Task<Void, Never>?
 
     init(watchedBundleIDs: @escaping @MainActor () -> Set<String>, onChange: @escaping @MainActor () -> Void) {
@@ -266,15 +268,17 @@ private final class DockAppsWatch {
 
     isolated deinit {
         watchedTask?.cancel()
+        policies.forEach { $0.observation.invalidate() }
     }
 
     private func watchPolicies() {
+        policies.forEach { $0.observation.invalidate() }
         policies = NSWorkspace.shared.runningApplications
             .filter { $0.bundleIdentifier.map(watched.contains) == true }
             .map { app in
-                app.observe(\.activationPolicy) { [weak self] _, _ in
+                (app, app.observe(\.activationPolicy) { [weak self] _, _ in
                     Task { @MainActor [weak self] in self?.onChange() }
-                }
+                })
             }
         onChange()
     }

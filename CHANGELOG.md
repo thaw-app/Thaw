@@ -26,6 +26,8 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Thaw no longer lets go of a hidden app it still watches for a badge, which could crash it some time after that app quit or restarted. By @mackid1993.
+- Turning one of Thaw's own items, such as the Space indicator, off and on again before it has started can no longer crash Thaw later. By @mackid1993.
 - Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. If the strip is faint, hold Option for Retake All Pictures. Thaw kept the old picture either way.
 
 ## [3.1.0-beta.1] - 2026-12-23
