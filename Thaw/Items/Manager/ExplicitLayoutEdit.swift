@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
 import MenuBarModel
 
 /// Marks the task tree carrying out an edit the user made in Layout: a drop, a keyboard move, or a sort.
@@ -13,9 +14,13 @@ nonisolated enum ExplicitLayoutEdit {
     /// Task { } inherits this; Task.detached does not.
     @TaskLocal static var isActive = false
 
+    /// Runs as an edit begins on the main thread, before it rewrites the saved order.
+    @MainActor static var willBegin: (@MainActor () -> Void)?
+
     /// Runs a synchronous UI handler as an explicit edit; the tasks it starts inherit the mark.
     static func perform<Result>(_ edit: () throws -> Result) rethrows -> Result {
-        try $isActive.withValue(true, operation: edit)
+        if !isActive, Thread.isMainThread { MainActor.assumeIsolated { willBegin?() } }
+        return try $isActive.withValue(true, operation: edit)
     }
 
     /// Starts the work of an edit the user asked for from a menu or a button, where there is no drop to wrap.

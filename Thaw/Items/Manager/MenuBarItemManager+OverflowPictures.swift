@@ -206,7 +206,7 @@ extension MenuBarItemManager {
             if await giveUpKeptWhileArrowUp() { return }
             // Ends the keeping within seconds while the arrow is up.
             if store.arrowUpSince != nil { delay = min(delay, .seconds(2)) }
-            guard ConcealedPrewarmGate.mayReveal(for: appState) else {
+            guard !overflowArrangingHold.isHeld, ConcealedPrewarmGate.mayReveal(for: appState) else {
                 delay = OverflowPictureGate.blockedWait(arrowUp: store.arrowUpSince != nil, current: delay, longest: Self.keptPictureLongestDelay)
                 continue
             }

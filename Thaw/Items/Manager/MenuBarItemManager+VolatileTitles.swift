@@ -57,7 +57,7 @@ extension MenuBarItemManager {
     /// Skipped while the order or the bar is in the making, or with the arrow up, which can hide one of two items alike.
     /// It stays a known item, so a real one that comes back is no new arrival.
     private func dropDoubledItems(fresh: [MenuBarItem]) {
-        guard let sectionController, !barSettling.isSettling, !authoredVisibleOrderPendingPhysicalApply,
+        guard let sectionController, !overflowArrangingHold.isHeld, !barSettling.isSettling, !authoredVisibleOrderPendingPhysicalApply,
               host.isNativeHidingActive(), itemDisplayID.map({ isNativeOverflowStillUp(sectionController, on: $0) }) != true
         else { return }
         let order = sectionController.sectionItemOrder
