@@ -156,3 +156,20 @@ struct ProfileSwitchesSection: View {
         }
     }
 }
+
+#if DEBUG
+    /// Without a link the choices save to the preview's own profile list, so they can be tried. The
+    /// pickers list this Mac's displays and Spaces. Open Focus Settings opens System Settings.
+    /// The keyboard shortcut is left out, because recording one needs a started app.
+    #Preview("What switches to a profile") {
+        ProfilesSettingsPreview { appState in
+            ProfileSwitchesSection(
+                profileManager: appState.profileManager,
+                displaySettings: appState.settings.displaySettings,
+                profile: ProfilePreviewSamples.work,
+                errorMessage: .constant(nil),
+                remote: nil
+            )
+        }
+    }
+#endif

@@ -64,3 +64,27 @@ struct SpaceChoicePicker: View {
         choice.isMissing ? String(localized: "\(choice.label) · Missing", comment: "A Space that no longer exists.") : choice.label
     }
 }
+
+#if DEBUG
+    #Preview("Space picker") {
+        @Previewable @State var selection = "desktop-2"
+        ThawForm {
+            ThawSection {
+                SpaceChoicePicker(
+                    groups: [
+                        SpaceDisplayGroup(id: "built-in", displayName: "Built-in Display", hasMenuBar: true, spaces: [
+                            SpaceChoice(id: "desktop-1", label: "Desktop 1", kind: .desktop, ownerPID: nil, isMissing: false),
+                            SpaceChoice(id: "desktop-2", label: "Desktop 2", kind: .desktop, ownerPID: nil, isMissing: false),
+                        ]),
+                        SpaceDisplayGroup(id: "studio", displayName: "Studio Display", hasMenuBar: false, spaces: [
+                            SpaceChoice(id: "desktop-3", label: "Desktop 1", kind: .desktop, ownerPID: nil, isMissing: false),
+                        ]),
+                    ],
+                    missing: [SpaceChoice(id: "gone", label: "Desktop 4", kind: .desktop, ownerPID: nil, isMissing: true)],
+                    selection: $selection
+                )
+            }
+        }
+        .frame(width: 560, height: 160)
+    }
+#endif

@@ -129,3 +129,12 @@ extension ActiveProfileRule.Kind {
         }
     }
 }
+
+#if DEBUG
+    /// The Space and display rules depend on this Mac, so the sample is active because of a Focus.
+    #Preview("Active profile") {
+        ProfilesSettingsPreview { appState in
+            ActiveProfileCard(profileManager: appState.profileManager) { _ in /* Preview only. */ }
+        }
+    }
+#endif
