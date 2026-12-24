@@ -86,6 +86,14 @@ final class ThawBarHostingView: NSHostingView<ThawBarContentView> {
         return source.tooltip(for: entries[index])
     }
 
+    func clickView(for id: String) -> ThawBarItemClickView.Represented? {
+        func find(in view: NSView) -> ThawBarItemClickView.Represented? {
+            if let match = view as? ThawBarItemClickView.Represented, match.item.uniqueIdentifier == id { return match }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        return find(in: self)
+    }
+
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError("init(coder:) has not been implemented")

@@ -162,6 +162,12 @@ struct ThawBarItemClickView: NSViewRepresentable {
             thawMenuProvider?()
         }
 
+        /// For the keyboard's highlight.
+        func showTooltip() {
+            guard ProcessInfo.processInfo.systemUptime - pressedAt > Self.pressMemory else { return }
+            tooltipController.scheduleShow(delay: 0)
+        }
+
         override func mouseUp(with event: NSEvent) {
             if commandPress.isActive {
                 let target = commandPress.isArranging ? arrangingTarget(for: event) : nil
