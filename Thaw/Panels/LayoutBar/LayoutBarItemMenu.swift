@@ -83,26 +83,6 @@ enum LayoutBarItemMenu {
         }
     }
 
-    /// The item's own switches: reveal when its icon changes, and its name and details on hover.
-    private static func addItemSwitchEntries(to menu: NSMenu, item: MenuBarItem) {
-        if !menu.items.isEmpty {
-            menu.addItem(.separator())
-        }
-        let identifier = item.tag.tagIdentifier
-        let isEnabled = MenuBarItemAlertReveals.contains(identifier)
-        let entry = ClosureMenuItem(title: String(localized: "Show When Its Icon Changes")) {
-            MenuBarItemAlertReveals.setEnabled(!isEnabled, for: identifier)
-        }
-        entry.state = isEnabled ? .on : .off
-        menu.addItem(entry)
-        let showsOnHover = MenuBarItemHoverReadouts.isOn(for: identifier)
-        let hoverEntry = ClosureMenuItem(title: String(localized: "Show Name and Details on Hover")) {
-            MenuBarItemHoverReadouts.setOn(!showsOnHover, for: identifier)
-        }
-        hoverEntry.state = showsOnHover ? .on : .off
-        menu.addItem(hoverEntry)
-    }
-
     private static func addItemEntries(
         to menu: NSMenu,
         item: MenuBarItem,
@@ -273,6 +253,28 @@ enum LayoutBarItemMenu {
                 UngroupUndo.ungroup(group.origin, name: name, manager: manager, folders: folders, undoManager: undoManager)
             }
         )
+    }
+}
+
+private extension LayoutBarItemMenu {
+    /// The item's own switches: reveal when its icon changes, and its name and details on hover.
+    static func addItemSwitchEntries(to menu: NSMenu, item: MenuBarItem) {
+        if !menu.items.isEmpty {
+            menu.addItem(.separator())
+        }
+        let identifier = item.tag.tagIdentifier
+        let isEnabled = MenuBarItemAlertReveals.contains(identifier)
+        let entry = ClosureMenuItem(title: String(localized: "Show When Its Icon Changes")) {
+            MenuBarItemAlertReveals.setEnabled(!isEnabled, for: identifier)
+        }
+        entry.state = isEnabled ? .on : .off
+        menu.addItem(entry)
+        let showsOnHover = MenuBarItemHoverReadouts.isOn(for: identifier)
+        let hoverEntry = ClosureMenuItem(title: String(localized: "Show Name and Details on Hover")) {
+            MenuBarItemHoverReadouts.setOn(!showsOnHover, for: identifier)
+        }
+        hoverEntry.state = showsOnHover ? .on : .off
+        menu.addItem(hoverEntry)
     }
 }
 
