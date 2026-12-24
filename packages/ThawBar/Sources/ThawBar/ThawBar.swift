@@ -101,6 +101,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
     }
 
     public override func keyDown(with event: NSEvent) {
+        if handleItemKey(event) { return }
         switch event.keyCode {
         case 123: moveHighlight(dx: -1, dy: 0)
         case 124: moveHighlight(dx: 1, dy: 0)

@@ -38,6 +38,8 @@ struct ThawBarItemView: View {
     var onHoverChange: (Bool) -> Void = { _ in /* An item drawn on its own has no highlight to move. */ }
     /// Told when a press starts or ends.
     var onPressChange: (Bool) -> Void = { _ in /* As above. */ }
+    var moves: [ThawBarMove] = []
+    var onMove: (ThawBarMove) -> Void = { _ in /* Offered only with moves. */ }
 
     @State private var isHovered = false
     @State private var isPressed = false
@@ -164,7 +166,8 @@ struct ThawBarItemView: View {
                             isPressed = $0
                             onPressChange($0)
                         },
-                        reorderAction: reorderAction
+                        reorderAction: reorderAction,
+                        arrangesInColumn: moves.contains(.down)
                     )
                 }
                 // The source caches names: an app's name mints an NSRunningApplication
@@ -176,6 +179,11 @@ struct ThawBarItemView: View {
                 .accessibilityAction(.default, leftClickAction)
                 .accessibilityAction(named: "Click", leftClickAction)
                 .accessibilityAction(named: "Right-click", rightClickAction)
+                .accessibilityActions {
+                    ForEach(moves, id: \.self) { move in
+                        Button(move.actionName) { onMove(move) }
+                    }
+                }
         }
     }
 }
