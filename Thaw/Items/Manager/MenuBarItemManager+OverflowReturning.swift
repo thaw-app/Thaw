@@ -80,11 +80,15 @@ extension MenuBarItemManager {
         let shown = overflowedAppsShown
         let shownNow = returning.filter { shown.contains(FoldedAbsentees.namespace(of: $0)) }
         let apps = Set(returning.map(FoldedAbsentees.namespace)).subtracting(shown)
-        // Another pass can run before macOS has read the rows; the app waits for the one asked for.
-        let settling = seats.settling(apps, settle: Self.rowWriteSettle)
-        guard settling.isEmpty else { return returning.filter { settling.contains(FoldedAbsentees.namespace(of: $0)) }.union(shownNow) }
-        seats.answered()
         let due = seats.due(apps)
+        // Another pass can run before macOS has read the rows; the app waits for the one asked for,
+        // and so does an app whose rows are still to be written.
+        let settling = seats.settling(apps, settle: Self.rowWriteSettle)
+        guard settling.isEmpty else {
+            let waiting = settling.union(due)
+            return returning.filter { waiting.contains(FoldedAbsentees.namespace(of: $0)) }.union(shownNow)
+        }
+        seats.answered()
         guard !due.isEmpty, seatVisibleRows(ofApps: due, permit: permit) > 0 else { return shownNow }
         seats.noteSeated(due)
         seats.ask(after: Self.rowWriteSettle) { [weak self] in

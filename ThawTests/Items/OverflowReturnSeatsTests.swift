@@ -55,4 +55,23 @@ struct OverflowReturnSeatsTests {
         seats.forget("a")
         #expect(seats.due(["a", "b"], now: start + .seconds(1)) == ["a", "b"])
     }
+
+    @Test("An app that can return while another one settles waits for its rows too")
+    @MainActor
+    func secondAppWaitsForItsRows() {
+        let manager = MenuBarItemManager()
+        let controller = RecordingSectionController()
+        controller.overflowHiddenIdentifiers = ["com.example.a:Item-0", "com.example.b:Item-0"]
+        let seats: OverflowReturnSeats = manager.overflowPassState.part()
+        func held() -> Set<String> {
+            RepairOrchestrator().writeNow(.overflowRebalance, cause: .cachePublished) { permit in
+                manager.overflowReturnsHeldForSeating(planned: [], controller: controller, permit: permit)
+            }
+        }
+        seats.noteSeated(["com.example.a"])
+        #expect(held() == controller.overflowHiddenIdentifiers)
+        // b was seated a while ago, so only a is waited for.
+        seats.noteSeated(["com.example.b"], now: .now - .seconds(2))
+        #expect(held() == ["com.example.a:Item-0"])
+    }
 }

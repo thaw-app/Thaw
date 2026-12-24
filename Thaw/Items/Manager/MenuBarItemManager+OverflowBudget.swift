@@ -163,6 +163,11 @@ nonisolated struct OverflowPillReservations {
 struct OverflowReservations {
     let bounds: [CGRect]
     let pillShortfall: CGFloat
+
+    /// Every budget a pass plans with leaves out the held room, or an app comes back into it.
+    func room(in capacity: MenuBarCapacitySnapshot) -> CGFloat? {
+        capacity.availableWidth(applicationMenus: .visible, reserving: bounds).map { $0 - pillShortfall }
+    }
 }
 
 @MainActor
@@ -204,6 +209,9 @@ extension MenuBarItemManager {
         noteOverflowPills(items.lazy.filter { $0.tag.isTransientIndicator && displayBounds.contains($0.bounds.center) }.map(\.uniqueIdentifier))
         let pills = reserved.filter { $0.tag.isTransientIndicator && displayBounds.contains($0.bounds.center) }
         let holdsRoom = host.isNativeHidingActive()
+        if !holdsRoom {
+            reservationStore.pills = OverflowPillReservations()
+        }
         let shortfall = !holdsRoom ? 0 : reservationStore.pills.shortfall(
             present: pills.map { ($0.uniqueIdentifier, $0.bounds) },
             now: now

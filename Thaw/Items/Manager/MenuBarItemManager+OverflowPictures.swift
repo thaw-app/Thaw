@@ -83,6 +83,16 @@ final class OverflowPictureStore: OverflowPassPart {
     func cancelTasks() {
         capture?.cancel()
     }
+
+    /// One loop at a time. The arrow is timed anew, or an app kept later is given up for the time an earlier one had.
+    func startCapture(_ loop: @escaping @MainActor () async -> Void) {
+        guard capture == nil else { return }
+        arrowUpSince = nil
+        capture = Task {
+            await loop()
+            capture = nil
+        }
+    }
 }
 
 extension MenuBarItemManager {
@@ -146,11 +156,13 @@ extension MenuBarItemManager {
         return result
     }
 
-    private func noteAppsKeptForPictures(_ kept: [String: [String]], pictured: Set<String>) {
+    /// The kept apps share one arrow time, so an app that joins them times it anew.
+    func noteAppsKeptForPictures(_ kept: [String: [String]], pictured: Set<String>) {
         let store = pictureStore
         for app in kept.keys.sorted() where store.kept[app] == nil {
             MenuBarItemManager.diagLog.info("overflow: keeping \(app) on until its \(kept[app]?.count ?? 0) item(s) have pictures")
             store.progress[app] = ((kept[app] ?? []).count(where: { !pictured.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) }), .now)
+            store.arrowUpSince = nil
         }
         for app in OverflowPictureGate.released(kept: store.kept, pictured: pictured) where kept[app] == nil {
             MenuBarItemManager.diagLog.info("overflow: \(app) has pictures of its \(store.kept[app]?.count ?? 0) item(s); releasing it to overflow")
@@ -187,10 +199,9 @@ extension MenuBarItemManager {
     /// Tries back off to once a minute while an app stays undrawn.
     func photographAppsKeptDrawn() {
         let store = pictureStore
-        guard !store.kept.isEmpty, store.capture == nil, let appState else { return }
-        store.capture = Task { [weak self] in
+        guard !store.kept.isEmpty, let appState else { return }
+        store.startCapture { [weak self] in
             await self?.photographKeptApps(appState: appState)
-            store.capture = nil
         }
     }
 
