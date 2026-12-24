@@ -44,6 +44,7 @@ the items under New and Fixed.
 - With Native hiding on macOS 27, an app that does not fit keeps its own pictures in Layout and the Thaw Bar instead of its app icon. Thaw keeps the app on the menu bar until it has a picture of each of its items, then moves it to the Thaw Bar, and keeps those pictures across relaunches and updates. By @mackid1993.
 - With Native hiding, the Thaw Bar lists every item of an app that does not fit on the menu bar, in the order you saved, instead of only the items Thaw last read, in their old places. By @mackid1993.
 - Layout lists every item you placed whose app is running, including items macOS folded behind its overflow arrow and stopped reporting, Apple's among them while macOS's overflow arrow is up. They show their last picture or their app's icon and can be dragged like any other, and the order you give them holds when they come back to the menu bar. By @mackid1993.
+- With Native hiding, an item that Thaw once read twice while its app was being shown no longer stays in the Thaw Bar and Layout as a second copy. By @mackid1993.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
