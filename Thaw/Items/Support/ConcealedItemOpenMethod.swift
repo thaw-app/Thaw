@@ -22,7 +22,7 @@ nonisolated enum ConcealedItemOpenMethod: String, CaseIterable, Sendable {
     case revealAndPress
     /// Reveal the item where it sits and click it for real, which moves the pointer.
     case revealAndClick
-    /// AXShowMenu on the parked item, the menu a right click opens. Right clicks only.
+    /// AXShowMenu on the parked item, the menu a right click opens. Right clicks only. Under Native hiding the item is shown first.
     case showMenuInPlace
 
     /// The methods to try in turn. Methods in one attempt share a reveal: a press that isn't

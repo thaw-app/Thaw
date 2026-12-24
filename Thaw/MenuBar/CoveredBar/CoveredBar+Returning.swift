@@ -121,6 +121,7 @@ extension CoveredBar {
     }
 
     func putBack() async {
+        guard !leavesBarToShownItem() else { return }
         let ownsRoom = manager.overflowRevealRoom.isOwnedByCover
         concealRevealed()
         if ownsRoom { await handBackRoom() }

@@ -45,7 +45,7 @@ extension MenuBarItemManager {
         // frame says it is; that seat belongs to something else.
         let isNotShown = itemsNotShownOnBarTags.contains(item.tag)
         guard section != .visible || isEffectivelyConcealed || isNotShown || coveredBar?.hasShown(item) == true else {
-            await coveredBar?.willPress()
+            await coveredBar?.willPress(item)
             // Electron/Chromium tray items ignore a synthetic click wherever they
             // sit and take an AX press; other apps' normal click preserves their toggle.
             if mouseButton == .left, isElectronItem(item), beginPress(on: item), await pressItemViaAccessibility(item) {
@@ -198,6 +198,7 @@ extension MenuBarItemManager {
         let attemptContext = ConcealedOpenContext(item: item, mouseButton: mouseButton, otherDisplay: otherDisplay, controller: controller)
         var hasActiveReveal = coveredBar?.hasShown(item) == true
         let windowsBefore = ownerWindowIDs(item), panelsBefore = ownerPanelIDs(item)
+        let isNative = host.isNativeHidingActive()
         for attempt in attempts {
             if Task.isCancelled {
                 if hasActiveReveal { controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier) }
@@ -208,10 +209,10 @@ extension MenuBarItemManager {
             if opened == nil, attempt == [.revealAndClick], coveredBar?.hasShown(item) == true {
                 opened = await clickAgain(context: attemptContext, windowsBefore: windowsBefore, panelsBefore: panelsBefore)
             }
-            if attempt[0] != .showMenuInPlace { hasActiveReveal = opened == nil }
+            if attempt[0].showsItem(nativeHiding: isNative) { hasActiveReveal = opened == nil }
             // A menu that opened is recorded even when the click was cancelled meanwhile, so the next click closes it.
             if let opened {
-                if attempt[0] == .showMenuInPlace, hasActiveReveal {
+                if !attempt[0].showsItem(nativeHiding: isNative), hasActiveReveal {
                     controller.scheduleTemporaryItemConcealUnlessHeld(item.uniqueIdentifier)
                 }
                 MenuBarItemManager.diagLog.info("clickConcealedItem: opened \(item.logString) via \(opened.rawValue)")
@@ -268,7 +269,7 @@ extension MenuBarItemManager {
             expandNativeOverflow: true,
             expandPartiallyFolded: hasMultipleOwnedItems(item)
         )
-        await coveredBar?.willPress()
+        await coveredBar?.willPress(item)
         return isDrawn
     }
 
@@ -294,7 +295,7 @@ extension MenuBarItemManager {
     /// Pressing an item MenuBarAgent doesn't draw yet leaves it holding a selection it never lets go
     /// of: the bar then stays over full-screen apps until MenuBarAgent restarts, also when it was on
     /// screen for the press. An item folded behind the native overflow is known to MenuBarAgent, and
-    /// waitForDrawnStatusItem unfolds it or counts it as drawn. Right-click opens in place.
+    /// waitForDrawnStatusItem unfolds it or counts it as drawn. Right-click opens in place, except under Native hiding.
     func revealAndPressConcealedItem(
         _ item: MenuBarItem,
         method: ConcealedItemOpenMethod,
@@ -303,7 +304,7 @@ extension MenuBarItemManager {
         keepRevealOnFailure: Bool = false,
         controller: any MenuBarSectionControlling
     ) async -> Bool {
-        guard method == .pressInPlace else {
+        guard method.showsItem(nativeHiding: host.isNativeHidingActive()) else {
             return await pressConcealedItemInPlace(item, method: method)
         }
         let identifier = item.uniqueIdentifier
@@ -315,14 +316,15 @@ extension MenuBarItemManager {
             return false
         }
         var target = item
-        if hasMultipleOwnedItems(item) {
+        // The menu is opened on the item nearest the place it is given, and a shown item has a new one.
+        if hasMultipleOwnedItems(item) || method == .showMenuInPlace {
             guard let matched = await resolvedRevealedPressTarget(for: item, isDrawn: drawn) else {
                 if !keepRevealOnFailure { Self.handBackPressReveal(identifier, pressed: false, controller: controller) }
                 return false
             }
             target = matched
         }
-        guard !Task.isCancelled, drawn, await pressConcealedItemInPlace(target, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
+        guard !Task.isCancelled, drawn, await pressConcealedItemInPlace(target, method: method, allowHostedFallback: !hasMultipleOwnedItems(item)) else {
             if !keepRevealOnFailure {
                 Self.handBackPressReveal(identifier, pressed: false, controller: controller)
             }

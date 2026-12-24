@@ -41,6 +41,7 @@ final class CoveredBar {
     private static let turnLength = 3
     static let clickLimit: Duration = .milliseconds(2500)
     static let ownerLimit: Duration = .milliseconds(300)
+    static let pressLimit: Duration = .milliseconds(1500)
     private static let appearLimit: Duration = .milliseconds(1500)
     /// Longer than any capture of a pass may take by its own limits.
     private static let passLimit: Duration = .seconds(15)
@@ -122,7 +123,7 @@ final class CoveredBar {
 
     func present(_ contents: Contents) async {
         // An item clicked a moment ago has the real bar; start over from what it looks like now.
-        if cover?.isHandedOver == true { uncover() }
+        if !leavesBarToShownItem(), cover?.isHandedOver == true { uncover() }
         guard manager.host.isNativeHidingActive(), ScreenCapture.hasCachedScreenRecordingPermission, !readers.areInUse(),
               !appState.settings.alwaysUseAppIconForMenuBarItems, ConcealedPrewarmGate.mayReveal(for: appState)
         else { return await putBack() }

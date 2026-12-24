@@ -28,7 +28,7 @@ extension CoveredBar {
         task = nil
         guard let cover else { return nil }
         await previous?.value
-        guard self.cover === cover else { return nil }
+        guard self.cover === cover, mayOpen(item, beneath: cover) else { return nil }
         // Until the item is there, a press on the still would land on whatever is beneath it.
         cover.claim()
         let isRevealed = revealed.contains { $0.tag.namespace == item.tag.namespace }
@@ -69,14 +69,31 @@ extension CoveredBar {
         return Opening(cover: cover)
     }
 
+    /// A menu may be open beneath clear covers, so the still never shows again: another app's item opens without them.
+    private func mayOpen(_ item: MenuBarItem, beneath cover: CoverSession) -> Bool {
+        guard cover.isClear, !revealed.contains(where: { $0.tag.namespace == item.tag.namespace }) else { return true }
+        if !leavesBarToShownItem() { uncover() }
+        return false
+    }
+
     /// On the bar already, it can be opened as it is.
     func hasShown(_ item: MenuBarItem) -> Bool {
         shownForClicks[item.uniqueIdentifier] != nil
     }
 
-    /// Called once the item is on the bar: only from here on do presses reach what is beneath the covers.
-    func willPress() async {
-        guard let cover, cover.isHandedOver else { return }
+    /// The icon has to be in sight before its menu is. Only what can still move the clicked item holds it up:
+    /// macOS lists an app that is gone for up to 1.5 seconds, and each click would pay for that.
+    func willPress(_ item: MenuBarItem) async {
+        guard let cover, cover.isHandedOver, !cover.isClear else { return }
+        let owners = item.reactionPIDs
+        // willOpen has waited for one it showed.
+        if !hasShown(item) {
+            let leaving = Set(manager.overflowRevealRoom.added.map(FoldedAbsentees.namespace)).subtracting([item.tag.namespace.description])
+            let places = await cover.waitForClicked(owners, othersReturn: leaving.isEmpty, leaving: leaving, for: Self.pressLimit)
+            if places.isEmpty { diagLog.debug("showing \(item.logString) before the bar beneath stood still") }
+        }
+        await cover.waitForSlide(of: owners)
+        guard self.cover === cover else { return }
         cover.lift()
         // The covers let clicks through only once the window server has heard of it.
         try? await Task.sleep(for: .milliseconds(60))
@@ -129,6 +146,15 @@ extension CoveredBar {
         let opensShownItem = handed?.opensShownItem == true
         replaceTask { covered in
             let isValid = { covered.mayStay(cover) }
+            if !opensShownItem, !covered.controller.isEffectivelyConcealed(item) {
+                if let clicked, await cover.waitForItems(for: Self.clickLimit, isForClick: true, besides: clicked, while: isValid) { covered.manager.overflowItemsAreDrawn() }
+                guard !Task.isCancelled else { return }
+                let isSameApp = shownByCover?.tag.namespace == item.tag.namespace
+                await covered.stayForMenu(of: item, shown: isSameApp ? shownByCover ?? item : item, beneath: cover)
+                return await covered.resumePictures()
+            }
+            // Not on the bar and with no menu open, the item has nothing the still could hide, and the others come back behind it.
+            if cover.isClear, covered.controller.isEffectivelyConcealed(item), await covered.isClosed(item) { cover.takeBack() }
             // Some items open their menu without being shown, and then need no room.
             if shownByCover == nil, covered.controller.isEffectivelyConcealed(item), !covered.manager.overflowRevealRoom.added.isEmpty {
                 await covered.handBackRoom()

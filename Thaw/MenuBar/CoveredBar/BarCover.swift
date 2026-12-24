@@ -290,15 +290,21 @@ final class BarCover {
 // MARK: - Waiting for the bar
 
 extension BarCover {
-    /// Empty when they never stood still. `othersReturn` says that the items which made room are on their way back.
-    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, shown: Set<String>, until deadline: SuspendingClock.Instant, while isValid: () -> Bool) async -> [CGRect] {
+    /// Empty when they never stood still. `othersReturn` says that the items which made room are on their way back, `leaving` names apps that make room.
+    func waitForClicked(_ owners: Set<pid_t>, othersReturn: Bool, leaving: Set<String>, shown: Set<String>, until deadline: SuspendingClock.Instant, while isValid: () -> Bool) async -> [CGRect] {
         let owners = Self.clickable(owners)
         guard !owners.isEmpty else { return [] }
-        let isLeaving = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName.map(shown.contains) ?? false }
+        let app = { (pid: pid_t) in NSRunningApplication(processIdentifier: pid)?.itemOwnerName }
+        let isLeaving = { (pid: pid_t) in app(pid).map(shown.contains) ?? false }
+        // An app the cover showed that also has an item on the still never leaves the bar.
+        let seated = Set(layout.seats.map(\.ownerPID))
+        let makesRoom = { (pid: pid_t) in app(pid).map(leaving.contains) ?? false || (!seated.contains(pid) && isLeaving(pid)) }
         var last = [CGRect]()
         while deadline > .now, isValid(), !Task.isCancelled {
             let entries = await Self.drawnBar(on: displayID) ?? []
-            let isSettled = !othersReturn || layout.isSettled(around: owners, among: entries, isMovable: Self.isMovable, isRunning: Self.isRunning, isLeaving: isLeaving)
+            let isSettled = othersReturn
+                ? layout.isSettled(around: owners, among: entries, isMovable: Self.isMovable, isRunning: Self.isRunning, isLeaving: isLeaving)
+                : leaving.isEmpty || layout.isUndisturbed(owners, among: entries, isLeaving: makesRoom)
             let now = isSettled ? entries.filter { owners.contains($0.ownerPID) && $0.frame.width > 4 }.map(\.frame).sorted { $0.minX < $1.minX } : []
             if !now.isEmpty, now == last { return now }
             last = now

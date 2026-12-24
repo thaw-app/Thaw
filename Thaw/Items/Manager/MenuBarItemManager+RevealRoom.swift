@@ -66,8 +66,8 @@ extension MenuBarItemManager {
         // A reading for an item that is hidden now is from an earlier showing, and would count every window since as the click's.
         let shown = Set(managedItems.filter { !controller.isEffectivelyConcealed($0) }.map(\.canonicalIdentifier))
         store.before = store.before.filter { shown.contains($0.key) }
-        // On the bar, the item can still have open what an earlier click opened.
-        let mayBeOpen = !controller.isEffectivelyConcealed(item)
+        // On the bar with nothing covering it, the item can still have open what an earlier click opened.
+        let mayBeOpen = !controller.isEffectivelyConcealed(item) && coveredBar?.cover?.isClear != false
         let earlier = mayBeOpen ? store.before[item.canonicalIdentifier] : nil
         store.before[item.canonicalIdentifier] = earlier ?? Set(Bridging.getWindowList(option: .onScreen))
         store.clicked[item.canonicalIdentifier] = .now
@@ -218,6 +218,15 @@ extension MenuBarItemManager {
             if let appPath, ownerPath == appPath { return true }
         }
         return false
+    }
+
+    /// CoveredBar gives the clicked item's room back itself.
+    func takeBackRevealRoom() {
+        let store = overflowRevealRoom
+        store.restore?.cancel()
+        store.restore = nil
+        store.held = []
+        store.isOwnedByCover = true
     }
 
     private func holdRevealRoom(for item: MenuBarItem, controller: any MenuBarSectionControlling) {
