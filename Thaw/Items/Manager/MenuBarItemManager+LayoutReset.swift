@@ -108,7 +108,7 @@ extension MenuBarItemManager {
         guard configuration.enableMenuBarItemOverflow else {
             resetOverflowState()
             lastOverflowRebalance = nil
-            return controller.setOverflowHiddenIdentifiers([])
+            return await releaseOverflow(controller: controller, permit: permit)
         }
 
         // Explicit requests and dependent probe transitions bypass the observation rate limit.
@@ -315,7 +315,7 @@ extension MenuBarItemManager {
         let overflowSet = Set(overflowResult.overflowUIDs)
         let overflowItems = visibleLive.filter { overflowSet.contains($0.uniqueIdentifier) }
         // Concealment needs no cursor or synthetic drag and is the only action permitted for observed changes.
-        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, controller: controller), nativeOverflowActive: isNativeOverflowActive)
+        let didChange = followingUpOverflowPass(changed: concealOverflow(overflowItems, planned: overflowSet, controller: controller, permit: permit), nativeOverflowActive: isNativeOverflowActive)
         if didChange {
             MenuBarItemManager.diagLog.info(
                 "macOS 27 overflow: temporarily concealing \(overflowSet.count) authored-visible item(s)"

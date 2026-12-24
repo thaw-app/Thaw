@@ -147,8 +147,14 @@ extension MenuBarItemManager {
 
     /// Absentees have no item to hand over, so they go by identifier.
     /// Items whose rows are still being seated stay concealed until the next pass.
-    func concealOverflow(_ items: [MenuBarItem], planned: Set<String>, controller: any MenuBarSectionControlling) -> Bool {
-        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned)
+    func concealOverflow(
+        _ items: [MenuBarItem],
+        planned: Set<String>,
+        controller: any MenuBarSectionControlling,
+        permit: borrowing StoreWritePermit
+    ) -> Bool {
+        let held = overflowReturnsHeldForSeating(planned: planned, controller: controller, permit: permit)
+        let absent = Set(foldedAbsenteeWidths().keys).intersection(planned).union(held)
         guard !absent.isEmpty else { return controller.setOverflowHiddenItems(items) }
         let identifiers = Set(items.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
         return controller.setOverflowHiddenIdentifiers(identifiers.union(absent))
