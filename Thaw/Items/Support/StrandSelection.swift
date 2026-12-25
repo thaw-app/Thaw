@@ -149,6 +149,29 @@ struct StrandSelection {
         return after
     }
 
+    /// An icon marked off screen can still have a frame on this bar. Only a reversed pair blocks repair.
+    static func dividerMisplacement(
+        _ pair: ControlItemPair,
+        among items: [MenuBarItem],
+        displays: [CGRect]
+    ) -> String? {
+        if let reason = ControlOrderRules.dividerMisplacement(pair, among: items, displays: displays) {
+            return reason
+        }
+        let hidden = pair.hidden
+        guard !CacheDividers.isStandIn(hidden), !hidden.bounds.isEmpty,
+              let bar = displays.first(where: { $0.contains(hidden.bounds.center) }),
+              let visible = items.first(where: {
+                  $0.tag.matchesVisibleControlItem && bar.contains($0.bounds.center)
+                      && !$0.isParkedOffMenuBarBand(among: items, screens: displays)
+              }),
+              !ControlOrderRules.controlTrioInCanonicalOrder(alwaysHidden: nil, hidden: hidden, visible: visible)
+        else {
+            return nil
+        }
+        return "the Hidden divider reads right of Thaw's icon"
+    }
+
     /// The dividers a refreshed walk read, or nil when it lost the Hidden divider or misreads it.
     static func refreshedDividers(
         in liveItems: [MenuBarItem],
@@ -164,7 +187,7 @@ struct StrandSelection {
             MenuBarItemManager.diagLog.debug("boundary repair: the refreshed walk lost the Hidden divider; stopping the pass")
             return nil
         }
-        if let misplaced = ControlOrderRules.dividerMisplacement(refreshed, among: liveItems, displays: displays) {
+        if let misplaced = dividerMisplacement(refreshed, among: liveItems, displays: displays) {
             MenuBarItemManager.diagLog.debug("boundary repair: \(misplaced); stopping the pass")
             return nil
         }

@@ -513,6 +513,40 @@ struct StrandRepairPassTests {
         #expect(busy.calls.isEmpty && noDivider.calls.isEmpty && wrapped.calls == ["store", "commit", "read"])
     }
 
+    @Test("A Hidden divider past Thaw’s icon leaves visible items alone until the next pass")
+    func reversedControlsAskForARetry() async {
+        controller.authoredSections[stranded.uniqueIdentifier] = .visible
+        let fake = FakeStrandBar(bar: [stranded, StrandSelectionTests.visibleControl, StrandSelectionTests.hiddenDivider(x: 1700), Self.clock])
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted && outcome.strandsRemaining)
+    }
+
+    @Test("A reversed pair defers moves even when Thaw’s icon is reported off screen")
+    func offscreenControlDefersRepair() async {
+        controller.authoredSections[stranded.uniqueIdentifier] = .visible
+        let divider = StrandSelectionTests.hiddenDivider(x: 1700)
+        let fake = FakeStrandBar(bar: [stranded, StrandSelectionTests.offscreenControl, divider, Self.clock])
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted && outcome.strandsRemaining)
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
+    @Test("A missing icon or one on another display still lets a stranded item return", arguments: [false, true])
+    func repairWithoutComparableIcon(otherDisplay: Bool) async {
+        let fake = strandedBar()
+        let divider = StrandSelectionTests.hiddenDivider(x: 1700)
+        let controls = otherDisplay ? [StrandSelectionTests.visibleControl] : []
+        fake.displayBounds = [CGRect(x: 0, y: 0, width: 1650, height: 1080), CGRect(x: 1650, y: 0, width: 1920, height: 1080)]
+        fake.bar = controls + [StrandSelectionTests.app("Stranded", x: 1660, windowID: 1), divider, Self.clock]
+        fake.repairingCall = "store"
+        fake.repairedBar = controls + [divider, StrandSelectionTests.app("Stranded", x: 1750, windowID: 1), Self.clock]
+        let outcome = await run(fake)
+        #expect(fake.calls.contains("store"))
+        #expect(!outcome.aborted && !outcome.strandsRemaining)
+    }
+
     @Test("A Hidden divider read right of the Clock skips the pass and asks for a retry")
     func misplacedDividerAsksForARetry() async {
         controller.authoredSections[stranded.uniqueIdentifier] = .visible

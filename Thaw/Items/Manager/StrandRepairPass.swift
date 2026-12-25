@@ -102,7 +102,7 @@ struct StrandRepairPass {
 
         // Every strand verdict and store write below is judged against the divider.
         // Reported as remaining, so the bounded retry tries again once the divider has settled.
-        if let misplaced = ControlOrderRules.dividerMisplacement(controlItems, among: liveItems, displays: environment.displayBounds) {
+        if let misplaced = StrandSelection.dividerMisplacement(controlItems, among: liveItems, displays: environment.displayBounds) {
             MenuBarItemManager.diagLog.debug("boundary repair: \(misplaced); skipping the pass")
             return (liveItems, false, true)
         }

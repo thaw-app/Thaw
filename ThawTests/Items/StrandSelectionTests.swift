@@ -34,6 +34,11 @@ struct StrandSelectionTests {
         isOnScreen: true
     )
 
+    static let offscreenControl = ItemsFixture.item(
+        ControlItemIdentifier.visible.rawValue, tag: .visibleControlItem,
+        x: 1600, y: 3, windowID: 8, ownerPID: 501, sourcePID: 501, isOnScreen: false
+    )
+
     private static let unavailableTable = StoredWeights.Table(isAvailable: false, positions: [:])
 
     private func selection(
@@ -172,13 +177,25 @@ struct StrandSelectionTests {
             title: "com.apple.menuextra.clock",
             isOnScreen: true
         )
-        func refreshed(_ items: [MenuBarItem]) -> ControlItemPair? {
+        func refreshed(_ items: [MenuBarItem], on screens: [CGRect] = displays) -> ControlItemPair? {
             StrandSelection.refreshedDividers(
-                in: items, hiddenControlItemWindowID: nil, alwaysHiddenControlItemWindowID: nil, displays: displays
+                in: items, hiddenControlItemWindowID: nil, alwaysHiddenControlItemWindowID: nil, displays: screens
             )
         }
         #expect(refreshed(bar + [clock])?.hidden.bounds.minX == 300)
         #expect(refreshed([stranded, seated, clock]) == nil)
+        #expect(refreshed([stranded, Self.visibleControl, Self.hiddenDivider(x: 1700), clock]) == nil)
+        #expect(refreshed([stranded, Self.offscreenControl, Self.hiddenDivider(x: 1700), clock]) == nil)
+        #expect(refreshed([stranded, Self.hiddenDivider(x: 1700), clock]) != nil)
+        #expect(refreshed([divider, Self.offscreenControl, clock]) != nil)
+        let parked = ItemsFixture.item(
+            ControlItemIdentifier.visible.rawValue, tag: .visibleControlItem,
+            x: 1600, y: 500, windowID: 8, ownerPID: 501, sourcePID: 501, isOnScreen: false
+        )
+        #expect(refreshed([parked, Self.hiddenDivider(x: 1700), clock]) != nil)
+        #expect(refreshed([Self.hiddenDivider(x: 1611), Self.visibleControl, clock]) != nil)
+        let separateBars = [CGRect(x: 0, y: 0, width: 1650, height: 1080), CGRect(x: 1650, y: 0, width: 1920, height: 1080)]
+        #expect(refreshed([Self.visibleControl, Self.hiddenDivider(x: 1700), clock], on: separateBars) != nil)
         #expect(refreshed([stranded, Self.hiddenDivider(x: 1860), clock]) == nil)
     }
 
