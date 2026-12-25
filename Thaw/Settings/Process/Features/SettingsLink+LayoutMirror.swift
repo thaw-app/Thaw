@@ -16,6 +16,16 @@ import Observation
 final class MirroredSectionController: ReadOnlySectionControlling {
     var sections = LayoutState.Sections()
     var items = LayoutState.Items()
+    /// Where the page's edits go.
+    @ObservationIgnored let remote: LayoutRemote
+
+    init(remote: LayoutRemote = LayoutRemote()) {
+        self.remote = remote
+        remote.show = { [weak self] settled in
+            if let sections = settled.sections { self?.sections = sections }
+            if let items = settled.items { self?.items = items }
+        }
+    }
 
     var isOperational: Bool {
         sections.isOperational
@@ -102,7 +112,7 @@ final class MirroredSectionController: ReadOnlySectionControlling {
 @MainActor
 @Observable
 final class LayoutStateMirror {
-    let controller = MirroredSectionController()
+    let controller: MirroredSectionController
     private(set) var conditions = LayoutState.Conditions()
     private(set) var groups = LayoutState.Groups()
     private(set) var spacers = LayoutState.Spacers()
@@ -118,9 +128,11 @@ final class LayoutStateMirror {
 
     init(
         appState: AppState,
+        remote: LayoutRemote = LayoutRemote(),
         showsPane: @escaping (String) -> Bool = SettingsProcessRoute.ownProcessPanes.contains,
         report: @escaping (Bool) -> Void
     ) {
+        controller = MirroredSectionController(remote: remote)
         navigationState = appState.navigationState
         feedback = appState.layoutFeedback
         self.showsPane = showsPane
@@ -167,6 +179,7 @@ final class LayoutStateMirror {
             LayoutSettingsLink.customItems: Self.reading([CustomMenuBarItem].self) { [self] in customItems = $0 },
             LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in history = $0 },
             LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
+            LayoutSettingsLink.edits: Self.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
         ])
     }
 

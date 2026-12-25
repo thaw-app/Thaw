@@ -43,7 +43,13 @@ extension LayoutBarPaddingView {
         case .opaqueSlot:
             return .refused
         case .newItemsBadge:
-            runner.run(.newItemsBadge(.init(neighbors: badgeNeighbors, section: container.section)))
+            let result = runner.run(.newItemsBadge(.init(neighbors: badgeNeighbors, section: container.section)), on: self) { [weak self] in
+                self?.finishDrag(nil, sourceContainer: sourceContainer)
+            }
+            guard result == .accepted else {
+                view.oldContainerInfo = nil
+                return result
+            }
             sourceContainer?.rebuildViews()
             if sourceContainer !== container {
                 container.rebuildViews()

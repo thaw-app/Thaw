@@ -22,6 +22,10 @@ nonisolated enum LayoutSettingsLink {
     static let customItems = "layout.extras.customItems"
     static let history = "layout.history"
     static let notice = "layout.notice"
+    /// How the edits made in the settings process are going.
+    static let edits = "layout.edits"
+    /// Asked of the app: one edit, answered once it has ended.
+    static let edit = "layout.edit"
     /// Sent by the settings process: whether it shows a Layout page.
     static let listen = "layout.listen"
 }
@@ -68,10 +72,19 @@ final class LayoutStateRelay {
         changes = app.changes().receive(on: DispatchQueue.main).sink { [weak self] in self?.revision += 1 }
         runningApps = RunningApplicationsWatch { [weak self] _ in self?.revision += 1 }
         followers = [
-            follow(app.sections) { $0.sections = $1 },
-            follow(app.items) { $0.items = $1 },
-            follow(app.conditions) { $0.conditions = $1 },
+            follow(app.sections, last: { $0.sections }, keep: { $0.sections = $1 }),
+            follow(app.items, last: { $0.items }, keep: { $0.items = $1 }),
+            follow(app.conditions, last: { $0.conditions }, keep: { $0.conditions = $1 }),
         ]
+    }
+
+    /// The layout as an edit left it, without waiting for the next reading. Nil while no Layout page is open.
+    func readNow() -> (sections: LayoutState.Sections, items: LayoutState.Items)? {
+        guard isListening else { return nil }
+        let (sections, items) = (app.sections(), app.items())
+        if self.sections != sections { self.sections = sections }
+        if self.items != items { self.items = items }
+        return (sections, items)
     }
 
     func stop() {
@@ -87,6 +100,7 @@ final class LayoutStateRelay {
 
     private func follow<Part: Equatable & Sendable>(
         _ read: @escaping @MainActor () -> Part,
+        last: @escaping @MainActor (LayoutStateRelay) -> Part?,
         keep: @escaping @MainActor (LayoutStateRelay, Part) -> Void
     ) -> Task<Void, Never> {
         Task { @MainActor [weak self, pace] in
@@ -94,11 +108,9 @@ final class LayoutStateRelay {
                 _ = self?.revision
                 return read()
             }
-            var kept: Part?
             for await part in readings {
                 guard let self, !Task.isCancelled else { return }
-                if part != kept {
-                    kept = part
+                if part != last(self) {
                     keep(self, part)
                 }
                 try? await Task.sleep(for: pace)
@@ -131,10 +143,17 @@ extension MenuBarManager {
 
 extension SettingsAppFeature {
     static func layout(_ appState: AppState) -> SettingsAppFeature {
-        layout(appState, relay: LayoutStateRelay(app: .live(appState)))
+        layout(appState, relay: LayoutStateRelay(app: .live(appState))) { [weak appState] in
+            appState.map { LayoutEditRunner(appState: $0) }
+        }
     }
 
-    static func layout(_ appState: AppState, relay: LayoutStateRelay) -> SettingsAppFeature {
+    static func layout(
+        _ appState: AppState,
+        relay: LayoutStateRelay,
+        runner: @escaping () -> LayoutEditRunner? = { nil }
+    ) -> SettingsAppFeature {
+        let edits = LayoutEditReceiver(relay: relay, runner: runner)
         /// Read only while a Layout page is open, so the app does no work for it otherwise.
         func whileShown(_ read: @escaping (AppState) -> Data?) -> () -> Data? {
             { [weak appState] in relay.isListening ? appState.flatMap(read) : nil }
@@ -153,13 +172,18 @@ extension SettingsAppFeature {
                 LayoutSettingsLink.customItems: whileShown { SettingsLinkPayload.encode($0.customItems.items) },
                 LayoutSettingsLink.history: whileShown { SettingsLinkPayload.encode($0.layoutHistory.history) },
                 LayoutSettingsLink.notice: whileShown { SettingsLinkPayload.encode(LayoutState.Notice(refusal: $0.layoutFeedback.refusal)) },
+                LayoutSettingsLink.edits: { edits.progress.flatMap(SettingsLinkPayload.encode) },
             ],
             commands: [
                 LayoutSettingsLink.listen: { payload in
                     SettingsLinkPayload.decode(Bool.self, from: payload).map(relay.listen)
                 },
             ],
-            processEnded: { relay.stop() }
+            requests: [LayoutSettingsLink.edit: { try await edits.answer($0) }],
+            processEnded: {
+                relay.stop()
+                edits.processEnded()
+            }
         )
     }
 }

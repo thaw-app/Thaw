@@ -89,6 +89,20 @@ nonisolated enum LayoutEdit<Item: Sendable>: Sendable {
 }
 
 nonisolated extension LayoutEdit {
+    /// The section whose bar the edit was made on.
+    var section: MenuBarSectionName {
+        switch self {
+        case let .reorder(edit): edit.section
+        case let .move(edit): edit.source
+        case let .itemDrop(edit): edit.section
+        case let .groupReorder(edit): edit.section
+        case let .groupMove(edit): edit.target
+        case let .folderMove(edit): edit.target
+        case .folderPlaces: .hidden
+        case let .newItemsBadge(edit): edit.section
+        }
+    }
+
     /// The same edit on what find returns for each item, or nil when an item it needs is gone.
     /// An order that is only there to be undone to does without the items that are gone.
     func resolved<Other: Sendable>(_ find: (Item) -> Other?) -> LayoutEdit<Other>? {

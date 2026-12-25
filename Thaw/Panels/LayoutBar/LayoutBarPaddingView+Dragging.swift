@@ -44,8 +44,8 @@ extension LayoutBarPaddingView {
 
     override func draggingEnded(_ sender: NSDraggingInfo) {
         container.groupDropMarkerX = nil
-        guard !isStabilizing else { return }
         container.handleDrag(sender, phase: .ended)
+        guard !isStabilizing else { return }
         restoreArrangedViewsAfterDrag(from: sender)
     }
 

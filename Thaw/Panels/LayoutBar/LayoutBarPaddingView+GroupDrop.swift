@@ -53,8 +53,11 @@ extension LayoutBarPaddingView {
             // concealed section, or after its async move task for a live one).
             return performGroupHandleReorder(handle, dropX: dropX)
         }
-        defer { restoreAfterGroupDrop(handle) }
-        return performGroupHandleCrossSection(handle)
+        let result = performGroupHandleCrossSection(handle)
+        if result != .moving {
+            restoreAfterGroupDrop(handle)
+        }
+        return result != .refused
     }
 
     /// Re-enables view updates on both the drop and source containers after a
@@ -89,11 +92,13 @@ extension LayoutBarPaddingView {
     }
 
     /// Relocates every member of a group into the drop section.
-    private func performGroupHandleCrossSection(_ handle: LayoutBarGroupHandleView) -> Bool {
+    private func performGroupHandleCrossSection(_ handle: LayoutBarGroupHandleView) -> LayoutEditRunner.Outcome {
         guard let appState = container.appState else {
-            return false
+            return .refused
         }
         let edit = LayoutEdit<MenuBarItem>.GroupMove(members: handle.memberIdentifiers, source: handle.sourceSection, target: container.section)
-        return LayoutEditRunner(appState: appState).run(.groupMove(edit), on: self) != .refused
+        return LayoutEditRunner(appState: appState).run(.groupMove(edit), on: self) { [weak self] in
+            self?.restoreAfterGroupDrop(handle)
+        }
     }
 }

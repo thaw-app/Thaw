@@ -18,10 +18,10 @@ protocol LayoutEditSurface: AnyObject {
     func resetStabilizingStateIfNeeded()
 }
 
-/// Carries out Layout's edits. Only the app has one, since every edit ends in the menu bar.
+/// Carries out Layout's edits, or hands them to the app in the settings process, since every edit ends in the menu bar.
 @MainActor
 struct LayoutEditRunner {
-    enum Outcome: Equatable {
+    nonisolated enum Outcome: String, Codable {
         case refused
         /// Refused, and the item goes back to the bar it came from.
         case snappedBack
@@ -48,6 +48,9 @@ struct LayoutEditRunner {
         on surface: (any LayoutEditSurface)? = nil,
         finish: @escaping @MainActor () -> Void = { /* A keyboard edit leaves nothing to restore. */ }
     ) -> Outcome {
+        if let remote = appState.layoutRemote {
+            return remote.run(edit, on: surface) { _ in finish() }
+        }
         switch edit {
         case let .reorder(edit): return reorder(edit)
         case let .move(edit): return move(edit)
@@ -59,6 +62,17 @@ struct LayoutEditRunner {
         case let .newItemsBadge(edit): placeBadge(edit.neighbors, in: edit.section)
         }
         return .accepted
+    }
+
+    /// Runs an edit made without a bar. accepted follows once the app has taken it.
+    func run(_ edit: LayoutEdit<MenuBarItem>, accepted: @escaping @MainActor () -> Void) {
+        if let remote = appState.layoutRemote {
+            _ = remote.run(edit, on: nil) { outcome in
+                if outcome == .accepted { accepted() }
+            }
+        } else if run(edit) == .accepted {
+            accepted()
+        }
     }
 
     /// An edit that names its items by identifier, on the items Layout lists now. Nil when one of them is gone.
