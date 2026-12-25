@@ -79,6 +79,8 @@ nonisolated enum LayoutState {
     struct Groups: Codable, Equatable {
         var groups = MenuBarItemGroupSet.empty
         var folders = GroupFolderState(folders: [], styles: [:])
+        /// The latest of the page's commands these have, as in LayoutCommandReceiver.
+        var ran = 0
     }
 
     struct Spacers: Codable, Equatable {

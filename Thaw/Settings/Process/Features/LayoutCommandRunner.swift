@@ -1,0 +1,141 @@
+//
+//  LayoutCommandRunner.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+import MenuBarModel
+
+/// Carries out the Layout page's commands with the app's own groups, items and undo history.
+@MainActor
+struct LayoutCommandRunner {
+    let appState: AppState
+
+    func run(_ command: LayoutCommand) {
+        let history = appState.layoutHistory
+        switch command {
+        case let .groups(command): run(command)
+        case let .items(command): run(command)
+        case let .undo(removal):
+            guard removal == nil || removal == history.history.removal?.step else { return }
+            history.undo()
+        case .redo: history.redo()
+        }
+    }
+
+    func run(_ task: LayoutTask) async throws -> LayoutTaskResult {
+        switch task {
+        case let .move(move, restoring):
+            let mover = LayoutSelectionActions.recordingMover(
+                LayoutBatchMoveExecutor(appState: appState).run,
+                restoring: restoring,
+                appState: appState
+            )
+            // The user chose this, so it moves in Manual too.
+            let outcome = await ExplicitLayoutEdit.perform { Task { @MainActor in await mover(move) } }.value
+            return LayoutTaskResult(move: outcome)
+        }
+    }
+
+    private func run(_ command: LayoutGroupCommand) {
+        let (manager, folders, undoManager) = (appState.itemGroupManager, appState.groupFolders, appState.layoutUndo)
+        switch command {
+        case let .edit(old, new, actionName):
+            edit(from: old, to: new, actionName: actionName)
+        case let .arrange(arrangement, items, sectionItems):
+            arrange(arrangement, items: items, sectionItems: sectionItems)
+        case let .setFolder(isFolder, origin, members, name, keptInHidden):
+            LayoutEditUndo.setFolder(
+                isFolder,
+                for: origin.group,
+                members: listed(members),
+                name: name,
+                manager: manager,
+                folders: folders,
+                undoManager: undoManager,
+                keptInHidden: keptInHidden
+            )
+        case let .setStyle(entry, id):
+            setStyle(entry, of: id)
+        case let .ungroup(origin, name):
+            UngroupUndo.ungroup(origin.group, name: name, manager: manager, folders: folders, undoManager: undoManager)
+        }
+    }
+
+    /// Groups that changed in the app since the page read them stay as they are, and the page gets them.
+    private func edit(from old: MenuBarItemGroupSet, to new: MenuBarItemGroupSet, actionName: String?) {
+        let manager = appState.itemGroupManager
+        guard manager.groupSet == old else { return }
+        guard let actionName else { return manager.apply(new) }
+        LayoutEditUndo.editGroups(actionName, manager: manager, undoManager: appState.layoutUndo) { manager.apply(new) }
+    }
+
+    private func arrange(_ arrangement: LayoutGroupCommand.Arrangement, items identifiers: [String], sectionItems: [String]) {
+        let items = listed(identifiers)
+        guard items.count == identifiers.count else {
+            return refuse(in: items.first.map(appState.menuBarManager.sectionController.section(for:)) ?? .visible)
+        }
+        let grouping = LayoutSelectionGrouping(
+            items: items,
+            sectionItems: listed(sectionItems),
+            manager: appState.itemGroupManager,
+            undoManager: appState.layoutUndo,
+            folders: appState.groupFolders
+        )
+        switch arrangement {
+        case .group: grouping.group()
+        case .folder: grouping.makeFolder(folders: appState.groupFolders)
+        case let .join(origin):
+            if let group = grouping.joinableGroups.first(where: { $0.origin == origin.group }) {
+                grouping.add(to: group)
+            }
+        }
+    }
+
+    /// The page only picks how the icon looks. Where the folder is stays as the app has it.
+    private func setStyle(_ entry: [String: String], of id: UUID) {
+        let folders = appState.groupFolders
+        let current = folders.style(for: id)
+        var style = GroupFolders.Style(storedEntry: entry)
+        if case let .data(data) = style.image {
+            guard let image = try? StoredImageData.prepared(data) else { return }
+            style.choose(.data(image))
+        }
+        style.lastCustomImage = style.lastCustomImage ?? current.lastCustomImage
+        style.keepsInHidden = current.keepsInHidden
+        style.hiddenPlace = current.hiddenPlace
+        folders.setStyle(style, for: id)
+    }
+
+    private func run(_ command: LayoutItemCommand) {
+        switch command {
+        case let .move(identifier, section, recordsUndo):
+            guard let item = listed([identifier]).first else { return refuse(in: section) }
+            MenuBarSearchItemActions.move(item, to: section, appState: appState, recordsUndo: recordsUndo)
+        case let .moveAll(identifiers, section, recordsUndo):
+            let items = listed(identifiers)
+            guard !items.isEmpty else { return refuse(in: section) }
+            MenuBarSearchItemActions.move(items, to: section, appState: appState, recordsUndo: recordsUndo)
+        case let .forget(identifier):
+            LayoutStandInForget.forget(identifier, appState: appState)
+        case let .hideWhenFull(isOn, apps):
+            HiddenWhenFull.choose(isOn, apps: Set(apps), appState: appState)
+        }
+    }
+
+    /// The items Layout lists now, in the order named, without those that have gone.
+    private func listed(_ identifiers: [String]) -> [MenuBarItem] {
+        let listed = LayoutBatchMoveExecutor.editorItems(appState: appState).values.joined()
+        let items = Dictionary((listed + appState.itemManager.managedItems).map { ($0.uniqueIdentifier, $0) }) { first, _ in first }
+        return identifiers.compactMap { items[$0] }
+    }
+
+    /// Says why nothing happened, for an item that quit after the page listed it.
+    private func refuse(in section: MenuBarSectionName) {
+        if let refusal = LayoutSelectionModel.refusal(for: .refused(.moveRefused), section: section, itemName: { _ in nil }) {
+            appState.layoutFeedback.post(refusal)
+        }
+    }
+}

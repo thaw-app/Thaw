@@ -25,6 +25,11 @@ final class MenuBarItemGroupManager {
     /// persists in one step.
     private(set) var groupSet = MenuBarItemGroupSet.empty
 
+    /// Set in the settings process, where the app saves the groups and this shows them.
+    @ObservationIgnored var remote: LayoutRemote?
+    /// Whether an edit of several changes is being made, which is sent once it is whole.
+    @ObservationIgnored private var isDrafting = false
+
     private let defaults: UserDefaults
 
     /// - Parameter defaults: injectable so tests can use an isolated suite
@@ -102,8 +107,29 @@ final class MenuBarItemGroupManager {
 
     private func commit(_ updated: MenuBarItemGroupSet) {
         guard updated != groupSet else { return }
+        let previous = groupSet
         groupSet = updated
-        persist()
+        guard let remote else { return persist() }
+        if !isDrafting {
+            remote.send(.groups(.edit(from: previous, to: updated, actionName: nil)))
+        }
+    }
+
+    /// In the settings process, makes an edit here and has the app make and save it as one step.
+    func edit(named actionName: String, by change: () -> Void) {
+        let previous = groupSet
+        isDrafting = true
+        change()
+        isDrafting = false
+        guard let remote, groupSet != previous else { return }
+        remote.send(.groups(.edit(from: previous, to: groupSet, actionName: actionName)))
+    }
+
+    /// In the settings process, shows the groups as the app has them.
+    func mirror(_ groups: MenuBarItemGroupSet) {
+        if groupSet != groups {
+            groupSet = groups
+        }
     }
 
     // MARK: Resolution

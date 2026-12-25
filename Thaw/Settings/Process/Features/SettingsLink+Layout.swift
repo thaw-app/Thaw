@@ -26,6 +26,10 @@ nonisolated enum LayoutSettingsLink {
     static let edits = "layout.edits"
     /// Asked of the app: one edit, answered once it has ended.
     static let edit = "layout.edit"
+    /// Sent by the settings process: a LayoutCommand.
+    static let command = "layout.command"
+    /// Asked of the app: a LayoutTask, answered once it has ended.
+    static let task = "layout.task"
     /// Sent by the settings process: whether it shows a Layout page.
     static let listen = "layout.listen"
 }
@@ -154,6 +158,7 @@ extension SettingsAppFeature {
         runner: @escaping () -> LayoutEditRunner? = { nil }
     ) -> SettingsAppFeature {
         let edits = LayoutEditReceiver(relay: relay, runner: runner)
+        let commands = LayoutCommandReceiver(relay: relay) { [weak appState] in appState.map { LayoutCommandRunner(appState: $0) } }
         /// Read only while a Layout page is open, so the app does no work for it otherwise.
         func whileShown(_ read: @escaping (AppState) -> Data?) -> () -> Data? {
             { [weak appState] in relay.isListening ? appState.flatMap(read) : nil }
@@ -164,7 +169,9 @@ extension SettingsAppFeature {
                 LayoutSettingsLink.items: { relay.items.flatMap(SettingsLinkPayload.encode) },
                 LayoutSettingsLink.conditions: { relay.conditions.flatMap(SettingsLinkPayload.encode) },
                 LayoutSettingsLink.groups: whileShown {
-                    SettingsLinkPayload.encode(LayoutState.Groups(groups: $0.itemGroupManager.groupSet, folders: $0.groupFolders.state))
+                    SettingsLinkPayload.encode(LayoutState.Groups(
+                        groups: $0.itemGroupManager.groupSet, folders: $0.groupFolders.state, ran: commands.ran[.groups] ?? 0
+                    ))
                 },
                 LayoutSettingsLink.spacers: whileShown {
                     SettingsLinkPayload.encode(LayoutState.Spacers(spacers: $0.spacerManager.spacers, saveFailure: $0.spacerManager.lastPersistenceFailure))
@@ -178,11 +185,18 @@ extension SettingsAppFeature {
                 LayoutSettingsLink.listen: { payload in
                     SettingsLinkPayload.decode(Bool.self, from: payload).map(relay.listen)
                 },
+                LayoutSettingsLink.command: { payload in
+                    SettingsLinkPayload.decode(LayoutCommandLink.Message.self, from: payload).map(commands.run)
+                },
             ],
-            requests: [LayoutSettingsLink.edit: { try await edits.answer($0) }],
+            requests: [
+                LayoutSettingsLink.edit: { try await edits.answer($0) },
+                LayoutSettingsLink.task: { try await commands.answer($0) },
+            ],
             processEnded: {
                 relay.stop()
                 edits.processEnded()
+                commands.processEnded()
             }
         )
     }

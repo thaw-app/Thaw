@@ -169,8 +169,8 @@ struct SettingsLinkLayoutTests {
         let refusal = LayoutBarFeedbackCenter.itemNotMovable(itemName: "Clock")
         appState.layoutFeedback.post(refusal)
         send(feature, to: mirror)
-        #expect(mirror.history.canUndo && !mirror.history.canRedo)
-        #expect(mirror.history.undoTitle == undoManager.undoMenuItemTitle)
+        #expect(page.layoutHistory.canUndo && !page.layoutHistory.canRedo)
+        #expect(page.layoutHistory.undoTitle == undoManager.undoMenuItemTitle)
         #expect(page.layoutFeedback.refusal == refusal)
         #expect(page.layoutFeedback.refusal?.message == refusal.message)
 

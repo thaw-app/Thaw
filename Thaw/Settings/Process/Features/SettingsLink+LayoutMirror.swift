@@ -114,11 +114,10 @@ final class MirroredSectionController: ReadOnlySectionControlling {
 final class LayoutStateMirror {
     let controller: MirroredSectionController
     private(set) var conditions = LayoutState.Conditions()
-    private(set) var groups = LayoutState.Groups()
     private(set) var spacers = LayoutState.Spacers()
     private(set) var customItems: [CustomMenuBarItem] = []
-    private(set) var history = LayoutHistory()
 
+    @ObservationIgnored private weak var appState: AppState?
     @ObservationIgnored private let navigationState: AppNavigationState
     @ObservationIgnored private let feedback: LayoutBarFeedbackCenter
     /// Whether this process shows a pane itself, as in SettingsItemsMirror.
@@ -133,10 +132,15 @@ final class LayoutStateMirror {
         report: @escaping (Bool) -> Void
     ) {
         controller = MirroredSectionController(remote: remote)
+        self.appState = appState
         navigationState = appState.navigationState
         feedback = appState.layoutFeedback
         self.showsPane = showsPane
         self.report = report
+        // From here on nothing the page changes is saved here.
+        appState.itemGroupManager.remote = remote
+        appState.groupFolders.remote = remote
+        appState.layoutHistory.remote = remote
     }
 
     var showsLayout: Bool {
@@ -158,6 +162,12 @@ final class LayoutStateMirror {
         }
     }
 
+    func show(_ groups: LayoutState.Groups) {
+        guard let appState, controller.remote.isCurrent(.groups, ran: groups.ran) else { return }
+        appState.itemGroupManager.mirror(groups.groups)
+        appState.groupFolders.mirror(groups.folders, in: appState)
+    }
+
     /// The app clears its own notice in time, which clears this one too.
     func show(_ notice: LayoutState.Notice) {
         guard notice.refusal != feedback.refusal else { return }
@@ -174,10 +184,10 @@ final class LayoutStateMirror {
             LayoutSettingsLink.sections: Self.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
             LayoutSettingsLink.items: Self.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
             LayoutSettingsLink.conditions: Self.reading(LayoutState.Conditions.self) { [self] in conditions = $0 },
-            LayoutSettingsLink.groups: Self.reading(LayoutState.Groups.self) { [self] in groups = $0 },
+            LayoutSettingsLink.groups: Self.reading(LayoutState.Groups.self) { [self] in show($0) },
             LayoutSettingsLink.spacers: Self.reading(LayoutState.Spacers.self) { [self] in spacers = $0 },
             LayoutSettingsLink.customItems: Self.reading([CustomMenuBarItem].self) { [self] in customItems = $0 },
-            LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in history = $0 },
+            LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in appState?.layoutHistory.mirror($0) },
             LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
             LayoutSettingsLink.edits: Self.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
         ])

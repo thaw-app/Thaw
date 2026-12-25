@@ -60,6 +60,8 @@ final class LayoutUndoState: LayoutUndoHistory {
         history.redoTitle
     }
 
+    /// Set in the settings process, where history is the app's, which has the steps.
+    @ObservationIgnored var remote: LayoutRemote?
     @ObservationIgnored let undoManager: UndoManager
     @ObservationIgnored private var cancellables = Set<AnyCancellable>()
     @ObservationIgnored private var steps = 0
@@ -83,7 +85,15 @@ final class LayoutUndoState: LayoutUndoHistory {
         refresh()
     }
 
+    /// In the settings process, shows what the app can undo and redo.
+    func mirror(_ latest: LayoutHistory) {
+        if history != latest {
+            history = latest
+        }
+    }
+
     private func noteStep() {
+        guard remote == nil else { return }
         steps += 1
         let removal = LayoutRemovalNotice.message(in: undoManager).map { LayoutHistory.Removal(step: steps, message: $0) }
         if history.removal != removal {
@@ -95,6 +105,7 @@ final class LayoutUndoState: LayoutUndoHistory {
     @ObservationIgnored private(set) var refreshCount = 0
 
     func refresh() {
+        guard remote == nil else { return }
         refreshCount += 1
         var current = history
         current.canUndo = undoManager.canUndo
@@ -108,12 +119,29 @@ final class LayoutUndoState: LayoutUndoHistory {
     }
 
     func undo() {
+        if let remote {
+            remote.send(.undo(removal: nil))
+            return
+        }
         guard undoManager.canUndo else { return }
         undoManager.undo()
         refresh()
     }
 
+    /// Puts back what removal took away. The app checks that no other step came after it.
+    func undo(_ removal: LayoutHistory.Removal) {
+        if let remote {
+            remote.send(.undo(removal: removal.step))
+        } else {
+            undo()
+        }
+    }
+
     func redo() {
+        if let remote {
+            remote.send(.redo)
+            return
+        }
         guard undoManager.canRedo else { return }
         undoManager.redo()
         refresh()

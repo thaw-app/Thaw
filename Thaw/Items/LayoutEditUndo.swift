@@ -19,6 +19,7 @@ enum LayoutEditUndo {
         undoManager: UndoManager?,
         edit: () -> Void
     ) {
+        guard manager.remote == nil else { return manager.edit(named: actionName, by: edit) }
         let before = manager.snapshot()
         edit()
         let after = manager.snapshot()
@@ -54,6 +55,11 @@ enum LayoutEditUndo {
         keptInHidden: Bool = false
     ) {
         guard folders.isFolder(origin) != isFolder else { return }
+        if let remote = manager.remote {
+            let members = members.map(\.uniqueIdentifier)
+            remote.send(.groups(.setFolder(isFolder, of: .init(origin), members: members, name: name, keptInHidden: keptInHidden)))
+            return
+        }
         let before = manager.snapshot()
         let wasKept = if case let .user(id) = origin { folders.isKeptInHidden(id) } else { false }
         let moved = folders.setFolder(isFolder, for: origin, members: members, keptInHidden: keptInHidden)

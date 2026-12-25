@@ -110,6 +110,10 @@ struct LayoutSelectionGrouping {
     @discardableResult
     func group() -> MenuBarItemGroup? {
         guard canGroup else { return nil }
+        if let remote = manager.remote {
+            send(.group, to: remote)
+            return nil
+        }
         var created: MenuBarItemGroup?
         LayoutEditUndo.editGroups(
             String(localized: "Group \(groupable.count) Items", comment: "Undo menu action name for grouping several selected Layout items"),
@@ -124,6 +128,10 @@ struct LayoutSelectionGrouping {
     /// Adds the selection to group. An automatic cluster becomes a stored group first, as in the single-item menu.
     func add(to group: ResolvedGroup) {
         guard joinableGroups.contains(where: { $0.origin == group.origin }) else { return }
+        if let remote = manager.remote {
+            send(.join(.init(group.origin)), to: remote)
+            return
+        }
         let name = name(of: group)
         let joining = groupable
         LayoutEditUndo.editGroups(
@@ -148,6 +156,10 @@ struct LayoutSelectionGrouping {
     /// Shows the selection as a folder, grouping it first when it isn't one group already. One undo step.
     func makeFolder(folders: GroupFolders) {
         guard refusal == nil else { return }
+        if let remote = manager.remote {
+            send(.folder, to: remote)
+            return
+        }
         undoManager?.beginUndoGrouping()
         defer {
             undoManager?.setActionName(String(localized: "Make Folder", comment: "Undo menu action name for showing selected Layout items as a folder"))
@@ -160,6 +172,10 @@ struct LayoutSelectionGrouping {
         guard let created = group() else { return }
         let members = groupable
         LayoutEditUndo.setFolder(true, for: .user(created.id), members: members, name: folders.folderName(for: created), manager: manager, folders: folders, undoManager: undoManager)
+    }
+
+    private func send(_ arrangement: LayoutGroupCommand.Arrangement, to remote: LayoutRemote) {
+        remote.send(.groups(.arrange(arrangement, items: items.map(\.uniqueIdentifier), sectionItems: sectionItems.map(\.uniqueIdentifier))))
     }
 
     /// Whether the selection's group already shows as a folder.

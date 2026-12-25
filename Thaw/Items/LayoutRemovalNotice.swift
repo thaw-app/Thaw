@@ -35,7 +35,7 @@ struct LayoutRemovalUndoBar: ViewModifier {
             .thawUndoBar($notice, undoTitle: "Undo")
             .onChange(of: undo.history.removal) { _, removal in
                 notice = removal.map { removal in
-                    ThawUndoNotice(message: removal.message) { [weak undo] in undo?.undo() }
+                    ThawUndoNotice(message: removal.message) { [weak undo] in undo?.undo(removal) }
                 }
             }
     }

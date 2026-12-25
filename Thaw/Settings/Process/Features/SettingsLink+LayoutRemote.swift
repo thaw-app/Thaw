@@ -26,6 +26,9 @@ final class LayoutRemote {
     /// The edit under way in each section, which takes no other until it ends.
     private var running = [MenuBarSectionName: Task<LayoutEditRunner.Outcome, Never>]()
     private var bars = [MenuBarSectionName: Bar]()
+    /// How many commands were sent, and the latest that changed each part.
+    private var sent = 0
+    private var changed = [LayoutCommand.Part: Int]()
     /// The edits whose answer never came.
     private var unanswered = [UUID: CheckedContinuation<LayoutEditRunner.Outcome, Never>]()
 
@@ -71,6 +74,40 @@ final class LayoutRemote {
         return .moving
     }
 
+    /// Has the app do something the page shows once the app's next state says so.
+    func send(_ command: LayoutCommand) {
+        sent += 1
+        if let part = command.part {
+            changed[part] = sent
+        }
+        link()?.perform(LayoutSettingsLink.command, LayoutCommandLink.Message(number: sent, command: command))
+    }
+
+    /// Whether a state the app sent after running this command has every change this page made to part.
+    /// An older state would take back what the user just did.
+    func isCurrent(_ part: LayoutCommand.Part, ran: Int) -> Bool {
+        ran >= changed[part] ?? 0
+    }
+
+    /// Has the app do something and waits until it has. A long wait says nothing about whether the task
+    /// ran, so only the app ends it.
+    func perform(_ task: LayoutTask) async throws -> LayoutTaskResult {
+        guard let link = link() else { throw SettingsRequestError.noAnswer }
+        let request = LayoutCommandLink.Request(task: task)
+        let result: LayoutTaskResult = try await link.request(LayoutSettingsLink.task, request, patience: .seconds(86400))
+        if let layout = result.layout {
+            show(layout)
+        }
+        return result
+    }
+
+    /// Moves the selection in the app, which registers its undo.
+    func mover(restoring: [LayoutBatchMove]) -> LayoutSelectionModel.Mover {
+        { [self] move in
+            await (try? perform(.move(move, restoring: restoring)))?.move ?? .refused(.moveRefused)
+        }
+    }
+
     /// Takes the app's word on the edits under way, and on those it never answered.
     func take(_ next: LayoutEditLink.Progress) {
         let last = progress
@@ -104,5 +141,10 @@ extension AppState {
     /// Set in the settings process, where the app carries out every edit made in Layout.
     var layoutRemote: LayoutRemote? {
         (menuBarManager.sectionController as? MirroredSectionController)?.remote
+    }
+
+    /// In the settings process, has the app run the command. False in the app, which carries it out itself.
+    func handsToApp(_ command: LayoutItemCommand) -> Bool {
+        layoutRemote?.send(.items(command)) != nil
     }
 }

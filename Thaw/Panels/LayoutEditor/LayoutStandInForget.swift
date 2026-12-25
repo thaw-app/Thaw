@@ -38,6 +38,11 @@ enum LayoutStandInForget {
         )
     }
 
+    static func forget(_ identifier: String, appState: AppState) {
+        guard !appState.handsToApp(.forget(identifier)) else { return }
+        forget(identifier, controller: appState.menuBarManager.sectionController, undoManager: appState.layoutUndo)
+    }
+
     static func forget(_ identifier: String, controller: any MenuBarSectionControlling, undoManager: UndoManager?) {
         let previous = controller.sectionItemOrder
         (controller as? any ItemForgetting)?.forgetItem(identifier)

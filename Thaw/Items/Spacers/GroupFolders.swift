@@ -27,6 +27,8 @@ final class GroupFolders {
 
     @ObservationIgnored private let diagLog = DiagLog(category: "GroupFolders")
     @ObservationIgnored private(set) weak var appState: AppState?
+    /// Set in the settings process, where the app saves the folders and has their icons.
+    @ObservationIgnored var remote: LayoutRemote?
     private(set) var folderIDs: Set<UUID>
     private(set) var styles: [UUID: Style]
     @ObservationIgnored private var statusItems: [UUID: NSStatusItem] = [:]
@@ -42,6 +44,7 @@ final class GroupFolders {
 
     /// Takes a profile's folders in place of the current ones, without moving any item.
     func restore(_ state: GroupFolderState) {
+        guard remote == nil else { return }
         Defaults.store.set(state.folders, forKey: Self.foldersKey)
         Defaults.store.set(state.styles, forKey: Self.stylesKey)
         folderIDs = Self.loadFolderIDs()
@@ -61,6 +64,10 @@ final class GroupFolders {
     func setStyle(_ style: Style, for id: UUID) {
         let movesIcon = style.keepsInHidden != self.style(for: id).keepsInHidden
         styles[id] = style == Style() ? nil : style
+        if let remote {
+            remote.send(.groups(.setStyle(style.storedEntry, of: id)))
+            return
+        }
         persist()
         applyStyle(to: id)
         guard movesIcon else { return }
@@ -115,7 +122,7 @@ final class GroupFolders {
     /// items of its members' apps, and starts in the menu bar unless keptInHidden. Returns the items it moved.
     @discardableResult
     func setFolder(_ isFolder: Bool, for origin: MenuBarItemGroupOrigin, members: [MenuBarItem], keptInHidden: Bool = false) -> [MenuBarItem] {
-        guard let appState else { return [] }
+        guard let appState, remote == nil else { return [] }
         let groupManager = appState.itemGroupManager
         // macOS hides an app as a whole, so an app left partly outside the folder would show in two places.
         let moving = isFolder ? AppSiblingSections.withAppSiblings(members, among: appState.itemManager.managedItems) : members
@@ -159,6 +166,7 @@ final class GroupFolders {
     }
 
     private func persist() {
+        guard remote == nil else { return }
         let saved = state
         Defaults.store.set(saved.folders, forKey: Self.foldersKey)
         Defaults.store.set(saved.styles, forKey: Self.stylesKey)
@@ -182,7 +190,7 @@ final class GroupFolders {
     }
 
     private func reconcile() {
-        guard let appState else { return }
+        guard let appState, remote == nil else { return }
         let groups = appState.itemGroupManager.groupSet.groups
         let live = Set(groups.map(\.id))
         if !folderIDs.isSubset(of: live) {
@@ -273,6 +281,28 @@ final class GroupFolders {
             folderMembers: group.memberIdentifiers,
             openedFrom: appState.itemManager.barBounds(ofThawItemNamed: Self.autosaveName(for: id))
         )
+    }
+}
+
+extension GroupFolders {
+    /// In the settings process, shows the folders as the app has them. appState has the items that name them.
+    func mirror(_ state: GroupFolderState, in appState: AppState) {
+        self.appState = appState
+        var latest = [UUID: Style]()
+        for (key, entry) in state.styles {
+            guard let id = UUID(uuidString: key) else { continue }
+            var style = Style(storedEntry: entry)
+            // The stored form leaves out an image picked before the current icon, which is still offered.
+            style.lastCustomImage = style.lastCustomImage ?? styles[id]?.lastCustomImage
+            latest[id] = style
+        }
+        let shown = Set(state.folders.compactMap(UUID.init(uuidString:)))
+        if folderIDs != shown {
+            folderIDs = shown
+        }
+        if styles != latest {
+            styles = latest
+        }
     }
 }
 

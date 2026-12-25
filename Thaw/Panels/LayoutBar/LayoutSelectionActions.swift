@@ -131,16 +131,11 @@ struct LayoutSelectionActions {
         let forward = selection.command(to: target, placement: placement)
         let selection = selection
         let appState = appState
-        let groups = appState.itemGroupManager.groupSet.groups
-        let kept = appState.groupFolders.keptFolders(in: groups)
+        let mover = appState.layoutRemote.map { $0.mover(restoring: restoring) }
+            ?? Self.recordingMover(selection.makeMover(appState), restoring: restoring, appState: appState)
         ExplicitLayoutEdit.task {
-            let result = await selection.moveRestoringUnmoved(to: target, placement: placement, using: selection.makeMover(appState))
+            let result = await selection.moveRestoringUnmoved(to: target, placement: placement, using: mover)
             let outcome = result?.outcome
-            if LayoutBatchMoveUndo.records(outcome), let forward {
-                let changed = kept.symmetricDifference(appState.groupFolders.keptFolders(in: groups))
-                let places = Dictionary(uniqueKeysWithValues: changed.map { ($0, kept.contains($0)) })
-                LayoutBatchMoveUndo.register(forward: forward, restoring: restoring, folders: places, appState: appState)
-            }
             if case .moved = outcome, let forward {
                 AccessibilityAnnouncements.post(LayoutSelectionModel.movedAnnouncement(count: forward.itemIDs.count, to: target))
                 if keepsSelection {
@@ -157,6 +152,25 @@ struct LayoutSelectionActions {
                 return
             }
             appState.layoutFeedback.post(refusal)
+        }
+    }
+
+    /// Carries out a move and, when it lands, registers the step that takes it back with restoring.
+    static func recordingMover(
+        _ mover: @escaping LayoutSelectionModel.Mover,
+        restoring: [LayoutBatchMove],
+        appState: AppState
+    ) -> LayoutSelectionModel.Mover {
+        { forward in
+            let groups = appState.itemGroupManager.groupSet.groups
+            let kept = appState.groupFolders.keptFolders(in: groups)
+            let outcome = await mover(forward)
+            if LayoutBatchMoveUndo.records(outcome) {
+                let changed = kept.symmetricDifference(appState.groupFolders.keptFolders(in: groups))
+                let places = Dictionary(uniqueKeysWithValues: changed.map { ($0, kept.contains($0)) })
+                LayoutBatchMoveUndo.register(forward: forward, restoring: restoring, folders: places, appState: appState)
+            }
+            return outcome
         }
     }
 

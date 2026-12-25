@@ -46,6 +46,13 @@ enum HiddenWhenFull {
         MenuBarItemSwitchRevision.shared.bump()
     }
 
+    /// Saves the choice and makes room again under it.
+    static func choose(_ isOn: Bool, apps: Set<String>, appState: AppState) {
+        guard !appState.handsToApp(.hideWhenFull(isOn, apps: apps.sorted())) else { return }
+        set(isOn, apps: apps)
+        appState.itemManager.scheduleOverflowRebalance(cause: .settingChanged, reason: .externalChange, immediate: true)
+    }
+
     static func reset() {
         Defaults.store.removeObject(forKey: key)
         MenuBarItemSwitchRevision.shared.bump()
