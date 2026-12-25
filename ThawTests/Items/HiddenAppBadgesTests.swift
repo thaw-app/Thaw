@@ -31,6 +31,7 @@ struct HiddenAppBadgesTests {
         /// The running apps with a Dock icon.
         var apps = HiddenAppBadgesTests.running
         var reads = 0
+        var appReads = 0
     }
 
     private let world = LayoutEditorWorld()
@@ -47,7 +48,10 @@ struct HiddenAppBadgesTests {
                 dock.reads += 1
                 return dock.tiles
             },
-            runningBundleIDsByPath: { dock.apps },
+            runningBundleIDsByPath: {
+                dock.appReads += 1
+                return dock.apps
+            },
             idleGate: gate
         )
         badges.performSetup(general: GeneralSettings(), itemManager: world.appState.itemManager)
@@ -83,6 +87,22 @@ struct HiddenAppBadgesTests {
         await badges.refresh()
         #expect(badges.label(for: LayoutEditorWorld.item("Telegram")) == "3")
         #expect(badges.label(for: LayoutEditorWorld.item("Mail")) == nil)
+    }
+
+    @Test("The running apps are read again only after one changes or the setting comes back on")
+    func readsRunningAppsOnce() async {
+        let dock = Dock()
+        let (badges, _) = Self.monitor(dock, in: world)
+        await badges.refresh()
+        let reads = dock.appReads
+        await badges.refresh()
+        #expect(dock.appReads == reads)
+
+        badges.setEnabled(false)
+        dock.apps = [:]
+        badges.setEnabled(true)
+        await badges.refresh()
+        #expect(badges.isEmpty)
     }
 
     @Test("A folder in Hidden shows the badges of the apps in it, each app once and no others")
@@ -133,11 +153,11 @@ struct HiddenAppBadgesTests {
         #expect(dock.reads == 0)
 
         dock.apps = Self.running
-        badges.updatePolling()
+        badges.dockAppsChanged()
         await yieldUntil { badges.label(for: LayoutEditorWorld.item("Telegram")) == "3" }
 
         dock.apps = [:]
-        badges.updatePolling()
+        badges.dockAppsChanged()
         #expect(!badges.isPolling)
         #expect(badges.isEmpty)
     }

@@ -64,3 +64,33 @@ final class RunningApplicationsWatch {
         Dictionary(apps.map { ($0.processIdentifier, $0) }, uniquingKeysWith: { _, latest in latest })
     }
 }
+
+/// The running apps' bundle identifiers for a caller that asks often: they are read again only after an app started or quit.
+@MainActor
+final class RunningBundleIdentifiers {
+    private var known: Set<String>
+    private var isStale = false
+    private var watch: RunningApplicationsWatch?
+    private let read: @MainActor () async -> Set<String>
+
+    init(
+        known: Set<String>,
+        read: @escaping @MainActor () async -> Set<String> = { await RunningApplicationSnapshot.current().bundleIdentifiers }
+    ) {
+        self.known = known
+        self.read = read
+        watch = RunningApplicationsWatch { [weak self] _ in self?.appsChanged() }
+    }
+
+    func appsChanged() {
+        isStale = true
+    }
+
+    func current() async -> Set<String> {
+        guard isStale else { return known }
+        // Cleared before the read, so a change during it asks for another.
+        isStale = false
+        known = await read()
+        return known
+    }
+}

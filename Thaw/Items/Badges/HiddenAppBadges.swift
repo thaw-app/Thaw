@@ -126,6 +126,8 @@ final class HiddenAppBadges {
     @ObservationIgnored private let readTiles: @MainActor () async -> [DockAppTile]
     /// The running apps that can have a Dock icon, keyed by bundle path.
     @ObservationIgnored private let runningBundleIDsByPath: @MainActor () -> [String: String]
+    /// The last answer of runningBundleIDsByPath, kept until dockAppsWatch reports a change.
+    @ObservationIgnored private var knownBundleIDsByPath: [String: String]?
     @ObservationIgnored private let idleGate: IdleGate
     /// The apps whose badges count.
     @ObservationIgnored var hiddenBundleIDs: @MainActor () -> Set<String> = { [] }
@@ -166,11 +168,18 @@ final class HiddenAppBadges {
     func setEnabled(_ isOn: Bool) {
         guard isOn != isEnabled else { return }
         isEnabled = isOn
+        knownBundleIDsByPath = nil
         idleGateSubscription = isOn ? idleGate.subscribe { [weak self] _ in self?.updatePolling() } : nil
         dockAppsWatch = isOn ? DockAppsWatch(
             watchedBundleIDs: { [weak self] in self?.watchedBundleIDs() ?? [] },
-            onChange: { [weak self] in self?.updatePolling() }
+            onChange: { [weak self] in self?.dockAppsChanged() }
         ) : nil
+        updatePolling()
+    }
+
+    /// Reads the running apps again, then starts or stops polling to match.
+    func dockAppsChanged() {
+        knownBundleIDsByPath = nil
         updatePolling()
     }
 
@@ -185,7 +194,7 @@ final class HiddenAppBadges {
         let tiles = await readTiles()
         // The setting may have gone off, or the polling stopped, during the read.
         guard isEnabled, !Task.isCancelled else { return }
-        let byPath = runningBundleIDsByPath()
+        let byPath = dockApps()
         publish(
             HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: hidden),
             others: HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: others)
@@ -216,7 +225,15 @@ final class HiddenAppBadges {
     }
 
     private func hasDockIcon(_ watched: Set<String>) -> Bool {
-        runningBundleIDsByPath().values.contains(where: watched.contains)
+        dockApps().values.contains(where: watched.contains)
+    }
+
+    /// Reading every running app is too slow to repeat for each poll.
+    private func dockApps() -> [String: String] {
+        if let knownBundleIDsByPath { return knownBundleIDsByPath }
+        let byPath = runningBundleIDsByPath()
+        knownBundleIDsByPath = byPath
+        return byPath
     }
 
     private func publish(_ newLabels: [String: String], others newOthers: [String: String] = [:]) {
