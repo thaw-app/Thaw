@@ -53,14 +53,14 @@ extension MenuBarItemManager {
         let mayIgnoreClick = isElectronItem(item) && store.method(for: identity) != .revealAndClick && !QuietItems.shared.contains(identity)
         let snapshot = ClickReactionVerifier.snapshot(for: item)
         let windowsBefore = ownerWindowIDs(item)
-        var clickReacted: Bool?
         try? await waitToPostRequestedClick()
-        if let reaction = try? await click(item: item, with: .left, skipInputPause: true, pressFirst: false) {
-            clickReacted = reaction.didReact
-            if !reaction.didReact, await reactedLate(item, against: snapshot, windowsBefore: windowsBefore) {
-                clickReacted = true
-                failureLedger.recordSuccess(for: item)
-            }
+        var clickReacted = await (try? click(item: item, with: .left, skipInputPause: true, pressFirst: false))?.didReact
+        // A click that failed partway can still have opened the menu, and the press would close it.
+        if clickReacted == false || (clickReacted == nil && mayIgnoreClick),
+           await reactedLate(item, against: snapshot, windowsBefore: windowsBefore)
+        {
+            clickReacted = true
+            failureLedger.recordSuccess(for: item)
         }
         var pressOpened = false
         let posting = ClickPosting()

@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import os
 import Testing
 @testable import Thaw
 
@@ -135,7 +136,7 @@ struct StaleMenuBarEntriesTests {
                     self.steps.append("read")
                     return self.preferences
                 },
-                backup: {
+                backup: { _ in
                     self.steps.append("backup")
                     if self.backupFails {
                         throw CocoaError(.fileWriteNoPermission)
@@ -176,6 +177,29 @@ struct StaleMenuBarEntriesTests {
         #expect(left == [Self.gone[0]])
     }
 
+    @Test("An app put back during the wait keeps its entry, and so does one whose menu item is back")
+    func putBackDuringWait() async throws {
+        let isBack = OSAllocatedUnfairLock(initialState: false)
+        var changing = liveness
+        changing.registered = { id in
+            id == "com.example.gone" && isBack.withLock { $0 } ? [URL(filePath: "/Applications/Installed.app")] : []
+        }
+        changing.exists = { [exists = liveness.exists] url in
+            exists(url) || (url.path(percentEncoded: false) == "/tmp/gone tool" && isBack.withLock { $0 })
+        }
+        let host = Entry(kind: .bundle, name: "com.example.host")
+        let hostKey: [String: Any] = ["bundle": ["_0": host.name]]
+        let hosted: [String: Any] = ["menuItemLocations": [["bundle": ["_0": "com.example.gone"]]]]
+        var seed = try preferences()
+        let list = try #require(decoded(seed[StaleMenuBarEntries.listKey]) as? [Any])
+        seed[StaleMenuBarEntries.listKey] = try encoded(list + [hostKey, hosted])
+        let fake = FakeStore(seed)
+        let removal = try await StaleMenuBarEntries.remove(Set(Self.gone + [host]), from: fake.store, liveness: changing) {
+            isBack.withLock { $0 = true }
+        }
+        #expect(removal.removed == [Self.gone[1], Self.gone[2]])
+    }
+
     @Test("Moves end before the list is read for the write, the backup is taken before it, and a failed backup writes and restarts nothing")
     func backupBeforeWrite() async throws {
         let fake = try FakeStore(preferences())
@@ -200,7 +224,7 @@ struct StaleMenuBarEntriesTests {
         #expect(fake.steps == ["read"])
     }
 
-    @Test("A backup copies the file into its own folder and keeps the newest ten")
+    @Test("A backup copies the file into its own folder, with the list just read, and keeps the newest ten")
     func backupsKeepTen() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "StaleMenuBarEntriesTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -208,10 +232,16 @@ struct StaleMenuBarEntriesTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try encoded(["showSpotlight": true]).write(to: file)
         let backups = root.appending(path: "backups")
-        let names = try (0 ..< 12).map { try MenuBarAppListBackups.save(file, in: backups, now: Date(timeIntervalSince1970: 1_800_000_000 + Double($0) * 60)) }
+        let names = try (0 ..< 12).map { try MenuBarAppListBackups.save(file, list: nil, in: backups, now: Date(timeIntervalSince1970: 1_800_000_000 + Double($0) * 60)) }
         let kept = try FileManager.default.contentsOfDirectory(atPath: backups.path(percentEncoded: false)).sorted()
         #expect(kept == Array(names.suffix(10)))
         #expect(try Data(contentsOf: backups.appending(path: "\(names[11])/\(file.lastPathComponent)")) == Data(contentsOf: file))
+
+        let list = try encoded(["newer than the file"])
+        let name = try MenuBarAppListBackups.save(file, list: list, in: backups, now: Date(timeIntervalSince1970: 1_900_000_000))
+        let saved = try #require(decoded(Data(contentsOf: backups.appending(path: "\(name)/\(file.lastPathComponent)"))) as? [String: Any])
+        #expect(saved[StaleMenuBarEntries.listKey] as? Data == list)
+        #expect(saved["showSpotlight"] as? Bool == true)
     }
 
     @Test("Entries macOS kept are told apart from those that went")
@@ -306,13 +336,18 @@ struct StaleMenuBarEntriesTests {
         }
     }
 
-    @Test("Preferences without a list are an empty list; none at all, or damaged ones, are an error")
+    @Test("Preferences without a list, or none at all, are an empty list; refused or damaged ones are an error")
     func storedListMissing() throws {
         try withStoredList(encoded(["showSpotlight": true])) { list in
             let preferences = try list.read()
             #expect(preferences.isEmpty)
         }
         try withStoredList(nil) { list in
+            let preferences = try list.read()
+            #expect(preferences.isEmpty)
+        }
+        try withStoredList(encoded(preferences())) { list in
+            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: list.file.path(percentEncoded: false))
             #expect(throws: StaleMenuBarEntries.ListUnreadable.self) { try list.read() }
         }
         try withStoredList(Data([0, 1, 2])) { list in

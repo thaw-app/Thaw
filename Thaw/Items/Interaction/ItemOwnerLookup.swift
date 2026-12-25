@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import ThawAXCore
+import ThawAXProvider
 
 /// The process a click on an item is aimed at.
 ///
@@ -66,20 +67,42 @@ nonisolated enum ItemOwnerLookup {
 
     /// runningPIDs(forBundleID:), with two copies of an app told apart where itemOwners(among:) can.
     /// Asks every copy over Accessibility when there are several, and one that hangs holds the caller up.
+    /// A copy that can't be read may be the one with the item, so then all are returned.
     static func itemOwnerPIDs(
         forBundleID bundleID: String,
         copies: (String) -> [NSRunningApplication] = { NSRunningApplication.runningApplications(withBundleIdentifier: $0) },
-        menuBarItemCount: (pid_t) -> Int = { AXPrimitives.extrasMenuBar(pid: $0).map { AXPrimitives.children(of: $0).count } ?? 0 }
+        menuBarItemCount: (pid_t) -> Int? = { readMenuBarItemCount(pid: $0) }
     ) -> [pid_t] {
         let copies = copies(bundleID)
         guard copies.count > 1 else { return runningPIDs(forBundleID: bundleID) }
-        return itemOwners(among: copies.map { copy in
-            RunningCopy(
+        var candidates = [RunningCopy]()
+        for copy in copies {
+            guard let count = menuBarItemCount(copy.processIdentifier) else {
+                return copies.map(\.processIdentifier)
+            }
+            candidates.append(RunningCopy(
                 pid: copy.processIdentifier,
-                hasMenuBarItems: menuBarItemCount(copy.processIdentifier) > 0,
+                hasMenuBarItems: count > 0,
                 isAccessory: copy.activationPolicy == .accessory
-            )
-        })
+            ))
+        }
+        return itemOwners(among: candidates)
+    }
+
+    /// Nil when the app did not answer, which is not the same as having no items.
+    private static func readMenuBarItemCount(pid: pid_t) -> Int? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
+        let read = AXPrimitives.extrasMenuBarRead(of: app)
+        guard let bar = read.bar else {
+            return ExtrasBarAbsenceLedger.absence(for: read.result, elapsed: read.elapsed) == nil ? nil : 0
+        }
+        var children: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(bar, kAXChildrenAttribute as CFString, &children) {
+        case .success: return (children as? [AXUIElement])?.count
+        case .noValue, .attributeUnsupported: return 0
+        default: return nil
+        }
     }
 
     struct RunningCopy: Equatable {

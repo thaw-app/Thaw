@@ -27,8 +27,8 @@ extension StaleMenuBarEntries {
     @MainActor
     struct Store {
         var read: () throws -> [String: Any]
-        /// Returns the copy's name.
-        var backup: () throws -> String
+        /// Copies the preferences with the given list in them. Returns the copy's name.
+        var backup: ([String: Any]) throws -> String
         /// Changes only the list. Throws unless the list then reads as written.
         var write: ([String: Any]) throws -> Void
         /// Restarts whatever caches the list.
@@ -101,13 +101,16 @@ extension StaleMenuBarEntries {
         let fresh = try readList(from: store)
         let freshEntries = Set(entries(inPreferences: fresh))
         let freshItems = menuItems(inPreferences: fresh)
-        let doomed = gone.filter { freshEntries.contains($0) && freshItems[$0] == governed[$0] }
+        let current = liveness ?? .live()
+        let doomed = gone.filter { entry in
+            freshEntries.contains(entry) && freshItems[entry] == governed[entry]
+                && !([entry] + (governed[entry] ?? []).compactMap(\.self)).contains(where: current.isBack)
+        }
         guard !doomed.isEmpty else { return Removal(removed: []) }
-        let backup = try store.backup()
+        let backup = try store.backup(fresh)
         do {
             try store.write(removing(Set(doomed), fromPreferences: fresh))
         } catch {
-            // The list read just now, since the backup's file can lack a change macOS has yet to save to it.
             do {
                 try store.write(fresh)
             } catch {
@@ -134,11 +137,21 @@ extension StaleMenuBarEntries {
             URL(fileURLWithPath: domain + ".plist")
         }
 
+        /// False when the file is there but refused.
+        var isMissing: Bool {
+            do {
+                return try !file.checkResourceIsReachable()
+            } catch {
+                return (error as? CocoaError)?.code == .fileReadNoSuchFile
+            }
+        }
+
         /// Only the list. Empty when macOS has not made one.
         func read() throws -> [String: Any] {
             _ = synchronize()
             if let value { return [listKey: value] }
             // A refused read also comes back as no value, so only the file can show that there is no list.
+            guard !isMissing else { return [:] }
             guard let data = try? Data(contentsOf: file) else { throw ListUnreadable() }
             guard let preferences = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else { throw ListDamaged() }
             guard preferences[listKey] == nil else { throw ListUnreadable() }
@@ -170,10 +183,14 @@ extension StaleMenuBarEntries.Store {
             read: {
                 // Takes the picked file's grant; without it or Full Disk Access the read fails.
                 guard PickedFileAccess.controlCenterAppList.hasAccess || PickedFileAccess.controlCenterVisibilityRecovery.hasAccess
-                else { throw StaleMenuBarEntries.ListUnreadable() }
+                else {
+                    // The access check also fails when macOS has not made the file.
+                    guard list.isMissing else { throw StaleMenuBarEntries.ListUnreadable() }
+                    return [:]
+                }
                 return try list.read()
             },
-            backup: { try MenuBarAppListBackups.save(list.file) },
+            backup: { try MenuBarAppListBackups.save(list.file, list: $0[StaleMenuBarEntries.listKey] as? Data) },
             write: list.write,
             restart: { await MaintenanceTools.restartControlCenterAndMenuBar() }
         )
@@ -212,15 +229,22 @@ nonisolated enum MenuBarAppListBackups {
         .applicationSupportDirectory.appending(path: "Thaw/Menu Bar App List Backups", directoryHint: .isDirectory)
     }
 
-    /// Returns the folder's name.
-    static func save(_ file: URL, in root: URL = folder, now: Date = .now, keep: Int = 10) throws -> String {
+    /// Returns the folder's name. The copy gets the given list, since the file can lack a change macOS has yet to save to it.
+    static func save(_ file: URL, list: Data?, in root: URL = folder, now: Date = .now, keep: Int = 10) throws -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd_HHmmss"
         let name = formatter.string(from: now)
         let destination = root.appending(path: name, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: file, to: destination.appending(path: file.lastPathComponent))
+        let copy = destination.appending(path: file.lastPathComponent)
+        try FileManager.default.copyItem(at: file, to: copy)
+        if let list, var saved = try PropertyListSerialization.propertyList(from: Data(contentsOf: copy), format: nil) as? [String: Any],
+           saved[StaleMenuBarEntries.listKey] as? Data != list
+        {
+            saved[StaleMenuBarEntries.listKey] = list
+            try PropertyListSerialization.data(fromPropertyList: saved, format: .binary, options: 0).write(to: copy)
+        }
         let all = try FileManager.default.contentsOfDirectory(atPath: root.path(percentEncoded: false)).filter { !$0.hasPrefix(".") }.sorted()
         for old in all.dropLast(keep) {
             try? FileManager.default.removeItem(at: root.appending(path: old))

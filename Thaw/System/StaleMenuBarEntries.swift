@@ -147,6 +147,14 @@ nonisolated extension StaleMenuBarEntries {
             return spotlightAnswers || wasTrashed ? .gone : .unsure
         }
 
+        /// Whether an entry found gone is here again. Leaves Spotlight out, so it can run right before the write.
+        func isBack(_ entry: Entry) -> Bool {
+            guard entry.kind == .bundle else {
+                return isOnDisk(entry.name.hasPrefix("file:") ? URL(string: entry.name) : URL(filePath: entry.name))
+            }
+            return possibleOwners(of: entry.name).contains { running.contains($0) || registered($0).contains(where: isOnDisk) }
+        }
+
         /// Removing a record brings back every item it hides, so one still here, or of an unknown shape, keeps it.
         func verdict(_ entry: Entry, governing items: [Entry?]) async -> Verdict {
             var result = await verdict(entry)

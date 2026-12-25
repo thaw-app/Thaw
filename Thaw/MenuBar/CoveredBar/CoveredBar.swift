@@ -256,6 +256,7 @@ final class CoveredBar {
     private func photograph(_ apps: [[MenuBarItem]], beneath cover: CoverSession) async {
         var left = apps
         var taken = 0
+        var quiet = PicturePace.Quiet(apps: apps.map(Self.name(of:)))
         // With refreshing turned off, one picture per opening is all.
         let refreshes = appState.imageCache.configuration.iconRefreshInterval > 0
         while !left.isEmpty, !Task.isCancelled, !cover.isBarWanted, canCover(cover), isWatched {
@@ -266,12 +267,16 @@ final class CoveredBar {
             let isValid = { !cover.isBarWanted && self.canCover(cover) }
             _ = await cover.waitForClicked(owners, othersReturn: false, for: Self.appearLimit, while: isValid)
             await cover.waitForSlide(of: owners, while: isValid)
-            let pictures = await photograph(app, beneath: cover, limit: refreshes ? (left.isEmpty ? nil : Self.turnLength) : 1)
+            let pictures = await photograph(app, beneath: cover, limit: refreshes ? (left.isEmpty ? nil : Self.turnLength) : 1, quiet: &quiet)
             taken += pictures
-            if pictures > 0, refreshes { left.append(app) }
+            if pictures > 0, refreshes { left.append(app) } else { quiet.drop(Self.name(of: app)) }
         }
         diagLog.debug("took \(taken) live picture(s) of \(apps.count) app(s)")
         if taken > 0 { appState.imageCache.saveToDisk() }
+    }
+
+    private nonisolated static func name(of app: [MenuBarItem]) -> String {
+        app.first?.tag.namespace.description ?? ""
     }
 
     /// Each step stops when the Thaw Bar has closed.
@@ -288,10 +293,9 @@ final class CoveredBar {
     }
 
     /// No faster than the user's refresh setting. Returns how many.
-    private func photograph(_ app: [MenuBarItem], beneath cover: CoverSession, limit: Int?) async -> Int {
+    private func photograph(_ app: [MenuBarItem], beneath cover: CoverSession, limit: Int?, quiet: inout PicturePace.Quiet) async -> Int {
         let keys = Set(app.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
         var rounds = 0, taken = 0, failures = 0
-        var unchanged = 0
         while !Task.isCancelled, !cover.isBarWanted, canCover(cover), isWatched, failures < Self.failureLimit, rounds < limit ?? .max {
             let pass = Task { [appState, known = cover.known] in
                 await appState.imageCache.photographDrawnTargets(keys, appState: appState, replacing: true, known: known)
@@ -299,6 +303,7 @@ final class CoveredBar {
             // Left behind when this is cancelled, so closing the Thaw Bar never waits for a capture.
             guard let result = try? await withAbandoningTimeout(Self.passLimit, operation: { await pass.value }) else {
                 pass.cancel()
+                quiet.note(Self.name(of: app), isUnchanged: false)
                 break
             }
             // A picture that did not change is not published, so it counts as drawn all the same.
@@ -306,13 +311,13 @@ final class CoveredBar {
             if taken == 0, result.captured > 0 { diagLog.debug("first live picture: \(result.line)") }
             if !result.wasDrawn, failures == 3 { diagLog.debug("no live picture yet: \(result.line)") }
             taken += result.captured
-            unchanged = result.wasDrawn && result.captured == 0 ? unchanged + 1 : 0
+            quiet.note(Self.name(of: app), isUnchanged: result.wasDrawn && result.captured == 0)
             // Done ahead, so a click later has nothing to wait for.
             if rounds == 1, result.wasDrawn { await manager.prepareRevealRoomReturn() }
             guard !Task.isCancelled, !cover.isBarWanted else { break }
             let interval = max(appState.imageCache.configuration.iconRefreshInterval, 0.5)
             // What the still shows live, such as a clock, keeps its pace.
-            for _ in 0 ..< PicturePace.pauses(unchanged: unchanged, pause: interval) where !Task.isCancelled && !cover.isBarWanted && canCover(cover) {
+            for _ in 0 ..< PicturePace.pauses(unchanged: quiet.rounds, pause: interval) where !Task.isCancelled && !cover.isBarWanted && canCover(cover) {
                 await cover.refreshLiveSeats()
                 await pause(rounds == 0 ? .milliseconds(250) : .seconds(interval), beneath: cover)
             }

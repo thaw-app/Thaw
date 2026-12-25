@@ -232,7 +232,8 @@ final class OverflowArrangingHold: OverflowPassPart {
         return Self.orderToPlace(bar: bar, saved: saved, dropped: dropped)
     }
 
-    /// Runs the placement as the user's edit. A quit is cut short after two seconds and has more to write after this.
+    /// Runs the placement as the user's edit. The whole quit is cut short after two seconds and has more to write
+    /// after this, so the placement gets less than that.
     static func placeAtQuit(limit: Duration = .milliseconds(1200), _ place: @escaping @MainActor () async -> Void) async {
         let placement = ExplicitLayoutEdit.task(place)
         let cutoff = Task {

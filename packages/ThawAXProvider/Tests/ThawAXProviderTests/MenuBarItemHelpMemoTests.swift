@@ -65,6 +65,19 @@ struct MenuBarItemHelpMemoTests {
         #expect(store.help(namespace: namespace, title: "cpu:1") == "Titled")
     }
 
+    @Test("Items whose names read the same once joined keep their own help through assembly")
+    func joinedNamesMatchAssembly() {
+        let names = [("HelpMemo", "CPU:load"), ("HelpMemo:CPU", "load")]
+        let raw = names.enumerated().map { index, name in
+            MenuBarItemAXProvider.RawItem(
+                namespace: .string(name.0), identityTitle: name.1, displayTitle: name.1,
+                bounds: CGRect(x: 100 + 40 * index, y: 4, width: 30, height: 24), ownerPID: pid_t(500 + index)
+            )
+        }
+        let items = MenuBarItemAXProvider.assemble(MenuBarItemHelpMemo.recording(["First", "Second"], for: raw))
+        #expect(items.map { MenuBarItemHelpMemo.help(for: $0.tag) } == ["First", "Second"])
+    }
+
     @Test("Items of one app that share a title are told apart by their place, left to right")
     func copies() {
         let items: [(namespace: MenuBarItemTag.Namespace, title: String, minX: CGFloat)] = [

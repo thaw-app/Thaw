@@ -33,6 +33,29 @@ nonisolated enum PicturePace {
     static func startAgain(refreshes: Bool, wasCutShort: Bool, isNativeHiding: Bool) -> Bool {
         (refreshes || wasCutShort) && isNativeHiding
     }
+
+    /// How many rounds in a row showed no change, by app. The apps take turns too short to reach `quietRounds` in one.
+    nonisolated struct Quiet {
+        private var unchanged: [String: Int]
+
+        init(apps: [String]) {
+            unchanged = Dictionary(apps.map { ($0, 0) }, uniquingKeysWith: { first, _ in first })
+        }
+
+        mutating func note(_ app: String, isUnchanged: Bool) {
+            unchanged[app] = isUnchanged ? unchanged[app, default: 0] + 1 : 0
+        }
+
+        /// An app that is not tried again must not keep the others from slowing down.
+        mutating func drop(_ app: String) {
+            unchanged[app] = nil
+        }
+
+        /// Of the app that changed last: a slow turn of a quiet app would hold up one that still changes.
+        var rounds: Int {
+            unchanged.values.min() ?? 0
+        }
+    }
 }
 
 extension CoveredBar {

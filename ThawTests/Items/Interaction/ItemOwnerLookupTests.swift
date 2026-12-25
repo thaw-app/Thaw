@@ -83,6 +83,13 @@ struct ItemOwnerLookupTests {
         })
         #expect(owners == [41])
         #expect(asked == [41, 42])
+
+        for unread: pid_t in [41, 42] {
+            let unclear = ItemOwnerLookup.itemOwnerPIDs(forBundleID: "com.example.app", copies: { _ in copies }, menuBarItemCount: {
+                $0 == unread ? nil : 1
+            })
+            #expect(unclear == [41, 42], "a copy that can't be read may own the item")
+        }
     }
 
     @Test("The running apps are found by bundle ID, this one among them, and an owned item keeps its owner")

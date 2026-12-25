@@ -51,11 +51,12 @@ public nonisolated struct MenuBarItemHelpStore: Sendable {
     }
 
     /// Each item's place, left to right, among those with its namespace and title, which is how assembly numbers them.
+    /// Joined with a colon as there, so two names that read the same once joined share one count.
     static func copies(of items: [(namespace: MenuBarItemTag.Namespace, title: String, minX: CGFloat)]) -> [Int] {
-        var seen = [Key: Int]()
+        var seen = [String: Int]()
         var copies = [Int](repeating: 0, count: items.count)
         for index in items.indices.sorted(by: { items[$0].minX < items[$1].minX }) {
-            let name = Key(namespace: items[index].namespace, title: items[index].title)
+            let name = "\(items[index].namespace):\(items[index].title)"
             copies[index] = seen[name, default: 0]
             seen[name] = copies[index] + 1
         }
