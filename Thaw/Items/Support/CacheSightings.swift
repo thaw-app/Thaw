@@ -26,12 +26,18 @@ final class CacheSightings {
     static let appListedReads = 3
     static let appListedAge: TimeInterval = 5
 
+    /// An app that restarts itself can miss one wait, so one miss does not count.
+    static let noShowLimit = 2
+
     private var appleDrawn = [String: ContinuousClock.Instant]()
     private var lastInCache = [String: Date]()
     /// By bundle namespace: when the latest complete arrow-down reads in a row listed the app, oldest first.
     private var appListed = [String: [Date]]()
     /// When the latest complete reads with the arrow down came, oldest first.
     private var arrowDownReads = [Date]()
+
+    /// How many launches in a row each app let the wait for its item run out.
+    private var missedLaunches = [String: Int]()
 
     /// Nothing before it was seen.
     private(set) var watchingSince: Date?
@@ -42,11 +48,25 @@ final class CacheSightings {
         for item in items where !item.tag.isTransientIndicator {
             lastInCache[MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)] = now
         }
+        for bundleID in items.compactMap(\.tag.namespace.bundleIdentifier) {
+            missedLaunches[bundleID] = nil
+        }
         let excess = lastInCache.count - Self.lastInCacheCapacity
         guard excess > 0 else { return }
         for (identifier, _) in lastInCache.sorted(by: { $0.value < $1.value }).prefix(excess) {
             lastInCache[identifier] = nil
         }
+    }
+
+    func recordMissedLaunch(of bundleIDs: Set<String>) {
+        for bundleID in bundleIDs {
+            missedLaunches[bundleID, default: 0] += 1
+        }
+    }
+
+    /// Whether the app keeps launching without the item Thaw once saw, so that waiting for it only costs reads.
+    func launchesWithoutItem(_ bundleID: String) -> Bool {
+        missedLaunches[bundleID, default: 0] >= Self.noShowLimit
     }
 
     func lastInCache(_ identifier: String) -> Date? {

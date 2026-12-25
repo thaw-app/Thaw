@@ -92,6 +92,7 @@ struct BarSettlingTests {
         await harness.settling.settled()
 
         #expect(harness.endings.map(\.hitDeadline) == [true], "com.example.app never came back")
+        #expect(harness.endings.map(\.missing) == [["com.example.app"]])
     }
 
     @Test("The boot settling ends on a steady count once the joined launch's app is back")
