@@ -725,7 +725,7 @@ public nonisolated enum MenuBarItemAXProvider {
     /// A full sweep is about 128 AX hit-tests; the chevron reappears at nearly
     /// the same x, so a narrow band answers first and a miss falls back.
     ///
-    /// Returns .unavailable only when a sweep ran out of budget; a partial
+    /// Returns .unavailable only when a sweep could not finish; a partial
     /// sweep must never claim .absent.
     public static func chevronObservationByHitTest(
         on display: CGDirectDisplayID,
@@ -738,7 +738,8 @@ public nonisolated enum MenuBarItemAXProvider {
 
         // While Thaw's own menus are in the bar, hold the last observation:
         // AppKit answers those hits on this thread and NSMenu asserts off the main one.
-        if isThawTheMenuBarOwner(NSWorkspace.shared.menuBarOwningApplication?.processIdentifier) {
+        let menuOwner = NSWorkspace.shared.menuBarOwningApplication?.processIdentifier
+        if isThawTheMenuBarOwner(menuOwner) {
             if memo.hint == nil, memo.lastAbsentAt == nil, !walkRulesOut {
                 diagLog.debug(
                     "chevron: skipping the strip on display \(display) while it cannot be hit-tested; no absence recorded"
@@ -774,40 +775,28 @@ public nonisolated enum MenuBarItemAXProvider {
             return .absent
         }
 
-        let full = MenuBarChevronProbeProvider.current.sweepForChevrons(in: displayBounds)
-        switch full {
+        let area = chevronSweepArea(on: display, displayBounds: displayBounds, menuOwner: menuOwner)
+        let full = sweep(area, of: displayBounds, menuOwner: menuOwner)
+        recordFullChevronSweep(full, from: area.minX, on: display)
+        return full
+    }
+
+    private static func recordFullChevronSweep(
+        _ observation: NativeOverflowObservation, from minX: CGFloat, on display: CGDirectDisplayID
+    ) {
+        switch observation {
         case let .present(frames):
             recordChevronSweep(found: frames.first, on: display)
         case .absent:
             recordChevronSweep(found: nil, on: display)
         case .unavailable:
-            // Not recorded: an unfinished sweep must not start the 12 s cooldown.
-            break
+            // Not recorded as an absence, which would hide a chevron the sweep never reached.
+            diagLog.debug("chevron: a sweep on display \(display) from x=\(minX) could not finish")
         }
-        return full
     }
 
     public static nonisolated func isThawTheMenuBarOwner(_ owner: pid_t?) -> Bool {
         owner.map(AXPrimitives.isOwnProcess) ?? false
-    }
-
-    /// The band to sweep around a previous sighting.
-    ///
-    /// Only the horizontal span may shrink: detectChevrons probes at the rect's
-    /// minY and rejects hits centred outside it.
-    private static func narrowedProbeRect(around hint: CGRect, in displayBounds: CGRect) -> CGRect {
-        let padding: CGFloat = 60
-        let minX = max(displayBounds.minX, hint.minX - padding)
-        let maxX = min(displayBounds.maxX, hint.maxX + padding)
-        guard maxX > minX else {
-            return displayBounds
-        }
-        return CGRect(
-            x: minX,
-            y: displayBounds.minY,
-            width: maxX - minX,
-            height: displayBounds.height
-        )
     }
 
     private static func recordChevronSweep(found frame: CGRect?, on display: CGDirectDisplayID) {
