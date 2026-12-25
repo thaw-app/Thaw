@@ -33,6 +33,45 @@ struct LeadingBarTests {
         #expect(fit(30) == nil)
     }
 
+    @Test("A menu wider than the names is never used, so the names stay when a shortcut goes")
+    func menuWiderThanNames() throws {
+        let narrow = try #require(LeadingBarFit.best(room: 146, nameWidths: [134], menuWidth: 148, shortcutCount: 1))
+        #expect(narrow.profiles == .names)
+        #expect(narrow.shortcutCount == 0)
+    }
+
+    @Test("It starts after the menus and stops before the first item on its own display")
+    func placement() throws {
+        let display = CGRect(x: 0, y: 0, width: 1000, height: 600)
+        let room = ThawBarMenuBarRoom(slot: 40 ... 900, coveredMenus: CGRect(x: 40, y: 0, width: 260, height: 30))
+        let profile = ProfileMetadata(id: UUID(), name: "Work", createdAt: .now, modifiedAt: .now)
+        let shortcut = CustomItemAction(kind: .link, target: "https://example.com")
+        func find(items: [CGRect], showsProfiles: Bool = true) -> LeadingBarPlacement? {
+            LeadingBarPlacement.find(
+                room: room, display: display, itemFrames: items,
+                contents: LeadingBarContents(isEnabled: true, showsProfiles: showsProfiles, shortcuts: [shortcut]),
+                profiles: [profile], activeProfileID: profile.id
+            )
+        }
+        let elsewhere = CGRect(x: 1310, y: 0, width: 30, height: 30)
+        let open = try #require(find(items: [elsewhere]))
+        #expect(open.frame == CGRect(x: 300, y: 0, width: open.fit.width, height: 30))
+        #expect(open.profiles == [profile])
+        #expect(open.shortcuts == [shortcut])
+        #expect(find(items: [], showsProfiles: false)?.fit.profiles == LeadingBarFit.Profiles.none)
+        #expect(find(items: [CGRect(x: 310, y: 0, width: 30, height: 30)]) == nil)
+    }
+
+    @Test("Its settings draw with the bar off, and with a shortcut to choose")
+    func settings() {
+        let store = LeadingBarStore()
+        store.contents = LeadingBarContents()
+        let off = NSHostingView(rootView: LeadingBarSection(store: store)).fittingSize.height
+        store.contents = LeadingBarContents(isEnabled: true, shortcuts: [CustomItemAction(kind: .app)])
+        let on = NSHostingView(rootView: LeadingBarSection(store: store)).fittingSize.height
+        #expect(on > off)
+    }
+
     @Test("Without profiles only shortcuts show, and with neither there is no bar")
     func withoutProfiles() {
         #expect(fit(1000, names: [])?.profiles == LeadingBarFit.Profiles.none)

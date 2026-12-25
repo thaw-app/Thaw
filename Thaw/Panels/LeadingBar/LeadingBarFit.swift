@@ -24,9 +24,11 @@ nonisolated struct LeadingBarFit: Equatable {
 
     /// Nil when nothing fits. nameWidths is empty when profiles are not shown.
     static func best(room: CGFloat, nameWidths: [CGFloat], menuWidth: CGFloat, shortcutCount: Int) -> Self? {
-        let profileChoices: [(Profiles, [CGFloat])] = nameWidths.isEmpty
-            ? [(.none, [])]
-            : [(.names, nameWidths), (.menu, [menuWidth])]
+        var profileChoices: [(Profiles, [CGFloat])] = [(nameWidths.isEmpty ? .none : .names, nameWidths)]
+        // The menu also carries its arrow, so it can be wider than one or two short names.
+        if !nameWidths.isEmpty, menuWidth < total(nameWidths) - padding * 2 {
+            profileChoices.append((.menu, [menuWidth]))
+        }
         for (profiles, widths) in profileChoices {
             let width = total(widths + Array(repeating: shortcutWidth, count: shortcutCount))
             if width > 0, width <= room {

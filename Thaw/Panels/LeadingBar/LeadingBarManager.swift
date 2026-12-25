@@ -52,6 +52,8 @@ final class LeadingBarManager {
             .merge(with: appState.menuBarManager.revealedSectionChanges.map { _ in })
             .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification).map { _ in })
             .merge(with: NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification).map { _ in })
+            // The menu bar can be set to hide itself.
+            .merge(with: NSApp.publisher(for: \.currentSystemPresentationOptions).dropFirst().map { _ in })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.place(settling: true) }
             .store(in: &changes)
@@ -59,6 +61,8 @@ final class LeadingBarManager {
             let watched = Observations { [weak self, weak appState] in
                 Watched(
                     contents: self?.store.contents,
+                    showsThawBar: appState?.navigationState.isThawBarPresented ?? false,
+                    hasProfiles: appState?.profilesFeature.isOn ?? false,
                     profiles: appState?.profileManager.profiles ?? [],
                     activeProfileID: appState?.profileManager.activeProfileID,
                     itemEdges: appState?.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds.minX) ?? [],
@@ -78,6 +82,8 @@ final class LeadingBarManager {
 
     private struct Watched: Equatable {
         var contents: LeadingBarContents?
+        var showsThawBar: Bool
+        var hasProfiles: Bool
         var profiles: [ProfileMetadata]
         var activeProfileID: UUID?
         var itemEdges: [CGFloat]
@@ -117,34 +123,27 @@ final class LeadingBarManager {
     }
 
     private func place(on screen: NSScreen, appState: AppState) {
-        guard let room = ThawBarMenuBarRoom.live(on: screen, appState: appState), !isThawBarInMenuBar(appState) else {
+        guard let room = ThawBarMenuBarRoom.live(on: screen, appState: appState), !isThawBarInMenuBar(of: screen, appState) else {
             hide(screen.displayID)
             return
         }
-        let start = room.coveredMenus.maxX
-        let revealed = appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds)
-            .filter { $0.intersects(CGDisplayBounds(screen.displayID)) && $0.maxX > start }
-        let end = min(room.slot.upperBound, revealed.map(\.minX).min() ?? .infinity)
-        let contents = store.contents
-        let showsProfiles = contents.showsProfiles && ProfilesFeature.isOnInDefaults
-        let profiles = showsProfiles ? appState.profileManager.profiles : []
-        let activeID = appState.profileManager.activeProfileID
-        let shortcuts = contents.runnableShortcuts
-        guard let fit = LeadingBarFit.best(
-            room: end - start,
-            nameWidths: profiles.map { LeadingBarView.nameWidth($0.name) },
-            menuWidth: LeadingBarView.menuWidth(activeName: profiles.first { $0.id == activeID }?.name),
-            shortcutCount: shortcuts.count
-        ), let frame = NSScreen.cocoaRect(fromCG: CGRect(x: start, y: room.coveredMenus.minY, width: fit.width, height: room.coveredMenus.height))
-        else {
+        let placement = LeadingBarPlacement.find(
+            room: room,
+            display: CGDisplayBounds(screen.displayID),
+            itemFrames: appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds),
+            contents: store.contents,
+            profiles: appState.profilesFeature.isOn ? appState.profileManager.profiles : [],
+            activeProfileID: appState.profileManager.activeProfileID
+        )
+        guard let placement, let frame = NSScreen.cocoaRect(fromCG: placement.frame) else {
             hide(screen.displayID)
             return
         }
         let view = LeadingBarView(
-            fit: fit,
-            profiles: profiles,
-            activeProfileID: activeID,
-            shortcuts: shortcuts,
+            fit: placement.fit,
+            profiles: placement.profiles,
+            activeProfileID: placement.activeProfileID,
+            shortcuts: placement.shortcuts,
             isBarBright: appState.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen),
             resolver: runner.resolver,
             applyProfile: { [weak self] in self?.applyProfile($0) },
@@ -154,8 +153,8 @@ final class LeadingBarManager {
     }
 
     /// The Thaw Bar takes the same place while it is open in the menu bar.
-    private func isThawBarInMenuBar(_ appState: AppState) -> Bool {
-        appState.menuBarManager.thawBarPanelIfCreated.map { $0.isVisible && $0.isInMenuBar } ?? false
+    private func isThawBarInMenuBar(of screen: NSScreen, _ appState: AppState) -> Bool {
+        appState.menuBarManager.thawBarPanelIfCreated.map { $0.isVisible && $0.isInMenuBar && $0.screen == screen } ?? false
     }
 
     private func show(_ view: LeadingBarView, at frame: NSRect, on displayID: CGDirectDisplayID) {

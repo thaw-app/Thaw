@@ -77,7 +77,7 @@ struct LeadingBarView: View {
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: profile.name))
-        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .thawSelectionCue(isSelected: isActive, in: Capsule(style: .continuous))
     }
 
     private var profileMenu: some View {
