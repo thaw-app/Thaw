@@ -17,6 +17,9 @@ final class MenuBarApplicationMenuFrame {
     /// The crop excludes app menus only after a frame has been read for the current owner.
     private(set) var captureEnd: CGFloat?
 
+    /// Which clicks call for another read.
+    var clicks = MenuBarClickReread()
+
     private(set) var generation: UInt64 = 0
     private var settleTask: Task<Void, Never>?
 

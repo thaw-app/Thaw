@@ -163,7 +163,7 @@ final class MenuBarOverlayPanel: NSPanel {
                 .compactMap { [weak self] event -> Void? in
                     guard let self, isOnActiveSpace else { return nil }
                     if let click = event.cgEvent { followMenuBarClick(click) }
-                    return event.type == .leftMouseUp ? () : nil
+                    return applicationMenu.clicks.needsRead(after: event) ? () : nil
                 }
         )
         .debounce(for: 0.05, scheduler: DispatchQueue.main)
