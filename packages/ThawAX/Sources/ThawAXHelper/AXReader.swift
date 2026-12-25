@@ -34,6 +34,8 @@ enum AXReader {
             }
             let frames = AXPrimitives.applicationMenuFrames(pid: pid, messagingTimeout: messagingTimeout)
             return .applicationMenuFrames(frames: frames, accessibilityTrusted: true)
+        case let .displayedMenuBar(x, y, ownerPID):
+            return displayedMenuBar(at: CGPoint(x: x, y: y), ownerPID: ownerPID)
         case let .hitTest(x, y):
             guard AXIsProcessTrusted() else {
                 return .hitTest(nil, accessibilityTrusted: false)
@@ -53,6 +55,14 @@ enum AXReader {
             )
             return .press(pressed: pressed, accessibilityTrusted: true)
         }
+    }
+
+    private static func displayedMenuBar(at point: CGPoint, ownerPID: pid_t?) -> AXHelperReply {
+        guard AXIsProcessTrusted() else {
+            return .displayedMenuBar(children: nil, accessibilityTrusted: false)
+        }
+        let children = AXDisplayedMenuBar.children(at: point, ownerPID: ownerPID, messagingTimeout: messagingTimeout)
+        return .displayedMenuBar(children: children, accessibilityTrusted: true)
     }
 
     private static func pressStatusItem(pid: pid_t, target: CGPoint, tolerance: Double, action: String) -> AXHelperReply {

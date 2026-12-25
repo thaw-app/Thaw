@@ -44,6 +44,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Switching to an app that is slow to answer no longer holds Thaw up while it measures that app's menus.
 - Thaw hides items again when an app such as Crisp leaves a fully transparent panel under the menu bar.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden.
 - Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon on the same display.

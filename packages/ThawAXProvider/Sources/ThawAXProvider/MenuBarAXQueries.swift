@@ -64,6 +64,36 @@ public nonisolated enum MenuBarAXQueries {
         return AXPrimitives.applicationMenuFrames(pid: pid)
     }
 
+    /// What the helper made of a display's application menu bar.
+    public enum DisplayedMenuBar: Sendable, Equatable {
+        case children([AXMenuBarChild])
+        /// The app answered too slowly or not at all. Reading it on the main thread instead would stall that.
+        case unreadable
+        /// There is no helper that may read, so the caller has to.
+        case noHelper
+    }
+
+    /// Reads the application menu bar under point or, without one there, ownerPID's.
+    @concurrent
+    public static func displayedMenuBar(at point: CGPoint, ownerPID: pid_t?) async -> DisplayedMenuBar {
+        guard let client = MenuBarAXSubprocess.client, !client.hasAbandonedHelper else { return .noHelper }
+        do {
+            let request = AXHelperRequest.displayedMenuBar(x: point.x, y: point.y, ownerPID: ownerPID)
+            return try await displayedMenuBar(from: client.send(request, timeoutSeconds: timeoutSeconds))
+        } catch {
+            if !(error is CancellationError) {
+                diagLog.debug("could not read the displayed menu bar: \(error)")
+            }
+            return .unreadable
+        }
+    }
+
+    static func displayedMenuBar(from reply: AXHelperReply) -> DisplayedMenuBar {
+        guard reply.accessibilityTrusted else { return .noHelper }
+        guard case let .displayedMenuBar(children?, _) = reply else { return .unreadable }
+        return .children(children)
+    }
+
     // MARK: Foreign widget hit-test
 
     /// Whether the element under point belongs to a third-party widget that

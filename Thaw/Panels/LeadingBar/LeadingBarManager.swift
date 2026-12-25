@@ -23,6 +23,8 @@ final class LeadingBarManager {
     private var changes = Set<AnyCancellable>()
     private var contentTask: Task<Void, Never>?
     private var placeTask: Task<Void, Never>?
+    /// Something changed while the bar was being placed.
+    private var needsAnotherPass = false
     private let diagLog = DiagLog(category: "LeadingBar")
 
     isolated deinit {
@@ -104,32 +106,42 @@ final class LeadingBarManager {
     }
 
     private func place(settling: Bool) {
-        // A settling pass still under way also covers this change.
-        guard settling || placeTask == nil else { return }
+        guard settling || placeTask == nil else {
+            needsAnotherPass = true
+            return
+        }
         placeTask?.cancel()
         placeTask = Task { [weak self] in
             for delay in settling ? Self.settleDelays : [.zero] {
                 if delay > .zero { try? await Task.sleep(for: delay) }
                 guard !Task.isCancelled else { return }
-                self?.placeNow()
+                self?.needsAnotherPass = false
+                await self?.placeNow()
             }
+            while !Task.isCancelled, self?.needsAnotherPass == true {
+                self?.needsAnotherPass = false
+                await self?.placeNow()
+            }
+            guard !Task.isCancelled else { return }
             self?.placeTask = nil
         }
     }
 
-    private func placeNow() {
+    private func placeNow() async {
         guard let appState else { return }
         let screens = NSScreen.screens
         for gone in Set(panels.keys).subtracting(screens.map(\.displayID)) {
             hide(gone)
         }
         for screen in screens {
-            place(on: screen, appState: appState)
+            let room = await ThawBarMenuBarRoom.read(on: screen, appState: appState)
+            guard !Task.isCancelled else { return }
+            place(on: screen, in: room, appState: appState)
         }
     }
 
-    private func place(on screen: NSScreen, appState: AppState) {
-        guard let room = ThawBarMenuBarRoom.live(on: screen, appState: appState), !isThawBarInMenuBar(of: screen, appState) else {
+    private func place(on screen: NSScreen, in room: ThawBarMenuBarRoom?, appState: AppState) {
+        guard let room, !isThawBarInMenuBar(of: screen, appState) else {
             hide(screen.displayID)
             return
         }

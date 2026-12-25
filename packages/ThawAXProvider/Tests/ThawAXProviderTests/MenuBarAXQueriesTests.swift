@@ -17,6 +17,14 @@ struct MenuBarAXQueriesTests {
         isOverflowIndicator: true
     )
 
+    @Test("Only a helper that may not read sends the menu bar read back to the app; a slow app does not")
+    func displayedMenuBarReplies() {
+        let title = AXMenuBarChild(role: "AXMenuBarItem", frame: CGRect(x: 10, y: 0, width: 34, height: 30), isEnabled: true)
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: [title], accessibilityTrusted: true)) == .children([title]))
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: true)) == .unreadable)
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: false)) == .noHelper)
+    }
+
     @Test("Settled check waits while entries are absent, unsettled, or missing the target PID")
     func waitsWithoutSettledTargetEntry() {
         let seatedOther = MenuBarAgentWindow.Entry(ownerPID: 200, frame: CGRect(x: 1100, y: 0, width: 32, height: 33))
