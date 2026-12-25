@@ -37,6 +37,9 @@ public struct WindowInfo: Sendable {
     /// Whether the window server considered the window on screen.
     public let isOnScreen: Bool
 
+    /// The window's opacity, or nil if the window server didn't report it.
+    public let alpha: Double?
+
     /// The running application behind ownerPID, if it is still running.
     public var owningApplication: NSRunningApplication? {
         NSRunningApplication(processIdentifier: ownerPID)
@@ -103,7 +106,8 @@ public struct WindowInfo: Sendable {
             layer: layer,
             title: description[kCGWindowName] as? String,
             ownerName: description[kCGWindowOwnerName] as? String,
-            isOnScreen: description[kCGWindowIsOnscreen] as? Bool ?? false
+            isOnScreen: description[kCGWindowIsOnscreen] as? Bool ?? false,
+            alpha: description[kCGWindowAlpha] as? Double
         )
     }
 
@@ -128,7 +132,8 @@ public struct WindowInfo: Sendable {
         layer: Int,
         title: String? = nil,
         ownerName: String? = nil,
-        isOnScreen: Bool = true
+        isOnScreen: Bool = true,
+        alpha: Double? = nil
     ) {
         self.windowID = windowID
         self.ownerPID = ownerPID
@@ -137,6 +142,7 @@ public struct WindowInfo: Sendable {
         self.title = title
         self.ownerName = ownerName
         self.isOnScreen = isOnScreen
+        self.alpha = alpha
     }
 
     /// Re-reads the window's frame from the window server.

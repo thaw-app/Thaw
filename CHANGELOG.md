@@ -37,6 +37,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Thaw hides items again when an app such as Crisp leaves a fully transparent panel under the menu bar.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden.
 - Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon on the same display.
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
