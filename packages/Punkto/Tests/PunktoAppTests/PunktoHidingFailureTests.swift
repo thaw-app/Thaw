@@ -42,8 +42,21 @@ struct PunktoHidingFailureTests {
 
         fake.hidingFails = false
         fake.calls = []
-        model.refresh()
+        model.refresh(.settings)
         #expect(fake.calls == ["remember", "hide [\"com.example.a\"]"])
+        #expect(!model.hidingFailed)
+    }
+
+    @Test
+    func `a settings refresh retries a failed hide even when the choice is unchanged`() {
+        let fake = PunktoFake()
+        fake.saved = ["com.example.a"]
+        let model = fake.makeModel()
+
+        fake.lastHideFailed = true
+        model.refresh(.settings)
+
+        #expect(fake.hides == [["com.example.a"], ["com.example.a"]])
         #expect(!model.hidingFailed)
     }
 

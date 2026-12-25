@@ -27,6 +27,7 @@ final class PunktoFake {
     var checksForUpdates = false
     var apps = [HideableApp(bundleID: "com.example.a", name: "A"), HideableApp(bundleID: "com.example.b", name: "B")]
     var appListReads = 0
+    var discoveryScans = 0
     var method = PunktoHidingMethod.full
     var showsBar = false
     var iconStyle = PunktoIconStyle.dot
@@ -49,6 +50,7 @@ final class PunktoFake {
     /// Makes every hide fail, as Native does when the app list can't be written.
     var hidingFails = false
     var lastHideFailed = false
+    var needsAccessibilityReapply = false
     var orderFileReadable = true
     /// Whether the pointer is on the menu bar or a menu is open, for the wait to hide again.
     var menuBarInUse = false
@@ -75,6 +77,7 @@ final class PunktoFake {
                 fake.hides.append($0)
                 fake.calls.append("hide \($0.sorted())")
                 fake.lastHideFailed = fake.hidingFails
+                if !fake.hidingFails { fake.needsAccessibilityReapply = false }
                 return !fake.hidingFails
             },
             rememberOrder: { fake.calls.append("remember") },
@@ -136,6 +139,8 @@ final class PunktoFake {
             fake.hiddenOrder = $1
         }
         environment.hidingFailed = { fake.lastHideFailed }
+        environment.needsAccessibilityReapply = { fake.needsAccessibilityReapply }
+        environment.scanForNewItems = { fake.discoveryScans += 1 }
         environment.canReorder = { fake.orderFileReadable }
         environment.accessibilityIsLimited = { fake.accessibilityLimited }
     }

@@ -84,6 +84,7 @@ final class PunktoModel {
     private(set) var focusedApp: String?
     /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves the bar to Thaw.
     @ObservationIgnored private var applied: Set<String> = []
+    @ObservationIgnored private var lastHideAccess: (accessibility: Bool, layout: Bool)?
     /// Counts the shows, so a timer from an earlier one doesn't hide the apps.
     @ObservationIgnored private(set) var shows = 0
 
@@ -135,7 +136,9 @@ final class PunktoModel {
     }
 
     /// Reads whether Punkto may hide, and applies the hiding that calls for.
-    func refresh() {
+    func refresh(_ reason: RefreshReason = .forced) {
+        let previousStatus = status
+        let previousMethod = hidingMethod
         hidingMethod = environment.hidingMethod()
         showsBar = environment.showsBar()
         iconStyle = environment.iconStyle()
@@ -147,13 +150,21 @@ final class PunktoModel {
         }
         // Native hides none of Apple's own items, so the ones chosen under Full are let go.
         let letsGo = hidingMethod == .native && hidden.contains { $0.hasPrefix(PunktoInventory.systemPrefix) }
-        if letsGo { choose(hidden) } else { applyHiding() }
-    }
-
-    /// Hides the chosen apps the other way. What the old method hid comes back first.
-    func setHidingMethod(_ method: PunktoHidingMethod) {
-        environment.setHidingMethod(method)
-        refresh()
+        if letsGo {
+            choose(hidden)
+            return
+        }
+        let hidingIsUpToDate = reason != .forced && canKeepHiding(
+            previousStatus: previousStatus,
+            previousMethod: previousMethod,
+            lastHideAccess: lastHideAccess,
+            applied: applied
+        )
+        if hidingIsUpToDate {
+            if reason == .activation { environment.scanForNewItems() }
+            return
+        }
+        applyHiding()
     }
 
     /// Choosing the picture style asks for a picture first, when there is none yet.
@@ -163,20 +174,11 @@ final class PunktoModel {
         iconStyle = environment.iconStyle()
     }
 
-    func grantAccessibility() {
-        environment.requestAccessibility()
-    }
-
     /// Picks another picture, and uses it.
     func chooseIcon() {
         guard environment.chooseIcon() else { return }
         setIconStyle(.custom)
         iconRevision += 1
-    }
-
-    func grantAppListAccess() {
-        environment.requestAppListAccess()
-        refresh()
     }
 
     /// Reads what only the panel shows. Listing the apps makes macOS load every running app's
@@ -318,11 +320,6 @@ final class PunktoModel {
         applyHiding()
     }
 
-    func narrowList() async {
-        environment.narrowList()
-        await refreshPanel()
-    }
-
     func setLaunchesAtLogin(_ isOn: Bool) {
         environment.setLaunchesAtLogin(isOn)
         launchesAtLogin = environment.launchesAtLogin()
@@ -349,6 +346,7 @@ extension PunktoModel {
             if !wanted.isSubset(of: applied) {
                 environment.rememberOrder()
             }
+            let access = hidingAccess
             guard environment.hide(wanted) else {
                 // `applied` stays at the last hide that worked, so the next one retries the whole change.
                 Self.log.error("hiding \(wanted.count) app(s) didn't reach the bar")
@@ -358,6 +356,7 @@ extension PunktoModel {
                 environment.restoreOrder(applied.subtracting(wanted))
             }
             applied = wanted
+            lastHideAccess = access
             // Notice, not info: info is dropped from the log store, and these are what a bug report needs.
             Self.log.notice("hiding \(wanted.count) app(s): \(wanted.sorted().joined(separator: ", "), privacy: .public)")
         case .thawIsRunning:
@@ -389,6 +388,7 @@ extension PunktoModel {
         guard !applied.isEmpty || hidingFailed else { return false }
         if environment.hide([]) {
             applied = []
+            lastHideAccess = nil
         }
         return true
     }
