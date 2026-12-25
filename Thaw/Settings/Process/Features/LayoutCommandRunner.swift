@@ -157,6 +157,13 @@ struct LayoutCommandRunner {
             LayoutStandInForget.forget(identifier, appState: appState)
         case let .hideWhenFull(isOn, apps):
             HiddenWhenFull.choose(isOn, apps: Set(apps), appState: appState)
+        case let .rename(item, name):
+            LayoutEditUndo.rename(item, to: name, appState: appState)
+        case let .setIcon(icon, item):
+            let image = icon.flatMap { ItemIconPickerView.pickedImage($0.png, isTemplate: $0.isTemplate) }
+            // Data that isn't an image must not read as going back to the automatic icon.
+            guard icon == nil || image != nil else { return }
+            LayoutEditUndo.setIcon(image, for: item, appState: appState)
         }
     }
 

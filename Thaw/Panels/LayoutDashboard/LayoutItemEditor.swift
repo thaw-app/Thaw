@@ -209,7 +209,7 @@ private struct LayoutSingleItemEditor: View {
 
     private func commitName() {
         guard let name = LayoutItemNameDraft.commit(draft: draftName, stored: LayoutItemNameDraft.stored(for: item)) else { return }
-        LayoutEditUndo.rename(item, to: name.isEmpty ? nil : name, undoManager: appState.layoutUndo)
+        LayoutEditUndo.rename(item, to: name.isEmpty ? nil : name, appState: appState)
     }
 }
 

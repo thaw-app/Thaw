@@ -197,6 +197,8 @@ extension SettingsAppFeature {
                 LayoutSettingsLink.edit: { try await edits.answer($0) },
                 LayoutSettingsLink.task: { try await commands.answer($0) },
             ],
+            // The page saves an item's own switches itself.
+            reload: { MenuBarItemSwitchRevision.shared.bump() },
             processEnded: {
                 relay.stop()
                 edits.processEnded()

@@ -143,6 +143,29 @@ struct SettingsLinkLayoutCommandsTests {
         #expect(app.customItems.items.isEmpty)
     }
 
+    @Test("An item is named and given an icon by the app, which undoes both, and data that isn't an image changes nothing")
+    func namesAndIcons() throws {
+        LayoutEditUndo.rename(items[0], to: "Mine", appState: page)
+        #expect(items[0].customName == "Mine")
+        #expect(!page.layoutUndo.canUndo)
+        link.endStep()
+        page.layoutHistory.undo()
+        #expect(items[0].customName == nil)
+
+        // The step was closed by hand, so AppKit opens no other one until the next event.
+        app.layoutUndo.beginUndoGrouping()
+        defer { app.layoutUndo.endUndoGrouping() }
+        let choices = MenuBarItemIconChoices.shared
+        defer { choices.setImage(nil, for: items[1]) }
+        let image = try #require(NSImage(systemSymbolName: "star", accessibilityDescription: nil))
+        LayoutEditUndo.setIcon(image, for: items[1], appState: page)
+        #expect(choices.image(for: items[1])?.isTemplate == true)
+        link.toApp.send(.items(.setIcon(.init(png: Data("no".utf8), isTemplate: false), of: items[1])))
+        #expect(choices.hasChoice(for: items[1]))
+        LayoutEditUndo.setIcon(nil, for: items[1], appState: page)
+        #expect(!choices.hasChoice(for: items[1]))
+    }
+
     @Test("What the page is sent and what it changes is never saved by the settings process")
     func savesNothing() throws {
         let keys = [

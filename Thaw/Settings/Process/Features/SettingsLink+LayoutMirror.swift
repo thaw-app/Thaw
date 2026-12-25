@@ -189,7 +189,19 @@ final class LayoutStateMirror {
     }
 
     var feature: SettingsChildFeature {
-        SettingsChildFeature(statuses: [
+        SettingsChildFeature(statuses: statuses, reload: Self.readSavedNames)
+    }
+
+    /// The app saves the items' names and icons, and says so as it does for any setting.
+    private static func readSavedNames() {
+        MenuBarItemDisplayName.clear()
+        MenuBarItemCustomNamesRevision.shared.check()
+        MenuBarItemIconChoices.shared.reload()
+        MenuBarItemSwitchRevision.shared.bump()
+    }
+
+    private var statuses: [String: (Data) -> Void] {
+        [
             SettingsItemsLink.hello: { [self] _ in startReporting() },
             LayoutSettingsLink.sections: Self.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
             LayoutSettingsLink.items: Self.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
@@ -200,7 +212,7 @@ final class LayoutStateMirror {
             LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in appState?.layoutHistory.mirror($0) },
             LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
             LayoutSettingsLink.edits: Self.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
-        ])
+        ]
     }
 
     private static func reading<Value: Decodable>(_: Value.Type, _ keep: @escaping (Value) -> Void) -> (Data) -> Void {

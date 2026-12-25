@@ -76,6 +76,11 @@ enum LayoutEditUndo {
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
     }
 
+    static func rename(_ item: MenuBarItem, to name: String?, appState: AppState) {
+        guard item.customName != name, !appState.handsToApp(.rename(item, to: name)) else { return }
+        rename(item, to: name, undoManager: appState.layoutUndo)
+    }
+
     /// Renames an item; nil or empty restores the name its app gives it.
     static func rename(_ item: MenuBarItem, to name: String?, undoManager: UndoManager?) {
         let old = item.customName
@@ -86,6 +91,14 @@ enum LayoutEditUndo {
             rename(item, to: old, undoManager: undoManager)
         }
         undoManager?.setActionName(String(localized: "Rename Item", comment: "Undo menu action name for renaming a menu bar item"))
+    }
+
+    static func setIcon(_ image: NSImage?, for item: MenuBarItem, appState: AppState) {
+        let icon = image.flatMap { image in
+            MenuBarItemIconChoices.pngData(for: image).map { LayoutItemCommand.Icon(png: $0, isTemplate: image.isTemplate) }
+        }
+        guard !appState.handsToApp(.setIcon(icon, of: item)) else { return }
+        setIcon(image, for: item, undoManager: appState.layoutUndo)
     }
 
     /// Sets or clears an item's chosen icon; undo restores the previous choice.

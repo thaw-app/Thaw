@@ -85,10 +85,19 @@ nonisolated enum CustomItemCommand: Codable, Equatable {
 }
 
 nonisolated enum LayoutItemCommand: Codable, Equatable {
+    /// An icon at the size Thaw stores.
+    struct Icon: Codable, Equatable {
+        var png: Data
+        var isTemplate: Bool
+    }
+
     case move(String, to: MenuBarSectionName, recordsUndo: Bool)
     case moveAll([String], to: MenuBarSectionName, recordsUndo: Bool)
     case forget(String)
     case hideWhenFull(Bool, apps: [String])
+    /// The item whole, since one that has quit keeps the name and icon it is given.
+    case rename(MenuBarItem, to: String?)
+    case setIcon(Icon?, of: MenuBarItem)
 }
 
 /// Something the Layout page has the app do and waits for.
