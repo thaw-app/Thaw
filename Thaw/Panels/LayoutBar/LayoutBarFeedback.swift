@@ -20,8 +20,8 @@ import MenuBarModel
 @MainActor
 @Observable
 final class LayoutBarFeedbackCenter {
-    nonisolated struct Refusal: Identifiable, Equatable, Sendable {
-        let id = UUID()
+    nonisolated struct Refusal: Identifiable, Codable, Equatable, Sendable {
+        var id = UUID()
         let title: String
         let message: String
         /// Refusals that come from macOS keeping its own items in place, which the pane explains in one line.

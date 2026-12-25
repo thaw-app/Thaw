@@ -106,11 +106,11 @@ enum LayoutBarKeyboard {
     private static func handleCommandKey(_ key: KeyCode, shift: Bool, in view: LayoutBarItemView) -> Bool {
         // Editor and Settings windows have no Undo menu item; route command-Z to the layout history.
         if key == .z {
-            guard let undoManager = (view.superview as? LayoutBarContainer)?.appState?.layoutUndo else { return false }
+            guard let history = (view.superview as? LayoutBarContainer)?.appState?.layoutHistory else { return false }
             if shift {
-                undoManager.redo()
+                history.redo()
             } else {
-                undoManager.undo()
+                history.undo()
             }
             return true
         }

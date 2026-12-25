@@ -136,6 +136,10 @@ struct LayoutDropRunnerTests {
         #expect(bar.steps == ["dim", "move", "refresh", "move", "refresh", "read", "undim", "refresh", "finish"])
         #expect(controller.sectionOrderCalls.isEmpty)
         #expect(!bar.isStabilizing)
+        let steps = bar.steps
+        #expect(appState.layoutUndo.undoActionName.isEmpty)
+        appState.layoutUndo.undo()
+        #expect(controller.sectionOrderCalls.isEmpty && bar.steps == steps, "there is nothing to take back")
         #expect(appState.layoutFeedback.refusal?.title == ReorderDropOutcome.missedDrop(itemName: MenuBarItemDisplayName.displayName(for: items[2])).title)
     }
 

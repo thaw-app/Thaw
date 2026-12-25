@@ -121,8 +121,8 @@ struct MenuBarLayoutSettingsPane: View {
             )
         }
         .thawAnimation(ThawMotion.settle, value: showsHideByDragHint)
-        .modifier(LayoutUndoShortcuts(undoManager: appState.layoutUndo))
-        .modifier(LayoutRemovalUndoBar(undoManager: appState.layoutUndo))
+        .modifier(LayoutUndoShortcuts(history: appState.layoutHistory))
+        .modifier(LayoutRemovalUndoBar(undo: appState.layoutHistory))
         .modifier(LayoutWarningSync(state: $warnings, itemManager: itemManager))
         .modifier(
             HiddenSectionOccupancySync(itemManager: itemManager) {

@@ -26,16 +26,16 @@ enum LayoutRemovalNotice {
 
 /// Offers Undo at the bottom of the Layout page after a spacer or group is removed there.
 struct LayoutRemovalUndoBar: ViewModifier {
-    let undoManager: UndoManager
+    let undo: LayoutUndoState
 
     @State private var notice: ThawUndoNotice?
 
     func body(content: Content) -> some View {
         content
             .thawUndoBar($notice, undoTitle: "Undo")
-            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidCloseUndoGroup, object: undoManager)) { _ in
-                notice = LayoutRemovalNotice.message(in: undoManager).map { message in
-                    ThawUndoNotice(message: message) { [weak undoManager] in undoManager?.undo() }
+            .onChange(of: undo.history.removal) { _, removal in
+                notice = removal.map { removal in
+                    ThawUndoNotice(message: removal.message) { [weak undo] in undo?.undo() }
                 }
             }
     }
