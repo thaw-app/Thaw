@@ -25,6 +25,19 @@ final class TimeMachineExtra: NSObject {
     private var pollTask: Task<Void, Never>?
     /// Thaw hid the stand-in, so nobody sees what it shows.
     private var isHiddenByThaw = false
+    private var watchingStarts = false
+    private let read: @MainActor () async -> String
+    private let announceStart: @MainActor () -> Void
+
+    private var interval: Duration? {
+        TimeMachineStatus.pollInterval(
+            isRunning: status.isRunning,
+            isHiddenByThaw: isHiddenByThaw,
+            areScreensAsleep: areScreensAsleep,
+            watchingStarts: watchingStarts
+        )
+    }
+
     /// The stand-in is in the menu bar right now.
     private var isShown = true
     private var areScreensAsleep = false
@@ -46,7 +59,16 @@ final class TimeMachineExtra: NSObject {
 
     private static let spinInterval: TimeInterval = 1.0 / 12
 
-    init(button: NSStatusBarButton, symbolName: String, label: String, visibilityDidChange: @escaping () -> Void) {
+    init(
+        button: NSStatusBarButton,
+        symbolName: String,
+        label: String,
+        read: @escaping @MainActor () async -> String = { await TimeMachineExtra.readStatus() },
+        announceStart: @escaping @MainActor () -> Void = { TimeMachineExtra.announceBackupStart() },
+        visibilityDidChange: @escaping () -> Void
+    ) {
+        self.read = read
+        self.announceStart = announceStart
         self.button = button
         self.symbolName = symbolName
         self.label = label
@@ -78,19 +100,16 @@ final class TimeMachineExtra: NSObject {
     func checkNow() {
         pollTask?.cancel()
         pollTask = nil
-        guard TimeMachineStatus.pollInterval(isRunning: status.isRunning, isHiddenByThaw: isHiddenByThaw, areScreensAsleep: areScreensAsleep) != nil else {
-            return
-        }
-        pollTask = Task { [weak self] in
+        guard interval != nil else { return }
+        pollTask = Task { [weak self, read] in
             while !Task.isCancelled {
-                let output = await Self.readStatus()
+                let output = await read()
                 guard let self, !Task.isCancelled else { return }
-                self.update(TimeMachineStatus.parse(output))
-                guard let interval = TimeMachineStatus.pollInterval(
-                    isRunning: self.status.isRunning,
-                    isHiddenByThaw: self.isHiddenByThaw,
-                    areScreensAsleep: self.areScreensAsleep
-                ) else { return }
+                // A timeout must not turn one backup into two start events.
+                if !output.isEmpty {
+                    self.update(TimeMachineStatus.parse(output))
+                }
+                guard let interval = self.interval else { return }
                 // Tolerance lets macOS fold the wake-up into others.
                 try? await Task.sleep(for: interval, tolerance: interval / 4)
             }
@@ -98,14 +117,14 @@ final class TimeMachineExtra: NSObject {
     }
 
     /// Whether Thaw hides the stand-in and whether it is in the menu bar, from
-    /// the helper. Checking stops while Thaw hides it, and the icon only
-    /// turns while it can be seen.
-    func setVisibility(hiddenByThaw: Bool, shown: Bool) {
-        let wasHidden = isHiddenByThaw
+    /// the helper. An opted-in trigger keeps checking even when the icon cannot spin.
+    func setVisibility(hiddenByThaw: Bool, shown: Bool, watchingStarts: Bool) {
+        let changed = isHiddenByThaw != hiddenByThaw || self.watchingStarts != watchingStarts
+        self.watchingStarts = watchingStarts
         isHiddenByThaw = hiddenByThaw
         isShown = shown
         updateSpinning()
-        if wasHidden != hiddenByThaw {
+        if changed {
             checkNow()
         }
     }
@@ -124,9 +143,20 @@ final class TimeMachineExtra: NSObject {
             return
         }
         logger.info("Time Machine backup \(new.isRunning ? "started" : "finished", privacy: .public)")
+        if new.isRunning, watchingStarts {
+            announceStart()
+        }
         updateToolTip()
         visibilityDidChange()
         updateSpinning()
+    }
+
+    /// Address only the parent of this stand-in, keeping debug and release events separate.
+    static func announceBackupStart(bundle: String? = Bundle.main.bundleIdentifier) {
+        guard let bundle, let parent = ExtraRole.parentBundleIdentifier(of: bundle) else { return }
+        DistributedNotificationCenter.default().postNotificationName(
+            Notification.Name("\(parent).extra.backupStarted"), object: nil, userInfo: nil, deliverImmediately: true
+        )
     }
 
     // MARK: Menu

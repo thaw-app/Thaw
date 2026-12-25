@@ -16,6 +16,19 @@ import Testing
 @MainActor
 @Suite("Extra visibility channel", .serialized)
 struct ExtraVisibilityChannelTests {
+    @Test("Only changes in backup watch demand notify the helper")
+    func backupWatch() throws {
+        try withScratchFolder { folder in
+            var changes = 0
+            let flag = folder.appending(path: "watch-backup-starts")
+            for enabled in [false, true, true, false] {
+                ExtraVisibilityChannel.watchBackupStarts(enabled, folder: folder) { changes += 1 }
+                #expect(FileManager.default.fileExists(atPath: flag.path) == enabled)
+            }
+            #expect(changes == 2)
+        }
+    }
+
     private func withScratchFolder(_ body: (URL) throws -> Void) throws {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(ScratchDefaults.name("ExtraVisibilityChannelTests"), isDirectory: true)

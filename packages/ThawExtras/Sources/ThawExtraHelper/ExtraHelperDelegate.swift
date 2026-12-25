@@ -24,6 +24,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     private var sound: SoundExtra?
     /// Whether Thaw asked for this stand-in to be hidden.
     private var isHiddenByThaw = false
+    private var watchingStarts = false
     private var slotStandIn: SlotStandIn?
     private var customItem: CustomItemExtra?
     /// Held for as long as it is observed: KVO on a released
@@ -212,7 +213,6 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             statusItem?.isVisible = true
             return
         }
-        applyVisibility(bundleID: bundleID, parentID: parentID)
         DistributedNotificationCenter.default().addObserver(
             forName: ExtraVisibilityChannel.notification(parent: parentID),
             object: nil,
@@ -222,9 +222,15 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
                 self?.applyVisibility(bundleID: bundleID, parentID: parentID)
             }
         }
+        // Subscribe before the initial read so an opt-in change cannot slip between them.
+        applyVisibility(bundleID: bundleID, parentID: parentID)
     }
 
     private func applyVisibility(bundleID: String, parentID: String) {
+        if role == .timeMachine {
+            let flag = SlotStandInChannel.folder(parent: parentID).appending(path: "watch-backup-starts")
+            watchingStarts = FileManager.default.fileExists(atPath: flag.path)
+        }
         isHiddenByThaw = ExtraVisibilityChannel.hiddenBundles(parent: parentID).contains(bundleID)
         updateVisibility()
     }
@@ -236,7 +242,7 @@ final class ExtraHelperDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             onlyWhileBackingUp: timeMachine?.onlyWhileBackingUp ?? false,
             isRunning: timeMachine?.status.isRunning ?? false
         )
-        timeMachine?.setVisibility(hiddenByThaw: isHiddenByThaw, shown: isVisible)
+        timeMachine?.setVisibility(hiddenByThaw: isHiddenByThaw, shown: isVisible, watchingStarts: watchingStarts)
         guard statusItem?.isVisible != isVisible else { return }
         statusItem?.isVisible = isVisible
     }

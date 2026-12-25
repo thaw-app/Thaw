@@ -91,8 +91,13 @@ final class MenuBarItemAlertRevealWatcher {
     /// The saved choice as the Triggers page lists it. The watcher reads the saved one itself at each capture.
     let choices = AlertRevealChoices()
 
-    func performSetup(with appState: AppState) {
+    func performSetup(
+        with appState: AppState,
+        center: NotificationCenter = DistributedNotificationCenter.default(),
+        setBackupWatch: @escaping @MainActor (Bool) -> Void = { ExtraVisibilityChannel.watchBackupStarts($0) }
+    ) {
         self.appState = appState
+        observeBackupStarts(center: center, setBackupWatch: setBackupWatch)
         // MenuBarItemImageCache is @Observable, so captures arrive through
         // an Observations sequence.
         let task = Task { @MainActor [weak self, imageCache = appState.imageCache] in
@@ -104,6 +109,42 @@ final class MenuBarItemAlertRevealWatcher {
         }
         AnyCancellable { task.cancel() }
             .store(in: &cancellables)
+    }
+
+    /// A concealed stand-in has no fresh pixels. Its helper can still report a backup start.
+    private func observeBackupStarts(center: NotificationCenter, setBackupWatch: @escaping @MainActor (Bool) -> Void) {
+        let identifier = SystemExtraStandIn.timeMachine.itemIdentifier
+        let name = Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted")
+        let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let appState = self.appState,
+                      MenuBarItemAlertReveals.watched(in: appState).contains(identifier)
+                else { return }
+                self.reveal(identifier, through: appState.menuBarManager.sectionController, now: .now)
+            }
+        }
+        AnyCancellable { center.removeObserver(token) }.store(in: &cancellables)
+
+        let task = Task { @MainActor [weak self] in
+            let changes = Observations { [weak self] in
+                _ = MenuBarItemSwitchRevision.shared.value
+                return MenuBarItemAlertReveals.watched(in: self?.appState).contains(identifier)
+            }
+            for await enabled in changes {
+                guard !Task.isCancelled else { return }
+                setBackupWatch(enabled)
+            }
+        }
+        AnyCancellable { task.cancel() }.store(in: &cancellables)
+    }
+
+    private func reveal(_ identifier: String, through controller: any MenuBarSectionControlling, now: ContinuousClock.Instant) {
+        guard let section = controller.sectionAssignment[identifier], section != .visible,
+              policy.shouldReveal(identifier, now: now)
+        else { return }
+        diagLog.info("Icon change detected for \(identifier); revealing temporarily")
+        controller.revealItemTemporarily(identifier)
+        controller.scheduleTemporaryItemConcealUnlessHeld(identifier)
     }
 
     private func process(_ images: [MenuBarItemTag: MenuBarItemGlyphCapture]) {
@@ -146,17 +187,7 @@ final class MenuBarItemAlertRevealWatcher {
             guard let baseline, !MenuBarItemGlyphCapture.isVisuallyEqual(baseline, image) else {
                 continue
             }
-            // Only concealed items need surfacing; a visible item's icon
-            // change is already on screen.
-            guard let section = sectionController.sectionAssignment[identifier], section != .visible else {
-                continue
-            }
-            guard policy.shouldReveal(identifier, now: now) else {
-                continue
-            }
-            diagLog.info("Icon change detected for \(identifier); revealing temporarily")
-            sectionController.revealItemTemporarily(identifier)
-            sectionController.scheduleTemporaryItemConcealUnlessHeld(identifier)
+            reveal(identifier, through: sectionController, now: now)
         }
 
         // Forget baselines for items that are no longer opted in or present.

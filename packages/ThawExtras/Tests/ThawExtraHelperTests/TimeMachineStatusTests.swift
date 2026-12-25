@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Foundation
 import Testing
 @testable import ThawExtraHelper
@@ -120,10 +121,81 @@ struct TimeMachineIconTests {
 
 @Suite("Time Machine checks")
 struct TimeMachinePollTests {
+    @MainActor
+    @Test("A start reaches the parent notification channel for this helper bundle")
+    func backupNotification() async {
+        let parent = "org.thaw.test.\(UUID().uuidString)"
+        let center: NotificationCenter = DistributedNotificationCenter.default()
+        let name = Notification.Name("\(parent).extra.backupStarted")
+        let received = AsyncStream<Void>.makeStream()
+        let token = center.addObserver(forName: name, object: nil, queue: .main) { _ in
+            received.continuation.yield()
+        }
+        defer {
+            center.removeObserver(token)
+            received.continuation.finish()
+        }
+        TimeMachineExtra.announceBackupStart(bundle: "\(parent).extra.timemachine")
+        let delivered = await withTaskGroup(of: Bool.self) { group in
+            group.addTask {
+                for await _ in received.stream { return true }
+                return false
+            }
+            group.addTask {
+                try? await Task.sleep(for: .seconds(5))
+                return false
+            }
+            defer { group.cancelAll() }
+            return await group.next()
+        }
+        #expect(delivered == true)
+    }
+
+    @MainActor
+    @Test("Hidden backups announce each start once, including across a missed status read", .timeLimit(.minutes(1)))
+    func backupTransitions() async throws {
+        var starts = 0
+        var reads = 0
+        let samples = ["Running = 0;", "Running = 1;", "", "Running = 1;", "Running = 0;", "Running = 1;"]
+        let extra = TimeMachineExtra(
+            button: NSStatusBarButton(frame: .zero),
+            symbolName: "clock",
+            label: "Time Machine",
+            read: {
+                reads += 1
+                return samples[reads - 1]
+            },
+            announceStart: { starts += 1 },
+            visibilityDidChange: {}
+        )
+        defer { extra.stop() }
+        extra.setVisibility(hiddenByThaw: true, shown: false, watchingStarts: true)
+        for (index, expected) in [0, 1, 1, 1, 1, 2].enumerated() {
+            if index > 0 { extra.checkNow() }
+            while reads <= index {
+                try Task.checkCancellation()
+                await Task.yield()
+            }
+            #expect(starts == expected)
+        }
+        extra.setVisibility(hiddenByThaw: true, shown: false, watchingStarts: false)
+        #expect(reads == 6)
+    }
+
     @Test("Idle checks are spaced out, running ones close together")
     func intervals() {
         #expect(TimeMachineStatus.pollInterval(isRunning: false, isHiddenByThaw: false, areScreensAsleep: false) == .seconds(30))
         #expect(TimeMachineStatus.pollInterval(isRunning: true, isHiddenByThaw: false, areScreensAsleep: false) == .seconds(3))
+    }
+
+    @Test("A hidden trigger checks for starts without polling for progress", arguments: [false, true])
+    func hiddenTrigger(running: Bool) {
+        #expect(TimeMachineStatus.pollInterval(
+            isRunning: running, isHiddenByThaw: true, areScreensAsleep: false, watchingStarts: true
+        ) == .seconds(30))
+        #expect(TimeMachineStatus.pollInterval(
+            isRunning: running, isHiddenByThaw: true, areScreensAsleep: true, watchingStarts: true
+        ) == nil)
     }
 
     @Test("Nothing is checked while Thaw hides the stand-in or the screens sleep", arguments: [(true, false), (false, true), (true, true)])

@@ -42,11 +42,12 @@ struct TimeMachineStatus: Equatable {
     /// How long to wait before asking tmutil again, or nil to stop asking.
     /// Each ask wakes backupd, so the idle wait is long: a backup shows up
     /// within half a minute, and opening the menu or Back Up Now asks at once.
-    /// While one runs the wait is short, for the percentage. Nothing is asked
-    /// while Thaw hides the stand-in or the screens are asleep.
-    static func pollInterval(isRunning: Bool, isHiddenByThaw: Bool, areScreensAsleep: Bool) -> Duration? {
-        if isHiddenByThaw || areScreensAsleep {
-            return nil
+    /// While one runs the wait is short, for the percentage. A hidden trigger
+    /// only needs the idle cadence. Sleep always pauses checks.
+    static func pollInterval(isRunning: Bool, isHiddenByThaw: Bool, areScreensAsleep: Bool, watchingStarts: Bool = false) -> Duration? {
+        guard !areScreensAsleep else { return nil }
+        if isHiddenByThaw {
+            return watchingStarts ? .seconds(30) : nil
         }
         return isRunning ? .seconds(3) : .seconds(30)
     }

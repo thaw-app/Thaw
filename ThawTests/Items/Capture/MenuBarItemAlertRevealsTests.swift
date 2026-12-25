@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
+import Foundation
 import MenuBarModel
 import Testing
 @testable import Thaw
@@ -161,6 +162,77 @@ struct MenuBarItemAlertRevealWatcherTests {
         #expect(controller.temporaryReveals.isEmpty)
     }
 
+    @Test("A backup start reveals the opted-in stand-in without a new icon capture")
+    func backupStart() {
+        Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
+        let identifier = SystemExtraStandIn.timeMachine.itemIdentifier
+        MenuBarItemAlertReveals.setEnabled(true, for: identifier)
+        let appState = AppState()
+        let controller = RecordingSectionController()
+        controller.sectionAssignment = [identifier: .hidden]
+        appState.menuBarManager.sectionController = controller
+        let watcher = MenuBarItemAlertRevealWatcher()
+        let center = NotificationCenter()
+        watcher.performSetup(with: appState, center: center, setBackupWatch: { _ in })
+        let name = Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted")
+        center.post(name: name, object: nil)
+        center.post(name: name, object: nil)
+        #expect(controller.temporaryReveals == [identifier])
+        #expect(controller.scheduledConceals == [identifier])
+    }
+
+    @Test("A backup start respects the module, opt-in and section", arguments: [
+        (false, true, MenuBarSectionName.hidden), (true, false, .hidden), (true, true, .visible),
+    ])
+    func ignoredBackupStart(moduleOn: Bool, optedIn: Bool, section: MenuBarSectionName) {
+        Defaults.set(moduleOn ? [ModuleIdentifier.triggers.rawValue] : [], forKey: .enabledModules)
+        let identifier = SystemExtraStandIn.timeMachine.itemIdentifier
+        MenuBarItemAlertReveals.setEnabled(optedIn, for: identifier)
+        let appState = AppState()
+        let controller = RecordingSectionController()
+        controller.sectionAssignment = [identifier: section]
+        appState.menuBarManager.sectionController = controller
+        let watcher = MenuBarItemAlertRevealWatcher()
+        let center = NotificationCenter()
+        watcher.performSetup(with: appState, center: center, setBackupWatch: { _ in })
+        center.post(name: Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted"), object: nil)
+        #expect(controller.temporaryReveals.isEmpty)
+    }
+
+    @Test("The helper flag and backup events follow the same opt-in across a settings change")
+    func backupWatchIntegration() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let flag = folder.appending(path: "watch-backup-starts")
+        Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
+        let appState = AppState()
+        let identifier = SystemExtraStandIn.timeMachine.itemIdentifier
+        let controller = RecordingSectionController()
+        controller.sectionAssignment = [identifier: .alwaysHidden]
+        appState.menuBarManager.sectionController = controller
+        let center = NotificationCenter()
+        let watcher = MenuBarItemAlertRevealWatcher()
+        let name = Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted")
+        var announcements = 0
+        watcher.performSetup(with: appState, center: center) { enabled in
+            ExtraVisibilityChannel.watchBackupStarts(enabled, folder: folder) { announcements += 1 }
+        }
+        MenuBarItemAlertReveals.setEnabled(true, for: identifier)
+        await waitUntil { announcements == 1 }
+        try #require(FileManager.default.fileExists(atPath: flag.path))
+        MenuBarItemAlertReveals.setEnabled(false, for: identifier)
+        center.post(name: name, object: nil)
+        #expect(controller.temporaryReveals.isEmpty)
+        await waitUntil { announcements == 2 }
+        try #require(!FileManager.default.fileExists(atPath: flag.path))
+        MenuBarItemAlertReveals.setEnabled(true, for: identifier)
+        await waitUntil { announcements == 3 }
+        try #require(FileManager.default.fileExists(atPath: flag.path))
+        center.post(name: name, object: nil)
+        #expect(controller.temporaryReveals == [identifier])
+        #expect(controller.scheduledConceals == [identifier])
+    }
+
     @Test("Once set up, the watcher follows the image cache and reveals through the app's section controller")
     func setUpWatcherFollowsTheImageCache() async {
         Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
@@ -169,7 +241,7 @@ struct MenuBarItemAlertRevealWatcherTests {
         let controller = controller([tagA: .hidden])
         appState.menuBarManager.sectionController = controller
         let watcher = MenuBarItemAlertRevealWatcher()
-        watcher.performSetup(with: appState)
+        watcher.performSetup(with: appState, center: NotificationCenter(), setBackupWatch: { _ in })
 
         // Changes the picture until the watcher has seen two of them.
         var pictures = 0
