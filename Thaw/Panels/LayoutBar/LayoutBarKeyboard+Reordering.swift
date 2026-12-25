@@ -45,14 +45,7 @@ extension LayoutBarKeyboard {
             toIndexInOriginal: destination
         )
         guard newOrder.map(\.tag) != items.map(\.tag) else { return }
-        applySectionOrder(
-            newOrder,
-            previousOrder: items,
-            section: section,
-            appState: appState,
-            undoManager: appState.layoutUndo,
-            actionName: moveActionName(view.item)
-        )
+        LayoutEditRunner(appState: appState).run(.reorder(.init(item: view.item, order: newOrder, previousOrder: items, section: section)))
         announce(
             direction == .left
                 ? String(localized: "Moved \(view.item.displayName) left")
@@ -103,25 +96,7 @@ extension LayoutBarKeyboard {
         let source = container.section
         guard source != target else { return }
         let item = view.item
-        // Gate like drop and VoiceOver before registering undo to avoid phantom entries.
-        // The shared move path still reports group refusals, and moves a folder with its own undo.
-        let experimentalSystemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
-        guard appState.groupFolders.folder(movedBy: item, groups: appState.itemGroupManager.groupSet.groups) == nil, MenuBarBackendProvider.current.canAssign(
-            item,
-            to: target,
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) else {
-            MenuBarSearchItemActions.move(item, to: target, appState: appState)
-            return
-        }
-        guard performSectionMove(
-            tag: item.tag,
-            from: source,
-            to: target,
-            appState: appState,
-            undoManager: appState.layoutUndo,
-            actionName: moveActionName(item)
-        ) else { return }
+        guard LayoutEditRunner(appState: appState).run(.move(.init(item: item, source: source, target: target))) == .accepted else { return }
         announce(
             String(
                 localized: "Moved \(item.displayName) to \(target.localizedName)"

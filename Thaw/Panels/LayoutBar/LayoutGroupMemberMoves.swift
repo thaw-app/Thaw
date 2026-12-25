@@ -142,14 +142,7 @@ extension LayoutBarKeyboard {
         guard let container = view.superview as? LayoutBarContainer, let appState = container.appState, let group = group(around: view),
               let order = LayoutGroupMemberDrag.nudged(group.items, at: group.index, members: group.members, left: direction == .left)
         else { return false }
-        applySectionOrder(
-            order,
-            previousOrder: group.items,
-            section: container.section,
-            appState: appState,
-            undoManager: appState.layoutUndo,
-            actionName: moveActionName(view.item)
-        )
+        LayoutEditRunner(appState: appState).run(.reorder(.init(item: view.item, order: order, previousOrder: group.items, section: container.section)))
         let name = MenuBarItemTooltip.text(for: view.item, in: appState)
         announce(direction == .left ? String(localized: "Moved \(name) left") : String(localized: "Moved \(name) right"))
         refocusAfterRebuild(tag: view.item.tag, in: container.section, window: view.window)
