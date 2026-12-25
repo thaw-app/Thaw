@@ -149,7 +149,8 @@ extension HIDEventManager {
     func isMouseInsideEmptyMenuBarSpace(appState: AppState, screen: NSScreen, clickLocation: CGPoint? = nil) -> Bool {
         guard
             isMouseInsideMenuBar(screen: screen),
-            !isMouseInsideNotch(screen: screen)
+            !isMouseInsideNotch(screen: screen),
+            !(MouseHelpers.locationAppKit.map(appState.leadingBar.contains) ?? false)
         else {
             return false
         }

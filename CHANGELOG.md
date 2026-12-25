@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### New
 
+- The menu bar can show your profiles and shortcuts to apps, files, links and Shortcuts after the front app’s menus. Turn it on in Layout, under Your Items.
 - Troubleshooting has a Find Removed Apps tool. It lists the apps macOS still keeps in Control Center's menu bar app list after they were deleted and removes the ones you leave checked. Apps it could not check start unchecked. Apple's items and Thaw are never listed. Thaw backs up the list first, then restarts Control Center and the menu bar. By @mackid1993.
 - With Native hiding, Layout has an Edit button. The bars stay as they are until you press it. While you edit, nothing is hidden or moved under the pointer and Layout does not warn that the menu bar is out of room, so you can drag freely; Done saves the order and, when “Move items that don’t fit into Hidden” is on, moves what does not fit into the Thaw Bar. By @mackid1993.
 - In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.

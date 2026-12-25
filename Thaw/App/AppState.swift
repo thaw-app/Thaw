@@ -141,6 +141,7 @@ final class AppState {
     /// The floating Swap bar: swap the shown and hidden groups, switch
     /// profiles, and reach the section and zen toggles without the menu.
     let swapBarManager = SwapBarManager()
+    let leadingBar = LeadingBarManager()
 
     /// Reads the camera and microphone for Zen Mode, using only public CoreAudio and CoreMediaIO state.
     let recordingWatchManager = RecordingWatchManager()
@@ -278,6 +279,7 @@ final class AppState {
         profilesFeature.onChange = { [weak profileManager] in profileManager?.rebuildProfileHotkeys() }
         controlCommandObserver.performSetup(with: self)
         controlStatePublisher.performSetup(with: self)
+        leadingBar.performSetup(with: self)
         swapBarManager.performSetup(with: self, displaySettlements: displayEnvironment.settlements)
         recordingWatchManager.performSetup(visibility: settings.visibility) { [weak self] in self?.menuBarManager.setAutomaticZenMode($0, reason: .recording, log: .shared) }
         applicationMenuCover.performSetup(general: settings.general, menuBarManager: menuBarManager)
@@ -747,15 +749,5 @@ final class AppState {
             applyActivationPolicy(policy)
         }
         NSApp.deactivate()
-    }
-
-    /// Whether the app currently holds the grant named by key.
-    func isPermissionGranted(_ key: AppPermissions.PermissionKey) -> Bool {
-        switch key {
-        case .accessibility: permissions.accessibility.hasPermission
-        case .screenRecording: permissions.screenRecording.hasPermission
-        case .fullDiskAccess: permissions.fullDiskAccess.hasPermission
-        case .controlCenterAppList: permissions.controlCenterAppList.hasPermission
-        }
     }
 }
