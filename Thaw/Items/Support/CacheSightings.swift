@@ -30,6 +30,8 @@ final class CacheSightings {
     private var lastInCache = [String: Date]()
     /// By bundle namespace: when the latest complete arrow-down reads in a row listed the app, oldest first.
     private var appListed = [String: [Date]]()
+    /// When the latest complete reads with the arrow down came, oldest first.
+    private var arrowDownReads = [Date]()
 
     /// Nothing before it was seen.
     private(set) var watchingSince: Date?
@@ -53,6 +55,7 @@ final class CacheSightings {
 
     /// Only for a complete read with the arrow down: an app such a read lacks starts over.
     func recordAppsListed(_ items: [MenuBarItem], at now: Date = Date()) {
+        arrowDownReads = Array((arrowDownReads + [now]).suffix(Self.appListedReads))
         let apps = Set(items.map { FoldedAbsentees.namespace(of: MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) })
         appListed = appListed.filter { apps.contains($0.key) }
         for app in apps {
@@ -67,6 +70,15 @@ final class CacheSightings {
               now.timeIntervalSince(oldest) >= Self.appListedAge
         else { return nil }
         return oldest
+    }
+
+    /// With the arrow down nothing is folded, so an item those reads lack is not on the bar.
+    /// An app opened since the first of them may not have listed all it has.
+    func isGone(_ identifier: String, appLaunched: Date?, now: Date = Date()) -> Bool {
+        guard arrowDownReads.count >= Self.appListedReads, let oldest = arrowDownReads.first,
+              now.timeIntervalSince(oldest) >= Self.appListedAge, appLaunched.map({ $0 < oldest }) ?? true
+        else { return false }
+        return lastInCache(identifier).map { $0 < oldest } ?? true
     }
 
     /// Apple's items it lacks are forgotten, since with the arrow down they are switched off.
