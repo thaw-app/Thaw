@@ -76,11 +76,14 @@ final class LayoutRemote {
 
     /// Has the app do something the page shows once the app's next state says so.
     func send(_ command: LayoutCommand) {
-        sent += 1
+        let message = LayoutCommandLink.Message(number: sent + 1, command: command)
+        // One that can't be sent, such as a color without a profile, must not leave the page waiting for it.
+        guard SettingsLinkPayload.encode(message) != nil else { return }
+        sent = message.number
         if let part = command.part {
             changed[part] = sent
         }
-        link()?.perform(LayoutSettingsLink.command, LayoutCommandLink.Message(number: sent, command: command))
+        link()?.perform(LayoutSettingsLink.command, message)
     }
 
     /// Whether a state the app sent after running this command has every change this page made to part.

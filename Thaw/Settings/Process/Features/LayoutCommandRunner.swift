@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import ThawUI
 
 /// Carries out the Layout page's commands with the app's own groups, items and undo history.
 @MainActor
@@ -17,6 +18,8 @@ struct LayoutCommandRunner {
         let history = appState.layoutHistory
         switch command {
         case let .groups(command): run(command)
+        case let .spacers(command): run(command)
+        case let .customItems(command): run(command)
         case let .items(command): run(command)
         case let .undo(removal):
             guard removal == nil || removal == history.history.removal?.step else { return }
@@ -94,15 +97,47 @@ struct LayoutCommandRunner {
         }
     }
 
+    private func run(_ command: LayoutSpacerCommand) {
+        let (manager, undoManager) = (appState.spacerManager, appState.layoutUndo)
+        switch command {
+        case .add: manager.addSpacer(undoManager: undoManager)
+        case let .remove(id): manager.removeSpacer(id: id, undoManager: undoManager)
+        case let .setWidth(width, id): manager.setWidth(width, for: id, undoManager: undoManager)
+        case let .setMark(mark, id): manager.setMark(mark, for: id, undoManager: undoManager)
+        case let .setColor(color, id): manager.setColor(color?.cgColor, for: id)
+        }
+    }
+
+    private func run(_ command: CustomItemCommand) {
+        let customItems = appState.customItems
+        switch command {
+        case .add: customItems.add()
+        case let .remove(id): customItems.remove(id: id)
+        case var .update(item):
+            // An image the page couldn't have picked leaves the icon as it is.
+            if let icon = Self.checked(GroupFolders.Style(storedEntry: item.icon)) {
+                item.icon = icon.storedEntry
+            } else if let current = customItems.items.first(where: { $0.id == item.id }) {
+                item.icon = current.icon
+            }
+            customItems.update(item)
+        }
+    }
+
+    /// The style with its picked image as Thaw stores one, or nil when the image can't be read.
+    private static func checked(_ style: GroupFolders.Style) -> GroupFolders.Style? {
+        guard case let .data(data) = style.image else { return style }
+        guard let image = try? StoredImageData.prepared(data) else { return nil }
+        var checked = style
+        checked.choose(.data(image))
+        return checked
+    }
+
     /// The page only picks how the icon looks. Where the folder is stays as the app has it.
     private func setStyle(_ entry: [String: String], of id: UUID) {
         let folders = appState.groupFolders
         let current = folders.style(for: id)
-        var style = GroupFolders.Style(storedEntry: entry)
-        if case let .data(data) = style.image {
-            guard let image = try? StoredImageData.prepared(data) else { return }
-            style.choose(.data(image))
-        }
+        guard var style = Self.checked(GroupFolders.Style(storedEntry: entry)) else { return }
         style.lastCustomImage = style.lastCustomImage ?? current.lastCustomImage
         style.keepsInHidden = current.keepsInHidden
         style.hiddenPlace = current.hiddenPlace

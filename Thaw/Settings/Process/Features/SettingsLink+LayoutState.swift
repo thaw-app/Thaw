@@ -86,6 +86,12 @@ nonisolated enum LayoutState {
     struct Spacers: Codable, Equatable {
         var spacers = [MenuBarSpacer]()
         var saveFailure: String?
+        var ran = 0
+    }
+
+    struct CustomItems: Codable, Equatable {
+        var items = [CustomMenuBarItem]()
+        var ran = 0
     }
 
     /// A struct, since a status of nil sends nothing.

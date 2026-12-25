@@ -8,15 +8,18 @@
 import Foundation
 import MenuBarModel
 import Observation
+import ThawUI
 
 /// Something the Layout page has the app do. Items are named by their identifiers.
 nonisolated enum LayoutCommand: Codable, Equatable {
     /// What a command changes, when the page shows the change before the app has made it.
     enum Part: String {
-        case groups
+        case groups, spacers, customItems
     }
 
     case groups(LayoutGroupCommand)
+    case spacers(LayoutSpacerCommand)
+    case customItems(CustomItemCommand)
     case items(LayoutItemCommand)
     /// Undoes the latest step, or nothing when removal names another one.
     case undo(removal: Int?)
@@ -25,6 +28,8 @@ nonisolated enum LayoutCommand: Codable, Equatable {
     var part: Part? {
         switch self {
         case .groups: .groups
+        case .spacers: .spacers
+        case .customItems: .customItems
         case .items, .undo, .redo: nil
         }
     }
@@ -63,6 +68,20 @@ nonisolated enum LayoutGroupCommand: Codable, Equatable {
     case setFolder(Bool, of: Origin, members: [String], name: String, keptInHidden: Bool)
     case setStyle([String: String], of: UUID)
     case ungroup(Origin, name: String)
+}
+
+nonisolated enum LayoutSpacerCommand: Codable, Equatable {
+    case add
+    case remove(UUID)
+    case setWidth(CGFloat, of: UUID)
+    case setMark(MenuBarSpacer.Mark, of: UUID)
+    case setColor(ThawColor?, of: UUID)
+}
+
+nonisolated enum CustomItemCommand: Codable, Equatable {
+    case add
+    case update(CustomMenuBarItem)
+    case remove(UUID)
 }
 
 nonisolated enum LayoutItemCommand: Codable, Equatable {

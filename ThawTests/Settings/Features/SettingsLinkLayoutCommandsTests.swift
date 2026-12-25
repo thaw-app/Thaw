@@ -100,27 +100,81 @@ struct SettingsLinkLayoutCommandsTests {
         #expect(page.groupFolders.style(for: created.id).image == .symbol("star"))
     }
 
+    @Test("Spacers are added, changed and removed in the app, which a page shows before the app has answered")
+    func spacers() throws {
+        page.spacerManager.addSpacer(undoManager: page.layoutUndo)
+        let id = try #require(app.spacerManager.spacers.first?.id)
+        #expect(page.spacerManager.spacers.isEmpty)
+        link.deliver()
+        let before = link.statuses()
+        page.spacerManager.setWidth(60, for: id, undoManager: page.layoutUndo)
+        page.spacerManager.setMark(.dot, for: id, undoManager: page.layoutUndo)
+        page.spacerManager.setColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1), for: id)
+        link.deliver(before)
+        #expect(page.spacerManager.spacers.first?.width == 60)
+        let changed = try #require(app.spacerManager.spacers.first)
+        #expect(changed.width == 60 && changed.mark == .dot && changed.color?.cgColor.components == [1, 0, 0, 1])
+
+        page.spacerManager.removeSpacer(id: id, undoManager: page.layoutUndo)
+        link.endStep()
+        link.deliver()
+        #expect(app.spacerManager.spacers.isEmpty && page.spacerManager.spacers.isEmpty)
+        #expect(page.layoutHistory.history.removal != nil)
+        #expect(!page.layoutUndo.canUndo)
+    }
+
+    @Test("Your items are added, edited and removed in the app, and a name being typed isn't taken back by an older one")
+    func customItems() throws {
+        page.customItems.add()
+        link.deliver()
+        let item = try #require(page.customItems.items.first)
+        page.customItems.edit(item.id) { $0.name = "M" }
+        let older = link.statuses()
+        page.customItems.edit(item.id) { $0.name = "Ma" }
+        link.deliver(older)
+        #expect(page.customItems.items.first?.name == "Ma" && app.customItems.items.first?.name == "Ma")
+
+        page.customItems.edit(item.id) {
+            $0.icon = ["image": Data("not an image".utf8).base64EncodedString()]
+            $0.click = .showMenu
+        }
+        #expect(app.customItems.items.first?.icon == item.icon && app.customItems.items.first?.click == .showMenu)
+        page.customItems.remove(id: item.id)
+        #expect(app.customItems.items.isEmpty)
+    }
+
     @Test("What the page is sent and what it changes is never saved by the settings process")
     func savesNothing() throws {
-        let keys = [Defaults.Key.menuBarItemGroups.rawValue, GroupFolders.foldersKey, GroupFolders.stylesKey, GroupFolders.labelsKey]
+        let keys = [
+            Defaults.Key.menuBarItemGroups.rawValue, GroupFolders.foldersKey, GroupFolders.stylesKey, GroupFolders.labelsKey,
+            Defaults.Key.menuBarSpacers.rawValue, CustomMenuBarItems.storeKey, CustomItemSlot.labelsKey,
+        ]
         func saved() -> NSDictionary {
             Defaults.store.dictionaryRepresentation().filter { keys.contains($0.key) } as NSDictionary
         }
         grouping([items[0], items[1]]).group()
         let id = try #require(app.itemGroupManager.groupSet.groups.first?.id)
         app.groupFolders.restoreFolder(id)
+        app.spacerManager.addSpacer()
+        app.customItems.add()
         let state = link.statuses()
         app.itemGroupManager.rename(.user(id), to: "Work", members: [])
+        app.spacerManager.addSpacer()
+        try app.customItems.edit(#require(app.customItems.items.first?.id)) { $0.name = "Mail" }
         let before = saved()
-        #expect(before.count >= 3)
+        #expect(before.count >= 6)
 
         link.deliver(state)
         #expect(page.groupFolders.folderIDs == [id])
+        #expect(page.spacerManager.spacers.count == 1 && page.customItems.items.first?.name != "Mail")
         link.isCut = true
         page.itemGroupManager.rename(.user(id), to: "Elsewhere", members: [])
         page.groupFolders.setStyle(GroupFolders.Style(image: .symbol("star")), for: id)
         page.groupFolders.restoreFolder(UUID())
         page.itemGroupManager.apply(.empty)
+        try page.spacerManager.setWidth(90, for: #require(page.spacerManager.spacers.first?.id), undoManager: nil)
+        try page.customItems.edit(#require(page.customItems.items.first?.id)) { $0.name = "Mine" }
+        try page.customItems.remove(id: #require(page.customItems.items.first?.id))
         #expect(saved() == before)
     }
 

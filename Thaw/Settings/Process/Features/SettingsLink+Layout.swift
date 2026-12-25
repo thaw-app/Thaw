@@ -174,9 +174,13 @@ extension SettingsAppFeature {
                     ))
                 },
                 LayoutSettingsLink.spacers: whileShown {
-                    SettingsLinkPayload.encode(LayoutState.Spacers(spacers: $0.spacerManager.spacers, saveFailure: $0.spacerManager.lastPersistenceFailure))
+                    SettingsLinkPayload.encode(LayoutState.Spacers(
+                        spacers: $0.spacerManager.spacers, saveFailure: $0.spacerManager.lastPersistenceFailure, ran: commands.ran[.spacers] ?? 0
+                    ))
                 },
-                LayoutSettingsLink.customItems: whileShown { SettingsLinkPayload.encode($0.customItems.items) },
+                LayoutSettingsLink.customItems: whileShown {
+                    SettingsLinkPayload.encode(LayoutState.CustomItems(items: $0.customItems.items, ran: commands.ran[.customItems] ?? 0))
+                },
                 LayoutSettingsLink.history: whileShown { SettingsLinkPayload.encode($0.layoutHistory.history) },
                 LayoutSettingsLink.notice: whileShown { SettingsLinkPayload.encode(LayoutState.Notice(refusal: $0.layoutFeedback.refusal)) },
                 LayoutSettingsLink.edits: { edits.progress.flatMap(SettingsLinkPayload.encode) },
