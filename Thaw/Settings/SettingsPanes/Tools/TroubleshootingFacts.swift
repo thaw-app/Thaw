@@ -17,6 +17,7 @@ nonisolated struct TroubleshootingFacts: Codable, Equatable, Sendable {
         case deniedBySystem
         case menuBarFull
         case notPlaced
+        case outsideApplications
     }
 
     /// The icon gesture that shows Always Hidden, the first one that does.
@@ -138,10 +139,11 @@ extension TroubleshootingFacts {
     private static func iconPlacement(_ appState: AppState) -> IconPlacement {
         guard appState.settings.general.showThawIcon else { return .turnedOff }
         guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return .notPlaced }
-        return switch item.placementBlock {
+        return switch ControlItem.blockToShow(item.placementBlock, runsOutsideApplications: ControlItem.runsOutsideApplications) {
         case .deniedBySystem: .deniedBySystem
         case .menuBarFull: .menuBarFull
         case .unknown: .notPlaced
+        case .outsideApplications: .outsideApplications
         case nil: item.isAddedToMenuBar ? .inMenuBar : .notPlaced
         }
     }

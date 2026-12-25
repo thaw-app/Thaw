@@ -53,8 +53,6 @@ struct LayoutDetailTabs: View {
             case .options:
                 LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
                 HidingMethodSection(settings: settings)
-                LayoutOverflowSection(settings: settings)
-                    .fullModeOnly()
                 if canArrangeLayout {
                     LayoutResetControls(
                         itemManager: itemManager,

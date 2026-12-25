@@ -68,6 +68,8 @@ struct LayoutItemListPane: View {
                 motion.revealPending()
             }
         }
+        // The action holds this view, which holds motion, so the window's models would outlive it.
+        .onDisappear(perform: motion.stopFollowingSectionChanges)
         .onChange(of: query) {
             guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
             AccessibilityAnnouncements.post(LayoutItemListText.count(rows.count, isFiltered: true))

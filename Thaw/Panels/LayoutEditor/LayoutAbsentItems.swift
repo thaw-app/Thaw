@@ -84,7 +84,8 @@ nonisolated enum LayoutAbsentItems {
         runningBundleIDs: Set<String>,
         arrowUp: Bool = false,
         nativeHiding: Bool = false,
-        isListableApple: (MenuBarItem) -> Bool = { _ in true }
+        isListableApple: (MenuBarItem) -> Bool = { _ in true },
+        isGone: (String) -> Bool = { _ in false }
     ) -> [MenuBarItem] {
         let absent = { (recorded: [String]) in
             absentIdentifiers(recorded: recorded, present: present, runningBundleIDs: runningBundleIDs)
@@ -95,7 +96,7 @@ nonisolated enum LayoutAbsentItems {
         case .visible:
             let apple = Set(foldedAppleIdentifiers(recorded: visible, present: present, arrowUp: arrowUp, isListable: isListableApple))
             // Under Native hiding an item overflow conceals is still listed in Visible.
-            let absentees = Set(absent(visible).filter { nativeHiding || !isConcealed($0) }).union(apple)
+            let absentees = Set(absent(visible).filter { isConcealed($0) ? nativeHiding : !isGone($0) }).union(apple)
             return inserting(visible.filter(absentees.contains), into: items, recorded: visible)
         case .hidden:
             // With Always Hidden off its items are listed in Hidden, as the cache lists them.
@@ -192,8 +193,18 @@ extension LayoutAbsentItems {
             runningBundleIDs: RunningBundleIDs.shared.current,
             arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
             nativeHiding: appState.itemManager.host.isNativeHidingActive(),
-            isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) }
+            isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) },
+            isGone: { isGone($0, concealed: controller.overflowHiddenIdentifiers.union(controller.effectivelyConcealedIdentifiers)) }
         )
+    }
+
+    /// An app switched off for now takes all its items off the bar, so none of them reads as gone.
+    @MainActor
+    static func isGone(_ identifier: String, concealed: Set<String>, sightings: CacheSightings = .shared) -> Bool {
+        let namespace = FoldedAbsentees.namespace(of: identifier)
+        guard !concealed.contains(where: { FoldedAbsentees.namespace(of: $0) == namespace }) else { return false }
+        let launched = NSRunningApplication.runningApplications(withBundleIdentifier: namespace).compactMap(\.launchDate).max()
+        return sightings.isGone(identifier, appLaunched: launched)
     }
 
     /// An Apple item never seen drawn gets no stand-in; see CacheSightings.

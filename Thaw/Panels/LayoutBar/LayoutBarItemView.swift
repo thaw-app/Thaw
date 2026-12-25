@@ -39,6 +39,8 @@ final class LayoutBarItemView: LayoutBarArrangedView {
 
     /// Follows this item's capture, the menu bar's brightness and the settings a tile draws from.
     private let observations = ObservationTasks()
+    private let pictureObservation = ObservationTasks()
+    private var observedSlot: AnyObject?
 
     isolated deinit {
         controlItemStateSubscription?.cancel()
@@ -176,9 +178,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// Re-points a recycled view at a refreshed item. A refresh can hand back the
     /// same canonical item under a new uniqueIdentifier, so init's work repeats.
     func adopt(item: MenuBarItem, appState: AppState) {
-        // Up front, so none of the old item's observations runs during the rebuild below.
-        observations.cancelAll()
-
         self.item = item
 
         placeholderImage = Self.makePlaceholderImage(for: item, appState: appState)
@@ -197,7 +196,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         configureAccessibility()
         // After the label: the tooltip gives no help that only repeats it.
         tooltipController.text = tooltipText
-        configureObservations()
+        observePicture()
     }
 
     // MARK: - Accessibility
@@ -533,70 +532,75 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         }
     }
 
+    /// Holds this item's slot so one animated glyph does not wake every editor tile.
+    private func observePicture() {
+        guard let slot = appState?.imageCache.glyphSlot(for: item.tag), slot !== observedSlot else { return }
+        observedSlot = slot
+        pictureObservation.cancelAll()
+        pictureObservation.observe(Observations { slot.capture }) { [weak self] image in
+            self?.cachedImage = image
+        }
+    }
+
+    /// Once per view: a cancelled observation stays registered until its property next changes, and these settings rarely do.
     private func configureObservations() {
-        if let appState {
-            // Hold this item's slot so one animated glyph does not wake every editor tile.
-            let slot = appState.imageCache.glyphSlot(for: item.tag)
-            observations.observe(Observations { slot.capture }) { [weak self] image in
-                self?.cachedImage = image
+        observePicture()
+        guard let appState else { return }
+        let layoutSettings = appState.settings.layout
+        observations.observe(Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }.removeDuplicates()) { [weak self] _ in
+            guard let self else { return }
+            let oldSize = frame.size
+            let newSize = preferredSizeForCurrentDisplayMode(cachedImage)
+            setFrameSize(newSize)
+            if oldSize != newSize {
+                (superview as? LayoutBarContainer)?.itemPreferredSizeDidChange(self)
             }
+            needsDisplay = true
+        }
 
-            let layoutSettings = appState.settings.layout
-            observations.observe(Observations { layoutSettings.alwaysUseAppIconForMenuBarItems }.removeDuplicates()) { [weak self] _ in
-                guard let self else { return }
-                let oldSize = frame.size
-                let newSize = preferredSizeForCurrentDisplayMode(cachedImage)
-                setFrameSize(newSize)
-                if oldSize != newSize {
-                    (superview as? LayoutBarContainer)?.itemPreferredSizeDidChange(self)
-                }
-                needsDisplay = true
-            }
+        // Observe system-item hiding so draggability follows setting changes and corrects init before preferences load.
+        observations.observe(Observations { layoutSettings.enableExperimentalSystemItemHiding }.removeDuplicates()) { [weak self] enabled in
+            guard let self else { return }
+            isEnabled = LayoutBarPaddingView.acceptsLayoutDrag(of: item) &&
+                item.isMovable(experimentalSystemItemHiding: enabled)
+            configureAccessibility()
+            needsDisplay = true
+        }
 
-            // Observe system-item hiding so draggability follows setting changes and corrects init before preferences load.
-            observations.observe(Observations { layoutSettings.enableExperimentalSystemItemHiding }.removeDuplicates()) { [weak self] enabled in
-                guard let self else { return }
-                isEnabled = LayoutBarPaddingView.acceptsLayoutDrag(of: item) &&
-                    item.isMovable(experimentalSystemItemHiding: enabled)
-                configureAccessibility()
-                needsDisplay = true
-            }
+        // Only brightness flips matter.
+        // Tint can change ink preference even when the sampled background is unchanged.
+        let prefersDarkInk = Observations { [menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
+            MenuBarStyleTint.prefersDarkInk(
+                menuBarManager.averageColorInfo,
+                tintedBy: appearanceManager.configuration.current,
+                screen: nil
+            )
+        }
+        observations.observe(prefersDarkInk.removeDuplicates()) { [weak self] _ in
+            guard let self else { return }
+            tintedImageCache.removeAll()
+            needsDisplay = true
+        }
 
-            // Only brightness flips matter.
-            // Tint can change ink preference even when the sampled background is unchanged.
-            let prefersDarkInk = Observations { [menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
-                MenuBarStyleTint.prefersDarkInk(
-                    menuBarManager.averageColorInfo,
-                    tintedBy: appearanceManager.configuration.current,
-                    screen: nil
-                )
-            }
-            observations.observe(prefersDarkInk.removeDuplicates()) { [weak self] _ in
-                guard let self else { return }
-                tintedImageCache.removeAll()
-                needsDisplay = true
-            }
-
-            if item.tag.matchesVisibleControlItem,
-               let controlItem = appState.menuBarManager.section(withName: .visible)?.controlItem
-            {
-                // Observe GeneralSettings separately from the control item's Combine state.
-                controlItemStateSubscription?.cancel()
-                controlItemStateSubscription = controlItem.$state
-                    .receive(on: DispatchQueue.main)
-                    .sink { [weak self] _ in
-                        guard let self else { return }
-                        refreshLivePlaceholderImage()
-                        needsDisplay = true
-                    }
-
-                let generalSettings = appState.settings.general
-                let icon = Observations { (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate) }
-                observations.observe(icon) { [weak self] _ in
+        if item.tag.matchesVisibleControlItem,
+           let controlItem = appState.menuBarManager.section(withName: .visible)?.controlItem
+        {
+            // Observe GeneralSettings separately from the control item's Combine state.
+            controlItemStateSubscription?.cancel()
+            controlItemStateSubscription = controlItem.$state
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
                     guard let self else { return }
                     refreshLivePlaceholderImage()
                     needsDisplay = true
                 }
+
+            let generalSettings = appState.settings.general
+            let icon = Observations { (generalSettings.thawIcon, generalSettings.customThawIconIsTemplate) }
+            observations.observe(icon) { [weak self] _ in
+                guard let self else { return }
+                refreshLivePlaceholderImage()
+                needsDisplay = true
             }
         }
     }
@@ -828,12 +832,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         return max(0, desiredPadding - capturedPadding)
     }
 
-    /// The picture for a tile with no capture, such as an app Native hiding keeps off the bar:
-    /// Thaw's chosen icon for its own item, else the app's icon, else the generic menu bar glyph.
-    static func makePlaceholderImage(for item: MenuBarItem, appState: AppState) -> NSImage? {
-        OverflowFallbackIcon.selectedThawIcon(for: item, appState: appState) ?? OverflowFallbackIcon.image(for: item)
-    }
-
     private func drawPlaceholder() {
         let bare = Self.drawsBareModuleGlyph(for: item)
         guard let image = resolvedPlaceholderImage(), let iconRect = bare ? Self.bareGlyphRect(for: image.size, in: bounds) : Self.drawPlaceholderBox(in: bounds) else {
@@ -844,42 +842,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
             in: iconRect,
             fraction: bare ? Self.bareGlyphFraction(isEnabled: isEnabled) : LayoutBarCaptureInk.placeholderFraction(isEnabled: isEnabled, isTemplate: image.isTemplate),
             templateTint: bare || item.tag.matchesVisibleControlItem ? menuBarForegroundColor : .secondaryLabelColor
-        )
-    }
-
-    /// Draws the grey box Layout shows for a tile with no picture, and returns the
-    /// square its icon goes in, or nil when the box is too small to hold one.
-    static func drawPlaceholderBox(in bounds: CGRect) -> CGRect? {
-        let placeholderRect = bounds.insetBy(
-            dx: Metrics.placeholderHorizontalInset,
-            dy: Metrics.placeholderVerticalInset
-        )
-        let backgroundPath = NSBezierPath(
-            roundedRect: placeholderRect,
-            xRadius: Metrics.placeholderCornerRadius,
-            yRadius: Metrics.placeholderCornerRadius
-        )
-        NSColor.quaternaryLabelColor.withAlphaComponent(MenuBarItemPlaceholderStyle.fillOpacity).setFill()
-        backgroundPath.fill()
-
-        NSColor.separatorColor.withAlphaComponent(MenuBarItemPlaceholderStyle.borderOpacity).setStroke()
-        backgroundPath.lineWidth = 1
-        backgroundPath.stroke()
-
-        let iconBounds = placeholderRect.insetBy(
-            dx: Metrics.iconInset,
-            dy: Metrics.iconInset
-        )
-        let iconSide = min(iconBounds.width, iconBounds.height)
-        guard iconSide > 0 else {
-            return nil
-        }
-
-        return CGRect(
-            x: placeholderRect.midX - (iconSide / 2),
-            y: placeholderRect.midY - (iconSide / 2),
-            width: iconSide,
-            height: iconSide
         )
     }
 

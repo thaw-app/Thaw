@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import CoreGraphics
+import Foundation
 import MenuBarModel
 import ThawAXProvider
 
@@ -19,6 +20,23 @@ extension ControlItem {
         case menuBarFull
         /// The item never landed, and neither the switch nor the bar explains it.
         case unknown
+        /// Thaw runs from outside /Applications, where macOS leaves its icon off the bar while items are hidden.
+        case outsideApplications
+    }
+
+    /// Whether this copy of Thaw runs from outside /Applications.
+    static let runsOutsideApplications = isOutsideApplications(Bundle.main.bundleURL)
+
+    /// The Applications folder in the home folder counts as outside.
+    static nonisolated func isOutsideApplications(_ app: URL) -> Bool {
+        !app.resolvingSymlinksInPath().path.hasPrefix("/Applications/")
+    }
+
+    /// The block to tell the person about. The folder is named without waiting for the ladder,
+    /// which can't seat the icon there and takes minutes to give up.
+    static nonisolated func blockToShow(_ block: PlacementBlock?, runsOutsideApplications: Bool) -> PlacementBlock? {
+        if block == .deniedBySystem { return block }
+        return runsOutsideApplications ? .outsideApplications : block
     }
 
     /// The block for what Control Center's switch reads and where macOS's overflow

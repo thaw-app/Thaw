@@ -126,6 +126,8 @@ final class HiddenAppBadges {
     @ObservationIgnored private let readTiles: @MainActor () async -> [DockAppTile]
     /// The running apps that can have a Dock icon, keyed by bundle path.
     @ObservationIgnored private let runningBundleIDsByPath: @MainActor () -> [String: String]
+    /// The last answer of runningBundleIDsByPath, kept until dockAppsWatch reports a change.
+    @ObservationIgnored private var knownBundleIDsByPath: [String: String]?
     @ObservationIgnored private let idleGate: IdleGate
     /// The apps whose badges count.
     @ObservationIgnored var hiddenBundleIDs: @MainActor () -> Set<String> = { [] }
@@ -166,11 +168,18 @@ final class HiddenAppBadges {
     func setEnabled(_ isOn: Bool) {
         guard isOn != isEnabled else { return }
         isEnabled = isOn
+        knownBundleIDsByPath = nil
         idleGateSubscription = isOn ? idleGate.subscribe { [weak self] _ in self?.updatePolling() } : nil
         dockAppsWatch = isOn ? DockAppsWatch(
             watchedBundleIDs: { [weak self] in self?.watchedBundleIDs() ?? [] },
-            onChange: { [weak self] in self?.updatePolling() }
+            onChange: { [weak self] in self?.dockAppsChanged() }
         ) : nil
+        updatePolling()
+    }
+
+    /// Reads the running apps again, then starts or stops polling to match.
+    func dockAppsChanged() {
+        knownBundleIDsByPath = nil
         updatePolling()
     }
 
@@ -185,7 +194,11 @@ final class HiddenAppBadges {
         let tiles = await readTiles()
         // The setting may have gone off, or the polling stopped, during the read.
         guard isEnabled, !Task.isCancelled else { return }
-        let byPath = runningBundleIDsByPath()
+        // A second copy of a running app starts without a notice, and its badge is under a path not known yet.
+        if let known = knownBundleIDsByPath, tiles.contains(where: { $0.badge != nil && known[$0.bundlePath] == nil }) {
+            knownBundleIDsByPath = nil
+        }
+        let byPath = dockApps()
         publish(
             HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: hidden),
             others: HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: others)
@@ -216,7 +229,15 @@ final class HiddenAppBadges {
     }
 
     private func hasDockIcon(_ watched: Set<String>) -> Bool {
-        runningBundleIDsByPath().values.contains(where: watched.contains)
+        dockApps().values.contains(where: watched.contains)
+    }
+
+    /// Reading every running app is too slow to repeat for each poll.
+    private func dockApps() -> [String: String] {
+        if let knownBundleIDsByPath { return knownBundleIDsByPath }
+        let byPath = runningBundleIDsByPath()
+        knownBundleIDsByPath = byPath
+        return byPath
     }
 
     private func publish(_ newLabels: [String: String], others newOthers: [String: String] = [:]) {
@@ -255,13 +276,17 @@ private final class DockAppsWatch {
 
     init(watchedBundleIDs: @escaping @MainActor () -> Set<String>, onChange: @escaping @MainActor () -> Void) {
         self.onChange = onChange
-        launches = RunningApplicationsWatch { [weak self] _ in self?.watchPolicies() }
+        launches = RunningApplicationsWatch { [weak self] _ in
+            guard let self, watchPolicies() else { return }
+            self.onChange()
+        }
         watchedTask = Task { [weak self] in
             for await watched in Observations({ watchedBundleIDs() }) {
                 guard let self else { return }
                 guard watched != self.watched else { continue }
                 self.watched = watched
                 watchPolicies()
+                self.onChange()
             }
         }
     }
@@ -271,15 +296,21 @@ private final class DockAppsWatch {
         policies.forEach { $0.observation.invalidate() }
     }
 
-    private func watchPolicies() {
-        policies.forEach { $0.observation.invalidate() }
-        policies = NSWorkspace.shared.runningApplications
-            .filter { $0.bundleIdentifier.map(watched.contains) == true }
-            .map { app in
-                (app, app.observe(\.activationPolicy) { [weak self] _, _ in
-                    Task { @MainActor [weak self] in self?.onChange() }
-                })
-            }
-        onChange()
+    /// Observes the watched apps that run now and leaves those already observed alone. Returns whether they changed.
+    @discardableResult
+    private func watchPolicies() -> Bool {
+        let running = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier.map(watched.contains) == true }
+        let runningIDs = Set(running.map(ObjectIdentifier.init))
+        let gone = policies.filter { !runningIDs.contains(ObjectIdentifier($0.app)) }
+        gone.forEach { $0.observation.invalidate() }
+        policies.removeAll { !runningIDs.contains(ObjectIdentifier($0.app)) }
+        let observed = Set(policies.map { ObjectIdentifier($0.app) })
+        let new = running.filter { !observed.contains(ObjectIdentifier($0)) }
+        policies += new.map { app in
+            (app, app.observe(\.activationPolicy) { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.onChange() }
+            })
+        }
+        return !gone.isEmpty || !new.isEmpty
     }
 }

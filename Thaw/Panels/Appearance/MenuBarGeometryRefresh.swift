@@ -109,7 +109,7 @@ final class MenuBarGeometryRefresh {
     @discardableResult
     func schedule(_ event: Event) -> Task<Void, Never> {
         if readPlacedFrame != nil {
-            placedEdge.follow { [weak self] in await self?.refreshPlacedTrailingFrame() }
+            placedEdge.follow(besideNotch: notchFrame() != nil) { [weak self] in await self?.refreshPlacedTrailingFrame() }
         }
         let requestedAt = now()
         let nextDeadline = requestedAt.advanced(by: event.delay)
@@ -206,9 +206,9 @@ final class MenuBarGeometryRefresh {
         _ = await displayOwnerSnapshot(settled, ticket: ticket, confirmingVisibleEdge: true)
     }
 
-    /// A slot read observes system controls without asking their owning apps or capturing the screen.
+    /// Observes system controls without asking their apps or capturing the screen. Followed, only a notch needs it, for the arrow.
     func refreshPlacedTrailingFrame() async {
-        guard let readPlacedFrame else { return }
+        guard let readPlacedFrame, !isFollowingVisibility || notchFrame() != nil else { return }
         let readAt = now()
         let deadline = visibleDeadline
         let nativeDeadline = nativeFastUntil
@@ -324,6 +324,7 @@ private extension MenuBarGeometryRefresh {
         let notch = notchFrame()
         let probeUntil = notch == nil ? fastUntil : overflowFollow.deadline(from: requestedAt, fastUntil: fastUntil)
         var sampleOnResume = overflowFollow == .resume
+        var pace = SamplePace(besidePlacedSlot: watchedSlot != nil)
         while !Task.isCancelled {
             let readAt = now()
             let fastDeadline = overflowFollow == .nativeClick ? nativeFastUntil ?? fastUntil : fastUntil
@@ -360,7 +361,7 @@ private extension MenuBarGeometryRefresh {
             sampleOnResume = false
             guard let nextInterval else { break }
             let wakeBy = isFast ? fastDeadline : max(probeUntil, trailingDeadline)
-            let next = readAt < wakeBy ? min(readAt + nextInterval, wakeBy) : readAt + nextInterval
+            let next = readAt < wakeBy ? min(readAt + nextInterval, wakeBy) : readAt + pace.interval(nextInterval, after: snapshot, readAt: readAt)
             if (try? await sleep(max(.zero, now().duration(to: next)))) == nil { break }
         }
         if !Task.isCancelled, visibleSlot.isCurrent(ticket), watchedSlot != nil, hasOverflow(on: notch) {

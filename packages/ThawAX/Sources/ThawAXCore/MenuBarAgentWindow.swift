@@ -44,7 +44,7 @@ public enum MenuBarAgentWindow {
             self.isDepartingPlaceholder = isDepartingPlaceholder
         }
 
-        init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, agentIdentifier: String?) {
+        public init(resolvedOwnerPID: pid_t?, agentPID: pid_t, frame: CGRect?, agentIdentifier: String?) {
             self.init(
                 ownerPID: resolvedOwnerPID ?? agentPID,
                 frame: frame ?? .zero,

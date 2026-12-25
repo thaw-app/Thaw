@@ -93,23 +93,26 @@ extension CGImage {
     ///   - vividChroma: Channel spread, in 0...1, above which a pixel counts
     ///     as vivid colour rather than a tinted edge.
     ///   - maximumVividShare: Share of visible pixels allowed to be vivid.
+    ///   - maximumCoverage: Share of the crop a glyph may cover. More is a
+    ///     backplate, such as Now Playing's translucent capsule.
     nonisolated func isSingleInkGlyph(
         vividChroma: Double = 0.3,
-        maximumVividShare: Double = 0.02
+        maximumVividShare: Double = 0.02,
+        maximumCoverage: Double = 0.75
     ) -> Bool {
         withPremultipliedRGBA8 { bytes, _ -> Bool in
             let bytesPerPixel = 4
             var visible = 0
-            var opaque = 0
+            var covered = 0
             var vivid = 0
             for offset in stride(from: 0, to: bytes.count, by: bytesPerPixel) {
                 let alpha = Double(bytes[offset + 3]) / 255
+                if alpha >= 0.1 {
+                    covered += 1
+                }
                 // Faint edge pixels carry too little colour to judge.
                 guard alpha >= 0.5 else { continue }
                 visible += 1
-                if alpha > 0.98 {
-                    opaque += 1
-                }
                 let red = Double(bytes[offset]) / 255 / alpha
                 let green = Double(bytes[offset + 1]) / 255 / alpha
                 let blue = Double(bytes[offset + 2]) / 255 / alpha
@@ -117,9 +120,8 @@ extension CGImage {
                     vivid += 1
                 }
             }
-            // Nothing to judge, or an opaque tile (an unknocked background)
-            // rather than a glyph on transparency.
-            guard visible > 0, Double(opaque) / Double(width * height) < 0.9 else {
+            // Nothing to judge, or a filled tile rather than a glyph on transparency.
+            guard visible > 0, Double(covered) / Double(width * height) <= maximumCoverage else {
                 return false
             }
             return Double(vivid) / Double(visible) <= maximumVividShare

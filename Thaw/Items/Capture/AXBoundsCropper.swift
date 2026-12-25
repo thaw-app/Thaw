@@ -225,9 +225,11 @@ private nonisolated struct CropRun {
         let unresolved = candidates.filter { candidate in
             !pass.captured.keys.contains(candidate.item.tag) && Self.mayTryAnotherSource(candidate, context: context)
         }
-        for ownerPID in Set(unresolved.map(\.item.ownerPID)).sorted() {
+        guard !unresolved.isEmpty else { return }
+        let windows = await reader.barWindows(ownerPIDs: Set(unresolved.map(\.item.ownerPID)), displayID: context.displayID)
+        for (ownerPID, windowID) in windows.sorted(by: { $0.key < $1.key }) {
             guard !isLocked, !Task.isCancelled else { return }
-            let capture = await reader.barWindowCapture(ownerPID: ownerPID, displayID: context.displayID)
+            let capture = await reader.barWindowCapture(windowID: windowID, displayID: context.displayID)
             guard !isLocked else { return }
             guard let capture else { continue }
             // Each owner window is its own acquisition interval: the hosting

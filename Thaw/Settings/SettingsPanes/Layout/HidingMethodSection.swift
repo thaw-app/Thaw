@@ -9,7 +9,7 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The one place to choose how items are hidden, with what each method gives and costs.
+/// How items are hidden. The method is a choice only where macOS still allows Full.
 ///
 /// Native rewrites another app's settings, so it stays opt-in.
 struct HidingMethodSection: View {
@@ -51,12 +51,20 @@ struct HidingMethodSection: View {
                 methodPicker
                     .disabled(editPhase == .editing)
             } else {
-                nativeOnly
+                failedStart
             }
+
+            Toggle("Move items that don’t fit into Hidden", isOn: $settings.enableMenuBarItemOverflow)
+                .settingsSearchAnchor("advanced.enableMenuBarItemOverflow")
+                .annotation(
+                    "When the menu bar is full, move the Visible items that don’t fit into Hidden and open them from the \(Constants.displayName) Bar.",
+                    more: "Leave this off if you prefer macOS’s » button: macOS keeps the items that don’t fit there, and your layout stays exactly as you arranged it."
+                )
+                .fullModeOnly()
 
             overrideIndicatorToggle
 
-            PlatformLimitationsNotice()
+            PlatformLimitationsNotice(isFullAvailable: isFullAvailable)
 
             if experiment.journalNeedsAttention {
                 unreadableRecordNotice
@@ -132,22 +140,12 @@ struct HidingMethodSection: View {
         }
     }
 
-    /// From macOS 27.4 Native is the only method, so there is nothing to choose.
-    private var nativeOnly: some View {
-        LabeledContent("Hiding method") {
-            Text(HidingMethod.native.localized)
-        }
-        .settingsSearchAnchor("advanced.enableNativeAppHiding")
-        .annotation {
-            VStack(alignment: .leading, spacing: ThawSpacing.tight) {
-                Text(HidingMethod.native.explanation)
-                Text("Starting with macOS 27.4, the Full hiding method isn't available and will be removed.")
-                // A failed start keeps Native chosen here, so the reason is all that tells it isn't running.
-                if let fallbackReason {
-                    Text("Native didn't start: \(fallbackReason) Quit and reopen \(Constants.displayName) to try again.")
-                        .foregroundStyle(.orange)
-                }
-            }
+    /// Without Full there is no method to choose. A failed start keeps Native on, so only this says it isn't running.
+    @ViewBuilder
+    private var failedStart: some View {
+        if let fallbackReason {
+            Text("Native didn't start: \(fallbackReason) Quit and reopen \(Constants.displayName) to try again.")
+                .foregroundStyle(.orange)
         }
     }
 

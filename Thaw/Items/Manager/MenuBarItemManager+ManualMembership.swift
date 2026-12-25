@@ -203,58 +203,16 @@ extension MenuBarItemManager {
             .filter { controller.section(for: $0) == section && cachedIdentifiers.contains($0) }
         guard desiredOrder.count > 1 else { return }
         let store = MenuBarPositionStoreProvider.forLayoutEdit
-        let members = Set(desiredOrder)
         let changed = repairs.writeNow(.manualLayoutEdit, cause: .userEdit) { permit -> [String] in
-            // The store memoizes its last read; both ends of the undo's comparison must be fresh.
             PositionStoreItemSource.invalidateStoreSnapshot()
-            let before = store.readPositions()
-            let keys = Array(before.keys)
-            let memberKeys = Set(cachedItems.filter { members.contains($0.uniqueIdentifier) }.compactMap {
-                store.resolveKey(for: $0, existingKeys: keys, positions: before, liveItems: cachedItems)
-            })
-            let changed = store.respaceOrder(
-                desiredOrder: desiredOrder,
-                liveItems: cachedItems,
-                experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding,
-                mayRewriteAroundUnplaceableItems: false,
-                permit: permit
-            )
-            return undoConcealedRespace(changed, of: section, memberKeys: memberKeys, before: before, store: store, permit: permit)
-                ? [] : changed
+            // A re-space would renumber Visible items too, since a section's stored weights mix with theirs.
+            return store.reorderNamedRows(desiredOrder: desiredOrder, liveItems: cachedItems, permit: permit)
         }
         guard !changed.isEmpty else { return }
         commitPreferredPositionWrite(controller: controller)
         MenuBarItemManager.diagLog.info(
             "manual arrangement: wrote \(changed.count) concealed \(section.logString) weight(s) for a Layout edit"
         )
-    }
-
-    /// Undoes a concealed-section write that renumbered rows outside the section. Returns whether it
-    /// did. Under Native hiding the kit's re-space reaches Visible neighbors every time, so the
-    /// section's authored order is not written then; the moved item is already in its band from the
-    /// pre-seat, and the order is left as the bar shows it. The table is read fresh at both ends:
-    /// the store memoizes its last read, and the undo once compared the pre-write table with itself.
-    private func undoConcealedRespace(
-        _ changed: [String],
-        of section: MenuBarSection.Name,
-        memberKeys: Set<String>,
-        before: [String: Int],
-        store: PermittedPositionStore,
-        permit: borrowing StoreWritePermit
-    ) -> Bool {
-        PositionStoreItemSource.invalidateStoreSnapshot()
-        guard let restored = ConcealedOrderGuard.rollback(
-            changed: changed, memberKeys: memberKeys, before: before, current: store.readPositions()
-        ) else { return false }
-        store.writePositions(restored, permit: permit)
-        PositionStoreItemSource.invalidateStoreSnapshot()
-        let after = store.readPositions()
-        let left = Set(before.keys).union(after.keys).filter { !memberKeys.contains($0) && before[$0] != after[$0] }
-        MenuBarItemManager.diagLog.warning(
-            "manual arrangement: the re-space of the \(section.logString) order renumbered other sections' rows; "
-                + "undone, the section's order not written; \(left.count) row(s) still differ"
-        )
-        return true
     }
 
     /// A mirror refused only because a section is revealed still records the drag's Visible order.

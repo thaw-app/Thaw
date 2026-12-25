@@ -271,9 +271,11 @@ enum MenuBarSearchItemActions {
     static func assignmentRefusal(
         for item: MenuBarItem,
         to section: MenuBarSection.Name,
-        experimentalSystemItemHiding: Bool
+        experimentalSystemItemHiding: Bool,
+        fullAvailable: Bool = HidingMethod.isFullAvailable
     ) -> LayoutBarFeedbackCenter.Refusal {
-        let wouldBeAllowedWithSystemItemHiding = !experimentalSystemItemHiding
+        let wouldBeAllowedWithSystemItemHiding = fullAvailable
+            && !experimentalSystemItemHiding
             && MenuBarBackendProvider.current.canAssign(
                 item,
                 to: section,

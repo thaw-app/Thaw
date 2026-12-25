@@ -25,36 +25,34 @@ struct PicturePaceTests {
         #expect(!PicturePace.isWatched(mayRunIdleWork: false, isScreenLocked: false))
     }
 
-    @Test("They start again when they refresh or were cut short, under Native hiding only")
+    @Test("They start again when they were cut short, under Native hiding only")
     func startAgain() {
-        #expect(PicturePace.startAgain(refreshes: true, wasCutShort: false, isNativeHiding: true))
-        #expect(PicturePace.startAgain(refreshes: false, wasCutShort: true, isNativeHiding: true))
-        #expect(!PicturePace.startAgain(refreshes: false, wasCutShort: false, isNativeHiding: true))
-        #expect(!PicturePace.startAgain(refreshes: true, wasCutShort: true, isNativeHiding: false))
+        #expect(PicturePace.startAgain(wasCutShort: true, isNativeHiding: true))
+        #expect(!PicturePace.startAgain(wasCutShort: false, isNativeHiding: true))
+        #expect(!PicturePace.startAgain(wasCutShort: true, isNativeHiding: false))
     }
 
-    @Test("Once pictures stop changing they come 2 seconds apart, and no faster than the refresh setting")
-    func pausesWhenQuiet() {
-        let quiet = PicturePace.quietRounds
-        #expect(PicturePace.pauses(unchanged: quiet - 1, pause: 0.5) == 1)
-        #expect(PicturePace.pauses(unchanged: quiet, pause: 0.5) == 4)
-        #expect(PicturePace.pauses(unchanged: quiet, pause: 5) == 1)
+    @Test("An app photographed less than a minute ago is not shown for another picture")
+    func freshPictures() {
+        let start = ContinuousClock.now
+        var taken = PicturePace.Taken()
+        #expect(taken.isDue("one", at: start))
+        taken.note("one", at: start)
+        #expect(!taken.isDue("one", at: start + PicturePace.freshFor - .nanoseconds(1)))
+        #expect(taken.isDue("one", at: start + PicturePace.freshFor))
+        #expect(taken.isDue("two", at: start))
     }
 
-    @Test("Apps that take turns slow down once each has been quiet, and one that changes brings the pace back")
-    func quietAcrossTurns() {
-        var quiet = PicturePace.Quiet(apps: ["one", "two", "gone"])
-        func takeTurn(_ app: String) {
-            for _ in 0 ..< 3 { quiet.note(app, isUnchanged: true) }
-        }
-        for _ in 0 ..< 4 { takeTurn("one") }
-        for _ in 0 ..< 3 { takeTurn("two") }
-        quiet.drop("gone")
-        #expect(quiet.rounds == PicturePace.quietRounds - 1)
-        takeTurn("two")
-        #expect(quiet.rounds >= PicturePace.quietRounds)
-        quiet.note("one", isUnchanged: false)
-        #expect(quiet.rounds == 0)
+    @Test("An open Thaw Bar waits for its oldest picture, and never tries again without a pause")
+    func renewalWait() {
+        let start = ContinuousClock.now
+        var taken = PicturePace.Taken()
+        #expect(taken.wait(for: ["one"], at: start) == nil)
+        taken.note("one", at: start)
+        taken.note("two", at: start + .seconds(20))
+        #expect(taken.wait(for: ["one", "two"], at: start + .seconds(20)) == .seconds(40))
+        #expect(taken.wait(for: ["two"], at: start + .seconds(20)) == PicturePace.freshFor)
+        #expect(taken.wait(for: ["one"], at: start + .seconds(300)) == PicturePace.Taken.shortestWait)
     }
 
     @Test("Two pictures are the same when their pixels are, also when one was cropped from a larger one")

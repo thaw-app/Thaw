@@ -97,6 +97,10 @@ final class LayoutListMotion {
         }
     }
 
+    func stopFollowingSectionChanges() {
+        sectionChanges = nil
+    }
+
     /// Called when the sections change: lights the rows the last move carried.
     func revealPending() {
         guard !pending.isEmpty else { return }

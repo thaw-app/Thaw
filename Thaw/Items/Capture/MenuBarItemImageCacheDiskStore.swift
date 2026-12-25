@@ -137,6 +137,7 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
         /// The digest and wall-clock time of the last write that landed, or
         /// nil when the file's contents are unknown to this process.
         var lastWritten: (digest: DiskCacheDigest, concealed: Set<String>, at: Date)?
+        var encoded = EncodedPictures()
     }
 
     private let diskSaveState = OSAllocatedUnfairLock(initialState: DiskSaveState())
@@ -221,12 +222,14 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
         to url: URL,
         legacyURL: URL?
     ) {
-        let cacheData = snapshot.map { tag, image -> (String, Data, CGFloat, Int, Bool)? in
-            guard let png = image.cgImage.pngData() else { return nil }
-
+        var encoded = diskSaveState.withLock { $0.encoded }
+        let cacheData = snapshot.compactMap { tag, image -> (String, Data, CGFloat, Int, Bool)? in
             let tagString = tag.tagIdentifier
+            guard let png = encoded.png(of: image.cgImage, for: tagString) else { return nil }
             return (tagString, png, image.scale, tag.instanceIndex, image.isFromEarlierBuild)
-        }.compactMap(\.self)
+        }
+        encoded.keepOnly(Set(cacheData.map(\.0)))
+        diskSaveState.withLock { [encoded] in $0.encoded = encoded }
 
         guard cacheData.count == snapshot.count else { return }
 

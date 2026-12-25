@@ -122,7 +122,7 @@ final class SettingsLinkFeatureTests {
             self?.endProcess = onEnd
             pipes.connectPeer()
         }
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         return host
     }
 

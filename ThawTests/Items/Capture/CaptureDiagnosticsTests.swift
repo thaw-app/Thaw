@@ -151,7 +151,9 @@ struct CaptureDiagnosticsSampleTests {
         let item = LayoutEditorWorld.item("Sample \(UUID().uuidString)")
 
         await confirmation("a notice per written sample", expectedCount: 2) { written in
-            let observer = NotificationCenter.default.addObserver(forName: CaptureDiagnostics.didWriteSample, object: nil, queue: nil) { _ in
+            let observer = NotificationCenter.default.addObserver(forName: CaptureDiagnostics.didWriteSample, object: nil, queue: nil) { [directory] notice in
+                // Other tests write samples at the same time.
+                guard notice.object as? URL == directory else { return }
                 written()
             }
             defer { NotificationCenter.default.removeObserver(observer) }

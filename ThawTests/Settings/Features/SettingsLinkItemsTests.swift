@@ -106,6 +106,31 @@ struct SettingsItemsRelayTests {
         #expect(feature.statuses[SettingsItemsLink.colors]?() == nil)
     }
 
+    @Test("Pictures rest while no page draws them, and coming back sends the ones there are now")
+    func picturesRest() async throws {
+        let clock = Fixture.tag("Clock", windowID: 5)
+        fake.captures = try [clock: MenuBarItemGlyphCapture.sample(width: 20)]
+        try listen(Demand(showsPictures: true))
+        #expect(await settingsLinkWait { status(SettingsItemsLink.pictures, SettingsItemPictures.self)?.tags == [clock] })
+        let first = try #require(status(SettingsItemsLink.pictures, SettingsItemPictures.self)).revision
+
+        try listen()
+        #expect(fake.releases == 1)
+        fake.captures[clock] = try MenuBarItemGlyphCapture.sample(width: 30)
+        for _ in 0 ..< 3 {
+            await mainActorQueueDrained()
+        }
+        #expect(fake.saves == 1)
+
+        try listen(Demand(showsPictures: true))
+        #expect(fake.prepares == 2)
+        #expect(await settingsLinkWait { (status(SettingsItemsLink.pictures, SettingsItemPictures.self)?.revision ?? 0) > first })
+        #expect(fake.saves == 2)
+
+        feature.processEnded()
+        #expect(fake.releases == 2)
+    }
+
     @Test("Pictures are named once they are saved, and only a new or redrawn one is saved")
     func pictures() async throws {
         let (clock, wifi) = (Fixture.tag("Clock", windowID: 5), Fixture.tag("Wi-Fi"))
@@ -116,9 +141,8 @@ struct SettingsItemsRelayTests {
         }
         #expect(fake.prepares == 0 && fake.saves == 0, "A page that draws no pictures costs the app none")
         try listen(Demand(showsPictures: true))
-        try listen()
-        try listen(Demand(showsPictures: true))
-        #expect(fake.prepares == 1, "The pictures are readied once and then followed until the process ends")
+        try listen(Demand(isFrontmost: true, showsPictures: true))
+        #expect(fake.prepares == 1, "The pictures are readied once for as long as a page draws them")
         #expect(await settingsLinkWait { Set(status(SettingsItemsLink.pictures, SettingsItemPictures.self)?.tags ?? []) == [clock, wifi] })
         #expect(fake.saves == 1)
         let first = try #require(status(SettingsItemsLink.pictures, SettingsItemPictures.self)).revision
@@ -263,7 +287,8 @@ final class SettingsItemsMirrorTests {
     @Test("The pictures the app names are read from its file, which is only ever read")
     func pictures() async throws {
         let appState = AppState()
-        let feature = SettingsChildFeature.items(mirror: mirror(appState))
+        let mirror = mirror(appState)
+        let feature = SettingsChildFeature.items(mirror: mirror)
         let imageCache = appState.imageCache
         #expect(imageCache.hasLoadedFromDisk, "This process never reads the file by itself")
         let (clock, wifi, unsaved) = (Fixture.tag("Clock", windowID: 5), Fixture.tag("Wi-Fi"), Fixture.tag("Unsaved"))
@@ -273,24 +298,25 @@ final class SettingsItemsMirrorTests {
         queue.sync {}
         let slot = imageCache.glyphSlot(for: clock)
 
-        func show(_ revision: Int, _ tags: [MenuBarItemTag]) throws {
+        func show(_ revision: Int, _ tags: [MenuBarItemTag]) async throws {
             try feature.statuses[SettingsItemsLink.pictures]?(Fixture.payload(SettingsItemPictures(revision: revision, tags: tags)))
+            await mirror.pictureRead?.value
         }
-        try show(1, [clock, unsaved])
+        try await show(1, [clock, unsaved])
         #expect(Set(imageCache.capturesByTag.keys) == [clock], "Only what the app names and the file holds")
         #expect(imageCache.image(for: clock)?.cgImage.width == 20)
         #expect(await settingsLinkWait { slot.capture?.cgImage.width == 20 })
 
         let shown = imageCache.capturesByTag[clock]?.cgImage
-        try show(2, [clock, wifi])
+        try await show(2, [clock, wifi])
         #expect(imageCache.capturesByTag[clock]?.cgImage === shown, "An unchanged picture is not decoded again")
         #expect(imageCache.capturesByTag[wifi]?.cgImage.width == 30)
 
         try store.enqueueSave([clock: MenuBarItemGlyphCapture.sample(width: 40)])
         queue.sync {}
-        try show(3, [clock, wifi])
+        try await show(3, [clock, wifi])
         #expect(imageCache.capturesByTag.mapValues(\.cgImage.width) == [clock: 40])
-        try show(4, [])
+        try await show(4, [])
         #expect(imageCache.capturesByTag.isEmpty)
         #expect(MenuBarItemImageCacheDiskStore.savedPictures(at: url)?.count == 1)
 
@@ -315,7 +341,8 @@ final class SettingsItemsMirrorTests {
         try cache.setCapture(MenuBarItemGlyphCapture.sample(width: 30), for: wifi)
 
         let appState = AppState()
-        let child = SettingsChildFeature.items(mirror: mirror(appState))
+        let mirror = mirror(appState)
+        let child = SettingsChildFeature.items(mirror: mirror)
         var read: [[MenuBarItemTag: Int]] = []
         let relay = SettingsItemsRelay(
             app: SettingsItemsRelay.App(
@@ -326,6 +353,7 @@ final class SettingsItemsMirrorTests {
                     await cache.saveToDiskAndLand()
                     // The settings process reads the file as the relay names the pictures.
                     try? child.statuses[SettingsItemsLink.pictures]?(Fixture.payload(SettingsItemPictures(tags: Array(cache.capturesByTag.keys))))
+                    await mirror.pictureRead?.value
                     read.append(appState.imageCache.capturesByTag.mapValues(\.cgImage.width))
                 },
                 releasePictures: {},
@@ -405,7 +433,7 @@ final class SettingsItemsMirrorTests {
         let relay = SettingsItemsRelay(app: fake.app, pace: SettingsItemsRelay.Pace(items: .milliseconds(1)))
         let (toChild, fromChild) = (Pipe(), Pipe())
         let host = SettingsProcessHost.piped(features: [.items(relay: relay) { SettingsBarColors() }], toChild: toChild, fromChild: fromChild)
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
 
         let appState = AppState()
         var session: SettingsProcessSession?

@@ -16,6 +16,20 @@ import Testing
 @MainActor
 @Suite("A Visible member left out of a pass is placed once it shows up")
 struct LeftOutMemberWatchTests {
+    @Test("The running apps are read again only after one started or quit")
+    func readsRunningAppsAfterAChange() async {
+        var reads = 0
+        let apps = RunningBundleIdentifiers(known: ["com.example.first"]) {
+            reads += 1
+            return ["com.example.second"]
+        }
+        #expect(await apps.current() == ["com.example.first"])
+        apps.appsChanged()
+        #expect(await apps.current() == ["com.example.second"])
+        #expect(await apps.current() == ["com.example.second"])
+        #expect(reads == 1)
+    }
+
     private typealias Situation = LeftOutMemberWatch.Situation
 
     private static let arrived = Situation(liveLeftOutMembers: ["istat"])

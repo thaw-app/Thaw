@@ -96,10 +96,10 @@ enum MenuBarAppearanceItems {
         notch: CGRect?
     ) async -> MenuBarGeometryRefresh.Snapshot? {
         let screenFrame = CGDisplayBounds(displayID)
-        let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+        let bar = MenuBarItemAXProvider.barEntries(on: screenFrame)
         let canCapture = menuEnd != nil && ScreenCapture.hasCachedScreenRecordingPermission
         let readAgain: @Sendable () -> [MenuBarAgentWindow.Entry]? = {
-            AXPrimitives.menuBarAgentWindowEntries(onDisplay: screenFrame, messagingTimeout: 0.05)
+            MenuBarItemAXProvider.barEntries(on: screenFrame)
         }
         // Only a capture that ran took long enough for the bar to move.
         return await readVisibleGeometry(from: bar, on: screenFrame, barAfterCapture: canCapture ? readAgain : nil) {

@@ -20,4 +20,10 @@ extension MenuBarSectionControlling {
     func isEffectivelyConcealed(_ item: MenuBarItem) -> Bool {
         ItemConcealment.isConcealed(item.uniqueIdentifier, in: effectivelyConcealedIdentifiers)
     }
+
+    /// The same answer for many items. The kit goes through every running app each time it is asked.
+    func concealmentCheck() -> (MenuBarItem) -> Bool {
+        let concealed = effectivelyConcealedIdentifiers
+        return { ItemConcealment.isConcealed($0.uniqueIdentifier, in: concealed) }
+    }
 }
