@@ -44,7 +44,7 @@ struct LayoutGroupNavigation {
             undoManager: appState.layoutUndo,
             folders: appState.groupFolders,
             sectionItems: { section in
-                let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+                let running = RunningApplications.shared.applications
                 return LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: running)
             }
         )

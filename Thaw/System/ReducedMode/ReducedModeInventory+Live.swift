@@ -15,7 +15,7 @@ extension ReducedModeInventory {
         let keys = store.positionsDomainIsAccessible() ? Array(store.currentPositions().keys) : nil
         let own = Bundle.main.bundleIdentifier
         return candidates(
-            running: NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.map {
+            running: RunningApplications.shared.applications.map {
                 Running(
                     bundleID: $0.bundleIdentifier,
                     name: $0.localizedName,

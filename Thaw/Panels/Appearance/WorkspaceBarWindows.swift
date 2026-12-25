@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
-import Combine
 import MenuBarModel
 import ThawConcurrency
 
@@ -72,7 +71,7 @@ final class WorkspaceBarFollow {
     private let sleep: @MainActor (Duration) async throws -> Void
     private let onChange: @MainActor ([CGRect]) -> Void
     private let slot = TaskSlot()
-    private var runningApps: AnyCancellable?
+    private var runningApps: RunningApplicationsWatch?
     private var followedPIDs: Set<pid_t> = []
     private var frames: [CGRect] = []
 
@@ -91,9 +90,7 @@ final class WorkspaceBarFollow {
     }
 
     static func runningOwnerPIDs() -> Set<pid_t> {
-        Set(WorkspaceBarWindows.ownerBundleIDs.flatMap {
-            NSRunningApplication.runningApplications(withBundleIdentifier: $0).map(\.processIdentifier)
-        })
+        RunningApplications.shared.current.processIDs(ofApps: WorkspaceBarWindows.ownerBundleIDs)
     }
 
     func update(wanted: Bool) {
@@ -103,10 +100,7 @@ final class WorkspaceBarFollow {
             return
         }
         guard runningApps == nil else { return }
-        // Launch notifications leave out apps without a Dock icon; this list has them.
-        runningApps = NSWorkspace.shared.publisher(for: \.runningApplications)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.ownersChanged() }
+        runningApps = RunningApplicationsWatch { [weak self] _ in self?.ownersChanged() }
         ownersChanged()
     }
 

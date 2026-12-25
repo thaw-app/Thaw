@@ -222,7 +222,7 @@ private struct LayoutItemPlacementSection: View {
     let lock: String?
 
     var body: some View {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         let ordered = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: running)
         ThawSection {
             Text("Section and group")

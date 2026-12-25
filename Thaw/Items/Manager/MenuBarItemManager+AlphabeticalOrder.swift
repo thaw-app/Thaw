@@ -62,7 +62,7 @@ extension MenuBarItemManager {
     func sortItems(in section: MenuBarSection.Name, direction: MenuBarItemSortDirection) {
         guard let appState, let controller = sectionController else { return }
         // Includes stand-ins for folded items and items overflow conceals.
-        let items = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
+        let items = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: RunningApplications.shared.applications)
         let groups = appState.itemGroupManager.resolvedGroups(for: items)
         // The sort menu is the user arranging in Layout, so Manual lets it move the items.
         ExplicitLayoutEdit.perform {

@@ -319,7 +319,7 @@ enum MenuBarSearchItemActions {
     }
 
     static func layoutItems(in section: MenuBarSection.Name, appState: AppState) -> [MenuBarItem] {
-        LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
+        LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: RunningApplications.shared.applications)
     }
 
     private static func withAppItems(of members: [MenuBarItem], among sourceItems: [MenuBarItem], appState: AppState) -> [MenuBarItem] {

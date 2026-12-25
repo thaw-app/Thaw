@@ -235,7 +235,7 @@ final class LayoutBarContainer: NSView {
         else {
             return
         }
-        let runningApplications = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let runningApplications = RunningApplications.shared.applications
         let displayedItems = LayoutDisplayedItems.items(
             in: section,
             appState: appState,
