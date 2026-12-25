@@ -13,9 +13,10 @@ import ThawAXCore
 extension CoveredBar {
     var isBarWhole: Bool {
         guard manager.overflowRevealRoom.added.isEmpty, manager.overflowReturningUndrawn.isEmpty else { return false }
+        let isConcealed = controller.concealmentCheck()
         return manager.managedItems.allSatisfy { item in
             item.isControlItem || item.tag.isSystemItem || controller.authoredSection(for: item.uniqueIdentifier) == .visible
-                || controller.isEffectivelyConcealed(item) || !HeldItemReveals.mayConceal(item.uniqueIdentifier, holds: .current)
+                || isConcealed(item) || !HeldItemReveals.mayConceal(item.uniqueIdentifier, holds: .current)
         }
     }
 
@@ -32,8 +33,9 @@ extension CoveredBar {
     /// By the name their items are listed under.
     func hiddenApps() -> Set<String> {
         let items = manager.managedItems.filter { !$0.isControlItem && !$0.tag.isSystemItem }
-        return Set(items.filter(controller.isEffectivelyConcealed).map(\.tag.namespace.description))
-            .subtracting(items.filter { !controller.isEffectivelyConcealed($0) }.map(\.tag.namespace.description))
+        let isConcealed = controller.concealmentCheck()
+        return Set(items.filter(isConcealed).map(\.tag.namespace.description))
+            .subtracting(items.filter { !isConcealed($0) }.map(\.tag.namespace.description))
     }
 
     func waitForWholeBar(every interval: Duration) async {

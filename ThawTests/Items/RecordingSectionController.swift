@@ -117,7 +117,16 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     }
 
     /// What is off the bar right now; empty unless a test sets it.
-    var effectivelyConcealedIdentifiers = Set<String>()
+    var effectivelyConcealedIdentifiers: Set<String> {
+        get {
+            concealmentReads += 1
+            return concealed
+        }
+        set { concealed = newValue }
+    }
+
+    private(set) var concealmentReads = 0
+    private var concealed = Set<String>()
 
     var shouldBridgeClockActivation: Bool {
         false
