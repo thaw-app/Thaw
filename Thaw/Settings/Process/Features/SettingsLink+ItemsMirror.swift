@@ -113,9 +113,15 @@ final class SettingsItemsMirror {
             // A later list of names has its own read, of a file at least as new.
             guard let self, !Task.isCancelled else { return }
             self.decoded = read
-            let captures = pictures.tags.compactMap { tag in read[tag.tagIdentifier].map { (tag, $0.capture) } }
-            imageCache.replaceCaptures(with: Dictionary(captures) { _, latest in latest })
+            imageCache.replaceCaptures(with: Self.captures(of: pictures.tags, in: read))
         }
+    }
+
+    private static func captures(
+        of tags: [MenuBarItemTag], in read: [String: SavedPicture]
+    ) -> [MenuBarItemTag: MenuBarItemGlyphCapture] {
+        let known = tags.compactMap { tag in read[tag.tagIdentifier].map { (tag, $0.capture) } }
+        return Dictionary(known) { _, latest in latest }
     }
 }
 

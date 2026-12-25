@@ -92,7 +92,7 @@ extension MenuBarItemManager {
     }
 
     /// Whether the app has an item Thaw lists or tracks, asked before its items are purged.
-    private func ownsMenuBarItems(_ app: NSRunningApplication) -> Bool {
+    func ownsMenuBarItems(_ app: NSRunningApplication) -> Bool {
         Self.ownsMenuBarItems(
             pid: app.processIdentifier,
             bundleID: app.bundleIdentifier,
@@ -123,9 +123,9 @@ extension MenuBarItemManager {
         }
     }
 
-    /// Rescans for the items of launched apps now, and again at +2.5 s and +5 s.
+    /// Rescans for the items of launched apps now, and again after each pause.
     /// Without a list of apps every rescan runs.
-    func refreshForLaunchedApps(_ apps: [NSRunningApplication]?) async {
+    func refreshForLaunchedApps(_ apps: [NSRunningApplication]?, pause: Duration = .seconds(2.5)) async {
         func isWorth(_ rescan: LaunchRescan) -> Bool {
             guard let apps else { return true }
             return apps.contains {
@@ -139,7 +139,7 @@ extension MenuBarItemManager {
         // Many apps register their status item more than a second after they start. The window-list
         // gate is dropped first: an item published only as an AXExtrasMenuBar child adds no window.
         for rescan in [LaunchRescan.second, .last] {
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: pause)
             guard isWorth(rescan) else { continue }
             periodicWindowListSignature = nil
             await cacheItemsIfNeeded()
@@ -161,7 +161,7 @@ extension MenuBarItemManager {
 
 /// The apps launched since the last rescan, kept while the launches are debounced.
 @MainActor
-private final class LaunchedApps {
+final class LaunchedApps {
     private var apps: [NSRunningApplication] = []
 
     func add(_ launched: [NSRunningApplication]) {
