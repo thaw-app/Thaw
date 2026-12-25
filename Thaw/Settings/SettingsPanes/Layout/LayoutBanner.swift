@@ -15,6 +15,8 @@ import MenuBarModel
 nonisolated enum LayoutBanner: Equatable {
     /// macOS has Thaw switched off in its menu bar settings, so nothing in the pane can work.
     case deniedBySystem
+    /// Thaw runs from outside /Applications, where macOS leaves its own icon off the bar.
+    case outsideApplications
     /// Some running apps' items cannot be read.
     case outOfReach
     /// macOS is hiding items behind its own overflow arrow because the bar has no room for them.
@@ -27,12 +29,14 @@ nonisolated enum LayoutBanner: Equatable {
 
     static func mostSerious(
         isDeniedBySystem: Bool,
+        runsOutsideApplications: Bool = false,
         hasItemsOutOfReach: Bool,
         isOutOfRoom: Bool,
         hasItemsMacOSHides: Bool,
         hasScreenRecording: Bool
     ) -> LayoutBanner? {
         if isDeniedBySystem { return .deniedBySystem }
+        if runsOutsideApplications { return .outsideApplications }
         if hasItemsOutOfReach { return .outOfReach }
         if isOutOfRoom { return .outOfRoom }
         if hasItemsMacOSHides { return .hiddenByMacOS }

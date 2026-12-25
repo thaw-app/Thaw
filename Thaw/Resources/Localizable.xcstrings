@@ -4998,6 +4998,12 @@
     "%@ runs" : {
       "comment" : "On the Modules page, in What runs on its own: a trigger for this app (%@) while it runs"
     },
+    "%@ runs from outside the Applications folder" : {
+
+    },
+    "%@ runs from outside the Applications folder, so macOS can leave its icon off the menu bar." : {
+
+    },
     "%@ runs from outside the Applications folder, so macOS leaves it off the menu bar while other items are hidden." : {
       "comment" : "Settings > Troubleshooting, What's happening?: the value is one menu bar item"
     },
@@ -94668,6 +94674,9 @@
         }
       }
     },
+    "Quit %@, move it into the main Applications folder (not the one in your home folder) and open it again." : {
+
+    },
     "Quit & Clear Cache" : {
       "localizations" : {
         "cs" : {
@@ -148988,6 +148997,9 @@
     },
     "macOS also uses this for “%@”." : {
       "comment" : "Under a shortcut. A macOS shortcut's name as System Settings shows it, or an Apple menu command."
+    },
+    "macOS can leave the %@ icon off the menu bar while other items are hidden. Quit %@, move it into the main Applications folder (not the one in your home folder) and open it again." : {
+
     },
     "macOS didn't apply that change. Try again." : {
       "localizations" : {

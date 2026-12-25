@@ -72,6 +72,7 @@ the items under New and Fixed.
 - The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
 - Now Playing keeps its cover art in Settings › Layout and the Thaw Bar when the art has little color, instead of showing a solid square.
 - Settings › Layout no longer uses more and more memory the longer it stays open.
+- Thaw now says when it runs from outside the Applications folder, which can keep its icon off the menu bar. General, Layout and Troubleshooting name the cause and how to fix it. Reported by @davidcelis in [#1699](https://github.com/thaw-app/Thaw/issues/1699).
 
 ## [3.1.0-beta.1] - 2026-12-23
 

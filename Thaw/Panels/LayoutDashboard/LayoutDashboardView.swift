@@ -56,6 +56,8 @@ struct LayoutDashboardView: View {
                 // Away from the bar it edits the window only reads, and the notice above says so.
                 if model.pin.isEditable, let banner = warnings.banner(itemManager: appState.itemManager) {
                     LayoutWarningView(banner: banner, state: $warnings, itemManager: appState.itemManager)
+                        // Its text wraps, so a long one must not widen the window.
+                        .frame(idealWidth: LayoutDashboardMetrics.windowMinSize.width - 2 * ThawSpacing.inset)
                         .padding(ThawSpacing.inset)
                 }
                 // Done stays reachable for as long as an edit is on, wherever the window is.

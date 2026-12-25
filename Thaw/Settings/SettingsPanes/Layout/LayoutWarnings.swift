@@ -15,6 +15,8 @@ import ThawUI
 struct LayoutWarningState: Equatable {
     /// Set while macOS has Thaw itself switched off in its menu bar settings.
     var isDeniedBySystem = false
+    /// Set when Thaw itself runs from outside /Applications.
+    var runsOutsideApplications = false
     /// Set while macOS is not drawing some Visible items on the display the bars show.
     var shortfall = BarShortfall()
     /// While editing, what does not fit goes to the Thaw Bar on Done, so running out of room is no warning.
@@ -36,6 +38,7 @@ struct LayoutWarningState: Equatable {
     func banner(hasItemsOutOfReach: Bool, hasScreenRecording: Bool) -> LayoutBanner? {
         LayoutBanner.mostSerious(
             isDeniedBySystem: isDeniedBySystem,
+            runsOutsideApplications: runsOutsideApplications,
             hasItemsOutOfReach: hasItemsOutOfReach,
             isOutOfRoom: barsAreOutOfRoom,
             hasItemsMacOSHides: !shortfall.hiddenByMacOS.isEmpty && !isEditingNativeLayout,
@@ -57,6 +60,8 @@ struct LayoutWarningView: View {
         switch banner {
         case .deniedBySystem:
             ThawPlacementWarning(block: .deniedBySystem)
+        case .outsideApplications:
+            ThawPlacementWarning(block: .outsideApplications)
         case .outOfReach:
             SettingsWarningPill(
                 title: "Some menu bar items are out of reach",
@@ -105,6 +110,7 @@ struct LayoutWarningSync: ViewModifier {
     @Environment(AppState.self) private var appState
     @Binding var state: LayoutWarningState
     let itemManager: MenuBarItemManager
+    var runsOutsideApplications = ControlItem.runsOutsideApplications
 
     func body(content: Content) -> some View {
         content
@@ -116,6 +122,7 @@ struct LayoutWarningSync: ViewModifier {
                 ) { state.shortfall = $0 }
             )
             .task {
+                state.runsOutsideApplications = runsOutsideApplications
                 guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
                 for await block in item.$placementBlock.values {
                     state.isDeniedBySystem = block == .deniedBySystem
