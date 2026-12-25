@@ -67,12 +67,15 @@ enum LayoutReorderUndo {
     /// The section's persistence order, with anchored system items trailed where the section calls for it.
     /// A drop commits this order and a drag's undo restores it.
     static func sectionOrder(for container: LayoutBarContainer) -> [MenuBarItem] {
-        let orderedItems = LayoutBarPaddingView.layoutItemsForPersistence(from: container.arrangedViews)
-        guard container.section != .visible,
-              !LayoutBarPaddingView.allowsAnchoredSystemItemReordering(appState: container.appState)
-        else {
-            return orderedItems
-        }
-        return MenuBarBackendProvider.current.anchoredSystemItemsTrail(in: orderedItems)
+        sectionOrder(
+            LayoutBarPaddingView.layoutItemsForPersistence(from: container.arrangedViews),
+            in: container.section,
+            appState: container.appState
+        )
+    }
+
+    static func sectionOrder(_ items: [MenuBarItem], in section: MenuBarSection.Name, appState: AppState?) -> [MenuBarItem] {
+        guard section != .visible, !LayoutBarPaddingView.allowsAnchoredSystemItemReordering(appState: appState) else { return items }
+        return MenuBarBackendProvider.current.anchoredSystemItemsTrail(in: items)
     }
 }

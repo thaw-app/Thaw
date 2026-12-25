@@ -73,7 +73,7 @@ extension AppSettings {
     func resetLayout() {
         layout.enableAlwaysHiddenSection = Defaults.DefaultValue.enableAlwaysHiddenSection
         layout.showAllSectionsOnUserDrag = Defaults.DefaultValue.showAllSectionsOnUserDrag
-        appState?.itemManager.updateNewItemsPlacement(section: .hidden, arrangedViews: [])
+        appState?.itemManager.updateNewItemsPlacement(section: .hidden, neighbors: nil)
         layout.sectionDividerStyle = Defaults.DefaultValue.sectionDividerStyle
         layout.customSectionDividerImage = nil
         layout.customSectionDividerIsTemplate = Defaults.DefaultValue.customSectionDividerIsTemplate

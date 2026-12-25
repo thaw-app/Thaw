@@ -15,41 +15,6 @@ extension LayoutBarPaddingView {
         set { container.arrangedViews = newValue }
     }
 
-    func layoutWatchdogDuration() -> Duration {
-        MenuBarItemManager.layoutWatchdogTimeout
-    }
-
-    @MainActor
-    func resetStabilizingStateIfNeeded() async {
-        if isStabilizing {
-            isStabilizing = false
-            setDimmed(false)
-            container.acceptsViewUpdates = true
-        }
-    }
-
-    func setDimmed(_ visible: Bool) {
-        LayoutBarMotion.fade(container, to: visible ? 0.6 : 1.0)
-    }
-
-    /// Whether items in the section currently have live AX elements to reorder.
-    func sectionIsPhysicallyLive(
-        _ section: MenuBarSection.Name,
-        controller: (any MenuBarSectionControlling)?
-    ) -> Bool {
-        switch section {
-        case .visible: // Under Native Layout editing a drop only records the order, applied on Done.
-            return container.appState?.itemManager.overflowArrangingHold.isHeld != true
-        case .hidden:
-            guard let revealed = controller?.revealedSection else {
-                return false
-            }
-            return revealed == .hidden || revealed == .alwaysHidden
-        case .alwaysHidden:
-            return controller?.revealedSection == .alwaysHidden
-        }
-    }
-
     /// Builds the ordered item list from the layout bar's current visual
     /// arrangement. The visible Thaw control (Thaw.ControlItem.Visible) is
     /// included so a layout-bar drag can commit the icon's new slot; hidden
@@ -78,51 +43,26 @@ extension LayoutBarPaddingView {
     func orderedLayoutItems() -> [MenuBarItem] {
         Self.layoutItemsForPersistence(from: arrangedViews)
     }
+}
 
-    /// Ensures the dragged item remains in the intended section and its icon appears.
-    func stabilizePlacement(
-        of item: MenuBarItem,
-        to destination: MenuBarItemManager.MoveDestination,
-        expectedSection: MenuBarSection.Name,
-        appState: AppState,
-        anchorFallbacks: [MenuBarItemManager.MoveDestination] = []
-    ) async {
-        await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
-
-        func isInExpectedSection() -> Bool {
-            appState.itemManager.itemCache[expectedSection].contains { $0.tag == item.tag }
+extension LayoutBarPaddingView: LayoutEditSurface {
+    var badgeNeighbors: LayoutEdit<MenuBarItem>.BadgeNeighbors? {
+        guard let badge = arrangedViews.firstIndex(where: \.isNewItemsBadge) else { return nil }
+        let items = arrangedViews.map { view -> MenuBarItem? in
+            if case let .item(item) = view.kind { item } else { nil }
         }
+        return .init(left: items[..<badge].compactMap(\.self).last, right: items[(badge + 1)...].compactMap(\.self).first)
+    }
 
-        if !isInExpectedSection() {
-            // Allow macOS a brief moment to settle, then retry once.
-            try? await Task.sleep(for: .milliseconds(120))
-            do {
-                let recoveringStrandedVisibleControl = MenuBarItemGeometry.isStrandedVisibleControl(
-                    item, screens: BarAxis.liveDisplayBounds()
-                )
-                // A divider-anchored destination is a deliberate section
-                // transition; without the opt-in, move() refuses control
-                // item targets on macOS 27.
-                // User-driven placement recovery: preempt background reconcile.
-                try await appState.itemManager.move(
-                    item: item,
-                    to: destination,
-                    options: ItemMoveOptions(allowSectionBoundaryTarget: destination.targetItem.isControlItem, allowParkedOffMenuBarSource: recoveringStrandedVisibleControl, anchorFallbacks: anchorFallbacks, isUserInitiated: true)
-                )
-                await appState.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
-            } catch {
-                Self.diagLog.error("Stabilize move failed: \(error)")
-            }
-        }
+    func setDimmed(_ isDimmed: Bool) {
+        LayoutBarMotion.fade(container, to: isDimmed ? 0.6 : 1.0)
+    }
 
-        // Refresh images so icons show immediately in the UI without clearing to avoid temporary gaps.
-        await MainActor.run {
-            appState.imageCache.performCacheCleanup()
+    func resetStabilizingStateIfNeeded() {
+        if isStabilizing {
+            isStabilizing = false
+            setDimmed(false)
+            container.acceptsViewUpdates = true
         }
-        // No concealed-glyph prewarm here: the dropped item's glyph is already
-        // cached, and gap-filling the concealed sections after every drop
-        // flashes the whole hidden set on the live bar. The pane's gap-fill
-        // runs when it opens and from the stabilize watchdog instead.
-        await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
     }
 }
