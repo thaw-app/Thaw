@@ -8,10 +8,78 @@
 import CoreGraphics
 import MenuBarModel
 
+/// A section controller that never acts on the menu bar: its writes do nothing.
+@MainActor
+protocol ReadOnlySectionControlling: MenuBarSectionControlling {}
+
+extension ReadOnlySectionControlling {
+    func beginClockActivationBridge(scope _: ClockActivationBridgeScope) -> Bool {
+        false
+    }
+
+    func endClockActivationBridge() { /* Only the running section engine acts. */ }
+
+    func setOverflowHiddenIdentifiers(_: Set<String>) -> Bool {
+        false
+    }
+
+    func setOverflowHiddenItems(_: [MenuBarItem]) -> Bool {
+        false
+    }
+
+    func resetAssignment(to _: [String: MenuBarSectionName]) { /* Only the running section engine acts. */ }
+
+    func applyProfileLayout(itemSectionMap _: [String: String], itemOrder _: [String: [String]]) { /* Only the running section engine acts. */ }
+
+    func show(_: MenuBarSectionName, reconcileBoundary _: Bool, synchronizeOrder _: Bool) { /* Only the running section engine acts. */ }
+
+    func hideRevealedSections() { /* Only the running section engine acts. */ }
+
+    func revealItemTemporarily(_: String) { /* Only the running section engine acts. */ }
+
+    func scheduleTemporaryItemConceal(_: String) { /* Only the running section engine acts. */ }
+
+    func setSectionOrder(_: [String], for _: MenuBarSectionName) { /* Only the running section engine acts. */ }
+
+    func setSectionOrder(from _: [MenuBarItem], for _: MenuBarSectionName) { /* Only the running section engine acts. */ }
+
+    var shouldBridgeClockActivation: Bool {
+        false
+    }
+
+    func setSection(_: MenuBarSectionName, identifier _: String) { /* Only the running section engine acts. */ }
+
+    func setSection(_: MenuBarSectionName, item _: MenuBarItem) { /* Only the running section engine acts. */ }
+
+    func concealTemporarilyRevealedItem(_: String) { /* Only the running section engine acts. */ }
+
+    func concealItemTemporarily(_: String) { /* Only the running section engine acts. */ }
+
+    func revealTransientlyConcealedItem(_: String) { /* Only the running section engine acts. */ }
+
+    func regatherGroups() { /* Only the running section engine acts. */ }
+
+    func pulseRestrictionAfterReflow(liveItems _: [MenuBarItem]) -> Bool {
+        false
+    }
+
+    func notePreferredPositionsSelfWrite() { /* Only the running section engine acts. */ }
+
+    func refreshHidingAvailability() -> Bool {
+        false
+    }
+
+    func refresh(forceRestrictionPulse _: Bool, forceReapply _: Bool) { /* Only the running section engine acts. */ }
+
+    func repairGroupInvariantIfNeeded() -> MenuBarItemGroupPolicy.CanonicalizationReport? {
+        nil
+    }
+}
+
 /// A no-op section controller used until performSetup(with:) supplies the
 /// real one, so callers never need to check whether a controller exists.
 @MainActor
-final class InertSectionController: MenuBarSectionControlling {
+final class InertSectionController: ReadOnlySectionControlling {
     var sectionAssignment: [String: MenuBarSectionName] {
         [:]
     }
@@ -54,12 +122,6 @@ final class InertSectionController: MenuBarSectionControlling {
         []
     }
 
-    func beginClockActivationBridge(scope _: ClockActivationBridgeScope) -> Bool {
-        false
-    }
-
-    func endClockActivationBridge() { /* Nothing to do until setup supplies the real controller. */ }
-
     func displayOrdered(_ items: [MenuBarItem], in _: MenuBarSectionName) -> [MenuBarItem] {
         items
     }
@@ -76,33 +138,9 @@ final class InertSectionController: MenuBarSectionControlling {
         nil
     }
 
-    func setOverflowHiddenIdentifiers(_: Set<String>) -> Bool {
-        false
-    }
-
-    func setOverflowHiddenItems(_: [MenuBarItem]) -> Bool {
-        false
-    }
-
     var overflowHiddenIdentifiers: Set<String> {
         []
     }
-
-    func resetAssignment(to _: [String: MenuBarSectionName]) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func applyProfileLayout(itemSectionMap _: [String: String], itemOrder _: [String: [String]]) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func show(_: MenuBarSectionName, reconcileBoundary _: Bool, synchronizeOrder _: Bool) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func hideRevealedSections() { /* Nothing to do until setup supplies the real controller. */ }
-
-    func revealItemTemporarily(_: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func scheduleTemporaryItemConceal(_: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func setSectionOrder(_: [String], for _: MenuBarSectionName) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func setSectionOrder(from _: [MenuBarItem], for _: MenuBarSectionName) { /* Nothing to do until setup supplies the real controller. */ }
 
     var sectionItemOrder: [MenuBarSectionName: [String]] {
         [:]
@@ -114,37 +152,5 @@ final class InertSectionController: MenuBarSectionControlling {
 
     var effectivelyConcealedIdentifiers: Set<String> {
         []
-    }
-
-    var shouldBridgeClockActivation: Bool {
-        false
-    }
-
-    func setSection(_: MenuBarSectionName, identifier _: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func setSection(_: MenuBarSectionName, item _: MenuBarItem) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func concealTemporarilyRevealedItem(_: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func concealItemTemporarily(_: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func revealTransientlyConcealedItem(_: String) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func regatherGroups() { /* Nothing to do until setup supplies the real controller. */ }
-
-    func pulseRestrictionAfterReflow(liveItems _: [MenuBarItem]) -> Bool {
-        false
-    }
-
-    func notePreferredPositionsSelfWrite() { /* Nothing to do until setup supplies the real controller. */ }
-
-    func refreshHidingAvailability() -> Bool {
-        false
-    }
-
-    func refresh(forceRestrictionPulse _: Bool, forceReapply _: Bool) { /* Nothing to do until setup supplies the real controller. */ }
-
-    func repairGroupInvariantIfNeeded() -> MenuBarItemGroupPolicy.CanonicalizationReport? {
-        nil
     }
 }

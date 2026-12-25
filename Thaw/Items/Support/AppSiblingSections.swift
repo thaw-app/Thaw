@@ -20,7 +20,7 @@ nonisolated enum AppWideHidingRule: Equatable, Sendable {
 }
 
 /// Where macOS puts an item of a split app, when that differs from its section in Layout.
-nonisolated enum AppWideOverride: Equatable, Sendable {
+nonisolated enum AppWideOverride: Codable, Equatable, Sendable {
     /// A Visible item that is not on the bar because an item of its app is in this concealed section.
     case hiddenWithApp(MenuBarSection.Name)
     /// An item of this concealed section that stays on the bar because an item of its app is Visible.

@@ -1,0 +1,182 @@
+//
+//  SettingsLink+LayoutMirror.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import CoreGraphics
+import Foundation
+import MenuBarModel
+import Observation
+
+/// Answers what the app last sent about the sections, for the settings process, which has no section engine.
+@MainActor
+@Observable
+final class MirroredSectionController: ReadOnlySectionControlling {
+    var sections = LayoutState.Sections()
+    var items = LayoutState.Items()
+
+    var isOperational: Bool {
+        sections.isOperational
+    }
+
+    var isHidingAvailable: Bool {
+        sections.isHidingAvailable
+    }
+
+    var isRestrictionApplied: Bool {
+        sections.isRestrictionApplied
+    }
+
+    var revealedSection: MenuBarSectionName? {
+        sections.revealed
+    }
+
+    var sectionAssignment: [String: MenuBarSectionName] {
+        sections.assignment
+    }
+
+    var sectionItemOrder: [MenuBarSectionName: [String]] {
+        Dictionary(uniqueKeysWithValues: MenuBarSectionName.allCases.compactMap { section in
+            sections.order[section.rawValue].map { (section, $0) }
+        })
+    }
+
+    var overflowHiddenIdentifiers: Set<String> {
+        Set(sections.overflowHidden)
+    }
+
+    var effectivelyConcealedIdentifiers: Set<String> {
+        Set(sections.concealed)
+    }
+
+    func section(for item: MenuBarItem) -> MenuBarSectionName {
+        section(for: item.uniqueIdentifier)
+    }
+
+    func section(for identifier: String) -> MenuBarSectionName {
+        items.places[identifier]?.section ?? authoredSection(for: identifier)
+    }
+
+    func authoredSection(for identifier: String) -> MenuBarSectionName {
+        items.places[identifier]?.authored
+            ?? sections.assignment[identifier]
+            ?? sections.assignment[MenuBarItemTag.canonicalPersistentIdentifier(identifier)]
+            ?? .visible
+    }
+
+    func isSectionHidden(_ section: MenuBarSectionName) -> Bool {
+        sections.concealedSections.contains(section)
+    }
+
+    func isNativeOverflowActive(on displayID: CGDirectDisplayID) -> Bool {
+        items.overflows.contains { $0.displayID == displayID && $0.isActive }
+    }
+
+    func nativeOverflowControlBounds(on displayID: CGDirectDisplayID) -> [CGRect] {
+        items.overflows.first { $0.displayID == displayID }?.controlBounds ?? []
+    }
+
+    /// In the order the app lists them, with any it doesn't list after the rest.
+    func ordered(_ items: [MenuBarItem], in section: MenuBarSectionName) -> [MenuBarItem] {
+        let rows = self.items.rows[section.rawValue] ?? []
+        let places = Dictionary(rows.enumerated().map { ($0.element, $0.offset) }) { first, _ in first }
+        return items.enumerated()
+            .map { (item: $0.element, place: places[$0.element.uniqueIdentifier] ?? .max, offset: $0.offset) }
+            .sorted { ($0.place, $0.offset) < ($1.place, $1.offset) }
+            .map(\.item)
+    }
+
+    /// The items the engine retains are in the app's rows already.
+    func snapshot(for _: String) -> MenuBarItem? {
+        nil
+    }
+
+    var assignedSnapshotTags: Set<MenuBarItemTag> {
+        []
+    }
+}
+
+/// The settings process's side of the layout: what the app last sent, and word to the app of whether a Layout page is shown.
+@MainActor
+@Observable
+final class LayoutStateMirror {
+    let controller = MirroredSectionController()
+    private(set) var conditions = LayoutState.Conditions()
+    private(set) var groups = LayoutState.Groups()
+    private(set) var spacers = LayoutState.Spacers()
+    private(set) var customItems: [CustomMenuBarItem] = []
+    private(set) var history = LayoutHistory()
+
+    @ObservationIgnored private let navigationState: AppNavigationState
+    @ObservationIgnored private let feedback: LayoutBarFeedbackCenter
+    /// Whether this process shows a pane itself, as in SettingsItemsMirror.
+    @ObservationIgnored private let showsPane: (String) -> Bool
+    @ObservationIgnored private let report: (Bool) -> Void
+    @ObservationIgnored private var pageWatch: Task<Void, Never>?
+
+    init(
+        appState: AppState,
+        showsPane: @escaping (String) -> Bool = SettingsProcessRoute.ownProcessPanes.contains,
+        report: @escaping (Bool) -> Void
+    ) {
+        navigationState = appState.navigationState
+        feedback = appState.layoutFeedback
+        self.showsPane = showsPane
+        self.report = report
+    }
+
+    var showsLayout: Bool {
+        let pane = navigationState.settingsNavigationIdentifier
+        return pane == .menuBarLayout && navigationState.isSettingsPresented && showsPane(pane.rawValue)
+    }
+
+    /// The app's hello shows the link is up. The app takes silence for no page, so only a change from that is reported.
+    func startReporting() {
+        guard pageWatch == nil else { return }
+        pageWatch = Task { @MainActor [weak self] in
+            var reported = false
+            for await showsLayout in Observations({ [weak self] in self?.showsLayout }) {
+                guard let self, let showsLayout else { return }
+                guard showsLayout != reported else { continue }
+                reported = showsLayout
+                report(showsLayout)
+            }
+        }
+    }
+
+    /// The app clears its own notice in time, which clears this one too.
+    func show(_ notice: LayoutState.Notice) {
+        guard notice.refusal != feedback.refusal else { return }
+        if let refusal = notice.refusal {
+            feedback.post(refusal)
+        } else {
+            feedback.clear()
+        }
+    }
+
+    var feature: SettingsChildFeature {
+        SettingsChildFeature(statuses: [
+            SettingsItemsLink.hello: { [self] _ in startReporting() },
+            LayoutSettingsLink.sections: Self.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
+            LayoutSettingsLink.items: Self.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
+            LayoutSettingsLink.conditions: Self.reading(LayoutState.Conditions.self) { [self] in conditions = $0 },
+            LayoutSettingsLink.groups: Self.reading(LayoutState.Groups.self) { [self] in groups = $0 },
+            LayoutSettingsLink.spacers: Self.reading(LayoutState.Spacers.self) { [self] in spacers = $0 },
+            LayoutSettingsLink.customItems: Self.reading([CustomMenuBarItem].self) { [self] in customItems = $0 },
+            LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in history = $0 },
+            LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
+        ])
+    }
+
+    private static func reading<Value: Decodable>(_: Value.Type, _ keep: @escaping (Value) -> Void) -> (Data) -> Void {
+        { payload in SettingsLinkPayload.decode(Value.self, from: payload).map(keep) }
+    }
+}
+
+extension SettingsChildFeature {
+    static func layout(_ appState: AppState) -> SettingsChildFeature {
+        LayoutStateMirror(appState: appState) { SettingsRemote.current?.perform(LayoutSettingsLink.listen, $0) }.feature
+    }
+}

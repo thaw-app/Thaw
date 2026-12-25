@@ -1,0 +1,165 @@
+//
+//  SettingsLink+Layout.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import Combine
+import Foundation
+import Observation
+import PlatformRuntimeKit
+
+/// The Layout page's share of the link. The app keeps the menu bar, the layout and its undo history,
+/// and sends what the page shows of them while a Layout page is open in the settings process.
+nonisolated enum LayoutSettingsLink {
+    /// Each part is a topic of its own, so a change sends only the part it is in.
+    static let sections = "layout.state.sections"
+    static let items = "layout.state.items"
+    static let conditions = "layout.state.conditions"
+    static let groups = "layout.extras.groups"
+    static let spacers = "layout.extras.spacers"
+    static let customItems = "layout.extras.customItems"
+    static let history = "layout.history"
+    static let notice = "layout.notice"
+    /// Sent by the settings process: whether it shows a Layout page.
+    static let listen = "layout.listen"
+}
+
+/// Reads the layout for the settings process. It does nothing until a Layout page is open there,
+/// and stops when that page or the process goes.
+@MainActor
+@Observable
+final class LayoutStateRelay {
+    /// What the relay reads from the app.
+    struct App {
+        var sections: @MainActor () -> LayoutState.Sections
+        var items: @MainActor () -> LayoutState.Items
+        var conditions: @MainActor () -> LayoutState.Conditions
+        /// Fires around a change that no observation of the readings above notices.
+        var changes: @MainActor () -> AnyPublisher<Void, Never>
+    }
+
+    private(set) var isListening = false
+    /// The last reading of each part. Nil sends nothing.
+    private(set) var sections: LayoutState.Sections?
+    private(set) var items: LayoutState.Items?
+    private(set) var conditions: LayoutState.Conditions?
+    /// Counts the changes that no observation notices.
+    private var revision = 0
+
+    @ObservationIgnored private let app: App
+    /// How long a part rests after a reading, so a burst of changes is read as one.
+    @ObservationIgnored private let pace: Duration
+    @ObservationIgnored private var followers = [Task<Void, Never>]()
+    @ObservationIgnored private var changes: AnyCancellable?
+    @ObservationIgnored private var runningApps: RunningApplicationsWatch?
+
+    init(app: App, pace: Duration = .milliseconds(100)) {
+        self.app = app
+        self.pace = pace
+    }
+
+    func listen(_ showsLayout: Bool) {
+        guard showsLayout != isListening else { return }
+        guard showsLayout else { return stop() }
+        isListening = true
+        // Published values fire before they change, so they are read on the next turn.
+        changes = app.changes().receive(on: DispatchQueue.main).sink { [weak self] in self?.revision += 1 }
+        runningApps = RunningApplicationsWatch { [weak self] _ in self?.revision += 1 }
+        followers = [
+            follow(app.sections) { $0.sections = $1 },
+            follow(app.items) { $0.items = $1 },
+            follow(app.conditions) { $0.conditions = $1 },
+        ]
+    }
+
+    func stop() {
+        followers.forEach { $0.cancel() }
+        followers = []
+        changes = nil
+        runningApps = nil
+        isListening = false
+        sections = nil
+        items = nil
+        conditions = nil
+    }
+
+    private func follow<Part: Equatable & Sendable>(
+        _ read: @escaping @MainActor () -> Part,
+        keep: @escaping @MainActor (LayoutStateRelay, Part) -> Void
+    ) -> Task<Void, Never> {
+        Task { @MainActor [weak self, pace] in
+            let readings = Observations { [weak self] in
+                _ = self?.revision
+                return read()
+            }
+            var kept: Part?
+            for await part in readings {
+                guard let self, !Task.isCancelled else { return }
+                if part != kept {
+                    kept = part
+                    keep(self, part)
+                }
+                try? await Task.sleep(for: pace)
+            }
+        }
+    }
+}
+
+extension LayoutStateRelay.App {
+    static func live(_ appState: AppState) -> LayoutStateRelay.App {
+        LayoutStateRelay.App(
+            sections: { [weak appState] in appState.map { LayoutState.Sections(reading: $0) } ?? LayoutState.Sections() },
+            items: { [weak appState] in appState.map { LayoutState.Items(reading: $0) } ?? LayoutState.Items() },
+            conditions: { [weak appState] in appState.map { LayoutState.Conditions(reading: $0) } ?? LayoutState.Conditions() },
+            changes: { [weak appState] in
+                appState?.menuBarManager.unobservedLayoutChanges ?? Empty(completeImmediately: false).eraseToAnyPublisher()
+            }
+        )
+    }
+}
+
+extension MenuBarManager {
+    /// Changes of the section engine and of Thaw's own icon, neither of which is observable. Fires before the change.
+    var unobservedLayoutChanges: AnyPublisher<Void, Never> {
+        let engine = runtimeSectionController?.objectWillChange.eraseToAnyPublisher()
+        let icon = controlItem(withName: .visible)?.$placementBlock.removeDuplicates().map { _ in () }.eraseToAnyPublisher()
+        return Publishers.MergeMany([engine, icon].compactMap(\.self)).eraseToAnyPublisher()
+    }
+}
+
+extension SettingsAppFeature {
+    static func layout(_ appState: AppState) -> SettingsAppFeature {
+        layout(appState, relay: LayoutStateRelay(app: .live(appState)))
+    }
+
+    static func layout(_ appState: AppState, relay: LayoutStateRelay) -> SettingsAppFeature {
+        /// Read only while a Layout page is open, so the app does no work for it otherwise.
+        func whileShown(_ read: @escaping (AppState) -> Data?) -> () -> Data? {
+            { [weak appState] in relay.isListening ? appState.flatMap(read) : nil }
+        }
+        return SettingsAppFeature(
+            statuses: [
+                LayoutSettingsLink.sections: { relay.sections.flatMap(SettingsLinkPayload.encode) },
+                LayoutSettingsLink.items: { relay.items.flatMap(SettingsLinkPayload.encode) },
+                LayoutSettingsLink.conditions: { relay.conditions.flatMap(SettingsLinkPayload.encode) },
+                LayoutSettingsLink.groups: whileShown {
+                    SettingsLinkPayload.encode(LayoutState.Groups(groups: $0.itemGroupManager.groupSet, folders: $0.groupFolders.state))
+                },
+                LayoutSettingsLink.spacers: whileShown {
+                    SettingsLinkPayload.encode(LayoutState.Spacers(spacers: $0.spacerManager.spacers, saveFailure: $0.spacerManager.lastPersistenceFailure))
+                },
+                LayoutSettingsLink.customItems: whileShown { SettingsLinkPayload.encode($0.customItems.items) },
+                LayoutSettingsLink.history: whileShown { SettingsLinkPayload.encode($0.layoutHistory.history) },
+                LayoutSettingsLink.notice: whileShown { SettingsLinkPayload.encode(LayoutState.Notice(refusal: $0.layoutFeedback.refusal)) },
+            ],
+            commands: [
+                LayoutSettingsLink.listen: { payload in
+                    SettingsLinkPayload.decode(Bool.self, from: payload).map(relay.listen)
+                },
+            ],
+            processEnded: { relay.stop() }
+        )
+    }
+}

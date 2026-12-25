@@ -159,12 +159,9 @@ final class GroupFolders {
     }
 
     private func persist() {
-        Defaults.store.set(folderIDs.map(\.uuidString).sorted(), forKey: Self.foldersKey)
-        var stored: [String: [String: String]] = [:]
-        for (id, style) in styles where folderIDs.contains(id) {
-            stored[id.uuidString] = style.storedEntry
-        }
-        Defaults.store.set(stored, forKey: Self.stylesKey)
+        let saved = state
+        Defaults.store.set(saved.folders, forKey: Self.foldersKey)
+        Defaults.store.set(saved.styles, forKey: Self.stylesKey)
     }
 
     private func applyStyle(to id: UUID) {
