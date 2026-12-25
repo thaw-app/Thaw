@@ -149,7 +149,7 @@ struct StrandSelection {
         return after
     }
 
-    /// A reversed divider makes visible items look hidden. Leave them in place until the controls settle.
+    /// A reversed divider makes visible items look hidden. Wait until both controls can be read on the same bar.
     static func dividerMisplacement(
         _ pair: ControlItemPair,
         among items: [MenuBarItem],
@@ -159,12 +159,15 @@ struct StrandSelection {
             return reason
         }
         let hidden = pair.hidden
-        guard !CacheDividers.isStandIn(hidden), !hidden.bounds.isEmpty,
-              let bar = displays.first(where: { $0.contains(hidden.bounds.center) }),
+        guard !CacheDividers.isStandIn(hidden), !hidden.bounds.isEmpty else { return nil }
+        guard let bar = displays.first(where: { $0.contains(hidden.bounds.center) }),
               let visible = items.first(where: {
                   $0.tag.matchesVisibleControlItem && $0.isOnScreen && !$0.bounds.isEmpty && bar.contains($0.bounds.center)
-              }),
-              !ControlOrderRules.controlTrioInCanonicalOrder(alwaysHidden: nil, hidden: hidden, visible: visible)
+              })
+        else {
+            return "cannot verify the Hidden divider against Thaw's icon on the same display"
+        }
+        guard !ControlOrderRules.controlTrioInCanonicalOrder(alwaysHidden: nil, hidden: hidden, visible: visible)
         else {
             return nil
         }

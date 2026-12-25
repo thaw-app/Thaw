@@ -522,6 +522,17 @@ struct StrandRepairPassTests {
         #expect(!outcome.aborted && outcome.strandsRemaining)
     }
 
+    @Test("An off-screen Thaw icon defers moves until the controls can be read together")
+    func offscreenControlDefersRepair() async {
+        controller.authoredSections[stranded.uniqueIdentifier] = .visible
+        let divider = StrandSelectionTests.hiddenDivider(x: 1700)
+        let fake = FakeStrandBar(bar: [stranded, StrandSelectionTests.offscreenControl, divider, Self.clock])
+        let outcome = await run(fake)
+        #expect(fake.calls.isEmpty)
+        #expect(!outcome.aborted && outcome.strandsRemaining)
+        #expect(memory.breaker.trips(for: strandID) == 0)
+    }
+
     @Test("A Hidden divider read right of the Clock skips the pass and asks for a retry")
     func misplacedDividerAsksForARetry() async {
         controller.authoredSections[stranded.uniqueIdentifier] = .visible
