@@ -28,6 +28,7 @@ public final class PickedFileAccess {
     /// Shows the configured panel and returns what was picked. Tests answer in its place.
     private let choose: @MainActor (NSOpenPanel) -> URL?
     private var scopedURL: URL?
+    private var isShowingPanel = false
     private let diagLog = DiagLog(category: "PickedFileAccess")
 
     public init(
@@ -118,9 +119,14 @@ public final class PickedFileAccess {
         }
     }
 
-    /// Shows the panel on the file's folder. Returns whether the user picked
-    /// that file.
+    /// Shows the panel on the file's folder. Returns whether the file can be
+    /// read after the choice. While a panel is open, another call reports the
+    /// current access instead of stacking a second panel over the modal loop.
     public func requestAccessViaOpenPanel() -> Bool {
+        guard !isShowingPanel else { return hasAccess }
+        isShowingPanel = true
+        defer { isShowingPanel = false }
+
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -140,6 +146,10 @@ public final class PickedFileAccess {
         scopedURL?.stopAccessingSecurityScopedResource()
         scopedURL = nil
         activateIfNeeded()
+        guard hasAccess else {
+            diagLog.info("Picked \(fileURL.lastPathComponent) did not grant access to it")
+            return false
+        }
         diagLog.info("Access granted to \(fileURL.lastPathComponent)")
         return true
     }
