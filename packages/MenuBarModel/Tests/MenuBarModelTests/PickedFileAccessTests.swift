@@ -192,6 +192,42 @@ struct PickedFileAccessTests {
         }
     }
 
+    @Test("Picking the file without gaining read access reports failure")
+    func pickingFileWithoutReadAccessReportsFailure() throws {
+        try withFixture { file, defaults in
+            let access = PickedFileAccess(
+                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
+            ) { _ in
+                try? FileManager.default.removeItem(at: file)
+                return file
+            }
+
+            #expect(!access.requestAccessViaOpenPanel())
+            #expect(!access.hasAccess)
+        }
+    }
+
+    @Test("A request while the open panel is up does not present another panel")
+    func reentrantPanelRequestDoesNotStackPanels() throws {
+        try withFixture { file, defaults in
+            var panelCount = 0
+            var innerResult: Bool?
+            var access: PickedFileAccess?
+            access = PickedFileAccess(
+                fileURL: file, bookmarkKey: bookmarkKey, title: "Title", message: "Message", prompt: "Grant", defaults: defaults
+            ) { _ in
+                panelCount += 1
+                innerResult = access?.requestAccessViaOpenPanel()
+                return file
+            }
+            let openedAccess = try #require(access)
+
+            #expect(openedAccess.requestAccessViaOpenPanel())
+            #expect(panelCount == 1)
+            #expect(innerResult == true)
+        }
+    }
+
     @Test("Picking a different file grants nothing")
     func pickingAnotherFileIsRefused() throws {
         try withFixture { file, defaults in

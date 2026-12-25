@@ -44,6 +44,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Choosing group.com.apple.controlcenter.plist in a file window no longer loops or reports access when macOS still refuses to read the file after you choose it. Requesting that file again while its window is already open does not stack another window. By @fkkonkr539.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden.
 - Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon on the same display.
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
