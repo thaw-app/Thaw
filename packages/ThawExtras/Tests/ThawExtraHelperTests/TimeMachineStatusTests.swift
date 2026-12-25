@@ -163,7 +163,7 @@ struct TimeMachinePollTests {
             label: "Time Machine",
             read: {
                 reads += 1
-                return samples[reads - 1]
+                return reads <= samples.count ? samples[reads - 1] : ""
             },
             announceStart: { starts += 1 },
             visibilityDidChange: {}
@@ -179,6 +179,10 @@ struct TimeMachinePollTests {
             #expect(starts == expected)
         }
         extra.setVisibility(hiddenByThaw: true, shown: false, watchingStarts: false)
+        // A check that should not have been scheduled runs only once the test yields.
+        for _ in 0 ..< 5 {
+            await Task.yield()
+        }
         #expect(reads == 6)
     }
 

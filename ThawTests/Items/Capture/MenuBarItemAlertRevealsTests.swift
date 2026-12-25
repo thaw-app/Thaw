@@ -62,6 +62,21 @@ struct AlertRevealPolicyTests {
         #expect(policy.lastReveals["a"] == start + policy.cooldown)
     }
 
+    @Test("A backup start ignores an icon change's cooldown, but holds back repeats and later icon changes")
+    func startCooldown() {
+        var policy = AlertRevealPolicy()
+        let icon = policy.shouldReveal("a", now: start)
+        let backup = policy.shouldRevealStart("a", now: start + .seconds(1))
+        let repeated = policy.shouldRevealStart("a", now: start + .seconds(2))
+        let iconDuringBackup = policy.shouldReveal("a", now: start + policy.cooldown)
+        let nextBackup = policy.shouldRevealStart("a", now: start + .seconds(1) + policy.cooldown)
+        #expect(icon)
+        #expect(backup)
+        #expect(!repeated)
+        #expect(!iconDuringBackup)
+        #expect(nextBackup)
+    }
+
     @Test("Each item has its own cooldown")
     func cooldownIsPerItem() {
         var policy = AlertRevealPolicy()
@@ -197,6 +212,56 @@ struct MenuBarItemAlertRevealWatcherTests {
         watcher.performSetup(with: appState, center: center, setBackupWatch: { _ in })
         center.post(name: Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted"), object: nil)
         #expect(controller.temporaryReveals.isEmpty)
+    }
+
+    @Test("A backup start reveals right after an icon change, and the icon turning after a start adds nothing", arguments: [true, false])
+    func backupStartAndIconChange(iconFirst: Bool) throws {
+        Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
+        let standIn = SystemExtraStandIn.timeMachine
+        let identifier = standIn.itemIdentifier
+        let title = String(identifier.dropFirst(standIn.bundleIdentifier.count + 1))
+        let tag = MenuBarItemTag(namespace: .string(standIn.bundleIdentifier), title: title, instanceIndex: 0)
+        try #require(tag.tagIdentifier == identifier)
+        MenuBarItemAlertReveals.setEnabled(true, for: identifier)
+        let appState = AppState()
+        let controller = controller([tag: .hidden])
+        appState.menuBarManager.sectionController = controller
+        let center = NotificationCenter()
+        let watcher = MenuBarItemAlertRevealWatcher()
+        watcher.performSetup(with: appState, center: center, setBackupWatch: { _ in })
+        let name = Notification.Name("\(ThawMenuBarIdentity.bundleIdentifier).extra.backupStarted")
+        watcher.process([tag: Self.glyph(red: 1)], sectionController: controller)
+        if iconFirst {
+            watcher.process([tag: Self.glyph(red: 0.2)], sectionController: controller)
+            #expect(controller.temporaryReveals.count == 1)
+            center.post(name: name, object: nil)
+            #expect(controller.temporaryReveals.count == 2)
+        } else {
+            center.post(name: name, object: nil)
+            #expect(controller.temporaryReveals.count == 1)
+            watcher.process([tag: Self.glyph(red: 0.2)], sectionController: controller)
+            #expect(controller.temporaryReveals.count == 1)
+        }
+        #expect(controller.scheduledConceals == controller.temporaryReveals)
+    }
+
+    @Test("A choice saved by the settings process reaches the helper when the app reads the settings again")
+    func backupWatchFollowsSettingsProcess() async {
+        Defaults.set([ModuleIdentifier.triggers.rawValue], forKey: .enabledModules)
+        let appState = AppState()
+        let side = appState.settingsProcessAppSide()
+        var watching: [Bool] = []
+        let watcher = MenuBarItemAlertRevealWatcher()
+        watcher.performSetup(with: appState, center: NotificationCenter(), setBackupWatch: { watching.append($0) })
+        await waitUntil { watching.last == false }
+        #expect(watching.last == false)
+        // Written straight to the defaults, as the other process does, so this one counts no write.
+        for enabled in [true, false] {
+            Defaults.set(enabled ? [SystemExtraStandIn.timeMachine.itemIdentifier] : [], forKey: .menuBarItemAlertReveals)
+            side.reloadSettings()
+            await waitUntil(within: .seconds(3)) { watching.last == enabled }
+            #expect(watching.last == enabled)
+        }
     }
 
     @Test("The helper flag and backup events follow the same opt-in across a settings change")

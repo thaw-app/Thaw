@@ -49,7 +49,7 @@ enum MenuBarItemAlertReveals {
 
 // MARK: - AlertRevealPolicy
 
-/// Pure decision logic for whether an icon change should reveal an item,
+/// Pure decision logic for whether an icon change or a backup start should reveal an item,
 /// kept separate from the watcher so the throttling is unit-testable.
 nonisolated struct AlertRevealPolicy {
     /// The minimum time between reveals of the same item, so an icon that
@@ -57,6 +57,7 @@ nonisolated struct AlertRevealPolicy {
     var cooldown = Duration.seconds(45)
 
     private(set) var lastReveals: [String: ContinuousClock.Instant] = [:]
+    private var lastStarts: [String: ContinuousClock.Instant] = [:]
 
     /// Returns whether identifier may reveal now, recording the reveal
     /// instant when it may.
@@ -64,6 +65,17 @@ nonisolated struct AlertRevealPolicy {
         if let last = lastReveals[identifier], last.duration(to: now) < cooldown {
             return false
         }
+        lastReveals[identifier] = now
+        return true
+    }
+
+    /// Returns whether a backup start may reveal identifier now. Only an earlier start holds it back,
+    /// not an icon change. It counts as a reveal, so the icon turning as the backup starts adds no second one.
+    mutating func shouldRevealStart(_ identifier: String, now: ContinuousClock.Instant) -> Bool {
+        if let last = lastStarts[identifier], last.duration(to: now) < cooldown {
+            return false
+        }
+        lastStarts[identifier] = now
         lastReveals[identifier] = now
         return true
     }
@@ -120,7 +132,10 @@ final class MenuBarItemAlertRevealWatcher {
                 guard let self, let appState = self.appState,
                       MenuBarItemAlertReveals.watched(in: appState).contains(identifier)
                 else { return }
-                self.reveal(identifier, through: appState.menuBarManager.sectionController, now: .now)
+                let controller = appState.menuBarManager.sectionController
+                guard Self.isConcealed(identifier, in: controller), self.policy.shouldRevealStart(identifier, now: .now) else { return }
+                self.diagLog.info("Backup start reported for \(identifier); revealing temporarily")
+                Self.reveal(identifier, through: controller)
             }
         }
         AnyCancellable { center.removeObserver(token) }.store(in: &cancellables)
@@ -138,11 +153,12 @@ final class MenuBarItemAlertRevealWatcher {
         AnyCancellable { task.cancel() }.store(in: &cancellables)
     }
 
-    private func reveal(_ identifier: String, through controller: any MenuBarSectionControlling, now: ContinuousClock.Instant) {
-        guard let section = controller.sectionAssignment[identifier], section != .visible,
-              policy.shouldReveal(identifier, now: now)
-        else { return }
-        diagLog.info("Icon change detected for \(identifier); revealing temporarily")
+    /// Only concealed items need surfacing; a visible item is already on screen.
+    private static func isConcealed(_ identifier: String, in controller: any MenuBarSectionControlling) -> Bool {
+        controller.sectionAssignment[identifier].map { $0 != .visible } ?? false
+    }
+
+    private static func reveal(_ identifier: String, through controller: any MenuBarSectionControlling) {
         controller.revealItemTemporarily(identifier)
         controller.scheduleTemporaryItemConcealUnlessHeld(identifier)
     }
@@ -187,7 +203,11 @@ final class MenuBarItemAlertRevealWatcher {
             guard let baseline, !MenuBarItemGlyphCapture.isVisuallyEqual(baseline, image) else {
                 continue
             }
-            reveal(identifier, through: sectionController, now: now)
+            guard Self.isConcealed(identifier, in: sectionController), policy.shouldReveal(identifier, now: now) else {
+                continue
+            }
+            diagLog.info("Icon change detected for \(identifier); revealing temporarily")
+            Self.reveal(identifier, through: sectionController)
         }
 
         // Forget baselines for items that are no longer opted in or present.
