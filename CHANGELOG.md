@@ -38,6 +38,7 @@ the items under New and Fixed.
 ### Changed
 
 - On macOS 27.4 and later, Settings › Layout › Options no longer shows Hiding method, since Native is the only one there, and its options are in fewer groups.
+- In Simple Mode, Settings runs in its own process, as it already did with Simple Mode off, so closing it frees its memory. Layout still runs in Thaw itself.
 
 ### Fixed
 
@@ -70,6 +71,7 @@ the items under New and Fixed.
 - With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
 - The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
 - Now Playing keeps its cover art in Settings › Layout and the Thaw Bar when the art has little color, instead of showing a solid square.
+- Settings › Layout no longer uses more and more memory the longer it stays open.
 
 ## [3.1.0-beta.1] - 2026-12-23
 
