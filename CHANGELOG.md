@@ -37,6 +37,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden.
 - Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon on the same display.
 - Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
 - Thaw no longer lets go of a hidden app it still watches for a badge, which could crash it some time after that app quit or restarted. By @mackid1993.

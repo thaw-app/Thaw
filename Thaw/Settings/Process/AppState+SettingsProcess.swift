@@ -63,6 +63,8 @@ extension AppState {
             reloadSettings: { [weak self] in
                 self?.settings.loadStoredValues()
                 self?.updatesManager.storedPreferencesChanged()
+                // The settings process counts its own writes to the item switches, so what follows them here reads them again.
+                MenuBarItemSwitchRevision.shared.bump()
             },
             openInApp: { [weak self] pane in self?.openSettingsInApp(pane: pane) },
             pageChanged: { [weak self] pane in

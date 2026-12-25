@@ -59,6 +59,27 @@ enum ExtraVisibilityChannel {
         log.info("hidden extras: \(bundleIDs.sorted())")
     }
 
+    /// The Time Machine helper reads this flag on launch and on visibility changes.
+    static func watchBackupStarts(_ enabled: Bool) {
+        watchBackupStarts(enabled, folder: ItemStandInSlot.folder, announce: announceChange)
+    }
+
+    static func watchBackupStarts(_ enabled: Bool, folder: URL, announce: () -> Void) {
+        let flag = folder.appending(path: "watch-backup-starts")
+        guard FileManager.default.fileExists(atPath: flag.path) != enabled else { return }
+        do {
+            if enabled {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try Data().write(to: flag, options: .atomic)
+            } else {
+                try FileManager.default.removeItem(at: flag)
+            }
+            announce()
+        } catch {
+            log.error("Could not update the Time Machine trigger: \(error.localizedDescription)")
+        }
+    }
+
     private static func announceChange() {
         DistributedNotificationCenter.default().postNotificationName(
             notification,
