@@ -75,6 +75,18 @@ struct VolatileTitleTests {
         ]) == ["\(bundle):Item"])
     }
 
+    @Test("OpenChamber's approval and error counts do not create a second item")
+    func openChamberCountsKeepOneIdentity() {
+        let bundle = "dev.openchamber.desktop"
+        #expect(MenuBarItemTag.hasVolatileTitles(bundle))
+        #expect(MenuBarItemTag.canonicalPersistentIdentifiers([
+            "\(bundle):Item-0",
+            "\(bundle):◆ 1",
+            "\(bundle):◆ 2",
+            "\(bundle):▲ 1",
+        ]) == ["\(bundle):Item"])
+    }
+
     @Test("Another app from the same developer is untouched")
     func doesNotMatchSiblingApps() {
         // A developer-wide match would collapse Googly Eyes' stable title too.

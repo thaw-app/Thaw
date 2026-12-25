@@ -171,7 +171,7 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
 
     /// Wholly volatile titles, such as Dato's date and event countdown, have no stable fragment; use sibling position instead.
     /// - Important: Add only apps with volatile titles in every item; instanceIndex alone distinguishes siblings, so reordering swaps identities.
-    private static let volatileTitleBundleMatchers: [(prefix: String, suffix: String)] = singleItemCalendarBundleMatchers + [
+    private static let volatileTitleBundleMatchers: [(prefix: String, suffix: String)] = singleItemCalendarBundleMatchers + singleItemCountBundleMatchers + [
         (prefix: "com.sindresorhus.Dato", suffix: ""),
         // ThermalForge's single temperature item uses instanceIndex to avoid migration shuffles.
         // Its startup "Item-0" fallback maps to the same placeholder, preserving identity across launch.
