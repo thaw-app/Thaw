@@ -149,7 +149,7 @@ struct StrandSelection {
         return after
     }
 
-    /// A reversed divider makes visible items look hidden. Wait until both controls can be read on the same bar.
+    /// An icon marked off screen can still have a frame on this bar. Only a reversed pair blocks repair.
     static func dividerMisplacement(
         _ pair: ControlItemPair,
         among items: [MenuBarItem],
@@ -159,15 +159,13 @@ struct StrandSelection {
             return reason
         }
         let hidden = pair.hidden
-        guard !CacheDividers.isStandIn(hidden), !hidden.bounds.isEmpty else { return nil }
-        guard let bar = displays.first(where: { $0.contains(hidden.bounds.center) }),
+        guard !CacheDividers.isStandIn(hidden), !hidden.bounds.isEmpty,
+              let bar = displays.first(where: { $0.contains(hidden.bounds.center) }),
               let visible = items.first(where: {
-                  $0.tag.matchesVisibleControlItem && $0.isOnScreen && !$0.bounds.isEmpty && bar.contains($0.bounds.center)
-              })
-        else {
-            return "cannot verify the Hidden divider against Thaw's icon on the same display"
-        }
-        guard !ControlOrderRules.controlTrioInCanonicalOrder(alwaysHidden: nil, hidden: hidden, visible: visible)
+                  $0.tag.matchesVisibleControlItem && bar.contains($0.bounds.center)
+                      && !$0.isParkedOffMenuBarBand(among: items, screens: displays)
+              }),
+              !ControlOrderRules.controlTrioInCanonicalOrder(alwaysHidden: nil, hidden: hidden, visible: visible)
         else {
             return nil
         }
