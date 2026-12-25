@@ -80,3 +80,18 @@ struct HiddenByMacOSWarning: View {
             : "\(list) run from outside the Applications folder, so macOS leaves their icons off the menu bar while other items are hidden. Move the apps into Applications and open them again, or choose the Native hiding method."
     }
 }
+
+#if DEBUG
+    /// Each wording the warning picks: no cause it can name, apps the person can move, apps that keep
+    /// themselves outside Applications, and a mix of the last two.
+    #Preview("macOS isn’t showing some items") {
+        VStack(alignment: .leading, spacing: ThawSpacing.row) {
+            HiddenByMacOSWarning(items: [.init(name: "Weather", place: .ordinary)])
+            HiddenByMacOSWarning(items: [.init(name: "Notes Helper", place: .movable), .init(name: "Timer", place: .movable)])
+            HiddenByMacOSWarning(items: [.init(name: "Sync Agent", place: .keptByItsApp)])
+            HiddenByMacOSWarning(items: [.init(name: "Notes Helper", place: .movable), .init(name: "Sync Agent", place: .keptByItsApp)])
+        }
+        .padding()
+        .frame(width: 640)
+    }
+#endif
