@@ -130,7 +130,7 @@ extension MenuBarItemManager {
             runningBundleIDs: running(),
             concealed: controller.overflowHiddenIdentifiers,
             nativeOverflowActive: arrowUp,
-            settled: allowsNewAbsentees && controller.revealedSection == nil && !barSettling.isRevealTransitionActive && !barSettling.isSettling
+            settled: allowsNewAbsentees && isBarSettled(for: controller)
         )
         let absentees = FoldedAbsentees.leavingOut(missing, apps: appsWithNothingFolded(among: missing, concealed: controller.overflowHiddenIdentifiers))
         foldedAbsenteeStore.widths = Dictionary(

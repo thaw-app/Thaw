@@ -51,6 +51,19 @@ struct HiddenWhenFullTests {
     }
 
     @MainActor
+    @Test("The choice is not offered for an app Native hiding cannot switch off, and stays for the others in its group")
+    func notOfferedForUnhideable() {
+        let stuck = ItemsFixture.item("Item-0", bundle: "com.example.stuck", x: 0, width: 40, windowID: 1)
+        let other = ItemsFixture.item("Item-0", bundle: "com.example.other", x: 40, width: 40, windowID: 2)
+        let manager = MenuBarItemManager()
+        #expect(HiddenWhenFull.offeredApps(of: [stuck], manager: manager, unhideable: ["com.example.stuck"]).isEmpty)
+        #expect(HiddenWhenFull.offeredApps(of: [stuck, other], manager: manager, unhideable: ["com.example.stuck"]) == ["com.example.other"])
+
+        HiddenWhenFull.set(true, apps: ["com.example.stuck"])
+        #expect(HiddenWhenFull.offeredApps(of: [stuck], manager: manager, unhideable: ["com.example.stuck"]) == ["com.example.stuck"], "a choice made earlier can be cleared")
+    }
+
+    @MainActor
     @Test("The Thaw Bar leaves out a chosen app that overflowed, not one the user hid")
     func thawBarList() {
         let item = ItemsFixture.item("cpu", bundle: "com.bjango.istatmenus.status", x: 0, width: 40, windowID: 1)

@@ -256,7 +256,9 @@ extension CoveredBar {
             // Only a real click carries modifiers, and Option opens another menu in many apps.
             let handed = await willOpen(item)
             await willPress(item)
-            BarPointer.postClick(isSecondary: isSecondary, flags: flags, at: CGPoint(x: min(max(x, place.minX + 2), place.maxX - 2), y: place.midY))
+            // The rest of the bar can have come back meanwhile and moved it. Asking every app would hold the click up for seconds.
+            let now = await ClickBoundsRead.revealedTarget(for: item, held: manager.itemCache.managedItems, asksEveryApp: false)?.bounds ?? place
+            BarPointer.postClick(isSecondary: isSecondary, flags: flags, at: CGPoint(x: min(max(x, now.minX + 2), now.maxX - 2), y: now.midY))
             return didOpen(item, under: handed)
         }
         await manager.clickConcealedItem(item: item, with: isSecondary ? .right : .left, on: displayID)

@@ -143,9 +143,7 @@ struct ReadOnlyPositionStore: MenuBarPositionStoring {
                 else { return nil }
                 return (item.bounds.midX, weight)
             }
-        let ascending = ControlItemSeating.axisAscends(members: memberAnchors)
-            ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
-            ?? true
+        let ascending = StoredWeights.ascend(members: memberAnchors, positions: positions)
 
         var working = positions
         var changed = [String]()

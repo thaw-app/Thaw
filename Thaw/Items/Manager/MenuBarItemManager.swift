@@ -613,7 +613,7 @@ final class MenuBarItemManager {
     func cancelPendingSectionOrderApply() {
         authoredVisibleOrderApplyTask?.cancel()
         authoredVisibleOrderApplyTask = nil
-        authoredVisibleOrderPendingPhysicalApply = false
+        authoredVisibleOrderPendingPhysicalApply = overflowArrangingHold.owesDrop
         repairs.withdraw(.arrivalOrderRestore)
     }
 
@@ -1475,14 +1475,12 @@ final class MenuBarItemManager {
     /// without this the arrangement reverts on the next assertion reflow.
     func recordExternalMoveOperation() {
         moveActivity.noteMoveOperation()
+        overflowArrangingHold.forgetOwedOrder()
         // The user just placed an icon by hand. That outranks a pane edit Thaw
         // has not managed to enact, and it must, or an edit stuck pending would
         // keep the cache mirror from ever learning their arrangement.
         if authoredVisibleOrderPendingPhysicalApply {
-            authoredVisibleOrderApplyTask?.cancel()
-            authoredVisibleOrderApplyTask = nil
-            authoredVisibleOrderPendingPhysicalApply = false
-            repairs.withdraw(.arrivalOrderRestore)
+            cancelPendingSectionOrderApply()
             MenuBarItemManager.diagLog.info(
                 "User ⌘-drag supersedes the pending authored visible order"
             )

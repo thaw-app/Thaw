@@ -72,10 +72,11 @@ nonisolated enum MaintenanceTools {
         try await run(path: "/usr/bin/killall", arguments: [menuBarHostingProcessName])
     }
 
-    /// In this order, so the relaunched processes read Control Center's app list from its file again.
+    /// The relaunched processes read Control Center's app list from cfprefsd again. cfprefsd itself
+    /// keeps running, since it can hold changes not saved to the file yet.
     @concurrent
     static func restartControlCenterAndMenuBar() async {
-        for name in ["cfprefsd", "ControlCenter", menuBarHostingProcessName] {
+        for name in ["ControlCenter", menuBarHostingProcessName] {
             try? await run(path: "/usr/bin/killall", arguments: [name])
         }
     }

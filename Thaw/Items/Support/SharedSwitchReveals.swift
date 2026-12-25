@@ -58,10 +58,15 @@ final class SharedSwitchReveals {
     }
 
     static func outermostAppPath(of item: MenuBarItem) -> String? {
-        // A hidden item can still carry the process its app had before a relaunch.
-        let running = item.tag.namespace.bundleIdentifier.flatMap { ItemOwnerLookup.runningPIDs(forBundleID: $0).first }
-        return NSRunningApplication(processIdentifier: running ?? item.sourcePID ?? item.ownerPID)?.bundleURL
+        let copies = item.tag.namespace.bundleIdentifier.map { ItemOwnerLookup.runningPIDs(forBundleID: $0) } ?? []
+        return NSRunningApplication(processIdentifier: appProcess(of: item.sourcePID ?? item.ownerPID, among: copies))?.bundleURL
             .flatMap(outermostAppPath(containing:))
+    }
+
+    /// The item's own process while it runs: of two copies of an app, that one drew the item.
+    /// A hidden item can still carry the process its app had before a relaunch, and then any copy stands in.
+    nonisolated static func appProcess(of own: pid_t, among copies: [pid_t]) -> pid_t {
+        copies.contains(own) ? own : copies.first ?? own
     }
 
     nonisolated static func outermostAppPath(containing url: URL) -> String? {

@@ -309,7 +309,7 @@ struct LayoutBarItemViewTests {
         let refreshed = World.item(alpha.tag)
         view.adopt(item: refreshed, appState: bar.world.appState)
         #expect(view.item.windowID == refreshed.windowID)
-        #expect(view.accessibilityLabel() == MenuBarItemTooltip.text(for: refreshed))
+        #expect(view.accessibilityLabel() == MenuBarItemTooltip.text(for: refreshed, in: bar.world.appState))
 
         view.appWideOverride = .hiddenWithApp(.hidden)
         #expect(view.accessibilityHelp() == AppWideOverride.hiddenWithApp(.hidden).tooltip(itemName: refreshed.displayName))

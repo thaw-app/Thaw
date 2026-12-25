@@ -44,6 +44,12 @@ struct ThawBarDrawnAppsTests {
         #expect(Self.ids(ThawBarItems.excludingDrawnApps(items) { _ in false }) == Self.ids(items))
     }
 
+    @Test("The only app in its section leaves the Thaw Bar once it is shown, while others are hidden elsewhere")
+    func onlyAppInItsSection() throws {
+        let items = try [Self.onePassword].map(Self.item)
+        #expect(ThawBarItems.excludingDrawnApps(items, hidesOthers: true) { _ in false }.isEmpty)
+    }
+
     @Test("A single-item app shown leaves only itself out")
     func singleItemApp() throws {
         let items = try [Self.cpu, Self.weather, Self.onePassword].map(Self.item)

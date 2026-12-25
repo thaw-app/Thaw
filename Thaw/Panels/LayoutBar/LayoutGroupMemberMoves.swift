@@ -86,7 +86,12 @@ extension LayoutBarContainer {
     /// Leaving the bar is leaving the group, and takes every member out of the bar.
     func noteGroupLeft(by source: LayoutBarArrangedView) {
         source.movesGroupWhole = true
-        source.dragUnitCount = dragUnitViews(for: source).count
+        noteDragUnit(dragUnitViews(for: source).count, of: source)
+    }
+
+    /// Only the bar the drag began in knows the whole group. Another bar sees the one item, which must not lower the count.
+    func noteDragUnit(_ count: Int, of source: LayoutBarArrangedView) {
+        source.dragUnitCount = max(source.dragUnitCount, count)
     }
 }
 
@@ -126,16 +131,17 @@ extension LayoutBarKeyboard {
             guard LayoutGroupMemberDrag.nudged(group.items, at: group.index, members: group.members, left: direction == .left) != nil else { return nil }
             return NSAccessibilityCustomAction(name: name) { [weak view] in
                 guard let view else { return false }
-                moveWithinGroup(view, direction: direction)
-                return true
+                return moveWithinGroup(view, direction: direction)
             }
         }
     }
 
-    private static func moveWithinGroup(_ view: LayoutBarItemView, direction: MoveDirection) {
+    /// False when nothing moved.
+    @discardableResult
+    private static func moveWithinGroup(_ view: LayoutBarItemView, direction: MoveDirection) -> Bool {
         guard let container = view.superview as? LayoutBarContainer, let appState = container.appState, let group = group(around: view),
               let order = LayoutGroupMemberDrag.nudged(group.items, at: group.index, members: group.members, left: direction == .left)
-        else { return }
+        else { return false }
         applySectionOrder(
             order,
             previousOrder: group.items,
@@ -144,9 +150,10 @@ extension LayoutBarKeyboard {
             undoManager: appState.layoutUndo,
             actionName: moveActionName(view.item)
         )
-        let name = MenuBarItemTooltip.text(for: view.item)
+        let name = MenuBarItemTooltip.text(for: view.item, in: appState)
         announce(direction == .left ? String(localized: "Moved \(name) left") : String(localized: "Moved \(name) right"))
         refocusAfterRebuild(tag: view.item.tag, in: container.section, window: view.window)
+        return true
     }
 
     /// Nil for an item in no group.

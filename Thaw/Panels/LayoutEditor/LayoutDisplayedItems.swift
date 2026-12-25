@@ -57,26 +57,33 @@ enum LayoutDisplayedItems {
         appState: AppState
     ) -> [MenuBarItem] {
         guard appState.itemManager.host.isNativeHidingActive() else { return inventory.managedItems(for: section) }
-        let order = controller.sectionItemOrder
+        let saved = savedSections(controller.sectionItemOrder)
         let allowsAlwaysHidden = appState.settings.layout.isAlwaysHiddenSectionEnabled
         return MenuBarSection.Name.allCases.flatMap { inventory.managedItems(for: $0) }.filter { item in
             item.isControlItem ? inventory.managedItems(for: section).contains(item)
-                : plannedSection(of: item.uniqueIdentifier, saved: order, assigned: controller.authoredSection(for: item.uniqueIdentifier), allowsAlwaysHidden: allowsAlwaysHidden) == section
+                : plannedSection(of: item.uniqueIdentifier, saved: saved, assigned: controller.authoredSection(for: item.uniqueIdentifier), allowsAlwaysHidden: allowsAlwaysHidden) == section
         }
     }
 
-    /// Visible first; `assigned` when the saved order names none.
+    /// Each saved item's section by canonical identifier, Visible first.
+    nonisolated static func savedSections(_ order: [MenuBarSection.Name: [String]]) -> [String: MenuBarSection.Name] {
+        Dictionary(
+            MenuBarSection.Name.allCases.flatMap { section in
+                (order[section] ?? []).map { (MenuBarItemTag.canonicalPersistentIdentifier($0), section) }
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// `assigned` when the saved order names none.
     /// With Always Hidden off its row is not shown, so what is saved there is listed in Hidden.
     nonisolated static func plannedSection(
         of identifier: String,
-        saved: [MenuBarSection.Name: [String]],
+        saved: [String: MenuBarSection.Name],
         assigned: MenuBarSection.Name,
         allowsAlwaysHidden: Bool = true
     ) -> MenuBarSection.Name {
-        let key = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
-        let planned = MenuBarSection.Name.allCases.first { section in
-            (saved[section] ?? []).contains { MenuBarItemTag.canonicalPersistentIdentifier($0) == key }
-        } ?? assigned
+        let planned = saved[MenuBarItemTag.canonicalPersistentIdentifier(identifier)] ?? assigned
         return planned == .alwaysHidden && !allowsAlwaysHidden ? .hidden : planned
     }
 

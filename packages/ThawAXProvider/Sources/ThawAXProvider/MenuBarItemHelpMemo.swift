@@ -14,7 +14,15 @@ public nonisolated struct MenuBarItemHelpStore: Sendable {
     /// Titles can change all the time.
     static let capacity = 512
 
-    private var helps: [String: String] = [:]
+    /// copy tells apart items of one app that share a title.
+    private struct Key: Hashable {
+        let namespace: MenuBarItemTag.Namespace
+        let title: String
+        var copy = 0
+    }
+
+    private var helps: [Key: (help: String, readAt: Int)] = [:]
+    private var reads = 0
 
     public init() {
         // Starts empty; walks fill it.
@@ -26,33 +34,29 @@ public nonisolated struct MenuBarItemHelpStore: Sendable {
 
     /// Forgets the help of an item that answered with none.
     public mutating func record(_ help: String?, namespace: MenuBarItemTag.Namespace, title: String, copy: Int = 0) {
-        let key = Self.key(namespace: namespace, title: title, copy: copy)
+        let key = Key(namespace: namespace, title: title, copy: copy)
         guard let help = Self.cleaned(help) else {
             helps.removeValue(forKey: key)
             return
         }
-        guard helps[key] != help else { return }
-        if helps[key] == nil, helps.count >= Self.capacity {
-            helps.removeAll()
+        if helps[key] == nil, helps.count >= Self.capacity, let oldest = helps.min(by: { $0.value.readAt < $1.value.readAt }) {
+            helps.removeValue(forKey: oldest.key)
         }
-        helps[key] = help
+        reads += 1
+        helps[key] = (help, reads)
     }
 
     public func help(namespace: MenuBarItemTag.Namespace, title: String, copy: Int = 0) -> String? {
-        helps[Self.key(namespace: namespace, title: title, copy: copy)]
-    }
-
-    /// copy tells apart items of one app that share a title.
-    static func key(namespace: MenuBarItemTag.Namespace, title: String, copy: Int = 0) -> String {
-        copy > 0 ? "\(namespace):\(title):\(copy)" : "\(namespace):\(title)"
+        helps[Key(namespace: namespace, title: title, copy: copy)]?.help
     }
 
     /// Each item's place, left to right, among those with its namespace and title, which is how assembly numbers them.
+    /// Joined with a colon as there, so two names that read the same once joined share one count.
     static func copies(of items: [(namespace: MenuBarItemTag.Namespace, title: String, minX: CGFloat)]) -> [Int] {
         var seen = [String: Int]()
         var copies = [Int](repeating: 0, count: items.count)
         for index in items.indices.sorted(by: { items[$0].minX < items[$1].minX }) {
-            let name = Self.key(namespace: items[index].namespace, title: items[index].title)
+            let name = "\(items[index].namespace):\(items[index].title)"
             copies[index] = seen[name, default: 0]
             seen[name] = copies[index] + 1
         }

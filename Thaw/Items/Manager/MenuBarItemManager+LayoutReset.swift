@@ -120,6 +120,10 @@ extension MenuBarItemManager {
             return deferOverflowPass(by: .seconds(2) - last.duration(to: .now), reason: reason, insists: insists)
         }
 
+        guard let screen = NSScreen.activeMenuBarScreenOrMain else {
+            return false
+        }
+        let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID) // Can take seconds, so the items and their read are taken after it.
         let usesCacheInventory = liveItems == nil && !itemCache.managedItems.isEmpty
         if !insists, Self.shouldDeferStaleOverflowRebalance(usesCacheInventory: usesCacheInventory, permitsOrderEnforcement: reason.permitsOrderEnforcement, read: cacheCycleState.lastRead, hasPendingConfirmation: overflowDeficits.hasPendingConfirmation) {
             cacheCycleState.pendingDeferredOverflowRebalance = true
@@ -133,9 +137,6 @@ extension MenuBarItemManager {
         } else {
             await (MenuBarItem.getMenuBarItems())
                 .filter { !$0.isSystemClone && !$0.isNativeOverflowControl }
-        }
-        guard let screen = NSScreen.activeMenuBarScreenOrMain else {
-            return false
         }
 
         let (experimentalSystemItemHiding, unhideable) = (configuration.enableExperimentalSystemItemHiding, overflowUnhideableApps())
@@ -153,18 +154,18 @@ extension MenuBarItemManager {
         let reservations = overflowReservations(items, on: screen.displayID, isProfileItem: isProfileItem)
 
         let overflowControlBounds = controller.nativeOverflowControlBounds(on: screen.displayID)
-        let referenceBudget = MenuBarCapacitySnapshot
-            .capture(on: screen, items: items, overflowControlBounds: [])
-            .availableWidth(applicationMenus: .visible, reserving: reservations.bounds)
+        let arrowFreeCapacity = MenuBarCapacitySnapshot.capture(
+            on: screen,
+            items: items,
+            overflowControlBounds: []
+        )
+        let referenceBudget = reservations.room(in: arrowFreeCapacity)
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
             items: items,
             overflowControlBounds: overflowControlBounds
         )
-        let availableWidth = capacity.availableWidth(
-            applicationMenus: .visible,
-            reserving: reservations.bounds
-        ).map { $0 - reservations.pillShortfall }
+        let availableWidth = reservations.room(in: capacity)
 
         let controlUIDs = Self.overflowControlUIDs(in: items)
         let visibleCtrl = items.first(where: { $0.tag == .visibleControlItem })
@@ -206,7 +207,6 @@ extension MenuBarItemManager {
         } else {
             visibleLive
         }
-        let isNativeOverflowActive = await nativeOverflowUpOnBar(controller, on: screen.displayID)
         var desiredFiltered = withFoldedAbsentees(visibleSegment.map(\.uniqueIdentifier), recorded: recordedVisibleOrder, items: items, controller: controller, arrowUp: isNativeOverflowActive, allowsNewAbsentees: usesCacheInventory && cacheCycleState.lastRead.provesFolds(arrowUp: isNativeOverflowActive))
         desiredFiltered.append(controlUIDs.hidden)
         desiredFiltered.append(contentsOf: hiddenLive.map(\.uniqueIdentifier))

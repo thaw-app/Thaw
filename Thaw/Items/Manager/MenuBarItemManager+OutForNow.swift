@@ -49,7 +49,7 @@ extension MenuBarItemManager {
             weights: positions,
             divider: divider,
             farDivider: dividers.alwaysHidden.flatMap(weight),
-            ascending: ControlItemSeating.axisAscends(members: members) ?? RuntimePreferenceKeys.storeAxisAscending(in: positions) ?? true,
+            ascending: StoredWeights.ascend(members: members, positions: positions),
             isParked: store.isParkedWeight
         ) else { return nil }
         guard !seats.isEmpty else { return 0 }

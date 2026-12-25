@@ -77,13 +77,24 @@ struct LayoutGroupActionsTests {
         #expect(bar.window.firstResponder === bar.tiles[2])
     }
 
+    @Test("A move VoiceOver runs inside a group hands over the new order and can be undone")
+    func action() throws {
+        let bar = try Bar()
+        let controller = RecordingSectionController()
+        bar.world.appState.menuBarManager.sectionController = controller
+        let action = try #require(LayoutBarKeyboard.groupActions(for: bar.tiles[0]).first)
+        #expect(action.handler?() == true)
+        #expect(controller.sectionOrderCalls.last?.1 == [bar.tiles[1], bar.tiles[0], bar.tiles[2]].map(\.item.uniqueIdentifier))
+        #expect(bar.world.appState.layoutUndo.canUndo)
+    }
+
     @Test("A move VoiceOver still holds does nothing once its item has left the bar")
     func staleAction() throws {
         let bar = try Bar()
         let action = try #require(LayoutBarKeyboard.groupActions(for: bar.tiles[0]).first)
         bar.container.arrangedViews = Array(bar.container.arrangedViews.dropFirst())
         bar.tiles[0].removeFromSuperview()
-        _ = action.handler?()
+        #expect(action.handler?() == false, "VoiceOver hears that nothing moved")
         #expect(bar.container.arrangedViews == [bar.tiles[1], bar.tiles[2]])
         #expect(!bar.world.appState.layoutUndo.canUndo)
     }

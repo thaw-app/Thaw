@@ -19,7 +19,11 @@ extension MenuBarItem {
         if let custom = customName, !custom.trimmingCharacters(in: .whitespaces).isEmpty {
             return custom
         }
+        return nameWithoutCustomName
+    }
 
+    /// The item's name with any name the user gave it left out.
+    nonisolated var nameWithoutCustomName: String {
         // Thaw's own spacers carry their autosave name as the title; show a
         // human name in the layout editor, search, and menus instead.
         if MenuBarSpacerManager.isSpacerTag(tag) {

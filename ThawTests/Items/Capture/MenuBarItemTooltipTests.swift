@@ -46,6 +46,40 @@ struct MenuBarItemTooltipTests {
         #expect(MenuBarItemTooltip.text(for: istat("combined", title: "Combined Readout")) == "iStat Menus: Combined Readout")
     }
 
+    @Test("The app's name is dropped from a title only as a whole word")
+    func appNameInsideWordStays() {
+        let title = { MenuBarItemTooltip.text(for: Labels(customName: nil, name: "Clock", keepsName: false, title: $0, tagTitle: "Item-0")) }
+        #expect(title("Clockwork Pro") == "Clock: Clockwork Pro")
+        #expect(title("Clock Pro") == "Clock: Pro")
+        #expect(title("Clock: Pro") == "Clock: Pro")
+    }
+
+    @Test("An app's only item reads as the app, and its identity is added once the app has another")
+    func onlyItemReadsAsApp() {
+        let app = MenuBarItemTag.Namespace.string("com.example.tooltiponly")
+        let items = ["statusItem", "syncItem"].enumerated().map { index, title in
+            ItemsFixture.item(
+                title, tag: MenuBarItemTag(namespace: app, title: title, instanceIndex: 0),
+                x: 700, width: 22, windowID: CGWindowID(50 + index), ownerPID: 999_983, sourcePID: 999_983
+            )
+        }
+        let alone = MenuBarItemTooltip.labels(for: items[0], customName: nil, among: [items[0]])
+        #expect(MenuBarItemTooltip.text(for: alone) == alone.name)
+        let paired = MenuBarItemTooltip.labels(for: items[0], customName: nil, among: items)
+        #expect(MenuBarItemTooltip.text(for: paired) == "\(paired.name): statusItem")
+        let unlisted = MenuBarItemTooltip.labels(for: items[0], customName: nil, among: [items[1]])
+        #expect(!unlisted.isOnlyItem)
+        #expect(MenuBarItemTooltip.onlyItemIDs(among: [items[0]]) == [items[0].uniqueIdentifier])
+        #expect(MenuBarItemTooltip.onlyItemIDs(among: items).isEmpty)
+        #expect(MenuBarItemTooltip.text(for: items[0], isOnlyItem: true) == alone.name)
+    }
+
+    @Test("An app's only item keeps a title written for people", arguments: ["combined", "Combined Readout"])
+    func onlyItemKeepsHumanTitle(identity: String) {
+        let labels = Labels(customName: nil, name: "Example", keepsName: false, isOnlyItem: true, title: "Combined Readout", tagTitle: identity)
+        #expect(MenuBarItemTooltip.text(for: labels) == "Example: Combined Readout")
+    }
+
     @Test("A custom name wins over the app's tooltip")
     func customNameWins() {
         var labels = istat("cpu", help: "CPU")

@@ -119,6 +119,8 @@ struct ThawBarItemClickView: NSViewRepresentable {
                 commandPress.began(at: NSEvent.mouseLocation)
                 return
             }
+            // The release of an earlier Command-press can have gone elsewhere.
+            commandPress = ThawBarCommandPress()
             super.mouseDown(with: event)
             tooltipController.cancel()
             pressedAt = event.timestamp
@@ -313,7 +315,8 @@ extension ThawBarItemClickView.Represented {
     /// Also whether the release was on the half that comes after it.
     func arrangingTarget(for event: NSEvent) -> (ThawBarItemClickView.Represented, Bool)? {
         guard let content = window?.contentView else { return nil }
-        var view = content.hitTest(content.convert(event.locationInWindow, from: nil))
+        // hitTest takes a point in the superview's coordinates, and the content view itself is flipped.
+        var view = content.hitTest(content.superview?.convert(event.locationInWindow, from: nil) ?? event.locationInWindow)
         while let candidate = view, !(candidate is ThawBarItemClickView.Represented) {
             view = candidate.superview
         }

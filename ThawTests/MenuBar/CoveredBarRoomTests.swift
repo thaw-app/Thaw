@@ -61,6 +61,34 @@ struct CoveredBarRoomTests {
         #expect(manager.overflowReturningUndrawn == ["com.example.one:a", "com.example.two:b"])
     }
 
+    @Test("Room made for one app is enough for the next only when that one needs no more")
+    func widerAppNeedsMoreRoom() {
+        let store = MenuBarItemManager().overflowRevealRoom
+        store.isOwnedByCover = true
+        #expect(!store.hasRoom(for: 40))
+        store.added = ["com.example.one:a"]
+        store.need = 40
+        #expect(store.hasRoom(for: 40))
+        #expect(!store.hasRoom(for: 180))
+        store.isOwnedByCover = false
+        #expect(store.hasRoom(for: 180), "a click keeps the room it has")
+    }
+
+    @Test("A wider app opened next switches off only what the room already made leaves short")
+    func widerAppCountsRoomAlreadyMade() {
+        let store = MenuBarItemManager().overflowRevealRoom
+        let widths: [String: CGFloat] = ["com.example.one": 60, "com.example.two": 50, "com.example.three": 200]
+        #expect(store.knownFree(widths: widths) == nil)
+        store.knownFree = 20
+        store.added = ["com.example.one:a", "com.example.one:b"]
+        let free = store.knownFree(widths: widths) ?? 0
+        let off = RevealRoomPlan.switchedOff(
+            drawnVisible: ["com.example.one:a", "com.example.one:b", "com.example.two:a", "com.example.three:a"],
+            clickedApp: "com.example.clicked", concealed: store.added, need: 120, free: free, arrowUp: false, widths: widths
+        )
+        #expect(off == ["com.example.two:a"])
+    }
+
     @Test("A click takes the cover's room over, and only then does it wait for the item")
     func roomHandedToClick() {
         let manager = MenuBarItemManager()

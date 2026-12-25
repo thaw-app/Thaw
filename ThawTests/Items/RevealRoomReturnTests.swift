@@ -127,4 +127,25 @@ struct RevealRoomReturnTests {
         #expect(!isOpened(height: 33, isNew: true))
         #expect(!isOpened(layer: 200, isNew: true))
     }
+
+    // MARK: What is still out
+
+    @Test("A revealed section or a module's hold does not keep the other apps away")
+    @MainActor
+    func leftoversToHide() {
+        let manager = MenuBarItemManager()
+        let clicked = ItemsFixture.item("clicked", windowID: 1)
+        let held = ItemsFixture.item("held", windowID: 2)
+        let visible = ItemsFixture.item("visible", windowID: 3)
+        manager.itemCache[.hidden] = [clicked, held]
+        manager.itemCache[.visible] = [visible]
+        let controller = RecordingSectionController()
+        controller.authoredSections[visible.uniqueIdentifier] = .visible
+        let holds = HeldItemReveals(reveal: { _ in }, conceal: { _ in }, noteHold: { _, _ in })
+        holds.hold(held.uniqueIdentifier, for: "module")
+
+        #expect(manager.leftoversToHide(controller, holds: holds).map(\.uniqueIdentifier) == [clicked.uniqueIdentifier])
+        controller.revealedSection = .hidden
+        #expect(manager.leftoversToHide(controller, holds: holds).isEmpty)
+    }
 }

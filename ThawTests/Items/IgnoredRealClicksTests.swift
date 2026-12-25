@@ -42,6 +42,19 @@ struct IgnoredRealClicksTests {
         #expect(!store.ignoresClick(identity))
     }
 
+    @Test("On a shown item, only a click that went out and was followed by a press that opened it counts as ignored")
+    func shownItemClicks() throws {
+        let store = try makeStore()
+        store.noteShownClick(reacted: nil, pressOpened: true, for: identity)
+        store.noteShownClick(reacted: false, pressOpened: false, for: identity)
+        store.noteShownClick(reacted: false, pressOpened: true, for: identity)
+        #expect(!store.ignoresClick(identity))
+        store.noteShownClick(reacted: false, pressOpened: true, for: identity)
+        #expect(store.ignoresClick(identity))
+        store.noteShownClick(reacted: true, pressOpened: false, for: identity)
+        #expect(!store.ignoresClick(identity))
+    }
+
     @Test("A new version of the app is given real clicks again")
     func newVersionClears() throws {
         let store = try makeStore()

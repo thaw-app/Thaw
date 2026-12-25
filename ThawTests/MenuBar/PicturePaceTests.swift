@@ -33,6 +33,30 @@ struct PicturePaceTests {
         #expect(!PicturePace.startAgain(refreshes: true, wasCutShort: true, isNativeHiding: false))
     }
 
+    @Test("Once pictures stop changing they come 2 seconds apart, and no faster than the refresh setting")
+    func pausesWhenQuiet() {
+        let quiet = PicturePace.quietRounds
+        #expect(PicturePace.pauses(unchanged: quiet - 1, pause: 0.5) == 1)
+        #expect(PicturePace.pauses(unchanged: quiet, pause: 0.5) == 4)
+        #expect(PicturePace.pauses(unchanged: quiet, pause: 5) == 1)
+    }
+
+    @Test("Apps that take turns slow down once each has been quiet, and one that changes brings the pace back")
+    func quietAcrossTurns() {
+        var quiet = PicturePace.Quiet(apps: ["one", "two", "gone"])
+        func takeTurn(_ app: String) {
+            for _ in 0 ..< 3 { quiet.note(app, isUnchanged: true) }
+        }
+        for _ in 0 ..< 4 { takeTurn("one") }
+        for _ in 0 ..< 3 { takeTurn("two") }
+        quiet.drop("gone")
+        #expect(quiet.rounds == PicturePace.quietRounds - 1)
+        takeTurn("two")
+        #expect(quiet.rounds >= PicturePace.quietRounds)
+        quiet.note("one", isUnchanged: false)
+        #expect(quiet.rounds == 0)
+    }
+
     @Test("Two pictures are the same when their pixels are, also when one was cropped from a larger one")
     func samePicture() throws {
         let ink = CGRect(x: 0, y: 0, width: 4, height: 4)

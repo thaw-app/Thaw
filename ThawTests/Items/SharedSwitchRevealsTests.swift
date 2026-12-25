@@ -137,6 +137,13 @@ struct SharedSwitchRevealsTests {
         return manager
     }
 
+    @Test("Of two running copies the item's own gives the app path, and a copy stands in for a process that is gone")
+    func ownCopyGivesThePath() {
+        #expect(SharedSwitchReveals.appProcess(of: 42, among: [41, 42]) == 42)
+        #expect(SharedSwitchReveals.appProcess(of: 7, among: [41, 42]) == 41)
+        #expect(SharedSwitchReveals.appProcess(of: 7, among: []) == 7)
+    }
+
     @Test("Moving an item to Visible takes its helper's item along, so the switch turns on")
     func helperFollowsTheMove() {
         let main = ItemsFixture.item("Main"), helper = ItemsFixture.item("Helper"), other = ItemsFixture.item("Other")

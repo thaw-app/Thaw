@@ -14,6 +14,8 @@ import ThawAXProvider
 @MainActor
 final class OverflowRevealRoom: OverflowPassPart {
     var added = Set<String>()
+    /// What the item `added` last made room for needs.
+    var need: CGFloat = 0
     var restore: Task<Void, Never>?
     var held: [Held] = []
     /// Free room when the bar was last whole, for while its own reading is wrong; see CoveredBar.
@@ -36,6 +38,16 @@ final class OverflowRevealRoom: OverflowPassPart {
     /// Overflow turned off must not strand the apps that made room.
     var survivesReset: Bool {
         !added.isEmpty || isOwnedByCover
+    }
+
+    /// CoveredBar shows one app after another, and the next can need more than was made for the last.
+    func hasRoom(for need: CGFloat) -> Bool {
+        !added.isEmpty && (!isOwnedByCover || need <= self.need)
+    }
+
+    /// `knownFree` is from before the apps in `added` gave up their room. `widths` is by app.
+    func knownFree(widths: [String: CGFloat]) -> CGFloat? {
+        knownFree.map { Set(added.map(FoldedAbsentees.namespace)).reduce($0) { $0 + (widths[$1] ?? 0) } }
     }
 
     func cancelTasks() {
@@ -77,22 +89,19 @@ extension MenuBarItemManager {
     func makeRoomForReveal(of item: MenuBarItem, controller: any MenuBarSectionControlling) async {
         let store = overflowRevealRoom
         guard host.isNativeHidingActive() else { return }
-        guard store.added.isEmpty else { return holdRevealRoom(for: item, controller: controller) }
+        let need = revealWidth(of: item)
+        guard !store.hasRoom(for: need) else { return holdRevealRoom(for: item, controller: controller) }
         guard let screen = NSScreen.screens.first(where: { $0.displayID == Bridging.activeMenuBarDisplayID })
         else { return }
         let app = item.tag.namespace.description
-        let need = revealWidth(of: item)
         let capacity = MenuBarCapacitySnapshot.capture(on: screen, items: MenuBarSection.Name.allCases.flatMap { itemCache[$0] })
         guard let entries = await LiveMenuBarCaptureReader().drawnBarOnDisplay(CGDisplayBounds(screen.displayID)) else { return }
         // Another click or an overflow pass can have changed either during the read.
-        guard store.added.isEmpty else { return holdRevealRoom(for: item, controller: controller) }
+        guard !store.hasRoom(for: need) else { return holdRevealRoom(for: item, controller: controller) }
         let concealed = controller.overflowHiddenIdentifiers
         let arrowUp = entries.contains(where: \.isOverflowIndicator)
         // Apps handed back a moment ago are not all drawn yet, and their old places look free.
         let returning = overflowReturningUndrawn
-        let free = if let known = store.knownFree { known } else { arrowUp || !returning.isEmpty ? 0 : OverflowSlackCheck.freeRoom(
-            drawn: entries.map(\.frame), laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
-        ) ?? 0 }
         // By the saved section: the cache files an app handed back since the last read under Hidden.
         let onBar = managedItems.filter { visible in
             !visible.isControlItem && !visible.tag.isTransientIndicator && !isUnhideable(visible, among: overflowUnhideableApps())
@@ -102,6 +111,9 @@ extension MenuBarItemManager {
         let companions = Set(SharedSwitchReveals.companions(of: item, among: onBar, appPath: host.appPath).map { FoldedAbsentees.namespace(of: $0.uniqueIdentifier) })
         let widths = Dictionary(grouping: onBar) { FoldedAbsentees.namespace(of: $0.canonicalIdentifier) }
             .mapValues { $0.reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem } }
+        let free = if let known = store.knownFree(widths: widths) { known } else { arrowUp || !returning.isEmpty ? 0 : OverflowSlackCheck.freeRoom(
+            drawn: entries.map(\.frame), laneLeadingEdge: OverflowSlackCheck.laneLeadingEdge(capacity)
+        ) ?? 0 }
         let added = RevealRoomPlan.switchedOff(
             drawnVisible: (onBar.map(\.uniqueIdentifier) + returning.sorted()).filter { !companions.contains(FoldedAbsentees.namespace(of: $0)) },
             authoredVisible: (controller.sectionItemOrder[.visible] ?? []) + itemCache[.visible].map(\.uniqueIdentifier),
@@ -117,11 +129,12 @@ extension MenuBarItemManager {
         )
         let freed = free + onBar.filter { added.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) }
             .reduce(CGFloat.zero) { $0 + $1.bounds.width + OverflowSlackCheck.gapPerItem }
+        store.need = need
         guard !added.isEmpty else {
             MenuBarItemManager.diagLog.debug("reveal room: \(item.logString) needs \(need) pt, \(free) pt free; nothing to switch off")
             return
         }
-        store.added = added
+        store.added.formUnion(added)
         setOverflowHidden(concealed.union(added), controller: controller)
         MenuBarItemManager.diagLog.info(
             "reveal room: \(item.logString) needs \(need) pt, \(free) pt free\(arrowUp ? " (arrow up)" : ""); switched off \(added.sorted()) for \(freed - free) pt"

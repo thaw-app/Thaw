@@ -43,8 +43,13 @@ public enum MenuBarPresence {
 
     public static func frame(of display: CGRect, among bars: [Bar]) -> CGRect? {
         bars.map(\.frame).first { frame in
-            abs(frame.minX - display.minX) < 1 && abs(frame.width - display.width) < 1 && frame.minY > display.minY - frame.height && frame.minY < display.minY + 1
+            abs(frame.minX - display.minX) < 1 && abs(frame.width - display.width) < 1 && isAtTop(frame, of: display)
         }
+    }
+
+    /// Also while it slides up out of sight.
+    private static func isAtTop(_ frame: CGRect, of display: CGRect) -> Bool {
+        frame.minY > display.minY - frame.height && frame.minY < display.minY + 1
     }
 
     /// `others` are the bars of other displays, which can come close to this one.
@@ -54,7 +59,7 @@ public enum MenuBarPresence {
         if let homeFrame, abs(homeFrame.minX - display.minX) < 1 { return nil }
         return bars.filter { bar in
             bar.windowID != home && !others.contains(bar.windowID) && !bar.isFullscreen && abs(bar.frame.width - display.width) < 1
-                && abs(bar.frame.minX - display.minX) < display.width && bar.frame != homeFrame
+                && abs(bar.frame.minX - display.minX) < display.width && isAtTop(bar.frame, of: display) && bar.frame != homeFrame
         }.min { abs($0.frame.minX - display.minX) < abs($1.frame.minX - display.minX) }?.frame
     }
 

@@ -51,6 +51,19 @@ nonisolated enum StaleMenuBarEntries {
         return found.sorted { $0.name < $1.name }
     }
 
+    /// The menu items each entry's record governs, which can belong to a helper installed apart from the app. Nil for an unknown shape.
+    static func menuItems(inPreferences preferences: [String: Any]) -> [Entry: [Entry?]] {
+        guard let data = preferences[listKey] as? Data,
+              let list = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [Any], list.count.isMultiple(of: 2)
+        else { return [:] }
+        return stride(from: 0, to: list.count, by: 2).reduce(into: [:]) { items, index in
+            guard let owner = entry(forKey: list[index]),
+                  let locations = (list[index + 1] as? [String: Any])?["menuItemLocations"] as? [Any]
+            else { return }
+            items[owner, default: []] += locations.map { entry(forKey: $0) }
+        }
+    }
+
     /// Leaves the maps of iPhone apps alone: those apps are never installed here and would all look removed.
     static func removing(_ doomed: Set<Entry>, fromPreferences preferences: [String: Any]) -> [String: Any] {
         removing(doomed.contains, fromPreferences: preferences)
@@ -113,10 +126,6 @@ nonisolated extension StaleMenuBarEntries {
         /// False when Spotlight does not find this app itself, so its silence about another proves nothing.
         var spotlightAnswers = true
 
-        func isPresent(_ entry: Entry) async -> Bool {
-            await verdict(entry) == .present
-        }
-
         /// Running, then Launch Services, then Spotlight, each outside the Trash, for the app and every app it may belong to.
         func verdict(_ entry: Entry) async -> Verdict {
             guard entry.kind == .bundle else {
@@ -136,6 +145,25 @@ nonisolated extension StaleMenuBarEntries {
             }
             guard !isAway else { return .unsure }
             return spotlightAnswers || wasTrashed ? .gone : .unsure
+        }
+
+        /// Whether an entry found gone is here again. Leaves Spotlight out, so it can run right before the write.
+        func isBack(_ entry: Entry) -> Bool {
+            guard entry.kind == .bundle else {
+                return isOnDisk(entry.name.hasPrefix("file:") ? URL(string: entry.name) : URL(filePath: entry.name))
+            }
+            return possibleOwners(of: entry.name).contains { running.contains($0) || registered($0).contains(where: isOnDisk) }
+        }
+
+        /// Removing a record brings back every item it hides, so one still here, or of an unknown shape, keeps it.
+        func verdict(_ entry: Entry, governing items: [Entry?]) async -> Verdict {
+            var result = await verdict(entry)
+            for item in items where item != entry && result != .present {
+                guard let item else { return .present }
+                let next = await verdict(item)
+                result = next == .gone ? result : next
+            }
+            return result
         }
 
         /// The same checks, with Spotlight asked for this app first.
@@ -177,10 +205,10 @@ nonisolated extension StaleMenuBarEntries {
         var unsure: Set<Entry> = []
     }
 
-    static func found(among entries: [Entry], liveness: Liveness) async -> Found {
+    static func found(among entries: [Entry], menuItems: [Entry: [Entry?]] = [:], liveness: Liveness) async -> Found {
         var found = Found(entries: [])
         for entry in entries {
-            let verdict = await liveness.verdict(entry)
+            let verdict = await liveness.verdict(entry, governing: menuItems[entry] ?? [])
             guard verdict != .present else { continue }
             found.entries.append(entry)
             if verdict == .unsure {
@@ -188,13 +216,5 @@ nonisolated extension StaleMenuBarEntries {
             }
         }
         return found
-    }
-
-    static func stale(among entries: [Entry], liveness: Liveness) async -> [Entry] {
-        var gone = [Entry]()
-        for entry in entries where await !liveness.isPresent(entry) {
-            gone.append(entry)
-        }
-        return gone
     }
 }

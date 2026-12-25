@@ -171,6 +171,7 @@ nonisolated enum NativeRevealSeats {
 
     /// Reuses the weights the rows hold, so the app keeps its place. Nil when they already follow `order`.
     /// A row beyond `maxSpread` is a stray and is seated with the rest; none lands on an `occupied` weight, since macOS draws a tie in either order.
+    /// Two items can resolve to one row, which is seated where `order` names it first.
     static func siblingSeats(
         order: [String],
         weights: [String: Int],
@@ -178,7 +179,8 @@ nonisolated enum NativeRevealSeats {
         occupied: Set<Int> = [],
         maxSpread: Int = 400
     ) -> [String: Int]? {
-        let keys = order.filter { weights[$0] != nil }
+        var seen = Set<String>()
+        let keys = order.filter { weights[$0] != nil && seen.insert($0).inserted }
         guard keys.count > 1 else { return nil }
         let held = keys.compactMap { weights[$0] }.sorted()
         let median = held[held.count / 2]

@@ -58,7 +58,7 @@ struct DragSettleOrderTests {
     }
 
     @Test("A Command-drag read at quit before its settle is recorded for the next launch")
-    func dragReadAtQuitIsRecorded() {
+    func dragReadAtQuitIsRecorded() async {
         let clock = TestClock()
         let start = clock.now
         let manager = Self.manager(clock: clock)
@@ -66,7 +66,7 @@ struct DragSettleOrderTests {
         manager.itemCache = Self.bar(["beta", "alpha", "gamma"])
         // The user quits 0.4 s after the drop, before the settle reads the bar.
         clock.now = start + .milliseconds(400)
-        manager.adoptDragAtQuit(alwaysHiddenShownAtDrop: false, displays: Self.displays)
+        await manager.adoptDragAtQuit(displays: Self.displays, adoptSections: { /* No sections here. */ }, barWasRead: { true })
 
         let relaunched = MenuBarItemManager()
         relaunched.loadSavedSectionOrder()
@@ -201,7 +201,7 @@ struct DragSettleOrderTests {
     }
 
     @Test("A profile applied between a Command-drag and a quit keeps its order and its hold")
-    func profileBeforeQuitKeepsItsHold() {
+    func profileBeforeQuitKeepsItsHold() async {
         let clock = TestClock()
         let start = clock.now
         let (manager, _) = Self.managerWithController(clock: clock)
@@ -210,7 +210,7 @@ struct DragSettleOrderTests {
         manager.profileOrderHold = ProfileOrderHold(startedAt: start + .milliseconds(200))
 
         clock.now = start + .milliseconds(400)
-        manager.adoptDragAtQuit(alwaysHiddenShownAtDrop: false, displays: Self.displays)
+        await manager.adoptDragAtQuit(displays: Self.displays, adoptSections: { /* No sections here. */ }, barWasRead: { true })
         #expect(manager.savedSectionOrder[Self.key] == Self.ids(["alpha", "beta", "gamma"]))
         #expect(manager.profileOrderHold != nil)
     }
@@ -227,5 +227,44 @@ struct DragSettleOrderTests {
         clock.now = start + .milliseconds(1500)
         manager.recordUserDragOrder(displays: Self.displays)
         #expect(manager.savedSectionOrder[Self.key] == Self.ids(["beta", "alpha", "gamma"]))
+    }
+
+    @Test("A quit adopts the drag's sections before it waits for a read, and without one records no order")
+    func sectionsAreAdoptedBeforeTheWait() async {
+        let clock = TestClock()
+        let manager = Self.manager(clock: clock)
+        manager.lastUserMenuBarDragEnd = clock.now
+        manager.itemCache = Self.bar(["gamma", "beta", "alpha"])
+        var isAdopted = false
+        var wasAdoptedBeforeTheWait = false
+        await manager.adoptDragAtQuit(displays: Self.displays) {
+            isAdopted = true
+        } barWasRead: {
+            wasAdoptedBeforeTheWait = isAdopted
+            return false
+        }
+        #expect(wasAdoptedBeforeTheWait)
+        #expect(manager.savedSectionOrder[Self.key] == Self.ids(["alpha", "beta", "gamma"]))
+    }
+
+    @Test("A quit during a cache pass that publishes nothing leaves the saved order alone")
+    func staleCacheAtQuitIsNotRecorded() async {
+        let clock = TestClock()
+        let manager = Self.manager(clock: clock)
+        manager.lastUserMenuBarDragEnd = clock.now
+        // The cache is from before the drag, and the pass that holds the gate does not finish in time.
+        manager.itemCache = Self.bar(["gamma", "beta", "alpha"])
+        manager.dragMembership.read = {
+            ObservedMembership.Dividers(hidden: 200, alwaysHidden: nil, visibleControl: 100).map { .init(weights: [:], dividers: $0) }
+        }
+        manager.dragMembership.dragStarted()
+        manager.manualMembershipTask = Task { /* The settle the quit cuts short. */ }
+        clock.now = clock.now.advanced(by: .milliseconds(400))
+        let holdsGate = await manager.cacheGate.begin()
+        #expect(holdsGate)
+
+        await manager.adoptPendingDragBeforeQuit(displays: Self.displays)
+        #expect(manager.savedSectionOrder[Self.key] == Self.ids(["alpha", "beta", "gamma"]))
+        #expect(manager.dragMembership.baseline == nil)
     }
 }

@@ -128,7 +128,7 @@ extension MenuBarItemManager {
         var lastOut = SuspendingClock.now
         while SuspendingClock.now < end, SuspendingClock.now - lastOut < .seconds(2), !Task.isCancelled {
             if let free = await freeRoomNow(), free >= need { return }
-            let out = managedItems.filter { !$0.isControlItem && controller.authoredSection(for: $0.uniqueIdentifier) != .visible && !controller.isEffectivelyConcealed($0) }
+            let out = leftoversToHide(controller)
             if !out.isEmpty { lastOut = .now }
             for item in out {
                 guard !Task.isCancelled else { return }
@@ -136,6 +136,15 @@ extension MenuBarItemManager {
                 controller.concealTemporarilyRevealedItemUnlessHeld(item.uniqueIdentifier)
             }
             try? await Task.sleep(for: .milliseconds(250))
+        }
+    }
+
+    /// A revealed section or a module keeps its items on the bar, so waiting for those to leave would not end.
+    func leftoversToHide(_ controller: any MenuBarSectionControlling, holds: HeldItemReveals? = .current) -> [MenuBarItem] {
+        guard controller.revealedSection == nil else { return [] }
+        return managedItems.filter { item in
+            !item.isControlItem && controller.authoredSection(for: item.uniqueIdentifier) != .visible
+                && !controller.isEffectivelyConcealed(item) && HeldItemReveals.mayConceal(item.uniqueIdentifier, holds: holds)
         }
     }
 

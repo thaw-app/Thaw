@@ -94,4 +94,30 @@ struct OverflowPictureGateTests {
         #expect(!OverflowPictureGate.mayKeep(nativeHiding: true, canPhotograph: false))
         #expect(!OverflowPictureGate.mayKeep(nativeHiding: false, canPhotograph: true))
     }
+
+    @Test("An app kept after another one was photographed gets its own six seconds under the arrow")
+    @MainActor
+    func arrowIsTimedAnewForLaterApp() async {
+        let store = OverflowPictureStore()
+        store.startCapture { store.arrowUpSince = .now - .seconds(10) }
+        await store.capture?.value
+        var seen: [ContinuousClock.Instant?] = []
+        store.startCapture { seen.append(store.arrowUpSince) }
+        await store.capture?.value
+        #expect(seen == [nil])
+    }
+
+    @Test("An app that joins one already kept under the arrow gets its own six seconds too")
+    @MainActor
+    func arrowIsTimedAnewForJoiningApp() {
+        let manager = MenuBarItemManager()
+        let store: OverflowPictureStore = manager.overflowPassState.part()
+        manager.noteAppsKeptForPictures([Self.iStat: Self.readouts], pictured: [])
+        let since = ContinuousClock.now - .seconds(5)
+        store.arrowUpSince = since
+        manager.noteAppsKeptForPictures([Self.iStat: Self.readouts], pictured: [])
+        #expect(store.arrowUpSince == since)
+        manager.noteAppsKeptForPictures([Self.iStat: Self.readouts, "com.getdropbox.dropbox": [Self.dropbox]], pictured: [])
+        #expect(store.arrowUpSince == nil)
+    }
 }

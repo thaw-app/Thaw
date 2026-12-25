@@ -45,7 +45,7 @@ extension MenuBarItemManager {
             .filter { $0.isControlItem && MenuBarNotchGeometry.isOccluded($0, by: MenuBarNotchGeometry.rects) }
             .map(\.bounds.width)
             .reduce(0, +)
-        let isBarSettled = controller.revealedSection == nil && !barSettling.isRevealTransitionActive && !barSettling.isSettling
+        let isBarSettled = isBarSettled(for: controller)
         let isCompleteRead = context.usesCacheInventory && readRecord.isComplete
         let hasFreshRead = context.usesCacheInventory && readRecord.hasFreshKnownInventory
         let readGeneration: UInt64? = context.usesCacheInventory ? readRecord.generation : nil
@@ -56,7 +56,7 @@ extension MenuBarItemManager {
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
-        let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord)
+        let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord, isBarSettled: isBarSettled)
         let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
         let groupPolicy = overflowGroups(context.visibleLive)
         let (budget, result, accepted, isPending) = resolveOverflowPlan(context: context, candidate: candidate, partition: partition, occlusion: occlusion, occludedWidth: occludedWidth, parked: parked, carriedAfterPrune: overflowDeficits.parkedLanes[context.display.id]?.width, confirmedSeatedWidth: (isBarSettled && hasFreshRead) ? partition.seatedWidth : nil, wasPendingOnDisplay: overflowDeficits.pendingParkedObservation?.displayID == context.display.id, readGeneration: readGeneration, groupPolicy: groupPolicy, controller: controller)
@@ -67,6 +67,11 @@ extension MenuBarItemManager {
         }
         logOverflowBudget(context: context, partition: partition, occlusion: occlusion, isPendingConfirmation: isPending, budget: budget)
         return final
+    }
+
+    /// With a section open or items still moving, what is missing from the bar says nothing about its room.
+    func isBarSettled(for controller: any MenuBarSectionControlling) -> Bool {
+        controller.revealedSection == nil && !barSettling.isRevealTransitionActive && !barSettling.isSettling
     }
 
     private func prePlanTrustedWidths(context: OverflowPlanContext, readGeneration: UInt64?, allowPending: Bool) -> [String: CGFloat] {
@@ -91,13 +96,11 @@ extension MenuBarItemManager {
         context: OverflowPlanContext,
         controller: any MenuBarSectionControlling,
         screens: [CGRect],
-        lastRead: BarReadRecord
+        lastRead: BarReadRecord,
+        isBarSettled: Bool
     ) -> NotShownOnBar.VisibleLanePartition {
         let overflowIDs = controller.overflowHiddenIdentifiers
         let concealedIDs = controller.effectivelyConcealedIdentifiers
-        let isBarSettled = controller.revealedSection == nil
-            && !barSettling.isRevealTransitionActive
-            && !barSettling.isSettling
         // When the cache was merged after a folded Thaw control, the recovered control frame
         // carries stale coordinates that must not make a fresh seated item look overlapped.
         let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete

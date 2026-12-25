@@ -41,13 +41,41 @@ struct MenuBarItemHelpMemoTests {
         #expect(MenuBarItemHelpStore.cleaned("\n") == nil)
     }
 
-    @Test("The store stays bounded")
-    func staysBounded() {
+    @Test("A full store forgets only the help read longest ago")
+    func forgetsOldest() {
         var store = MenuBarItemHelpStore()
-        for index in 0 ... MenuBarItemHelpStore.capacity {
+        for index in 0 ..< MenuBarItemHelpStore.capacity {
             store.record("Help \(index)", namespace: namespace, title: "item\(index)")
         }
-        #expect(store.count <= MenuBarItemHelpStore.capacity)
+        store.record("Help 0", namespace: namespace, title: "item0")
+        store.record("New", namespace: namespace, title: "new")
+        #expect(store.count == MenuBarItemHelpStore.capacity)
+        #expect(store.help(namespace: namespace, title: "item1") == nil)
+        #expect(store.help(namespace: namespace, title: "item0") == "Help 0", "it was read again since")
+        #expect(store.help(namespace: namespace, title: "item2") == "Help 2")
+        #expect(store.help(namespace: namespace, title: "new") == "New")
+    }
+
+    @Test("A colon in a title doesn't mix it up with another item")
+    func colonsInTitles() {
+        var store = MenuBarItemHelpStore()
+        store.record("Second copy", namespace: namespace, title: "cpu", copy: 1)
+        store.record("Titled", namespace: namespace, title: "cpu:1")
+        #expect(store.help(namespace: namespace, title: "cpu", copy: 1) == "Second copy")
+        #expect(store.help(namespace: namespace, title: "cpu:1") == "Titled")
+    }
+
+    @Test("Items whose names read the same once joined keep their own help through assembly")
+    func joinedNamesMatchAssembly() {
+        let names = [("HelpMemo", "CPU:load"), ("HelpMemo:CPU", "load")]
+        let raw = names.enumerated().map { index, name in
+            MenuBarItemAXProvider.RawItem(
+                namespace: .string(name.0), identityTitle: name.1, displayTitle: name.1,
+                bounds: CGRect(x: 100 + 40 * index, y: 4, width: 30, height: 24), ownerPID: pid_t(500 + index)
+            )
+        }
+        let items = MenuBarItemAXProvider.assemble(MenuBarItemHelpMemo.recording(["First", "Second"], for: raw))
+        #expect(items.map { MenuBarItemHelpMemo.help(for: $0.tag) } == ["First", "Second"])
     }
 
     @Test("Items of one app that share a title are told apart by their place, left to right")

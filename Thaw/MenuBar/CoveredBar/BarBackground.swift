@@ -26,25 +26,30 @@ nonisolated enum BarBackground {
         init?(_ image: CGImage) {
             self.init(width: image.width, height: image.height, bytes: [UInt8](repeating: 0, count: image.width * image.height * 4))
             if let own = image.colorSpace, own.model == .rgb, own.supportsOutput { space = own }
-            guard let context = Self.context(&bytes, width: width, height: height, space: space) else { return nil }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let frame = CGRect(x: 0, y: 0, width: width, height: height)
+            guard Self.withContext(&bytes, width: width, height: height, space: space, { $0.draw(image, in: frame) }) != nil else { return nil }
         }
 
         var image: CGImage? {
             var bytes = bytes
-            return Self.context(&bytes, width: width, height: height, space: space)?.makeImage()
+            return Self.withContext(&bytes, width: width, height: height, space: space) { $0.makeImage() }
         }
 
-        private static func context(_ bytes: inout [UInt8], width: Int, height: Int, space: CGColorSpace) -> CGContext? {
-            CGContext(
-                data: &bytes,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: width * 4,
-                space: space,
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            )
+        /// The context draws into `bytes`, so it must not outlive `body`. Nil when there is no context.
+        private static func withContext<Result>(
+            _ bytes: inout [UInt8], width: Int, height: Int, space: CGColorSpace, _ body: (CGContext) -> Result?
+        ) -> Result? {
+            bytes.withUnsafeMutableBytes { buffer in
+                CGContext(
+                    data: buffer.baseAddress,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: width * 4,
+                    space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ).flatMap(body)
+            }
         }
     }
 

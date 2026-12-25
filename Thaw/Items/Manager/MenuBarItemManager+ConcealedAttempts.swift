@@ -44,6 +44,37 @@ extension MenuBarItemManager {
         }
     }
 
+    /// Opens an item macOS draws in the bar with a real click. As for a concealed item, an Electron app that
+    /// ignored the click gets the press, unless the click is known to open its item or neither showed anything before.
+    @MainActor
+    func clickShownItemForReal(_ item: MenuBarItem) async -> MenuBarItemActivationOutcome {
+        let identity = openMethodIdentity(for: item)
+        let store = LearnedOpenMethods.standard
+        let mayIgnoreClick = isElectronItem(item) && store.method(for: identity) != .revealAndClick && !QuietItems.shared.contains(identity)
+        let snapshot = ClickReactionVerifier.snapshot(for: item)
+        let windowsBefore = ownerWindowIDs(item)
+        try? await waitToPostRequestedClick()
+        var clickReacted = await (try? click(item: item, with: .left, skipInputPause: true, pressFirst: false))?.didReact
+        // A click that failed partway can still have opened the menu, and the press would close it.
+        if clickReacted == false || (clickReacted == nil && mayIgnoreClick),
+           await reactedLate(item, against: snapshot, windowsBefore: windowsBefore)
+        {
+            clickReacted = true
+            failureLedger.recordSuccess(for: item)
+        }
+        var pressOpened = false
+        let posting = ClickPosting()
+        if clickReacted != true, mayIgnoreClick, !Task.isCancelled {
+            pressOpened = await pressConcealedItemInPlace(item, allowHostedFallback: !hasMultipleOwnedItems(item), posting: posting)
+        }
+        if pressOpened { failureLedger.recordSuccess(for: item) }
+        if !Task.isCancelled { QuietItems.shared.note(clickReacted: clickReacted, pressReacted: posting.pressLanded ? pressOpened : nil, for: identity) }
+        store.noteShownClick(reacted: clickReacted, pressOpened: pressOpened, for: identity)
+        store.learn(ClickAttemptPolicy.shownItemLesson(pressReacted: pressOpened ? true : nil, clickReacted: clickReacted), for: identity)
+        guard clickReacted != nil || pressOpened else { return .activationFailed }
+        return .completed(reactionObserved: clickReacted == true || pressOpened)
+    }
+
     /// A click that was never posted says nothing about the app.
     func noteRealClick(openedBy opened: ConcealedItemOpenMethod, after attempts: [[ConcealedItemOpenMethod]], context: ConcealedOpenContext, identity: OpenMethodIdentity) {
         guard attempts.first == [.revealAndClick], context.otherDisplay == nil, context.posting.wasPosted else { return }
@@ -94,10 +125,11 @@ extension MenuBarItemManager {
         let posting = ClickPosting()
     }
 
-    /// Whether a real click went out, which an attempt that opened nothing does not say.
+    /// Whether a real click went out and whether a press reached the app, which an attempt that opened nothing does not say.
     @MainActor
     final class ClickPosting {
         var wasPosted = false
+        var pressLanded = false
     }
 
     /// Runs one open attempt, keeping an active temporary reveal across consecutive reveal-based
@@ -116,7 +148,7 @@ extension MenuBarItemManager {
         return switch attempt[0] {
         case .pressInPlace:
             // AX presses always open on the active menu bar display.
-            await revealAndPressConcealedItem(context.item, method: .pressInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller) ? .pressInPlace : nil
+            await revealAndPressConcealedItem(context.item, method: .pressInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, posting: context.posting, controller: context.controller) ? .pressInPlace : nil
         case .showMenuInPlace:
             await revealAndPressConcealedItem(context.item, method: .showMenuInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller) ? .showMenuInPlace : nil
         case .revealAndPress, .revealAndClick:

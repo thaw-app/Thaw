@@ -149,7 +149,7 @@ extension LayoutBarContainer {
         let cursorX = sweepX(at: windowLocation)
         // Inside its group an item moves alone; once it has left, the group travels whole until the drop.
         guard let unitViews = groupDragUnit(of: sourceView, at: cursorX) else { return }
-        sourceView.dragUnitCount = unitViews.count
+        noteDragUnit(unitViews.count, of: sourceView)
         let unitIdentities = Set(unitViews.map(ObjectIdentifier.init))
         guard
             let target = closestView(toX: cursorX, excludingBadge: excludeBadge),

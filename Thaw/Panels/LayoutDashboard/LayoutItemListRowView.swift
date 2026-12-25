@@ -19,6 +19,8 @@ struct LayoutItemListRowView: View {
     let anchors: LayoutItemListAnchors
     let isEditable: Bool
     let showsSectionBadge: Bool
+    /// Whether the app has no other item. The list finds it once for all its rows.
+    let isOnlyItem: Bool
     /// The sweep and the flash, read here so they redraw this row and not the list.
     let motion: LayoutListMotion
     /// The rows the list shows, read only when Shift extends a click across them.
@@ -88,7 +90,7 @@ struct LayoutItemListRowView: View {
         .thawAnimation(ThawMotion.interactive, value: showsGap)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityLabel(Text(verbatim: [MenuBarItemTooltip.text(for: row.item), row.ownerName].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [MenuBarItemTooltip.text(for: row.item, isOnlyItem: isOnlyItem), row.ownerName].compactMap(\.self).joined(separator: ", ")))
         .accessibilityValue(Text(row.section.localizedName))
     }
 

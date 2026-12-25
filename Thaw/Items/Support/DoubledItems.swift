@@ -8,7 +8,8 @@
 import MenuBarModel
 
 /// An app macOS is just switching on can give two items one name for a moment, and the second is saved with a copy number.
-/// It goes only when the app twice answers with everything else saved for it.
+/// It is left out of the lists only when the app twice answers with everything else saved for it. A real second item
+/// can be away just as long, so its saved section and order are kept, and it is listed again once the app shows it.
 nonisolated struct DoubledItems {
     /// Well past the time macOS takes to switch an app on.
     static let confirmation: Duration = .seconds(5)
@@ -17,6 +18,15 @@ nonisolated struct DoubledItems {
     private var listedSince = [String: ContinuousClock.Instant]()
     /// One that was listed long enough keeps its place when it goes away.
     private var real = Set<String>()
+    private(set) var leftOut: Set<String>
+
+    init(leftOut: Set<String> = []) {
+        self.leftOut = leftOut
+    }
+
+    mutating func noteListed(_ fresh: Set<String>) {
+        leftOut.subtract(fresh)
+    }
 
     mutating func confirmed(saved: [String], fresh: Set<String>, now: ContinuousClock.Instant = .now) -> Set<String> {
         for copy in fresh where Self.original(of: copy).map(fresh.contains) == true {
@@ -24,10 +34,12 @@ nonisolated struct DoubledItems {
             listedSince[copy] = since
             if now - since >= Self.confirmation { real.insert(copy) }
         }
-        let doubtful = Self.doubtful(saved: saved, fresh: fresh).subtracting(real)
-        listedSince = listedSince.filter { !doubtful.contains($0.key) }
         // An answer that says otherwise starts the wait over. One without the app says nothing.
         let answered = Set(fresh.compactMap(Self.namespace(of:)))
+        listedSince = listedSince.filter { entry in
+            fresh.contains(entry.key) || Self.namespace(of: entry.key).map { !answered.contains($0) } == true
+        }
+        let doubtful = Self.doubtful(saved: saved, fresh: fresh).subtracting(real).subtracting(leftOut)
         missingSince = missingSince.filter { entry in
             doubtful.contains(entry.key) || Self.namespace(of: entry.key).map { !answered.contains($0) } == true
         }
@@ -42,6 +54,7 @@ nonisolated struct DoubledItems {
                 missingSince[identifier] = nil
             }
         }
+        leftOut.formUnion(confirmed)
         return confirmed
     }
 

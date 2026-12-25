@@ -5,7 +5,9 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// The weights MenuBarAgent sorts a set of live items by, read from the position table once.
 @MainActor
@@ -55,6 +57,12 @@ struct StoredWeights {
     /// Whether a weight is one of the far-off values that park an item off the bar.
     func isParked(_ weight: Int) -> Bool {
         store.isParkedWeight(weight)
+    }
+
+    /// Whether higher weights sit further right. The on-screen members decide; with too few of them, the control
+    /// items' stored pair does.
+    static func ascend(members: [(x: CGFloat, weight: Int)], positions: [String: Int]) -> Bool {
+        ControlItemSeating.axisAscends(members: members) ?? RuntimePreferenceKeys.storeAxisAscending(in: positions) ?? true
     }
 
     /// Whether the Always Hidden divider sits beyond the Hidden divider, seen from the Visible control.

@@ -82,6 +82,24 @@ struct PartialScanFollowUpTests {
         #expect(manager.isRestoringItemOrder == stillHeld)
         #expect((manager.isRestoringItemOrderTimestamp != nil) == stillHeld)
     }
+
+    @MainActor
+    @Test("An unchanged read runs the work a partial scan left, and counts as a sighting either way", .scratchDefaults, arguments: [true, false])
+    func unchangedRead(awaitsFullScan: Bool) {
+        let manager = MenuBarItemManager()
+        manager.barSettling.holdForTesting()
+        defer { manager.barSettling.releaseForTesting() }
+        manager.publishedCacheAwaitsFullScan = awaitsFullScan
+        let item = ItemsFixture.item("Unchanged-\(awaitsFullScan)")
+        let dividers = ControlItemPair(hidden: StrandSelectionTests.hiddenDivider(x: 300), alwaysHidden: nil)
+        var context = MenuBarItemManager.CacheContext(controlItems: dividers, displayID: nil)
+        context.cache[.visible] = [item]
+
+        manager.handleUnchangedCache(context, running: RunningApplicationSnapshot(processIDs: [], bundleIdentifiers: []), observationOnly: false)
+
+        #expect(!manager.publishedCacheAwaitsFullScan)
+        #expect(CacheSightings.shared.lastInCache(item.uniqueIdentifier) != nil)
+    }
 }
 
 /// A pending visible edit is retired only from a read that has the items it orders.

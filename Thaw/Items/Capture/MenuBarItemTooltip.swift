@@ -17,25 +17,44 @@ enum MenuBarItemTooltip {
         var name: String
         /// Apple's and Thaw's items already have a name of their own.
         var keepsName: Bool
+        /// The app's name says enough, and an identity such as statusItem says nothing.
+        var isOnlyItem = false
         var help: String?
         var title: String?
         var tagTitle: String
     }
 
+    /// Without `appState` the app may have other items.
     @MainActor
-    static func text(for item: MenuBarItem) -> String {
-        text(for: labels(for: item, customName: item.customName))
+    static func text(for item: MenuBarItem, in appState: AppState? = nil) -> String {
+        text(for: labels(for: item, customName: item.customName, among: appState?.itemManager.managedItems ?? []))
+    }
+
+    /// The same for a caller naming many items, which finds the only items once.
+    @MainActor
+    static func text(for item: MenuBarItem, isOnlyItem: Bool) -> String {
+        var labels = labels(for: item, customName: item.customName)
+        labels.isOnlyItem = isOnlyItem
+        return text(for: labels)
+    }
+
+    /// The unique identifiers of the items that are the only one listed for their app.
+    static func onlyItemIDs(among items: [MenuBarItem]) -> Set<String> {
+        Set(Dictionary(grouping: items, by: \.tag.namespace).values.filter { $0.count == 1 }.map { $0[0].uniqueIdentifier })
     }
 
     @MainActor
-    static func labels(for item: MenuBarItem, customName: String?) -> Labels {
+    static func labels(for item: MenuBarItem, customName: String?, among items: [MenuBarItem] = []) -> Labels {
         let namespace = item.tag.namespace
         let keepsName = item.isControlItem || item.tag.isThawOwnedNamespace || !namespace.isString
             || SharedConstants.isAppleBundleIdentifier(namespace.description)
+        // An item that is not listed can have siblings that are not listed either.
+        let siblings = items.filter { $0.tag.namespace == namespace }
         return Labels(
             customName: customName,
             name: MenuBarItemDisplayName.displayName(for: item, customNames: [:]),
             keepsName: keepsName,
+            isOnlyItem: siblings.count == 1 && siblings.first?.uniqueIdentifier == item.uniqueIdentifier,
             help: keepsName ? nil : MenuBarItemHelpMemo.help(for: item.tag),
             title: item.title,
             tagTitle: item.tag.title
@@ -51,10 +70,12 @@ enum MenuBarItemTooltip {
         if let help = human(labels.help, app: app) {
             return help.localizedCaseInsensitiveContains(app) ? help : "\(app): \(help)"
         }
-        if let title = human(labels.title, app: app).flatMap({ detail(in: $0, app: app) }) {
+        // Without a title of its own an item is read with its identifier as the title, which has no spaces.
+        let titleIsIdentity = labels.title == labels.tagTitle && !labels.tagTitle.contains(" ")
+        if !(labels.isOnlyItem && titleIsIdentity), let title = human(labels.title, app: app).flatMap({ detail(in: $0, app: app) }) {
             return "\(app): \(title)"
         }
-        if let identity = humanized(labels.tagTitle), !same(identity, app) {
+        if !labels.isOnlyItem, let identity = humanized(labels.tagTitle), !same(identity, app) {
             return "\(app): \(identity)"
         }
         return app
@@ -74,7 +95,10 @@ enum MenuBarItemTooltip {
     /// "iStat Menus Sensors" is "Sensors".
     nonisolated static func detail(in title: String, app: String) -> String? {
         guard title.lowercased().hasPrefix(app.lowercased()) else { return title }
-        let rest = title.dropFirst(app.count).trimmingCharacters(in: CharacterSet(charactersIn: " :-,").union(.whitespaces))
+        let tail = title.dropFirst(app.count)
+        // "Clockwork Pro" is not Clock's "work Pro".
+        if let next = tail.first, next.isLetter || next.isNumber { return title }
+        let rest = tail.trimmingCharacters(in: CharacterSet(charactersIn: " :-,").union(.whitespaces))
         return rest.isEmpty || isOpaque(rest) ? nil : rest
     }
 

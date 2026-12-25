@@ -91,6 +91,27 @@ struct LayoutBarPaddingViewTests {
         #expect(try bars.container().acceptsViewUpdates, "a drag that ends without a drop thaws the bar")
     }
 
+    @Test("A group whose drag is cancelled after passing over another bar comes back whole, each item once", arguments: [[], ["Other"]])
+    func cancelledGroupDrag(inHidden: [String]) throws {
+        let pair = World.pair()
+        let bars = try Bars(pair + [World.item("Alpha")], sections: [.visible, .hidden])
+        try bars.container(.hidden).arrangedViews = inHidden.map { LayoutBarItemView(appState: bars.world.appState, item: World.item($0)) }
+        bars.window.layoutIfNeeded()
+        let before = try bars.itemViews().map(\.item.tag)
+        let source = try #require(try bars.itemViews().first { $0.item.tag == pair[0].tag })
+
+        let drag = TestDrag(source: source, location: bars.point(on: source))
+        #expect(try bars.padding().draggingEntered(drag) == .move)
+        try bars.padding().draggingExited(drag)
+        drag.draggingLocation = try bars.point(on: bars.container(.hidden))
+        #expect(try bars.padding(.hidden).draggingEntered(drag) == .move)
+        #expect(try bars.padding(.hidden).draggingUpdated(drag) == .move)
+        try bars.padding(.hidden).draggingExited(drag)
+        source.draggingSession(NSDraggingSession(), endedAt: .zero, operation: [])
+
+        #expect(try bars.itemViews().map(\.item.tag) == before)
+    }
+
     @Test("A drag from something that is not a bar item is ignored and leaves the bar live")
     func foreignDrag() throws {
         let bars = try Bars([World.item("A")])

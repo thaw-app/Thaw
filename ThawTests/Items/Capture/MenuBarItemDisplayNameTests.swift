@@ -40,6 +40,20 @@ struct MenuBarItemDisplayNameTests {
         #expect(MenuBarItemDisplayName.displayName(for: item) == automatic)
     }
 
+    @Test("The app's own name is found while a custom name is set, and comes back once that is reset")
+    func ownNameSurvivesCustomName() {
+        MenuBarItemDisplayName.clear()
+        defer { MenuBarItemDisplayName.clear() }
+        var item = makeItem("Battery")
+        let automatic = item.displayName
+
+        item.customName = "Power"
+        #expect(MenuBarItemDisplayName.originalName(for: item, customNames: MenuBarItemDisplayName.customNames()) == automatic)
+
+        item.customName = nil
+        #expect(MenuBarItemDisplayName.displayName(for: item) == automatic)
+    }
+
     @Test("A spacer shows as Spacer")
     func spacerName() {
         MenuBarItemDisplayName.clear()

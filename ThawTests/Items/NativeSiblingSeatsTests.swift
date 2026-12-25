@@ -101,4 +101,45 @@ struct NativeSiblingSeatsTests {
         #expect(items(for: iStat("cpu", windowID: 3), visible: false).last == "com.bjango.istatmenus.cpu")
         #expect(items(for: cached[0], shown: true, visible: false) == ["com.bjango.istatmenus.sensors"])
     }
+
+    @Test("A row two items resolve to is seated once, at its first place")
+    func sharedRowIsSeatedOnce() {
+        let rows = ["cpu": 10, "memory": 20]
+        #expect(NativeRevealSeats.siblingSeats(order: ["cpu", "memory", "cpu"], weights: rows, ascending: false) == ["cpu": 20, "memory": 10])
+        #expect(NativeRevealSeats.siblingSeats(order: ["cpu", "cpu"], weights: rows, ascending: false) == nil)
+    }
+
+    @Test("An old saved title resolving to an item's row leaves the row's place to that item")
+    func oldEntryGivesWayToTheItem() {
+        let cached = [iStat("memory", windowID: 1), iStat("cpu", windowID: 2)]
+        let entries = ["old", "memory", "cpu", "gone"].map { "com.bjango.istatmenus.status:com.bjango.istatmenus.\($0)" }
+        let siblings = MenuBarItemManager.appRowSiblings(of: cached[0].tag.namespace, cached: cached, saved: entries)
+        let ordered = entries.compactMap { entry in siblings.first { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) == entry } }
+        #expect(ordered.count == 4)
+        let keys = MenuBarItemManager.rows(of: ordered, cached: cached) { item in
+            item.tag.title.hasSuffix(".old") ? "com.bjango.istatmenus.cpu" : item.tag.title
+        }.map(\.key)
+        #expect(keys == ["memory", "cpu", "gone"].map { "com.bjango.istatmenus.\($0)" })
+    }
+
+    @Test("An app back from overflow is seated by its own entry, wherever an old one for its row stands", arguments: [
+        ["old", "memory", "cpu", "network"], ["cpu", "memory", "old", "network"],
+    ])
+    func oldEntryDoesNotSeatTheRow(saved: [String]) throws {
+        let cached = [iStat("cpu", windowID: 1), iStat("memory", windowID: 2), iStat("network", windowID: 3)]
+        let ordered = saved.map { name in cached.first { $0.tag.title.hasSuffix(name) } ?? iStat(name, windowID: 9) }
+        let order = MenuBarItemManager.rows(of: ordered, cached: cached) { item in
+            let name = String(item.tag.title.split(separator: ".").last ?? "")
+            return name == "old" ? "cpu" : name
+        }.map(\.key)
+        let weights = ["cpu": 700, "memory": 400, "network": 300]
+        let seats = try #require(NativeRevealSeats.returnSeats(order: order, returning: ["cpu"], weights: weights, divider: 500, ascending: false))
+        #expect(weights.merging(seats) { $1 }.sorted { $0.value > $1.value }.map(\.key) == saved.filter { $0 != "old" })
+    }
+
+    @Test("Two old entries for one row are seated once, at the first")
+    func rowOfTwoOldEntriesIsListedOnce() {
+        let ordered = [iStat("old", windowID: 1), iStat("older", windowID: 2)]
+        #expect(MenuBarItemManager.rows(of: ordered, cached: []) { _ in "cpu" }.map(\.tag) == [ordered[0].tag])
+    }
 }

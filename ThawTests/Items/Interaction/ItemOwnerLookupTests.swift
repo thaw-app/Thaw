@@ -50,6 +50,9 @@ struct ItemOwnerLookupTests {
     func noSingleAppLeavesItUnowned() {
         #expect(ItemOwnerLookup.pid(for: item(lulu, owner: 0)) { _ in [] } == 0)
         #expect(ItemOwnerLookup.pid(for: item(lulu, owner: 0)) { _ in [812, 813] } == 0)
+        let absent = item(.string("com.example.not-running"), owner: 0)
+        #expect(ItemOwnerLookup.pid(for: absent) == 0)
+        #expect(ItemOwnerLookup.resolving(absent).ownerPID == 0)
     }
 
     @Test("Of two copies the one with the menu bar item owns it, and while it is hidden the one without a Dock icon")
@@ -65,6 +68,36 @@ struct ItemOwnerLookupTests {
         // Nothing tells these apart.
         #expect(owners((1, false, true), (2, false, true)) == [1, 2])
         #expect(owners((1, true, true), (2, true, true)) == [1, 2])
+    }
+
+    @Test("Copies of one app are each asked for menu bar items, and the one that has them owns the item")
+    func copiesAreAskedForItems() {
+        let copies = [
+            StubApplication(pid: 41, bundleID: "com.example.app", name: "App"),
+            StubApplication(pid: 42, bundleID: "com.example.app", name: "App", policy: .accessory),
+        ]
+        var asked = [pid_t]()
+        let owners = ItemOwnerLookup.itemOwnerPIDs(forBundleID: "com.example.app", copies: { _ in copies }, menuBarItemCount: {
+            asked.append($0)
+            return $0 == 41 ? 1 : 0
+        })
+        #expect(owners == [41])
+        #expect(asked == [41, 42])
+
+        for unread: pid_t in [41, 42] {
+            let unclear = ItemOwnerLookup.itemOwnerPIDs(forBundleID: "com.example.app", copies: { _ in copies }, menuBarItemCount: {
+                $0 == unread ? nil : 1
+            })
+            #expect(unclear == [41, 42], "a copy that can't be read may own the item")
+        }
+    }
+
+    @Test("A bar without children is empty, a failed read is no answer, and a process that is gone never has items")
+    func countsOnlyWhatWasRead() {
+        #expect(ItemOwnerLookup.menuBarItemCount(.success, children: 2) == 2)
+        #expect(ItemOwnerLookup.menuBarItemCount(.noValue, children: nil) == 0)
+        #expect(ItemOwnerLookup.menuBarItemCount(.cannotComplete, children: nil) == nil)
+        #expect((ItemOwnerLookup.readMenuBarItemCount(pid: .max) ?? 0) == 0)
     }
 
     @Test("The running apps are found by bundle ID, this one among them, and an owned item keeps its owner")

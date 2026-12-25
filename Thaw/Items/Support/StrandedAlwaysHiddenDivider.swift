@@ -80,9 +80,7 @@ enum StrandedAlwaysHiddenDivider {
         let members = pool.filter { !$0.isControlItem && $0.isOnScreen }.compactMap { item in
             key(item).flatMap { positions[$0] }.map { (x: item.bounds.midX, weight: $0) }
         }
-        let ascending = ControlItemSeating.axisAscends(members: members)
-            ?? RuntimePreferenceKeys.storeAxisAscending(in: positions)
-            ?? true
+        let ascending = StoredWeights.ascend(members: members, positions: positions)
         // Each control item's rows agree first, so the reseat below reads the weights the agent sorts
         // by. The aligned rows go into this table and are written once, with the reseat: read back
         // in between, the table could come without them, and writing it again undid the alignment.

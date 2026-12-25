@@ -18,10 +18,18 @@ final class RetiredItemNames {
     static let confirmationInterval = Duration.seconds(2)
 
     private static let key = "RetiredItemNames"
+    private static let leftOutKey = "RetiredItemNames.leftOutCopies"
 
     private let defaults: UserDefaults
     /// Only names missing from every read since; an app that leaves the bar starts over when it returns.
     private var firstSeenStale = [String: ContinuousClock.Instant]()
+    /// The copies left out are kept for the next launch, since their saved entries are.
+    var doubledItems: DoubledItems {
+        didSet {
+            guard doubledItems.leftOut != oldValue.leftOut else { return }
+            defaults.set(doubledItems.leftOut.sorted(), forKey: Self.leftOutKey)
+        }
+    }
 
     private(set) var retired: Set<String> {
         didSet {
@@ -33,6 +41,7 @@ final class RetiredItemNames {
     init(defaults: UserDefaults = MenuBarEngineDefaults.store) {
         self.defaults = defaults
         retired = Set(defaults.stringArray(forKey: Self.key) ?? [])
+        doubledItems = DoubledItems(leftOut: Set(defaults.stringArray(forKey: Self.leftOutKey) ?? []))
     }
 
     /// Records a read of the bar against the items Thaw lists, and returns the names it retired.
@@ -89,8 +98,10 @@ extension MenuBarItemCache {
 }
 
 extension MenuBarItemManager {
+    /// With the second copies the lists leave out for now.
     var retiredItemNames: Set<String> {
         cacheCycleState.retiredItemNames.retired
+            .union(cacheCycleState.retiredItemNames.doubledItems.leftOut.map(MenuBarItemTag.canonicalPersistentIdentifier))
     }
 
     /// macOS's overflow can leave one of an app's items off the bar while the others stay, so nothing is read then.

@@ -152,6 +152,16 @@ final class OverflowArrangingHold: OverflowPassPart {
         holders > 0
     }
 
+    /// Another drop's commit supersedes an apply that is waiting to run, not a drop the release still has to place.
+    var owesDrop: Bool {
+        isHeld && owedOrder != nil
+    }
+
+    /// A Command-drag places items on the bar itself, and outranks the drops before it.
+    func forgetOwedOrder() {
+        owedOrder = nil
+    }
+
     /// A setting change would move items with the pointer each time the user leaves the pane.
     static let releaseReason = LayoutChangeReason.externalChange
 
@@ -211,6 +221,27 @@ final class OverflowArrangingHold: OverflowPassPart {
         let common = owed.filter(kept.contains)
         // An item that arrived or left since the drop changes the saved order without rearranging it.
         return !common.isEmpty && common == saved.filter(wanted.contains)
+    }
+
+    /// The Visible order a quit has to place, since it comes before the release. Nil when no drop is owed or it moves nothing.
+    func orderOwedAtQuit(bar: [String], saved: [String], isPending: Bool, arrangementIsManual: Bool, nativeHiding: Bool) -> [String]? {
+        guard owesDrop, isPending, dropped?.isEmpty != true else { return nil }
+        guard arrangementIsManual else { return saved }
+        guard Self.releaseIsUserEdit(owed: owedOrder, saved: saved, isPending: isPending, arrangementIsManual: true, nativeHiding: nativeHiding) else { return nil }
+        guard let dropped else { return saved }
+        return Self.orderToPlace(bar: bar, saved: saved, dropped: dropped)
+    }
+
+    /// Runs the placement as the user's edit. The whole quit is cut short after two seconds and has more to write
+    /// after this, so the placement gets less than that.
+    static func placeAtQuit(limit: Duration = .milliseconds(1200), _ place: @escaping @MainActor () async -> Void) async {
+        let placement = ExplicitLayoutEdit.task(place)
+        let cutoff = Task {
+            try await Task.sleep(for: limit)
+            placement.cancel()
+        }
+        await placement.value
+        cutoff.cancel()
     }
 
     /// What a drop moved or brought in: the entries of the new order outside its longest run in common with the old one.
@@ -306,6 +337,37 @@ extension MenuBarItemManager {
         hold.placing = order
         ExplicitLayoutEdit.perform { scheduleSectionOrderApply(for: .visible) }
         hold.placing = nil
+    }
+
+    func placeDropsBeforeQuit() async {
+        guard let controller = sectionController, let order = visibleOrderOwedAtQuit() else { return }
+        await OverflowArrangingHold.placeAtQuit { [self] in
+            guard let lane = await repairs.enterForUserEdit() else { return }
+            await applySectionItemOrder(
+                sections: [.visible],
+                controller: controller,
+                whileRevealing: controller.revealedSection,
+                visibleOrderOverride: order,
+                reason: .userReorder,
+                permit: StoreWritePermit(lane)
+            )
+            repairs.leave(lane)
+        }
+    }
+
+    /// Without the items that are off the bar, which the apply would wait for longer than a quit lasts.
+    func visibleOrderOwedAtQuit() -> [String]? {
+        let key = sectionKey(for: .visible)
+        let order = overflowArrangingHold.orderOwedAtQuit(
+            bar: computeSectionOrder(from: itemCache)[key] ?? [],
+            saved: savedSectionOrder[key] ?? [],
+            isPending: authoredVisibleOrderPendingPhysicalApply,
+            arrangementIsManual: arrangementIsManual,
+            nativeHiding: host.isNativeHidingActive()
+        )
+        let concealed = sectionController?.effectivelyConcealedIdentifiers ?? []
+        let onBar = Set(itemCache.managedItems.filter { !concealed.contains($0.canonicalIdentifier) }.map(\.uniqueIdentifier))
+        return order?.filter(onBar.contains)
     }
 
     func releaseOverflowAfterArranging() {

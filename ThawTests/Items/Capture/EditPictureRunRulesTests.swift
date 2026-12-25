@@ -48,6 +48,76 @@ struct EditPictureRunRulesTests {
         #expect(tally.waiting(targets: [listed], pictured: []).isEmpty)
     }
 
+    @Test("An app that never draws is given up after a few seconds, and an arrow that is up starts the wait over")
+    func undrawnAppIsGivenUp() {
+        let start = ContinuousClock.now
+        let off = "com.example.off:a"
+        func undrawn(arrowUp: Bool = false) -> EditPictureTargets.Reading {
+            .init(listed: [listed, off], drawnApps: ["com.example.one"], fullyDrawnApps: ["com.example.one"], arrowUp: arrowUp)
+        }
+        var tally = EditPictureTargets.Tally()
+        tally.note(undrawn(), targets: [off], pictured: [], at: start)
+        tally.note(undrawn(arrowUp: true), targets: [off], pictured: [], at: start + .seconds(3))
+        tally.note(undrawn(), targets: [off], pictured: [], at: start + .seconds(4))
+        tally.note(undrawn(), targets: [off], pictured: [], at: start + .seconds(6))
+        #expect(tally.waiting(targets: [off], pictured: []) == [off])
+        #expect(tally.failed(targets: [off], pictured: [], ranToEnd: false).isEmpty)
+        tally.note(undrawn(), targets: [off], pictured: [], at: start + .seconds(9))
+        #expect(tally.waiting(targets: [off], pictured: []).isEmpty)
+        #expect(tally.failed(targets: [off], pictured: [], ranToEnd: false) == [off])
+    }
+
+    @Test("A run to the end fails what it still waited for, unless it never read the bar")
+    func whatFails() {
+        var tally = EditPictureTargets.Tally()
+        tally.note(nil, targets: [gone], pictured: [])
+        #expect(tally.failed(targets: [gone], pictured: [], ranToEnd: true).isEmpty)
+        tally.note(reading(arrowUp: true), targets: [gone, listed], pictured: [listed])
+        #expect(tally.failed(targets: [gone, listed], pictured: [listed], ranToEnd: true) == [gone])
+        #expect(tally.failed(targets: [gone, listed], pictured: [listed], ranToEnd: false).isEmpty)
+    }
+
+    @Test("An app overflow had switched off fails only once it has drawn")
+    func switchedOffAppIsTriedAgain() {
+        let start = ContinuousClock.now
+        let slow = "com.example.slow:a"
+        var tally = EditPictureTargets.Tally()
+        for seconds in [0, 6, 12] {
+            tally.note(reading(), targets: [slow, gone], pictured: [], at: start + .seconds(seconds))
+        }
+        func failed(ranToEnd: Bool) -> Set<String> {
+            tally.failed(targets: [slow, gone], pictured: [], ranToEnd: ranToEnd, switchedOffApps: ["com.example.slow", "com.example.one"])
+        }
+        #expect(failed(ranToEnd: false) == [gone])
+        #expect(failed(ranToEnd: true) == [gone])
+    }
+
+    @MainActor
+    @Test("What failed without being drawn is tried again once its app draws, and what was drawn is not")
+    func drawnAppIsTriedAgain() {
+        let run = EditPictureRun()
+        let undrawn = "com.example.off:a"
+        run.noteFailed([undrawn, gone], undrawn: [undrawn])
+        run.noteDrawn(apps: ["com.example.one"])
+        #expect(run.failed == [undrawn, gone])
+        run.noteDrawn(apps: ["com.example.one", "com.example.off"])
+        #expect(run.failed == [gone])
+    }
+
+    @MainActor
+    @Test("The next Edit does not try again what a run gave up on")
+    func failedTargetsAreRemembered() {
+        let world = LayoutEditorWorld()
+        let item = LayoutEditorWorld.item("Undrawn")
+        world.seat([item])
+        // Set only by performSetup(with:), which these tests leave out.
+        world.appState.imageCache.appState = world.appState
+        let cache = world.appState.imageCache
+        #expect(cache.visibleKeysMissingPictures() == [item.canonicalIdentifier])
+        world.appState.itemManager.editPictureRun.noteFailed([item.canonicalIdentifier])
+        #expect(cache.visibleKeysMissingPictures().isEmpty)
+    }
+
     @Test("What was hidden comes back as it was, less the room handed back and plus the room made meanwhile")
     func restored() {
         let saved: Set = ["com.example.one:a", "com.example.two:a"]

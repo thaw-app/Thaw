@@ -102,6 +102,20 @@ struct ThawBarItemViewsTests {
         #expect(reorders == 0)
     }
 
+    @Test("A Command-press that was never released does not take over the next plain click")
+    func plainClickAfterLostCommandPress() throws {
+        let calls = Calls()
+        let (view, window) = clickView(calls)
+        var presses = [Bool]()
+        view.reorderAction = { _, _ in Issue.record("a plain click arranged the bar") }
+        view.onPress = { presses.append($0) }
+        try view.mouseDown(with: mouse(.leftMouseDown, in: window, flags: .command))
+        try view.mouseDown(with: mouse(.leftMouseDown, in: window))
+        try view.mouseUp(with: mouse(.leftMouseUp, in: window))
+        #expect(calls.left == 1)
+        #expect(presses == [true, false])
+    }
+
     @Test("A release with no press before it is not a click")
     func releaseWithoutPress() throws {
         let calls = Calls()
@@ -230,6 +244,52 @@ struct ThawBarItemViewsTests {
         let render = OffscreenRender(view.frame(width: 60, height: 60), size: CGSize(width: 60, height: 60))
         let surface = try #require(subviews(of: ThawBarItemClickView.Represented.self, in: render.host).first)
         #expect(surface.bounds.size == CGSize(width: side, height: side))
+    }
+
+    @Test("A Command-drag in a column lands on the item it is let go over", arguments: [(0, 2), (2, 0), (0, 1)])
+    func columnDropFindsItem(from: Int, to: Int) throws {
+        let column = VStack(spacing: 0) {
+            ForEach(["Alpha", "Beta", "Gamma"], id: \.self) { title in
+                ThawBarItemClickView(
+                    item: World.item(title), name: title, tooltipDelay: 60,
+                    leftClickAction: { /* Not exercised here. */ }, rightClickAction: { /* Not exercised here. */ },
+                    onHover: { _ in /* Not exercised here. */ }, arrangesInColumn: true
+                )
+                .frame(width: 40, height: 24)
+            }
+        }
+        let render = OffscreenRender(column, size: CGSize(width: 40, height: 72))
+        let views = subviews(of: ThawBarItemClickView.Represented.self, in: render.host)
+            .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+        try #require(views.map(\.item.title) == ["Alpha", "Beta", "Gamma"])
+        let place = views[to].convert(views[to].bounds, to: nil)
+        for (offset, isAfter) in [(CGFloat(6), false), (-6, true)] {
+            let release = try #require(NSEvent.mouseEvent(
+                with: .leftMouseUp, location: CGPoint(x: place.midX, y: place.midY + offset), modifierFlags: .command, timestamp: 0,
+                windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+            ))
+            let target = try #require(views[from].arrangingTarget(for: release))
+            #expect(target.0 === views[to])
+            #expect(target.1 == isAfter)
+        }
+    }
+
+    @Test("Only a bar whose items can be rearranged takes a Command-drag from the panel", arguments: [nil, [String]()])
+    func folderBarLeavesDragToPanel(folderMembers: [String]?) throws {
+        let world = World()
+        let view = ThawBarItemView(
+            source: ThawBarItemSource(appState: world.appState, section: .hidden, folderMembers: folderMembers),
+            host: ThawBarAppHost(appState: world.appState),
+            entry: ThawBarEntry(item: World.item("Alpha")),
+            section: .hidden,
+            displayID: CGMainDisplayID(),
+            sizing: ThawBarItemSize(fittingHeight: 22),
+            tooltipDelay: 60,
+            displayImage: .icon(NSImage(size: NSSize(width: 32, height: 32)))
+        )
+        let render = OffscreenRender(view.frame(width: 60, height: 60), size: CGSize(width: 60, height: 60))
+        let surface = try #require(subviews(of: ThawBarItemClickView.Represented.self, in: render.host).first)
+        #expect((surface.reorderAction != nil) == (folderMembers == nil))
     }
 
     @Test("At 200% an app icon is drawn from a version with the pixels for its size, not an enlarged small one")

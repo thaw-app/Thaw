@@ -9,8 +9,8 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 
-/// A saved second copy of an item its app has once is dropped, and a real second item is not.
-@Suite("Saved entries for an item listed twice")
+/// A saved second copy of an item its app has once is left out of the lists, and a real second item is not.
+@Suite("Saved entries for an item listed twice", .scratchDefaults)
 struct DoubledItemsTests {
     private static func istat(_ readout: String) -> String {
         "com.bjango.istatmenus.status:com.bjango.istatmenus.\(readout)"
@@ -22,7 +22,7 @@ struct DoubledItemsTests {
     /// The saved Visible order from the field, shortened.
     private static let saved = readouts + ["com.1password.1password:Item-0", clock, copy]
 
-    @Test("Field: the copy goes after two whole answers without it, and nothing else does")
+    @Test("Field: the copy is left out after two whole answers without it, and nothing else does")
     func fieldCase() {
         var items = DoubledItems()
         let start = ContinuousClock.now
@@ -94,5 +94,66 @@ struct DoubledItemsTests {
         #expect(dropped.isEmpty)
         if let expected { #expect(original == expected) }
         if identifier.hasSuffix("Item-1") || identifier.hasSuffix(":0") { #expect(original == nil) }
+    }
+
+    @Test("A copy seen for a moment, gone, and seen again much later is not real at once")
+    func twoShortSightings() {
+        var items = DoubledItems()
+        let start = ContinuousClock.now
+        let both = Set(Self.readouts + [Self.copy])
+        _ = items.confirmed(saved: Self.readouts, fresh: both, now: start)
+        _ = items.confirmed(saved: Self.readouts, fresh: Set(Self.readouts), now: start + .seconds(1))
+        _ = items.confirmed(saved: Self.saved, fresh: both, now: start + .seconds(600))
+        _ = items.confirmed(saved: Self.saved, fresh: Set(Self.readouts), now: start + .seconds(601))
+        let after = items.confirmed(saved: Self.saved, fresh: Set(Self.readouts), now: start + .seconds(607))
+        #expect(after == [Self.copy])
+    }
+
+    @MainActor
+    @Test("A copy left out stays so after a relaunch, until its app shows it again")
+    func leftOutAcrossLaunches() {
+        func readTwice(_ names: RetiredItemNames) {
+            let start = ContinuousClock.now
+            for seconds in [0, 6] {
+                _ = names.doubledItems.confirmed(saved: Self.saved, fresh: Set(Self.readouts), now: start + .seconds(seconds))
+            }
+        }
+        #expect(RetiredItemNames().doubledItems.leftOut.isEmpty)
+        readTwice(RetiredItemNames())
+
+        let relaunched = RetiredItemNames()
+        #expect(relaunched.doubledItems.leftOut == [Self.copy])
+        relaunched.doubledItems.noteListed([Self.copy])
+        #expect(RetiredItemNames().doubledItems.leftOut.isEmpty)
+    }
+
+    @MainActor
+    @Test("A copy its app stops showing keeps its saved place, and is listed again when it comes back")
+    func savedPlaceIsKept() {
+        let manager = MenuBarItemManager()
+        let controller = RecordingSectionController(order: [.visible: Self.saved])
+        controller.commitsOrders = true
+        manager.host.sectionController = { controller }
+        manager.host.isNativeHidingActive = { true }
+        func item(_ readout: String, instance: Int = 0) -> MenuBarItem {
+            let tag = MenuBarItemTag(namespace: .string("com.bjango.istatmenus.status"), title: "com.bjango.istatmenus.\(readout)", instanceIndex: instance)
+            return ItemsFixture.item(readout, tag: tag, x: 0, windowID: 1)
+        }
+        let once = ["sensors", "memory", "cpu", "network", "weather"].map { item($0) }
+        let start = ContinuousClock.now
+        manager.noteDoubledItems(fresh: once, now: start)
+        manager.noteDoubledItems(fresh: once, now: start + .seconds(6))
+
+        func listed() -> [String] {
+            LayoutAbsentItems.absentIdentifiers(
+                recorded: [Self.copy], present: manager.retiredItemNames, runningBundleIDs: ["com.bjango.istatmenus.status"]
+            )
+        }
+        #expect(controller.sectionItemOrder[.visible] == Self.saved)
+        #expect(controller.identifierOrderCalls.isEmpty)
+        #expect(listed().isEmpty)
+
+        manager.noteDoubledItems(fresh: once + [item("sensors", instance: 1)], now: start + .seconds(7))
+        #expect(listed() == [Self.copy])
     }
 }
