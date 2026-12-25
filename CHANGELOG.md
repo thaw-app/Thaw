@@ -39,6 +39,7 @@ the items under New and Fixed.
 
 - On macOS 27.4 and later, Settings › Layout › Options no longer shows Hiding method, since Native is the only one there, and its options are in fewer groups.
 - In Simple Mode, Settings runs in its own process, as it already did with Simple Mode off, so closing it frees its memory. Layout still runs in Thaw itself.
+- An app that shows Thaw's hidden items can now fetch only the pictures that changed, so Thaw does less work each time one does.
 
 ### Fixed
 
