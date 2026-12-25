@@ -56,7 +56,8 @@ public enum MenuBarPresence {
             }
             let windows = describe(windowIDs)
             barWindows = windows.filter { isBar($0) || isFullscreenBackdrop($0) }.map(\.windowID)
-            listed = windows.isEmpty ? nil : onScreen
+            // A window left undescribed may be a bar, so the next look asks for all of them again.
+            listed = windows.count == windowIDs.count ? onScreen : nil
             return MenuBarPresence.bars(in: windows)
         }
     }

@@ -149,6 +149,7 @@ final class MenuBarLeadingEdgeWatcher {
         changes = nil
         fastPollTask?.cancel()
         fastPollTask = nil
+        edgeReads.forget()
     }
 
     private func startFastPolling(readingFirst: Bool = false) {

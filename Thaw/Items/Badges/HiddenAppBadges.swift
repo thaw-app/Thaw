@@ -194,6 +194,10 @@ final class HiddenAppBadges {
         let tiles = await readTiles()
         // The setting may have gone off, or the polling stopped, during the read.
         guard isEnabled, !Task.isCancelled else { return }
+        // A second copy of a running app starts without a notice, and its badge is under a path not known yet.
+        if let known = knownBundleIDsByPath, tiles.contains(where: { $0.badge != nil && known[$0.bundlePath] == nil }) {
+            knownBundleIDsByPath = nil
+        }
         let byPath = dockApps()
         publish(
             HiddenAppBadgeRules.labels(tiles: tiles, bundleIDsByPath: byPath, hiddenBundleIDs: hidden),

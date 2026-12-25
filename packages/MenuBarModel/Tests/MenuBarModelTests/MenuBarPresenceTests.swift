@@ -50,6 +50,18 @@ struct MenuBarPresenceTests {
         #expect(described == [[1, 2], [1], [1, 2, 3], [2]], "Without a bar there is nothing to describe")
     }
 
+    @Test("A bar macOS left undescribed is asked for again at the next look")
+    func incompleteDescription() {
+        let windows = [CGWindowID(1), 2].map {
+            WindowInfo(windowID: $0, ownerPID: 1, bounds: CGRect(x: 0, y: 0, width: 1680, height: 30), layer: $0 == 1 ? 24 : 0, ownerName: "Window Server")
+        }
+        var isBarReadable = false
+        var follower = MenuBarPresence.Follower(list: { [1, 2] }, describe: { _ in isBarReadable ? windows : [windows[1]] })
+        #expect(follower.bars().isEmpty)
+        isBarReadable = true
+        #expect(follower.bars().map(\.windowID) == [1])
+    }
+
     @Test("Full screen takes the bar of its own display only")
     func fullScreen() {
         let windows = [bar(0, 0, 1680)]

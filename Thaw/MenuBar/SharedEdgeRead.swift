@@ -18,6 +18,11 @@ final class SharedEdgeRead<Element> {
         self.isSame = isSame
     }
 
+    /// Whoever asks next gets a read of their own, though one may still be running.
+    func forget() {
+        running = nil
+    }
+
     func value(for element: Element, read: @escaping @MainActor () async -> CGFloat?) async -> CGFloat? {
         if let running, isSame(running.element, element) { return await running.task.value }
         lastID += 1

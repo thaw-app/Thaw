@@ -27,7 +27,7 @@ nonisolated enum CaptureDiagnostics {
     private static let frameSamples = OSAllocatedUnfairLock(initialState: SamplingBudget())
     private static let log = DiagLog(category: "CaptureDiagnostics")
 
-    /// Posted after a sample is written, so a view showing whether samples exist can update.
+    /// Posted with the sample's folder after it is written, so a view showing whether samples exist can update.
     static let didWriteSample = Notification.Name("CaptureDiagnostics.didWriteSample")
 
     /// Where sampled crops are written: a folder per process in the temporary folder.
@@ -52,7 +52,7 @@ nonisolated enum CaptureDiagnostics {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent("cleaned-\(sample).png")
             guard image.writePNG(to: url) else { return }
-            NotificationCenter.default.post(name: didWriteSample, object: nil)
+            NotificationCenter.default.post(name: didWriteSample, object: directory)
             log.info(
                 "[CapturePixelTrace] cleaned item=\(item.uniqueIdentifier) source=\(source) " +
                     "presence=\(String(describing: image.glyphPresenceOverNearUniformBackground())) " +
@@ -92,7 +92,7 @@ nonisolated enum CaptureDiagnostics {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent("crop-\(sample).png")
             guard image.writePNG(to: url) else { return }
-            NotificationCenter.default.post(name: didWriteSample, object: nil)
+            NotificationCenter.default.post(name: didWriteSample, object: directory)
             log.info(
                 "[CapturePixelTrace] item=\(item.uniqueIdentifier) owner=\(item.ownerPID) " +
                     "source=\(source) bounds=\(bounds) " +

@@ -134,6 +134,18 @@ struct HiddenAppBadgesTests {
         #expect(appState.groupFolders.badge(for: UUID(), from: badges, appState: appState) == nil)
     }
 
+    @Test("The badge of a second copy, started from another folder, is read too")
+    func secondCopy() async {
+        let dock = Dock()
+        let (badges, _) = Self.monitor(dock, in: world)
+        await badges.refresh()
+        let copy = "/Users/Shared/Telegram.app"
+        dock.apps[copy] = dock.apps.values.first { $0.localizedCaseInsensitiveContains("telegram") }
+        dock.tiles = [DockAppTile(bundlePath: copy, badge: "8")]
+        await badges.refresh()
+        #expect(badges.label(for: LayoutEditorWorld.item("Telegram")) == "8")
+    }
+
     @Test("With nothing hidden the Dock is not read")
     func nothingHidden() async {
         let dock = Dock()
