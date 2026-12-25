@@ -90,18 +90,26 @@ nonisolated enum ItemOwnerLookup {
     }
 
     /// Nil when the app did not answer, which is not the same as having no items.
-    private static func readMenuBarItemCount(pid: pid_t) -> Int? {
+    static func readMenuBarItemCount(pid: pid_t) -> Int? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, AXPrimitives.defaultMessagingTimeout)
         let read = AXPrimitives.extrasMenuBarRead(of: app)
         guard let bar = read.bar else {
             return ExtrasBarAbsenceLedger.absence(for: read.result, elapsed: read.elapsed) == nil ? nil : 0
         }
+        // Elements read from the app keep the system default timeout, not the app element's.
+        AXUIElementSetMessagingTimeout(bar, AXPrimitives.defaultMessagingTimeout)
         var children: CFTypeRef?
-        switch AXUIElementCopyAttributeValue(bar, kAXChildrenAttribute as CFString, &children) {
-        case .success: return (children as? [AXUIElement])?.count
-        case .noValue, .attributeUnsupported: return 0
-        default: return nil
+        let result = AXUIElementCopyAttributeValue(bar, kAXChildrenAttribute as CFString, &children)
+        return menuBarItemCount(result, children: (children as? [AXUIElement])?.count)
+    }
+
+    /// A bar that has no children attribute is empty. Any other failure is no answer.
+    static func menuBarItemCount(_ result: AXError, children: Int?) -> Int? {
+        switch result {
+        case .success: children
+        case .noValue, .attributeUnsupported: 0
+        default: nil
         }
     }
 

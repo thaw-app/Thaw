@@ -267,7 +267,8 @@ final class CoveredBar {
             let isValid = { !cover.isBarWanted && self.canCover(cover) }
             _ = await cover.waitForClicked(owners, othersReturn: false, for: Self.appearLimit, while: isValid)
             await cover.waitForSlide(of: owners, while: isValid)
-            let pictures = await photograph(app, beneath: cover, limit: refreshes ? (left.isEmpty ? nil : Self.turnLength) : 1, quiet: &quiet)
+            let turn: Int? = left.isEmpty ? nil : Self.turnLength
+            let pictures = await photograph(app, beneath: cover, limit: refreshes ? turn : 1, quiet: &quiet)
             taken += pictures
             if pictures > 0, refreshes { left.append(app) } else { quiet.drop(Self.name(of: app)) }
         }

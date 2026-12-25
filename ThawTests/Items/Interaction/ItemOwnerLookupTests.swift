@@ -92,6 +92,14 @@ struct ItemOwnerLookupTests {
         }
     }
 
+    @Test("A bar without children is empty, a failed read is no answer, and a process that is gone never has items")
+    func countsOnlyWhatWasRead() {
+        #expect(ItemOwnerLookup.menuBarItemCount(.success, children: 2) == 2)
+        #expect(ItemOwnerLookup.menuBarItemCount(.noValue, children: nil) == 0)
+        #expect(ItemOwnerLookup.menuBarItemCount(.cannotComplete, children: nil) == nil)
+        #expect((ItemOwnerLookup.readMenuBarItemCount(pid: .max) ?? 0) == 0)
+    }
+
     @Test("The running apps are found by bundle ID, this one among them, and an owned item keeps its owner")
     func realLookupFindsThisProcess() throws {
         let bundleID = try #require(Bundle.main.bundleIdentifier)
