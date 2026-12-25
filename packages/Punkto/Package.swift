@@ -16,7 +16,7 @@ let package = Package(
         .package(path: "../ThawAXProvider"),
         .package(path: "../PunktoEngine"),
         .package(path: "../ThawBar"),
-        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.27"),
+        .package(url: "https://github.com/thaw-app/prk-bin", exact: "1.2.28"),
         // The pinned version Thaw and ThawBar use, for the same glass controls.
         .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.3.3"),
         // The range Thaw allows.
