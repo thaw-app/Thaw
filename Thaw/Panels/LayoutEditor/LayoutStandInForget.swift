@@ -7,6 +7,7 @@
 
 import AppKit
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// A stand-in also draws a live item that is off the bar for now, and forgetting that one would lose its place.
 /// So it is offered only for an identifier no cache has shown since its app launched, or in any of its app's latest reads.
@@ -39,7 +40,7 @@ enum LayoutStandInForget {
 
     static func forget(_ identifier: String, controller: any MenuBarSectionControlling, undoManager: UndoManager?) {
         let previous = controller.sectionItemOrder
-        controller.forgetAuthoredIdentifier(identifier)
+        (controller as? any ItemForgetting)?.forgetItem(identifier)
         let current = controller.sectionItemOrder
         registerRestore(of: identifier, from: previous.filter { $0.value != current[$0.key] }, controller: controller, undoManager: undoManager)
     }
@@ -57,6 +58,7 @@ enum LayoutStandInForget {
             // An item that came back by itself has a place already.
             guard !isConcealed(identifier, among: Set(current.values.joined())) else { return }
             for (section, previous) in held {
+                if section != .visible { controller.setSection(section, identifier: identifier) }
                 controller.setSectionOrder(restoring(identifier, from: previous, into: current[section] ?? []), for: section)
             }
             undoManager.registerUndo(withTarget: undoManager) { undoManager in
@@ -71,19 +73,6 @@ enum LayoutStandInForget {
     nonisolated static func restoring(_ identifier: String, from previous: [String], into current: [String]) -> [String] {
         let canonical = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
         let entries = previous.filter { MenuBarItemTag.canonicalPersistentIdentifier($0) == canonical }
-        return AuthoredLayout.reinsertingConcealed(entries, into: current.filter { !entries.contains($0) }, reference: previous)
-    }
-}
-
-extension MenuBarSectionControlling {
-    func forgetAuthoredIdentifier(_ identifier: String) {
-        let canonical = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
-        for section in MenuBarSectionName.allCases {
-            guard let order = sectionItemOrder[section] else { continue }
-            let kept = order.filter { MenuBarItemTag.canonicalPersistentIdentifier($0) != canonical }
-            if kept.count != order.count {
-                setSectionOrder(kept, for: section)
-            }
-        }
+        return IdentifierOrder.reinserting(entries, into: current.filter { !entries.contains($0) }, reference: previous)
     }
 }

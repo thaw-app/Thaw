@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/thaw-app/prk-bin",
       "state" : {
-        "revision" : "fb8b246628c6a349b1acc21292ef3d7033fc4916",
-        "version" : "1.2.26"
+        "revision" : "1dd40eef1590ea2d5b3bb453864c2eda91bf82c4",
+        "version" : "1.2.27"
       }
     },
     {

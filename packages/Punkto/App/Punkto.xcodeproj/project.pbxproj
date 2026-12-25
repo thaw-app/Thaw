@@ -350,7 +350,7 @@
 			repositoryURL = "https://github.com/thaw-app/prk-bin";
 			requirement = {
 				kind = exactVersion;
-				version = 1.2.26;
+				version = 1.2.27;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
