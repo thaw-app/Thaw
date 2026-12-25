@@ -251,7 +251,7 @@ struct SettingsLinkThawBarTests {
     func registered() {
         let appState = AppState()
         #expect(SettingsProcessRoute.ownProcessPanes.contains(SettingsNavigationIdentifier.thawBar.rawValue))
-        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Thaw Bar", simpleMode: false, isEnabled: true))
+        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Thaw Bar", isEnabled: true))
         #expect(SettingsLinkFeatures.app(appState).contains {
             $0.commands[Link.open] != nil && $0.statuses[Link.switchedOffApps] != nil && $0.statuses[Link.fallbacks] != nil
         })

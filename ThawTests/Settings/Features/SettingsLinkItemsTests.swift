@@ -405,7 +405,7 @@ final class SettingsItemsMirrorTests {
         let relay = SettingsItemsRelay(app: fake.app, pace: SettingsItemsRelay.Pace(items: .milliseconds(1)))
         let (toChild, fromChild) = (Pipe(), Pipe())
         let host = SettingsProcessHost.piped(features: [.items(relay: relay) { SettingsBarColors() }], toChild: toChild, fromChild: fromChild)
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
 
         let appState = AppState()
         var session: SettingsProcessSession?

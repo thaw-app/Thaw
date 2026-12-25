@@ -74,21 +74,19 @@ struct SettingsLinkTests {
         #expect(received == [.show(pane: "About"), .updatesState(canCheck: true, lastCheck: nil)])
     }
 
-    @Test("Only enabled, non-Simple-Mode opens of local panes use the settings process")
+    @Test("Only enabled opens of local panes use the settings process")
     func route() {
-        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "General", simpleMode: false, isEnabled: true))
-        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "General", simpleMode: false, isEnabled: false))
-        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "General", simpleMode: true, isEnabled: true))
-        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "Menu Bar Layout", simpleMode: false, isEnabled: true))
-        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Visibility", simpleMode: false, isEnabled: true))
+        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "General", isEnabled: true))
+        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "General", isEnabled: false))
+        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "Menu Bar Layout", isEnabled: true))
+        #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Visibility", isEnabled: true))
     }
 
     @Test("The settings process doesn't draw a page the app takes over; the app draws every page")
     func drawsHere() {
-        #expect(SettingsHandOver.drawsHere(.general, inSettingsProcess: true, simpleMode: false))
-        #expect(!SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: true, simpleMode: false))
-        #expect(!SettingsHandOver.drawsHere(.general, inSettingsProcess: true, simpleMode: true))
-        #expect(SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: false, simpleMode: false))
+        #expect(SettingsHandOver.drawsHere(.general, inSettingsProcess: true))
+        #expect(!SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: true))
+        #expect(SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: false))
     }
 
     @Test("Every pane the settings process keeps is one of the app's panes")
