@@ -184,7 +184,7 @@ nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
 }
 
 /// Decodes to nil instead of failing the list around it.
-nonisolated struct Lenient<Value: Decodable>: Decodable {
+private nonisolated struct Lenient<Value: Decodable>: Decodable {
     let value: Value?
 
     init(from decoder: any Decoder) throws {

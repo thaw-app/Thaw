@@ -31,7 +31,7 @@ final class MenuBarOverlayPanel: NSPanel {
     /// that decides when the overlay should fade.
     private let missionControlProbe: MissionControlShieldProbe
 
-    fileprivate let applicationMenu = MenuBarApplicationMenuFrame()
+    let applicationMenu = MenuBarApplicationMenuFrame()
 
     private var cancellables = Set<AnyCancellable>()
 

@@ -11,8 +11,15 @@ import Combine
 
 @MainActor
 final class MenuBarApplicationMenuFrame {
-    /// The last frame for drawing the app's pill while accessibility catches up.
+    /// The last frame for drawing the app's pill while accessibility catches up, with the bar kept after the menus.
     @Published private(set) var frame: CGRect?
+
+    /// How wide the bar kept after the menus is, or 0 without one.
+    var barWidth: CGFloat = 0 {
+        didSet { if barWidth != oldValue { showMenus() } }
+    }
+
+    private var menus: CGRect?
 
     /// The crop excludes app menus only after a frame has been read for the current owner.
     private(set) var captureEnd: CGFloat?
@@ -87,9 +94,16 @@ final class MenuBarApplicationMenuFrame {
     }
 
     func update(_ latest: CGRect?) {
-        if captureEnd != latest?.maxX || (latest != nil && frame != latest) { generation &+= 1 }
+        if captureEnd != latest?.maxX || (latest != nil && menus != latest) { generation &+= 1 }
         captureEnd = latest?.maxX
-        if let latest, frame != latest { frame = latest }
+        if let latest, menus != latest {
+            menus = latest
+            showMenus()
+        }
+    }
+
+    private func showMenus() {
+        frame = menus.map { CGRect(x: $0.minX, y: $0.minY, width: $0.width + barWidth, height: $0.height) }
     }
 
     func invalidateCapture() {
@@ -102,6 +116,7 @@ final class MenuBarApplicationMenuFrame {
         settleTask = nil
         dropReads()
         invalidateCapture()
+        menus = nil
         frame = nil
     }
 }

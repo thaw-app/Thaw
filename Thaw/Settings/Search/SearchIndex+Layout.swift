@@ -85,13 +85,13 @@ nonisolated extension SearchIndex {
         ),
         SearchEntry(
             id: "layout.leadingBar",
-            title: "Show profiles and shortcuts on the left",
-            descriptionText: String(localized: "Puts your profiles and shortcuts in the menu bar after the front app’s menus."),
+            title: "Show hidden items on the left",
+            descriptionText: String(localized: "Keeps your Hidden items in the menu bar after the front app’s menus."),
             pane: .menuBarLayout,
             section: "After the app’s menus",
             keywords: String(
-                localized: "left, profile, shortcut, launcher, app, file, link, menu",
-                comment: "Words that find the Show profiles and shortcuts on the left setting in Settings search, separated by commas."
+                localized: "left, hidden, always, row, thaw bar, icons, menu",
+                comment: "Words that find the Show hidden items on the left setting in Settings search, separated by commas."
             ).searchTerms,
             property: nil
         ),
