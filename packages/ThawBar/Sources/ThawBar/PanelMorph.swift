@@ -21,8 +21,8 @@ public nonisolated struct PanelMorph: Equatable, Sendable {
     /// From an origin, the glass starts at least this share of its final size, so its content is never squeezed flat.
     static let minimumShare: CGFloat = 0.25
 
-    public static let openDuration: TimeInterval = 0.24
-    public static let closeDuration: TimeInterval = 0.16
+    public static let openDuration: TimeInterval = 0.15
+    public static let closeDuration: TimeInterval = 0.09
     /// Under Reduce Motion nothing moves or scales; the panel only fades, this long.
     public static let reducedDuration: TimeInterval = 0.1
 

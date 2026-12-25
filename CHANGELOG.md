@@ -33,7 +33,7 @@ the items under New and Fixed.
 - With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
 - Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
 - You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. In a bar opened with a shortcut, Option or Command-Option with an arrow key moves the highlighted item, and VoiceOver has the moves in its actions menu. By @mackid1993.
-- With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders while it is open. By @mackid1993.
+- With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders, refreshed when it opens and about once a minute while it stays open. By @mackid1993.
 
 ### Changed
 

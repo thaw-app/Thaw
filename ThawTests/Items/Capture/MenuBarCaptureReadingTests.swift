@@ -187,9 +187,9 @@ struct MenuBarCaptureReadingTests {
     @Test("A process with no windows has no bar window and no bar capture")
     func absentOwnerHasNoBarWindow() async {
         let display = CGDisplayBounds(CGMainDisplayID())
-        #expect(MenuBarItemImageCache.barWindow(for: Self.absentPID, displayBounds: display) == nil)
-        #expect(MenuBarItemImageCache.barWindow(for: Self.absentPID, displayBounds: .zero) == nil)
-        let capture = await MenuBarItemImageCache.barWindowCapture(for: Self.absentPID, displayBounds: display)
+        #expect(await LiveMenuBarCaptureReader().barWindows(ownerPIDs: [Self.absentPID], displayID: CGMainDisplayID()).isEmpty)
+        #expect(MenuBarItemImageCache.barWindows(for: [Self.absentPID], displayBounds: .zero).isEmpty)
+        let capture = await MenuBarItemImageCache.barWindowCapture(of: kCGNullWindowID, displayBounds: display)
         #expect(capture == nil)
     }
 
@@ -226,7 +226,7 @@ struct MenuBarCaptureReadingTests {
         guard let pid = host?.processIdentifier else { return }
         let display = CGDisplayBounds(CGMainDisplayID())
 
-        guard let window = MenuBarItemImageCache.barWindow(for: pid, displayBounds: display) else { return }
+        guard let window = MenuBarItemImageCache.barWindows(for: [pid], displayBounds: display)[pid] else { return }
 
         #expect(window.windowID != 0)
         #expect(window.frame.width > 0)
