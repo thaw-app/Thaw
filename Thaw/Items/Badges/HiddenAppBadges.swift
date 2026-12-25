@@ -272,13 +272,17 @@ private final class DockAppsWatch {
 
     init(watchedBundleIDs: @escaping @MainActor () -> Set<String>, onChange: @escaping @MainActor () -> Void) {
         self.onChange = onChange
-        launches = RunningApplicationsWatch { [weak self] _ in self?.watchPolicies() }
+        launches = RunningApplicationsWatch { [weak self] _ in
+            guard let self, watchPolicies() else { return }
+            self.onChange()
+        }
         watchedTask = Task { [weak self] in
             for await watched in Observations({ watchedBundleIDs() }) {
                 guard let self else { return }
                 guard watched != self.watched else { continue }
                 self.watched = watched
                 watchPolicies()
+                self.onChange()
             }
         }
     }
@@ -288,15 +292,21 @@ private final class DockAppsWatch {
         policies.forEach { $0.observation.invalidate() }
     }
 
-    private func watchPolicies() {
-        policies.forEach { $0.observation.invalidate() }
-        policies = NSWorkspace.shared.runningApplications
-            .filter { $0.bundleIdentifier.map(watched.contains) == true }
-            .map { app in
-                (app, app.observe(\.activationPolicy) { [weak self] _, _ in
-                    Task { @MainActor [weak self] in self?.onChange() }
-                })
-            }
-        onChange()
+    /// Observes the watched apps that run now and leaves those already observed alone. Returns whether they changed.
+    @discardableResult
+    private func watchPolicies() -> Bool {
+        let running = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier.map(watched.contains) == true }
+        let runningIDs = Set(running.map(ObjectIdentifier.init))
+        let gone = policies.filter { !runningIDs.contains(ObjectIdentifier($0.app)) }
+        gone.forEach { $0.observation.invalidate() }
+        policies.removeAll { !runningIDs.contains(ObjectIdentifier($0.app)) }
+        let observed = Set(policies.map { ObjectIdentifier($0.app) })
+        let new = running.filter { !observed.contains(ObjectIdentifier($0)) }
+        policies += new.map { app in
+            (app, app.observe(\.activationPolicy) { [weak self] _, _ in
+                Task { @MainActor [weak self] in self?.onChange() }
+            })
+        }
+        return !gone.isEmpty || !new.isEmpty
     }
 }

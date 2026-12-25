@@ -14,15 +14,14 @@ import ThawAXCore
 public nonisolated extension MenuBarItemAXProvider {
     /// The most recent answer, ordered by read start time, from the window, the full read or the item walk.
     struct OverflowObservationMemo: Sendable {
-        // Allow for the 250 ms placed-edge poll plus timer and AX latency.
-        static let placementLifetime = Duration.milliseconds(325)
+        // The placed edge is read again as soon as the bar changes, and every second otherwise.
+        // This allows for that second plus timer and AX latency.
+        static let placementLifetime = Duration.milliseconds(1300)
 
         let observation: NativeOverflowObservation
         let readAt: ContinuousClock.Instant
         /// Only the window can confirm a click target. A tree walk must never extend its lifetime.
         let window: (readAt: ContinuousClock.Instant, hitBounds: [CGRect])?
-        /// Kept even when a tree walk supersedes the window's answer.
-        let hasSeenPlacedOverflow: Bool
         /// When the last read that looked for every control began. The item walk proves only the control it
         /// came across, so its sighting keeps this, and the read that can drop an old frame is due when it was.
         let fullReadAt: ContinuousClock.Instant?
@@ -57,13 +56,11 @@ public nonisolated extension MenuBarItemAXProvider {
     private static let overflowObservationLifetime = Duration.milliseconds(250)
 
     /// Publish a named control as soon as MenuBarAgent places it, without waiting for
-    /// the extras bar or hit-test sweep. Only a window that has reported the control, or is
-    /// known to list it, can confirm absence; a window mid-reflow cannot.
+    /// the extras bar. A window mid-reflow cannot confirm absence.
     static func recordPlacedNativeOverflow(
         in entries: [MenuBarAgentWindow.Entry],
         on display: CGDirectDisplayID,
-        readAt: ContinuousClock.Instant,
-        windowListsControl: Bool = windowListsOverflowControl
+        readAt: ContinuousClock.Instant
     ) {
         let frames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
         var hitBounds = frames
@@ -78,13 +75,11 @@ public nonisolated extension MenuBarItemAXProvider {
         overflowObservationMemo.withLock { [hitBounds] memo in
             let previous = memo[display]
             guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
-            let hasSeen = previous?.hasSeenPlacedOverflow == true || !frames.isEmpty
-            let provesAbsence = (hasSeen || windowListsControl) && MenuBarAgentWindow.settled(entries) != nil
-            guard !frames.isEmpty || provesAbsence else { return }
+            guard !frames.isEmpty || MenuBarAgentWindow.settled(entries) != nil else { return }
             // Even a repeated absence must outrank older window reads still in flight.
             let observation: NativeOverflowObservation = frames.isEmpty ? .absent : .present(frames)
             memo[display] = .init(
-                observation: observation, readAt: readAt, window: (readAt, hitBounds), hasSeenPlacedOverflow: hasSeen, fullReadAt: readAt
+                observation: observation, readAt: readAt, window: (readAt, hitBounds), fullReadAt: readAt
             )
         }
     }
@@ -113,7 +108,6 @@ public nonisolated extension MenuBarItemAXProvider {
                 observation: .present(isListed ? known : [frame]),
                 readAt: readAt,
                 window: isListed ? previous?.window : nil,
-                hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: previous?.fullReadAt
             )
         }
@@ -186,7 +180,6 @@ public nonisolated extension MenuBarItemAXProvider {
                 observation: observation,
                 readAt: now,
                 window: keepsPlacement ? previous?.window : nil,
-                hasSeenPlacedOverflow: previous?.hasSeenPlacedOverflow ?? false,
                 fullReadAt: now
             )
             if observation == .unavailable, let previous {
@@ -263,7 +256,7 @@ public nonisolated extension MenuBarItemAXProvider {
                 }
                 let walk = Task.detached(priority: Task.currentPriority) {
                     MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: .now, bypassMemo: true) {
-                        MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display, bypassMemo: true)
+                        MenuBarItemAXProvider.nativeOverflowObservationUncached(on: display)
                     }
                 }
                 inFlightFresh[display] = walk
@@ -288,10 +281,7 @@ public nonisolated extension MenuBarItemAXProvider {
     }
 
     /// The tree walk itself; see nativeOverflowObservation(on:) for the memo.
-    private static func nativeOverflowObservationUncached(
-        on display: CGDirectDisplayID,
-        bypassMemo: Bool = false
-    ) -> NativeOverflowObservation {
+    private static func nativeOverflowObservationUncached(on display: CGDirectDisplayID) -> NativeOverflowObservation {
         guard AXHelpers.isProcessTrusted(),
               let bar = AXHelpers.menuBarAgentExtrasBar()
         else {
@@ -314,27 +304,13 @@ public nonisolated extension MenuBarItemAXProvider {
             }
             return frame
         }.uniqued(on: \.self)
-        // The extras bar lists the overflow control of the focused display only. chevronFrames adds the one
-        // MenuBarAgent's window lists for this display, and falls back to the strip hit-test.
-        let (mergedFrames, hitTestGaveUp) = chevronFrames(
+        // The extras bar lists the overflow control of the focused display only; the window lists this display's.
+        let window = windowOverflowFrames(displayBounds: displayBounds)
+        return overflowObservation(
             walkFrames: frames,
-            on: display,
-            displayBounds: displayBounds,
-            attributeReadFailed: attributeReadFailed,
-            unframedControlCount: identifiedControlCount,
-            bypassMemo: bypassMemo
+            windowFrames: window.frames,
+            isComplete: window.wasRead && !attributeReadFailed && identifiedControlCount == 0
         )
-
-        if mergedFrames.isEmpty {
-            // A partial sweep must not report .absent, or the reducer retires
-            // the overflow state on a busy bar.
-            guard !hitTestGaveUp else { return .unavailable }
-            if attributeReadFailed || identifiedControlCount != 0 {
-                return .unavailable
-            }
-            return .absent
-        }
-        return .present(mergedFrames)
     }
 
     /// Look for controls by attribute, role, and label. Without a usable frame,
@@ -360,9 +336,10 @@ public nonisolated extension MenuBarItemAXProvider {
             return button
         }
         let labeledControls = descendants.filter { element in
-            let identifier = AXHelpers.identifier(for: element)?.nonEmpty
-            let accessibilityDescription = AXHelpers.description(for: element)?.nonEmpty
-            let displayTitle = AXHelpers.title(for: element)?.nonEmpty
+            let labels = AXHelpers.labels(of: element)
+            let identifier = labels.identifier?.nonEmpty
+            let accessibilityDescription = labels.accessibilityDescription?.nonEmpty
+            let displayTitle = labels.title?.nonEmpty
                 ?? accessibilityDescription
                 ?? identifier
                 ?? ""

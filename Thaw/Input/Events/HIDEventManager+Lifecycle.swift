@@ -86,7 +86,7 @@ extension HIDEventManager {
             Publishers.MergeMany(
                 appState.menuBarManager.sections.map {
                     $0.controlItem.$state
-                        .dropFirst()
+                        .removeDuplicates().dropFirst()
                         .replace(with: ())
                 }
             )

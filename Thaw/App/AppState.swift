@@ -681,7 +681,7 @@ final class AppState {
         callerLine: Int = #line
     ) {
         diagLog.debug(
-            "focus-trace restoreAccessoryPolicyIfUnused from \(callerFile):\(callerLine) stack=\(Thread.callStackSymbols.prefix(8).joined(separator: " | "))"
+            "focus-trace restoreAccessoryPolicyIfUnused from \(callerFile):\(callerLine)"
         )
         guard NSApp.activationPolicy() == .regular,
               openWindows.isEmpty,

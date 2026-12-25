@@ -69,6 +69,31 @@ extension MenuBarGeometryRefresh {
         }
     }
 
+    /// Slows the lasting samples beside a placed slot once the bar has stood still. A change brings back the usual pace.
+    /// Not used for the overflow arrow, which has to go as soon as it is no longer drawn.
+    struct SamplePace {
+        static let settling: Duration = .seconds(5)
+        static let settled: Duration = .milliseconds(250)
+
+        private let besidePlacedSlot: Bool
+        private var last: [CGRect]?
+        private var since: ContinuousClock.Instant?
+
+        init(besidePlacedSlot: Bool) {
+            self.besidePlacedSlot = besidePlacedSlot
+        }
+
+        mutating func interval(_ usual: Duration, after snapshot: Snapshot?, readAt: ContinuousClock.Instant) -> Duration {
+            guard besidePlacedSlot else { return usual }
+            guard let bounds = snapshot?.itemBounds, bounds == last, let since else {
+                last = snapshot?.itemBounds
+                since = readAt
+                return usual
+            }
+            return since.duration(to: readAt) < Self.settling ? usual : max(usual, Self.settled)
+        }
+    }
+
     enum OverflowFollow: Equatable {
         case none, nativeClick, reveal, conceal, placedStatus(CGRect), resume
 

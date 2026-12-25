@@ -209,12 +209,10 @@ extension NSScreen {
     /// The live height, else the cached one, else a notch-aware estimate.
     func getMenuBarHeightEstimate() -> CGFloat {
         if let live = getMenuBarHeight() {
-            Self.diagLog.debug("getMenuBarHeightEstimate: display=\(displayID) live=\(Double(live))")
             return live
         }
         let id = displayID
         if let cached = NSScreen.displayCache.withLock({ $0.menuBarHeights[id] }), cached > 0 {
-            Self.diagLog.debug("getMenuBarHeightEstimate: display=\(id) cacheHit=\(Double(cached))")
             return cached
         }
         let fallback = menuBarHeightFallback

@@ -27,7 +27,6 @@ enum MenuBarAllowState {
     /// The given apps whose switch is off. Empty when the list cannot be read. Never asks for access.
     static func switchedOff(among bundleIDs: Set<String>) -> Set<String> {
         guard !bundleIDs.isEmpty, canReadList else { return [] }
-        let store = NativeAppVisibilityStore()
-        return bundleIDs.filter { (try? store.isAllowed(bundleID: $0)) == false }
+        return (try? NativeAppVisibilityStore().switchedOff(among: bundleIDs)) ?? []
     }
 }

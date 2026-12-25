@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import MenuBarModel
 import PlatformRuntimeKit
 
@@ -132,20 +133,22 @@ extension MenuBarItemManager {
         guard seatsRowsBeforeReveal, let controller = sectionController else { return 0 }
         let store = MenuBarPositionStoreProvider.current
         guard !store.refusesOrdering else { return 0 }
-        let positions = store.readPositions()
-        guard !positions.isEmpty else { return 0 }
-        let existingKeys = Array(positions.keys)
-        let divider = cacheDividers().hidden
-        let liveItems = itemCache.managedItems + [divider]
-        func key(_ item: MenuBarItem) -> String? {
-            store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
-        }
-        guard let dividerWeight = key(divider).flatMap({ positions[$0] }) else { return 0 }
         let cached = Dictionary(
             itemCache.managedItems.map { (MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier), $0) },
             uniquingKeysWith: { first, _ in first }
         )
         let saved = MenuBarItemTag.canonicalPersistentIdentifiers(controller.sectionItemOrder[.visible] ?? [])
+        // Finding every item's row is slow, and most apps shown from the Thaw Bar have nothing saved in Visible.
+        guard Self.hasItem(ofApps: apps, among: saved.compactMap { cached[$0] ?? Self.rowStandIn(for: $0) }) else { return 0 }
+        let positions = store.readPositions()
+        guard !positions.isEmpty else { return 0 }
+        let existingKeys = Array(positions.keys)
+        let divider = cacheDividers().hidden
+        let liveItems = itemCache.managedItems + [divider]
+        let key = Self.remembering { item in
+            store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
+        }
+        guard let dividerWeight = key(divider).flatMap({ positions[$0] }) else { return 0 }
         // An item saved only under an older title keeps the place that entry names, so it does not count as cached here.
         let rows = Self.rows(of: saved.compactMap { cached[$0] ?? Self.rowStandIn(for: $0) }, cached: saved.compactMap { cached[$0] }, key: key)
         let returning = Set(rows.filter { !$0.tag.isControlItem && apps.contains($0.tag.namespace.description) }.map(\.key))
@@ -187,15 +190,35 @@ extension MenuBarItemManager {
         }
     }
 
+    nonisolated static func hasItem(ofApps apps: Set<String>, among items: [MenuBarItem]) -> Bool {
+        items.contains { !$0.tag.isControlItem && apps.contains($0.tag.namespace.description) }
+    }
+
+    /// Asks `find` once for each item, for as long as one pass over the rows takes.
+    static func remembering(_ find: @escaping (MenuBarItem) -> String?) -> (MenuBarItem) -> String? {
+        struct Asked: Hashable {
+            let identifier: String
+            let windowID: CGWindowID
+        }
+        var found: [Asked: String?] = [:]
+        return { item in
+            let asked = Asked(identifier: item.uniqueIdentifier, windowID: item.windowID)
+            if let known = found[asked] { return known }
+            let key = find(item)
+            found.updateValue(key, forKey: asked)
+            return key
+        }
+    }
+
     private func writeAppRows(_ ordered: [MenuBarItem], permit: borrowing StoreWritePermit) -> Int {
-        guard let controller = sectionController else { return 0 }
+        guard !ordered.isEmpty, let controller = sectionController else { return 0 }
         let store = MenuBarPositionStoreProvider.current
         guard !store.refusesOrdering else { return 0 }
         let positions = store.readPositions()
         guard !positions.isEmpty else { return 0 }
         let liveItems = itemCache.managedItems
         let existingKeys = Array(positions.keys)
-        func key(_ item: MenuBarItem) -> String? {
+        let key = Self.remembering { item in
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
         }
         let members = liveItems.filter { !$0.isControlItem && $0.isOnScreen }

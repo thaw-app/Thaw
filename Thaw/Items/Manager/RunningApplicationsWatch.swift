@@ -17,6 +17,8 @@ final class RunningApplicationsWatch {
     }
 
     private var known: [pid_t: NSRunningApplication]
+    /// Asking an app for its process ID is a round trip to the system, so only new ones are asked.
+    private var processIDs: [ObjectIdentifier: pid_t]
     private var observation: NSKeyValueObservation?
     /// Copies started beside an app already running. They own no items and usually quit at once.
     private var secondCopies = Set<pid_t>()
@@ -25,14 +27,15 @@ final class RunningApplicationsWatch {
 
     init(onChange: @escaping @MainActor (Change) -> Void) {
         self.onChange = onChange
-        known = Self.byPID(NSWorkspace.shared.runningApplications)
+        known = Self.byPID(NSWorkspace.shared.runningApplications, knownIDs: [:])
+        processIDs = Self.processIDs(in: known)
         observation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor [weak self] in self?.readRunningApplications() }
         }
     }
 
     private func readRunningApplications() {
-        let running = Self.byPID(NSWorkspace.shared.runningApplications)
+        let running = Self.byPID(NSWorkspace.shared.runningApplications, knownIDs: processIDs)
         let (launched, terminated) = Self.difference(from: Set(known.keys), to: Set(running.keys))
         let stillRunning = known.filter { running[$0.key] != nil }
         let copies = Self.secondCopies(
@@ -46,6 +49,7 @@ final class RunningApplicationsWatch {
         )
         secondCopies.subtract(terminated)
         known = running
+        processIDs = Self.processIDs(in: running)
         if !change.launched.isEmpty || !change.terminated.isEmpty {
             onChange(change)
         }
@@ -60,8 +64,13 @@ final class RunningApplicationsWatch {
         Set(launched.filter { alreadyRunning.contains($0.value) }.keys)
     }
 
-    private static func byPID(_ apps: [NSRunningApplication]) -> [pid_t: NSRunningApplication] {
-        Dictionary(apps.map { ($0.processIdentifier, $0) }, uniquingKeysWith: { _, latest in latest })
+    /// The IDs in `knownIDs` belong to apps `known` holds, so none of them can stand for another app.
+    private static func byPID(_ apps: [NSRunningApplication], knownIDs: [ObjectIdentifier: pid_t]) -> [pid_t: NSRunningApplication] {
+        Dictionary(apps.map { (knownIDs[ObjectIdentifier($0)] ?? $0.processIdentifier, $0) }, uniquingKeysWith: { _, latest in latest })
+    }
+
+    private static func processIDs(in apps: [pid_t: NSRunningApplication]) -> [ObjectIdentifier: pid_t] {
+        Dictionary(apps.map { (ObjectIdentifier($1), $0) }, uniquingKeysWith: { first, _ in first })
     }
 }
 

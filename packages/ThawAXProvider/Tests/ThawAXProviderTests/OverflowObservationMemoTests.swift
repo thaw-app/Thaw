@@ -133,27 +133,19 @@ struct OverflowObservationMemoTests {
         #expect(reused == .present([Self.arrow]))
     }
 
-    @Test("A list without the arrow proves absence before any sighting only where the window lists it", arguments: [true, false])
-    func absenceBeforeAnySighting(windowListsControl: Bool) {
-        let display = CGDirectDisplayID.max - (windowListsControl ? 90 : 91)
+    @Test("A settled list without the arrow proves absence before any sighting, but a bar mid-change does not")
+    func absenceBeforeAnySighting() {
+        let display = CGDirectDisplayID.max - 90
         func record(width: CGFloat, at milliseconds: Int) {
             MenuBarItemAXProvider.recordPlacedNativeOverflow(
                 in: [.init(ownerPID: 100, frame: CGRect(x: 1150, y: 0, width: width, height: 55))],
-                on: display, readAt: at(milliseconds), windowListsControl: windowListsControl
+                on: display, readAt: at(milliseconds)
             )
         }
         record(width: 0, at: 0)
         #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .unavailable)
         record(width: 48, at: 10)
-        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == (windowListsControl ? .absent : .unavailable))
-
-        func rulesOut(readFailed: Bool) -> Bool {
-            MenuBarItemAXProvider.walkRulesOutChevron(
-                on: display, frames: [], attributeReadFailed: readFailed, unframedControlCount: 0, windowListsControl: windowListsControl
-            )
-        }
-        #expect(rulesOut(readFailed: false) == windowListsControl)
-        #expect(!rulesOut(readFailed: true))
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .absent)
     }
 
     @Test("Only the visible neighbours of the arrows take clicks, and never as the arrows themselves")
@@ -187,12 +179,12 @@ struct OverflowObservationMemoTests {
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: CGPoint(x: 1729, y: 28), now: at(30)) == nil)
 
         sighting(expanded.frame, at: 150, on: display)
-        #expect(takesClick(1747, after: 354))
-        #expect(!takesClick(1747, after: 355))
-        #expect(takesClick(1767, after: 355))
-        record(folded, atTime: 400)
-        #expect(!takesClick(1747, after: 400))
-        #expect(takesClick(1701, after: 400))
+        #expect(takesClick(1747, after: 1329))
+        #expect(!takesClick(1747, after: 1330))
+        #expect(takesClick(1767, after: 1330))
+        record(folded, atTime: 1400)
+        #expect(!takesClick(1747, after: 1400))
+        #expect(takesClick(1701, after: 1400))
     }
 
     @Test("A sighting never confirms a click target or renews the window's")
@@ -204,10 +196,10 @@ struct OverflowObservationMemoTests {
         MenuBarItemAXProvider.recordPlacedNativeOverflow(in: [button], on: display, readAt: at(0))
         sighting(frame, at: 100, on: display)
 
-        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(324))?.frame == frame)
-        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(325)) == nil)
-        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(424)) == [frame])
-        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(425)).isEmpty)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(1299))?.frame == frame)
+        #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: at(1300)) == nil)
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(1399)) == [frame])
+        #expect(MenuBarItemAXProvider.nativeOverflowHitBounds(on: display, now: at(1400)).isEmpty)
 
         let sightedOnly = CGDirectDisplayID.max - 71
         let elsewhere = frame.offsetBy(dx: 300, dy: 0)
@@ -278,29 +270,15 @@ struct OverflowObservationMemoTests {
             return .present([Self.arrow])
         }
         #expect(newerGeometry == .present([Self.moved]))
+    }
 
-        // While masked (e.g. Thaw owns the menu bar), bypassMemo refuses cached hint/absence unless the
-        // live walk explicitly ruled the chevron out.
-        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
-            hint: Self.arrow,
-            lastAbsentAt: at(100),
-            now: at(150),
-            walkRulesOutChevron: false,
-            bypassMemo: true
-        ) == .unavailable)
-        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
-            hint: nil,
-            lastAbsentAt: at(100),
-            now: at(150),
-            walkRulesOutChevron: false,
-            bypassMemo: true
-        ) == .unavailable)
-        #expect(MenuBarItemAXProvider.chevronObservationWhileMasked(
-            hint: nil,
-            lastAbsentAt: nil,
-            now: at(150),
-            walkRulesOutChevron: true,
-            bypassMemo: true
-        ) == .absent)
+    @Test("Only reads that finished show there is no arrow")
+    func absenceNeedsFinishedReads() {
+        func observation(walk: [CGRect] = [], window: [CGRect] = [], isComplete: Bool) -> NativeOverflowObservation {
+            MenuBarItemAXProvider.overflowObservation(walkFrames: walk, windowFrames: window, isComplete: isComplete)
+        }
+        #expect(observation(isComplete: true) == .absent)
+        #expect(observation(isComplete: false) == .unavailable)
+        #expect(observation(walk: [Self.arrow], window: [Self.arrow, Self.moved], isComplete: false) == .present([Self.arrow, Self.moved]))
     }
 }

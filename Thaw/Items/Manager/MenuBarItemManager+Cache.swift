@@ -807,9 +807,8 @@ extension MenuBarItemManager {
         noticeUnlockIfRepairIsOwed()
         // Window-list changes cover additions, removals, moves, reveals, and hides without an AX signature walk.
         // Use the unfiltered superset to avoid per-window IPC; off-space changes merely cost an extra walk.
-        let rawWindowIDs = Bridging.getMenuBarWindowList(option: [])
         let cloneIDs = cacheCycleState.cachedCloneWindowIDs
-        let cheap = rawWindowIDs.filter { !cloneIDs.contains($0) }
+        let cheap = Bridging.getMenuBarWindowList(option: []).filter { !cloneIDs.contains($0) }
         if let last = periodicWindowListSignature, last == cheap {
             return
         }
@@ -819,6 +818,7 @@ extension MenuBarItemManager {
         periodicWindowListSignature = cheap
 
         let items = await MenuBarItem.getMenuBarItems()
+        guard Self.isWholeBar(items, cached: itemCache.managedItems) else { return }
         let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
         // Assertion-backed menu bar items use synthetic window IDs, so
         // compare stable visual-order identity instead of WindowServer IDs.

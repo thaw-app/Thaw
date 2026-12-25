@@ -7,7 +7,7 @@
 //
 
 import AppKit
-import Combine
+import PlatformRuntimeKit
 import ThawAXCore
 import ThawAXProvider
 
@@ -141,7 +141,7 @@ final class NativeMenuBarInput {
     private var tap: EventTap?
     private var laterInputTap: EventTap?
     private var notchedDisplays: [CGDirectDisplayID] = []
-    private var targetPoll: AnyCancellable?
+    private var targetFollow: MenuBarChangeFeed.Follow?
     private var isSampling = false
 
     private func makeTap() -> EventTap {
@@ -192,14 +192,15 @@ final class NativeMenuBarInput {
         }
 
         guard !notchedDisplays.isEmpty, tap?.isEnabled == true else {
-            targetPoll = nil
+            targetFollow = nil
             return
         }
-        if targetPoll == nil {
+        if targetFollow == nil {
             // Click routing needs its own fresh seats even when tint and shape are off.
-            let sample: @MainActor () async -> Void = { [weak self] in await self?.sampleTargets() }
-            targetPoll = IdleGate.shared.repeating(every: 0.25, tolerance: 0.025, mode: .common, onResume: sample, tick: sample)
+            // The interval stays under OverflowObservationMemo.placementLifetime.
+            targetFollow = MenuBarChanges.feed.follow(every: .seconds(1)) { [weak self] in await self?.sampleTargets() }
         }
+        Task { await sampleTargets() }
     }
 
     private func sampleTargets() async {
