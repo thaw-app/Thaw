@@ -24,7 +24,7 @@ struct ThawBarChrome<Content: View>: View {
             overridesMenuBar: overridesMenuBar,
             sharedSamples: menuBarManager.averageColors,
             localSample: colorManager.colorDisplayID == screen.displayID ? colorManager.colorInfo : nil
-        )
+        ) ?? colorManager.lastSample(for: screen.displayID)
         content
             .foregroundStyle(ThawBarAppearanceForeground.resolve(
                 appearance: appearance,

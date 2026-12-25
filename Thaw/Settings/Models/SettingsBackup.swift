@@ -294,6 +294,7 @@ extension SettingsBackup {
         "MenuBarItemManager.expectedMenuBarHosts",
         "MenuBarItemManager.learnedOpenMethods",
         "MenuBarItemManager.ignoredRealClicks",
+        "ThawBar.lastBarColors",
         "MenuBarItemManager.pressEndedApp",
         "MenuBarItemManager.learnedVolatileTitleOwners",
         "MenuBarItemManager.menuBarAgentIgnoresPreferredPositions",

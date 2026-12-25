@@ -40,6 +40,15 @@ final class ThawBarColorManager {
     @ObservationIgnored
     private var cancellables = Set<AnyCancellable>()
 
+    /// The last sample of each display. The first open after launch starts with it, as sampling before a Thaw
+    /// surface is open would light the recording indicator.
+    @ObservationIgnored
+    private var lastColors = LastBarColors()
+
+    func lastSample(for displayID: CGDirectDisplayID) -> MenuBarAverageColorInfo? {
+        lastColors.color(for: displayID).map { MenuBarAverageColorInfo(color: $0, source: .menuBarWindow) }
+    }
+
     /// Cancellable for the periodic refresh timer, active only while the Thaw Bar is visible.
     @ObservationIgnored
     private var periodicRefreshCancellable: AnyCancellable?
@@ -170,6 +179,7 @@ final class ThawBarColorManager {
             guard let self, let appearanceManager, let menuBarManager else { return }
             if !appearanceManager.configuration.thawBarAppearance.overridesMenuBar {
                 await menuBarManager.updateAverageColorInfoAsync(for: screen.displayID)
+                lastColors.remember(menuBarManager.averageColors[screen.displayID]?.color, for: screen.displayID)
                 return
             }
             await updateWindowImage(for: screen)
@@ -263,6 +273,7 @@ final class ThawBarColorManager {
         colorDisplayID = screen.displayID
         if colorInfo != info {
             colorInfo = info
+            lastColors.remember(info.color, for: screen.displayID)
         }
     }
 
