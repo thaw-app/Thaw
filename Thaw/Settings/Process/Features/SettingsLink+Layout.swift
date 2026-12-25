@@ -24,6 +24,8 @@ nonisolated enum LayoutSettingsLink {
     static let notice = "layout.notice"
     /// How the edits made in the settings process are going.
     static let edits = "layout.edits"
+    /// Whether the app is taking the pictures that arranging under Native hiding needs.
+    static let capturing = "layout.capturing"
     /// Asked of the app: one edit, answered once it has ended.
     static let edit = "layout.edit"
     /// Sent by the settings process: a LayoutCommand.
@@ -89,6 +91,13 @@ final class LayoutStateRelay {
         if self.sections != sections { self.sections = sections }
         if self.items != items { self.items = items }
         return (sections, items)
+    }
+
+    /// Reads every part again, after a change that nothing announces.
+    func readAgain() {
+        if isListening {
+            revision += 1
+        }
     }
 
     func stop() {
@@ -183,6 +192,7 @@ extension SettingsAppFeature {
                 },
                 LayoutSettingsLink.history: whileShown { SettingsLinkPayload.encode($0.layoutHistory.history) },
                 LayoutSettingsLink.notice: whileShown { SettingsLinkPayload.encode(LayoutState.Notice(refusal: $0.layoutFeedback.refusal)) },
+                LayoutSettingsLink.capturing: whileShown { _ in SettingsLinkPayload.encode(commands.nativeEdit.isCapturingPictures) },
                 LayoutSettingsLink.edits: { edits.progress.flatMap(SettingsLinkPayload.encode) },
             ],
             commands: [

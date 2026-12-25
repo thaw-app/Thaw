@@ -16,6 +16,8 @@ import Observation
 final class MirroredSectionController: ReadOnlySectionControlling {
     var sections = LayoutState.Sections()
     var items = LayoutState.Items()
+    var conditions = LayoutState.Conditions()
+    var isCapturingPictures = false
     /// Where the page's edits go.
     @ObservationIgnored let remote: LayoutRemote
 
@@ -88,6 +90,13 @@ final class MirroredSectionController: ReadOnlySectionControlling {
         items.overflows.first { $0.displayID == displayID }?.controlBounds ?? []
     }
 
+    /// The app's next state has the answer.
+    @discardableResult
+    func refreshHidingAvailability() -> Bool {
+        remote.send(.page(.refreshHidingAvailability))
+        return isHidingAvailable
+    }
+
     /// In the order the app lists them, with any it doesn't list after the rest.
     func ordered(_ items: [MenuBarItem], in section: MenuBarSectionName) -> [MenuBarItem] {
         let rows = self.items.rows[section.rawValue] ?? []
@@ -113,7 +122,6 @@ final class MirroredSectionController: ReadOnlySectionControlling {
 @Observable
 final class LayoutStateMirror {
     let controller: MirroredSectionController
-    private(set) var conditions = LayoutState.Conditions()
 
     @ObservationIgnored private weak var appState: AppState?
     @ObservationIgnored private let navigationState: AppNavigationState
@@ -178,6 +186,11 @@ final class LayoutStateMirror {
         appState?.customItems.mirror(customItems.items)
     }
 
+    func show(_ conditions: LayoutState.Conditions) {
+        controller.conditions = conditions
+        appState?.menuBarManager.nativeAppHidingExperiment.mirror(conditions.nativeHiding)
+    }
+
     /// The app clears its own notice in time, which clears this one too.
     func show(_ notice: LayoutState.Notice) {
         guard notice.refusal != feedback.refusal else { return }
@@ -205,12 +218,13 @@ final class LayoutStateMirror {
             SettingsItemsLink.hello: { [self] _ in startReporting() },
             LayoutSettingsLink.sections: Self.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
             LayoutSettingsLink.items: Self.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
-            LayoutSettingsLink.conditions: Self.reading(LayoutState.Conditions.self) { [self] in conditions = $0 },
+            LayoutSettingsLink.conditions: Self.reading(LayoutState.Conditions.self) { [self] in show($0) },
             LayoutSettingsLink.groups: Self.reading(LayoutState.Groups.self) { [self] in show($0) },
             LayoutSettingsLink.spacers: Self.reading(LayoutState.Spacers.self) { [self] in show($0) },
             LayoutSettingsLink.customItems: Self.reading(LayoutState.CustomItems.self) { [self] in show($0) },
             LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in appState?.layoutHistory.mirror($0) },
             LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
+            LayoutSettingsLink.capturing: Self.reading(Bool.self) { [controller] in controller.isCapturingPictures = $0 },
             LayoutSettingsLink.edits: Self.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
         ]
     }

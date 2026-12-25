@@ -5,7 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Foundation
+import AppKit
 import MenuBarModel
 
 /// Hands the edits made on the Layout page to the app, in the settings process, and holds each bar as the
@@ -104,6 +104,13 @@ final class LayoutRemote {
         return result
     }
 
+    /// The settings process is in front, so a window of the app may only come forward if this process lets it.
+    static func yieldActivation() {
+        if let app = NSRunningApplication(processIdentifier: getppid()) {
+            NSApp.yieldActivation(to: app)
+        }
+    }
+
     /// Moves the selection in the app, which registers its undo.
     func mover(restoring: [LayoutBatchMove]) -> LayoutSelectionModel.Mover {
         { [self] move in
@@ -141,9 +148,14 @@ final class LayoutRemote {
 }
 
 extension AppState {
+    /// What the app last sent, in the settings process. Nil in the app.
+    var mirroredLayout: MirroredSectionController? {
+        menuBarManager.sectionController as? MirroredSectionController
+    }
+
     /// Set in the settings process, where the app carries out every edit made in Layout.
     var layoutRemote: LayoutRemote? {
-        (menuBarManager.sectionController as? MirroredSectionController)?.remote
+        mirroredLayout?.remote
     }
 
     /// In the settings process, has the app run the command. False in the app, which carries it out itself.

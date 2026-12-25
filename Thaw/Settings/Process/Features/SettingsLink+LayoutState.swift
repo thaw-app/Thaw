@@ -64,6 +64,9 @@ nonisolated enum LayoutState {
         var nativeHiding = NativeHiding()
         /// Why a replacement can't run, by its item's raw value.
         var replacementProblems = [String: String]()
+        var hiddenItemsNeedPictures = false
+        var isLayoutWindowOpen = false
+        var hidesOverrideIndicator = false
     }
 
     struct NativeHiding: Codable, Equatable {
@@ -176,6 +179,9 @@ extension LayoutState.Conditions {
         unseenHosts = itemManager.unseenHostBundleIDs.sorted()
         notShownOnBar = itemManager.itemsNotShownOnBarTags.sorted { $0.tagIdentifier < $1.tagIdentifier }
         nativeHiding = LayoutState.NativeHiding(reading: menuBarManager)
+        hiddenItemsNeedPictures = appState.imageCache.hiddenItemsNeedPictures
+        isLayoutWindowOpen = appState.navigationState.isLayoutEditorPresented
+        hidesOverrideIndicator = appState.settings.layout.hideOverrideIndicator
         for item in SystemExtraItem.allCases {
             switch menuBarManager.systemExtraTakeover.status(for: item).phase {
             case .off, .ready, .active: break

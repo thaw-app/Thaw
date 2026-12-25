@@ -230,4 +230,40 @@ struct SettingsLinkLayoutCommandsTests {
         try link.feature.commands[LayoutSettingsLink.command]?(#require(SettingsLinkPayload.encode(message)))
         #expect(!app.layoutHistory.canUndo)
     }
+
+    @Test("Arranging under Native hiding holds the app's overflow until Done, or until the settings process has gone")
+    func nativeEdit() {
+        let hold = app.itemManager.overflowArrangingHold
+        let edit = NativeLayoutEdit()
+        edit.begin(on: link.mirror.controller)
+        #expect(edit.isEditing && hold.holders == 1)
+        edit.end()
+        #expect(!hold.isHeld)
+
+        edit.begin(on: link.mirror.controller)
+        #expect(hold.isHeld)
+        link.feature.processEnded()
+        #expect(!hold.isHeld)
+    }
+
+    @Test("A reset runs in the app, and one that never started says so on the page as it does in the app")
+    func reset() async {
+        app.menuBarManager.sectionController = InertSectionController()
+        let inApp = await LayoutResetFlow.reset(to: .hidden, itemManager: app.itemManager)
+        #expect(inApp.isError)
+        #expect(await LayoutResetFlow.reset(to: .hidden, remote: link.toApp) == inApp)
+    }
+
+    @Test("The page knows of the app's unreadable record, and of its going, though the settings process has none itself")
+    func unreadableRecord() throws {
+        let experiment = page.menuBarManager.nativeAppHidingExperiment
+        var conditions = LayoutState.Conditions()
+        for isUnreadable in [true, false] {
+            conditions.nativeHiding.recordNeedsAttention = isUnreadable
+            conditions.nativeHiding.lastError = isUnreadable ? "Unreadable" : nil
+            try link.deliver([LayoutSettingsLink.conditions: #require(SettingsLinkPayload.encode(conditions))])
+            #expect(experiment.journalNeedsAttention == isUnreadable)
+            #expect(experiment.lastError == conditions.nativeHiding.lastError)
+        }
+    }
 }

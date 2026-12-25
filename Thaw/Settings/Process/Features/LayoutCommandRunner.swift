@@ -21,6 +21,7 @@ struct LayoutCommandRunner {
         case let .spacers(command): run(command)
         case let .customItems(command): run(command)
         case let .items(command): run(command)
+        case let .page(command): run(command)
         case let .undo(removal):
             guard removal == nil || removal == history.history.removal?.step else { return }
             history.undo()
@@ -39,6 +40,42 @@ struct LayoutCommandRunner {
             // The user chose this, so it moves in Manual too.
             let outcome = await ExplicitLayoutEdit.perform { Task { @MainActor in await mover(move) } }.value
             return LayoutTaskResult(move: outcome)
+        case let .reset(target):
+            return await LayoutTaskResult(reset: LayoutResetFlow.reset(to: target, itemManager: appState.itemManager))
+        case let .capture(retakingAll):
+            return await LayoutTaskResult(capture: appState.imageCache.captureHiddenItems(retakingAll: retakingAll))
+        case .load:
+            await LayoutBarsLoading.load(itemManager: appState.itemManager, imageCache: appState.imageCache)
+        case .setAsideUnreadableRecord:
+            try appState.menuBarManager.nativeAppHidingExperiment.setAsideUnreadableRecord()
+        case let .switchAccess(asking):
+            return await LayoutTaskResult(hasSwitchAccess: switchAccess(asking: asking))
+        }
+        return LayoutTaskResult()
+    }
+
+    /// From the run loop, as a click in the app does it: a panel run inside a task would stop the main actor while it is up.
+    private func switchAccess(asking: Bool) async -> Bool {
+        await withCheckedContinuation { continuation in
+            RunLoop.main.perform {
+                MainActor.assumeIsolated {
+                    continuation.resume(returning: HidingMethodSection.switchAccess(asking: asking))
+                }
+            }
+        }
+    }
+
+    private func run(_ command: LayoutPageCommand) {
+        let menuBarManager = appState.menuBarManager
+        switch command {
+        // The receiver holds the page's edit.
+        case .arrange: break
+        case .refreshHidingAvailability: menuBarManager.sectionController.refreshHidingAvailability()
+        case .openLayoutWindow:
+            if let screen = MenuBarLayoutEditorPanel.defaultScreen {
+                menuBarManager.layoutEditorPanel.showWindow(on: screen)
+            }
+        case let .hideOverrideIndicator(isOn): appState.settings.layout.chooseHideOverrideIndicator(isOn)
         }
     }
 

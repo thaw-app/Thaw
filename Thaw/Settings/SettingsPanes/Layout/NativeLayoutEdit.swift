@@ -13,17 +13,30 @@ import SwiftUI
 @Observable
 final class NativeLayoutEdit {
     private(set) var isEditing = false
-    private(set) var isCapturingPictures = false
+    private var isCapturing = false
+    /// The app's layout, in the settings process, where the app holds overflow and takes the pictures.
+    @ObservationIgnored private weak var page: MirroredSectionController?
     @ObservationIgnored private var share: OverflowHoldShare?
+
+    var isCapturingPictures: Bool {
+        isCapturing || page?.isCapturingPictures == true
+    }
+
+    /// Has the app hold overflow still until the edit ends.
+    func begin(on page: MirroredSectionController) {
+        self.page = page
+        let remote = page.remote
+        begin(acquire: { remote.send(.page(.arrange(true))) }, release: { remote.send(.page(.arrange(false))) })
+    }
 
     /// Items with no picture are photographed first, in the one run every Layout surface shares.
     func begin(itemManager: MenuBarItemManager) {
         begin(acquire: itemManager.holdOverflowWhileArranging, release: itemManager.releaseOverflowAfterArranging)
         guard isEditing, let cache = itemManager.appState?.imageCache, cache.editNeedsPictures else { return }
-        isCapturingPictures = true
+        isCapturing = true
         Task { @MainActor [weak self] in
             await itemManager.editPictureRun.join { await cache.captureMissingPicturesForEditing() }
-            self?.isCapturingPictures = false
+            self?.isCapturing = false
         }
     }
 
@@ -99,6 +112,7 @@ extension EnvironmentValues {
 }
 
 struct NativeLayoutEditRow: View {
+    @Environment(AppState.self) private var appState: AppState?
     let edit: NativeLayoutEdit
     let itemManager: MenuBarItemManager
     /// False for a host with a Done of its own, which then has Return and closes; the row's button ends the edit under another name.
@@ -131,6 +145,8 @@ struct NativeLayoutEditRow: View {
             Button {
                 if isEditing {
                     edit.end()
+                } else if let page = appState?.mirroredLayout {
+                    edit.begin(on: page)
                 } else {
                     edit.begin(itemManager: itemManager)
                 }

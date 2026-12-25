@@ -187,10 +187,18 @@ struct LayoutBarsLoading: ViewModifier {
     }
 
     private func preloadLayoutCaches() async {
+        if let remote = appState.layoutRemote {
+            _ = try? await remote.perform(.load)
+        } else {
+            await Self.load(itemManager: itemManager, imageCache: appState.imageCache)
+        }
+    }
+
+    static func load(itemManager: MenuBarItemManager, imageCache: MenuBarItemImageCache) async {
         await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
         guard !Task.isCancelled else { return }
 
-        await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
+        await imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
     }
 }
 

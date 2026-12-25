@@ -21,6 +21,7 @@ nonisolated enum LayoutCommand: Codable, Equatable {
     case spacers(LayoutSpacerCommand)
     case customItems(CustomItemCommand)
     case items(LayoutItemCommand)
+    case page(LayoutPageCommand)
     /// Undoes the latest step, or nothing when removal names another one.
     case undo(removal: Int?)
     case redo
@@ -30,7 +31,7 @@ nonisolated enum LayoutCommand: Codable, Equatable {
         case .groups: .groups
         case .spacers: .spacers
         case .customItems: .customItems
-        case .items, .undo, .redo: nil
+        case .page, .items, .undo, .redo: nil
         }
     }
 }
@@ -100,14 +101,32 @@ nonisolated enum LayoutItemCommand: Codable, Equatable {
     case setIcon(Icon?, of: MenuBarItem)
 }
 
+nonisolated enum LayoutPageCommand: Codable, Equatable {
+    /// Under Native hiding: the user started or finished arranging.
+    case arrange(Bool)
+    case refreshHidingAvailability
+    case openLayoutWindow
+    case hideOverrideIndicator(Bool)
+}
+
 /// Something the Layout page has the app do and waits for.
 nonisolated enum LayoutTask: Codable, Equatable {
     /// Moves the selected items. restoring puts each of them back.
     case move(LayoutBatchMove, restoring: [LayoutBatchMove])
+    case reset(LayoutResetFlow.ResetTarget)
+    case capture(retakingAll: Bool)
+    /// Reads the items and their pictures, for a page that has none.
+    case load
+    case setAsideUnreadableRecord
+    /// Whether the app may write the override indicator's switches. asking has it show the panel for the file first.
+    case switchAccess(asking: Bool)
 }
 
 nonisolated struct LayoutTaskResult: Codable {
     var move: LayoutBatchMoveOutcome?
+    var reset: LayoutResetFlow.ResetStatus?
+    var capture: HiddenItemCaptureResult?
+    var hasSwitchAccess: Bool?
     /// The layout the task left, when it moved something.
     var layout: LayoutEditLink.Settled?
 }
@@ -133,6 +152,9 @@ final class LayoutCommandReceiver {
     /// that has its changes from one sent before the app made them.
     private(set) var ran = [LayoutCommand.Part: Int]()
 
+    /// The page's edit under Native hiding. It is held here, so it ends with the settings process.
+    let nativeEdit = NativeLayoutEdit()
+
     @ObservationIgnored private var latest = 0
     /// Every task this settings process sent, so one that arrives again gets the first one's result.
     @ObservationIgnored private var tasks = [UUID: Task<LayoutTaskResult, any Error>]()
@@ -148,10 +170,23 @@ final class LayoutCommandReceiver {
     func run(_ message: LayoutCommandLink.Message) {
         guard message.number > latest, let runner = runner() else { return }
         latest = message.number
-        runner.run(message.command)
+        if case let .page(command) = message.command {
+            run(command, runner: runner)
+        } else {
+            runner.run(message.command)
+        }
         if let part = message.command.part {
             ran[part] = message.number
         }
+    }
+
+    private func run(_ command: LayoutPageCommand, runner: LayoutCommandRunner) {
+        switch command {
+        case .arrange(true): nativeEdit.begin(itemManager: runner.appState.itemManager)
+        case .arrange(false): nativeEdit.end()
+        case .refreshHidingAvailability, .openLayoutWindow, .hideOverrideIndicator: runner.run(.page(command))
+        }
+        relay.readAgain()
     }
 
     func answer(_ payload: Data) async throws -> Data {
@@ -160,6 +195,8 @@ final class LayoutCommandReceiver {
         }
         let task = tasks[request.id] ?? Task { @MainActor in try await runner.run(request.task) }
         tasks[request.id] = task
+        // What a task leaves isn't all observable, such as a record set aside.
+        defer { relay.readAgain() }
         var result = try await task.value
         if result.move != nil, let layout = relay.readNow() {
             result.layout = .init(outcome: .accepted, sections: layout.sections, items: layout.items)
@@ -173,5 +210,6 @@ final class LayoutCommandReceiver {
         latest = 0
         ran = [:]
         tasks = [:]
+        nativeEdit.end()
     }
 }
