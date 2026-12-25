@@ -36,6 +36,7 @@ the items under New and Fixed.
 
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
+- Layout no longer shows an app as running after its last copy quits.
 
 ## [3.1.0-beta.2] - 2026-12-26
 
