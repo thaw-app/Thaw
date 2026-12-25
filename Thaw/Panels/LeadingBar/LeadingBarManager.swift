@@ -45,6 +45,12 @@ final class LeadingBarManager {
         panels.values.contains { $0.isVisible && $0.frame.contains(point) }
     }
 
+    /// Its place in the menu bar is free again, though the Thaw Bar may stay open below.
+    func thawBarLeftMenuBar() {
+        guard !changes.isEmpty else { return }
+        place(settling: false)
+    }
+
     private func start() {
         guard changes.isEmpty, let appState else { return }
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
