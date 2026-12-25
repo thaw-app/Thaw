@@ -133,6 +133,29 @@ struct OverflowObservationMemoTests {
         #expect(reused == .present([Self.arrow]))
     }
 
+    @Test("A list without the arrow proves absence before any sighting only where the window lists it", arguments: [true, false])
+    func absenceBeforeAnySighting(windowListsControl: Bool) {
+        let display = CGDirectDisplayID.max - (windowListsControl ? 90 : 91)
+        func record(width: CGFloat, at milliseconds: Int) {
+            MenuBarItemAXProvider.recordPlacedNativeOverflow(
+                in: [.init(ownerPID: 100, frame: CGRect(x: 1150, y: 0, width: width, height: 55))],
+                on: display, readAt: at(milliseconds), windowListsControl: windowListsControl
+            )
+        }
+        record(width: 0, at: 0)
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == .unavailable)
+        record(width: 48, at: 10)
+        #expect(MenuBarItemAXProvider.nativeOverflowObservationCachedOnly(on: display) == (windowListsControl ? .absent : .unavailable))
+
+        func rulesOut(readFailed: Bool) -> Bool {
+            MenuBarItemAXProvider.walkRulesOutChevron(
+                on: display, frames: [], attributeReadFailed: readFailed, unframedControlCount: 0, windowListsControl: windowListsControl
+            )
+        }
+        #expect(rulesOut(readFailed: false) == windowListsControl)
+        #expect(!rulesOut(readFailed: true))
+    }
+
     @Test("Only the visible neighbours of the arrows take clicks, and never as the arrows themselves")
     func nativeOverflowItemClicks() {
         let display = CGDirectDisplayID.max - 77

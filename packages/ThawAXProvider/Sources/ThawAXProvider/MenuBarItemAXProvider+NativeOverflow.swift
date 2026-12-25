@@ -57,10 +57,13 @@ public nonisolated extension MenuBarItemAXProvider {
     private static let overflowObservationLifetime = Duration.milliseconds(250)
 
     /// Publish a named control as soon as MenuBarAgent places it, without waiting for
-    /// the extras bar or hit-test sweep. Only a window that has reported the control
-    /// can confirm absence; a window mid-reflow cannot.
+    /// the extras bar or hit-test sweep. Only a window that has reported the control, or is
+    /// known to list it, can confirm absence; a window mid-reflow cannot.
     static func recordPlacedNativeOverflow(
-        in entries: [MenuBarAgentWindow.Entry], on display: CGDirectDisplayID, readAt: ContinuousClock.Instant
+        in entries: [MenuBarAgentWindow.Entry],
+        on display: CGDirectDisplayID,
+        readAt: ContinuousClock.Instant,
+        windowListsControl: Bool = windowListsOverflowControl
     ) {
         let frames = MenuBarAgentWindow.overflowIndicatorFrames(in: entries)
         var hitBounds = frames
@@ -75,16 +78,13 @@ public nonisolated extension MenuBarItemAXProvider {
         overflowObservationMemo.withLock { [hitBounds] memo in
             let previous = memo[display]
             guard previous.map({ readAt >= $0.readAt }) ?? true else { return }
-            let observation: NativeOverflowObservation
-            if !frames.isEmpty {
-                observation = .present(frames)
-            } else {
-                guard previous?.hasSeenPlacedOverflow == true, MenuBarAgentWindow.settled(entries) != nil else { return }
-                // Even a repeated absence must outrank older window reads still in flight.
-                observation = .absent
-            }
+            let hasSeen = previous?.hasSeenPlacedOverflow == true || !frames.isEmpty
+            let provesAbsence = (hasSeen || windowListsControl) && MenuBarAgentWindow.settled(entries) != nil
+            guard !frames.isEmpty || provesAbsence else { return }
+            // Even a repeated absence must outrank older window reads still in flight.
+            let observation: NativeOverflowObservation = frames.isEmpty ? .absent : .present(frames)
             memo[display] = .init(
-                observation: observation, readAt: readAt, window: (readAt, hitBounds), hasSeenPlacedOverflow: true, fullReadAt: readAt
+                observation: observation, readAt: readAt, window: (readAt, hitBounds), hasSeenPlacedOverflow: hasSeen, fullReadAt: readAt
             )
         }
     }

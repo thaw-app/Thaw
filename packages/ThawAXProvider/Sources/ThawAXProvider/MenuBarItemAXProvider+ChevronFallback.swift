@@ -19,6 +19,13 @@ public nonisolated extension MenuBarItemAXProvider {
         initialState: Set<CGDirectDisplayID>()
     )
 
+    /// Whether MenuBarAgent's window is known to list the overflow control, so a list without it is proof
+    /// before the control was ever seen. Checked on 27.4; earlier versions have to show it once.
+    static let windowListsOverflowControl: Bool = {
+        if #available(macOS 27.4, *) { return true }
+        return false
+    }()
+
     /// The overflow control MenuBarAgent's window lists for a display, and whether that window could be read.
     /// The extras bar lists only the focused display's control, so another display's is found here.
     /// A control listed without a usable frame leaves the read incomplete: it cannot be ruled out.
@@ -81,7 +88,8 @@ public nonisolated extension MenuBarItemAXProvider {
         on display: CGDirectDisplayID,
         frames: [CGRect],
         attributeReadFailed: Bool,
-        unframedControlCount: Int
+        unframedControlCount: Int,
+        windowListsControl: Bool = windowListsOverflowControl
     ) -> Bool {
         let hasSeen = displaysWhereWalkSeesChevron.withLock { displays in
             if !frames.isEmpty {
@@ -90,14 +98,14 @@ public nonisolated extension MenuBarItemAXProvider {
             return displays.contains(display)
         }
         return frames.isEmpty && walkRulesOutChevron(
-            walkHasSeenChevron: hasSeen,
+            walkHasSeenChevron: hasSeen || windowListsControl,
             attributeReadFailed: attributeReadFailed,
             unframedControlCount: unframedControlCount
         )
     }
 
     /// Whether a walk that found no chevron is proof there is none: only where the walk has seen
-    /// one, and only from a read that completed and found no control it could not place.
+    /// one or the window is known to list it, and only from a read that completed and found no control it could not place.
     static func walkRulesOutChevron(
         walkHasSeenChevron: Bool,
         attributeReadFailed: Bool,
