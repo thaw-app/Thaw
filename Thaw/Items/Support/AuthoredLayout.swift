@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// Authored layout inputs for keeping automatic overflow out of the
 /// persisted order.
@@ -134,29 +135,6 @@ nonisolated enum AuthoredLayout {
         // the record has never seen keep a deterministic order.
         let orderedConcealed = reference.filter { concealedSet.contains($0) }
             + concealed.filter { !reference.contains($0) }.sorted()
-        return reinsertingConcealed(orderedConcealed, into: present, reference: reference)
-    }
-
-    /// Reinserts concealed identifiers into their recorded slots: each goes
-    /// after the closest identifier that precedes it in `reference` and
-    /// survives in `order`, or at the front when no predecessor survives.
-    /// Pure over inputs.
-    static func reinsertingConcealed(
-        _ concealed: [String],
-        into order: [String],
-        reference: [String]
-    ) -> [String] {
-        var result = order
-        for identifier in concealed {
-            let insertAt: Int
-            if let referenceIndex = reference.firstIndex(of: identifier) {
-                let predecessor = reference[..<referenceIndex].last { result.contains($0) }
-                insertAt = predecessor.flatMap { result.firstIndex(of: $0).map { $0 + 1 } } ?? 0
-            } else {
-                insertAt = result.count
-            }
-            result.insert(identifier, at: min(insertAt, result.count))
-        }
-        return result
+        return IdentifierOrder.reinserting(orderedConcealed, into: present, reference: reference)
     }
 }

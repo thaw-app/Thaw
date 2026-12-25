@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// A concealed item stays authored Visible, though the cache files it under Hidden.
 /// Reordering concealed items in the overflow area changes their order among their own Visible slots.
@@ -21,7 +22,7 @@ nonisolated enum OverflowLaneOrder {
         guard !held.isEmpty else { return recorded }
         let heldKeys = Set(held.map(key))
         let kept = recorded.filter { !heldKeys.contains(key($0)) }
-        return AuthoredLayout.reinsertingConcealed(held, into: kept, reference: reference)
+        return IdentifierOrder.reinserting(held, into: kept, reference: reference)
     }
 
     /// A concealed item the lane lists was placed by the user and stays there.
@@ -31,7 +32,7 @@ nonisolated enum OverflowLaneOrder {
         guard !unlisted.isEmpty else { return committed }
         let unlistedKeys = Set(unlisted.map(key))
         let kept = committed.filter { !unlistedKeys.contains(key($0)) }
-        return AuthoredLayout.reinsertingConcealed(unlisted, into: kept, reference: authored)
+        return IdentifierOrder.reinserting(unlisted, into: kept, reference: authored)
     }
 
     /// Entries in another section (`elsewhere`) and transient indicators were left out on purpose.
@@ -44,7 +45,7 @@ nonisolated enum OverflowLaneOrder {
         let kept = Set(committed.map(key))
         let dropped = previous.filter { !kept.contains(key($0)) && !elsewhere.contains(key($0)) && !isTransient($0) }
         guard !dropped.isEmpty else { return committed }
-        return AuthoredLayout.reinsertingConcealed(dropped, into: committed, reference: previous)
+        return IdentifierOrder.reinserting(dropped, into: committed, reference: previous)
     }
 
     /// Entries of an app that is not running keep their places. Only entries the commit kept are placed.
@@ -53,7 +54,7 @@ nonisolated enum OverflowLaneOrder {
         let unlisted = previous.filter { known.contains(key($0)) }
         guard !unlisted.isEmpty else { return committed }
         let placed = Set(unlisted.map(key))
-        return AuthoredLayout.reinsertingConcealed(unlisted, into: committed.filter { !placed.contains(key($0)) }, reference: previous)
+        return IdentifierOrder.reinserting(unlisted, into: committed.filter { !placed.contains(key($0)) }, reference: previous)
     }
 
     /// Every other entry keeps its index.

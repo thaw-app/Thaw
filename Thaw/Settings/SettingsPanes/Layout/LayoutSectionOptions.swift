@@ -44,6 +44,13 @@ struct LayoutSectionOptions: View {
             Toggle("Show every section while dragging", isOn: $settings.showAllSectionsOnUserDrag)
                 .settingsSearchAnchor("layout.showAllSectionsOnUserDrag")
                 .annotation("While you ⌘-drag an item in the menu bar, hidden sections open so you can drop it into any of them.")
+            Toggle("Use app icons instead of live previews", isOn: $settings.alwaysUseAppIconForMenuBarItems)
+                .settingsSearchAnchor("advanced.alwaysUseAppIconForMenuBarItems")
+                .annotation(
+                    "Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot.",
+                    more: "Turn this on if macOS's overflow arrow shows up in item previews. The real menu bar is unaffected."
+                )
+                .fullModeOnly()
             Toggle("Capture hidden items automatically", isOn: $settings.captureHiddenItemsAutomatically)
                 .settingsSearchAnchor("layout.captureHiddenItemsAutomatically")
                 .annotation(

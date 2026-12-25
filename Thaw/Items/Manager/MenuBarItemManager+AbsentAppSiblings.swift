@@ -16,15 +16,16 @@ extension MenuBarItemManager {
         let companions = switchCompanions(of: items, outside: section)
         commit()
         guard let sectionController, host.isNativeHidingActive() else { return }
+        // A refused commit moved nothing, so its apps' other items stay too.
+        var moved = items.filter { sectionController.authoredSection(for: $0.uniqueIdentifier) == section }
         if !companions.isEmpty, items.allSatisfy({ sectionController.section(for: $0) == section }) {
             for companion in companions {
                 sectionController.setSection(section, item: companion)
             }
+            moved += companions
             boundaryRepair.recordSectionTransition(companions.map(\.uniqueIdentifier), to: section)
             MenuBarItemManager.diagLog.info("Moved \(companions.map(\.logString)) to \(section.logString) with the app they share a switch with")
         }
-        // A refused commit moved nothing, so its apps' other items stay too.
-        let moved = items.filter { sectionController.authoredSection(for: $0.uniqueIdentifier) == section }
         guard !moved.isEmpty else { return }
         let siblings = AbsentAppSiblings.carry(
             moved, to: section, in: sectionController, liveIdentifiers: Set(managedItems.map(\.uniqueIdentifier))

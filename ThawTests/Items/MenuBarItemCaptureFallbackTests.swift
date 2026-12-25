@@ -753,7 +753,12 @@ actor CaptureFixture {
         return hosting
     }
 
-    func barWindowCapture(ownerPID: pid_t, displayID _: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {
+    func barWindows(ownerPIDs: Set<pid_t>, displayID _: CGDirectDisplayID) async -> [pid_t: CGWindowID] {
+        Dictionary(uniqueKeysWithValues: ownerPIDs.map { ($0, CGWindowID($0)) })
+    }
+
+    func barWindowCapture(windowID: CGWindowID, displayID _: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {
+        let ownerPID = pid_t(windowID)
         captures.append(.barWindow)
         onCapture(.barWindow)
         await gates[.barWindow]?.arriveAndWait()

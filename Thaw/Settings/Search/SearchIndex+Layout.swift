@@ -84,6 +84,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "layout.leadingBar",
+            title: "Show profiles and shortcuts on the left",
+            descriptionText: String(localized: "Puts your profiles and shortcuts in the menu bar after the front app’s menus."),
+            pane: .menuBarLayout,
+            section: "After the app’s menus",
+            keywords: String(
+                localized: "left, profile, shortcut, launcher, app, file, link, menu",
+                comment: "Words that find the Show profiles and shortcuts on the left setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "layout.resetMenuBarLayout",
             title: "Reset menu bar layout",
             descriptionText: String(localized: "Moves every movable item except the \(Constants.displayName) icon to the selected section, just like a fresh install."),

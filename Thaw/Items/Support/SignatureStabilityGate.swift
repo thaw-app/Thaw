@@ -5,6 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import MenuBarModel
+
 /// Holds a changed item signature until it has stayed the same for a grace period.
 ///
 /// On macOS 27 a signature can differ from the cache for a moment without the bar having
@@ -47,5 +49,15 @@ nonisolated struct SignatureStabilityGate {
         candidate = current
         firstSeen = now
         return false
+    }
+}
+
+extension MenuBarItemManager {
+    /// Whether a read can be compared with the cache. While an app is full screen the bar is away and
+    /// macOS reports only a few items, without Thaw's own icon. A rescan then only merges the cached items
+    /// back, so the difference would never go and the bar would be read again every few seconds.
+    /// The window list changes when the bar returns, which reads it again.
+    static nonisolated func isWholeBar(_ items: [MenuBarItem], cached: [MenuBarItem]) -> Bool {
+        items.contains { $0.tag == .visibleControlItem } || !cached.contains { $0.tag == .visibleControlItem }
     }
 }

@@ -56,4 +56,15 @@ struct ThawBarDrawnAppsTests {
         let listed = ThawBarItems.excludingDrawnApps(items) { $0.uniqueIdentifier != Self.onePassword }
         #expect(Self.ids(listed) == [Self.cpu, Self.weather])
     }
+
+    @MainActor
+    @Test("One reading of what is hidden answers for every item")
+    func concealmentIsReadOnce() throws {
+        let items = try [Self.cpu, Self.weather, Self.onePassword, Self.dropbox].map(Self.item)
+        let controller = RecordingSectionController()
+        controller.effectivelyConcealedIdentifiers = [Self.cpu, Self.dropbox]
+        let isConcealed = controller.concealmentCheck()
+        #expect(Self.ids(items.filter(isConcealed)) == [Self.cpu, Self.dropbox])
+        #expect(controller.concealmentReads == 1)
+    }
 }

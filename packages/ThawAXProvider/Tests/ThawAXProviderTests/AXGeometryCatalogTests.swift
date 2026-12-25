@@ -28,7 +28,7 @@ struct AXGeometryCatalogTests {
 
         let click = CGPoint(x: frame.midX, y: frame.midY)
         record([button, clock], after: 0)
-        let expiry = start + .milliseconds(325)
+        let expiry = start + MenuBarItemAXProvider.OverflowObservationMemo.placementLifetime
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: expiry - .nanoseconds(1))?.frame == frame)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: expiry) == nil)
 
@@ -66,7 +66,7 @@ struct AXGeometryCatalogTests {
             return .unavailable
         }
         #expect(observation == .unavailable)
-        let expiry = start + .milliseconds(325)
+        let expiry = start + MenuBarItemAXProvider.OverflowObservationMemo.placementLifetime
         let click = CGPoint(x: frame.midX, y: frame.midY)
         #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: expiry - .nanoseconds(1)) == [frame])
         #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: expiry).isEmpty)
@@ -86,7 +86,7 @@ struct AXGeometryCatalogTests {
         let observation = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: walkAt) { .unavailable }
         #expect(observation == .unavailable)
 
-        let expiry = start + .milliseconds(325)
+        let expiry = start + MenuBarItemAXProvider.OverflowObservationMemo.placementLifetime
         let fresh = expiry - .nanoseconds(1)
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: fresh)?.frame == frame)
         #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: fresh) == [frame])
@@ -107,7 +107,7 @@ struct AXGeometryCatalogTests {
         _ = MenuBarItemAXProvider.nativeOverflowObservation(on: display, now: failedAt) { .unavailable }
         #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: failedAt) == [frame])
         #expect(MenuBarItemAXProvider.placedNativeOverflowControl(at: click, now: failedAt) == nil)
-        let expired = start + .milliseconds(325)
+        let expired = start + MenuBarItemAXProvider.OverflowObservationMemo.placementLifetime
         #expect(MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: display, now: expired).isEmpty)
     }
 

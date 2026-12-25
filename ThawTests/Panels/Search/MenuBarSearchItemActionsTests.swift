@@ -111,20 +111,20 @@ struct MenuBarSearchItemActionsTests {
         #expect(MenuBarSearchItemActions.groupDisplayName(for: [], in: [], appState: world.appState).isEmpty)
     }
 
-    @Test("A refusal that system item hiding would lift names that setting")
-    func refusalNamesTheSetting() throws {
-        let world = World()
+    @Test("A refusal that system item hiding would lift names that setting only where Full is offered", arguments: [true, false])
+    func refusalNamesTheSetting(fullAvailable: Bool) throws {
         let clock = World.item(.clock)
         try #require(!MenuBarBackendProvider.current.canAssign(clock, to: .hidden, experimentalSystemItemHiding: false))
         try #require(MenuBarBackendProvider.current.canAssign(clock, to: .hidden, experimentalSystemItemHiding: true))
-        MenuBarSearchItemActions.postAssignmentRefusal(
+        let refusal = MenuBarSearchItemActions.assignmentRefusal(
             for: clock,
             to: .hidden,
             experimentalSystemItemHiding: false,
-            appState: world.appState
+            fullAvailable: fullAvailable
         )
-        let refusal = try #require(world.appState.layoutFeedback.refusal)
-        let expected = LayoutBarFeedbackCenter.systemItemHidingDisabled(itemName: clock.displayName, section: .hidden)
+        let expected = fullAvailable
+            ? LayoutBarFeedbackCenter.systemItemHidingDisabled(itemName: clock.displayName, section: .hidden)
+            : LayoutBarFeedbackCenter.itemCannotMove(itemName: clock.displayName, section: .hidden)
         #expect(refusal.title == expected.title)
         #expect(refusal.message == expected.message)
     }

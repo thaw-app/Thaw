@@ -94,6 +94,12 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     private var lastCompleteMenuBarItems: [MenuBarItem]?
 
     func freshMenuBarItems() -> [MenuBarItem] {
+        completeMenuBarItems() ?? currentLiveItems()
+    }
+
+    /// Nil until a walk has read every app in time. The kit then waits for the next cache pass, which
+    /// runs off the main thread, instead of holding up mouse input for a slow app.
+    func completeMenuBarItems() -> [MenuBarItem]? {
         let result = MenuBarItemAXProvider.enumerateMenuBarItems(
             option: [],
             deadline: .now + Self.freshItemsBudget
@@ -108,13 +114,8 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
                 diagLog.warning("freshMenuBarItems: walk incomplete, serving the last complete answer")
                 return lastCompleteMenuBarItems
             }
-            // No complete answer yet: pay the unbounded walk once.
-            diagLog.warning("freshMenuBarItems: no complete answer yet, walking without a budget")
-            let full = PositionStoreItemSource.recovering(
-                MenuBarItemAXProvider.menuBarItems(option: [])
-            )
-            lastCompleteMenuBarItems = full
-            return full
+            diagLog.warning("freshMenuBarItems: no complete answer yet, leaving the check for the next cache pass")
+            return nil
         }
 
         // A mid-reveal walk can mint positional ids for MenuBarAgent extras; the

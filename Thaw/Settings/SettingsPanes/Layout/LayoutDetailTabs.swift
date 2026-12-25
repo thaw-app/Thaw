@@ -50,11 +50,10 @@ struct LayoutDetailTabs: View {
                 ControlCenterReplacementsSection(settings: settings)
             case .yourItems:
                 CustomMenuBarItemsSection(customItems: appState.customItems)
+                LeadingBarSection(store: appState.leadingBar.store)
             case .options:
                 LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
                 HidingMethodSection(settings: settings)
-                LayoutOverflowSection(settings: settings)
-                    .fullModeOnly()
                 if canArrangeLayout {
                     LayoutResetControls(
                         itemManager: itemManager,

@@ -38,15 +38,15 @@ final class SettingsProcessAppSideTests {
         #expect(!appState.showsInSettingsProcess(.whatsNew, isOpenHere: true))
         Defaults.set(false, forKey: .settingsInOwnProcess)
         #expect(!appState.showsInSettingsProcess(.whatsNew, isOpenHere: false))
-        #expect(SettingsProcessRoute.runsInOwnProcess(pane: SettingsProcessRoute.whatsNew, simpleMode: true, isEnabled: true))
-        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: SettingsProcessRoute.whatsNew, simpleMode: false, isEnabled: false))
+        #expect(SettingsProcessRoute.runsInOwnProcess(pane: SettingsProcessRoute.whatsNew, isEnabled: true))
+        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: SettingsProcessRoute.whatsNew, isEnabled: false))
     }
 
-    @Test("The welcome and the access screen go to the process like What's New, in Simple Mode too")
+    @Test("The welcome and the access screen go to the process like What's New")
     func permissionsInSettingsProcess() {
         for target in [SettingsProcessRoute.permissions, SettingsProcessRoute.welcomeAgain] {
-            #expect(SettingsProcessRoute.runsInOwnProcess(pane: target, simpleMode: true, isEnabled: true))
-            #expect(!SettingsProcessRoute.runsInOwnProcess(pane: target, simpleMode: false, isEnabled: false))
+            #expect(SettingsProcessRoute.runsInOwnProcess(pane: target, isEnabled: true))
+            #expect(!SettingsProcessRoute.runsInOwnProcess(pane: target, isEnabled: false))
         }
         let appState = AppState()
         #expect(!appState.showsInSettingsProcess(.permissions, isOpenHere: true))

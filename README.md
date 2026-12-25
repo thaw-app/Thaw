@@ -15,6 +15,7 @@
   <a href="https://www.getthaw.app/docs/thaw"><strong>Documentation</strong></a> ·
   <a href="https://www.getthaw.app/faq"><strong>FAQ</strong></a> ·
   <a href="https://www.getthaw.app/roadmap"><strong>Roadmap</strong></a> ·
+  <a href="https://www.getthaw.app/trust"><strong>Trust</strong></a> ·
   <a href="https://www.getthaw.app/community"><strong>Community</strong></a> ·
   <a href="https://www.getthaw.app/#try"><strong>Try it in your browser</strong></a>
 </p>
@@ -41,6 +42,10 @@ Thaw hides the menu bar items you don't need, brings them back on demand, and fi
 Beyond hiding items, Thaw lets you organize them into groups, switch between profiles, customize your layout, and keep distractions away with Zen Mode. Every action is also a thaw:// link, so Raycast, Floe, Shortcuts or a shell script can drive Thaw.
 
 [Explore all features →](https://www.getthaw.app/#features)
+
+The [trust page](https://www.getthaw.app/trust) explains what Thaw can access on your Mac.
+
+If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest.
 
 ## Install
 

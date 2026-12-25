@@ -180,7 +180,7 @@ final class GeneralSettings: SettingsURIHandling {
     func performSetup(with appState: AppState) {
         self.appState = appState
         appState.navigationState.foldsSettingsPages = { [weak self] in
-            self?.simpleMode == true && SettingsRemote.current == nil
+            self?.simpleMode == true
         }
         loadInitialState()
         settingsURIChanges = subscribeToSettingsURIChanges()

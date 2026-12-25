@@ -136,7 +136,7 @@ nonisolated extension SearchIndex {
             title: "Move items that don’t fit into Hidden",
             descriptionText: String(localized: "When the menu bar is full, move the Visible items that don’t fit into Hidden and open them from the \(Constants.displayName) Bar."),
             pane: .menuBarLayout,
-            section: "Overflow and previews",
+            section: "Hiding",
             keywords: String(
                 localized: "overflow, notch, fit, visible, hidden, advanced layout controls",
                 comment: "Words that find the Move items that don’t fit into Hidden setting in Settings search, separated by commas."
@@ -190,7 +190,8 @@ nonisolated extension SearchIndex {
                 localized: "live activities, camera, microphone, indicator, native, full, standard, everything, hiding, method, notification center, clock, control center, siri",
                 comment: "Words that find the Hiding method setting in Settings search, separated by commas."
             ).searchTerms,
-            property: .layout("enableNativeAppHiding")
+            property: .layout("enableNativeAppHiding"),
+            needsFullHiding: true
         ),
         SearchEntry(
             id: "general.appLanguage",

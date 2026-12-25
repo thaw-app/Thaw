@@ -67,8 +67,8 @@ final class SettingsProcessHost {
     }
 
     /// Shows Settings in its own process. Returns false when the app should show it instead.
-    func show(pane: String, simpleMode: Bool) -> Bool {
-        guard SettingsProcessRoute.runsInOwnProcess(pane: pane, simpleMode: simpleMode, isEnabled: isEnabledNow()) else {
+    func show(pane: String) -> Bool {
+        guard SettingsProcessRoute.runsInOwnProcess(pane: pane, isEnabled: isEnabledNow()) else {
             return false
         }
         if let child, child.isRunning() {

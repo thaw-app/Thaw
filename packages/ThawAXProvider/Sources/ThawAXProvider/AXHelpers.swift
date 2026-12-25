@@ -75,6 +75,16 @@ public nonisolated enum AXHelpers {
         )
     }
 
+    /// What an element is called, in one message instead of one per name.
+    static func labels(of element: AXElement) -> (identifier: String?, title: String?, accessibilityDescription: String?) {
+        let values = element.values([kAXIdentifierAttribute, kAXTitleAttribute, kAXDescriptionAttribute])
+        return (
+            values[kAXIdentifierAttribute] as? String,
+            values[kAXTitleAttribute] as? String,
+            values[kAXDescriptionAttribute] as? String
+        )
+    }
+
     /// The same reading below a status item. Never asks a menu for its
     /// children: that builds the menu, and some apps activate when it happens.
     ///

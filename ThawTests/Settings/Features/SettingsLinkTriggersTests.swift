@@ -264,7 +264,7 @@ struct SettingsLinkTriggersTests {
     func pageIsRegistered() throws {
         #expect(SettingsProcessRoute.ownProcessPanes.contains(SettingsNavigationIdentifier.triggers.rawValue))
         let stored = try #require(SettingsNavigationIdentifier(storedValue: "Automation"))
-        #expect(SettingsProcessRoute.runsInOwnProcess(pane: stored.rawValue, simpleMode: false, isEnabled: true))
+        #expect(SettingsProcessRoute.runsInOwnProcess(pane: stored.rawValue, isEnabled: true))
 
         let appState = settingsAppState()
         let choices = appState.alertRevealWatcher.choices

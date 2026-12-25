@@ -56,6 +56,33 @@ struct SmallReadsTests {
     }
 
     @Test
+    func `a second read of the process table finds what the first did`() {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let first = RunningApplicationSnapshot.readSystem()
+        let second = RunningApplicationSnapshot.readSystem()
+        #expect(second.bundleIdentifiersByPID[pid] == first.bundleIdentifiersByPID[pid])
+        #expect(second.processIDs.contains(pid))
+    }
+
+    @Test
+    func `a process counts as running until it quits, even before its parent collects it`() throws {
+        #expect(RunningApplicationSnapshot.isRunning(ProcessInfo.processInfo.processIdentifier))
+        #expect(RunningApplicationSnapshot.isRunning(1))
+        #expect(!RunningApplicationSnapshot.isRunning(-1))
+
+        var pid: pid_t = 0
+        var arguments: [UnsafeMutablePointer<CChar>?] = [strdup("true"), nil]
+        defer { free(arguments[0]) }
+        try #require(posix_spawn(&pid, "/usr/bin/true", nil, nil, &arguments, nil) == 0)
+        var exited = siginfo_t()
+        // Leaves the process uncollected.
+        try #require(waitid(P_PID, id_t(pid), &exited, WEXITED | WNOWAIT) == 0)
+        #expect(!RunningApplicationSnapshot.isRunning(pid))
+        var status: Int32 = 0
+        waitpid(pid, &status, 0)
+    }
+
+    @Test
     func `this process is not one of the stand-ins, so it is kept`() {
         let pid = ProcessInfo.processInfo.processIdentifier
         #expect(SystemExtraStandIn.removingStandIns(from: [pid]) == [pid])

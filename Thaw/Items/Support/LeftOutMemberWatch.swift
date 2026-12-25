@@ -168,11 +168,12 @@ enum LeftOutMemberWatch {
         let running = RunningApplicationSnapshot.readSystem().bundleIdentifiers
         let ownersAtStart = runningOwners(of: memo.leftOutIdentifiers(), runningBundleIDs: running)
         let readingAtStart = !runningOwners(of: memo.recentlyLeftOut(within: readWindow), runningBundleIDs: running).isEmpty
+        let apps = RunningBundleIdentifiers(known: running)
         return Task { @MainActor [weak manager] in
             var owners = OwnerLaunches(running: ownersAtStart, readingAtStart: readingAtStart)
             await run(
                 look: {
-                    let running = await RunningApplicationSnapshot.current().bundleIdentifiers
+                    let running = await apps.current()
                     guard let manager else { return nil }
                     var current = situation(of: manager, generation: generation, startedAt: startedAt)
                     let waiting = manager.missingRepublishMemo.leftOutIdentifiers()

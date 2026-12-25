@@ -10,14 +10,15 @@ import AppKit
 import Combine
 import CoreGraphics
 import MenuBarModel
+import PlatformRuntimeKit
 import ThawAXCore
 import ThawAXProvider
 
 /// Tracks the actual right-hand status run, including system controls that Thaw cannot own.
 @MainActor
 final class MenuBarPlacedStatusEdge {
-    private var poll: AnyCancellable?
-    private var isReading = false
+    private var changes: MenuBarChangeFeed.Follow?
+    private var followedInterval: Duration?
     private var settledFrame: CGRect?
     private var missedReads = 0
     private var probeExpired = false
@@ -28,14 +29,18 @@ final class MenuBarPlacedStatusEdge {
     /// One incomplete AX read is not evidence that the placed edge has gone away.
     var hasSample: Bool { settledFrame != nil && missedReads < 2 }
 
-    func follow(_ sample: @escaping @MainActor () async -> Void) {
-        guard poll == nil else { return }
-        poll = IdleGate.shared.repeating(every: 0.25, tolerance: 0.025, mode: .common) { [weak self] in
-            guard let self, !isReading else { return }
-            isReading = true
-            await sample()
-            isReading = false
-        }
+    /// The longest the edge goes unread while macOS announces the bar's changes, each of which brings a read at once.
+    /// Beside a notch each read also keeps the overflow arrow's click target alive, so there it stays
+    /// under OverflowObservationMemo.placementLifetime.
+    static func interval(besideNotch: Bool) -> Duration {
+        besideNotch ? .seconds(1) : .seconds(3)
+    }
+
+    func follow(besideNotch: Bool, _ sample: @escaping @MainActor () async -> Void) {
+        let interval = Self.interval(besideNotch: besideNotch)
+        guard changes == nil || interval != followedInterval else { return }
+        followedInterval = interval
+        changes = MenuBarChanges.feed.follow(every: interval, look: sample)
     }
 
     func accept(_ frame: CGRect?) -> Bool {
@@ -124,7 +129,8 @@ final class MenuBarPlacedStatusEdge {
     }
 
     func cancel() {
-        poll = nil
+        changes?.end()
+        changes = nil
         beginReflow()
     }
 
@@ -138,7 +144,7 @@ final class MenuBarPlacedStatusEdge {
     private nonisolated static func read(displayID: CGDirectDisplayID, notch: CGRect?) async -> CGRect? {
         let screen = CGDisplayBounds(displayID)
         let readAt = ContinuousClock.now
-        guard let bar = AXPrimitives.menuBarAgentWindowEntries(onDisplay: screen, messagingTimeout: 0.05) else { return nil }
+        guard let bar = MenuBarItemAXProvider.barEntries(on: screen) else { return nil }
         if notch != nil, !Task.isCancelled {
             MenuBarItemAXProvider.recordPlacedNativeOverflow(in: bar, on: displayID, readAt: readAt)
         }

@@ -62,15 +62,15 @@ nonisolated enum SettingsProcessRoute {
 
     static let ownProcessPanes: Set<String> = ["General", "Visibility", "About", "Privacy", "Menu Bar Appearance", "Modules", "Widgets", "Scripts", "Displays", "Tools", "Thaw Bar", "Hotkeys", "Triggers", "Profiles"]
 
-    /// Windows rather than panes, so the process shows them in Simple Mode too. Welcome Again replays the
+    /// Windows rather than panes. Welcome Again replays the
     /// welcome from About; Permissions opens the window as Thaw does at launch.
     static let whatsNew = "What's New"
     static let permissions = "Permissions"
     static let welcomeAgain = "Welcome Again"
     static let windowTargets: Set<String> = [whatsNew, permissions, welcomeAgain]
 
-    static func runsInOwnProcess(pane: String, simpleMode: Bool, isEnabled: Bool) -> Bool {
-        isEnabled && (windowTargets.contains(pane) || !simpleMode && ownProcessPanes.contains(pane))
+    static func runsInOwnProcess(pane: String, isEnabled: Bool) -> Bool {
+        isEnabled && (windowTargets.contains(pane) || ownProcessPanes.contains(pane))
     }
 
     /// The pane named after the launch argument, if there is one.

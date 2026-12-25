@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### New
 
+- The menu bar can show your profiles and shortcuts to apps, files, links and Shortcuts after the front app’s menus. Turn it on in Layout, under Your Items.
 - Troubleshooting has a Find Removed Apps tool. It lists the apps macOS still keeps in Control Center's menu bar app list after they were deleted and removes the ones you leave checked. Apps it could not check start unchecked. Apple's items and Thaw are never listed. Thaw backs up the list first, then restarts Control Center and the menu bar. By @mackid1993.
 - With Native hiding, Layout has an Edit button. The bars stay as they are until you press it. While you edit, nothing is hidden or moved under the pointer and Layout does not warn that the menu bar is out of room, so you can drag freely; Done saves the order and, when “Move items that don’t fit into Hidden” is on, moves what does not fit into the Thaw Bar. By @mackid1993.
 - In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.
@@ -33,7 +34,13 @@ the items under New and Fixed.
 - With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
 - Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
 - You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. In a bar opened with a shortcut, Option or Command-Option with an arrow key moves the highlighted item, and VoiceOver has the moves in its actions menu. By @mackid1993.
-- With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders while it is open. By @mackid1993.
+- With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders, refreshed when it opens and about once a minute while it stays open. By @mackid1993.
+
+### Changed
+
+- On macOS 27.4 and later, Settings › Layout › Options no longer shows Hiding method, since Native is the only one there, and its options are in fewer groups.
+- In Simple Mode, Settings runs in its own process, as it already did with Simple Mode off, so closing it frees its memory. Layout still runs in Thaw itself.
+- An app that shows Thaw's hidden items can now fetch only the pictures that changed, so Thaw does less work each time one does.
 
 ### Fixed
 
@@ -66,6 +73,9 @@ the items under New and Fixed.
 - With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
 - The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
 - [OpenChamber](https://github.com/openchamber/openchamber) is no longer listed twice in Layout and the Thaw Bar after it shows a count of waiting approvals or errors.
+- Now Playing keeps its cover art in Settings › Layout and the Thaw Bar when the art has little color, instead of showing a solid square.
+- Settings › Layout no longer uses more and more memory the longer it stays open.
+- Thaw now says when it runs from outside the Applications folder, which can keep its icon off the menu bar. General, Layout and Troubleshooting name the cause and how to fix it. Reported by @davidcelis in [#1699](https://github.com/thaw-app/Thaw/issues/1699).
 
 ## [3.1.0-beta.1] - 2026-12-23
 

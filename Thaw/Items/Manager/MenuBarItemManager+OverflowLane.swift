@@ -8,6 +8,7 @@
 import AppKit
 import CoreGraphics
 import MenuBarModel
+import PlatformRuntimeKit
 
 /// While an item is concealed macOS can move it in the recorded order, and the next pass would then conceal a different set.
 /// Items not concealed follow the recorded order, so a drag still counts.
@@ -23,7 +24,7 @@ nonisolated struct OverflowSlotMemory {
             return recorded
         }
         let hiddenSet = Set(hidden)
-        let order = AuthoredLayout.reinsertingConcealed(
+        let order = IdentifierOrder.reinserting(
             reference.filter(hiddenSet.contains),
             into: recorded.filter { !hiddenSet.contains($0) },
             reference: reference

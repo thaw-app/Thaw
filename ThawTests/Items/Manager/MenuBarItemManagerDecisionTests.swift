@@ -28,9 +28,72 @@ struct AppLaunchSettleTests {
         #expect(MenuBarItemManager.launchSettle(bundleID: nil, knownIdentifiers: Self.known) == nil)
     }
 
+    @Test("An app that let the wait run out twice in a row starts no settle until its item is seen again")
+    @MainActor
+    func appWithoutItsItemDoesNotSettle() {
+        let app = "com.example.tracked"
+        let sightings = CacheSightings()
+        func settle() -> BarSettling.Disturbance? {
+            MenuBarItemManager.launchSettle(bundleID: app, knownIdentifiers: Self.known, isNoShow: sightings.launchesWithoutItem(app))
+        }
+        sightings.recordMissedLaunch(of: [app])
+        #expect(settle() != nil, "An app that restarts itself can miss one wait")
+        sightings.recordMissedLaunch(of: [app])
+        #expect(settle() == nil)
+
+        let tag = MenuBarItemTag(namespace: .string(app), title: "Item", windowID: 5)
+        sightings.recordPublished([ItemsFixture.item("Item", tag: tag, x: 10, height: 22, windowID: 5, ownerPID: 1, sourcePID: 2)])
+        #expect(settle() != nil)
+    }
+
     @Test("A bundle ID that only starts like a tracked one isn't taken for it")
     func prefixIsNotAMatch() {
         #expect(MenuBarItemManager.launchSettle(bundleID: "com.example.track", knownIdentifiers: Self.known) == nil)
+    }
+}
+
+/// Most processes that start and quit have no menu bar item, and rereading every icon for each of them kept Thaw busy.
+@Suite("Rescans after apps start and quit")
+struct AppChangeRescanTests {
+    @Test("A command-line tool that is gone, or that shows nothing, causes no early rescan")
+    func backgroundToolsAreSkipped() {
+        for rescan in [MenuBarItemManager.LaunchRescan.first, .second, .last] {
+            #expect(!rescan.isWorth(isTerminated: true, isBackgroundOnly: false))
+            #expect(rescan.isWorth(isTerminated: false, isBackgroundOnly: false))
+        }
+        #expect(!MenuBarItemManager.LaunchRescan.first.isWorth(isTerminated: false, isBackgroundOnly: true))
+        #expect(!MenuBarItemManager.LaunchRescan.second.isWorth(isTerminated: false, isBackgroundOnly: true))
+        #expect(MenuBarItemManager.LaunchRescan.last.isWorth(isTerminated: false, isBackgroundOnly: true))
+    }
+
+    @Test("A read without Thaw's icon is not compared with a cache that has it")
+    func fullScreenReads() {
+        func item(_ tag: MenuBarItemTag) -> MenuBarItem {
+            MenuBarItem(tag: tag, windowID: 1, ownerPID: 100, sourcePID: 100, bounds: .zero, title: nil, isOnScreen: true)
+        }
+        let icon = item(.visibleControlItem)
+        let other = item(MenuBarItemTag(namespace: .string("com.example.other"), title: "Item-0"))
+        #expect(!MenuBarItemManager.isWholeBar([other], cached: [icon, other]))
+        #expect(MenuBarItemManager.isWholeBar([icon], cached: [icon, other]))
+        #expect(MenuBarItemManager.isWholeBar([other], cached: []))
+    }
+
+    @Test("A quit matters when the app owned, supplied or is remembered for an item")
+    func quitsThatMatter() {
+        let item = MenuBarItem(
+            tag: MenuBarItemTag(namespace: .string("com.example.owner"), title: "Item-0"),
+            windowID: 1, ownerPID: 100, sourcePID: 200, bounds: .zero, title: nil, isOnScreen: true
+        )
+        func matters(_ pid: pid_t, _ bundleID: String?) -> Bool {
+            MenuBarItemManager.ownsMenuBarItems(
+                pid: pid, bundleID: bundleID, items: [item], knownIdentifiers: ["com.example.tracked:Item-0"]
+            )
+        }
+        #expect(matters(100, nil))
+        #expect(matters(200, "com.example.helper"))
+        #expect(matters(300, "com.example.tracked"))
+        #expect(!matters(300, "com.example.unrelated"))
+        #expect(!matters(300, nil))
     }
 }
 

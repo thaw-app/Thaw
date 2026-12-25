@@ -205,6 +205,7 @@ final class BarSettling {
 
         var streak = Streak()
         var hitDeadline = false
+        var seenBundleIDs: Set<String>?
         let startedAt = now()
         if waitsForSet {
             Self.diagLog.debug("\(label): waiting for \(expectedBundleIDs.count) expected bundle ID(s) to reattach")
@@ -217,6 +218,7 @@ final class BarSettling {
                 break
             }
             let sample = await host.sample()
+            seenBundleIDs = sample.bundleIDs
             // Read on every poll: an app launch that yielded to this settle adds its ID later.
             let verdict = Self.verdict(
                 for: sample,
@@ -246,10 +248,11 @@ final class BarSettling {
         guard !Task.isCancelled else { return }
         isSettling = false
         self.deadline = nil
+        let missing = seenBundleIDs.map(expectedBundleIDs.subtracting) ?? []
         expectedBundleIDs.removeAll()
         kind = nil
         Self.diagLog.debug("\(label): settling period ended")
-        await host.didSettle(Ending(disturbance: disturbance, adoptsObservedMembership: adopts, hitDeadline: hitDeadline))
+        await host.didSettle(Ending(disturbance: disturbance, adoptsObservedMembership: adopts, hitDeadline: hitDeadline, missing: missing))
     }
 
     /// Refused while relaunched apps are still awaited, during the launch settle, and during a display
