@@ -40,7 +40,7 @@ struct IconPaneBar: View {
     private var appBar: some View {
         HStack(spacing: ThawSpacing.hairline) {
             HStack(spacing: ThawSpacing.base) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image(.thawGlyph)
                     .resizable()
                     .scaledToFit()
                     .frame(width: appIcon, height: appIcon)

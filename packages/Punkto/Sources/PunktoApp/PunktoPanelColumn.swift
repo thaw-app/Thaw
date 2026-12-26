@@ -162,7 +162,7 @@ extension PunktoPanel {
     private var appBar: some View {
         HStack(spacing: ThawSpacing.hairline) {
             HStack(spacing: ThawSpacing.base) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image("PunktoGlyph", bundle: .main)
                     .resizable()
                     .scaledToFit()
                     .frame(width: barIcon, height: barIcon)
