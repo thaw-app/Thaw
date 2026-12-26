@@ -36,7 +36,6 @@ enum MenuBarSearchItemActions {
         let section = appState.menuBarManager.sectionController.section(for: item)
         if let built = LayoutBarItemMenu.menu(
             subject: .item(item),
-            section: section,
             orderedItems: displayOrderedItems(in: section, appState: appState),
             appState: appState,
             onRename: onRename

@@ -21,7 +21,6 @@ enum LayoutBarItemMenu {
     /// Builds the menu, or returns nil when there is nothing to offer.
     static func menu(
         subject: Subject,
-        section: MenuBarSection.Name,
         orderedItems: [MenuBarItem],
         appState: AppState,
         onRename: (@MainActor () -> Void)? = nil
@@ -38,7 +37,7 @@ enum LayoutBarItemMenu {
 
         switch subject {
         case let .item(item):
-            addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, section: section, appState: appState)
+            addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, appState: appState)
         case let .group(group):
             addGroupEntries(to: menu, group: group, orderedItems: orderedItems, manager: manager, folders: appState.groupFolders, undoManager: appState.layoutUndo)
         }
@@ -84,10 +83,10 @@ enum LayoutBarItemMenu {
     }
 
     /// Only the item's group entries, for the Layout window's editor.
-    static func groupMenu(for item: MenuBarItem, section: MenuBarSection.Name, orderedItems: [MenuBarItem], appState: AppState) -> NSMenu? {
+    static func groupMenu(for item: MenuBarItem, orderedItems: [MenuBarItem], appState: AppState) -> NSMenu? {
         let menu = NSMenu()
         let groups = appState.itemGroupManager.resolvedGroups(for: orderedItems)
-        addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, section: section, appState: appState)
+        addGroupingEntries(to: menu, item: item, groups: groups, orderedItems: orderedItems, appState: appState)
         addHiddenWhenFullEntry(to: menu, subject: .item(item), groups: groups, orderedItems: orderedItems, appState: appState)
         return menu.items.isEmpty ? nil : menu
     }
@@ -106,7 +105,6 @@ enum LayoutBarItemMenu {
         item: MenuBarItem,
         groups: [ResolvedGroup],
         orderedItems: [MenuBarItem],
-        section: MenuBarSection.Name,
         appState: AppState
     ) {
         let manager = appState.itemGroupManager

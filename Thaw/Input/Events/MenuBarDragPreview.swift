@@ -65,25 +65,36 @@ final class MenuBarDragPreview {
         guard preview == nil else { return }
         preview = Task { [weak self] in
             guard let image = await source.value,
-                  let id = await Self.replacementWindowID(whilePressed: {
-                      CGEventSource.buttonState(.combinedSessionState, button: .left)
-                  }, isMoving: {
-                      self.map { ContinuousClock.now - $0.lastMove < .seconds(1) } ?? false
-                  }, sample: {
-                      await ScreenCapture.withOneshotCaptureTicket {
-                          await MenuBarCaptureServiceClient.liveGeometry.dragPreview()
-                      }
-                  }) else { return }
+                  let id = await Self.replacementWindowID(
+                      whilePressed: { Self.isLeftButtonDown },
+                      isMoving: { self?.hasJustMoved ?? false },
+                      sample: { await Self.sampleDragPreview() }
+                  )
+            else { return }
             self?.show(image)
             // Escape can dismiss the drag window before the button comes up.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled else { return }
-                if !CGEventSource.buttonState(.combinedSessionState, button: .left) || !Bridging.isWindowOnScreen(id) {
+                if !Self.isLeftButtonDown || !Bridging.isWindowOnScreen(id) {
                     self?.stop()
                     return
                 }
             }
+        }
+    }
+
+    private static var isLeftButtonDown: Bool {
+        CGEventSource.buttonState(.combinedSessionState, button: .left)
+    }
+
+    private var hasJustMoved: Bool {
+        ContinuousClock.now - lastMove < .seconds(1)
+    }
+
+    private static func sampleDragPreview() async -> ScreenCapture.DragPreview? {
+        await ScreenCapture.withOneshotCaptureTicket {
+            await MenuBarCaptureServiceClient.liveGeometry.dragPreview()
         }
     }
 

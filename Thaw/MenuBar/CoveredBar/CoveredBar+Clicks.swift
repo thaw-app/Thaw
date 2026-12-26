@@ -224,7 +224,7 @@ extension CoveredBar {
             // On its own: opening an item stops whatever runs here, this task included.
             Task { [appState = covered.appState] in
                 await covered.open(at: place, of: seat.ownerPID, on: cover.displayID, isSecondary: isSecondary, flags: flags, pressedAt: x, time: event.timestamp)
-                withExtendedLifetime(appState) {}
+                withExtendedLifetime(appState) { /* Only keeps appState alive to here. */ }
             }
         }
     }

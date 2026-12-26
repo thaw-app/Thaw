@@ -27,7 +27,7 @@ final class RecordingWatchManager {
     static let pollInterval: Duration = .seconds(1)
 
     /// Asks for the Zen Mode held while a recording runs, or withdraws it with nil.
-    @ObservationIgnored private var setAutomaticZenMode: (ZenModeCause?) -> Void = { _ in }
+    @ObservationIgnored private var setAutomaticZenMode: (ZenModeCause?) -> Void = { _ in /* Nothing until setup supplies it. */ }
 
     /// The settings slice this manager observes, injected at setup so the
     /// flag reads do not reach through the whole app state.

@@ -143,7 +143,6 @@ final class LayoutBarGroupHandleView: NSView {
             }),
             let menu = LayoutBarItemMenu.menu(
                 subject: .group(group),
-                section: sourceSection,
                 orderedItems: orderedItems,
                 appState: appState
             )

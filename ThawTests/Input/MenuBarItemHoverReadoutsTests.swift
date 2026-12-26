@@ -57,7 +57,7 @@ struct MenuBarItemHoverReadoutsTests {
         world.seat([Self.item])
         let title = String(localized: "Show Name and Details on Hover")
         func entry() throws -> NSMenuItem {
-            let menu = try #require(LayoutBarItemMenu.menu(subject: .item(Self.item), section: .visible, orderedItems: [Self.item], appState: world.appState))
+            let menu = try #require(LayoutBarItemMenu.menu(subject: .item(Self.item), orderedItems: [Self.item], appState: world.appState))
             return try #require(menu.items.first { $0.title == title })
         }
         let on = try entry()

@@ -29,7 +29,6 @@ struct LayoutBarItemMenuTests {
         var renamed = false
         let built = LayoutBarItemMenu.menu(
             subject: .item(alpha),
-            section: .visible,
             orderedItems: [alpha, beta],
             appState: world.appState,
             onRename: { renamed = true }
@@ -55,7 +54,7 @@ struct LayoutBarItemMenuTests {
         let world = World()
         let alpha = World.item("Alpha")
         MenuBarItemAlertReveals.setEnabled(true, for: alpha.tag.tagIdentifier)
-        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), section: .visible, orderedItems: [alpha], appState: world.appState))
+        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), orderedItems: [alpha], appState: world.appState))
         #expect(menu.items.last?.state == .on)
         #expect(!menu.items.contains { $0.title == String(localized: "Rename…") }, "no rename without a handler")
         #expect(!menu.items.contains { $0.title == String(localized: "Group With") }, "no partner, no grouping")
@@ -78,7 +77,7 @@ struct LayoutBarItemMenuTests {
     func controlItem() throws {
         let world = World()
         let control = World.item(.visibleControlItem)
-        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(control), section: .visible, orderedItems: [control], appState: world.appState))
+        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(control), orderedItems: [control], appState: world.appState))
         let explanation = try #require(menu.items.first)
         #expect(!explanation.isEnabled)
         // A menu enables every item it can on opening, unless the item itself says no.
@@ -96,7 +95,7 @@ struct LayoutBarItemMenuTests {
         try #require(groups.count == 1, "items of one app form an automatic group")
         let name = world.appState.itemGroupManager.displayName(for: groups[0], in: pair)
 
-        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(pair[0]), section: .visible, orderedItems: pair, appState: world.appState))
+        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(pair[0]), orderedItems: pair, appState: world.appState))
         let titles = titles(menu)
         #expect(titles.contains(String(localized: "Ungroup “\(name)”")))
         #expect(titles.contains(String(localized: "Remove “\(pair[0].displayName)” from Group")))
@@ -108,7 +107,7 @@ struct LayoutBarItemMenuTests {
         let world = World()
         let pair = World.pair()
         let group = try #require(world.appState.itemGroupManager.resolvedGroups(for: pair).first)
-        let menu = try #require(LayoutBarItemMenu.menu(subject: .group(group), section: .visible, orderedItems: pair, appState: world.appState))
+        let menu = try #require(LayoutBarItemMenu.menu(subject: .group(group), orderedItems: pair, appState: world.appState))
         #expect(menu.items.count == 3)
         #expect(!menu.items.contains { $0.title == String(localized: "Show When Its Icon Changes") })
     }
@@ -119,7 +118,7 @@ struct LayoutBarItemMenuTests {
         let pair = World.pair()
         let alpha = World.item("Alpha")
         let ordered = pair + [alpha]
-        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), section: .visible, orderedItems: ordered, appState: world.appState))
+        let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), orderedItems: ordered, appState: world.appState))
         let addTo = try #require(menu.items.first { $0.title == String(localized: "Add to Group") })
         #expect(addTo.submenu?.items.count == 1)
     }
@@ -129,7 +128,7 @@ struct LayoutBarItemMenuTests {
         let world = World()
         let alpha = World.item("Alpha")
         func choose() throws {
-            let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), section: .visible, orderedItems: [alpha], appState: world.appState))
+            let menu = try #require(LayoutBarItemMenu.menu(subject: .item(alpha), orderedItems: [alpha], appState: world.appState))
             let entry = try #require(menu.items.first { $0.title == String(localized: "Show When Its Icon Changes") })
             _ = entry.target?.perform(entry.action)
         }
@@ -148,7 +147,7 @@ struct LayoutBarItemMenuActionTests {
     private typealias World = LayoutEditorWorld
 
     private func menu(_ subject: LayoutBarItemMenu.Subject, _ ordered: [MenuBarItem], _ world: World) throws -> NSMenu {
-        try #require(LayoutBarItemMenu.menu(subject: subject, section: .visible, orderedItems: ordered, appState: world.appState))
+        try #require(LayoutBarItemMenu.menu(subject: subject, orderedItems: ordered, appState: world.appState))
     }
 
     private func choose(_ entry: NSMenuItem?) throws {

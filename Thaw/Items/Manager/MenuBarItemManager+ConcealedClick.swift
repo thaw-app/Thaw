@@ -200,7 +200,8 @@ extension MenuBarItemManager {
         _ = await menuOpenMonitor.isAnyMenuOpen()
         let attemptContext = ConcealedOpenContext(item: item, mouseButton: mouseButton, otherDisplay: otherDisplay, controller: controller)
         var hasActiveReveal = coveredBar?.hasShown(item) == true
-        let windowsBefore = ownerWindowIDs(item), panelsBefore = ownerPanelIDs(item)
+        let windowsBefore = ownerWindowIDs(item)
+        let panelsBefore = ownerPanelIDs(item)
         let isNative = host.isNativeHidingActive()
         for attempt in attempts {
             if Task.isCancelled {

@@ -15,6 +15,16 @@ enum LayoutItemEditorContent {
     /// The shared section, or nil when the items are in different ones.
     case several(count: Int, section: MenuBarSectionName?)
 
+    @MainActor
+    private static func find(_ id: String, in items: (MenuBarSectionName) -> [MenuBarItem]) -> (MenuBarItem, MenuBarSectionName)? {
+        for section in MenuBarSectionName.allCases {
+            if let item = items(section).first(where: { $0.uniqueIdentifier == id }) {
+                return (item, section)
+            }
+        }
+        return nil
+    }
+
     /// Asks Layout's list first, which has stand-ins for folded items the cache lacks.
     @MainActor
     static func make(
@@ -24,11 +34,7 @@ enum LayoutItemEditorContent {
     ) -> Self {
         let sources: [(MenuBarSectionName) -> [MenuBarItem]] = [{ listed[$0] ?? [] }, { itemCache[$0] }]
         let found = selectedIDs.compactMap { id in
-            sources.lazy.compactMap { items in
-                MenuBarSectionName.allCases.lazy.compactMap { section in
-                    items(section).first { $0.uniqueIdentifier == id }.map { ($0, section) }
-                }.first
-            }.first
+            sources.lazy.compactMap { find(id, in: $0) }.first
         }
         switch found.count {
         case 0:

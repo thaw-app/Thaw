@@ -84,7 +84,8 @@ struct ProfilePageRunner {
     /// Registers the undo of an edit the app made. The app keeps the step, and undo and redo both name it.
     /// The app answers after the menu has moved on, so a step it can't run takes its redo away then.
     private func registerRemoteUndo(_ step: UUID, named name: String, via remote: SettingsRemote) {
-        let token = RemoteUndoStep()
+        // Undo and redo are registered against it, so they can be taken away together.
+        let token = NSObject()
         Self.registerUndo(step, named: name, target: token, in: undoManager, errorMessage: errorMessage) { [errorMessage, weak undoManager] step in
             Task {
                 do {
@@ -121,7 +122,3 @@ struct ProfilePageRunner {
         undoManager.setActionName(name)
     }
 }
-
-/// What a remote edit's undo and redo are registered against, so they can be taken away together.
-@MainActor
-private final class RemoteUndoStep {}

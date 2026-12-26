@@ -38,7 +38,7 @@ final class PresentationMonitor {
     private let diagLog = DiagLog(category: "PresentationMonitor")
 
     /// Asks for the Zen Mode held while the screen is shared or mirrored, or withdraws it with nil.
-    private var setAutomaticZenMode: (ZenModeCause?) -> Void = { _ in }
+    private var setAutomaticZenMode: (ZenModeCause?) -> Void = { _ in /* Nothing until setup supplies it. */ }
     private let readPresentation: @MainActor () -> ZenModeCause?
     private let idleGate: IdleGate
 
