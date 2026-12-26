@@ -26,6 +26,7 @@ struct ProfileSwitchAnnouncerTests {
         let original = ProfileSwitchAnnouncer.deliver
         defer { ProfileSwitchAnnouncer.deliver = original }
         ProfileSwitchAnnouncer.deliver = { _, _ in }
+        try ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: scriptsBundleID())
         ProfileSwitchAnnouncer.scriptsListening()
         try ProfileSwitchAnnouncer.moduleQuit(bundleIdentifier: scriptsBundleID())
         ProfileSwitchAnnouncer.deliver = { name, _ in
@@ -42,9 +43,32 @@ struct ProfileSwitchAnnouncerTests {
         let phases = try sent {
             ProfileSwitchAnnouncer.post(.willApply, event)
             ProfileSwitchAnnouncer.post(.didApply, event)
+            try ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: scriptsBundleID())
             ProfileSwitchAnnouncer.scriptsListening()
         }
         #expect(phases == [.willApply, .didApply])
+    }
+
+    @Test("A listening reply while the Scripts module isn't running keeps the switch held")
+    func ignoresListeningWhileScriptsIsGone() throws {
+        let phases = try sent {
+            ProfileSwitchAnnouncer.post(.willApply, event)
+            ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: "com.example.Thaw.module.widgets")
+            ProfileSwitchAnnouncer.scriptsListening()
+            ProfileSwitchAnnouncer.post(.didApply, event)
+        }
+        #expect(phases.isEmpty)
+    }
+
+    @Test("Once the Scripts module runs, it is asked whether it listens")
+    func asksWhenScriptsStarts() throws {
+        var asked: [Notification.Name] = []
+        _ = try sent {
+            ProfileSwitchAnnouncer.deliver = { name, _ in asked.append(name) }
+            try ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: scriptsBundleID())
+        }
+        let host = try #require(Bundle.main.bundleIdentifier)
+        #expect(asked == [ProfileSwitch.listeningQueryNotificationName(hostBundleIdentifier: host)])
     }
 
     @Test("Nothing is sent while the Scripts module is gone")
@@ -58,6 +82,7 @@ struct ProfileSwitchAnnouncerTests {
     @Test("Once Scripts listens, a switch goes out at once, and another module quitting changes nothing")
     func sendsWhileListening() throws {
         let phases = try sent {
+            try ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: scriptsBundleID())
             ProfileSwitchAnnouncer.scriptsListening()
             ProfileSwitchAnnouncer.moduleQuit(bundleIdentifier: "com.example.Thaw.module.widgets")
             ProfileSwitchAnnouncer.post(.didApply, event)
