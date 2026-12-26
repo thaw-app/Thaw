@@ -43,6 +43,13 @@ enum PunktoPanelProcess {
         return NSPoint(x: x, y: y)
     }
 
+    /// The panel's place. A sidebar's window is wider than its cards by their bleed, and the cards keep the margin.
+    nonisolated static func frame(_ placement: PanelPlacement, under anchor: NSRect, in visibleFrame: NSRect, rightToLeft: Bool) -> PanelFrame {
+        let bleed = placement == .sidebar ? PanelMetrics.cardBleed : 0
+        let width = PanelMetrics.width(for: placement) + 2 * bleed
+        return PanelFrame(placement, under: anchor, in: visibleFrame, width: width, bleed: bleed, rightToLeft: rightToLeft)
+    }
+
     /// Quit Punkto: asks the menu bar process, this process's parent, to quit. A direct signal,
     /// so the request can't be lost when this process exits right after.
     static func quitPunkto() {
@@ -96,14 +103,16 @@ private final class PanelProcessController {
             model.clearSelection()
         case Key.down, Key.up:
             let down = event.keyCode == Key.down
+            let folded = PunktoSettings.foldedCards(in: .standard)
             let step = PunktoSettings.appListLayout(in: .standard) == .icons
-                ? model.iconRowStep(down: down, grid: PanelIconGrid.placed(PunktoSettings.panelPlacement(in: .standard)))
+                ? model.iconRowStep(down: down, grid: PanelIconGrid.placed(PunktoSettings.panelPlacement(in: .standard)), skipping: folded)
                 : down ? 1 : -1
-            model.moveFocus(by: step, extending: event.modifierFlags.contains(.shift))
+            model.moveFocus(by: step, extending: event.modifierFlags.contains(.shift), skipping: folded)
         case Key.left, Key.right:
             // In the list, Left and Right stay with whichever control has focus.
             guard PunktoSettings.appListLayout(in: .standard) == .icons else { return false }
-            model.moveFocus(by: event.keyCode == Key.right ? 1 : -1, extending: event.modifierFlags.contains(.shift))
+            let folded = PunktoSettings.foldedCards(in: .standard)
+            model.moveFocus(by: event.keyCode == Key.right ? 1 : -1, extending: event.modifierFlags.contains(.shift), skipping: folded)
         case Key.returnKey, Key.enter, Key.space:
             // Without a selection, Space and Return stay with whichever button has focus.
             guard model.hasKeyboardTarget else { return false }
@@ -120,7 +129,6 @@ private final class PanelProcessController {
     private let navigation = PunktoPanelNavigation()
     private let anchor: NSRect
     private var window: PunktoPanelWindow?
-    private var host: NSView?
     private var monitors: [Any] = []
     private var placementObserver: (any NSObjectProtocol)?
     private var grantObserver: (any NSObjectProtocol)?
@@ -133,7 +141,19 @@ private final class PanelProcessController {
         let screen = NSScreen.screens.first { $0.frame.contains(NSPoint(x: anchor.x, y: anchor.y - 1)) }
             ?? NSScreen.main
         guard let screen else { exit(1) }
-        let frame = panelFrame(PunktoSettings.panelPlacement(in: .standard), in: screen.visibleFrame)
+        open(at: panelFrame(PunktoSettings.panelPlacement(in: .standard), in: screen.visibleFrame))
+
+        grantObserver = model.refreshPanelOnAccessibilityGrant()
+        // After the window is up: reading the bar takes a moment, and the panel shouldn't wait for it.
+        Task { await model.refreshPanel() }
+        watch()
+    }
+
+    /// Shows the panel at frame in a window of its own: one sheet of glass under the item, or a clear window whose
+    /// cards draw their glass. A change of placement opens the panel again in the other.
+    private func open(at frame: PanelFrame) {
+        // The window the content sizes, which an earlier placement's content no longer reaches.
+        let target = PanelFitTarget()
         let content = PunktoPanel(
             model: model,
             navigation: navigation,
@@ -157,25 +177,32 @@ private final class PanelProcessController {
             },
             room: frame.room,
             pinChanged: { [weak self] in self?.pinChanged($0) },
-            badge: { [badges] in badges.label(forBundleID: $0) }
+            badge: { [badges] in badges.label(forBundleID: $0) },
+            settle: { target.window?.settle(for: PanelMetrics.foldSettle) }
         )
-        .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
-            self?.window?.fit(size)
+        .onGeometryChange(for: CGSize.self, of: \.size) { size in
+            target.window?.fit(size)
         }
-        let host = NSHostingView(rootView: content)
-        let window = PunktoPanelWindow(content: host)
+        let window: PunktoPanelWindow
+        let size: NSSize
+        switch frame.placement {
+        case .underIcon:
+            let host = NSHostingView(rootView: content)
+            size = host.fittingSize
+            window = PunktoPanelWindow(content: host)
+        case .sidebar:
+            // The host is taller than the window, and the cards stay at its top.
+            let host = NSHostingView(rootView: content.frame(maxHeight: .infinity, alignment: .top))
+            size = host.fittingSize
+            window = PunktoPanelWindow(content: PanelHostFrame(host: host), drawsGlass: false)
+        }
+        target.window = window
         self.window = window
-        self.host = host
         window.isPinned = PunktoSettings.panelPinned(in: .standard)
-        window.show(frame, size: host.fittingSize)
+        window.show(frame, size: size)
         if frame.placement == .sidebar {
             slideOutOnTermination()
         }
-
-        grantObserver = model.refreshPanelOnAccessibilityGrant()
-        // After the window is up: reading the bar takes a moment, and the panel shouldn't wait for it.
-        Task { await model.refreshPanel() }
-        watch()
     }
 
     private func watch() {
@@ -199,16 +226,15 @@ private final class PanelProcessController {
     }
 
     private func panelFrame(_ placement: PanelPlacement, in visibleFrame: NSRect) -> PanelFrame {
-        PanelFrame(placement, under: anchor, in: visibleFrame, width: PanelMetrics.width(for: placement), rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft)
+        PunktoPanelProcess.frame(placement, under: anchor, in: visibleFrame, rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft)
     }
 
     private func placementMayHaveChanged() {
         let placement = PunktoSettings.panelPlacement(in: .standard)
-        guard let window, let host, let frame = window.panelFrame, frame.placement != placement else { return }
-        window.place(panelFrame(placement, in: frame.visibleFrame), size: host.fittingSize)
-        if placement == .sidebar {
-            slideOutOnTermination()
-        }
+        guard let window, let frame = window.panelFrame, frame.placement != placement else { return }
+        window.orderOut(nil)
+        window.contentView = nil
+        open(at: panelFrame(placement, in: frame.visibleFrame))
     }
 
     /// Pinned, the panel stays open through clicks elsewhere and through the end of the menu bar item's session;
@@ -240,4 +266,9 @@ private final class PanelProcessController {
         source.resume()
         terminations = source
     }
+}
+
+/// The window a panel's content sizes as it grows and shrinks.
+private final class PanelFitTarget {
+    weak var window: PunktoPanelWindow?
 }

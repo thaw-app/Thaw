@@ -12,42 +12,52 @@ import ThawUI
 extension PunktoPanel {
     var appList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelListArea(scrollsByCount: listRowCount > Self.rowsBeforeScrolling, room: room, focusedApp: model.focusedApp, fills: fillsRoom) {
+            PanelListArea(scrollsByCount: listRowCount > Self.rowsBeforeScrolling, room: room, focusedApp: model.focusedApp) {
                 lists
             }
-            if model.reorderNeedsAccess {
-                PanelActionRow(
-                    title: "Grant Access to the Menu Bar Layout Table…",
-                    subtitle: "Punkto needs this file to put apps in the order you drag them.",
-                    action: narrowList
-                ) {
-                    PanelIcon(systemName: "lock.fill", color: .orange)
-                }
-                .padding(.top, ThawSpacing.hairline)
-            } else if !model.listIsNarrowed {
-                PanelActionRow(
-                    title: "Show Only Apps with Menu Bar Items…",
-                    subtitle: "Lists only apps with menu bar items, and keeps their order.",
-                    action: narrowList
-                ) {
-                    PanelIcon(systemName: "line.3.horizontal.decrease", isActive: false)
-                }
-                .padding(.top, ThawSpacing.hairline)
+            if hasListTools {
+                listTools
+                    .padding(.top, ThawSpacing.hairline)
             }
         }
     }
 
-    /// As a sidebar, the panel runs to the bottom of the screen and the lists take the extra height.
-    var fillsRoom: Bool {
-        placement == .sidebar
+    /// Whether the lists can still be narrowed to the apps with menu bar items, or need a file to keep their order.
+    var hasListTools: Bool {
+        model.reorderNeedsAccess || !model.listIsNarrowed
+    }
+
+    @ViewBuilder
+    var listTools: some View {
+        if model.reorderNeedsAccess {
+            PanelActionRow(
+                title: "Grant Access to the Menu Bar Layout Table…",
+                subtitle: "Punkto needs this file to put apps in the order you drag them.",
+                action: narrowList
+            ) {
+                PanelIcon(systemName: "lock.fill", color: .orange)
+            }
+        } else if !model.listIsNarrowed {
+            PanelActionRow(
+                title: "Show Only Apps with Menu Bar Items…",
+                subtitle: "Lists only apps with menu bar items, and keeps their order.",
+                action: narrowList
+            ) {
+                PanelIcon(systemName: "line.3.horizontal.decrease", isActive: false)
+            }
+        }
     }
 
     /// The pin, beside the list switch or on a page's title.
     var pinToggle: some View {
-        PanelPinToggle(isPinned: Binding(get: { isPinned }, set: { pinned in
+        PanelPinToggle(isPinned: pinBinding, words: .punkto)
+    }
+
+    var pinBinding: Binding<Bool> {
+        Binding(get: { isPinned }, set: { pinned in
             isPinned = pinned
             pinChanged(pinned)
-        }), words: .punkto)
+        })
     }
 
     /// A sidebar's icons sit in Thaw's larger sidebar cells.
@@ -98,7 +108,7 @@ extension PunktoPanel {
     }
 
     @ViewBuilder
-    private func apps(_ apps: [HideableApp], hides: Bool) -> some View {
+    func apps(_ apps: [HideableApp], hides: Bool) -> some View {
         switch appListLayout {
         case .list:
             ForEach(apps) { app in
@@ -143,7 +153,7 @@ extension PunktoPanel {
         )
     }
 
-    private func emptyList(_ text: LocalizedStringKey) -> some View {
+    func emptyList(_ text: LocalizedStringKey) -> some View {
         Text(text, bundle: .module)
             .font(.callout)
             .foregroundStyle(ThawInk.supporting)

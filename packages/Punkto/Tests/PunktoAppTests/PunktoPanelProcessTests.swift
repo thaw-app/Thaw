@@ -24,6 +24,18 @@ struct PunktoPanelProcessTests {
         #expect(PunktoPanelProcess.anchor(in: ["Punkto", "--panel", "left", "12"]) == nil)
     }
 
+    @Test(arguments: [false, true])
+    func `a sidebar's cards keep the screen's margin, and its window is wider by their bleed`(rightToLeft: Bool) {
+        let visible = NSRect(x: 0, y: 0, width: 1512, height: 944)
+        let item = NSRect(x: 1204, y: 944, width: 0, height: 0)
+        let frame = PunktoPanelProcess.frame(.sidebar, under: item, in: visible, rightToLeft: rightToLeft)
+        let window = frame.frame(for: CGSize(width: PanelMetrics.columnWidth, height: 400))
+        let cards = window.insetBy(dx: PanelMetrics.cardBleed, dy: 0)
+        #expect(cards.width == PanelMetrics.sidebarWidth)
+        #expect(rightToLeft ? cards.minX == visible.minX + PanelFrame.screenMargin : cards.maxX == visible.maxX - PanelFrame.screenMargin)
+        #expect(PunktoPanelProcess.frame(.underIcon, under: item, in: visible, rightToLeft: rightToLeft).bleed == 0)
+    }
+
     @Test @MainActor
     func `the lists keep their default height until the screen has room for more`() {
         #expect(PanelMetrics.roomyListHeight(room: nil, rest: 250) == nil)

@@ -265,8 +265,8 @@ final class PunktoModel {
 
     /// The arrow keys: the next or previous app down the panel, Visible then Hidden. With Shift the
     /// selection extends from where it started, as a ⇧-click does.
-    func moveFocus(by step: Int, extending: Bool) {
-        let order = visibleApps + hiddenApps
+    func moveFocus(by step: Int, extending: Bool, skipping folded: Set<PunktoPanelCard> = []) {
+        let order = keyboardLists(skipping: folded).flatMap(\.self)
         guard !order.isEmpty else { return }
         let current = (focusedApp ?? selection.anchor?.itemID).flatMap { id in order.firstIndex { $0.bundleID == id } }
         let next = current.map { min(max($0 + step, 0), order.count - 1) } ?? (step > 0 ? 0 : order.count - 1)

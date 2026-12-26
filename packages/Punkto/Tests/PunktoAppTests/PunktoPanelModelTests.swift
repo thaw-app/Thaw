@@ -207,6 +207,26 @@ struct PunktoPanelModelTests {
     }
 
     @Test
+    func `the arrow keys skip a folded card, and folding a card drops its apps from the selection`() async {
+        let fake = PunktoFake()
+        fake.apps.append(HideableApp(bundleID: "com.example.c", name: "C"))
+        fake.saved = ["com.example.c"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+
+        model.moveFocus(by: -1, extending: false, skipping: [.hidden])
+        #expect(model.focusedApp == "com.example.b")
+        #expect(model.iconRowStep(down: true, grid: .underIcon, skipping: [.hidden]) == 0)
+
+        model.cardFolded(.hidden)
+        #expect(model.hasKeyboardTarget)
+        model.cardFolded(.visible)
+        #expect(!model.hasKeyboardTarget)
+        model.moveFocus(by: 1, extending: false, skipping: [.visible])
+        #expect(model.focusedApp == "com.example.c")
+    }
+
+    @Test
     func `Return moves what's selected to the other list, both ways at once`() async {
         let fake = PunktoFake()
         fake.saved = ["com.example.b"]

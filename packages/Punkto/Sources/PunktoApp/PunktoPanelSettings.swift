@@ -23,6 +23,15 @@ nonisolated enum PunktoPanelPage: CaseIterable, Equatable {
         }
     }
 
+    /// The title as a menu shows it.
+    var name: String {
+        switch self {
+        case .settings: String(localized: "Settings", bundle: .module)
+        case .privacy: String(localized: "Privacy", bundle: .module)
+        case .automation: String(localized: "Links and Shortcuts", bundle: .module)
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .settings: "gearshape"

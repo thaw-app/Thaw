@@ -156,6 +156,15 @@ struct PunktoSettingsTests {
     }
 
     @Test
+    func `folded cards count only in the sidebar, and a name no card has is ignored`() throws {
+        let scratch = try Scratch()
+        scratch.defaults.set("hidden,pinned", forKey: PunktoSettings.panelFoldedCardsKey)
+        #expect(PunktoSettings.foldedCards(in: scratch.defaults).isEmpty)
+        scratch.defaults.set("sidebar", forKey: PunktoSettings.panelPlacementKey)
+        #expect(PunktoSettings.foldedCards(in: scratch.defaults) == [.hidden])
+    }
+
+    @Test
     func `Punkto Debug reads Thaw Debug's settings, and Punkto reads Thaw's`() {
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: "org.thaw.punkto.debug") == "com.stonerl.Thaw.debug")
         #expect(PunktoSettings.thawSuiteName(forOwnBundleID: "org.thaw.punkto") == "com.stonerl.Thaw")

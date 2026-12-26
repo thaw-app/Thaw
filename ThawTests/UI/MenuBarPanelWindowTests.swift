@@ -117,18 +117,14 @@ struct MenuBarPanelWindowTests {
         #expect(turned.from == halfway.frame && turned.fromAlpha == 0.5, "a close caught halfway turns around where it is")
     }
 
-    @Test("When filling, the lists take the height the rest of the panel leaves, scroll beyond it, and keep a minimum on a short screen", arguments: [
-        // room, rest, lists, by count, fills, height, scrolls
-        (CGFloat?.some(800), CGFloat?.some(300), CGFloat?.some(200), false, true, CGFloat?.some(500), false),
-        (800, 300, 700, false, true, 500, true),
-        (300, 290, 200, false, true, PanelMetrics.dropTargetHeight, true),
-        (800, nil, nil, true, true, PanelMetrics.listHeight, true),
-        (800, 300, 200, false, false, nil, false),
-        (900, 300, 700, false, false, 600, true),
-        (nil, nil, nil, true, false, PanelMetrics.listHeight, true),
+    @Test("The lists keep their own height while they fit the room, and scroll at the room's height beyond it", arguments: [
+        // room, rest, lists, by count, height, scrolls
+        (CGFloat?.some(800), CGFloat?.some(300), CGFloat?.some(200), false, CGFloat?.none, false),
+        (900, 300, 700, false, 600, true),
+        (nil, nil, nil, true, PanelMetrics.listHeight, true),
     ])
-    func listSizing(room: CGFloat?, rest: CGFloat?, lists: CGFloat?, byCount: Bool, fills: Bool, height: CGFloat?, scrolls: Bool) {
-        let sizing = PanelMetrics.listSizing(room: room, rest: rest, listsHeight: lists, scrollsByCount: byCount, fills: fills)
+    func listSizing(room: CGFloat?, rest: CGFloat?, lists: CGFloat?, byCount: Bool, height: CGFloat?, scrolls: Bool) {
+        let sizing = PanelMetrics.listSizing(room: room, rest: rest, listsHeight: lists, scrollsByCount: byCount)
         #expect(sizing.height == height)
         #expect(sizing.scrolls == scrolls)
     }

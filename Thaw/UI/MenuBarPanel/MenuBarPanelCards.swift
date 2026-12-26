@@ -302,3 +302,29 @@ struct PanelColumn<Cards: View, Bar: View>: View {
         .frame(width: PanelMetrics.columnWidth)
     }
 }
+
+/// The view a sidebar menu opens under, handed to set: the frame of the button or row behind it.
+struct PanelMenuAnchor: NSViewRepresentable {
+    let set: (NSView) -> Void
+
+    func makeNSView(context _: Context) -> NSView {
+        let view = FlippedView()
+        set(view)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context _: Context) {
+        set(view)
+    }
+
+    /// Top-down, so the menu opens below the bottom edge.
+    private final class FlippedView: NSView {
+        override var isFlipped: Bool {
+            true
+        }
+
+        override func hitTest(_: NSPoint) -> NSView? {
+            nil
+        }
+    }
+}

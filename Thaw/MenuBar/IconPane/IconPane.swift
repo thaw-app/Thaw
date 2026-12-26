@@ -103,7 +103,7 @@ final class IconPane {
         state.loadPreferences()
         feed.start()
         let host = host ?? makeHost()
-        let window = window ?? IconPaneWindow(content: IconPaneHostFrame(host: host), drawsGlass: false)
+        let window = window ?? IconPaneWindow(content: PanelHostFrame(host: host), drawsGlass: false)
         self.window = window
         window.isPinned = state.isPinned
         window.place(frame, size: host.fittingSize)

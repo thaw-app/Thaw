@@ -25,6 +25,8 @@ nonisolated enum PunktoSettings {
     static let panelPlacementKey = "PanelPlacement"
     /// Whether the panel stays open through clicks elsewhere, as its pin was last left.
     static let panelPinnedKey = "PanelPinned"
+    /// The sidebar's folded cards, as PanelFolds writes them. None unless set.
+    static let panelFoldedCardsKey = "PanelFoldedCards"
     /// A click on Punkto's item opens the Punkto Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.
@@ -106,6 +108,17 @@ nonisolated enum PunktoSettings {
 
     static func panelPinned(in defaults: UserDefaults) -> Bool {
         defaults.bool(forKey: panelPinnedKey)
+    }
+
+    static func panelFolds(in defaults: UserDefaults) -> PanelFolds<PunktoPanelCard> {
+        PanelFolds(stored: defaults.string(forKey: panelFoldedCardsKey))
+    }
+
+    /// The cards folded now, or none under the item, where the panel has no cards.
+    static func foldedCards(in defaults: UserDefaults) -> Set<PunktoPanelCard> {
+        guard panelPlacement(in: defaults) == .sidebar else { return [] }
+        let folds = panelFolds(in: defaults)
+        return Set(PunktoPanelCard.allCases.filter(folds.isFolded))
     }
 
     static func iconStyle(in defaults: UserDefaults) -> PunktoIconStyle {

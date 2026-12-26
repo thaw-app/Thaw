@@ -20,8 +20,36 @@
     "%@ Is Already Running" : {
 
     },
+    "%@, collapsed" : {
+      "comment" : "VoiceOver name of a folded card in the panel's sidebar."
+    },
+    "%@, expanded" : {
+      "comment" : "VoiceOver name of an open card in the panel's sidebar."
+    },
     "%lld Apps" : {
 
+    },
+    "%lld apps selected" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps selected"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld s" : {
 
@@ -105,6 +133,9 @@
 
     },
     "Credits" : {
+
+    },
+    "Deselect All" : {
 
     },
     "Dot" : {
@@ -219,6 +250,9 @@
 
     },
     "Menu Bar Layout Table" : {
+
+    },
+    "More" : {
 
     },
     "More about Punkto" : {
