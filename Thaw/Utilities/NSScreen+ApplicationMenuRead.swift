@@ -12,12 +12,14 @@ import ThawAXProvider
 /// Reads of the displayed app's menus that leave the main thread free while the app answers. The helper process
 /// makes them, so Thaw's own menus can be read this way too. Without a helper they fall back to the main thread.
 extension NSScreen {
+    typealias ApplicationMenuReader = (CGPoint, pid_t?) async -> MenuBarAXQueries.DisplayedMenuBar
+
     /// getApplicationMenuFrame(bypassCache: true), read by the helper.
-    func readApplicationMenuFrame() async -> CGRect? {
+    func readApplicationMenuFrame(with read: ApplicationMenuReader = MenuBarAXQueries.displayedMenuBar) async -> CGRect? {
         let main = NSScreen.main
         let isMainScreen = main.map { self == $0 } ?? true
         let owner = isMainScreen ? Self.menuBarOwnerPID : nil
-        switch await MenuBarAXQueries.displayedMenuBar(at: applicationMenuPoint, ownerPID: owner) {
+        switch await read(applicationMenuPoint, owner) {
         case .noHelper:
             return getApplicationMenuFrame(bypassCache: true)
         case let .children(children):
@@ -26,13 +28,13 @@ extension NSScreen {
             break
         }
         // Accessibility often reports nothing for a second display, which shows menus of the same width.
-        guard !isMainScreen, let main, !Task.isCancelled, let menus = await main.readApplicationMenuFrame() else { return nil }
+        guard !isMainScreen, let main, !Task.isCancelled, let menus = await main.readApplicationMenuFrame(with: read) else { return nil }
         return CGRect(x: frame.minX, y: menus.minY, width: menus.width, height: menus.height)
     }
 
     /// applicationMenuTitles(), read by the helper.
-    func readApplicationMenuTitles() async -> [MenuBarTitleFrame] {
-        switch await MenuBarAXQueries.displayedMenuBar(at: applicationMenuPoint, ownerPID: Self.menuBarOwnerPID) {
+    func readApplicationMenuTitles(with read: ApplicationMenuReader = MenuBarAXQueries.displayedMenuBar) async -> [MenuBarTitleFrame] {
+        switch await read(applicationMenuPoint, Self.menuBarOwnerPID) {
         case .noHelper: applicationMenuTitles()
         case let .children(children): AXMenuBarChild.titles(among: children)
         case .unreadable: []

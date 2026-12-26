@@ -27,7 +27,8 @@ final class LeadingBarManager {
     private var needsAnotherPass = false
     private var source: ThawBarItemSource?
     private var host: ThawBarAppHost?
-    private var shades: [CGDirectDisplayID: MenuBarIconShade] = [:]
+    /// Each shade holds for the brightness it was read at.
+    private var shades: [CGDirectDisplayID: ReadShade] = [:]
     private var shadeTask: Task<Void, Never>?
 
     isolated deinit {
@@ -82,9 +83,8 @@ final class LeadingBarManager {
                     showsThawBar: appState?.navigationState.isThawBarPresented ?? false,
                     rows: NSScreen.screens.map { self?.wholeRow(on: $0) },
                     itemEdges: appState?.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds.minX) ?? [],
-                    brightness: NSScreen.screens.map { screen in
-                        appState?.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen)
-                    }
+                    brightness: NSScreen.screens.map { self?.isBright($0) },
+                    shapePanels: appState.map { Set($0.appearanceManager.overlayPanels.map(ObjectIdentifier.init)) } ?? []
                 )
             }
             var last: Watched?
@@ -99,14 +99,14 @@ final class LeadingBarManager {
 
     private struct Row: Equatable {
         var ids: [String]
-        var fit: ThawBarRowFit?
+        var widths: ThawBarRowWidths
     }
 
     private func wholeRow(on screen: NSScreen) -> Row? {
         guard let source, let host else { return nil }
         return Row(
             ids: source.entries(on: screen.displayID).map(\.id),
-            fit: ThawBarRow.fit(of: source, host: host, on: screen, room: .infinity)
+            widths: ThawBarRow.widths(of: source, host: host, on: screen)
         )
     }
 
@@ -115,6 +115,13 @@ final class LeadingBarManager {
         var rows: [Row?]
         var itemEdges: [CGFloat]
         var brightness: [Bool?]
+        /// Replaced ones start without the bar's width.
+        var shapePanels: Set<ObjectIdentifier>
+    }
+
+    private struct ReadShade: Equatable {
+        var shade: MenuBarIconShade
+        var isBright: Bool?
     }
 
     private func stop() {
@@ -174,7 +181,7 @@ final class LeadingBarManager {
             display: CGDisplayBounds(displayID),
             itemFrames: appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds)
         )
-        guard let fit = ThawBarRow.fit(of: source, host: host, on: screen, room: placement.room.width),
+        guard let fit = ThawBarRow.widths(of: source, host: host, on: screen).fit(in: placement.room.width),
               let frame = NSScreen.cocoaRect(fromCG: placement.frame(width: fit.width))
         else {
             hide(displayID)
@@ -183,14 +190,19 @@ final class LeadingBarManager {
         let row = ThawBarRow(source: source, host: host, section: .hidden, screen: screen, fit: fit) { [weak self] in
             self?.toggleThawBar(on: screen)
         }
-        show(LeadingBarView(row: row, ink: ink(on: screen, appState)), at: frame, on: displayID)
+        show(LeadingBarView(row: row, ink: ink(on: screen)), at: frame, on: displayID)
         extendShape(by: fit.width, on: displayID)
     }
 
     /// The menus' own ink. Until the icons' shade has been read, the bar's brightness stands in for it.
-    private func ink(on screen: NSScreen, _ appState: AppState) -> Color? {
-        if let shade = shades[screen.displayID] { return shade == .dark ? .black : .white }
-        return appState.menuBarManager.averageColors[screen.displayID].map { $0.isBright(for: screen) ? .black : .white }
+    private func ink(on screen: NSScreen) -> Color? {
+        let isBright = isBright(screen)
+        if let read = shades[screen.displayID], read.isBright == isBright { return read.shade == .dark ? .black : .white }
+        return isBright.map { $0 ? .black : .white }
+    }
+
+    private func isBright(_ screen: NSScreen) -> Bool? {
+        appState?.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen)
     }
 
     private func readShades() {
@@ -199,8 +211,9 @@ final class LeadingBarManager {
             for screen in NSScreen.screens {
                 let shade = await MenuBarIconShade.read(displayID: screen.displayID)
                 guard !Task.isCancelled, let self else { return }
-                if let shade, shades[screen.displayID] != shade {
-                    shades[screen.displayID] = shade
+                let read = shade.map { ReadShade(shade: $0, isBright: isBright(screen)) }
+                if let read, shades[screen.displayID] != read {
+                    shades[screen.displayID] = read
                     place(settling: false)
                 }
             }
@@ -226,7 +239,7 @@ final class LeadingBarManager {
     /// Opens a folder in a Thaw Bar under the pointer, or closes it when it is out.
     private func toggleFolder(_ members: [String], on screen: NSScreen) {
         guard let bar = appState?.menuBarManager.thawBarPanel else { return }
-        if bar.isVisible, bar.presentation == .folder, bar.folderMemberIdentifiers == members {
+        if bar.isVisible, bar.presentation == .folder, bar.folderMemberIdentifiers == members, bar.screen == screen {
             bar.close()
             return
         }

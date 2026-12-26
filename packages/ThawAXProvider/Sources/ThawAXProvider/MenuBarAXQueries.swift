@@ -81,11 +81,14 @@ public nonisolated enum MenuBarAXQueries {
             let request = AXHelperRequest.displayedMenuBar(x: point.x, y: point.y, ownerPID: ownerPID)
             return try await displayedMenuBar(from: client.send(request, timeoutSeconds: timeoutSeconds))
         } catch {
-            if !(error is CancellationError) {
-                diagLog.debug("could not read the displayed menu bar: \(error)")
-            }
-            return .unreadable
+            if !(error is CancellationError) { diagLog.debug("could not read the displayed menu bar: \(error)") }
+            return displayedMenuBar(after: error)
         }
+    }
+
+    static func displayedMenuBar(after error: any Error) -> DisplayedMenuBar {
+        if case AXSubprocessError.helperUnavailable = error { return .noHelper }
+        return .unreadable
     }
 
     static func displayedMenuBar(from reply: AXHelperReply) -> DisplayedMenuBar {

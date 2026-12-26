@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+import ThawAXClient
 import ThawAXCore
 @testable import ThawAXProvider
 
@@ -23,6 +24,9 @@ struct MenuBarAXQueriesTests {
         #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: [title], accessibilityTrusted: true)) == .children([title]))
         #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: true)) == .unreadable)
         #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: false)) == .noHelper)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: AXSubprocessError.helperUnavailable("missing")) == .noHelper)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: AXSubprocessError.helperExited) == .unreadable)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: CancellationError()) == .unreadable)
     }
 
     @Test("Settled check waits while entries are absent, unsettled, or missing the target PID")

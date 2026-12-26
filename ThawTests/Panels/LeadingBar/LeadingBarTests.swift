@@ -45,11 +45,29 @@ struct LeadingBarTests {
         let host = ThawBarAppHost(appState: appState)
         let source = RowSource(count: 4)
         for room in [1000, 80] as [CGFloat] {
-            let fit = try #require(ThawBarRow.fit(of: source, host: host, on: screen, room: room))
+            let fit = try #require(ThawBarRow.widths(of: source, host: host, on: screen).fit(in: room))
             #expect(fit.hidesSome == (room == 80))
             let row = ThawBarRow(source: source, host: host, section: .hidden, screen: screen, fit: fit) {}
             #expect(NSHostingView(rootView: row).fittingSize.width == fit.width)
         }
+    }
+
+    @Test("Pictures that trade widths fit differently, though the whole row stays as wide")
+    func widthsTraded() {
+        let before = ThawBarRowWidths(items: [30, 40, 50], spacing: 2)
+        let after = ThawBarRowWidths(items: [60, 40, 20], spacing: 2)
+        #expect(before != after)
+        #expect(before.fit(in: 1000) == after.fit(in: 1000))
+        #expect(before.fit(in: 110)?.count == 2)
+        #expect(after.fit(in: 110)?.count == 1)
+    }
+
+    @Test("A menu bar that hides itself has no room")
+    func hiddenMenuBar() async throws {
+        let screen = try #require(NSScreen.screens.first)
+        let appState = AppState()
+        appState.menuBarManager.isMenuBarHiddenBySystemUserDefaults = true
+        #expect(await ThawBarMenuBarRoom.read(on: screen, appState: appState) == nil)
     }
 
     @Test("The shape behind the menus reaches around the bar, and lets go of it")

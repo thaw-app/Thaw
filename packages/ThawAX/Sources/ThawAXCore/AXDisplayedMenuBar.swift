@@ -38,7 +38,7 @@ public enum AXDisplayedMenuBar {
     public static func children(at point: CGPoint, ownerPID: pid_t?, messagingTimeout: Float = AXPrimitives.defaultMessagingTimeout) -> [AXMenuBarChild]? {
         let deadline = ContinuousClock.now + budget
         var menuBar = AXPrimitives.hitTestElement(at: point, messagingTimeout: messagingTimeout)
-            .flatMap { bar(holding: $0, messagingTimeout: messagingTimeout) }
+            .flatMap { bar(holding: $0, messagingTimeout: messagingTimeout, until: deadline) }
         if menuBar == nil, let ownerPID, ContinuousClock.now < deadline {
             let app = AXUIElementCreateApplication(ownerPID)
             AXUIElementSetMessagingTimeout(app, messagingTimeout)
@@ -47,7 +47,7 @@ public enum AXDisplayedMenuBar {
         guard let menuBar, ContinuousClock.now < deadline else { return nil }
         // Elements read from another take the system's default of several seconds.
         AXUIElementSetMessagingTimeout(menuBar, messagingTimeout)
-        return read(AXPrimitives.children(of: menuBar), until: deadline) { child(of: $0, messagingTimeout: messagingTimeout) }
+        return read(AXPrimitives.children(of: menuBar), until: deadline) { child(of: $0, messagingTimeout: messagingTimeout, until: deadline) }
     }
 
     /// Nil past the limit or the deadline: a missing title would pass the next one off as the Apple menu.
@@ -66,19 +66,23 @@ public enum AXDisplayedMenuBar {
         return now() < deadline ? children : nil
     }
 
-    private static func bar(holding hit: AXUIElement, messagingTimeout: Float) -> AXUIElement? {
+    private static func bar(holding hit: AXUIElement, messagingTimeout: Float, until deadline: ContinuousClock.Instant) -> AXUIElement? {
+        guard ContinuousClock.now < deadline else { return nil }
         AXUIElementSetMessagingTimeout(hit, messagingTimeout)
         switch AXPrimitives.stringAttribute(hit, kAXRoleAttribute) {
         case kAXMenuBarRole: return hit
         case kAXMenuBarItemRole:
-            guard let parent = AXPrimitives.elementAttribute(hit, kAXParentAttribute) else { return nil }
+            guard ContinuousClock.now < deadline,
+                  let parent = AXPrimitives.elementAttribute(hit, kAXParentAttribute),
+                  ContinuousClock.now < deadline
+            else { return nil }
             AXUIElementSetMessagingTimeout(parent, messagingTimeout)
             return AXPrimitives.stringAttribute(parent, kAXRoleAttribute) == kAXMenuBarRole ? parent : nil
         default: return nil
         }
     }
 
-    private static func child(of element: AXUIElement, messagingTimeout: Float) -> AXMenuBarChild {
+    private static func child(of element: AXUIElement, messagingTimeout: Float, until deadline: ContinuousClock.Instant) -> AXMenuBarChild {
         AXUIElementSetMessagingTimeout(element, messagingTimeout)
         let values = AXElement(element).values([kAXRoleAttribute, kAXEnabledAttribute, "AXFrame"])
         var child = AXMenuBarChild(
@@ -87,7 +91,7 @@ public enum AXDisplayedMenuBar {
             isEnabled: values[kAXEnabledAttribute] as? Bool ?? false
         )
         if child.isTitle {
-            child.frame = values["AXFrame"] as? CGRect ?? AXPrimitives.frame(of: element)
+            child.frame = values["AXFrame"] as? CGRect ?? (ContinuousClock.now < deadline ? AXPrimitives.frame(of: element) : nil)
         }
         return child
     }

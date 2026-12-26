@@ -31,6 +31,23 @@ struct ApplicationMenuReadTests {
         #expect(AXMenuBarChild.titles(among: [Self.child(10, role: nil), file]).isEmpty)
         #expect(AXMenuBarChild.titles(among: [AXMenuBarChild(role: "AXMenuBarItem", frame: nil, isEnabled: true), file]).isEmpty)
     }
+
+    @MainActor
+    @Test("A display's menus come from the helper's answer, and an app too slow to answer leaves none")
+    func helperAnswers() async throws {
+        let screen = try #require(NSScreen.main ?? NSScreen.screens.first)
+        let children = [Self.child(10), Self.child(50)]
+        var points: [CGPoint] = []
+        let frame = await screen.readApplicationMenuFrame { point, _ in
+            points.append(point)
+            return .children(children)
+        }
+        #expect(frame == CGRect(x: screen.frame.minX, y: 0, width: 80, height: 30))
+        #expect(points == [screen.applicationMenuPoint])
+        #expect(await screen.readApplicationMenuTitles { _, _ in .children(children) }.map(\.frame.minX) == [10, 50])
+        #expect(await screen.readApplicationMenuFrame { _, _ in .unreadable } == nil)
+        #expect(await screen.readApplicationMenuTitles { _, _ in .unreadable }.isEmpty)
+    }
 }
 
 @Suite("Application menu frame of the shape")

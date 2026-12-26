@@ -34,6 +34,21 @@ public nonisolated struct ThawBarRowFit: Equatable, Sendable {
     }
 }
 
+/// The widths of a row's pictures, in order, and the space between them.
+public nonisolated struct ThawBarRowWidths: Equatable, Sendable {
+    public var items: [CGFloat]
+    public var spacing: CGFloat
+
+    public init(items: [CGFloat], spacing: CGFloat) {
+        self.items = items
+        self.spacing = spacing
+    }
+
+    public func fit(in room: CGFloat) -> ThawBarRowFit? {
+        .best(widths: items, spacing: spacing, room: room)
+    }
+}
+
 /// A Thaw Bar's items in one row at the menu bar's own size, for a window that stays in the menu bar.
 public struct ThawBarRow: View {
     private let source: any ThawBarSource
@@ -44,6 +59,7 @@ public struct ThawBarRow: View {
     private let showMore: () -> Void
     @State private var hovered: String?
     @State private var isPressing = false
+    @State private var menuAnchor = ThawBarMenuAnchor()
 
     public init(
         source: any ThawBarSource,
@@ -62,12 +78,11 @@ public struct ThawBarRow: View {
     }
 
     /// Read inside Observations to follow what changes the row: its items, their pictures and their spacing.
-    public static func fit(of source: any ThawBarSource, host: any ThawBarHost, on screen: NSScreen, room: CGFloat) -> ThawBarRowFit? {
+    public static func widths(of source: any ThawBarSource, host: any ThawBarHost, on screen: NSScreen) -> ThawBarRowWidths {
         let sizing = sizing(host, screen)
-        return .best(
-            widths: pictured(source, screen).map { sizing.glyphSize(for: $0.image).width },
-            spacing: spacing(host, screen),
-            room: room
+        return ThawBarRowWidths(
+            items: pictured(source, screen).map { sizing.glyphSize(for: $0.image).width },
+            spacing: spacing(host, screen)
         )
     }
 
@@ -78,6 +93,7 @@ public struct ThawBarRow: View {
                 ThawBarItemView(
                     source: source,
                     host: host,
+                    menuAnchor: menuAnchor,
                     entry: item.entry,
                     section: section,
                     displayID: screen.thawBarDisplayID,
@@ -111,6 +127,7 @@ public struct ThawBarRow: View {
         .frame(maxHeight: .infinity)
         // Clicks fall through a window where it is fully clear.
         .background(Color.black.opacity(0.01))
+        .background(ThawBarMenuAnchorView(anchor: menuAnchor))
     }
 
     /// An item without a picture draws nothing, so it takes no room either.
@@ -131,5 +148,25 @@ public struct ThawBarRow: View {
 
     private static func spacing(_ host: any ThawBarHost, _ screen: NSScreen) -> CGFloat {
         sizing(host, screen).itemSpacing(points: host.arrangement(on: screen.thawBarDisplayID).itemSpacing)
+    }
+}
+
+/// The window a row is in, which VoiceOver's Show Menu needs to place an item's menu.
+@MainActor
+final class ThawBarMenuAnchor {
+    weak var view: NSView?
+}
+
+private struct ThawBarMenuAnchorView: NSViewRepresentable {
+    let anchor: ThawBarMenuAnchor
+
+    func makeNSView(context _: Context) -> NSView {
+        let view = NSView()
+        anchor.view = view
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context _: Context) {
+        anchor.view = view
     }
 }
