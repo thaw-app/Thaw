@@ -48,6 +48,7 @@ final class PunktoFake {
     var appListAccess = false
     var rehideSeconds = 0
     var hidesOverrideIndicator = false
+    var runsOutsideApplications = false
     var movedOverrideIndicator = false
     /// Whether the file the override indicator needs gets picked.
     var picksIndicatorFile = true
@@ -143,6 +144,7 @@ final class PunktoFake {
             fake.hiddenOrder = $1
         }
         environment.hidingFailed = { fake.lastHideFailed }
+        environment.runsOutsideApplications = { fake.runsOutsideApplications }
         environment.hidesOverrideIndicator = { fake.hidesOverrideIndicator }
         environment.setHidesOverrideIndicator = {
             guard fake.picksIndicatorFile else { return false }

@@ -56,6 +56,8 @@ extension PunktoModel {
         var chooseIcon: () -> Bool
         /// Asks for Control Center's app list, which Native hiding switches apps off in.
         var requestAppListAccess: () -> Void
+        /// Whether this copy runs from outside /Applications, where macOS can leave its icon off the bar.
+        var runsOutsideApplications: () -> Bool = { false }
         /// Whether the Protection Override indicator is kept a plain icon, which Native can hide.
         var hidesOverrideIndicator: () -> Bool = { false }
         /// Saves that choice, asking for the file it needs first. Returns false when it couldn't.

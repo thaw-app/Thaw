@@ -19,6 +19,8 @@ struct PunktoPanel: View {
     var about: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var openShortcuts: () -> Void = {}
+    /// Opens Punkto's part of the website's page on what each app can access.
+    var openTrust: () -> Void = {}
     /// Quits Punkto, not only the panel's process.
     var quit: () -> Void = {}
     /// The height the panel can take under Punkto's item. With more than the default, the lists grow into it.
@@ -35,6 +37,7 @@ struct PunktoPanel: View {
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PanelAppListLayout.list
     @AppStorage(PunktoSettings.panelPlacementKey) var placement = PanelPlacement.underIcon
     @AppStorage(PunktoSettings.panelPinnedKey) var isPinned = false
+    @AppStorage(PunktoSettings.trustNoteSeenKey) var trustNoteSeen = false
     @State var folds = PunktoSettings.panelFolds(in: .standard)
     /// Where the sidebar's More menu opens.
     @State var moreAnchor = PunktoMenuAnchor()
@@ -150,7 +153,7 @@ struct PunktoPanel: View {
     }
 
     var hasNotices: Bool {
-        model.hidingFailed || model.status != .ready || !model.hasAccessibility
+        model.needsAttention || !trustNoteSeen
     }
 
     /// The lists show unless hiding isn't available at all.
@@ -169,6 +172,7 @@ struct PunktoPanel: View {
             )
             if divided { PanelDivider() }
         }
+        placeNotice(divided: divided)
         switch model.status {
         case .hidingUnavailable:
             notice("Hiding is not available on this version of macOS.", systemImage: "exclamationmark.triangle.fill", isWarning: true)
@@ -193,6 +197,27 @@ struct PunktoPanel: View {
                 accessibilityRow
                 if divided { PanelDivider() }
             }
+        }
+        trustNote(divided: divided)
+    }
+
+    @ViewBuilder
+    private func placeNotice(divided: Bool) -> some View {
+        if model.runsOutsideApplications {
+            notice(
+                "Punkto runs from outside the Applications folder, so macOS can leave its icon off the menu bar while other items are hidden. Quit Punkto, move it into the main Applications folder (not the one in your home folder) and open it again.",
+                systemImage: "exclamationmark.triangle.fill",
+                isWarning: true
+            )
+            if divided { PanelDivider() }
+        }
+    }
+
+    @ViewBuilder
+    private func trustNote(divided: Bool) -> some View {
+        if !model.needsAttention, !trustNoteSeen {
+            PunktoTrustNote(isSeen: $trustNoteSeen, open: openTrust)
+            if divided { PanelDivider() }
         }
     }
 

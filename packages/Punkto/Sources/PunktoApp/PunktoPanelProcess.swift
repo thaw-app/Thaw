@@ -181,6 +181,12 @@ private final class PanelProcessController {
                 }
                 exit(0)
             },
+            openTrust: {
+                if let trust = URL(string: "https://www.getthaw.app/trust#punkto") {
+                    NSWorkspace.shared.open(trust)
+                }
+                exit(0)
+            },
             quit: {
                 PunktoPanelProcess.quitPunkto()
                 exit(0)

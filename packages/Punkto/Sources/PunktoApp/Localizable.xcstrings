@@ -348,6 +348,9 @@
     "Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac." : {
 
     },
+    "Punkto runs from outside the Applications folder, so macOS can leave its icon off the menu bar while other items are hidden. Quit Punkto, move it into the main Applications folder (not the one in your home folder) and open it again." : {
+
+    },
     "Punkto was added with Choose Apps. Click ⓘ next to it and turn on Control Your Entire Mac and All Apps." : {
 
     },
@@ -385,6 +388,9 @@
 
     },
     "Save Logs…" : {
+
+    },
+    "See What Punkto Can Access" : {
 
     },
     "Select “com.apple.universalaccess.plist” to let Punkto keep the override indicator hidden. Punkto gets access to this one file only." : {
@@ -470,6 +476,9 @@
       }
     },
     "Visible" : {
+
+    },
+    "What it reads, what it changes and when it goes online." : {
 
     },
     "What’s New" : {

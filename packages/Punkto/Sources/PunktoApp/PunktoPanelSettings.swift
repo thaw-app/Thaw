@@ -172,6 +172,7 @@ extension PunktoPanel {
             .padding(.leading, PanelMetrics.textInset)
             .padding(.horizontal, ThawSpacing.inset)
             .padding(.vertical, ThawSpacing.tight)
+            PanelActionRow("See What Punkto Can Access", action: openTrust)
         }
     }
 

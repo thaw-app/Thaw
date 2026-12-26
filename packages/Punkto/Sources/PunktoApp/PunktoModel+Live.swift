@@ -191,6 +191,7 @@ extension PunktoModel.Environment {
         environment.hidingFailed = { PunktoSettings.hidingFailed(in: defaults) }
         environment.showsBar = { PunktoSettings.showsBar(in: defaults) }
         environment.setShowsBar = { defaults.set($0, forKey: PunktoSettings.showsBarKey) }
+        environment.runsOutsideApplications = { PunktoModel.isOutsideApplications(Bundle.main.bundleURL) }
         environment.hidesOverrideIndicator = { PunktoOverrideIndicator.isOn(in: defaults) }
         environment.movedOverrideIndicator = { defaults.bool(forKey: PunktoSettings.movedOverrideIndicatorKey) }
         environment.setMovedOverrideIndicator = { defaults.set($0, forKey: PunktoSettings.movedOverrideIndicatorKey) }
