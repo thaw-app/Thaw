@@ -378,9 +378,7 @@ struct SwapBarView: View {
 
     private var zenToggle: some View {
         SwapBarButton(symbol: "moon", label: "Zen Mode", isOn: appState.menuBarManager.isZenModeActive) {
-            if !appState.menuBarManager.toggleZenMode() {
-                Self.diagLog.debug("swap bar: zen toggle refused")
-            }
+            appState.menuBarManager.toggleZenMode()
         }
     }
 

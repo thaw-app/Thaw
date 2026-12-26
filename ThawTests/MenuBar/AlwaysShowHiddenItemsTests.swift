@@ -19,7 +19,7 @@ struct AlwaysShowHiddenItemsTests {
         let manager = MenuBarManager()
         let section = MenuBarSection(name: .hidden)
         if zen {
-            #expect(manager.toggleZenMode())
+            manager.toggleZenMode()
         }
         manager.showOnHoverAllowed = false
         manager.sections.forEach { $0.desiredState = .showSection }

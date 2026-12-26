@@ -500,16 +500,13 @@ final class MenuBarManager {
     private var sectionsRevealedBeforeZenMode: Set<MenuBarSection.Name> = []
 
     /// Locks reveal gestures and conceals sections until toggled back, then restores prior reveals without layout writes.
-    /// - Returns: Whether the toggle applied.
-    @discardableResult
-    func toggleZenMode() -> Bool {
+    func toggleZenMode() {
         automaticZenRequests.takeManualOwnership(turningOn: !isZenModeActive)
         if isZenModeActive {
             deactivateZenMode()
         } else {
             activateZenMode()
         }
-        return true
     }
 
     typealias AutomaticZenReason = AutomaticZenRequests.Reason
