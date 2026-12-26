@@ -99,6 +99,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     /// The engine and the Clock bridge wait for Accessibility too, so the grant starts them as well.
     private func accessibilityGranted() {
         model?.refresh()
+        PunktoSignal.accessibilityGranted.post()
         engineHost?.startIfReady()
         clockBridge?.synchronize()
     }

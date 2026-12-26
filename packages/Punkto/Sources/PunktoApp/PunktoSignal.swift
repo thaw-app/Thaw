@@ -26,6 +26,8 @@ nonisolated enum PunktoSignal: String {
     case unpinned
     /// The panel asks the menu bar process, which stays running, to ask for Accessibility.
     case requestAccessibility
+    /// Accessibility was granted. A pinned panel is still open and reads its grants again.
+    case accessibilityGranted
     /// The user reordered the apps in the panel, which saved both lists first: the bar should follow.
     case orderChanged
     /// The panel's Check for Updates. Only the menu bar process runs the updater.

@@ -30,9 +30,11 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### Fixed
 
-- **Punkto does less background work when you return to it or change settings unrelated to Full hiding.**
+- **Punkto does less background work when you return to it or change settings unrelated to Full hiding.** By @pybash1.
 - **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**
 - **Turning off Accessibility for Punkto while it is running no longer blocks your keyboard and mouse** with Full hiding. By @arcaartem.
+- **An app that runs in two copies, such as one for its settings, opens from the Punkto Bar.**
+- **A pinned panel shows Accessibility as granted as soon as you allow it.**
 
 ## [punkto-0.1.2] - 2026-12-11
 

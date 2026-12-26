@@ -123,6 +123,7 @@ private final class PanelProcessController {
     private var host: NSView?
     private var monitors: [Any] = []
     private var placementObserver: (any NSObjectProtocol)?
+    private var grantObserver: (any NSObjectProtocol)?
     /// Set once a quit from the menu bar process waits for the sidebar to slide out.
     private var terminations: (any DispatchSourceSignal)?
 
@@ -171,6 +172,7 @@ private final class PanelProcessController {
             slideOutOnTermination()
         }
 
+        grantObserver = model.refreshPanelOnAccessibilityGrant()
         // After the window is up: reading the bar takes a moment, and the panel shouldn't wait for it.
         Task { await model.refreshPanel() }
         watch()

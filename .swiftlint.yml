@@ -18,6 +18,7 @@ included:
   - packages/PunktoEngine/Sources/PunktoEngine/PunktoClockBridge.swift
   - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngine.swift
   - packages/PunktoEngine/Sources/PunktoEngine/PunktoEngineState.swift
+  - packages/PunktoEngine/Sources/PunktoEngine/PunktoItemOwner.swift
   - packages/PunktoEngine/Sources/PunktoEngine/Vendored/App/AppState+ItemManager+Live.swift
   - packages/ThawLayout
   - targets/MenuBarCaptureService

@@ -1,0 +1,17 @@
+//
+//  PunktoItemOwner.swift
+//  Project: Thaw
+//
+//  Copyright (Thaw) © 2026 Toni Förster
+//  Licensed under the GNU GPLv3
+
+import AppKit
+
+/// Which running copy of an app owns its menu bar item, by Thaw's rule.
+public nonisolated enum PunktoItemOwner {
+    /// Copies the rule can't tell apart give the first.
+    public static func pid(ofBundleID bundleID: String, among copies: [NSRunningApplication]) -> pid_t? {
+        guard copies.count > 1 else { return copies.first?.processIdentifier }
+        return ItemOwnerLookup.itemOwnerPIDs(forBundleID: bundleID, copies: { _ in copies }).first
+    }
+}
