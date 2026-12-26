@@ -14,9 +14,34 @@ import Observation
 @MainActor
 @Observable
 final class MirroredSectionController: ReadOnlySectionControlling {
-    var sections = LayoutState.Sections()
-    var items = LayoutState.Items()
-    var conditions = LayoutState.Conditions()
+    var sections = LayoutState.Sections() {
+        didSet { received.insert(.sections) }
+    }
+
+    var items = LayoutState.Items() {
+        didSet {
+            received.insert(.items)
+            itemsChanged(items)
+        }
+    }
+
+    var conditions = LayoutState.Conditions() {
+        didSet { received.insert(.conditions) }
+    }
+
+    /// Copies what the page reads from other models.
+    @ObservationIgnored var itemsChanged: (LayoutState.Items) -> Void = { _ in /* Set by the mirror. */ }
+    private var received = Set<Part>()
+
+    private enum Part: CaseIterable {
+        case sections, items, conditions
+    }
+
+    /// Whether the app has said enough for the page to draw the bars. Until then they would look empty.
+    var isReady: Bool {
+        received.count == Part.allCases.count
+    }
+
     var isCapturingPictures = false
     /// Where the page's edits go.
     @ObservationIgnored let remote: LayoutRemote
@@ -97,6 +122,17 @@ final class MirroredSectionController: ReadOnlySectionControlling {
         return isHidingAvailable
     }
 
+    /// Everything the bars draw from, for them to follow.
+    var barContents: BarContents {
+        BarContents(sections: sections, items: items, nativeHiding: conditions.nativeHiding)
+    }
+
+    struct BarContents {
+        let sections: LayoutState.Sections
+        let items: LayoutState.Items
+        let nativeHiding: LayoutState.NativeHiding
+    }
+
     /// In the order the app lists them, with any it doesn't list after the rest.
     func ordered(_ items: [MenuBarItem], in section: MenuBarSectionName) -> [MenuBarItem] {
         let rows = self.items.rows[section.rawValue] ?? []
@@ -143,6 +179,18 @@ final class LayoutStateMirror {
         feedback = appState.layoutFeedback
         self.showsPane = showsPane
         self.report = report
+        controller.itemsChanged = { [weak appState, controller] in
+            guard let appState else { return }
+            if let placement = $0.newItems, placement != appState.itemManager.newItemsPlacement {
+                appState.itemManager.newItemsPlacement = placement
+            }
+            appState.nativeOverflowPresence.refresh(displays: Set($0.overflows.map(\.displayID)), from: controller)
+        }
+        if showsPane(SettingsProcessRoute.layout) {
+            appState.menuBarManager.sectionController = controller
+            // Only a launched app sets these up, and Always Hidden reads as off without them.
+            appState.menuBarManager.sections.forEach { $0.configuration = appState.settings }
+        }
         // From here on nothing the page changes is saved here.
         appState.itemGroupManager.remote = remote
         appState.groupFolders.remote = remote
@@ -188,7 +236,15 @@ final class LayoutStateMirror {
 
     func show(_ conditions: LayoutState.Conditions) {
         controller.conditions = conditions
-        appState?.menuBarManager.nativeAppHidingExperiment.mirror(conditions.nativeHiding)
+        guard let appState else { return }
+        appState.menuBarManager.nativeAppHidingExperiment.mirror(conditions.nativeHiding)
+        let itemManager = appState.itemManager
+        itemManager.areControlItemsMissing = conditions.areControlItemsMissing
+        itemManager.unseenHostBundleIDs = Set(conditions.unseenHosts)
+        let notShown = Set(conditions.notShownOnBar)
+        if itemManager.itemsNotShownOnBarTags != notShown {
+            itemManager.itemsNotShownOnBarTags = notShown
+        }
     }
 
     /// The app clears its own notice in time, which clears this one too.

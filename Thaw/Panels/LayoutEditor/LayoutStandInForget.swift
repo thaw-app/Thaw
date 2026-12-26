@@ -27,6 +27,9 @@ enum LayoutStandInForget {
     }
 
     static func isOffered(for item: MenuBarItem, appState: AppState, sightings: CacheSightings = .shared) -> Bool {
+        if let mirrored = appState.mirroredLayout {
+            return mirrored.items.places[item.uniqueIdentifier]?.canBeForgotten == true
+        }
         let namespace = FoldedAbsentees.namespace(of: item.uniqueIdentifier)
         let launched = NSRunningApplication.runningApplications(withBundleIdentifier: namespace).compactMap(\.launchDate).max()
         return isOffered(

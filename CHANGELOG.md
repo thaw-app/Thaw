@@ -31,6 +31,7 @@ the items under New and Fixed.
 ### Changed
 
 - The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
+- In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
 
 ### Fixed
 

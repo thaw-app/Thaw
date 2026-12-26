@@ -40,8 +40,13 @@ extension MenuBarManager {
         sectionController.refresh(forceRestrictionPulse: false, forceReapply: true)
     }
 
+    /// What the app last sent about native hiding, in the settings process. Nil in the app.
+    var mirroredNativeHiding: LayoutState.NativeHiding? {
+        (sectionController as? MirroredSectionController)?.conditions.nativeHiding
+    }
+
     /// Apps native hiding leaves alone because their switch changed in System Settings after it hid them.
     var nativeLeftAloneBundleIDs: Set<String> {
-        runtimeSectionController?.nativeLeftAloneBundleIDs ?? []
+        runtimeSectionController?.nativeLeftAloneBundleIDs ?? mirroredNativeHiding.map { Set($0.leftAloneApps) } ?? []
     }
 }

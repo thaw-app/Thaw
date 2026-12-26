@@ -5,8 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Combine
-import Foundation
 import Observation
 import PlatformRuntimeKit
 
@@ -168,6 +168,7 @@ extension SettingsAppFeature {
     ) -> SettingsAppFeature {
         let edits = LayoutEditReceiver(relay: relay, runner: runner)
         let commands = LayoutCommandReceiver(relay: relay) { [weak appState] in appState.map { LayoutCommandRunner(appState: $0) } }
+        appState.layoutFeedback.announces = { [weak relay] in relay?.isListening != true || NSApp.isActive }
         /// Read only while a Layout page is open, so the app does no work for it otherwise.
         func whileShown(_ read: @escaping (AppState) -> Data?) -> () -> Data? {
             { [weak appState] in relay.isListening ? appState.flatMap(read) : nil }

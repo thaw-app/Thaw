@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Combine
 import Foundation
 import MenuBarModel
@@ -185,7 +186,7 @@ struct SettingsLinkLayoutTests {
         defer { navigation.isSettingsPresented = false }
         navigation.settingsNavigationIdentifier = .menuBarLayout
         navigation.isSettingsPresented = true
-        #expect(!LayoutStateMirror(appState: page) { _ in }.showsLayout, "Layout is still handed to the app")
+        #expect(!LayoutStateMirror(appState: page, showsPane: { _ in false }) { _ in }.showsLayout, "Layout is handed to the app")
 
         var reported: [Bool] = []
         let mirror = LayoutStateMirror(appState: page, showsPane: { _ in true }) { reported.append($0) }
@@ -193,6 +194,56 @@ struct SettingsLinkLayoutTests {
         #expect(await settingsLinkWait { reported == [true] })
         navigation.settingsNavigationIdentifier = .general
         #expect(await settingsLinkWait { reported == [true, false] })
+    }
+
+    @Test("The page reads what the app sent as if it were its own, and waits for all of it")
+    func pageState() throws {
+        appState.settings.layout.enableAlwaysHiddenSection = true
+        page.settings.layout.enableAlwaysHiddenSection = true
+        let (seated, other) = (LayoutEditorWorld.item("Seated"), LayoutEditorWorld.item("Other"))
+        let mirror = LayoutStateMirror(appState: page, showsPane: { _ in true }) { _ in }
+        func send(_ topic: String, _ part: some Encodable) throws {
+            try mirror.feature.statuses[topic]?(#require(SettingsLinkPayload.encode(part)))
+        }
+        #expect(page.mirroredLayout === mirror.controller)
+        #expect(page.menuBarManager.section(withName: .alwaysHidden)?.isEnabled == true)
+
+        try send(Link.sections, LayoutState.Sections())
+        var items = LayoutState.Items(rows: ["hidden": [other.uniqueIdentifier, seated.uniqueIdentifier]], others: [seated, other])
+        items.places[other.uniqueIdentifier] = LayoutState.Place(section: .hidden, authored: .hidden, allowed: [], canBeForgotten: true)
+        items.overflows = [LayoutState.Overflow(displayID: 7, isActive: true, controlBounds: [])]
+        try send(Link.items, items)
+        #expect(!mirror.controller.isReady)
+
+        var conditions = LayoutState.Conditions()
+        conditions.areControlItemsMissing = true
+        conditions.unseenHosts = ["com.example.unseen"]
+        conditions.notShownOnBar = [seated.tag]
+        conditions.nativeHiding.untrackedApps = ["com.example.untracked"]
+        conditions.nativeHiding.leftAloneApps = ["com.example.alone"]
+        try send(Link.conditions, conditions)
+        #expect(mirror.controller.isReady)
+
+        #expect(LayoutDisplayedItems.items(in: .hidden, appState: page, runningApplications: []) == [other, seated])
+        #expect(LayoutStandInForget.isOffered(for: other, appState: page) && !LayoutStandInForget.isOffered(for: seated, appState: page))
+        #expect(page.nativeOverflowPresence.displayIDs == [7])
+        #expect(page.itemManager.areControlItemsMissing)
+        #expect(page.itemManager.unseenHostBundleIDs == ["com.example.unseen"])
+        #expect(page.itemManager.itemsNotShownOnBarTags == [seated.tag])
+        #expect(page.menuBarManager.nativeUntrackedBundleIDs == ["com.example.untracked"])
+        #expect(page.menuBarManager.nativeLeftAloneBundleIDs == ["com.example.alone"])
+    }
+
+    @Test("While the page is open there, the app behind it leaves announcing a refusal to it")
+    func announcedOnce() throws {
+        let relay = LayoutStateRelay(app: FakeLayout().app)
+        let feature = SettingsAppFeature.layout(appState, relay: relay)
+        #expect(appState.layoutFeedback.announces())
+        try listen(true, to: feature)
+        #expect(appState.layoutFeedback.announces() == NSApp.isActive)
+        #expect(page.layoutFeedback.announces())
+        feature.processEnded()
+        #expect(appState.layoutFeedback.announces())
     }
 
     @Test("The Layout page's share of the link is on both sides")

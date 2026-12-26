@@ -44,7 +44,7 @@ struct LayoutBarsLoading: ViewModifier {
         // hasNoManagedItems is a stored Bool maintained at the cache's
         // write site, so this both skips materializing managedItems and
         // narrows what the pane observes to the answer it actually asked for.
-        !itemManager.hasNoManagedItems
+        !itemManager.hasNoManagedItems && appState.mirroredLayout?.isReady != false
     }
 
     func body(content: Content) -> some View {
@@ -73,7 +73,7 @@ struct LayoutBarsLoading: ViewModifier {
     @ViewBuilder
     private var loadingOverlay: some View {
         if loadDeadlineReached {
-            if placementBlock == .menuBarFull {
+            if (appState.mirroredLayout?.conditions.placementBlock ?? placementBlock) == .menuBarFull {
                 // Nothing loads while the icon has no place, and nothing in System Settings explains a full bar.
                 ThawEmptyState(
                     systemImage: "exclamationmark.triangle",
