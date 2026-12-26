@@ -244,6 +244,9 @@ final class ModuleHost {
             }
             Self.diagLog.info("Module at \(url.lastPathComponent) running as pid \(pid)")
             modules[url]?.state = .running(pid)
+            if let bundleIdentifier = module.manifest?.bundleIdentifier {
+                ProfileSwitchAnnouncer.moduleStarted(bundleIdentifier: bundleIdentifier)
+            }
             // An exit reported while the launch was still under way found no running module.
             if !environment.isRunning(pid) {
                 await moduleDidTerminate(pid: pid)

@@ -12,8 +12,10 @@ import ThawModuleKit
 /// the user's scripts. Thaw doesn't wait for any module to answer.
 enum ProfileSwitchAnnouncer {
     private static var backlog = ProfileSwitchBacklog()
-    /// Set once per process. Tests clear it to see the first start again.
-    static var listeningObserver: NSObjectProtocol?
+    /// Whether ModuleHost has the Scripts module running.
+    private(set) static var isScriptsRunning = false
+    /// Set once per process.
+    private static var listeningObserver: NSObjectProtocol?
 
     /// Posts one phase to the modules. Under unit tests it posts nothing, so a running Scripts
     /// module can't run the user's scripts; tests replace it to see what would be sent.
@@ -33,8 +35,7 @@ enum ProfileSwitchAnnouncer {
     }
 
     /// Waits for the Scripts module to say it listens, and sends it the switch held until then.
-    /// Call before modules start, so the first answer isn't missed. A Scripts module still running
-    /// from before Thaw started announced itself already, so it is asked to say so again.
+    /// Call before modules start, so the first answer isn't missed.
     static func startListeningForScripts() {
         guard listeningObserver == nil, let host = Bundle.main.bundleIdentifier else { return }
         listeningObserver = DistributedNotificationCenter.default().addObserver(
@@ -44,14 +45,25 @@ enum ProfileSwitchAnnouncer {
         ) { _ in
             MainActor.assumeIsolated { scriptsListening() }
         }
-        deliver(ProfileSwitch.listeningQueryNotificationName(hostBundleIdentifier: host), [:])
     }
 
-    /// The Scripts module listens now: sends the switch held until then.
+    /// The Scripts module listens now: sends the switch held until then. Any process can post this
+    /// notification, so it counts only while the module runs.
     static func scriptsListening(at now: ContinuousClock.Instant = .now) {
+        guard isScriptsRunning else { return }
         for (phase, event) in backlog.moduleListening(at: now) {
             send(phase, event)
         }
+    }
+
+    /// A module runs now. Asks the Scripts module whether it listens, since an answer before this didn't count.
+    static func moduleStarted(bundleIdentifier: String) {
+        guard let host = Bundle.main.bundleIdentifier, bundleIdentifier == SavedScripts.domain(hostBundleIdentifier: host)
+        else {
+            return
+        }
+        isScriptsRunning = true
+        deliver(ProfileSwitch.listeningQueryNotificationName(hostBundleIdentifier: host), [:])
     }
 
     /// A module quit. Switches made while the Scripts module is gone wait for it to listen again.
@@ -60,6 +72,7 @@ enum ProfileSwitchAnnouncer {
         else {
             return
         }
+        isScriptsRunning = false
         backlog.moduleStopped()
     }
 

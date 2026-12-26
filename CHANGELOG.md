@@ -33,6 +33,10 @@ the items under New and Fixed.
 - The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
 - The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
 
+### Fixed
+
+- Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
+
 ## [3.1.0-beta.2] - 2026-12-26
 
 **macOS 27 only · Build 142**
