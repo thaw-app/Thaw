@@ -209,9 +209,10 @@ final class LeadingBarManager {
         shadeTask?.cancel()
         shadeTask = Task { [weak self] in
             for screen in NSScreen.screens {
+                let isBright = self?.isBright(screen)
                 let shade = await MenuBarIconShade.read(displayID: screen.displayID)
                 guard !Task.isCancelled, let self else { return }
-                let read = shade.map { ReadShade(shade: $0, isBright: isBright(screen)) }
+                let read = shade.map { ReadShade(shade: $0, isBright: isBright) }
                 if let read, shades[screen.displayID] != read {
                     shades[screen.displayID] = read
                     place(settling: false)
