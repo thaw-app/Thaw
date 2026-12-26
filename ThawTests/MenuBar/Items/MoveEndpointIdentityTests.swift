@@ -169,6 +169,28 @@ struct MoveEndpointIdentityTests {
         ) == .parked)
     }
 
+    /// Bounds from the log in #1938, on a 1512x982 display.
+    @Test("An item clamped to a corner is only accepted while an off-display press holds it")
+    func clampedItemIsAcceptedOnlyWhileHeldOffDisplay() {
+        let display = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        func disposition(heldByPressAt press: CGPoint?) -> MenuBarItemManager.MoveEndpointDisposition {
+            MenuBarItemManager.moveEndpointDisposition(
+                bounds: CGRect(x: 1511, y: 981, width: 56, height: 37),
+                isOnScreen: true,
+                selectedDisplayID: 1,
+                displays: [MenuBarItemManager.MoveDisplayGeometry(id: 1, bounds: display)],
+                parkedLaneYRange: 0 ... 37,
+                controlDividerX: 1175,
+                heldByPressAt: press
+            )
+        }
+
+        let offDisplayPress = MenuBarItemManager.offscreenTeleportPress(outside: [display])
+        #expect(disposition(heldByPressAt: offDisplayPress) == .heldOffDisplay)
+        #expect(disposition(heldByPressAt: CGPoint(x: 1200, y: 18)) == .invalid)
+        #expect(disposition(heldByPressAt: nil) == .invalid)
+    }
+
     @Test("Parked lane geometry is not mistaken for a left display")
     func parkedLaneIsExplicit() {
         let selected: CGDirectDisplayID = 1

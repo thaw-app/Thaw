@@ -446,7 +446,8 @@ extension MenuBarItemManager {
                     item: releaseEndpoints.source,
                     target: releaseEndpoints.target,
                     snapshot: releaseEndpoints.snapshot,
-                    on: displayID
+                    on: displayID,
+                    sourceHeldByPressAt: eventLocations.press
                 )
                 let releaseDestination = releaseEndpoints.destination(matching: destination)
                 let releasePoints = getTargetPoints(

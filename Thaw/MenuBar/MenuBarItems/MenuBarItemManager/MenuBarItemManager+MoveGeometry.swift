@@ -135,6 +135,8 @@ extension MenuBarItemManager {
         case selectedDisplay
         case parked
         case otherDisplay(CGDirectDisplayID)
+        /// Held by a press outside every display, so its bounds say nothing.
+        case heldOffDisplay
         case invalid
     }
 
@@ -143,14 +145,21 @@ extension MenuBarItemManager {
         let bounds: CGRect
     }
 
+    /// heldByPressAt: Where the press holding this endpoint landed, if one does.
+    /// macOS clamps an item held outside every display to a display corner (#1938).
     static nonisolated func moveEndpointDisposition(
         bounds: CGRect,
         isOnScreen: Bool,
         selectedDisplayID: CGDirectDisplayID,
         displays: [MoveDisplayGeometry],
         parkedLaneYRange: ClosedRange<CGFloat>?,
-        controlDividerX: CGFloat?
+        controlDividerX: CGFloat?,
+        heldByPressAt press: CGPoint? = nil
     ) -> MoveEndpointDisposition {
+        if let press, MouseHelpers.isOffEveryDisplay(press, displayBounds: displays.map(\.bounds)) {
+            return .heldOffDisplay
+        }
+
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
         if isOnScreen,
            let physicalDisplay = displays.first(where: { $0.bounds.contains(center) })
@@ -465,11 +474,15 @@ extension MenuBarItemManager {
     }
 
     /// Tells a parked item apart from a window on a display to the left.
+    ///
+    /// sourceHeldByPressAt: The press already holding the source, for a check
+    /// made between press and release. The target is always checked.
     func validateMoveEndpointGeometry(
         item: MenuBarItem,
         target: MenuBarItem,
         snapshot: [MenuBarItem],
-        on displayID: CGDirectDisplayID
+        on displayID: CGDirectDisplayID,
+        sourceHeldByPressAt press: CGPoint? = nil
     ) throws -> (source: MoveEndpointDisposition, target: MoveEndpointDisposition) {
         let selectedBounds = CGDisplayBounds(displayID)
         let displays = NSScreen.screens.map {
@@ -490,17 +503,21 @@ extension MenuBarItemManager {
         }
         let dividerX = dividers.map(\.bounds.maxX).max() ?? selectedBounds.minX
 
-        func disposition(for endpoint: MenuBarItem) throws -> MoveEndpointDisposition {
+        func disposition(
+            for endpoint: MenuBarItem,
+            heldByPressAt press: CGPoint? = nil
+        ) throws -> MoveEndpointDisposition {
             let value = Self.moveEndpointDisposition(
                 bounds: endpoint.bounds,
                 isOnScreen: endpoint.isOnScreen,
                 selectedDisplayID: displayID,
                 displays: displays,
                 parkedLaneYRange: parkedLaneYRange,
-                controlDividerX: dividerX
+                controlDividerX: dividerX,
+                heldByPressAt: press
             )
             switch value {
-            case .selectedDisplay, .parked:
+            case .selectedDisplay, .parked, .heldOffDisplay:
                 return value
             case .otherDisplay, .invalid:
                 MenuBarItemManager.diagLog.warning(
@@ -509,7 +526,7 @@ extension MenuBarItemManager {
                 throw EventError.staleDestination(item)
             }
         }
-        return try (disposition(for: item), disposition(for: target))
+        return try (disposition(for: item, heldByPressAt: press), disposition(for: target))
     }
 
     func transportDecision(
