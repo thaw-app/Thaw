@@ -73,6 +73,37 @@ struct PunktoOverrideIndicatorTests {
     }
 
     @Test
+    func `turned on again before the switches are back, it keeps the go-ahead and runs`() async throws {
+        let indicator = makeIndicator()
+        store.defaults.set(true, forKey: OverrideIndicatorQuieter.chosenKey)
+        system.consent = true
+        indicator.followSetting()
+        try await wait { system.list.contains("com.example.app") }
+
+        store.defaults.set(false, forKey: OverrideIndicatorQuieter.chosenKey)
+        indicator.followSetting()
+        store.defaults.set(true, forKey: OverrideIndicatorQuieter.chosenKey)
+        try await wait { system.list == ["com.example.users-own"] }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(system.consent)
+        indicator.followSetting()
+        try await wait { system.list.contains("com.example.app") }
+    }
+
+    @Test
+    func `losing the go-ahead while it runs puts the user's own list back`() async throws {
+        let indicator = makeIndicator()
+        store.defaults.set(true, forKey: OverrideIndicatorQuieter.chosenKey)
+        system.consent = true
+        indicator.followSetting()
+        try await wait { system.list.contains("com.example.app") }
+
+        system.consent = false
+        indicator.followSetting()
+        try await wait { system.list == ["com.example.users-own"] }
+    }
+
+    @Test
     func `a go-ahead that can't be recorded leaves the switch off`() async {
         #expect(await !PunktoOverrideIndicator.choose(true, in: store.defaults) { _ in false })
         #expect(!store.defaults.bool(forKey: OverrideIndicatorQuieter.chosenKey))

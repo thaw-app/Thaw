@@ -80,9 +80,9 @@ final class PunktoModel {
     /// Set when a reorder was refused for want of the menu bar's order file, so the panel offers it.
     var reorderNeedsAccess = false
     /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧ extends, a plain click selects one.
-    private(set) var selection = LayoutSelection()
+    var selection = LayoutSelection()
     /// The app the arrow keys are on, drawn with a focus ring. Nil while the pointer is in charge.
-    private(set) var focusedApp: String?
+    var focusedApp: String?
     /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves the bar to Thaw.
     @ObservationIgnored private var applied: Set<String> = []
     @ObservationIgnored private var lastHideAccess: (accessibility: Bool, layout: Bool)?

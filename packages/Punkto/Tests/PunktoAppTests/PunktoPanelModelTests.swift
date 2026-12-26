@@ -305,3 +305,31 @@ struct PunktoPanelModelTests {
         #expect(model.hasAccessibility)
     }
 }
+
+extension PunktoPanelModelTests {
+    @Test
+    func `folding a card keeps what's selected in the other list`() async {
+        let fake = PunktoFake()
+        fake.saved = ["com.example.b"]
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        model.select(.exampleA, kind: .replace)
+        model.select(HideableApp(bundleID: "com.example.b", name: "B"), kind: .toggle)
+
+        model.cardFolded(.hidden)
+        #expect(model.selection.itemIDs == [.visible: ["com.example.a"]])
+    }
+
+    @Test
+    func `an app moved into a folded card is no longer the keyboard's`() async {
+        let fake = PunktoFake()
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        model.moveFocus(by: 1, extending: false, skipping: [.hidden])
+        model.moveSelectionToOtherList()
+        #expect(model.focusedApp == "com.example.a")
+
+        model.cardFolded(.hidden)
+        #expect(!model.hasKeyboardTarget)
+    }
+}
