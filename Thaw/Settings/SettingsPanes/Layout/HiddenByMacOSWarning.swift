@@ -82,11 +82,13 @@ struct HiddenByMacOSWarning: View {
 }
 
 #if DEBUG
-    /// Each wording the warning picks: no cause it can name, apps the person can move, apps that keep
-    /// themselves outside Applications, and a mix of the last two.
+    /// Each wording the warning picks, for one app and for several: no cause it can name, apps the person
+    /// can move, and apps that keep themselves outside Applications, alone or mixed with movable ones.
     #Preview("macOS isn’t showing some items") {
         VStack(alignment: .leading, spacing: ThawSpacing.row) {
             HiddenByMacOSWarning(items: [.init(name: "Weather", place: .ordinary)])
+            HiddenByMacOSWarning(items: [.init(name: "Weather", place: .ordinary), .init(name: "Clock", place: .ordinary)])
+            HiddenByMacOSWarning(items: [.init(name: "Notes Helper", place: .movable)])
             HiddenByMacOSWarning(items: [.init(name: "Notes Helper", place: .movable), .init(name: "Timer", place: .movable)])
             HiddenByMacOSWarning(items: [.init(name: "Sync Agent", place: .keptByItsApp)])
             HiddenByMacOSWarning(items: [.init(name: "Notes Helper", place: .movable), .init(name: "Sync Agent", place: .keptByItsApp)])
