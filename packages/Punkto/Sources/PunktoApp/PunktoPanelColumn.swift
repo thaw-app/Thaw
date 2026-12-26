@@ -29,7 +29,6 @@ nonisolated enum PunktoPanelCard: String, CaseIterable, Hashable {
         }
     }
 
-    /// What VoiceOver calls the card's header.
     func spokenName(isFolded: Bool) -> String {
         isFolded
             ? String(localized: "\(name), collapsed", bundle: .module, comment: "VoiceOver name of a folded card in the panel's sidebar.")
@@ -177,7 +176,6 @@ extension PunktoPanel {
         }
     }
 
-    /// How many apps are selected, a button for each list they can go to, and Deselect All.
     private func selectionBar(_ selected: [String]) -> some View {
         let hidden = selected.filter(model.hidden.contains)
         let hideable = selected.filter { !model.hidden.contains($0) && model.canChoose($0) }

@@ -177,6 +177,9 @@
     "Grant Access to the Menu Bar Layout Table…" : {
 
     },
+    "Grant Access to the Override Indicator's Settings" : {
+
+    },
     "Grant Access…" : {
 
     },
@@ -199,6 +202,9 @@
 
     },
     "Hide Again After" : {
+
+    },
+    "Hide the Protection Override Indicator" : {
 
     },
     "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden." : {
@@ -381,6 +387,9 @@
     "Save Logs…" : {
 
     },
+    "Select “com.apple.universalaccess.plist” to let Punkto keep the override indicator hidden. Punkto gets access to this one file only." : {
+
+    },
     "Select “group.com.apple.controlcenter.plist” to let Punkto hide apps the way System Settings does. Punkto gets access to this one file only." : {
 
     },
@@ -436,6 +445,9 @@
 
     },
     "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app." : {
+
+    },
+    "Turns off its Live Activity for every app, so Punkto can hide it. Other Live Activities stay. Turning this off puts your settings back." : {
 
     },
     "Under Icon" : {

@@ -68,6 +68,7 @@ final class PunktoModel {
     private(set) var launchesAtLogin = false
     private(set) var checksForUpdates = false
     private(set) var rehideSeconds = 0
+    var hidesOverrideIndicator = false
     private(set) var hidingMethod = PunktoHidingMethod.full
     private(set) var showsBar = false
     private(set) var iconStyle = PunktoIconStyle.dot
@@ -192,6 +193,7 @@ final class PunktoModel {
         launchesAtLogin = environment.launchesAtLogin()
         checksForUpdates = environment.checksForUpdates()
         rehideSeconds = environment.loadRehideSeconds()
+        hidesOverrideIndicator = environment.hidesOverrideIndicator()
         iconStyle = environment.iconStyle()
         hasLayoutTable = environment.canReorder()
         if hasLayoutTable {
@@ -330,6 +332,11 @@ final class PunktoModel {
         checksForUpdates = environment.checksForUpdates()
     }
 
+    func setShowsBar(_ isOn: Bool) {
+        environment.setShowsBar(isOn)
+        showsBar = environment.showsBar()
+    }
+
     private func hideAgainLater() {
         shows += 1
         guard environment.loadRehideSeconds() > 0 else { return }
@@ -369,13 +376,6 @@ extension PunktoModel {
         case .hidingUnavailable:
             break
         }
-    }
-}
-
-extension PunktoModel {
-    func setShowsBar(_ isOn: Bool) {
-        environment.setShowsBar(isOn)
-        showsBar = environment.showsBar()
     }
 }
 

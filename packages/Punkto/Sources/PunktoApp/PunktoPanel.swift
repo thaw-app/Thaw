@@ -148,7 +148,6 @@ struct PunktoPanel: View {
         .padding(.vertical, ThawSpacing.tight)
     }
 
-    /// Whether there's something to say above the lists.
     var hasNotices: Bool {
         model.hidingFailed || model.status != .ready || !model.hasAccessibility
     }

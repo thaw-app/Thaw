@@ -61,6 +61,9 @@ extension PunktoPanel {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 0) {
             methodRow
+            if model.hidingMethod == .native, PunktoAccessibility.pane() == .protectionOverride {
+                overrideIndicatorRow
+            }
             rehideRow
             PanelSwitchRow(
                 title: Text("Punkto Bar", bundle: .module),
@@ -87,6 +90,20 @@ extension PunktoPanel {
                 updatesRow
                 PanelActionRow("Check for Updates…", action: checkForUpdates)
             }
+        }
+    }
+
+    /// The indicator macOS 27.3 and later shows while an app uses System & App Protection Override.
+    private var overrideIndicatorRow: some View {
+        PanelSwitchRow(
+            title: Text("Hide the Protection Override Indicator", bundle: .module),
+            subtitle: Text("Turns off its Live Activity for every app, so Punkto can hide it. Other Live Activities stay. Turning this off puts your settings back.", bundle: .module),
+            isOn: Binding(
+                get: { model.hidesOverrideIndicator },
+                set: { isOn in Task { await model.setHidesOverrideIndicator(isOn) } }
+            )
+        ) {
+            PanelIcon(systemName: "accessibility", isActive: model.hidesOverrideIndicator)
         }
     }
 

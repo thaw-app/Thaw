@@ -27,6 +27,8 @@ nonisolated enum PunktoSettings {
     static let panelPinnedKey = "PanelPinned"
     /// The sidebar's folded cards, as PanelFolds writes them. None unless set.
     static let panelFoldedCardsKey = "PanelFoldedCards"
+    /// Hiding the override indicator is what moved it to Hidden.
+    static let movedOverrideIndicatorKey = "MovedOverrideIndicator"
     /// A click on Punkto's item opens the Punkto Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.

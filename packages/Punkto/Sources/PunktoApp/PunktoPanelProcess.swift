@@ -29,6 +29,16 @@ enum PunktoPanelProcess {
         pick()
     }
 
+    static func pickFile(_ pick: () async -> Void) async {
+        isPickingFile = true
+        PunktoSignal.pickingFile.post()
+        defer {
+            isPickingFile = false
+            PunktoSignal.pickedFile.post()
+        }
+        await pick()
+    }
+
     /// Tells the panel process where the status item is: its left edge and the bottom of the
     /// menu bar, in screen coordinates.
     nonisolated static func arguments(anchor: NSPoint) -> [String] {
@@ -268,7 +278,6 @@ private final class PanelProcessController {
     }
 }
 
-/// The window a panel's content sizes as it grows and shrinks.
 private final class PanelFitTarget {
     weak var window: PunktoPanelWindow?
 }

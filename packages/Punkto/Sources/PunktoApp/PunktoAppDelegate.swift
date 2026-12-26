@@ -19,6 +19,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var engineHost: PunktoEngineHost?
     private var clockBridge: PunktoClockBridge?
     private var clockBridgeFollower: Task<Void, Never>?
+    private var overrideIndicator: PunktoOverrideIndicator?
     private let updates = PunktoUpdates()
     private var observers: [NSObjectProtocol] = []
     private var terminationSignal: DispatchSourceSignal?
@@ -81,9 +82,9 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         }
         self.statusItem = statusItem
         self.orderKeeper = orderKeeper
+        startOverrideIndicator()
         observeThaw()
         observePanel()
-        observePanelPin()
         PunktoRequests.handle { [weak self] in self?.perform($0) }
         quitOnTerminationSignal()
         updates.start()
@@ -176,6 +177,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     /// The panel runs in its own process and reports what the user chose.
     private func observePanel() {
+        observePanelPin()
         let center = DistributedNotificationCenter.default()
         observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -185,6 +187,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
                 PunktoNativeHider.appListAccess.activateIfNeeded()
                 self?.model?.refresh(.settings)
                 self?.updates.settingChanged()
+                self?.overrideIndicator?.followSetting()
                 self?.itemLinks?.noteChange()
             }
         })
@@ -359,5 +362,13 @@ extension PunktoAppDelegate {
 
     static func bridgesClock(_ model: PunktoModel) -> Bool {
         model.hidingMethod == .full && model.status != .thawIsRunning && PunktoAccessibility.isGranted
+    }
+}
+
+extension PunktoAppDelegate {
+    private func startOverrideIndicator() {
+        let indicator = PunktoOverrideIndicator(defaults: .standard, file: .overrideIndicatorSwitches) { [weak self] in self?.model?.refresh() }
+        indicator.followSetting()
+        overrideIndicator = indicator
     }
 }
