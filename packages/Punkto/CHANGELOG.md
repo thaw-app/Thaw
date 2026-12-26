@@ -14,26 +14,33 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+## [punkto-0.2.0] - 2026-12-26
+
 ### New
 
 - **Punkto can hide the System & App Protection Override indicator with Native hiding.**
+- **Settings has a switch that keeps that indicator hidden while apps use the override. It needs access to one file you pick, or Full Disk Access.**
 - **The panel can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.**
+- **The sidebar looks like Thaw's: Visible and Hidden are glass cards you can fold, with Settings, More and the pin in a bar under them.**
+- **Menu Bar Icon has a Chevron, which points left while apps are hidden and right while everything is on the bar.**
 - **When a hidden app shows a badge on its Dock icon, such as unread messages, a dot appears on Punkto's icon, and the bar and the panel show the badge on that app.**
+- **The panel tells you when Punkto runs from outside the Applications folder, where macOS can leave its icon off the menu bar.**
+- **A note in the panel and a link in Privacy open a page on the website that lists what Punkto can access.**
 
 ### Changed
 
+- **The panel uses the same glass as Control Center, and its text turns light or dark with the menu bar.**
 - **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
 - **A new install hides with Native on every macOS 27 version, and if you're updating, Punkto keeps the hiding method you had.**
-
-### Changed
-
-- **Copy Details and Save Logs now check whether Thaw is running and which permissions Punkto has** each time you use them. The report distinguishes limited Accessibility access from none and lists Menu Bar Layout and Control Center app list access separately.
+- **Copy Details and Save Logs now check whether Thaw is running and which permissions Punkto has** each time you use them. The report distinguishes limited Accessibility access from none and lists Menu Bar Layout and Control Center app list access separately. By @rodrigomcps.
 
 ### Fixed
 
-- **Punkto does less background work when you return to it or change settings unrelated to Full hiding.**
+- **Punkto does less background work when you return to it or change settings unrelated to Full hiding.** By @pybash1.
 - **Punkto hides apps again on macOS 27.4, which no longer allows the Full hiding method: Punkto uses Native there, and Full will be removed in a later version.**
-- **Turning off Accessibility for Punkto while it is running no longer blocks your keyboard and mouse** with Full hiding.
+- **Turning off Accessibility for Punkto while it is running no longer blocks your keyboard and mouse** with Full hiding. By @arcaartem.
+- **An app that runs in two copies, such as one for its settings, opens from the Punkto Bar.**
+- **A pinned panel shows Accessibility as granted soon after you allow it from Punkto.**
 
 ## [punkto-0.1.2] - 2026-12-11
 

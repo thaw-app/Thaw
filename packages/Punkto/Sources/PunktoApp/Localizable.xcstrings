@@ -20,8 +20,36 @@
     "%@ Is Already Running" : {
 
     },
+    "%@, collapsed" : {
+      "comment" : "VoiceOver name of a folded card in the panel's sidebar."
+    },
+    "%@, expanded" : {
+      "comment" : "VoiceOver name of an open card in the panel's sidebar."
+    },
     "%lld Apps" : {
 
+    },
+    "%lld apps selected" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps selected"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld s" : {
 
@@ -57,6 +85,9 @@
 
     },
     "Check for Updates…" : {
+
+    },
+    "Chevron" : {
 
     },
     "Choose %@." : {
@@ -107,6 +138,9 @@
     "Credits" : {
 
     },
+    "Deselect All" : {
+
+    },
     "Dot" : {
 
     },
@@ -146,6 +180,9 @@
     "Grant Access to the Menu Bar Layout Table…" : {
 
     },
+    "Grant Access to the Override Indicator's Settings" : {
+
+    },
     "Grant Access…" : {
 
     },
@@ -168,6 +205,9 @@
 
     },
     "Hide Again After" : {
+
+    },
+    "Hide the Protection Override Indicator" : {
 
     },
     "Hides any app. Live Activities and the camera indicator leave the bar while apps are hidden." : {
@@ -219,6 +259,9 @@
 
     },
     "Menu Bar Layout Table" : {
+
+    },
+    "More" : {
 
     },
     "More about Punkto" : {
@@ -308,6 +351,9 @@
     "Punkto reads which apps have menu bar items and where they sit, and keeps it all on this Mac." : {
 
     },
+    "Punkto runs from outside the Applications folder, so macOS can leave its icon off the menu bar while other items are hidden. Quit Punkto, move it into the main Applications folder (not the one in your home folder) and open it again." : {
+
+    },
     "Punkto was added with Choose Apps. Click ⓘ next to it and turn on Control Your Entire Mac and All Apps." : {
 
     },
@@ -345,6 +391,12 @@
 
     },
     "Save Logs…" : {
+
+    },
+    "See What Punkto Can Access" : {
+
+    },
+    "Select “com.apple.universalaccess.plist” to let Punkto keep the override indicator hidden. Punkto gets access to this one file only." : {
 
     },
     "Select “group.com.apple.controlcenter.plist” to let Punkto hide apps the way System Settings does. Punkto gets access to this one file only." : {
@@ -404,6 +456,9 @@
     "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app." : {
 
     },
+    "Turns off its Live Activity for every app, so Punkto can hide it. Other Live Activities stay. Turning this off puts your settings back." : {
+
+    },
     "Under Icon" : {
 
     },
@@ -424,6 +479,9 @@
       }
     },
     "Visible" : {
+
+    },
+    "What it reads, what it changes and when it goes online." : {
 
     },
     "What’s New" : {

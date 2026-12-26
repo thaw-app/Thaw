@@ -8,14 +8,15 @@
 import SwiftUI
 import ThawUI
 
-/// Above a 3.1 release's notes in What's New: what 3.1 brings, with the right-click choice and a way into
-/// Simple Mode. Drawn like the notes' own callouts, on the accent's glass.
+/// Above a 3.1 release's notes in What's New: what 3.1 brings, with the right-click choice, a way into
+/// Simple Mode and the website's page on what Thaw can access. Drawn like the notes' own callouts, on the accent's glass.
 struct WhatsNewAnnouncement: View {
     /// The releases whose notes the card sits above.
     static let release = "3.1"
 
     let general: GeneralSettings
     let openSettings: () -> Void
+    @Environment(\.openURL) private var openURL
 
     static func covers(_ version: String) -> Bool {
         version.hasPrefix(release + ".")
@@ -51,6 +52,18 @@ struct WhatsNewAnnouncement: View {
                     openSettings()
                 }
                 .buttonStyle(.settingsGlass)
+            }
+
+            Divider()
+
+            HStack(spacing: ThawSpacing.gutter) {
+                ReadingParagraph(AttributedString(localized: "Our website now lists what \(Constants.displayName) reads, what it changes and when it goes online."))
+                Spacer(minLength: 0)
+                Button("See what \(Constants.displayName) can access") {
+                    openURL(Constants.trustURL)
+                }
+                .buttonStyle(.settingsGlass)
+                .fixedSize()
             }
         }
         .padding(ThawSpacing.inset)

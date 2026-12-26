@@ -68,6 +68,7 @@ final class PunktoModel {
     private(set) var launchesAtLogin = false
     private(set) var checksForUpdates = false
     private(set) var rehideSeconds = 0
+    var hidesOverrideIndicator = false
     private(set) var hidingMethod = PunktoHidingMethod.full
     private(set) var showsBar = false
     private(set) var iconStyle = PunktoIconStyle.dot
@@ -79,9 +80,9 @@ final class PunktoModel {
     /// Set when a reorder was refused for want of the menu bar's order file, so the panel offers it.
     var reorderNeedsAccess = false
     /// The rows selected in the panel's lists, with Thaw's Layout rules: ⌘ adds or removes, ⇧ extends, a plain click selects one.
-    private(set) var selection = LayoutSelection()
+    var selection = LayoutSelection()
     /// The app the arrow keys are on, drawn with a focus ring. Nil while the pointer is in charge.
-    private(set) var focusedApp: String?
+    var focusedApp: String?
     /// What Punkto last asked the kit to hide, so standing aside releases it once and then leaves the bar to Thaw.
     @ObservationIgnored private var applied: Set<String> = []
     @ObservationIgnored private var lastHideAccess: (accessibility: Bool, layout: Bool)?
@@ -192,6 +193,7 @@ final class PunktoModel {
         launchesAtLogin = environment.launchesAtLogin()
         checksForUpdates = environment.checksForUpdates()
         rehideSeconds = environment.loadRehideSeconds()
+        hidesOverrideIndicator = environment.hidesOverrideIndicator()
         iconStyle = environment.iconStyle()
         hasLayoutTable = environment.canReorder()
         if hasLayoutTable {
@@ -265,8 +267,8 @@ final class PunktoModel {
 
     /// The arrow keys: the next or previous app down the panel, Visible then Hidden. With Shift the
     /// selection extends from where it started, as a ⇧-click does.
-    func moveFocus(by step: Int, extending: Bool) {
-        let order = visibleApps + hiddenApps
+    func moveFocus(by step: Int, extending: Bool, skipping folded: Set<PunktoPanelCard> = []) {
+        let order = keyboardLists(skipping: folded).flatMap(\.self)
         guard !order.isEmpty else { return }
         let current = (focusedApp ?? selection.anchor?.itemID).flatMap { id in order.firstIndex { $0.bundleID == id } }
         let next = current.map { min(max($0 + step, 0), order.count - 1) } ?? (step > 0 ? 0 : order.count - 1)
@@ -330,6 +332,11 @@ final class PunktoModel {
         checksForUpdates = environment.checksForUpdates()
     }
 
+    func setShowsBar(_ isOn: Bool) {
+        environment.setShowsBar(isOn)
+        showsBar = environment.showsBar()
+    }
+
     private func hideAgainLater() {
         shows += 1
         guard environment.loadRehideSeconds() > 0 else { return }
@@ -369,13 +376,6 @@ extension PunktoModel {
         case .hidingUnavailable:
             break
         }
-    }
-}
-
-extension PunktoModel {
-    func setShowsBar(_ isOn: Bool) {
-        environment.setShowsBar(isOn)
-        showsBar = environment.showsBar()
     }
 }
 

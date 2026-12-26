@@ -5,7 +5,7 @@ reordering. Each file under `Sources/PunktoEngine/Vendored/` is a relative symli
 under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
 
 - Upstream: the files under `Thaw/` in this repository.
-- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift`, `PunktoClockBridge.swift`, which lets the Clock open Notification Center under Full as Thaw's input code does, and `PunktoHiddenAppBadges.swift`, which reads hidden apps' Dock badges as Thaw does, are the only public API.
+- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift`, `PunktoClockBridge.swift`, which lets the Clock open Notification Center under Full as Thaw's input code does, `PunktoHiddenAppBadges.swift`, which reads hidden apps' Dock badges as Thaw does, `PunktoItemOwner.swift`, which picks the copy of an app that owns its menu bar item, and `PunktoOverrideIndicator.swift`, which keeps the System & App Protection Override indicator a plain icon, are the only public API.
 - One real file: `Vendored/App/AppState+ItemManager+Live.swift` is a trimmed copy of Thaw's. It leaves out
   `setUpItemManager`, which starts `PartnerItemsNotifier`, and adds nothing. Bring a change to Thaw's file
   into it by copying the changed lines.
@@ -32,7 +32,7 @@ under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
   ```
 
 SwiftFormat skips links, and SwiftLint covers only this package's own source files (`Seams/`,
-`PunktoEngine.swift`, `PunktoClockBridge.swift`, `PunktoEngineState.swift` and the trimmed copy), so the
+`PunktoEngine.swift`, `PunktoClockBridge.swift`, `PunktoEngineState.swift`, `PunktoItemOwner.swift`, `PunktoOverrideIndicator.swift` and the trimmed copy), so the
 linked files are formatted and linted once, as Thaw's.
 
 ## Edits to vendored files
@@ -73,6 +73,7 @@ hears apps without a Dock icon start and quit the way Thaw does. It needs no eng
 | `SeamAppState.swift` | `typealias AppState = PunktoEngineState` (Punkto's own state, `PunktoEngineState.swift`), `MenuBarManager` (its agent nudge keeps Thaw's hold check; `setRevealHideTransitionActive` and `revealedSectionChanges` verbatim, less the Thaw Bar), `ControlItem`, `HIDEventManager`, `ImageCache`, `MenuBarSpacerManager`, `GroupFolders`, `MenuBarItemGroupManager`, `AppNavigationState`, `ProfileManager`, `NativeAppHidingExperiment`, `LayoutBarArrangedView`, `LayoutBarFeedbackCenter`, `OverflowFallbackIcon`, `SingleInstanceRule`, `ProfileSettleReapply`, `MenuBarItemImageCache` (3 members, 2 verbatim), `AXCropRules` (1 function, verbatim), `Duration.milliseconds` (verbatim), the `MenuBarGroupMoveRefusal` init (verbatim from MenuBarManager.swift) | The item manager reaches these through `appState`; the stub keeps its 100+ call sites unedited. `SingleInstanceRule` answers that every launch is the restart already taken, so the engine never asks Punkto to restart when apps refuse its Accessibility reads: Punkto can't mark a launch it started, so a restart could repeat. |
 | `SeamMenuBarEngineConfiguration.swift` | `Thaw/MenuBar/MenuBarEngineConfiguration.swift` | Upstream protocol has 29 settings and extends `AppSettings`; only 7 are read. `PunktoEngineSettings`: no Always Hidden, Automatic, overflow experiments off. Hiding Apple's items is on when native hiding is off, as Thaw derives it. |
 | `SeamMenuBarArrangementMode.swift` | `Settings/Models/MenuBarArrangementMode.swift` | Upstream pulls SwiftUI strings. |
+| `SeamOverrideIndicator.swift` | `SettingsProcessApp.isRequested` and `PickedFileAccess.overrideIndicatorSwitches` | Default arguments of `OverrideIndicatorQuieter` and `OverrideIndicatorQuiet` name them. Punkto has no settings process and passes its own grant. |
 | `SeamHidingMethod.swift` | `Settings/Models/HidingMethod.swift` | Same. |
 | `SeamDefaults.swift` | `System/Defaults.swift` | Upstream needs SwiftUI/ThawUI; same call shape and key raw values, 11 keys. Registers Thaw's default where an unset read differs from it (`inputPauseThresholdMs` 50) and `NewItemsSection` as Visible, so a stored value still wins. Keeps `MenuBarEngineDefaults.store` on the same suite, as Thaw's does. |
 | `SeamConstants.swift` | `Utilities/Constants.swift` lines 66-135 (`MenuBarTuning`), verbatim | Rest of file needs ThawUI and Info.plist. |

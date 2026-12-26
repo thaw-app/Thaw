@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Foundation
 @testable import MenuBarModel
 import Synchronization
@@ -135,5 +136,14 @@ struct WindowServerSpaceEventTests {
         Bridging.dispatchSpaceEvent(eventID: 0)
 
         #expect(deliveries.withLock { $0 } == iterations)
+    }
+}
+
+@Suite("Menu bar look")
+struct BridgingMenuBarLookTests {
+    @Test("macOS answers for the main display's menu bar, and not for a display that doesn't exist")
+    func look() {
+        #expect(Bridging.isMenuBarDark(on: CGMainDisplayID()) != nil)
+        #expect(Bridging.isMenuBarDark(on: 0xDEAD_BEEF) == nil)
     }
 }

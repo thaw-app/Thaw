@@ -7,6 +7,7 @@
 
 import AppKit
 import PlatformRuntimeKit
+import PunktoEngine
 import ServiceManagement
 
 /// The model's inputs on a real Mac. The menu bar process hides; the panel process only chooses,
@@ -113,6 +114,7 @@ extension PunktoModel.Environment {
             // The menu bar process runs the updater, which schedules by the new setting.
             PunktoSignal.choicesChanged.post()
         }
+        environment.setHidesOverrideIndicator = { await chooseOverrideIndicator($0, in: defaults) }
         environment.chooseIcon = {
             var saved = false
             PunktoPanelProcess.pickFile { saved = PunktoCustomIcon.choose() }
@@ -189,6 +191,10 @@ extension PunktoModel.Environment {
         environment.hidingFailed = { PunktoSettings.hidingFailed(in: defaults) }
         environment.showsBar = { PunktoSettings.showsBar(in: defaults) }
         environment.setShowsBar = { defaults.set($0, forKey: PunktoSettings.showsBarKey) }
+        environment.runsOutsideApplications = { PunktoModel.isOutsideApplications(Bundle.main.bundleURL) }
+        environment.hidesOverrideIndicator = { PunktoOverrideIndicator.isOn(in: defaults) }
+        environment.movedOverrideIndicator = { defaults.bool(forKey: PunktoSettings.movedOverrideIndicatorKey) }
+        environment.setMovedOverrideIndicator = { defaults.set($0, forKey: PunktoSettings.movedOverrideIndicatorKey) }
         environment.canReorder = { RuntimePositionStoreAdapter().positionsDomainIsAccessible() }
         environment.accessibilityIsLimited = { PunktoAccessibility.isLimited }
         return environment

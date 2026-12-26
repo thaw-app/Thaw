@@ -95588,6 +95588,9 @@
         }
       }
     },
+    "Our website now lists what %@ reads, what it changes and when it goes online." : {
+
+    },
     "Outer indicator" : {
       "localizations" : {
         "cs" : {
@@ -117183,6 +117186,9 @@
           }
         }
       }
+    },
+    "See what %@ can access" : {
+
     },
     "See which settings differ between two displays" : {
       "comment" : "Help for the Compare button on Displays",

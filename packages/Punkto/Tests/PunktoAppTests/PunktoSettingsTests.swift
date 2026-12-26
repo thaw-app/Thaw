@@ -91,6 +91,8 @@ struct PunktoSettingsTests {
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
         scratch.defaults.set("none", forKey: PunktoSettings.iconStyleKey)
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .none)
+        scratch.defaults.set("chevron", forKey: PunktoSettings.iconStyleKey)
+        #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .chevron)
         scratch.defaults.set("star", forKey: PunktoSettings.iconStyleKey)
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
     }
@@ -153,6 +155,15 @@ struct PunktoSettingsTests {
         #expect(PunktoSettings.panelPinned(in: scratch.defaults))
         scratch.defaults.set("floating", forKey: PunktoSettings.panelPlacementKey)
         #expect(PunktoSettings.panelPlacement(in: scratch.defaults) == .underIcon)
+    }
+
+    @Test
+    func `folded cards count only in the sidebar, and a name no card has is ignored`() throws {
+        let scratch = try Scratch()
+        scratch.defaults.set("hidden,pinned", forKey: PunktoSettings.panelFoldedCardsKey)
+        #expect(PunktoSettings.foldedCards(in: scratch.defaults).isEmpty)
+        scratch.defaults.set("sidebar", forKey: PunktoSettings.panelPlacementKey)
+        #expect(PunktoSettings.foldedCards(in: scratch.defaults) == [.hidden])
     }
 
     @Test

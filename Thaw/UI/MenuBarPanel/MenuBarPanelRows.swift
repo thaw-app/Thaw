@@ -36,13 +36,8 @@ nonisolated enum PanelMetrics {
         return room - rest
     }
 
-    /// The lists' height, nil for their own, and whether they scroll. Filling, as in a sidebar, they take all the
-    /// room the rest of the panel leaves, however short their content, and never less than dropTargetHeight.
-    static func listSizing(room: CGFloat?, rest: CGFloat?, listsHeight: CGFloat?, scrollsByCount: Bool, fills: Bool) -> (height: CGFloat?, scrolls: Bool) {
-        if fills, let room, let rest {
-            let height = max(room - rest, dropTargetHeight)
-            return (height, listsHeight.map { $0 > height } ?? scrollsByCount)
-        }
+    /// The lists' height, nil for their own, and whether they scroll.
+    static func listSizing(room: CGFloat?, rest: CGFloat?, listsHeight: CGFloat?, scrollsByCount: Bool) -> (height: CGFloat?, scrolls: Bool) {
         let roomy = roomyListHeight(room: room, rest: rest)
         let scrolls = if let roomy, let listsHeight { listsHeight > roomy } else { scrollsByCount }
         return (scrolls ? roomy ?? listHeight : nil, scrolls)
@@ -351,8 +346,6 @@ struct PanelListArea<Lists: View>: View {
     let room: CGFloat?
     /// The row the keyboard is on, by its view ID, which the list scrolls to.
     let focusedApp: String?
-    /// Takes all the room the rest of the panel leaves, as in a sidebar.
-    var fills = false
     @ViewBuilder let lists: Lists
 
     @State private var listsHeight: CGFloat?
@@ -360,7 +353,7 @@ struct PanelListArea<Lists: View>: View {
     @State private var restHeight: CGFloat?
 
     var body: some View {
-        let sizing = PanelMetrics.listSizing(room: room, rest: restHeight, listsHeight: listsHeight, scrollsByCount: scrollsByCount, fills: fills)
+        let sizing = PanelMetrics.listSizing(room: room, rest: restHeight, listsHeight: listsHeight, scrollsByCount: scrollsByCount)
         Group {
             if sizing.scrolls {
                 ScrollViewReader { scroller in

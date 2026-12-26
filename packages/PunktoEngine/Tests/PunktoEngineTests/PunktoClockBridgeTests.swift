@@ -81,7 +81,10 @@ struct PunktoClockBridgeTests {
     }
 
     private func press(at point: CGPoint) throws -> CGEvent {
-        try #require(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left))
+        let event = try #require(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: point, mouseButton: .left))
+        // A new event carries the modifier keys held down right now.
+        event.flags = []
+        return event
     }
 
     @Test("A press on the Clock while Full holds the restriction is held back and lifts it")

@@ -10,7 +10,8 @@ import SwiftUI
 import ThawUI
 
 /// The panel a right click on the status item opens: the apps to hide, and Punkto's settings.
-/// Hiding and showing stay on the status item itself.
+/// Hiding and showing stay on the status item itself. Under the item it is one sheet of glass; as a sidebar,
+/// a column of cards, as Thaw's icon pane is.
 struct PunktoPanel: View {
     let model: PunktoModel
     /// The page shown in place of the lists. The panel opens on the lists every time.
@@ -18,6 +19,8 @@ struct PunktoPanel: View {
     var about: () -> Void = {}
     var checkForUpdates: () -> Void = {}
     var openShortcuts: () -> Void = {}
+    /// Opens Punkto's part of the website's page on what each app can access.
+    var openTrust: () -> Void = {}
     /// Quits Punkto, not only the panel's process.
     var quit: () -> Void = {}
     /// The height the panel can take under Punkto's item. With more than the default, the lists grow into it.
@@ -26,14 +29,34 @@ struct PunktoPanel: View {
     var pinChanged: (Bool) -> Void = { _ in }
     /// The Dock badge of the app with a bundle identifier.
     var badge: (String) -> String? = { _ in nil }
+    /// A card is about to fold or open; the panel's window holds its size until the cards have settled.
+    var settle: () -> Void = {}
 
     /// Past this many apps the lists scroll, so the panel stays on screen.
     static let rowsBeforeScrolling = 12
     @AppStorage(PunktoSettings.appListLayoutKey) var appListLayout = PanelAppListLayout.list
     @AppStorage(PunktoSettings.panelPlacementKey) var placement = PanelPlacement.underIcon
     @AppStorage(PunktoSettings.panelPinnedKey) var isPinned = false
+    @AppStorage(PunktoSettings.trustNoteSeenKey) var trustNoteSeen = false
+    @State var folds = PunktoSettings.panelFolds(in: .standard)
+    /// Where the sidebar's More menu opens.
+    @State var moreAnchor = PunktoMenuAnchor()
+    @ThawScaledMetric var barIcon = PanelMetrics.appIcon
 
     var body: some View {
+        Group {
+            if placement == .sidebar {
+                column
+            } else {
+                sheet
+                    .panelGlass(in: RoundedRectangle(cornerRadius: MenuBarPanelWindow.cornerRadius, style: .continuous))
+            }
+        }
+        // Glass controls are capsules, as in macOS's own glass windows; Thaw's windows set the same.
+        .buttonBorderShape(.capsule)
+    }
+
+    private var sheet: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let page = navigation.page {
                 PanelBackRow(title: page.title) { navigation.page = nil }
@@ -41,7 +64,10 @@ struct PunktoPanel: View {
                 PanelDivider()
                 view(for: page)
             } else {
-                content
+                notices(divided: true)
+                if showsApps {
+                    appList
+                }
                 PanelDivider()
                 ForEach(PunktoPanelPage.allCases, id: \.self) { page in
                     PanelPageRow(title: page.title, systemImage: page.systemImage) { navigation.page = page }
@@ -52,13 +78,9 @@ struct PunktoPanel: View {
             }
         }
         .padding(.vertical, ThawSpacing.base)
-        .frame(width: PanelMetrics.width(for: placement))
+        .frame(width: PanelMetrics.width)
         .coordinateSpace(.named(PanelMetrics.panelSpace))
         .fixedSize(horizontal: false, vertical: true)
-        // A sidebar runs to the bottom of the screen on every page.
-        .frame(minHeight: fillsRoom ? room : nil, alignment: .top)
-        // Glass controls are capsules, as in macOS's own glass windows; Thaw's windows set the same.
-        .buttonBorderShape(.capsule)
     }
 
     /// How Punkto's own item looks, or that it has none. Without an item, the note says how to get back here.
@@ -93,6 +115,7 @@ struct PunktoPanel: View {
                 Text("Puck", bundle: .module).tag(PunktoIconStyle.puck)
                 Text("Ellipsis", bundle: .module).tag(PunktoIconStyle.ellipsis)
                 Text("Eye", bundle: .module).tag(PunktoIconStyle.eye)
+                Text("Chevron", bundle: .module).tag(PunktoIconStyle.chevron)
                 Text("Image", bundle: .module).tag(PunktoIconStyle.custom)
                 Divider()
                 Text("None", bundle: .module).tag(PunktoIconStyle.none)
@@ -130,16 +153,27 @@ struct PunktoPanel: View {
         .padding(.vertical, ThawSpacing.tight)
     }
 
+    var hasNotices: Bool {
+        model.needsAttention || !trustNoteSeen
+    }
+
+    /// The lists show unless hiding isn't available at all.
+    var showsApps: Bool {
+        model.status != .hidingUnavailable
+    }
+
+    /// What Punkto has to say above the lists, each line with a divider under it when divided and lists follow.
     @ViewBuilder
-    private var content: some View {
+    func notices(divided: Bool) -> some View {
         if model.hidingFailed {
             notice(
                 "Punkto couldn't change the app switches in System Settings › Menu Bar. Another app may be using them, or someone changed them there.",
                 systemImage: "exclamationmark.triangle.fill",
                 isWarning: true
             )
-            PanelDivider()
+            if divided { PanelDivider() }
         }
+        placeNotice(divided: divided)
         switch model.status {
         case .hidingUnavailable:
             notice("Hiding is not available on this version of macOS.", systemImage: "exclamationmark.triangle.fill", isWarning: true)
@@ -149,8 +183,7 @@ struct PunktoPanel: View {
                 systemImage: "info.circle.fill",
                 isWarning: false
             )
-            PanelDivider()
-            appList
+            if divided { PanelDivider() }
         case .needsAppListAccess:
             PanelActionRow(
                 title: "Grant Access to Control Center's App List…",
@@ -159,14 +192,33 @@ struct PunktoPanel: View {
             ) {
                 PanelIcon(systemName: "lock.fill", color: .orange)
             }
-            PanelDivider()
-            appList
+            if divided { PanelDivider() }
         case .ready:
             if !model.hasAccessibility {
                 accessibilityRow
-                PanelDivider()
+                if divided { PanelDivider() }
             }
-            appList
+        }
+        trustNote(divided: divided)
+    }
+
+    @ViewBuilder
+    private func placeNotice(divided: Bool) -> some View {
+        if model.runsOutsideApplications {
+            notice(
+                "Punkto runs from outside the Applications folder, so macOS can leave its icon off the menu bar while other items are hidden. Quit Punkto, move it into the main Applications folder (not the one in your home folder) and open it again.",
+                systemImage: "exclamationmark.triangle.fill",
+                isWarning: true
+            )
+            if divided { PanelDivider() }
+        }
+    }
+
+    @ViewBuilder
+    private func trustNote(divided: Bool) -> some View {
+        if !model.needsAttention, !trustNoteSeen {
+            PunktoTrustNote(isSeen: $trustNoteSeen, open: openTrust)
+            if divided { PanelDivider() }
         }
     }
 

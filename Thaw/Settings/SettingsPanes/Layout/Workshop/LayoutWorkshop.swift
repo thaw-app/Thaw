@@ -121,7 +121,7 @@ private struct WorkshopGhost: View {
         picture
             .frame(height: PanelMetrics.chip)
             .frame(width: Self.cell, height: Self.cell)
-            .panelGlass(in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
+            .thawGlass(.panel, in: RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous))
             .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
             .frame(width: Self.cell + 2 * Self.margin, height: Self.cell + 2 * Self.margin)
             .accessibilityHidden(true)

@@ -24,6 +24,15 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- What's New links to a page on the website that lists what Thaw can access.
+
+### Changed
+
+- The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
+- The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
+
 ## [3.1.0-beta.2] - 2026-12-26
 
 **macOS 27 only · Build 142**
