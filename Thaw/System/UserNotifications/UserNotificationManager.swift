@@ -12,7 +12,7 @@ import UserNotifications
 @MainActor
 final class UserNotificationManager: NSObject {
     private let diagLog = DiagLog(category: "UserNotificationManager")
-    private var checkForUpdates: () -> Void = {}
+    private var checkForUpdates: () -> Void = { /* Nothing until setup supplies it. */ }
     private var activationTask: Task<Void, Never>?
 
     /// Whether a notification Thaw posts can show an alert, read at setup and each time

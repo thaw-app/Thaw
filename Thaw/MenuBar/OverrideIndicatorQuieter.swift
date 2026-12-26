@@ -37,11 +37,11 @@ final class OverrideIndicatorQuieter {
     /// Puts the indicator's icon away once it is one. Set by the app; nothing until then. `force`
     /// says a switch was just written, so Native hiding is applied afresh even when the icon's
     /// section already reads Always Hidden: the kit may have given up on it as a Live Activity.
-    var rehide: @MainActor (_ force: Bool) -> Void = { _ in }
+    var rehide: @MainActor (_ force: Bool) -> Void = { _ in /* Not set yet. */ }
 
     /// Puts the indicator's icon back in the section it was in before `rehide` moved it. Set by the
     /// app; nothing until then.
-    var putBack: @MainActor () -> Void = {}
+    var putBack: @MainActor () -> Void = { /* Not set yet. */ }
 
     private let defaults: UserDefaults
     private let readList: () -> [String]

@@ -168,7 +168,9 @@ final class ThawBarItemSource: ThawBarSource {
         let controller = appState.menuBarManager.sectionController
         // Only the listed items count: a commit can also put back an entry that is not on this bar.
         let listed = Set(current.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) })
-        let savedOrder = { controller.sectionItemOrder.mapValues { $0.filter { listed.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) } } }
+        func savedOrder() -> [MenuBarSectionName: [String]] {
+            controller.sectionItemOrder.mapValues { $0.filter { listed.contains(MenuBarItemTag.canonicalPersistentIdentifier($0)) } }
+        }
         let saved = savedOrder()
         LayoutBarKeyboard.applySectionOrder(
             order,

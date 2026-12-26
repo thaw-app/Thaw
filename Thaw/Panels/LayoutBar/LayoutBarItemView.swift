@@ -514,7 +514,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
               let appState = container.appState,
               let menu = LayoutBarItemMenu.menu(
                   subject: .item(item),
-                  section: container.section,
                   orderedItems: container.orderedItemsForMenu(),
                   appState: appState,
                   // The inspector focuses its name field when it opens.

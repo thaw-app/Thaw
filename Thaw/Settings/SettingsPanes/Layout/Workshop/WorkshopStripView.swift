@@ -132,7 +132,7 @@ enum WorkshopItemMenu {
     static func show(for app: IconPaneApp, model: WorkshopModel, appState: AppState) {
         let orderedItems = model.items(in: app.section)
         Task { @MainActor in
-            LayoutBarItemMenu.menu(subject: .item(app.item), section: app.section, orderedItems: orderedItems, appState: appState)?
+            LayoutBarItemMenu.menu(subject: .item(app.item), orderedItems: orderedItems, appState: appState)?
                 .popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
         }
     }

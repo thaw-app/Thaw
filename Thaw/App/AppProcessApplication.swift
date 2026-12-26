@@ -17,6 +17,6 @@ final class AppProcessApplication: NSApplication {
         get { super.windowsMenu }
         // SwiftUI sets it at launch and again as it updates its menus. Once set, AppKit ignores
         // a later nil, so the menu is never passed on.
-        set {}
+        set { /* Ignored, as above. */ }
     }
 }

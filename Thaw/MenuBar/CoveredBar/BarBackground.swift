@@ -69,7 +69,8 @@ nonisolated enum BarBackground {
             let left = start > 0 ? start - 1 : column
             let right = column < pixels.width ? column : left
             for row in 0 ..< pixels.height {
-                let from = (row * pixels.width + left) * 4, to = (row * pixels.width + right) * 4
+                let from = (row * pixels.width + left) * 4
+                let to = (row * pixels.width + right) * 4
                 for filled in start ..< column {
                     let share = right == left ? 0 : Double(filled - left) / Double(right - left)
                     let at = (row * pixels.width + filled) * 4
@@ -93,8 +94,10 @@ nonisolated enum BarBackground {
         let last = live.width - 1
         for row in 0 ..< live.height {
             for channel in 0 ..< 3 {
-                let left = row * live.width * 4 + channel, right = left + last * 4
-                let start = Int(still.bytes[left]) - Int(live.bytes[left]), end = Int(still.bytes[right]) - Int(live.bytes[right])
+                let left = row * live.width * 4 + channel
+                let right = left + last * 4
+                let start = Int(still.bytes[left]) - Int(live.bytes[left])
+                let end = Int(still.bytes[right]) - Int(live.bytes[right])
                 guard abs(start) <= likeness, abs(end) <= likeness else { return live }
                 for column in 0 ... last {
                     let at = left + column * 4

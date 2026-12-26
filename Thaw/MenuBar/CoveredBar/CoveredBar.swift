@@ -114,7 +114,7 @@ final class CoveredBar {
             // appState is held for as long as body runs, since it is where everything here comes from.
             guard let self, let appState, !Task.isCancelled else { return }
             await body(self)
-            withExtendedLifetime(appState) {}
+            withExtendedLifetime(appState) { /* Only keeps appState alive to here. */ }
         }
     }
 
@@ -204,7 +204,8 @@ final class CoveredBar {
         await putBack()
         let wasCutShort = cover.isOutgrown || !cover.hasSameDisplays || !isWatched
         let again = PicturePace.startAgain(wasCutShort: wasCutShort, isNativeHiding: manager.host.isNativeHidingActive())
-        return cover.isBarWanted ? .barWanted : again ? .unsettled : .finished
+        if cover.isBarWanted { return .barWanted }
+        return again ? .unsettled : .finished
     }
 
     /// Nil when the bar can be covered and photographed now.

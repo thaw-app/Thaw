@@ -173,7 +173,7 @@ final class NativeAppHidingExperiment {
     }
 
     /// `beforeStopping` runs while Native still hides its apps.
-    func start(controller sectionController: RuntimeSectionController, settings: LayoutSettings, beforeStopping: @escaping @MainActor () async -> Void = {}) {
+    func start(controller sectionController: RuntimeSectionController, settings: LayoutSettings, beforeStopping: @escaping @MainActor () async -> Void = { /* Nothing to do first. */ }) {
         controller.attach(to: sectionController)
         self.settings = settings
         // Before the first start, which takes over the apps it hides.

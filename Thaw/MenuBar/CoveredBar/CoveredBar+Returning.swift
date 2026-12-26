@@ -145,7 +145,7 @@ extension CoveredBar {
         if manager.overflowRevealRoom.isOwnedByCover || !revealed.isEmpty {
             Task { [appState] in
                 await returnEverything()
-                withExtendedLifetime(appState) {}
+                withExtendedLifetime(appState) { /* Only keeps appState alive to here. */ }
             }
         }
         // A waiting task may hold the old covers for a moment, so they go now.

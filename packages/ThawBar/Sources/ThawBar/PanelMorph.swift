@@ -236,7 +236,8 @@ public final class PanelMorphAnimator {
         let from: LayerState = inFlight.map { ($0.transform, $0.opacity) } ?? fallback
         Self.removeMotion(from: layer)
         let reduced = reduceMotion()
-        let duration = reduced ? PanelMorph.reducedDuration : opening ? PanelMorph.openDuration : PanelMorph.closeDuration
+        let fullDuration = opening ? PanelMorph.openDuration : PanelMorph.closeDuration
+        let duration = reduced ? PanelMorph.reducedDuration : fullDuration
         var changes: [(String, Any, Any)] = [("opacity", from.opacity, target.opacity)]
         if !reduced {
             changes.append(("transform", NSValue(caTransform3D: from.transform), NSValue(caTransform3D: target.transform)))

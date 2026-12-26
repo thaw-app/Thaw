@@ -65,12 +65,12 @@ final class LeadingBarManager {
             self?.toggleFolder(members, on: screen)
         }
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
-            .map { _ in /* Only the moment matters. */ }
-            .merge(with: appState.menuBarManager.revealedSectionChanges.map { _ in })
-            .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification).map { _ in })
-            .merge(with: NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification).map { _ in })
+            .map { _ in () }
+            .merge(with: appState.menuBarManager.revealedSectionChanges.map { _ in () })
+            .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification).map { _ in () })
+            .merge(with: NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification).map { _ in () })
             // The menu bar can be set to hide itself.
-            .merge(with: NSApp.publisher(for: \.currentSystemPresentationOptions).dropFirst().map { _ in })
+            .merge(with: NSApp.publisher(for: \.currentSystemPresentationOptions).dropFirst().map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in
                 self?.readShades()

@@ -1320,8 +1320,7 @@ extension ControlItem {
     /// instead, when the user asked for that; a divider always reveals or
     /// hides its section.
     private func performPlainClick(menuBarManager: MenuBarManager) {
-        let swaps = configuration.swapOnThawIconClick, searches = configuration.searchOnThawIconClick
-        switch Self.plainClickAction(identifier: identifier, swapsOnClick: swaps, searchesOnClick: searches) {
+        switch Self.plainClickAction(identifier: identifier, swapsOnClick: configuration.swapOnThawIconClick, searchesOnClick: configuration.searchOnThawIconClick) {
         case .toggleSection: toggleOwnSection(menuBarManager: menuBarManager)
         case .swap: menuBarManager.toggleSwap()
         case .toggleSearch: menuBarManager.searchPanel.toggleForThawIconClick()

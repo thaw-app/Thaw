@@ -306,11 +306,13 @@ private final class DockAppsWatch {
         policies.removeAll { !runningIDs.contains(ObjectIdentifier($0.app)) }
         let observed = Set(policies.map { ObjectIdentifier($0.app) })
         let new = running.filter { !observed.contains(ObjectIdentifier($0)) }
-        policies += new.map { app in
-            (app, app.observe(\.activationPolicy) { [weak self] _, _ in
-                Task { @MainActor [weak self] in self?.onChange() }
-            })
-        }
+        policies += new.map { ($0, observePolicy(of: $0)) }
         return !gone.isEmpty || !new.isEmpty
+    }
+
+    private func observePolicy(of app: NSRunningApplication) -> NSKeyValueObservation {
+        app.observe(\.activationPolicy) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.onChange() }
+        }
     }
 }

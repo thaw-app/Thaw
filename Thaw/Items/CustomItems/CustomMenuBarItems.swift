@@ -184,12 +184,16 @@ final class CustomMenuBarItems {
         badgeApp(for: item).flatMap(badgeLabel)
     }
 
+    private func badges() -> [String?] {
+        items.map(badge(for:))
+    }
+
     /// Draws each item's app badge from badges from now on.
     func showBadges(from badges: HiddenAppBadges) {
         badgeLabel = { [weak badges] in badges?.label(forBundleID: $0) }
         badgeTask?.cancel()
         badgeTask = Task { [weak self] in
-            for await _ in Observations({ [weak self] in self?.items.map { self?.badge(for: $0) } ?? [] }) {
+            for await _ in Observations({ [weak self] in self?.badges() ?? [] }) {
                 guard let self else { return }
                 refreshBadges()
             }

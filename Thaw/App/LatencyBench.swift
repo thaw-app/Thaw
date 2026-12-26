@@ -210,7 +210,8 @@ extension LatencyBench {
 
         static func line(for result: Result) -> String {
             let budget = result.row.budget.map { "\(format($0.median)) \(format($0.worst))" } ?? "- -"
-            let verdict = result.row.budget == nil ? "macOS" : result.problems.isEmpty ? "ok" : "fail"
+            let outcome = result.problems.isEmpty ? "ok" : "fail"
+            let verdict = result.row.budget == nil ? "macOS" : outcome
             return "\(prefix) \(result.row.rawValue) first \(format(result.first)) median \(format(result.median)) "
                 + "worst \(format(result.worst)) missed \(result.missed) budget \(budget) \(verdict)"
         }
