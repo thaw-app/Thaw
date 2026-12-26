@@ -82,3 +82,14 @@ struct PlatformLimitationsList: View {
         }
     }
 }
+
+#if DEBUG
+    #Preview("Known macOS 27 limitations") {
+        VStack(alignment: .leading, spacing: ThawSpacing.gutter) {
+            PlatformLimitationsNotice()
+            PlatformLimitationsList()
+                .frame(width: 420)
+        }
+        .padding(ThawSpacing.gutter)
+    }
+#endif

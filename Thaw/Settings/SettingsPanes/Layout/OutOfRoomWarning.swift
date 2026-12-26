@@ -52,6 +52,20 @@ struct OutOfRoomWarning: View {
     }
 }
 
+#if DEBUG
+    /// With item names and an app state the warning offers Move to Hidden. The preview app state has no
+    /// items, so the button moves nothing. Without names, or without an app state, it only explains.
+    #Preview("Some items don’t fit") {
+        SettingsPagePreview { _ in
+            VStack(alignment: .leading, spacing: ThawSpacing.row) {
+                OutOfRoomWarning(hiddenItemNames: ["Weather", "Music"])
+                OutOfRoomWarning(hiddenItemNames: [])
+            }
+            .padding()
+        }
+    }
+#endif
+
 /// What macOS leaves off the bar the Layout pane shows.
 struct BarShortfall: Equatable {
     /// macOS's overflow arrows have been on the display for outOfRoomSettle: it has no room for every item.
