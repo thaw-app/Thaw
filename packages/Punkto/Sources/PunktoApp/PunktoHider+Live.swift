@@ -19,6 +19,8 @@ final class PunktoHider {
     private lazy var controller = RuntimeSectionController(context: context)
     private var hiding: Set<String> = []
     private var started = false
+    /// Bundle-ID hiding cannot hide Apple's own items. Reapply when full Accessibility returns.
+    private(set) var needsAccessibilityReapply = false
     /// The apps the standalone session hides, as last applied. The read bar's controller has its own
     /// session, and the standalone one keeps hiding until told to show.
     private var standaloneHiding: Set<String> = []
@@ -59,6 +61,7 @@ final class PunktoHider {
         observeAppsIfNeeded()
         // A Choose Apps grant reads only some apps' items, so it hides by bundle ID like no grant does.
         guard PunktoAccessibility.isGranted else {
+            needsAccessibilityReapply = true
             releaseController()
             // Apple's own items are chosen by item, which only a read of the bar can hide.
             return applyStandalone(hiding: bundleIDs.filter { !$0.hasPrefix(PunktoInventory.systemPrefix) })
@@ -71,6 +74,7 @@ final class PunktoHider {
         startIfNeeded()
         reapply()
         awaitItemsAfterApplying()
+        needsAccessibilityReapply = false
         return true
     }
 
