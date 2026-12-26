@@ -68,11 +68,11 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
         // Layout's Options tab.
         case "advanced.menuBarArrangementMode", "advanced.enableAlwaysHiddenSection", "advanced.sectionDividerStyle", "layout.showAllSectionsOnUserDrag",
              "layout.captureHiddenItemsAutomatically", "advanced.enableNativeAppHiding", "advanced.hideOverrideIndicator", "advanced.enableMenuBarItemOverflow",
-             "advanced.alwaysUseAppIconForMenuBarItems", "layout.resetMenuBarLayout":
+             "advanced.alwaysUseAppIconForMenuBarItems", "layout.resetMenuBarLayout", "layout.leadingBar":
             .layoutOptions
         case "layout.replaceControlCenterItems":
             .layoutAppleItems
-        case "layout.yourItems", "layout.leadingBar":
+        case "layout.yourItems":
             .layoutYourItems
         case "appearance.shapeFill", "appearance.beam":
             .appearanceInsideShape

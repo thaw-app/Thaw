@@ -61,8 +61,8 @@ extension ThawBarPanel {
 
 extension ThawBarPanel {
     /// Shows an item's menu under it, for VoiceOver's Right-click, which has no mouse event to show it at.
-    static func showMenu(_ menu: NSMenu?, under itemFrame: CGRect, on bar: ThawBarPanel?) {
-        guard let menu, let view = bar?.contentView else { return }
+    static func showMenu(_ menu: NSMenu?, under itemFrame: CGRect, in view: NSView?) {
+        guard let menu, let view else { return }
         let top = view.isFlipped ? itemFrame.maxY : view.bounds.height - itemFrame.maxY
         menu.popUp(positioning: nil, at: NSPoint(x: itemFrame.minX, y: top), in: view)
     }

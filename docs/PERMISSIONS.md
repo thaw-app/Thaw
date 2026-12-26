@@ -18,7 +18,7 @@ You can also refuse [Screen Recording](#screen-recording). [What Thaw sends over
 | Permission | Do you need it? | What Thaw does with it |
 |---|---|---|
 | Accessibility | Yes | Moves menu bar items. Without it, nothing can be hidden. |
-| Menu Bar Layout Access | Only with Thaw 3 on macOS 27 | Reads the one file where macOS 27 keeps the menu bar's order. |
+| Menu Bar Layout Access | Only with Thaw 3 on macOS 27 | Reads and updates the one file where macOS 27 keeps the menu bar's order. |
 | Screen Recording | No | Draws live previews of items and takes a tint from your wallpaper. |
 
 Thaw asks for the ones it needs the first time it opens. Some optional features ask for more when you switch them on.
@@ -58,7 +58,7 @@ Then open Thaw and grant it when the prompt appears.
 
 This is for Thaw 3 on macOS 27. Thaw 2 does not ask for it.
 
-macOS 27 keeps the menu bar's order in one protected file. Thaw shows a panel, you pick that file, and Thaw can read that file and no other. With it, items move into place without your pointer moving.
+macOS 27 keeps the menu bar's order in one protected file. Thaw shows a panel, you pick that file, and Thaw can read and change that file and no other. With it, items move into place without your pointer moving.
 
 If you decline, Thaw offers Full Disk Access as a fallback. It never asks for that first.
 

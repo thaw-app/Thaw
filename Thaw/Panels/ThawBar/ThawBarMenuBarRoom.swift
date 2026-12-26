@@ -45,12 +45,24 @@ nonisolated struct ThawBarMenuBarRoom: Equatable {
     }
 
     @MainActor
-    static func live(on screen: NSScreen, appState: AppState) -> Self? {
+    private static func hasMenuBar(on screen: NSScreen, _ menuBarManager: MenuBarManager) -> Bool {
+        !menuBarManager.isMenuBarHiddenBySystem
+            && !menuBarManager.isMenuBarHiddenBySystemUserDefaults
+            && screen.isSystemMenuBarVisible()
+    }
+
+    /// live(on:appState:), without holding the main thread while the app in front answers.
+    @MainActor
+    static func read(on screen: NSScreen, appState: AppState) async -> Self? {
+        guard hasMenuBar(on: screen, appState.menuBarManager) else { return nil }
+        let titles = await screen.readApplicationMenuTitles()
+        return live(on: screen, appState: appState, titles: titles)
+    }
+
+    @MainActor
+    static func live(on screen: NSScreen, appState: AppState, titles: [MenuBarTitleFrame]? = nil) -> Self? {
         let menuBarManager = appState.menuBarManager
-        guard !menuBarManager.isMenuBarHiddenBySystem,
-              !menuBarManager.isMenuBarHiddenBySystemUserDefaults,
-              screen.isSystemMenuBarVisible()
-        else { return nil }
+        guard hasMenuBar(on: screen, menuBarManager) else { return nil }
         let display = CGDisplayBounds(screen.displayID)
         let menuBar = CGRect(x: display.minX, y: display.minY, width: display.width, height: screen.getMenuBarHeightEstimate())
 
@@ -68,7 +80,7 @@ nonisolated struct ThawBarMenuBarRoom: Equatable {
         let shown = covered?.itemFrames(on: screen.displayID)
             ?? reserving(covered?.awayWidth(besides: items) ?? 0, before: items.map(\.bounds), in: menuBar) + overflowControls
         return find(
-            titles: screen.applicationMenuTitles(),
+            titles: titles ?? screen.applicationMenuTitles(),
             menuBar: menuBar,
             notch: screen.frameOfNotch,
             taken: shown + workspaceBars

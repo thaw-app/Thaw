@@ -18,11 +18,20 @@ final class ThawBarItemSource: ThawBarSource {
     private let folderMembers: [String]?
     /// Off for thaw:// requests, which list and open a folder's items one by one.
     private let foldsKeptFolders: Bool
+    /// Opens a folder's members from a row that is not a Thaw Bar panel. Nil opens them under the open bar.
+    private let opensFolder: (([String], NSScreen) -> Void)?
     /// Picks the Thaw icon's picture. Kept here because the control item publishes it through Combine, not Observation.
     private var visibleControlItemState: ControlItem.HidingState
     @ObservationIgnored private var visibleControlItemStateSubscription: AnyCancellable?
 
-    init(appState: AppState, section: MenuBarSection.Name, folderMembers: [String]? = nil, foldsKeptFolders: Bool = false) {
+    init(
+        appState: AppState,
+        section: MenuBarSection.Name,
+        folderMembers: [String]? = nil,
+        foldsKeptFolders: Bool = false,
+        opensFolder: (([String], NSScreen) -> Void)? = nil
+    ) {
+        self.opensFolder = opensFolder
         self.appState = appState
         self.section = section
         self.folderMembers = folderMembers
@@ -95,8 +104,15 @@ final class ThawBarItemSource: ThawBarSource {
     /// Shows the folder's items under its icon on the open bar, or closes them when they are already out.
     private func openFolder(_ id: UUID, on display: CGDirectDisplayID) -> Bool {
         guard let group = appState.itemGroupManager.groupSet.groups.first(where: { $0.id == id }),
-              let screen = NSScreen.screens.first(where: { $0.displayID == display }),
-              let bar = appState.menuBarManager.thawBarPanelIfCreated, bar.isOpen
+              let screen = NSScreen.screens.first(where: { $0.displayID == display })
+        else {
+            return false
+        }
+        if let opensFolder {
+            opensFolder(group.memberIdentifiers, screen)
+            return true
+        }
+        guard let bar = appState.menuBarManager.thawBarPanelIfCreated, bar.isOpen
         else {
             return false
         }

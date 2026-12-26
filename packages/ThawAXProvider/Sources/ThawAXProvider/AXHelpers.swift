@@ -183,7 +183,7 @@ public nonisolated enum AXHelpers {
     }
 
     /// More children than any app's menu bar has; past it the read is not attempted.
-    public static let applicationMenuChildLimit = 64
+    public static let applicationMenuChildLimit = AXDisplayedMenuBar.childLimit
 
     /// The union of the frames menuTitleFrame finds, or nil when children exceed the limit or the
     /// reads outlast budget. Each read is a synchronous call into another app.

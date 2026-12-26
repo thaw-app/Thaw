@@ -50,9 +50,9 @@ struct LayoutDetailTabs: View {
                 ControlCenterReplacementsSection(settings: settings)
             case .yourItems:
                 CustomMenuBarItemsSection(customItems: appState.customItems)
-                LeadingBarSection(store: appState.leadingBar.store)
             case .options:
                 LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
+                LeadingBarSection(store: appState.leadingBar.store)
                 HidingMethodSection(settings: settings)
                 if canArrangeLayout {
                     LayoutResetControls(

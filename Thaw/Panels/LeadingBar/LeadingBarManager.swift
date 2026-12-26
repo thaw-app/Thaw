@@ -9,25 +9,32 @@ import AppKit
 import Combine
 import MenuBarModel
 import SwiftUI
+import ThawBar
 
-/// Keeps a bar with the user's profiles and shortcuts after the front app's menus on every display.
+/// Keeps the Hidden items in a row after the front app's menus on every display, like a Thaw Bar that never closes.
 @MainActor
 final class LeadingBarManager {
     /// The menus of an app that just came forward take a moment to settle.
     private static let settleDelays: [Duration] = [.zero, .milliseconds(120), .milliseconds(400), .milliseconds(1200)]
 
     let store = LeadingBarStore()
-    private var runner = CustomItemActionRunner()
     private weak var appState: AppState?
     private var panels: [CGDirectDisplayID: NSPanel] = [:]
     private var changes = Set<AnyCancellable>()
     private var contentTask: Task<Void, Never>?
     private var placeTask: Task<Void, Never>?
-    private let diagLog = DiagLog(category: "LeadingBar")
+    /// Something changed while the bar was being placed.
+    private var needsAnotherPass = false
+    private var source: ThawBarItemSource?
+    private var host: ThawBarAppHost?
+    /// Each shade holds for the brightness it was read at.
+    private var shades: [CGDirectDisplayID: ReadShade] = [:]
+    private var shadeTask: Task<Void, Never>?
 
     isolated deinit {
         contentTask?.cancel()
         placeTask?.cancel()
+        shadeTask?.cancel()
     }
 
     func performSetup(with appState: AppState) {
@@ -53,6 +60,10 @@ final class LeadingBarManager {
 
     private func start() {
         guard changes.isEmpty, let appState else { return }
+        host = ThawBarAppHost(appState: appState)
+        source = ThawBarItemSource(appState: appState, section: .hidden, foldsKeptFolders: true) { [weak self] members, screen in
+            self?.toggleFolder(members, on: screen)
+        }
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
             .map { _ in /* Only the moment matters. */ }
             .merge(with: appState.menuBarManager.revealedSectionChanges.map { _ in })
@@ -61,24 +72,24 @@ final class LeadingBarManager {
             // The menu bar can be set to hide itself.
             .merge(with: NSApp.publisher(for: \.currentSystemPresentationOptions).dropFirst().map { _ in })
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.place(settling: true) }
+            .sink { [weak self] in
+                self?.readShades()
+                self?.place(settling: true)
+            }
             .store(in: &changes)
         let observation = Task { [weak self, weak appState] in
             let watched = Observations { [weak self, weak appState] in
                 Watched(
-                    contents: self?.store.contents,
                     showsThawBar: appState?.navigationState.isThawBarPresented ?? false,
-                    hasProfiles: appState?.profilesFeature.isOn ?? false,
-                    profiles: appState?.profileManager.profiles ?? [],
-                    activeProfileID: appState?.profileManager.activeProfileID,
+                    rows: NSScreen.screens.map { self?.wholeRow(on: $0) },
                     itemEdges: appState?.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds.minX) ?? [],
-                    brightness: NSScreen.screens.map { screen in
-                        appState?.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen)
-                    }
+                    brightness: NSScreen.screens.map { self?.isBright($0) },
+                    shapePanels: appState.map { Set($0.appearanceManager.overlayPanels.map(ObjectIdentifier.init)) } ?? []
                 )
             }
             var last: Watched?
             for await latest in watched where latest != last {
+                if last?.brightness != latest.brightness { self?.readShades() }
                 last = latest
                 self?.place(settling: false)
             }
@@ -86,76 +97,155 @@ final class LeadingBarManager {
         AnyCancellable { observation.cancel() }.store(in: &changes)
     }
 
+    private struct Row: Equatable {
+        var ids: [String]
+        var widths: ThawBarRowWidths
+    }
+
+    private func wholeRow(on screen: NSScreen) -> Row? {
+        guard let source, let host else { return nil }
+        return Row(
+            ids: source.entries(on: screen.displayID).map(\.id),
+            widths: ThawBarRow.widths(of: source, host: host, on: screen)
+        )
+    }
+
     private struct Watched: Equatable {
-        var contents: LeadingBarContents?
         var showsThawBar: Bool
-        var hasProfiles: Bool
-        var profiles: [ProfileMetadata]
-        var activeProfileID: UUID?
+        var rows: [Row?]
         var itemEdges: [CGFloat]
         var brightness: [Bool?]
+        /// Replaced ones start without the bar's width.
+        var shapePanels: Set<ObjectIdentifier>
+    }
+
+    private struct ReadShade: Equatable {
+        var shade: MenuBarIconShade
+        var isBright: Bool?
     }
 
     private func stop() {
         changes.removeAll()
         placeTask?.cancel()
         placeTask = nil
+        shadeTask?.cancel()
+        shades = [:]
         Array(panels.keys).forEach(hide)
+        source = nil
+        host = nil
     }
 
     private func place(settling: Bool) {
-        // A settling pass still under way also covers this change.
-        guard settling || placeTask == nil else { return }
+        guard settling || placeTask == nil else {
+            needsAnotherPass = true
+            return
+        }
         placeTask?.cancel()
         placeTask = Task { [weak self] in
             for delay in settling ? Self.settleDelays : [.zero] {
                 if delay > .zero { try? await Task.sleep(for: delay) }
                 guard !Task.isCancelled else { return }
-                self?.placeNow()
+                self?.needsAnotherPass = false
+                await self?.placeNow()
             }
+            while !Task.isCancelled, self?.needsAnotherPass == true {
+                self?.needsAnotherPass = false
+                await self?.placeNow()
+            }
+            guard !Task.isCancelled else { return }
             self?.placeTask = nil
         }
     }
 
-    private func placeNow() {
+    private func placeNow() async {
         guard let appState else { return }
         let screens = NSScreen.screens
         for gone in Set(panels.keys).subtracting(screens.map(\.displayID)) {
             hide(gone)
         }
         for screen in screens {
-            place(on: screen, appState: appState)
+            let room = await ThawBarMenuBarRoom.read(on: screen, appState: appState)
+            guard !Task.isCancelled else { return }
+            place(on: screen, in: room, appState: appState)
         }
     }
 
-    private func place(on screen: NSScreen, appState: AppState) {
-        guard let room = ThawBarMenuBarRoom.live(on: screen, appState: appState), !isThawBarInMenuBar(of: screen, appState) else {
-            hide(screen.displayID)
+    private func place(on screen: NSScreen, in room: ThawBarMenuBarRoom?, appState: AppState) {
+        let displayID = screen.displayID
+        guard let room, let source, let host, !isThawBarInMenuBar(of: screen, appState) else {
+            hide(displayID)
             return
         }
-        let placement = LeadingBarPlacement.find(
+        let placement = LeadingBarPlacement(
             room: room,
-            display: CGDisplayBounds(screen.displayID),
-            itemFrames: appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds),
-            contents: store.contents,
-            profiles: appState.profilesFeature.isOn ? appState.profileManager.profiles : [],
-            activeProfileID: appState.profileManager.activeProfileID
+            display: CGDisplayBounds(displayID),
+            itemFrames: appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds)
         )
-        guard let placement, let frame = NSScreen.cocoaRect(fromCG: placement.frame) else {
-            hide(screen.displayID)
+        guard let fit = ThawBarRow.widths(of: source, host: host, on: screen).fit(in: placement.room.width),
+              let frame = NSScreen.cocoaRect(fromCG: placement.frame(width: fit.width))
+        else {
+            hide(displayID)
             return
         }
-        let view = LeadingBarView(
-            fit: placement.fit,
-            profiles: placement.profiles,
-            activeProfileID: placement.activeProfileID,
-            shortcuts: placement.shortcuts,
-            isBarBright: appState.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen),
-            resolver: runner.resolver,
-            applyProfile: { [weak self] in self?.applyProfile($0) },
-            run: { [weak self] in self?.run($0) }
-        )
-        show(view, at: frame, on: screen.displayID)
+        let row = ThawBarRow(source: source, host: host, section: .hidden, screen: screen, fit: fit) { [weak self] in
+            self?.toggleThawBar(on: screen)
+        }
+        show(LeadingBarView(row: row, ink: ink(on: screen)), at: frame, on: displayID)
+        extendShape(by: fit.width, on: displayID)
+    }
+
+    /// The menus' own ink. Until the icons' shade has been read, the bar's brightness stands in for it.
+    private func ink(on screen: NSScreen) -> Color? {
+        let isBright = isBright(screen)
+        if let read = shades[screen.displayID], read.isBright == isBright { return read.shade == .dark ? .black : .white }
+        return isBright.map { $0 ? .black : .white }
+    }
+
+    private func isBright(_ screen: NSScreen) -> Bool? {
+        appState?.menuBarManager.averageColors[screen.displayID]?.isBright(for: screen)
+    }
+
+    private func readShades() {
+        shadeTask?.cancel()
+        shadeTask = Task { [weak self] in
+            for screen in NSScreen.screens {
+                let isBright = self?.isBright(screen)
+                let shade = await MenuBarIconShade.read(displayID: screen.displayID)
+                guard !Task.isCancelled, let self else { return }
+                let read = shade.map { ReadShade(shade: $0, isBright: isBright) }
+                if let read, shades[screen.displayID] != read {
+                    shades[screen.displayID] = read
+                    place(settling: false)
+                }
+            }
+        }
+    }
+
+    /// The split shape drawn behind the menus reaches around the bar too.
+    private func extendShape(by width: CGFloat, on displayID: CGDirectDisplayID) {
+        for panel in appState?.appearanceManager.overlayPanels ?? [] where panel.owningScreen.displayID == displayID {
+            panel.applicationMenu.barWidth = width
+        }
+    }
+
+    private func toggleThawBar(on screen: NSScreen) {
+        guard let bar = appState?.menuBarManager.thawBarPanel else { return }
+        if bar.isVisible {
+            bar.close()
+        } else {
+            bar.show(section: .hidden, on: screen)
+        }
+    }
+
+    /// Opens a folder in a Thaw Bar under the pointer, or closes it when it is out.
+    private func toggleFolder(_ members: [String], on screen: NSScreen) {
+        guard let bar = appState?.menuBarManager.thawBarPanel else { return }
+        if bar.isVisible, bar.presentation == .folder, bar.folderMemberIdentifiers == members, bar.screen == screen {
+            bar.close()
+            return
+        }
+        let pointer = CGRect(origin: NSEvent.mouseLocation, size: CGSize(width: 1, height: 1))
+        bar.show(section: .hidden, on: screen, presentation: .folder, folderMembers: members, openedFrom: pointer)
     }
 
     /// The Thaw Bar takes the same place while it is open in the menu bar.
@@ -181,24 +271,19 @@ final class LeadingBarManager {
 
     private func hide(_ displayID: CGDirectDisplayID) {
         guard let panel = panels.removeValue(forKey: displayID) else { return }
+        extendShape(by: 0, on: displayID)
         panel.unregisterAsMenuBarOverlay()
         panel.orderOut(nil)
     }
+}
 
-    private func applyProfile(_ id: UUID) {
-        guard let appState, appState.profileManager.layoutTask == nil, id != appState.profileManager.activeProfileID else { return }
-        do {
-            try appState.profileManager.switchToProfile(id: id, on: appState)
-        } catch {
-            diagLog.error("Could not apply profile \(id): \(error)")
-            NSAlert(error: error).runModal()
-        }
-    }
+private struct LeadingBarView: View {
+    let row: ThawBarRow
+    /// Nil follows the system's appearance.
+    let ink: Color?
 
-    private func run(_ shortcut: CustomItemAction) {
-        if !runner.run(shortcut) {
-            diagLog.error("Could not find what a \(shortcut.kind.rawValue) shortcut opens")
-        }
+    var body: some View {
+        row.foregroundStyle(ink ?? .primary)
     }
 }
 
