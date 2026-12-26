@@ -28,6 +28,8 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 142**
 
+Happy holidays from the Thaw team! Thank you for testing the betas, reporting bugs, translating Thaw and sending fixes.
+
 > [!WARNING]
 > Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
 
