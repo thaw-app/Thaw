@@ -91,7 +91,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     /// Access granted in System Settings takes effect without a relaunch.
     func applicationDidBecomeActive(_: Notification) {
-        model?.refresh()
+        model?.refresh(.activation)
         engineHost?.startIfReady()
         clockBridge?.synchronize()
     }
@@ -179,10 +179,10 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.statusItem?.panelFinishedPickingFile()
-                // A setting or a grant changed: pick up the grants and read everything again.
+                // A setting or a grant changed. Pick up the grants before refreshing.
                 MenuBarLayoutTableAccess.shared.activateIfNeeded()
                 PunktoNativeHider.appListAccess.activateIfNeeded()
-                self?.model?.refresh()
+                self?.model?.refresh(.settings)
                 self?.updates.settingChanged()
                 self?.itemLinks?.noteChange()
             }

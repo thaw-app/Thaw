@@ -7,6 +7,12 @@
 
 /// The grants the panel lists, and how far each goes.
 extension PunktoModel {
+    enum RefreshReason {
+        case forced
+        case settings
+        case activation
+    }
+
     enum Access: Equatable {
         case granted
         /// Granted with Choose Apps, which isn't enough.
@@ -27,5 +33,44 @@ extension PunktoModel {
     var appListAccess: Access? {
         guard hidingMethod == .native else { return nil }
         return status == .needsAppListAccess ? .missing : .granted
+    }
+
+    func grantAccessibility() {
+        environment.requestAccessibility()
+    }
+
+    func grantAppListAccess() {
+        environment.requestAppListAccess()
+        refresh()
+    }
+
+    func narrowList() async {
+        environment.narrowList()
+        await refreshPanel()
+    }
+
+    var hidingAccess: (accessibility: Bool, layout: Bool) {
+        (environment.hasAccessibility(), environment.canReorder())
+    }
+
+    /// Hides the chosen apps the other way. What the old method hid comes back first.
+    func setHidingMethod(_ method: PunktoHidingMethod) {
+        environment.setHidingMethod(method)
+        refresh()
+    }
+
+    /// Whether the current hide can be kept without restarting late-item checks.
+    func canKeepHiding(
+        previousStatus: Status,
+        previousMethod: PunktoHidingMethod,
+        lastHideAccess: (accessibility: Bool, layout: Bool)?,
+        applied: Set<String>
+    ) -> Bool {
+        let access = hidingAccess
+        return previousStatus == .ready && status == .ready
+            && previousMethod == .full && hidingMethod == .full
+            && access.accessibility && lastHideAccess.map { $0 == access } == true
+            && !environment.needsAccessibilityReapply()
+            && applied == (isShowingHidden ? [] : hidden) && !hidingFailed
     }
 }

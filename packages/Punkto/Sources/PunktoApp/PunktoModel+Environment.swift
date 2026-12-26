@@ -15,6 +15,10 @@ extension PunktoModel {
         var hide: (Set<String>) -> Bool
         /// Whether the menu bar process's last hide failed. The panel process reads it, as it hides nothing itself.
         var hidingFailed: () -> Bool = { false }
+        /// The Full hider fell back to bundle IDs, possibly without a request from the model.
+        var needsAccessibilityReapply: () -> Bool = { false }
+        /// Reads the current bar once, preserving any late-item checks already in progress.
+        var scanForNewItems: () -> Void = {}
         /// Whether the menu bar's order file can be read, without which a reorder can't reach the bar.
         var canReorder: () -> Bool = { true }
         /// Waits for the last hide to reach the bar.
