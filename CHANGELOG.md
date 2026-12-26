@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
+
 ## [3.1.0-beta.2] - 2026-12-26
 
 **macOS 27 only · Build 142**

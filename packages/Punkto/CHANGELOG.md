@@ -26,6 +26,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### Changed
 
+- **The panel uses the same glass as Control Center, and its text turns light or dark with the menu bar.**
 - **The bar eases in from where you opened it and closes back the way it came, as in Thaw.**
 - **A new install hides with Native on every macOS 27 version, and if you're updating, Punkto keeps the hiding method you had.**
 - **Copy Details and Save Logs now check whether Thaw is running and which permissions Punkto has** each time you use them. The report distinguishes limited Accessibility access from none and lists Menu Bar Layout and Control Center app list access separately. By @rodrigomcps.

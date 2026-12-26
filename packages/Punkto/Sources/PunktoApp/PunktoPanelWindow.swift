@@ -8,7 +8,7 @@
 import AppKit
 import ThawUI
 
-/// The glass window the panel shows in, shared with Thaw's icon pane. It takes clicks and keys
+/// The window the panel shows in, shared with Thaw's icon pane. It takes clicks and keys
 /// without making Punkto the active app.
 final class PunktoPanelWindow: MenuBarPanelWindow {
     /// Opens the panel at frame: dropping out of the menu bar under the status item, or sliding in as a sidebar.
@@ -19,10 +19,6 @@ final class PunktoPanelWindow: MenuBarPanelWindow {
         case .sidebar: slide.present { orderFrontRegardless() }
         }
         makeKey()
-        // The shadow follows the drawn shape only once the content has drawn.
-        DispatchQueue.main.async { [weak self] in
-            self?.invalidateShadow()
-        }
     }
 
     /// Takes the panel away, then calls done: a sidebar slides out first, and a panel under the item goes at once.

@@ -159,8 +159,8 @@ private final class PanelProcessController {
         watch()
     }
 
-    /// Shows the panel at frame in a window of its own: one sheet of glass under the item, or a clear window whose
-    /// cards draw their glass. A change of placement opens the panel again in the other.
+    /// Shows the panel at frame in a window of its own: one sheet of glass under the item, or a sidebar's
+    /// cards. A change of placement opens the panel again in the other.
     private func open(at frame: PanelFrame) {
         // The window the content sizes, which an earlier placement's content no longer reaches.
         let target = PanelFitTarget()
@@ -193,19 +193,10 @@ private final class PanelProcessController {
         .onGeometryChange(for: CGSize.self, of: \.size) { size in
             target.window?.fit(size)
         }
-        let window: PunktoPanelWindow
-        let size: NSSize
-        switch frame.placement {
-        case .underIcon:
-            let host = NSHostingView(rootView: content)
-            size = host.fittingSize
-            window = PunktoPanelWindow(content: host)
-        case .sidebar:
-            // The host is taller than the window, and the cards stay at its top.
-            let host = NSHostingView(rootView: content.frame(maxHeight: .infinity, alignment: .top))
-            size = host.fittingSize
-            window = PunktoPanelWindow(content: PanelHostFrame(host: host), drawsGlass: false)
-        }
+        // The host is taller than the window, and the panel stays at its top.
+        let host = NSHostingView(rootView: content.frame(maxHeight: .infinity, alignment: .top))
+        let size = host.fittingSize
+        let window = PunktoPanelWindow(content: PanelHostFrame(host: host))
         target.window = window
         self.window = window
         window.isPinned = PunktoSettings.panelPinned(in: .standard)

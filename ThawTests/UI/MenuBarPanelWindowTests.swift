@@ -14,8 +14,8 @@ import ThawBar
 @MainActor
 @Suite("Menu bar panel window")
 struct MenuBarPanelWindowTests {
-    @Test("The window floats over the bar, takes keys without activating, and draws its content on glass")
-    func window() throws {
+    @Test("The window floats over the bar, takes keys without activating, and leaves the glass to its content")
+    func window() {
         let content = NSView()
         let window = MenuBarPanelWindow(content: content)
         #expect(window.styleMask.contains(.nonactivatingPanel))
@@ -23,22 +23,19 @@ struct MenuBarPanelWindowTests {
         #expect(window.canBecomeKey)
         #expect(!window.hidesOnDeactivate)
         #expect(!window.isVisible)
-        let glass = try #require(window.contentView?.subviews.first as? NSGlassEffectView)
-        #expect(glass.contentView === content)
-        #expect(window.contentView?.layer?.masksToBounds == true)
+        #expect(window.contentView === content)
+        #expect(!window.hasShadow)
     }
 
-    @Test("Content that draws its own glass is the window's content, unshadowed, and resizing leaves its subviews alone")
-    func ownGlass() {
-        let content = NSView()
-        let child = NSView(frame: NSRect(x: 1, y: 2, width: 3, height: 4))
-        content.addSubview(child)
-        let window = MenuBarPanelWindow(content: content, drawsGlass: false)
-        #expect(window.contentView === content)
-        #expect(!window.hasShadow && MenuBarPanelWindow(content: NSView()).hasShadow)
-        let item = CGRect(x: Self.visible.minX, y: Self.visible.maxY, width: 24, height: 24)
-        window.place(PanelFrame(.underIcon, under: item, in: Self.visible, width: 300), size: CGSize(width: 300, height: 200))
-        #expect(child.frame == NSRect(x: 1, y: 2, width: 3, height: 4))
+    @Test("The panel is light only over a light menu bar, as Control Center is, and dark where macOS doesn't say")
+    func menuBarLook() {
+        #expect(MenuBarPanelWindow.appearance(menuBarIsDark: false)?.name == .aqua)
+        #expect(MenuBarPanelWindow.appearance(menuBarIsDark: true)?.name == .darkAqua)
+        #expect(MenuBarPanelWindow.appearance(menuBarIsDark: nil)?.name == .darkAqua)
+        let window = MenuBarPanelWindow(content: NSView())
+        #expect(window.appearance == nil)
+        window.place(PanelFrame(.underIcon, under: Self.barItem, in: Self.visible, width: 300), size: CGSize(width: 300, height: 200))
+        #expect(window.appearance != nil, "it takes the bar's look as it is placed")
     }
 
     @Test("The window opens under the item, keeps its top edge as it grows, and stays on screen", arguments: [
@@ -61,7 +58,6 @@ struct MenuBarPanelWindowTests {
         #expect(window.frame.height == 320)
         window.fit(.zero)
         #expect(window.frame.height == 320, "an unmeasured size changes nothing")
-        #expect(window.contentView?.subviews.first?.frame == window.contentView?.bounds)
     }
 
     /// A screen with a 24 pt menu bar above and a 40 pt Dock below.
