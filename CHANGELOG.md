@@ -72,6 +72,7 @@ the items under New and Fixed.
 - With Native hiding, an app you keep in Visible that did not fit now comes out left of Thaw's icon when you open it from the Thaw Bar, a group whole, like any hidden item. It takes the place you gave it again once there is room for it. By @mackid1993.
 - With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
 - The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
+- [OpenChamber](https://github.com/openchamber/openchamber) is no longer listed twice in Layout and the Thaw Bar after it shows a count of waiting approvals or errors.
 - Now Playing keeps its cover art in Settings › Layout and the Thaw Bar when the art has little color, instead of showing a solid square.
 - Settings › Layout no longer uses more and more memory the longer it stays open.
 - Thaw now says when it runs from outside the Applications folder, which can keep its icon off the menu bar. General, Layout and Troubleshooting name the cause and how to fix it. Reported by @davidcelis in [#1699](https://github.com/thaw-app/Thaw/issues/1699).

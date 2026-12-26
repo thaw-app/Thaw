@@ -20,6 +20,12 @@ extension MenuBarItemTag {
         singleItemCalendarBundleMatchers.contains { bundleID.hasPrefix($0.prefix) && bundleID.hasSuffix($0.suffix) }
     }
 
+    /// Apps whose one item is untitled until its title shows a count.
+    static let singleItemCountBundleMatchers: [(prefix: String, suffix: String)] = [
+        // OpenChamber's single status item shows Item-0, or a count of waiting approvals (◆ 1) or errors (▲ 1).
+        (prefix: "dev.openchamber.desktop", suffix: ""),
+    ]
+
     /// Drops weather conditions, months, AM/PM, the weekday in a weekday clock and a battery's
     /// charge state after the reading's numbers have been replaced with #.
     static func collapsingReadingWords(_ neutralized: String) -> String {
