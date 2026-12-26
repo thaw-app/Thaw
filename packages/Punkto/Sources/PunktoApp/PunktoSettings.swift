@@ -163,6 +163,8 @@ nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {
     case puck
     /// An eye, crossed out while apps are hidden.
     case eye
+    /// Thaw's chevron: it points left while apps are hidden, right while everything is on the bar.
+    case chevron
     /// A picture the user chose.
     case custom
     /// No item at all. Opening Punkto again from Finder or Spotlight brings the panel up.

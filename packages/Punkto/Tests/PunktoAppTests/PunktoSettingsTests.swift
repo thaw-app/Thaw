@@ -91,6 +91,8 @@ struct PunktoSettingsTests {
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
         scratch.defaults.set("none", forKey: PunktoSettings.iconStyleKey)
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .none)
+        scratch.defaults.set("chevron", forKey: PunktoSettings.iconStyleKey)
+        #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .chevron)
         scratch.defaults.set("star", forKey: PunktoSettings.iconStyleKey)
         #expect(PunktoSettings.iconStyle(in: scratch.defaults) == .dot)
     }

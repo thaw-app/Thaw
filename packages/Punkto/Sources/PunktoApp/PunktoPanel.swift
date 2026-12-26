@@ -115,6 +115,7 @@ struct PunktoPanel: View {
                 Text("Puck", bundle: .module).tag(PunktoIconStyle.puck)
                 Text("Ellipsis", bundle: .module).tag(PunktoIconStyle.ellipsis)
                 Text("Eye", bundle: .module).tag(PunktoIconStyle.eye)
+                Text("Chevron", bundle: .module).tag(PunktoIconStyle.chevron)
                 Text("Image", bundle: .module).tag(PunktoIconStyle.custom)
                 Divider()
                 Text("None", bundle: .module).tag(PunktoIconStyle.none)

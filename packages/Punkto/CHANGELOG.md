@@ -22,6 +22,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 - **Settings has a switch that keeps that indicator hidden while apps use the override. It needs access to one file you pick, or Full Disk Access.**
 - **The panel can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.**
 - **The sidebar looks like Thaw's: Visible and Hidden are glass cards you can fold, with Settings, More and the pin in a bar under them.**
+- **Menu Bar Icon has a Chevron, which points left while apps are hidden and right while everything is on the bar.**
 - **When a hidden app shows a badge on its Dock icon, such as unread messages, a dot appears on Punkto's icon, and the bar and the panel show the badge on that app.**
 - **The panel tells you when Punkto runs from outside the Applications folder, where macOS can leave its icon off the menu bar.**
 - **A note in the panel and a link in Privacy open a page on the website that lists what Punkto can access.**
