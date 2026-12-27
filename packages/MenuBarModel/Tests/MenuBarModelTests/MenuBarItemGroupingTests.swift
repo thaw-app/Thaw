@@ -91,6 +91,18 @@ struct MenuBarItemGroupingTests {
     }
 
     @Test
+    func itemsOfABundleThatHidesThemSinglyDoNotGroup() {
+        // A bundle no other test uses, as the setting is shared.
+        let single = tag("com.example.single", "Card")
+        let tags = [single, tag("com.example.single", "Other"), tag("com.a", "1"), tag("com.a", "2")]
+        #expect(MenuBarItemGrouping.groups(in: tags).count == 2)
+        MenuBarItemGrouping.setSinglyHiddenBundles(["com.example.single"])
+        defer { MenuBarItemGrouping.setSinglyHiddenBundles([]) }
+        #expect(!MenuBarItemGrouping.isGroupable(single))
+        #expect(MenuBarItemGrouping.groups(in: tags).map(\.namespace) == [.string("com.a")])
+    }
+
+    @Test
     func groupsOrderedByFirstMember() {
         let tags = [
             tag("com.b", "1"),

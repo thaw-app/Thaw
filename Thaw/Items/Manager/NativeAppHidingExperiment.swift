@@ -84,7 +84,14 @@ final class NativeAppHidingExperiment {
     private(set) var userSwitchedOffBundleIDs: Set<String> = []
 
     /// A watchable copy of isActive, set at each start and stop; the controller itself isn't observable.
-    private(set) var isRunning = false
+    private(set) var isRunning = false {
+        didSet { Self.setHidesModuleItemsSingly(isRunning) }
+    }
+
+    /// The Widgets module hides its items one by one, but only while Native hiding runs.
+    private static func setHidesModuleItemsSingly(_ hidesSingly: Bool) {
+        MenuBarItemGrouping.setSinglyHiddenBundles(hidesSingly ? [ModuleItemHiding.bundleIdentifier] : [])
+    }
 
     /// What the app last sent about whether Native hiding runs; set only in the settings process.
     private var mirroredIsRunning: Bool?
@@ -97,6 +104,7 @@ final class NativeAppHidingExperiment {
     func mirrorIsRunning(_ running: Bool) {
         if mirroredIsRunning != running {
             mirroredIsRunning = running
+            Self.setHidesModuleItemsSingly(running)
         }
     }
 
@@ -176,13 +184,28 @@ final class NativeAppHidingExperiment {
         observationTask?.cancel()
     }
 
-    /// Run before the section engine starts, even when the experiment is off.
-    func recoverPreviousSession() {
+    @ObservationIgnored private var moduleItems: ModuleItemHiding?
+
+    /// Bundles that have some of their items hidden and the others on the bar.
+    var partlyHiddenBundleIDs: Set<String> {
+        moduleItems?.hiddenItems.isEmpty == false ? [ModuleItemHiding.bundleIdentifier] : []
+    }
+
+    /// Run before the section engine starts, even when the experiment is off. The saved choice stands in for
+    /// isRunning until the start, so nothing gathers the module's items into one section before it.
+    func recoverPreviousSession(settings: LayoutSettings) {
+        Self.setHidesModuleItemsSingly(settings.enableNativeAppHiding || !HidingMethod.isFullAvailable)
         controller.recoverPreviousSession()
     }
 
     /// `beforeStopping` runs while Native still hides its apps.
-    func start(controller sectionController: RuntimeSectionController, settings: LayoutSettings, beforeStopping: @escaping @MainActor () async -> Void = { /* Nothing to do first. */ }) {
+    func start(
+        controller sectionController: RuntimeSectionController,
+        settings: LayoutSettings,
+        context: RuntimeSectionContextAdapter,
+        beforeStopping: @escaping @MainActor () async -> Void = { /* Nothing to do first. */ }
+    ) {
+        moduleItems = .live(controller: sectionController, context: context) { [weak self] in self?.isActive == true }
         controller.attach(to: sectionController)
         self.settings = settings
         // Before the first start, which takes over the apps it hides.

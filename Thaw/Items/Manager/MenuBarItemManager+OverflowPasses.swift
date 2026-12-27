@@ -367,7 +367,7 @@ extension MenuBarItemManager {
             arrangementIsManual: arrangementIsManual,
             nativeHiding: host.isNativeHidingActive()
         )
-        let concealed = sectionController?.effectivelyConcealedIdentifiers ?? []
+        let concealed = sectionController?.concealedIdentifiers ?? []
         let onBar = Set(itemCache.managedItems.filter { !concealed.contains($0.canonicalIdentifier) }.map(\.uniqueIdentifier))
         return order?.filter(onBar.contains)
     }

@@ -156,7 +156,7 @@ extension MenuBarItemImageCache {
             of: drawn,
             appState: appState,
             freshBounds: !isOutOfSight,
-            concealedIdentifiers: controller.effectivelyConcealedIdentifiers.subtracting(drawnKeys),
+            concealedIdentifiers: controller.concealedIdentifiers.subtracting(drawnKeys),
             // A target that kept failing while it was not drawn gets a fresh try now that it is.
             forgivenTags: Set(drawn.map(\.tag)),
             geometryOwners: reader.geometryOwners,

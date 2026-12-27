@@ -159,7 +159,7 @@ final class MenuBarItemAlertRevealWatcher {
     }
 
     private static func reveal(_ identifier: String, through controller: any MenuBarSectionControlling) {
-        controller.revealItemTemporarily(identifier)
+        controller.revealItemForAWhile(identifier)
         controller.scheduleTemporaryItemConcealUnlessHeld(identifier)
     }
 

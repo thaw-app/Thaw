@@ -24,6 +24,12 @@ struct WidgetsView: View {
     @State private var widget = StatusIconWidgetController.shared
     @State private var manualSamples = StatusIconSamples()
     @State private var didRestoreSamples = false
+    /// Whether Thaw takes the module's requests, so the option to make them is offered.
+    private let canAskForAttention: Bool
+
+    init(canAskForAttention: Bool = false) {
+        self.canAskForAttention = canAskForAttention
+    }
 
     private var composition: StatusIconComposition {
         StatusIconComposition(outer: outer, outerSource: outerSource, center: center, bottom: bottom, bottomSource: bottomSource)
@@ -43,7 +49,7 @@ struct WidgetsView: View {
 
     var body: some View {
         Form {
-            ThawSection("Live widgets") { CardPlacementRows() }
+            ThawSection("Live widgets") { CardPlacementRows(canAskForAttention: canAskForAttention) }
             ThawSection("Icon builder") {
                 VStack(alignment: .leading, spacing: ThawSpacing.base) {
                     Text("Combine up to three indicators in one icon.")

@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import Synchronization
 
 /// Groups same-bundle items within a section so the UI can gather scattered members into one movable cluster.
 /// Pure, tag-driven rules allow tests without a live menu bar or AppKit views.
@@ -35,14 +36,29 @@ public enum MenuBarItemGrouping {
         }
     }
 
+    private static let singlyHiddenBundles = Mutex<Set<String>>([])
+
+    /// Names the bundles that hide each of their items when Thaw asks, so macOS hiding apps as a whole doesn't tie
+    /// those items together. Empty until the app says otherwise.
+    public static func setSinglyHiddenBundles(_ bundleIDs: Set<String>) {
+        singlyHiddenBundles.withLock { $0 = bundleIDs }
+    }
+
+    static func hidesItemsSingly(_ tag: MenuBarItemTag) -> Bool {
+        guard let bundleID = tag.namespace.bundleIdentifier else { return false }
+        return singlyHiddenBundles.withLock { $0.contains(bundleID) }
+    }
+
     /// Only third-party apps group; system and MenuBarAgent namespaces would merge unrelated Apple modules.
-    /// Excludes Thaw controls, fixed anchors, immovable items, and UUID or null namespaces.
+    /// Excludes Thaw controls, fixed anchors, immovable items, UUID or null namespaces, and bundles that hide
+    /// their items one by one.
     public static func isGroupable(_ tag: MenuBarItemTag) -> Bool {
         guard tag.namespace.isString else { return false }
         guard !tag.isSystemItem else { return false }
         guard tag.namespace != .menuBarAgent else { return false }
         guard !tag.isThawOwnedNamespace else { return false }
         guard !tag.isLayoutAnchoredSystemItem else { return false }
+        guard !hidesItemsSingly(tag) else { return false }
         return tag.isMovable
     }
 

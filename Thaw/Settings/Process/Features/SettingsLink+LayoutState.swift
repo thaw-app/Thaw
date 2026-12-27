@@ -132,7 +132,7 @@ extension LayoutState.Sections {
             order: Dictionary(uniqueKeysWithValues: controller.sectionItemOrder.map { ($0.key.rawValue, $0.value) }),
             assignment: controller.sectionAssignment,
             overflowHidden: controller.overflowHiddenIdentifiers.sorted(),
-            concealed: controller.effectivelyConcealedIdentifiers.sorted()
+            concealed: controller.concealedIdentifiers.sorted()
         )
     }
 }

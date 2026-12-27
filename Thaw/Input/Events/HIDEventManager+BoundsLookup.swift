@@ -81,7 +81,7 @@ extension HIDEventManager {
         guard let controller = appState?.menuBarManager.sectionController else {
             return { Self.shouldIncludeItemInMenuBarBoundsLookup($0, section: nil, screens: screens) }
         }
-        let effectivelyConcealed = controller.effectivelyConcealedIdentifiers
+        let effectivelyConcealed = controller.concealedIdentifiers
         return { item in
             Self.shouldIncludeItemInMenuBarBoundsLookup(
                 item,

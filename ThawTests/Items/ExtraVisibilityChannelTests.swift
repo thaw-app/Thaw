@@ -115,6 +115,29 @@ struct ExtraVisibilityChannelTests {
         }
     }
 
+    @Test("Single items are listed beside the bundles, and not for a bundle that hides whole")
+    func singleItemsAreListed() {
+        let module = ModuleItemHiding.bundleIdentifier
+        let cards: Set = ["\(module):Thaw.Card.cpu", "\(module):Thaw.Card.memory"]
+        func entries(_ bundles: Set<String>, _ hidden: Set<String>, revealed: Set<String> = []) -> Set<String> {
+            ExtraVisibilityChannel.entries(bundles: bundles, hiddenItems: hidden, revealedItems: revealed)
+        }
+        #expect(entries(["extra"], cards) == cards.union(["extra"]))
+        #expect(entries([module], cards) == [module])
+        #expect(entries([module, "extra"], ["\(module):Thaw.Card.cpu"], revealed: ["\(module):Thaw.Card.memory"]) == ["extra", "\(module):Thaw.Card.cpu"])
+        #expect(entries([], ["\(module):x\ncom.example.extra"]).isEmpty)
+    }
+
+    @Test("Single items reach the file as lines of their own")
+    func singleItemsAreWritten() throws {
+        try withScratchFolder { folder in
+            let items: Set = ["\(ModuleItemHiding.bundleIdentifier):Thaw.Card.\(UUID().uuidString)", "com.example.app:Item"]
+            ExtraVisibilityChannel.hide(items, folder: folder) {}
+            let written = try hiddenExtras(in: folder)
+            #expect(written == items.first { $0.hasPrefix(ModuleItemHiding.bundleIdentifier) })
+        }
+    }
+
     @Test("Showing everything again replaces the list with an empty one")
     func emptySetClearsTheList() throws {
         try withScratchFolder { folder in

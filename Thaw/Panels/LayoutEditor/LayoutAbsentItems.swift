@@ -194,7 +194,7 @@ extension LayoutAbsentItems {
             arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
             nativeHiding: appState.itemManager.host.isNativeHidingActive(),
             isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) },
-            isGone: { isGone($0, concealed: controller.overflowHiddenIdentifiers.union(controller.effectivelyConcealedIdentifiers)) }
+            isGone: { isGone($0, concealed: controller.overflowHiddenIdentifiers.union(controller.concealedIdentifiers)) }
         )
     }
 

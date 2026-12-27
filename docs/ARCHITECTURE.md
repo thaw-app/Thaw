@@ -208,6 +208,9 @@ windows of their own to move. Thaw works with it in four ways.
 - Stand-ins: macOS hides by the bundle that owns an item, so each
   replacement for an Apple item comes from its own small app built from
   `ThawExtraHelper`.
+- Thaw's own extras and modules hide themselves: `ExtraVisibilityChannel`
+  lists what to hide in a file, by bundle or, for the Widgets module, by item
+  (`ModuleItemHiding`), and posts a notification when the list changes.
 
 ### Layout writes
 

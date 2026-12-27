@@ -42,7 +42,11 @@ enum WidgetSettingsImport {
 
 @MainActor
 final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
-    private let window = ModuleWindowController(title: String(localized: "Widgets")) { WidgetsView() }
+    private lazy var window = ModuleWindowController(title: String(localized: "Widgets")) { [canAskForAttention] in
+        WidgetsView(canAskForAttention: canAskForAttention)
+    }
+
+    private lazy var canAskForAttention = hostBundleIdentifier.map { AttentionRequest.isTrusted(by: $0) } ?? false
 
     /// The readings that are items of their own, beside the composed icon.
     private lazy var cards = MenuBarCards { [weak self] in self?.showWindow() }
@@ -56,6 +60,7 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
         )
         StatusIconWidgetController.shared.start()
         followThawVisibility()
+        askThawForAttention()
         cards.start()
         if ModuleWindowController.isRequestedAtLaunch {
             showWindow()
@@ -71,14 +76,22 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
         window.show()
     }
 
-    /// Hides or shows the icon as Thaw asks, now and on each change it announces.
+    /// Has Thaw show a hidden card while something is wrong. The cards ask only with the option on.
+    private func askThawForAttention() {
+        guard canAskForAttention, let host = hostBundleIdentifier, let bundleID = Bundle.main.bundleIdentifier else { return }
+        cards.onAttention = { card, isNeeded in
+            AttentionRequest.send(itemID: WidgetVisibility.itemID(of: card, bundleID: bundleID), isNeeded: isNeeded, to: host)
+        }
+    }
+
+    /// Hides or shows the icon and each card as Thaw asks, now and on each change it announces.
     private func followThawVisibility() {
         guard let host = hostBundleIdentifier, let bundleID = Bundle.main.bundleIdentifier else { return }
         let apply = { [cards] in
-            let isHidden = WidgetVisibility.isHidden(bundleID, in: WidgetVisibility.folder(host: host))
-            StatusItemPublisher.shared.isHiddenByThaw = isHidden
-            StatusIconWidgetController.shared.isHidden = isHidden
-            cards.isHidden = isHidden
+            let visibility = WidgetVisibility(of: bundleID, in: WidgetVisibility.folder(host: host))
+            StatusItemPublisher.shared.isHiddenByThaw = visibility.hidesIcon
+            StatusIconWidgetController.shared.isHidden = visibility.hidesIcon
+            cards.hiddenCards = visibility.hiddenCards
         }
         apply()
         DistributedNotificationCenter.default().addObserver(

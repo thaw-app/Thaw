@@ -100,7 +100,7 @@ extension MenuBarItemManager {
         isBarSettled: Bool
     ) -> NotShownOnBar.VisibleLanePartition {
         let overflowIDs = controller.overflowHiddenIdentifiers
-        let concealedIDs = controller.effectivelyConcealedIdentifiers
+        let concealedIDs = controller.concealedIdentifiers
         // When the cache was merged after a folded Thaw control, the recovered control frame
         // carries stale coordinates that must not make a fresh seated item look overlapped.
         let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete
