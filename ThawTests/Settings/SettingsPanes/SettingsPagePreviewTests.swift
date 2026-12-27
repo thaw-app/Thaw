@@ -101,6 +101,21 @@
             }
         }
 
+        @Test("A page's @AppStorage controls use the preview's own suite")
+        func appStorageIsIsolated() async {
+            await withScratch { suite, profiles in
+                let page = render {
+                    SettingsPagePreview(
+                        suiteName: suite,
+                        profilesDirectory: profiles,
+                        prepare: { _ in Defaults.set("from the suite", forKey: .lastSettingsPane) },
+                        page: { _ in StoredText() }
+                    )
+                }
+                await expectShows(["from the suite"], on: page, named: "stored text")
+            }
+        }
+
         /// Makes the preview and lays it out off screen, then puts the settings link back. The page
         /// keeps the link only for what it read while being built; anything it reads later sees the
         /// test process's own. So only read labels here: don't press controls or open a tab, since the
@@ -121,6 +136,14 @@
             await page.settle { labels.allSatisfy { page.texts().contains($0) } }
             let missing = labels.filter { !page.texts().contains($0) }
             #expect(missing.isEmpty, "\(name) shows \(missing)", sourceLocation: sourceLocation)
+        }
+    }
+
+    private struct StoredText: View {
+        @AppStorage(Defaults.Key.lastSettingsPane.rawValue) private var text = "from the standard store"
+
+        var body: some View {
+            Text(text)
         }
     }
 #endif

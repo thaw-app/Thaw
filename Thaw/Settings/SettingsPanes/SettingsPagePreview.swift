@@ -55,6 +55,7 @@
     /// Draws a settings page as the Settings window shows it, against a preview app state.
     struct SettingsPagePreview<Page: View>: View {
         @State private var appState: AppState
+        private let store: UserDefaults
         private let page: (AppState) -> Page
 
         init(
@@ -65,6 +66,7 @@
         ) {
             let appState = SettingsPreviewApp.make(suiteName: suiteName, profilesDirectory: profilesDirectory)
             prepare(appState)
+            store = Defaults.store
             _appState = State(initialValue: appState)
             self.page = page
         }
@@ -73,6 +75,7 @@
             page(appState)
                 .environment(appState)
                 .environment(\.settingsPaneTitle, nil)
+                .defaultAppStorage(store)
                 .frame(width: 760, height: 720)
                 .background(.windowBackground)
         }
