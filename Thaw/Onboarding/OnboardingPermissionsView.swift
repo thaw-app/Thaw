@@ -137,8 +137,8 @@ extension Permission {
         requestState == .declined(waiting: true) && hasSettingsPane && !offersChoosingFileAgain
     }
 
-    /// The line under the row's title: what to change while a grant is too narrow, what to turn on after a decline,
-    /// or the relaunch note for a file granted here.
+    /// The line under the row's title: what to change while a grant is too narrow, what to turn on after a decline
+    /// or while System Settings is open for it, or the relaunch note for a file granted here.
     func subtitle(grantedWhileShown: Bool) -> String {
         if hasPermission {
             guard grantedWhileShown, requestOpensFilePanel else { return summary }
@@ -147,7 +147,8 @@ extension Permission {
         if let pendingHint {
             return pendingHint
         }
-        return wasDeclined ? declinedHint ?? summary : summary
+        let isInSystemSettings = requestState == .waiting && !requestOpensFilePanel
+        return wasDeclined || isInSystemSettings ? declinedHint ?? summary : summary
     }
 }
 

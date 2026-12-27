@@ -65,8 +65,11 @@ struct PermissionRequestTests {
     @Test("A request that showed no prompt falls back to the settings pane and is not a decline")
     func unpromptedRequest() {
         let probe = PermissionProbe()
-        let permission = makePermission(probe: probe, reply: (false, false))
+        let permission = makePermission(probe: probe, declinedHint: "Turn it on", reply: (false, false))
+        defer { permission.stopCheck() }
         permission.performRequest()
+        #expect(permission.requestState == .waiting)
+        #expect(permission.subtitle(grantedWhileShown: false) == "Turn it on", "nothing else says what to do there")
         permission.handlePollTick()
         #expect(!permission.hasPermission)
         #expect(!permission.wasDeclined)

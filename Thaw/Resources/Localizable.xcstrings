@@ -72280,6 +72280,9 @@
         }
       }
     },
+    "In %@, click +, choose %@, then %@. In macOS's warning, click OK on each item, then %@. %@ uses this only for your menu bar." : {
+      "comment" : "Shown under Accessibility in the permissions window while System Settings is open to add the app, on macOS 27.3 and later. The values are the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), the warning's last button (Allow System & App Protection Override), and the app's name. macOS supplies its own words for the list, the option and the button. OK is the button on each item of macOS's warning."
+    },
     "In development" : {
       "comment" : "Title of the Scripts pane placeholder.",
       "localizations" : {
@@ -72374,41 +72377,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在每個空間"
-          }
-        }
-      }
-    },
-    "In macOS's warning, click OK on each item, then %@. If you closed it, click + in %@, choose %@, then %@. %@ uses this only for your menu bar." : {
-      "comment" : "Shown under Accessibility in the permissions window after a decline, on macOS 27.3 and later. The values are the warning's last button (Allow System & App Protection Override), the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), and the app's name. macOS supplies its own words for the button, the list and the option. OK is the button on each item of macOS's warning.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve varování macOS klikněte u každé položky na OK a poté na %@. Pokud jste jej zavřeli, klikněte na + v %@, vyberte %@ a poté %@. %@ to používá pouze pro váš panel nabídek."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klicken Sie in der Warnmeldung von macOS bei jedem Eintrag auf „OK“ und anschließend auf %@. Falls Sie das Fenster geschlossen haben, klicken Sie in %@ auf „+“, wählen Sie %@ aus und anschließend %@. %@ verwendet dies ausschließlich für Ihre Menüleiste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans l'avertissement de macOS, cliquez sur OK sur chaque élément, puis sur %@. Si vous l'avez fermé, cliquez sur + dans %@, choisissez %@, puis %@. %@ l'utilise uniquement pour votre barre des menus."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 macOS 的警告中，对每个项目点击「好」，然后点击「%@」。如果已经关闭了警告，请在「%@」中点击 +，选择「%@」，然后点击「%@」。%@ 仅对你的菜单栏使用此权限。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 macOS 的警告中，對每個項目點按「好」，然後點按「%@」。若你已關閉警告，請在「%@」中點按 +，選擇「%@」，然後點按「%@」。%@ 只會將此權限用於你的選單列。"
           }
         }
       }
