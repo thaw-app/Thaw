@@ -43,7 +43,7 @@ final class HIDEventManager {
     var onScreenItems: OnScreenItemSnapshot?
 
     /// Asked after clicks and pointer moves, which are what usually move the active menu bar.
-    private var activeDisplayWatcher: ActiveMenuBarDisplayWatcher?
+    private(set) var activeDisplayWatcher: ActiveMenuBarDisplayWatcher?
 
     /// The Accessibility answers the taps read instead of querying AX inline.
     let pointerAXCache = MenuBarPointerAXCache()
@@ -54,7 +54,7 @@ final class HIDEventManager {
     var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     /// Picks which mouse-moved events to handle, to keep CPU use low.
-    @ObservationIgnored private var mouseMoveThrottle = MouseMoveThrottle()
+    @ObservationIgnored var mouseMoveThrottle = MouseMoveThrottle()
 
     /// Keeps the Combine subscriptions set up in configureCancellables() alive.
     var cancellables = Set<AnyCancellable>()
@@ -67,6 +67,9 @@ final class HIDEventManager {
     /// The periodic check that the event tap is still valid, recreating it
     /// if the Mach port was invalidated. Paused while the displays sleep.
     var healthCheck: AnyCancellable?
+
+    /// Waits to follow the pointer to where a skipped move left it.
+    let skippedMoveSlot = TaskSlot()
 
     /// The currently pending show-on-hover delay task.
     let hoverSlot = TaskSlot()
@@ -151,7 +154,7 @@ final class HIDEventManager {
     var tooltipHoveredWindowID: CGWindowID?
 
     /// The ID of the display the mouse was last seen on.
-    private var lastMouseScreenID: CGDirectDisplayID?
+    var lastMouseScreenID: CGDirectDisplayID?
 
     /// The pending tooltip show task.
     var tooltipTask: Task<Void, any Error>?
@@ -376,31 +379,10 @@ final class HIDEventManager {
             return event
         }
 
-        guard mouseMoveThrottle.shouldHandle(at: ProcessInfo.processInfo.systemUptime) else {
-            return event
-        }
-
-        if let appState {
-            guard let screen = NSScreen.screenWithMouseOrMain else {
-                return event
-            }
-            let screenID = screen.displayID
-
-            if screenID != lastMouseScreenID {
-                lastMouseScreenID = screenID
-                appState.menuBarManager.updateControlItemStates(for: screen)
-            }
-
-            activeDisplayWatcher?.check(throttled: true)
-
-            if isMouseInsideMenuBar(screen: screen),
-               let mouseLocation = MouseHelpers.locationCoreGraphics
-            {
-                pointerAXCache.refreshForeignWidget(at: mouseLocation)
-                pointerAXCache.refreshDrawnBarIfStale()
-            }
-            handleShowOnHover(appState: appState, screen: screen)
-            handleMenuBarTooltip(appState: appState, screen: screen)
+        if mouseMoveThrottle.shouldHandle(at: ProcessInfo.processInfo.systemUptime) {
+            followPointer()
+        } else {
+            followPointerAfterSkippedMove()
         }
         return event
     }
@@ -633,6 +615,7 @@ final class HIDEventManager {
         lastStopTimestamp = .now
         hoverRearmSlot.cancel()
         hoverSlot.cancel()
+        skippedMoveSlot.cancel()
         pendingHoverAction = nil
         cancelPendingMenuBarClick()
         disarmShowOnClickGuard()

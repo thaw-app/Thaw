@@ -90,6 +90,51 @@ extension HIDEventManager {
         }
     }
 
+    // MARK: Follow The Pointer
+
+    /// Acts on where the pointer is now.
+    func followPointer() {
+        guard let appState, let screen = NSScreen.screenWithMouseOrMain else {
+            return
+        }
+        let screenID = screen.displayID
+
+        if screenID != lastMouseScreenID {
+            lastMouseScreenID = screenID
+            appState.menuBarManager.updateControlItemStates(for: screen)
+        }
+
+        activeDisplayWatcher?.check(throttled: true)
+
+        if isMouseInsideMenuBar(screen: screen),
+           let mouseLocation = MouseHelpers.locationCoreGraphics
+        {
+            pointerAXCache.refreshForeignWidget(at: mouseLocation)
+            pointerAXCache.refreshDrawnBarIfStale()
+        }
+        handleShowOnHover(appState: appState, screen: screen)
+        handleMenuBarTooltip(appState: appState, screen: screen)
+    }
+
+    /// Follows the pointer a moment later if the throttle skipped its last move, so one that stops on
+    /// the menu bar isn't missed.
+    func followPointerAfterSkippedMove() {
+        guard !skippedMoveSlot.isRunning else {
+            return
+        }
+        skippedMoveSlot.replace { [weak self] _ in
+            guard
+                (try? await Task.sleep(for: .seconds(MouseMoveThrottle.gap))) != nil,
+                let self,
+                isEnabled,
+                mouseMoveThrottle.takeSkipped()
+            else {
+                return
+            }
+            followPointer()
+        }
+    }
+
     // MARK: Handle Show On Hover
 
     /// Cancel only the specified action when the pointer leaves its arming region, preventing late changes.
