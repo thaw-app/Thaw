@@ -16,7 +16,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### New
 
-- **Settings has a Liquid Glass switch. Turn it off and the panel, the sidebar and the guide for granting access are solid instead of glass.**
+- Settings has a Liquid Glass switch that makes the panel, the sidebar, the Punkto Bar and the access guide solid when it's off. By @stephenturner.
 
 ### Fixed
 

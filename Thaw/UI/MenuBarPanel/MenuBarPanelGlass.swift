@@ -53,21 +53,35 @@ private struct PanelGlass<S: InsettableShape>: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if surface == .solid {
-            content
-                .clipShape(shape)
-                .background(shape.fill(Color(nsColor: .windowBackgroundColor)))
-                .overlay(shape.strokeBorder(.primary.opacity(contrast == .increased ? 0.5 : 0.15)).allowsHitTesting(false))
-        } else if surface == .controlCenter, let glass = PanelGlassFinish.controlCenter {
-            content
-                .clipShape(shape)
-                .glassEffect(glass, in: shape)
-                // This glass has next to no rim of its own, and what it has takes the wallpaper's colour.
-                .overlay(shape.strokeBorder(.white.opacity(PanelGlassFinish.rimOpacity)).allowsHitTesting(false))
-        } else {
+        if surface == .standard, reduceTransparency || contrast == .increased {
             content
                 .clipShape(shape)
                 .thawGlass(.panel, in: shape)
+        } else {
+            // One view for glass and solid: the switch is inside the content, and a branch for each would make the
+            // content anew as it flips, losing the keyboard's and VoiceOver's place.
+            content
+                .clipShape(shape)
+                .background(shape.fill(surface == .solid ? Color(nsColor: .windowBackgroundColor) : .clear))
+                .glassEffect(glass, in: shape)
+                .overlay(shape.strokeBorder(edge).allowsHitTesting(false))
+        }
+    }
+
+    private var glass: Glass {
+        switch surface {
+        case .solid: .identity
+        case .controlCenter: PanelGlassFinish.controlCenter ?? .regular
+        case .standard: .regular
+        }
+    }
+
+    private var edge: Color {
+        switch surface {
+        case .solid: .primary.opacity(contrast == .increased ? 0.5 : 0.15)
+        // This glass has next to no rim of its own, and what it has takes the wallpaper's colour.
+        case .controlCenter: .white.opacity(PanelGlassFinish.rimOpacity)
+        case .standard: .clear
         }
     }
 }

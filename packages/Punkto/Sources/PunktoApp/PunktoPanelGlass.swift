@@ -31,6 +31,19 @@ struct PunktoGlassChoice: ViewModifier {
     }
 }
 
+/// The Punkto Bar's backdrop: Thaw's default material, or solid with the glass off.
+struct PunktoBarSurface<S: Shape>: ViewModifier {
+    let shape: S
+    @AppStorage(PunktoSettings.usesGlassKey) private var usesGlass = true
+
+    func body(content: Content) -> some View {
+        content.background(
+            usesGlass ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(Color(nsColor: .windowBackgroundColor)),
+            in: shape
+        )
+    }
+}
+
 #if DEBUG
     #Preview("Solid panel") {
         PunktoPanel(model: .preview())
