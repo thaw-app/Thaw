@@ -39,6 +39,21 @@ struct WidgetsSettingsTests {
         #expect(publisher.published.last?.samples == samples)
     }
 
+    @Test("Turning the icon off in Settings takes it out of the menu bar")
+    func iconTurnedOffInSettings() throws {
+        let defaults = try #require(suites.make())
+        let publisher = RecordingPublisher()
+        let module = StatusIconWidgetController(defaults: defaults, publisher: publisher)
+        module.reload()
+        let settings = WidgetsSettings(defaults: defaults) { module.reload() }
+        #expect(publisher.isShown)
+
+        settings.controller.setShowsInMenuBar(false)
+        #expect(!publisher.isShown)
+        settings.controller.setShowsInMenuBar(true)
+        #expect(publisher.isShown)
+    }
+
     @Test("Settings reads only while its page shows a preview")
     func readsOnlyWhilePreviewed() throws {
         let settings = try WidgetsSettings(defaults: #require(suites.make())) { /* Nothing changes here. */ }

@@ -33,6 +33,7 @@ public final class WidgetsSettings {
 
     private final class NoIcon: StatusIconPublishing {
         func publish(_: StatusIconPreviewState) { /* The module draws the icon. */ }
+        func hide() { /* Nothing to take away here. */ }
     }
 }
 

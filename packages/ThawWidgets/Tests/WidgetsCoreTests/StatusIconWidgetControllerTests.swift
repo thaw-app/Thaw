@@ -15,9 +15,15 @@ import ThawModuleTestSupport
 @MainActor
 final class RecordingPublisher: StatusIconPublishing {
     var published: [StatusIconPreviewState] = []
+    var isShown = false
 
     func publish(_ state: StatusIconPreviewState) {
+        isShown = true
         published.append(state)
+    }
+
+    func hide() {
+        isShown = false
     }
 }
 
@@ -102,6 +108,25 @@ struct StatusIconWidgetControllerTests {
         #expect(!controller.isSampling)
         controller.setAwake(true)
         #expect(controller.isSampling)
+        controller.setLive(false)
+    }
+
+    @Test("Turned off, the icon leaves the menu bar and reads nothing, and comes back with its design")
+    func turnedOffIconKeepsItsDesign() throws {
+        let controller = try makeController()
+        controller.defaults.set(StatusIconComposition.Center.moon.rawValue, forKey: WidgetKeys.center)
+        controller.start()
+        #expect(publisher.isShown, "on unless somebody turned it off")
+
+        controller.setShowsInMenuBar(false)
+        controller.absorb(StatusIconSamples(network: .ethernet, battery: 0.3))
+        #expect(!publisher.isShown)
+        #expect(!controller.isSampling)
+
+        controller.setShowsInMenuBar(true)
+        #expect(publisher.isShown)
+        #expect(controller.isSampling)
+        #expect(publisher.published.last?.composition.center == .moon)
         controller.setLive(false)
     }
 

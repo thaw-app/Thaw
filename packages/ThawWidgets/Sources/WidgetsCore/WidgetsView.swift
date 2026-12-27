@@ -141,6 +141,7 @@ struct WidgetsView<Header: View>: View {
 
     @ViewBuilder
     private var iconSections: some View {
+        ThawSection { IconVisibilityRow(controller: widget) }
         ThawSection("Icon builder") {
             VStack(alignment: .leading, spacing: ThawSpacing.base) {
                 Text("Combine up to three indicators in one icon.")
