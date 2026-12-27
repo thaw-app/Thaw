@@ -28,6 +28,7 @@ the items under New and Fixed.
 
 - The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
 - With Native hiding, each Widgets card and the Widgets icon can go in its own section in Layout, and hidden cards stay up to date.
+- Clicking the Widgets icon opens the Widgets window, with your Mac's readings at the top.
 - The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
 - Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.
