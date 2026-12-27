@@ -115,11 +115,11 @@ final class MirroredSectionController: ReadOnlySectionControlling {
         items.overflows.first { $0.displayID == displayID }?.controlBounds ?? []
     }
 
-    /// The app's next state has the answer.
+    /// Nothing has changed yet. The app's next state has the answer.
     @discardableResult
     func refreshHidingAvailability() -> Bool {
         remote.send(.page(.refreshHidingAvailability))
-        return isHidingAvailable
+        return false
     }
 
     /// Everything the bars draw from, for them to follow.
@@ -179,8 +179,8 @@ final class LayoutStateMirror {
         feedback = appState.layoutFeedback
         self.showsPane = showsPane
         self.report = report
-        controller.itemsChanged = { [weak appState, controller] in
-            guard let appState else { return }
+        controller.itemsChanged = { [weak appState, weak controller] in
+            guard let appState, let controller else { return }
             if let placement = $0.newItems, placement != appState.itemManager.newItemsPlacement {
                 appState.itemManager.newItemsPlacement = placement
             }

@@ -76,8 +76,9 @@ enum LayoutEditUndo {
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
     }
 
+    /// The settings process sends every name, since the saved one it reads may not have an earlier rename yet.
     static func rename(_ item: MenuBarItem, to name: String?, appState: AppState) {
-        guard item.customName != name, !appState.handsToApp(.rename(item, to: name)) else { return }
+        guard !appState.handsToApp(.rename(item, to: name)) else { return }
         rename(item, to: name, undoManager: appState.layoutUndo)
     }
 

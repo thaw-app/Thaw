@@ -55,9 +55,7 @@ final class LayoutEditReceiver {
             self.receiver = receiver
         }
 
-        /// A move already under way keeps what it began with.
         func begin(_ ending: Ending, badge: LayoutEdit<String>.BadgeNeighbors?) {
-            guard !isStabilizing else { return }
             self.ending = ending
             self.badge = badge
         }
@@ -155,13 +153,14 @@ final class LayoutEditReceiver {
     private func carryOut(_ request: LayoutEditLink.Request) async -> LayoutEditRunner.Outcome {
         guard let runner = runner() else { return .refused }
         let section = request.edit.section
-        guard let edit = runner.resolve(request.edit) else {
+        let bar = bars[section] ?? Bar(section: section, receiver: self)
+        // A settings process that ended can leave a move running, which the next one doesn't know of.
+        guard !bar.isStabilizing, let edit = runner.resolve(request.edit) else {
             if let refusal = LayoutSelectionModel.refusal(for: .refused(.moveRefused), section: section, itemName: { _ in nil }) {
                 runner.appState.layoutFeedback.post(refusal)
             }
             return .refused
         }
-        let bar = bars[section] ?? Bar(section: section, receiver: self)
         bars[section] = bar
         return await withCheckedContinuation { continuation in
             let ending = Ending(continuation)

@@ -214,6 +214,25 @@ struct SettingsLinkLayoutEditsTests {
         withExtendedLifetime(next) {}
     }
 
+    @Test("The next settings process's edit is refused while a move from the last one runs")
+    func nextPageWaits() async {
+        let wire = makeWire()
+        let mirror = connect(wire)
+        LayoutEditRunner(appState: page).run(drop, on: bar, finish: bar.finish)
+        #expect(await settingsLinkWait { menuBar.moves == 1 })
+        wire.feature.processEnded()
+
+        withExtendedLifetime(mirror) {}
+        let next = connect(wire)
+        let nextBar = PageBar()
+        LayoutEditRunner(appState: page).run(drop, on: nextBar, finish: nextBar.finish)
+        #expect(await settingsLinkWait { nextBar.isFree })
+        #expect(menuBar.moves == 1)
+        #expect(appState.layoutFeedback.refusal != nil)
+        menuBar.letGo()
+        withExtendedLifetime(next) {}
+    }
+
     @Test("A move that never ends lets go of the bar in both processes")
     func watchdog() async {
         let wire = makeWire()

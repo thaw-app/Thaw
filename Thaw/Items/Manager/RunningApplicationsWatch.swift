@@ -23,10 +23,10 @@ final class RunningApplications {
     private let isRunning: (pid_t) -> Bool
     private var roster: RunningApplicationRoster
     private var byProcessID: [pid_t: NSRunningApplication] {
-        didSet { applications = Self.inOrder(byProcessID) }
+        didSet { listed = Self.inOrder(byProcessID) }
     }
 
-    private(set) var applications: [NSRunningApplication]
+    private var listed: [NSRunningApplication]
     private var observation: AnyObject?
     private var watches: [WeakWatch] = []
 
@@ -45,8 +45,13 @@ final class RunningApplications {
         let reading = read()
         roster = RunningApplicationRoster(running: reading.snapshot)
         byProcessID = reading.applications
-        applications = Self.inOrder(reading.applications)
+        listed = Self.inOrder(reading.applications)
         observation = observe { [weak self] in self?.readAgain() }
+    }
+
+    /// Without an app that quit since the last read.
+    var applications: [NSRunningApplication] {
+        listed.filter { !$0.isTerminated }
     }
 
     var current: RunningApplicationSnapshot {

@@ -56,6 +56,19 @@ struct SettingsLinkLayoutCommandsTests {
         #expect(app.itemGroupManager.groupSet == .empty, "a command that arrives twice runs once")
     }
 
+    @Test("Items dropped on a group from the page count as added, and members as unchanged")
+    func dropsOnGroup() throws {
+        grouping([items[0], items[1]]).group()
+        link.deliver()
+        let group = try #require(page.itemGroupManager.groupSet.groups.first)
+        func drop(_ item: MenuBarItem) -> LayoutGroupNavigation.AddOutcome {
+            LayoutGroupNavigation.add([item.uniqueIdentifier], to: group, manager: page.itemGroupManager, undoManager: nil) { $0 == .visible ? items : [] }
+        }
+        #expect(drop(items[0]) == .unchanged)
+        #expect(drop(items[2]) == .added)
+        #expect(app.itemGroupManager.groupSet.groups.first?.memberIdentifiers.count == 3)
+    }
+
     @Test("A group edit shows on the page at once, and a state from before it doesn't take it back")
     func editingGroups() throws {
         grouping([items[0], items[1]]).group()
@@ -151,6 +164,9 @@ struct SettingsLinkLayoutCommandsTests {
         link.endStep()
         page.layoutHistory.undo()
         #expect(items[0].customName == nil)
+        let sent = link.commands.count
+        LayoutEditUndo.rename(items[0], to: nil, appState: page)
+        #expect(link.commands.count == sent + 1, "Restore reaches the app even when the page still reads no name")
 
         // The step was closed by hand, so AppKit opens no other one until the next event.
         app.layoutUndo.beginUndoGrouping()
@@ -211,6 +227,11 @@ struct SettingsLinkLayoutCommandsTests {
         grouping([items[0], items[1]]).group()
         #expect(app.layoutFeedback.refusal != nil)
         #expect(app.itemGroupManager.groupSet == .empty)
+
+        app.layoutFeedback.clear()
+        grouping([items[1], items[2]]).group()
+        let refusal = LayoutSelectionModel.refusal(for: .refused(.moveRefused), section: .hidden, itemName: { _ in nil })
+        #expect(app.layoutFeedback.refusal?.title == refusal?.title, "it names their section though none of them is left")
 
         let move = LayoutBatchMove(itemIDs: [items[2].uniqueIdentifier], section: .hidden, placement: .end)
         let outcome = await link.toApp.mover(restoring: [])(move)

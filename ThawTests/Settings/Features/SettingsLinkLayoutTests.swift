@@ -223,6 +223,7 @@ struct SettingsLinkLayoutTests {
         conditions.nativeHiding.leftAloneApps = ["com.example.alone"]
         try send(Link.conditions, conditions)
         #expect(mirror.controller.isReady)
+        #expect(!mirror.controller.refreshHidingAvailability(), "nothing has changed until the app answers")
 
         #expect(LayoutDisplayedItems.items(in: .hidden, appState: page, runningApplications: []) == [other, seated])
         #expect(LayoutStandInForget.isOffered(for: other, appState: page) && !LayoutStandInForget.isOffered(for: seated, appState: page))

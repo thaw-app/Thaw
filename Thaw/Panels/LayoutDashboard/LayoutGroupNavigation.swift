@@ -69,6 +69,7 @@ struct LayoutGroupNavigation {
     }
 
     enum AddOutcome: Equatable {
+        /// Added, or on its way to the app, which adds them.
         case added
         /// Nothing new to add: the items are members already, can't be grouped, or the group isn't shown.
         case unchanged
@@ -104,7 +105,7 @@ struct LayoutGroupNavigation {
         }
         let before = manager.snapshot()
         grouping.add(to: resolved)
-        return manager.snapshot() == before ? .unchanged : .added
+        return manager.remote == nil && manager.snapshot() == before ? .unchanged : .added
     }
 }
 

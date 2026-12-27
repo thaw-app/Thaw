@@ -115,7 +115,7 @@ struct LayoutCommandRunner {
     private func arrange(_ arrangement: LayoutGroupCommand.Arrangement, items identifiers: [String], sectionItems: [String]) {
         let items = listed(identifiers)
         guard items.count == identifiers.count else {
-            return refuse(in: items.first.map(appState.menuBarManager.sectionController.section(for:)) ?? .visible)
+            return refuse(in: (items + listed(sectionItems)).first.map(appState.menuBarManager.sectionController.section(for:)) ?? .visible)
         }
         let grouping = LayoutSelectionGrouping(
             items: items,
