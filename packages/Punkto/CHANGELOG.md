@@ -14,6 +14,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+### Fixed
+
+- Punkto refreshes the menu bar layout after revealing hidden items when the order engine is enabled.
+
 ## [punkto-0.2.0] - 2026-12-26
 
 ### New
