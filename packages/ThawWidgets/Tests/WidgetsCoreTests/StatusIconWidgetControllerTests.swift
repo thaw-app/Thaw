@@ -90,6 +90,21 @@ struct StatusIconWidgetControllerTests {
         controller.setLive(false)
     }
 
+    @Test("Nothing is read while the icon can't be seen, unless the builder shows it")
+    func hiddenIconDoesNotSample() throws {
+        let controller = try makeController()
+        controller.start()
+        controller.isHidden = true
+        #expect(!controller.isSampling)
+        controller.isPreviewed = true
+        #expect(controller.isSampling)
+        controller.setAwake(false)
+        #expect(!controller.isSampling)
+        controller.setAwake(true)
+        #expect(controller.isSampling)
+        controller.setLive(false)
+    }
+
     @Test("A module started in manual mode does not sample")
     func startInManualModeDoesNotSample() throws {
         let controller = try makeController()
@@ -126,8 +141,8 @@ struct StatusIconWidgetControllerTests {
         #expect(controller.storedSamples() == manual)
     }
 
-    @Test("The current state decodes the stored recipe and merges manual volume into live readings")
-    func currentStateMerging() throws {
+    @Test("The current state decodes the stored recipe and takes every reading from the chosen mode")
+    func currentStateFollowsMode() throws {
         let controller = try makeController()
         controller.defaults.set(StatusIconComposition.Outer.ring.rawValue, forKey: "StatusIconPrototype.outer")
         controller.defaults.set(StatusIconComposition.Center.moon.rawValue, forKey: "StatusIconPrototype.center")
@@ -148,7 +163,7 @@ struct StatusIconWidgetControllerTests {
         let liveState = controller.currentState()
         #expect(liveState.isLive)
         #expect(liveState.samples.network == .wifi, "Live mode uses the sampler's connection")
-        #expect(liveState.samples.volume == 0.62, "Volume stays manual in live mode")
+        #expect(liveState.samples.volume == 0.1, "Live mode uses the Mac's volume")
     }
 
     @Test("The icon's size, thickness and status colours come back from settings, with defaults first")
@@ -176,6 +191,19 @@ struct StatusItemRenderingTests {
         let colored = StatusItemPublisher.image(for: state, darkMenuBar: true)
         #expect(!colored.isTemplate)
         #expect(colored.size == CGSize(width: 22, height: 22))
+    }
+
+    @Test("The menu is filled with the current readings as it opens")
+    func menuIsFilledWhenOpened() {
+        let publisher = StatusItemPublisher()
+        var state = StatusIconPreviewState(composition: StatusIconComposition(), samples: StatusIconSamples(), isLive: true)
+        let menu = NSMenu()
+        for level in [0.4, 0.5] {
+            state.samples.battery = level
+            publisher.lastState = state
+            publisher.menuNeedsUpdate(menu)
+            #expect(menu.items.prefix(state.details.count + 1).map(\.title) == [state.title] + state.details)
+        }
     }
 
     @Test("An appearance set again without changing, as AppKit does to snapshot the item, redraws nothing")
