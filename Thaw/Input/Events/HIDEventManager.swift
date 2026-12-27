@@ -57,6 +57,9 @@ final class HIDEventManager {
     /// Counts mouse-moved events for the throttle, without a lock on the hottest input path.
     private nonisolated let mouseMovedThrottleCounter = Atomic<Int>(0)
 
+    /// The system uptime when a mouse-moved event last passed the throttle.
+    @ObservationIgnored private var lastHandledMouseMove: TimeInterval = 0
+
     /// Keeps the Combine subscriptions set up in configureCancellables() alive.
     var cancellables = Set<AnyCancellable>()
 
@@ -364,11 +367,12 @@ final class HIDEventManager {
 
     /// Follows the pointer itself. This is a listen-only tap rather than an
     /// EventMonitor because mouse-moved events have to be seen even while
-    /// another app is tracking the mouse.
+    /// another app is tracking the mouse. It listens at the session because
+    /// Screen Sharing's pointer never passes the HID stage.
     @ObservationIgnored
     private(set) lazy var mouseMovedTap = EventTap(
         type: .mouseMoved,
-        location: .hidEventTap,
+        location: .sessionEventTap,
         placement: .tailAppendEventTap,
         option: .listenOnly
     ) { [weak self] _, event in
@@ -376,11 +380,14 @@ final class HIDEventManager {
             return event
         }
 
-        // Throttling: Only process every 5th event to reduce CPU usage.
-        let shouldProcess = mouseMovedThrottleCounter.wrappingAdd(1, ordering: .relaxed).newValue % 5 == 0
-        guard shouldProcess else {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard Self.shouldHandleMouseMove(
+            count: mouseMovedThrottleCounter.wrappingAdd(1, ordering: .relaxed).newValue,
+            sinceLastHandled: now - lastHandledMouseMove
+        ) else {
             return event
         }
+        lastHandledMouseMove = now
 
         if let appState {
             guard let screen = NSScreen.screenWithMouseOrMain else {

@@ -44,6 +44,7 @@ the items under New and Fixed.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
 - Layout no longer shows an app as running after its last copy quits.
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
+- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040).
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.

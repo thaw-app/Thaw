@@ -115,6 +115,13 @@ struct HoverDragHoldTests {
         #expect(!HIDEventManager.shouldProcessHover(showOnHover: true, showOnHoverAllowed: false, sectionIsHidden: true))
         #expect(HIDEventManager.shouldProcessHover(showOnHover: true, showOnHoverAllowed: false, sectionIsHidden: false))
     }
+
+    @Test("Sparse pointer moves, as over Screen Sharing, all pass the throttle")
+    func mouseMoveThrottle() {
+        #expect(HIDEventManager.shouldHandleMouseMove(count: 1, sinceLastHandled: 0.2))
+        #expect(!HIDEventManager.shouldHandleMouseMove(count: 1, sinceLastHandled: 0.01))
+        #expect(HIDEventManager.shouldHandleMouseMove(count: 5, sinceLastHandled: 0.01))
+    }
 }
 
 @MainActor
