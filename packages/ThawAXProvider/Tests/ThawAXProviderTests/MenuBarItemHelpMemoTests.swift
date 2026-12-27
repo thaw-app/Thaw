@@ -70,8 +70,11 @@ struct MenuBarItemHelpMemoTests {
         let names = [("HelpMemo", "CPU:load"), ("HelpMemo:CPU", "load")]
         let raw = names.enumerated().map { index, name in
             MenuBarItemAXProvider.RawItem(
-                namespace: .string(name.0), identityTitle: name.1, displayTitle: name.1,
-                bounds: CGRect(x: 100 + 40 * index, y: 4, width: 30, height: 24), ownerPID: pid_t(500 + index)
+                namespace: .string(name.0),
+                identityTitle: name.1,
+                displayTitle: name.1,
+                bounds: CGRect(x: 100 + 40 * index, y: 4, width: 30, height: 24),
+                ownerPID: pid_t(500 + index)
             )
         }
         let items = MenuBarItemAXProvider.assemble(MenuBarItemHelpMemo.recording(["First", "Second"], for: raw))

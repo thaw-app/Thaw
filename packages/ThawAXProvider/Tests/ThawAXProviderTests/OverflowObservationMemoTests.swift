@@ -139,7 +139,8 @@ struct OverflowObservationMemoTests {
         func record(width: CGFloat, at milliseconds: Int) {
             MenuBarItemAXProvider.recordPlacedNativeOverflow(
                 in: [.init(ownerPID: 100, frame: CGRect(x: 1150, y: 0, width: width, height: 55))],
-                on: display, readAt: at(milliseconds)
+                on: display,
+                readAt: at(milliseconds)
             )
         }
         record(width: 0, at: 0)
