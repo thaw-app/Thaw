@@ -47,6 +47,7 @@ the items under New and Fixed.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
 - Layout no longer shows an app as running after its last copy quits.
+- Icons of an app that shows several, such as CodexBar, keep the order you drag them into. Reported by @fangerya in [#2045](https://github.com/thaw-app/Thaw/issues/2045).
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
 - Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040).
 - Settings opens again when its process is shutting down or fails to start.
