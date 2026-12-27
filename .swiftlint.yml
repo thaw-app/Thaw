@@ -41,9 +41,6 @@ excluded:
   - packages/ThawLayout/.build
   - packages/Punkto/App/Icon
   - ThawTests
-  # ThawAXProvider's tests break the file, type and function length limits, which the
-  # baseline can't take for new entries. Split them, then lint this folder too.
-  - packages/ThawAXProvider/Tests
   - packages/MenuBarModel/Package.swift
   - packages/ThawCapture/Package.swift
   - packages/ThawCtl/Package.swift
