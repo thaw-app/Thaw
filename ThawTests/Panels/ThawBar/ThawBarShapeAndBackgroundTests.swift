@@ -24,8 +24,8 @@ struct ThawBarShapeAndBackgroundTests {
             #expect(layout.id == layout.rawValue)
         }
         #expect(ThawBarLayout.fromString("diagonal") == nil)
-        #expect(Set(ThawBarLayout.allCases.map(\.systemImage)).count == 3)
-        #expect(Set(ThawBarLayout.allCases.map { "\($0.localized)" }).count == 3)
+        #expect(Set(ThawBarLayout.allCases.map(\.systemImage)).count == ThawBarLayout.allCases.count)
+        #expect(Set(ThawBarLayout.allCases.map { "\($0.localized)" }).count == ThawBarLayout.allCases.count)
     }
 
     @Test("Locations parse from their names, raw values and the Ice-era spelling")

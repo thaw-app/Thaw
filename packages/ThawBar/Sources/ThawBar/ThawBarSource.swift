@@ -78,6 +78,14 @@ public protocol ThawBarSource: AnyObject {
     /// Read while the bar draws, so keep it cheap. Defaults to the name.
     func tooltip(for entry: ThawBarEntry) -> String
 
+    /// The places of each group's entries, for the split arrangement. Read while the bar draws.
+    /// Defaults to the apps with more than one item.
+    func groups(in entries: [ThawBarEntry]) -> [[Int]]
+
+    /// The entry's app's own icon, for a list row whose picture is a reading. Read while the bar draws, so
+    /// keep it cheap. Defaults to nil, which leaves its place empty.
+    func appIcon(for entry: ThawBarEntry) -> NSImage?
+
     /// Read while the bar draws. When there are no entries and this is non-nil, the bar shows a loading row
     /// for its grace period, then this message. Nil keeps the loading row, then the failure row.
     var emptyState: ThawBarEmptyState? { get }
@@ -97,6 +105,14 @@ public protocol ThawBarSource: AnyObject {
 
 public extension ThawBarSource {
     func badge(for _: ThawBarEntry) -> String? {
+        nil
+    }
+
+    func groups(in entries: [ThawBarEntry]) -> [[Int]] {
+        MenuBarItemGrouping.groups(in: entries.map(\.item.tag)).map(\.memberIndices)
+    }
+
+    func appIcon(for _: ThawBarEntry) -> NSImage? {
         nil
     }
 

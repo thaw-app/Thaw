@@ -45,7 +45,7 @@ extension ThawBarContentView {
 
     /// The names under the items, when this bar's display shows them.
     var itemLabel: ThawBarItemLabel? {
-        arrangement.showsItemNames ? ThawBarItemLabel(scale: itemSizing.scale) : nil
+        arrangement.showsItemNames && layout != .list ? ThawBarItemLabel(scale: itemSizing.scale) : nil
     }
 
     /// The height a row keeps for its pictures.
@@ -53,9 +53,10 @@ extension ThawBarContentView {
         itemSizing.rowHeight(fitting: contentHeight)
     }
 
-    /// One row's height in the vertical and grid arrangements.
+    /// One row's height in the arrangements with several.
     var itemRowHeight: CGFloat {
-        itemLabel?.itemHeight(inRow: glyphRowHeight) ?? glyphRowHeight
+        if layout == .list { return listMetrics.rowHeight(fitting: glyphRowHeight) }
+        return itemLabel?.itemHeight(inRow: glyphRowHeight) ?? glyphRowHeight
     }
 
     /// The height the bar's corners are rounded for in every arrangement: the menu bar's, so the bar

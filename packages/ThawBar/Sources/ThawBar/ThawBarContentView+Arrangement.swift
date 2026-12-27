@@ -9,7 +9,7 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The items laid out in a row, a column or a grid.
+/// The items laid out in the bar's arrangement.
 extension ThawBarContentView {
     /// Reuse resolved images for grid column widths instead of resolving twice.
     private func columnWidths(
@@ -56,6 +56,14 @@ extension ThawBarContentView {
 
                 case .grid:
                     grid(items, images: images)
+
+                case .split:
+                    ScrollView(.horizontal) { pieces(items, images: images) }
+                        .environment(\.isScrollEnabled, frame.width == screen.frame.width)
+                        .defaultScrollAnchor(.trailing)
+
+                case .list:
+                    ScrollView(.vertical) { list(items, images: images) }
                 }
             }
             .onChange(of: keyboardFocus.scrollRequest, initial: true) {

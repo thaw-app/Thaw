@@ -94,20 +94,18 @@ struct ThawBarPreviewTests {
     @Test("Hidden items replace the message, and each arrangement draws them its own way")
     func arrangements() async throws {
         let world = World()
-        seatHidden(world, ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"])
+        world.seat(["Alpha", "Beta", "Gamma"].map(World.item) + World.pair(), in: .hidden)
         let empty = try await drawn(preview(World()))
 
         var drawings: [ThawBarLayout: Data] = [:]
-        for layout in [ThawBarLayout.horizontal, .vertical, .grid] {
+        for layout in ThawBarLayout.allCases {
             let page = preview(world, layout: layout)
             let pixels = try await drawn(page)
             #expect(!page.texts().contains { $0.hasPrefix("Nothing in Hidden") }, "\(layout) shows the items")
             #expect(pixels != empty, "\(layout) draws something other than the empty message")
             drawings[layout] = pixels
         }
-        #expect(drawings[.horizontal] != drawings[.vertical])
-        #expect(drawings[.horizontal] != drawings[.grid])
-        #expect(drawings[.vertical] != drawings[.grid])
+        #expect(Set(drawings.values).count == ThawBarLayout.allCases.count)
 
         let twoColumns = try await drawn(preview(world, layout: .grid, columns: 2))
         let fiveColumns = try await drawn(preview(world, layout: .grid, columns: 5))

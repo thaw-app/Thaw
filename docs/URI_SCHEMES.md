@@ -176,7 +176,7 @@ These settings affect specific displays based on context. The **Scope** column i
 | `useThawBarForAlwaysHidden` | Bool | All displays without Thaw Bar | Open only the always-hidden section in the Thaw Bar, leaving hidden items to expand inline |
 | `thawBarLocation`         | String | All displays with Thaw Bar enabled | Where the Thaw Bar opens: `dynamic` (Pointer or Thaw icon), `mousePointer` (Under the pointer), `thawIcon` or `iceIcon` (Under the Thaw icon), `leftAligned` (Left edge), `rightAligned` (Right edge) or `menuBar` (In the menu bar, on the left). Numbers 0 to 5 work too |
 | `alwaysShowHiddenItems`  | Bool | All displays without Thaw Bar | Show hidden items inline when Thaw Bar is disabled |
-| `thawBarLayout`           | String | All displays with Thaw Bar enabled | Thaw Bar layout: `horizontal`, `vertical`, or `grid` |
+| `thawBarLayout`           | String | All displays with Thaw Bar enabled | Thaw Bar layout: `horizontal`, `vertical`, `grid`, `split` or `list` |
 | `gridColumns`            | Int | All displays with Thaw Bar enabled | Maximum items per row in grid layout (2 to 10) |
 | `thawBarItemScale`       | Double | All displays with Thaw Bar enabled | How large the Thaw Bar draws items: 0.6 to 2, where 1 is the menu bar's size |
 | `thawBarItemSpacing`     | Double | All displays with Thaw Bar enabled | Space added between items in the Thaw Bar, from 0 to 24 points. It doesn't change the menu bar spacing |

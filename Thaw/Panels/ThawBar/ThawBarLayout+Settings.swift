@@ -14,6 +14,8 @@ extension ThawBarLayout {
         case .horizontal: "Horizontal"
         case .vertical: "Vertical"
         case .grid: "Grid"
+        case .split: "Split"
+        case .list: "List"
         }
     }
 
@@ -23,6 +25,8 @@ extension ThawBarLayout {
         case .horizontal: "rectangle.split.3x1"
         case .vertical: "rectangle.split.1x2"
         case .grid: "square.grid.2x2"
+        case .split: "capsule.lefthalf.filled"
+        case .list: "list.bullet"
         }
     }
 }

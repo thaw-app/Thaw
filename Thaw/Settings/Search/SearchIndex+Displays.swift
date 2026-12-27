@@ -55,12 +55,12 @@ nonisolated extension SearchIndex {
             id: "displays.thawBarLayout",
             titleKey: "Arrangement",
             titleText: "\(Constants.displayName) Bar arrangement",
-            descriptionText: String(localized: "Items are arranged in a single horizontal row, stacked vertically, or in a grid."),
+            descriptionText: String(localized: "Items are arranged in a row, a column, a grid, separate pieces, or a list with names."),
             pane: .thawBar,
             sectionKey: nil,
             sectionText: nil,
             keywords: String(
-                localized: "ice bar, thaw bar, layout, arrangement, horizontal, vertical, grid, columns",
+                localized: "ice bar, thaw bar, layout, arrangement, horizontal, vertical, grid, columns, split, pieces, list",
                 comment: "Words that find the Thaw Bar arrangement setting in Settings search, separated by commas."
             ).searchTerms,
             property: nil

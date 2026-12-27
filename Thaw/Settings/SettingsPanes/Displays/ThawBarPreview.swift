@@ -13,7 +13,7 @@ import ThawUI
 /// Preview the bound layout with the items the real bar shows, in LayoutBarItemView tiles.
 /// Center on the bar's colour at real-panel proportions; bound height and scroll overflow instead of widening the page.
 struct ThawBarPreview: View {
-    @Environment(AppState.self) private var appState
+    @Environment(AppState.self) var appState
     let itemManager: MenuBarItemManager
     let layout: ThawBarLayout
     let gridColumns: Int
@@ -41,7 +41,7 @@ struct ThawBarPreview: View {
 
     /// The display the preview draws for, falling back to the first known
     /// screen for the new-display template.
-    private var previewScreen: NSScreen? {
+    var previewScreen: NSScreen? {
         if let displayID {
             return NSScreen.screen(for: displayID)
         }
@@ -61,18 +61,19 @@ struct ThawBarPreview: View {
     }
 
     /// The real panel's gap between items.
-    private var itemGap: CGFloat {
+    var itemGap: CGFloat {
         itemSizing.itemSpacing(points: itemSpacing)
     }
 
     /// Scales the tiles the way the real panel scales its glyphs.
-    private var itemSizing: ThawBarItemSize {
+    var itemSizing: ThawBarItemSize {
         ThawBarItemSize(fittingHeight: nil, scale: itemScale, displayScale: previewScreen?.backingScaleFactor ?? 2)
     }
 
     /// The real panel's vertical padding: a sliver on notched screens so a
     /// rounded shape clears the notch's corner radius, none elsewhere.
-    private var verticalPadding: CGFloat {
+    var verticalPadding: CGFloat {
+        if layout == .list { return ThawSpacing.compact }
         guard let screen = previewScreen else { return 0 }
         let hasRoundedShape = appState.appearanceManager.configuration.resolvedThawBarAppearance.hasRoundedShape
         return screen.hasNotch && hasRoundedShape ? 2 : 0
@@ -94,17 +95,17 @@ struct ThawBarPreview: View {
         showsItemNames ? ThawBarItemLabel(scale: itemSizing.scale) : nil
     }
 
-    private var glyphRowHeight: CGFloat {
+    var glyphRowHeight: CGFloat {
         itemSizing.rowHeight(fitting: contentHeight)
     }
 
     /// The height the real panel rounds its corners for: the content height, or a row's when items are drawn larger.
-    private var cornerHeight: CGFloat {
+    var cornerHeight: CGFloat {
         itemSizing.barHeight(fitting: contentHeight)
     }
 
     /// The real panel's bar height, with the names when they show.
-    private var barHeight: CGFloat {
+    var barHeight: CGFloat {
         max(cornerHeight, itemLabel?.itemHeight(inRow: glyphRowHeight) ?? 0)
     }
 
@@ -138,68 +139,14 @@ struct ThawBarPreview: View {
         let items = previewItems
         let images = resolvedImages(for: items)
         let appearance = appState.appearanceManager.configuration.resolvedThawBarAppearance
-        let screen = previewScreen
-        let sample = screen.flatMap { appState.menuBarManager.averageColors[$0.displayID] }
-        let clipShape = ThawBarBorderShape.thawBarClip(
-            height: cornerHeight,
-            roundness: appearance.cornerRoundness
-        )
 
         Group {
-            if items.isEmpty {
-                VStack(spacing: ThawSpacing.base) {
-                    ThawBarPreviewEmptyMessage(section: shownSection)
-
-                    Button("Open Layout") {
-                        SettingsSearchNavigation.selectSidebarPane(
-                            .menuBarLayout,
-                            navigationState: appState.navigationState
-                        )
-                    }
-                    .buttonStyle(.settingsGlass)
-                }
-                .padding(.vertical, ThawSpacing.inset)
-                .frame(maxWidth: 320)
-            } else if layout == .horizontal {
-                // Match the real panel: bar-height row, base end gaps, and vertical padding only at a notch.
-                arrangedItems(items, images: images)
-                    .frame(height: barHeight)
+            if layout == .split, !items.isEmpty {
+                splitBar(items, images: images)
             } else {
-                arrangedItems(items, images: images)
-                    .frame(maxHeight: maxBarHeight)
+                glass { wholeBar(items, images: images) }
             }
         }
-        .padding(.horizontal, ThawSpacing.base)
-        .padding(.vertical, verticalPadding)
-        .foregroundStyle(ThawBarAppearanceForeground.resolve(
-            appearance: appearance,
-            sampledInfo: sample,
-            adaptiveInfo: sample,
-            palette: screen.flatMap { appState.menuBarManager.wallpaperPalettes[$0.displayID] },
-            screen: screen
-        ))
-        .background {
-            ThawBarAppearanceBackground(
-                appearance: appearance,
-                sampledColor: sample?.color,
-                adaptiveColor: sample?.color,
-                palette: screen.flatMap { appState.menuBarManager.wallpaperPalettes[$0.displayID] },
-                shape: clipShape
-            )
-        }
-        .clipShape(clipShape)
-        .overlay {
-            if appearance.hasBorder {
-                ThawBarBorderShape.thawBarBorder(
-                    height: cornerHeight,
-                    roundness: appearance.cornerRoundness,
-                    borderWidth: CGFloat(appearance.borderWidth)
-                )
-                .stroke(lineWidth: CGFloat(appearance.borderWidth))
-                .foregroundStyle(Color(cgColor: appearance.borderColor))
-            }
-        }
-        .thawShadow(.raised, isVisible: appearance.hasShadow || appearance.backgroundHasShadow)
         .thawAnimation(ThawMotion.settle, value: layout)
         .thawAnimation(ThawMotion.quick, value: gridColumns)
         .thawAnimation(ThawMotion.quick, value: itemScale)
@@ -209,13 +156,39 @@ struct ThawBarPreview: View {
     }
 
     @ViewBuilder
+    private func wholeBar(_ items: [MenuBarItem], images: [MenuBarItemTag: NSImage]) -> some View {
+        if items.isEmpty {
+            VStack(spacing: ThawSpacing.base) {
+                ThawBarPreviewEmptyMessage(section: shownSection)
+
+                Button("Open Layout") {
+                    SettingsSearchNavigation.selectSidebarPane(
+                        .menuBarLayout,
+                        navigationState: appState.navigationState
+                    )
+                }
+                .buttonStyle(.settingsGlass)
+            }
+            .padding(.vertical, ThawSpacing.inset)
+            .frame(maxWidth: 320)
+        } else if layout == .horizontal {
+            // Match the real panel: bar-height row, base end gaps, and vertical padding only at a notch.
+            arrangedItems(items, images: images)
+                .frame(height: barHeight)
+        } else {
+            arrangedItems(items, images: images)
+                .frame(maxHeight: maxBarHeight)
+        }
+    }
+
+    @ViewBuilder
     private func arrangedItems(
         _ items: [MenuBarItem],
         images: [MenuBarItemTag: NSImage]
     ) -> some View {
         // Hug items and scroll only on overflow so the bar keeps real-panel sizing rather than stretching to the pane.
         switch layout {
-        case .horizontal:
+        case .horizontal, .split:
             let row = HStack(spacing: itemGap) {
                 ForEach(items, id: \.tag) { item in tile(for: item, image: images[item.tag]) }
             }
@@ -236,6 +209,12 @@ struct ThawBarPreview: View {
             ViewThatFits(in: .vertical) {
                 grid
                 ScrollView(.vertical, showsIndicators: false) { grid }
+            }
+        case .list:
+            let list = itemList(items, images: images)
+            ViewThatFits(in: .vertical) {
+                list
+                ScrollView(.vertical, showsIndicators: false) { list }
             }
         }
     }
@@ -258,10 +237,10 @@ struct ThawBarPreview: View {
     }
 
     @ViewBuilder
-    private func tile(for item: MenuBarItem, image: NSImage?) -> some View {
+    func tile(for item: MenuBarItem, image: NSImage?) -> some View {
         if let itemLabel {
             ThawBarLabeledItem(
-                name: GroupFolders.label(for: item.tag) ?? MenuBarItemDisplayName.displayName(for: item),
+                name: name(of: item),
                 label: itemLabel,
                 glyphWidth: image.map { itemSizing.scaledGlyphSize($0.size).width } ?? 0,
                 rowHeight: glyphRowHeight
@@ -272,7 +251,7 @@ struct ThawBarPreview: View {
     }
 
     @ViewBuilder
-    private func icon(for image: NSImage?) -> some View {
+    func icon(for image: NSImage?) -> some View {
         if let image {
             // Preserve the editor tile's colors and, at 100%, its exact pixels.
             let size = itemSizing.scaledGlyphSize(image.size)
