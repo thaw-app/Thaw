@@ -162,5 +162,13 @@ struct OverflowPacingTests {
             await manager.readBarForFreedRoom(&reads, read: { [icon] }, publish: { _ in published += 1 })
             #expect(published == (hidesItems ? expected : 0))
         }
+
+        var paused = OverflowRoomReads()
+        await manager.readBarForFreedRoom(&paused, read: { [icon] }, publish: { _ in published += 1 })
+        manager.host.isUserDraggingItem = { true }
+        await manager.readBarForFreedRoom(&paused, read: { [icon] }, publish: { _ in published += 1 })
+        manager.host.isUserDraggingItem = { false }
+        let missed = paused.hasPillLeft(cached: OverflowRoomReads.pills(in: [activity]), onBar: [])
+        #expect(!missed, "the miss from before the drag is forgotten")
     }
 }
