@@ -30,8 +30,10 @@ final class SettingsProcessHost {
     /// Counts the launches, so a process that ends after another has started is not taken for it.
     private var generation = 0
     private var link: SettingsLinkEndpoint?
-    /// The pane a process was started on, until its first message shows that it is up.
-    private var unansweredPane: String?
+    /// The pane asked for last, and when the process started.
+    private var requested: (pane: String, launchedAt: ContinuousClock.Instant)?
+    /// A process that fails this soon after its launch may never have shown its window.
+    private let startupGrace: Duration
     /// Whether messages still reach the settings process.
     var isLinked: Bool {
         link != nil
@@ -48,10 +50,12 @@ final class SettingsProcessHost {
     init(
         app: AppSide,
         isEnabled: @escaping @MainActor () -> Bool = { SettingsProcessHost.isEnabledInDefaults() },
+        startupGrace: Duration = .seconds(5),
         launch: @escaping Launch = SettingsProcessHost.launchExecutable
     ) {
         self.app = app
         isEnabledNow = isEnabled
+        self.startupGrace = startupGrace
         launchChild = launch
     }
 
@@ -64,10 +68,6 @@ final class SettingsProcessHost {
         )
     }
 
-    static nonisolated func isEnabled(settingOn: Bool, isSettingsProcess: Bool, isTestHost: Bool) -> Bool {
-        settingOn && !isSettingsProcess && !isTestHost
-    }
-
     /// Shows Settings in its own process. Returns false when the app should show it instead.
     func show(pane: String) -> Bool {
         guard SettingsProcessRoute.runsInOwnProcess(pane: pane, isEnabled: isEnabledNow()) else {
@@ -75,6 +75,7 @@ final class SettingsProcessHost {
         }
         if let child, child.isRunning() {
             if link?.send(.show(pane: pane)) == true {
+                requested?.pane = pane
                 yieldActivation(to: child.processIdentifier)
                 return true
             }
@@ -133,7 +134,7 @@ final class SettingsProcessHost {
         }
         generation = launched
         self.child = child
-        unansweredPane = pane
+        requested = (pane, .now)
         link = SettingsLinkEndpoint(
             input: child.fromChild,
             output: child.toChild,
@@ -182,18 +183,18 @@ final class SettingsProcessHost {
     private func ended(generation ended: Int, status: Int32) {
         guard ended == generation, child != nil else { return }
         diagLog.info("The settings process ended with status \(status)")
-        let unshown = unansweredPane
+        let last = requested
         retire()
-        if status != 0, let unshown, !SettingsProcessRoute.windowTargets.contains(unshown) {
-            diagLog.error("The settings process failed before it was up; the app shows \(unshown) instead")
-            app.openInApp(unshown)
+        if status != 0, let last, last.launchedAt.duration(to: .now) < startupGrace, !SettingsProcessRoute.windowTargets.contains(last.pane) {
+            diagLog.error("The settings process failed as it started; the app shows \(last.pane) instead")
+            app.openInApp(last.pane)
         }
     }
 
     /// Lets go of the current settings process: its link, its watches, and what each page kept for it.
     private func retire() {
         child = nil
-        unansweredPane = nil
+        requested = nil
         link?.close()
         link = nil
         updatesWatch?.cancel()
@@ -218,7 +219,6 @@ final class SettingsProcessHost {
     }
 
     private func receive(_ message: SettingsLinkMessage) {
-        unansweredPane = nil
         switch message {
         case .settingsChanged:
             link?.reloading {
@@ -312,6 +312,10 @@ final class SettingsProcessHost {
 }
 
 extension SettingsProcessHost {
+    static nonisolated func isEnabled(settingOn: Bool, isSettingsProcess: Bool, isTestHost: Bool) -> Bool {
+        settingOn && !isSettingsProcess && !isTestHost
+    }
+
     /// The system may hold back activation for a process the user didn't start.
     private func yieldActivation(to processIdentifier: pid_t) {
         if let app = NSRunningApplication(processIdentifier: processIdentifier) {

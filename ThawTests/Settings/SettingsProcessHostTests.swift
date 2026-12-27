@@ -125,11 +125,12 @@ struct SettingsProcessHostTests {
     private let child = FakeSettingsChild()
     private let calls = AppSideCalls()
 
-    private func host(isEnabled: Bool = true) -> SettingsProcessHost {
+    private func host(isEnabled: Bool = true, startupGrace: Duration = .seconds(60)) -> SettingsProcessHost {
         let child = child
         return SettingsProcessHost(
             app: calls.side(),
             isEnabled: { isEnabled },
+            startupGrace: startupGrace,
             launch: { try child.launch(arguments: $0, onEnd: $1) }
         )
     }
@@ -320,22 +321,22 @@ struct SettingsProcessHostTests {
         #expect(host.show(pane: "Privacy"))
         #expect(child.launches.map(\.arguments).last == ["--settings", "Privacy"])
         #expect(child.launches.count == 2 && host.isLinked)
+        try await Task.sleep(for: .milliseconds(100))
         #expect(!child.receivedMessages.contains(.show(pane: "Privacy")))
     }
 
-    @Test("The app shows Settings when the process fails before it is up, and only then", arguments: [
-        (1, false, ["General"]),
-        (0, false, []),
-        (1, true, []),
-    ] as [(Int32, Bool, [String])])
-    func failedStart(status: Int32, answers: Bool, shownInApp: [String]) async throws {
-        let host = host()
+    @Test("The app shows the page asked for last when the process fails as it starts, and only then", arguments: [
+        (1, .seconds(60), ["Privacy"]),
+        (0, .seconds(60), []),
+        (1, .zero, []),
+    ] as [(Int32, Duration, [String])])
+    func failedStart(status: Int32, startupGrace: Duration, shownInApp: [String]) async throws {
+        let host = host(startupGrace: startupGrace)
         #expect(host.show(pane: "General"))
+        #expect(host.show(pane: "Privacy"))
         let launched = try #require(child.launches.first)
-        if answers {
-            launched.end.send(.pageChanged(pane: "General"))
-            #expect(await settingsLinkWait { calls.pagesChanged == ["General"] })
-        }
+        launched.end.send(.pageChanged(pane: "General"))
+        #expect(await settingsLinkWait { calls.pagesChanged == ["General"] })
         launched.onEnd(status)
         #expect(await settingsLinkWait { calls.processEnds == 1 })
         #expect(calls.openedInApp == shownInApp)
