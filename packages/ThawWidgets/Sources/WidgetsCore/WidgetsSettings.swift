@@ -68,11 +68,17 @@ enum IconSettingsChange {
 public struct WidgetsSettingsPage<Header: View>: View {
     private let settings: WidgetsSettings
     private let isOn: Bool
+    private let tab: WidgetsTab
     private let header: Header
 
     public init(_ settings: WidgetsSettings, isOn: Bool, @ViewBuilder header: () -> Header) {
+        self.init(settings, isOn: isOn, tab: .widgets, header: header)
+    }
+
+    init(_ settings: WidgetsSettings, isOn: Bool, tab: WidgetsTab, @ViewBuilder header: () -> Header) {
         self.settings = settings
         self.isOn = isOn
+        self.tab = tab
         self.header = header()
     }
 
@@ -82,6 +88,7 @@ public struct WidgetsSettingsPage<Header: View>: View {
             overview: settings.overview,
             canAskForAttention: settings.canAskForAttention,
             isOn: isOn,
+            tab: tab,
             header: header
         )
         .onChange(of: isOn, initial: true) {
