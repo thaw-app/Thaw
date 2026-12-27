@@ -41,15 +41,15 @@ struct ThawCommandsTests {
 
 @Suite("Thaw item list")
 struct ThawItemListTests {
-    private func callback(_ json: String) -> URL {
-        var components = URLComponents(string: "com.stonerl.thaw.module.triggers://list-items")!
+    private func callback(_ json: String) throws -> URL {
+        var components = try #require(URLComponents(string: "com.stonerl.thaw.module.triggers://list-items"))
         components.queryItems = [URLQueryItem(name: "data", value: json)]
-        return components.url!
+        return try #require(components.url)
     }
 
     @Test("A successful reply gives the items in the order Thaw sent them")
     func readsItems() throws {
-        let url = callback(#"{"operation":"list-items","requestId":"7","status":"success","data":{"version":1,"items":[{"id":"com.example.app:Item","name":"Example","section":"hidden","bundleId":"com.example.app"},{"id":"other:Item","name":"Other","section":"visible"}]}}"#)
+        let url = try callback(#"{"operation":"list-items","requestId":"7","status":"success","data":{"version":1,"items":[{"id":"com.example.app:Item","name":"Example","section":"hidden","bundleId":"com.example.app"},{"id":"other:Item","name":"Other","section":"visible"}]}}"#)
         let reply = try #require(ThawItemList.reply(fromCallback: url))
         #expect(reply.requestID == "7")
         #expect(reply.items == .success([
@@ -60,14 +60,15 @@ struct ThawItemListTests {
 
     @Test("An error reply keeps Thaw's explanation")
     func readsErrors() throws {
-        let url = callback(#"{"operation":"list-items","requestId":"8","status":"error","error":"permissionMissing","details":"Accessibility permission is not granted"}"#)
+        let url = try callback(#"{"operation":"list-items","requestId":"8","status":"error","error":"permissionMissing","details":"Accessibility permission is not granted"}"#)
         let reply = try #require(ThawItemList.reply(fromCallback: url))
         #expect(reply.items == .failure(.thaw(code: "permissionMissing", details: "Accessibility permission is not granted")))
     }
 
     @Test("Anything that isn't a list-items reply is ignored")
-    func ignoresOtherURLs() {
+    func ignoresOtherURLs() throws {
         #expect(ThawItemList.reply(fromCallback: URL(string: "com.stonerl.thaw.module.triggers://other?data=%7B%7D")!) == nil)
-        #expect(ThawItemList.reply(fromCallback: callback("not json")) == nil)
+        let notJSON = try callback("not json")
+        #expect(ThawItemList.reply(fromCallback: notJSON) == nil)
     }
 }

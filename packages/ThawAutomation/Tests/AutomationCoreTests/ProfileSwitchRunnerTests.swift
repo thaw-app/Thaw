@@ -14,7 +14,7 @@ import ThawModuleKit
 @Suite("Profile switch runner")
 struct ProfileSwitchRunnerTests {
     private let event = ProfileSwitch(
-        profileID: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!,
+        profileID: UUID(uuid: (0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11)),
         profileName: "Work",
         previousProfileID: nil,
         previousProfileName: nil
@@ -24,10 +24,12 @@ struct ProfileSwitchRunnerTests {
         HookConfiguration(
             globalPreHook: HookScript(path: "/global-pre"),
             globalPostHook: HookScript(path: "/global-post"),
-            profileHooks: [event.profileID: ProfileAutomation(
-                preHook: HookScript(path: "/profile-pre"),
-                postHook: HookScript(path: "/profile-post")
-            )]
+            profileHooks: [
+                event.profileID: ProfileAutomation(
+                    preHook: HookScript(path: "/profile-pre"),
+                    postHook: HookScript(path: "/profile-post")
+                ),
+            ]
         )
     }
 
