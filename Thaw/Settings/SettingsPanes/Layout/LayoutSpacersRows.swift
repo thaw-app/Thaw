@@ -76,6 +76,15 @@ struct LayoutSpacersRows: View {
             } label: {
                 Text("Spacer")
             }
+            if spacer.mark == .text {
+                TextField(
+                    "Text",
+                    text: Binding(
+                        get: { spacer.text },
+                        set: { spacerManager.setText($0, for: spacer.id, undoManager: undoManager) }
+                    )
+                )
+            }
         }
 
         Button("Add Spacer") {

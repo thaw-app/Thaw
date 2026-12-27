@@ -29,6 +29,7 @@ the items under New and Fixed.
 - The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
 - Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.
+- A spacer can show your own text: choose Text as its mark in Settings › Layout › Spacers.
 - The menu bar's look can show only while a window touches the menu bar, and stay clear otherwise. Turn on “Only when a window touches the menu bar” in Appearance, under Advanced.
 
 ### Changed

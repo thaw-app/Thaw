@@ -59,9 +59,14 @@ final class MenuBarSpacerManager {
     /// Otherwise a visible but unsaved spacer would silently disappear on relaunch; nil means storage is current.
     private(set) var lastPersistenceFailure: String?
 
-    /// The spacer whose width drag already has an undo step, and when it last moved.
+    /// The width drag or typing that already has an undo step, and when it last changed something.
     /// The undo manager is kept by identity only, so this does not keep it alive.
-    @ObservationIgnored private var pendingWidthUndo: (id: UUID, undoManager: ObjectIdentifier, at: Date)?
+    @ObservationIgnored private var pendingUndo: (edit: RunningEdit, undoManager: ObjectIdentifier, at: Date)?
+
+    private enum RunningEdit: Equatable {
+        case width(UUID)
+        case text(UUID)
+    }
 
     private var statusItems: [UUID: NSStatusItem] = [:]
     /// The spacer state and spacing padding each live status item was last configured with.
@@ -154,6 +159,10 @@ final class MenuBarSpacerManager {
         String(localized: "Change Spacer Mark", comment: "Undo menu action name for changing what a menu bar spacer shows")
     }
 
+    nonisolated static var textActionName: String {
+        String(localized: "Change Spacer Text", comment: "Undo menu action name for changing the text a menu bar spacer shows")
+    }
+
     /// Sets the width with one undo step per drag: a slider sends a change per tick,
     /// so steps for the same spacer within a second fold into the first one's undo.
     func setWidth(_ width: CGFloat, for id: UUID, undoManager: UndoManager?) {
@@ -161,20 +170,22 @@ final class MenuBarSpacerManager {
         setWidth(width, for: id)
         guard !handsToApp(.setWidth(width, of: id)) else { return }
         guard let undoManager, old != spacers.first(where: { $0.id == id })?.width else { return }
-        if let pending = pendingWidthUndo, pending.id == id, pending.undoManager == ObjectIdentifier(undoManager),
-           Date.now.timeIntervalSince(pending.at) < 1
-        {
-            pendingWidthUndo?.at = .now
-            return
-        }
-        pendingWidthUndo = (id, ObjectIdentifier(undoManager), .now)
+        guard !continues(.width(id), undoManager) else { return }
         registerWidthUndo(restoring: old, for: id, undoManager: undoManager)
+    }
+
+    /// Whether the edit belongs to the undo step of the one before it.
+    private func continues(_ edit: RunningEdit, _ undoManager: UndoManager) -> Bool {
+        let manager = ObjectIdentifier(undoManager)
+        let isSame = pendingUndo.map { $0.edit == edit && $0.undoManager == manager && Date.now.timeIntervalSince($0.at) < 1 } ?? false
+        pendingUndo = (edit, manager, .now)
+        return isSame
     }
 
     private func registerWidthUndo(restoring width: CGFloat, for id: UUID, undoManager: UndoManager) {
         undoManager.registerUndo(withTarget: self) { [weak undoManager] manager in
             guard let undoManager, let current = manager.spacers.first(where: { $0.id == id })?.width else { return }
-            manager.pendingWidthUndo = nil
+            manager.pendingUndo = nil
             manager.setWidth(width, for: id)
             manager.registerWidthUndo(restoring: current, for: id, undoManager: undoManager)
         }
@@ -198,6 +209,29 @@ final class MenuBarSpacerManager {
         guard !handsToApp(.setMark(mark, of: id)) else { return }
         undoManager?.registerUndo(withTarget: self) { [weak undoManager] in $0.setMark(old, for: id, undoManager: undoManager) }
         undoManager?.setActionName(Self.markActionName)
+    }
+
+    /// Sets the text with one undo step for what is typed without a pause.
+    func setText(_ text: String, for id: UUID, undoManager: UndoManager?) {
+        guard let index = spacers.firstIndex(where: { $0.id == id }) else { return }
+        let line = String(text.split(whereSeparator: \.isNewline).joined(separator: " ").prefix(MenuBarSpacer.maxTextLength))
+        let old = spacers[index].text
+        guard old != line else { return }
+        spacers[index].text = line
+        reconcileStatusItems()
+        guard !handsToApp(.setText(line, of: id)) else { return }
+        guard let undoManager, !continues(.text(id), undoManager) else { return }
+        registerTextUndo(restoring: old, for: id, undoManager: undoManager)
+    }
+
+    private func registerTextUndo(restoring text: String, for id: UUID, undoManager: UndoManager) {
+        undoManager.registerUndo(withTarget: self) { [weak undoManager] manager in
+            guard let undoManager, let current = manager.spacers.first(where: { $0.id == id })?.text else { return }
+            manager.pendingUndo = nil
+            manager.setText(text, for: id, undoManager: nil)
+            manager.registerTextUndo(restoring: current, for: id, undoManager: undoManager)
+        }
+        undoManager.setActionName(Self.textActionName)
     }
 
     func setColor(_ cgColor: CGColor?, for id: UUID) {
@@ -239,7 +273,7 @@ final class MenuBarSpacerManager {
             item.button?.image = spacer.image
         }
         if last?.spacer != spacer || last?.padding != padding {
-            item.length = OwnStatusItemSpacing.padded(length: spacer.width, by: padding)
+            item.length = OwnStatusItemSpacing.padded(length: spacer.drawnWidth, by: padding)
         }
         applied[spacer.id] = (spacer, padding)
     }
@@ -289,7 +323,7 @@ final class MenuBarSpacerManager {
             UserDefaults.standard.set(true, forKey: "NSStatusItem Visible \(name)")
             UserDefaults.standard.set(true, forKey: "NSStatusItem VisibleCC \(name)")
 
-            let item = NSStatusBar.system.statusItem(withLength: OwnStatusItemSpacing.padded(length: spacer.width, by: padding))
+            let item = NSStatusBar.system.statusItem(withLength: OwnStatusItemSpacing.padded(length: spacer.drawnWidth, by: padding))
             item.autosaveName = name
             item.button?.image = spacer.image
             item.button?.imageScaling = .scaleNone

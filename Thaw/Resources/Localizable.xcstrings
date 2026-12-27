@@ -31730,6 +31730,9 @@
         }
       }
     },
+    "Change Spacer Text" : {
+      "comment" : "Undo menu action name for changing the text a menu bar spacer shows"
+    },
     "Change Spacer Width" : {
       "comment" : "Undo menu action name for resizing a menu bar spacer",
       "localizations" : {
@@ -137503,6 +137506,9 @@
           }
         }
       }
+    },
+    "Text" : {
+      "comment" : "A menu bar spacer shows text you type: the choice in its mark picker, and the label of the field."
     },
     "Text size" : {
       "localizations" : {
