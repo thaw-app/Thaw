@@ -49,6 +49,16 @@ struct LayoutBarItemMenuTests {
         #expect(renamed)
     }
 
+    @Test("The Layout window's editor offers only the item's group entries")
+    func groupEntries() throws {
+        let world = World()
+        let alpha = World.item("Alpha")
+        let beta = World.item("Beta")
+        let menu = try #require(LayoutBarItemMenu.groupMenu(for: alpha, orderedItems: [alpha, beta], appState: world.appState))
+        #expect(titles(menu).contains(String(localized: "Group With")))
+        #expect(!titles(menu).contains(String(localized: "Choose Icon…")))
+    }
+
     @Test("The reveal switch shows its stored state")
     func revealSwitchState() throws {
         let world = World()

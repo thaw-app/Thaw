@@ -242,13 +242,19 @@ nonisolated struct OverflowRoomReads {
     /// Cached pills the last read did not find.
     private var missing = Set<String>()
 
-    /// A missing pill is looked for again at once.
+    /// A missing pill is looked for again at once. A miss from before a pause in the reads no longer counts.
     mutating func isDue(isConcealing: Bool, at now: ContinuousClock.Instant) -> Bool {
         guard isConcealing else {
             self = Self()
             return false
         }
-        if missing.isEmpty, let lastRead, lastRead.duration(to: now) < Self.interval { return false }
+        if let lastRead {
+            if lastRead.duration(to: now) >= Self.interval {
+                missing = []
+            } else if missing.isEmpty {
+                return false
+            }
+        }
         lastRead = now
         return true
     }
@@ -273,16 +279,20 @@ nonisolated struct OverflowRoomReads {
 
 extension MenuBarItemManager {
     /// Publishing the read runs the overflow pass, which brings back what fits.
-    private func readBarForFreedRoom(_ reads: inout OverflowRoomReads) async {
+    func readBarForFreedRoom(
+        _ reads: inout OverflowRoomReads,
+        read: () async -> [MenuBarItem] = { await MenuBarItem.getMenuBarItems(resolveSourcePID: false) },
+        publish: (MenuBarItemManager) async -> Void = { await $0.cacheItemsRegardless(skipRecentMoveCheck: true) }
+    ) async {
         let isConcealing = host.isNativeHidingActive() && configuration.enableMenuBarItemOverflow == true
             && sectionController?.overflowHiddenIdentifiers.isEmpty == false
         guard !isBarChangingForUser, reads.isDue(isConcealing: isConcealing, at: .now) else { return }
         // Makes the next cache tick compare the other items.
         periodicWindowListSignature = nil
-        let items = await MenuBarItem.getMenuBarItems(resolveSourcePID: false)
+        let items = await read()
         let pills = Self.isWholeBar(items, cached: itemCache.managedItems) ? OverflowRoomReads.pills(in: items) : nil
         guard reads.hasPillLeft(cached: OverflowRoomReads.pills(in: itemCache.managedItems), onBar: pills) else { return }
         MenuBarItemManager.diagLog.debug("overflow: a pill left the bar; reading it again for the items it kept away")
-        await cacheItemsRegardless(skipRecentMoveCheck: true)
+        await publish(self)
     }
 }
