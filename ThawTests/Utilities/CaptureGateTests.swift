@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import os.lock
 import Testing
 @testable import Thaw
@@ -32,6 +33,15 @@ struct CaptureGateTests {
     @Test("A display that never settles is captured in the end")
     func endlessChange() async {
         #expect(await CaptureGate.settles(every: .milliseconds(1), scene: Self.scenes(.changing)))
+    }
+
+    @Test("Bounds across two displays belong to the one showing most of them", arguments: [(-10, 2), (-90, 1)])
+    func spanningBounds(x: Int, display: CGDirectDisplayID) {
+        let displays: [(id: CGDirectDisplayID, bounds: CGRect)] = [
+            (1, CGRect(x: -1000, y: 0, width: 1000, height: 800)),
+            (2, CGRect(x: 0, y: 0, width: 1000, height: 800)),
+        ]
+        #expect(ScreenCapture.display(showingMostOf: CGRect(x: x, y: 0, width: 100, height: 24), among: displays) == display)
     }
 
     @Test("An answer passes through")

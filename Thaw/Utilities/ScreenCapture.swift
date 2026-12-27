@@ -149,10 +149,19 @@ nonisolated enum ScreenCapture {
     }
 
     private static nonisolated func display(under bounds: CGRect) -> CGDirectDisplayID? {
-        var displayID = CGDirectDisplayID()
+        var displayIDs = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
-        guard CGGetDisplaysWithRect(bounds, 1, &displayID, &count) == .success, count > 0 else { return nil }
-        return displayID
+        guard CGGetDisplaysWithRect(bounds, UInt32(displayIDs.count), &displayIDs, &count) == .success else { return nil }
+        return display(showingMostOf: bounds, among: displayIDs.prefix(Int(count)).map { ($0, CGDisplayBounds($0)) })
+    }
+
+    /// Bounds can span two displays, and only one of them may be in full screen.
+    static nonisolated func display(showingMostOf bounds: CGRect, among displays: [(id: CGDirectDisplayID, bounds: CGRect)]) -> CGDirectDisplayID? {
+        func shownArea(_ display: CGRect) -> CGFloat {
+            let shown = display.intersection(bounds)
+            return shown.isNull ? 0 : shown.width * shown.height
+        }
+        return displays.max { shownArea($0.bounds) < shownArea($1.bounds) }?.id
     }
 
     /// The window-list fallback for captureWindowsAsync before macOS 26.
