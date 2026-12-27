@@ -183,6 +183,7 @@ extension MenuBarItemManager {
                 try? await Task.sleep(for: Self.arrowWatchInterval)
                 guard let self else { return }
                 let isUp = await isOverflowArrowUp()
+                if isUp { roomReads.pause() }
                 let isMenuOpen = isUp ? await menuOpenMonitor.isAnyMenuOpen() : false
                 switch patience.step(isUp: isUp, isBusy: isMenuOpen || isBarChangingForUser, at: .now) {
                 case .wait:
@@ -242,7 +243,12 @@ nonisolated struct OverflowRoomReads {
     /// Cached pills the last read did not find.
     private var missing = Set<String>()
 
-    /// A missing pill is looked for again at once. A miss from before a pause in the reads no longer counts.
+    /// A miss from before a pause in the reads doesn't count toward two in a row.
+    mutating func pause() {
+        missing = []
+    }
+
+    /// A missing pill is looked for again at once.
     mutating func isDue(isConcealing: Bool, at now: ContinuousClock.Instant) -> Bool {
         guard isConcealing else {
             self = Self()
@@ -250,7 +256,7 @@ nonisolated struct OverflowRoomReads {
         }
         if let lastRead {
             if lastRead.duration(to: now) >= Self.interval {
-                missing = []
+                pause()
             } else if missing.isEmpty {
                 return false
             }
@@ -286,7 +292,8 @@ extension MenuBarItemManager {
     ) async {
         let isConcealing = host.isNativeHidingActive() && configuration.enableMenuBarItemOverflow == true
             && sectionController?.overflowHiddenIdentifiers.isEmpty == false
-        guard !isBarChangingForUser, reads.isDue(isConcealing: isConcealing, at: .now) else { return }
+        guard !isBarChangingForUser else { return reads.pause() }
+        guard reads.isDue(isConcealing: isConcealing, at: .now) else { return }
         // Makes the next cache tick compare the other items.
         periodicWindowListSignature = nil
         let items = await read()
