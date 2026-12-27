@@ -42,9 +42,11 @@ enum WidgetSettingsImport {
 
 @MainActor
 final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
-    private lazy var window = ModuleWindowController(title: String(localized: "Widgets")) { [canAskForAttention] in
-        WidgetsView(canAskForAttention: canAskForAttention)
+    private lazy var window = ModuleWindowController(title: String(localized: "Widgets")) { [canAskForAttention, overview] in
+        WidgetsView(overview: overview, canAskForAttention: canAskForAttention)
     }
+
+    private let overview = WidgetsOverview()
 
     private lazy var canAskForAttention = hostBundleIdentifier.map { AttentionRequest.isTrusted(by: $0) } ?? false
 
@@ -58,6 +60,7 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
             into: .standard,
             hostDefaults: hostBundleIdentifier.flatMap(UserDefaults.init(suiteName:))
         )
+        StatusItemPublisher.shared.onClick = { [weak self] in self?.showWindow() }
         StatusIconWidgetController.shared.start()
         followThawVisibility()
         askThawForAttention()
@@ -73,6 +76,7 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showWindow() {
+        overview.take()
         window.show()
     }
 

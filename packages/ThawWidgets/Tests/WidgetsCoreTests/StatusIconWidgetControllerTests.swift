@@ -193,17 +193,28 @@ struct StatusItemRenderingTests {
         #expect(colored.size == CGSize(width: 22, height: 22))
     }
 
-    @Test("The menu is filled with the current readings as it opens")
-    func menuIsFilledWhenOpened() {
+    @Test("A click on the icon opens the window")
+    func clickOpensTheWindow() {
         let publisher = StatusItemPublisher()
-        var state = StatusIconPreviewState(composition: StatusIconComposition(), samples: StatusIconSamples(), isLive: true)
-        let menu = NSMenu()
-        for level in [0.4, 0.5] {
-            state.samples.battery = level
-            publisher.lastState = state
-            publisher.menuNeedsUpdate(menu)
-            #expect(menu.items.prefix(state.details.count + 1).map(\.title) == [state.title] + state.details)
-        }
+        let button = NSButton()
+        var clicks = 0
+        publisher.onClick = { clicks += 1 }
+        publisher.openWindowOnClick(of: button)
+        button.performClick(nil)
+        #expect(clicks == 1)
+    }
+
+    @Test("The overview keeps the readings it opened with until the window opens again")
+    func overviewIsFrozen() throws {
+        let defaults = try #require(ScratchSuites(prefix: "WidgetsOverviewTests").make())
+        let controller = StatusIconWidgetController(defaults: defaults, publisher: StatusItemPublisher())
+        let overview = WidgetsOverview(controller: controller)
+        controller.liveSamples.battery = 0.4
+        overview.take()
+        controller.liveSamples.battery = 0.9
+        #expect(overview.icon?.samples.battery == 0.4)
+        overview.take()
+        #expect(overview.icon?.samples.battery == 0.9)
     }
 
     @Test("An appearance set again without changing, as AppKit does to snapshot the item, redraws nothing")

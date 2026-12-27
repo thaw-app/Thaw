@@ -58,26 +58,6 @@ struct StatusIconNetworkTests {
         #expect(StatusIconComposition.Center.none.symbolName(for: samples) == nil)
     }
 
-    @Test("The click menu describes the same connection as the icon and offers Network Settings")
-    func clickMenu() throws {
-        let publisher = StatusItemPublisher()
-        var state = StatusIconPreviewState(composition: .init(), samples: .init(network: .wifi), isLive: false)
-        let initialMenu = publisher.makeMenu(for: state)
-        state.samples.network = .ethernet
-        state.isLive = true
-        let updatedMenu = publisher.makeMenu(for: state)
-        // NSMenuItem stores a no-break space, as in French "75 %", as a plain one.
-        func plain(_ text: String) -> String {
-            text.replacingOccurrences(of: "\u{00A0}", with: " ")
-        }
-        #expect(Array(updatedMenu.items.map(\.title).prefix(1 + state.details.count)).map(plain) == ([state.title] + state.details).map(plain))
-        #expect(initialMenu.items.map(\.title) != updatedMenu.items.map(\.title))
-        let action = try #require(updatedMenu.items.last)
-        #expect(action.action != nil)
-        #expect(action.target === publisher)
-        #expect(action.isEnabled)
-    }
-
     @Test("The widget keeps one identifier while its readings change")
     func identifierIgnoresReadings() {
         let button = NSButton()

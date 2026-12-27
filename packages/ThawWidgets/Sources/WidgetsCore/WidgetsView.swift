@@ -26,8 +26,10 @@ struct WidgetsView: View {
     @State private var didRestoreSamples = false
     /// Whether Thaw takes the module's requests, so the option to make them is offered.
     private let canAskForAttention: Bool
+    private let overview: WidgetsOverview
 
-    init(canAskForAttention: Bool = false) {
+    init(overview: WidgetsOverview, canAskForAttention: Bool = false) {
+        self.overview = overview
         self.canAskForAttention = canAskForAttention
     }
 
@@ -48,7 +50,14 @@ struct WidgetsView: View {
     }
 
     var body: some View {
+        ScrollViewReader { scroll in
+            form.onChange(of: overview.openings) { scroll.scrollTo(WidgetsOverviewSection.anchor, anchor: .top) }
+        }
+    }
+
+    private var form: some View {
         Form {
+            WidgetsOverviewSection(overview: overview)
             ThawSection("Live widgets") { CardPlacementRows(canAskForAttention: canAskForAttention) }
             ThawSection("Icon builder") {
                 VStack(alignment: .leading, spacing: ThawSpacing.base) {
