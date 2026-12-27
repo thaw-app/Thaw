@@ -175,6 +175,17 @@ nonisolated extension Bridging {
     ///
     /// displayID: An identifier for a display.
     static func getCurrentSpaceID(for displayID: CGDirectDisplayID) -> CGSSpaceID? {
+        managedDisplayUUID(for: displayID).map { cgsManagedDisplayGetCurrentSpace(getMainConnection(), $0) }
+    }
+
+    /// Whether the given display is in the middle of moving to another space.
+    ///
+    /// displayID: An identifier for a display.
+    static func isChangingSpace(on displayID: CGDirectDisplayID) -> Bool {
+        managedDisplayUUID(for: displayID).map { cgsManagedDisplayIsAnimating(getMainConnection(), $0) } ?? false
+    }
+
+    private static func managedDisplayUUID(for displayID: CGDirectDisplayID) -> CFString? {
         guard let uuid = getDisplayUUID(for: displayID) else {
             return nil
         }
@@ -182,7 +193,7 @@ nonisolated extension Bridging {
             diagLog.error("CFUUIDCreateString returned nil for display \(displayID)")
             return nil
         }
-        return cgsManagedDisplayGetCurrentSpace(getMainConnection(), uuidString)
+        return uuidString
     }
 
     /// Returns a list of identifiers for the spaces that contain the
