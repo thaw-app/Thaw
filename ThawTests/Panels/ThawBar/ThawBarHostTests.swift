@@ -355,6 +355,7 @@ struct ThawBarHostTests {
 
     @Test("Moves go along a row or a column, and an arrow key names its own", arguments: [
         (ThawBarLayout.horizontal, [ThawBarMove.left, .right]), (.grid, [.left, .right]), (.vertical, [.up, .down]),
+        (.split, [.left, .right]), (.list, [.up, .down]),
     ])
     func movesFollowTheLayout(layout: ThawBarLayout, moves: [ThawBarMove]) {
         #expect(ThawBarMove.actions(in: layout) == moves)

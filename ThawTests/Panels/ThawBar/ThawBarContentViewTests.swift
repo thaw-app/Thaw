@@ -72,9 +72,7 @@ struct ThawBarContentViewTests {
         return last
     }
 
-    @Test("The keyboard highlight follows the item count and maps arrows to the layout", arguments: [
-        ThawBarLayout.horizontal, .vertical, .grid,
-    ])
+    @Test("The keyboard highlight follows the item count and maps arrows to the layout", arguments: ThawBarLayout.allCases)
     func keyboardFollowsLayout(layout: ThawBarLayout) async throws {
         let harness = try Harness()
         try harness.use(layout, columns: 2)
@@ -90,8 +88,8 @@ struct ThawBarContentViewTests {
         // Down moves one row: one item in a column, two in a two-column grid, nothing in a row.
         harness.focus.move(dx: 0, dy: 1)
         let expected = switch layout {
-        case .horizontal: 0
-        case .vertical: 1
+        case .horizontal, .split: 0
+        case .vertical, .list: 1
         case .grid: 2
         }
         #expect(harness.focus.index == expected)
@@ -99,7 +97,7 @@ struct ThawBarContentViewTests {
     }
 
     @Test("Names make each row taller and leave the bar's corners alone, and there are none inside the menu bar", arguments: [
-        ThawBarLayout.horizontal, .vertical, .grid,
+        ThawBarLayout.horizontal, .vertical, .grid, .split,
     ])
     func names(layout: ThawBarLayout) async throws {
         let harness = try Harness()
@@ -119,6 +117,50 @@ struct ThawBarContentViewTests {
         named.isInMenuBar = true
         #expect(named.itemLabel == nil)
         #expect(named.itemRowHeight == plainRow)
+    }
+
+    @Test("Split keeps a group together, single items beside each other whole, and a stray member with them")
+    func pieces() {
+        #expect(ThawBarPieces.ranges(count: 0, groups: []).isEmpty)
+        #expect(ThawBarPieces.ranges(count: 3, groups: []) == [0 ..< 3])
+        #expect(ThawBarPieces.ranges(count: 6, groups: [[1, 2], [3, 4]]) == [0 ..< 1, 1 ..< 3, 3 ..< 5, 5 ..< 6])
+        #expect(ThawBarPieces.ranges(count: 5, groups: [[0, 1, 3]]) == [0 ..< 2, 2 ..< 5])
+        #expect(ThawBarPieces.ranges(count: 2, groups: [[0, 7]]) == [0 ..< 2], "a place past the end is left out")
+    }
+
+    @Test("A split bar is wider than a row by the ends of its extra pieces and the gaps between them")
+    func splitWidth() throws {
+        let harness = try Harness()
+        harness.world.seat([World.item("Alpha")] + World.pair() + [World.item("Beta")], in: .hidden)
+        func width(_ layout: ThawBarLayout) throws -> CGFloat {
+            try harness.use(layout)
+            return NSHostingView(rootView: harness.view(.hidden)).fittingSize.width
+        }
+        let extra = try width(.split) - width(.horizontal)
+        #expect(extra == 2 * (ThawBarPieces.gap + 2 * harness.view(.hidden).horizontalPadding))
+    }
+
+    @Test("The list lines up icons, names and readings, and has no reading column without one")
+    func listColumns() {
+        let metrics = ThawBarListMetrics(scale: 1)
+        let icons = ThawBarListColumns(rows: [("Wi-Fi", 20), ("Control Center", 34)], metrics: metrics)
+        #expect(icons.icon == 34)
+        #expect(icons.reading == 0)
+        let mixed = ThawBarListColumns(rows: [("Wi-Fi", 20), ("CPU", 90)], metrics: metrics)
+        #expect(mixed.icon < 34, "a reading doesn't widen the icons")
+        #expect(mixed.reading == 90)
+        #expect(mixed.name < icons.name)
+        #expect(metrics.rowHeight(fitting: 37) < 37, "a notched menu bar's empty rows don't space the list out")
+        #expect(metrics.rowHeight(fitting: 24) == 24)
+    }
+
+    @Test("A message in a bar with several rows is as tall as a bar with one", arguments: [ThawBarLayout.vertical, .grid, .list])
+    func messageHeight(layout: ThawBarLayout) throws {
+        let harness = try Harness()
+        harness.world.seat([World.item("Alpha")], in: .visible)
+        try harness.use(layout)
+        let view = harness.view(.alwaysHidden)
+        #expect(NSHostingView(rootView: view).fittingSize.height >= view.barHeight)
     }
 
     @Test("A name grows with the item size within limits, and a long one stops at the widest a name can be")

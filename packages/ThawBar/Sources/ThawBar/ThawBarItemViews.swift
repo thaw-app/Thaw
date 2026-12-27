@@ -30,6 +30,8 @@ struct ThawBarItemView: View {
     /// The name under the item, when the bar shows names, and the height its row keeps for pictures.
     var label: ThawBarItemLabel?
     var glyphRowHeight: CGFloat = 0
+    /// Set when the item is a row of the list.
+    var listStyle: ThawBarItemListStyle?
     let tooltipDelay: TimeInterval
     let displayImage: MenuBarItemDisplayImage?
     /// Whether the keyboard has highlighted this item.
@@ -120,6 +122,11 @@ struct ThawBarItemView: View {
         return isHighlighted && !reduceMotion ? 1.12 : 1.0
     }
 
+    /// The name stays still while the picture lifts, and the badge stays on the picture.
+    private var showsName: Bool {
+        label != nil || listStyle != nil
+    }
+
     var body: some View {
         let badge = source.badge(for: entry)
         let isOpen = source.isOpen(entry)
@@ -140,10 +147,10 @@ struct ThawBarItemView: View {
                 .thawHighlightTarget(entry.item.uniqueIdentifier)
                 // A stronger lift than the 1.02 row token, for the small glyph.
                 // Only the pointer springs it; arrow keys and presses show at once.
-                .scaleEffect(label == nil ? glyphScale : 1)
+                .scaleEffect(showsName ? 1 : glyphScale)
                 .thawAnimation(ThawMotion.interactive, value: isHovered)
                 .overlay(alignment: .topTrailing) {
-                    if label == nil {
+                    if !showsName {
                         badgeView(badge)
                     }
                 }

@@ -18,12 +18,21 @@ public enum ThawBarLayout: Int, CaseIterable, Codable, Identifiable, Sendable {
     /// Items are arranged in a grid with a configurable number of columns.
     case grid = 2
 
+    /// One row, with each group and each app's items in a piece of their own.
+    case split = 3
+
+    /// One item per row, with its name and its reading.
+    case list = 4
+
     public var id: Int {
         rawValue
     }
 
-    /// Supports exact case names: "horizontal", "vertical", "grid"
-    /// Or raw integer values: "0", "1", "2"
+    var isRow: Bool {
+        self == .horizontal || self == .split
+    }
+
+    /// Accepts exact case names or raw integer values.
     public static func fromString(_ value: String) -> ThawBarLayout? {
         switch value {
         case "horizontal", "0":
@@ -32,6 +41,10 @@ public enum ThawBarLayout: Int, CaseIterable, Codable, Identifiable, Sendable {
             return .vertical
         case "grid", "2":
             return .grid
+        case "split", "3":
+            return .split
+        case "list", "4":
+            return .list
         default:
             return nil
         }

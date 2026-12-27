@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### New
 
+- The Thaw Bar has two more arrangements: Split gives each group its own piece of the bar, and List shows each item's name in a row.
 - The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
 - With Native hiding, each Widgets card and the Widgets icon can go in its own section in Layout, and hidden cards stay up to date.
 - Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, and clicking the Widgets icon opens it.
