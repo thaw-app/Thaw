@@ -158,6 +158,9 @@ nonisolated extension DisplayThawBarConfiguration {
         case thawBarIsInMenuBar
         case alwaysShowHiddenItems
         case thawBarLayout = "iceBarLayout"
+        /// Written only for split and list, which a version without them can't read either. iceBarLayout then has the
+        /// closest one it knows.
+        case thawBarArrangement
         case gridColumns
         case itemSpacingOffset
         case thawBarItemScale
@@ -173,7 +176,8 @@ nonisolated extension DisplayThawBarConfiguration {
         let isInMenuBar = try container.decodeIfPresent(Bool.self, forKey: .thawBarIsInMenuBar) ?? false
         self.thawBarLocation = try isInMenuBar ? .menuBar : container.decode(ThawBarLocation.self, forKey: .thawBarLocation)
         self.alwaysShowHiddenItems = try container.decode(Bool.self, forKey: .alwaysShowHiddenItems)
-        self.thawBarLayout = try container.decodeIfPresent(ThawBarLayout.self, forKey: .thawBarLayout) ?? .horizontal
+        let arrangement = try container.decodeIfPresent(Int.self, forKey: .thawBarArrangement).flatMap(ThawBarLayout.init(rawValue:))
+        self.thawBarLayout = try arrangement ?? container.decodeIfPresent(ThawBarLayout.self, forKey: .thawBarLayout) ?? .horizontal
         let decodedGridColumns = try container.decodeIfPresent(Int.self, forKey: .gridColumns) ?? 4
         self.gridColumns = ThawBarArrangement.clampedGridColumns(decodedGridColumns)
         let decodedSpacing = try container.decodeIfPresent(Double.self, forKey: .itemSpacingOffset) ?? 0
@@ -197,7 +201,13 @@ nonisolated extension DisplayThawBarConfiguration {
             try container.encode(true, forKey: .thawBarIsInMenuBar)
         }
         try container.encode(alwaysShowHiddenItems, forKey: .alwaysShowHiddenItems)
-        try container.encode(thawBarLayout, forKey: .thawBarLayout)
+        switch thawBarLayout {
+        case .horizontal, .vertical, .grid:
+            try container.encode(thawBarLayout, forKey: .thawBarLayout)
+        case .split, .list:
+            try container.encode(thawBarLayout == .split ? ThawBarLayout.horizontal : .vertical, forKey: .thawBarLayout)
+            try container.encode(thawBarLayout.rawValue, forKey: .thawBarArrangement)
+        }
         try container.encode(gridColumns, forKey: .gridColumns)
         try container.encode(itemSpacingOffset, forKey: .itemSpacingOffset)
         try container.encode(thawBarItemScale, forKey: .thawBarItemScale)

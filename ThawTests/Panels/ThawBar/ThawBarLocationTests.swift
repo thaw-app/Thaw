@@ -264,6 +264,16 @@ struct ThawBarLocationTests {
         #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: data) == saved)
     }
 
+    @Test("Split and List are saved so that a version without them reads a layout it knows", arguments: ThawBarLayout.allCases)
+    func newLayoutsSurviveADowngrade(layout: ThawBarLayout) throws {
+        let saved = DisplayThawBarConfiguration.defaultConfiguration.withThawBarLayout(layout)
+        let data = try JSONEncoder().encode(saved)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(try #require(object["iceBarLayout"] as? Int) <= ThawBarLayout.grid.rawValue)
+        #expect(try JSONDecoder().decode(DisplayThawBarConfiguration.self, from: data) == saved)
+    }
+
     @Test("Link values written for the old labels still choose the same location")
     func oldLinkValues() {
         #expect(ThawBarLocation.fromString("dynamic") == .dynamic)
