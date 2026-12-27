@@ -18,7 +18,7 @@ final class PunktoSectionContext: RuntimeSectionContext {
 
     /// The order engine, while it is on. The order hooks below go to it; without it they do nothing.
     weak var order: (any PunktoOrderDriving)?
-    /// Where restriction changes go while the engine is on.
+    /// Where restriction changes, reveal transitions and layout refreshes go while the engine is on.
     weak var barNotes: (any PunktoBarNotes)?
 
     private(set) var items: [MenuBarItem] = []
@@ -122,6 +122,7 @@ final class PunktoSectionContext: RuntimeSectionContext {
 
     func restoreVisibleControlItemAfterRestrictionChange() {}
     func setRevealHideTransitionActive(_ active: Bool) { barNotes?.noteRevealHideTransition(active: active) }
+    func refreshLayoutAfterReveal() { barNotes?.refreshLayoutAfterReveal() }
     func runPostRestrictionSceneProbes() {}
     func synchronizeVisibleItemGeometry(revealing section: MenuBarSectionName) async {
         await order?.restoreRevealedOrder(revealing: section)

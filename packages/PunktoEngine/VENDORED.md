@@ -58,10 +58,8 @@ are private; taking the lane is what keeps it from writing after Punkto shows ev
 `userDragBegan()` and `userDragEnded()` report the user's ⌘-drags, which Thaw learns from its event tap.
 `onRequestMenuBarAgentPositionRefresh` takes the nudge that makes MenuBarAgent read each write of the order
 table; Punkto answers it with its own status item, as Thaw does with its Visible icon. `noteRestrictionChange`,
-`noteRevealHideTransition(active:)` and `refreshLayoutAfterReveal` take what the kit tells Punkto's section
-context, as Thaw's `RuntimeSectionContextAdapter` passes it to Thaw's engine. Punkto's section context passes on the
-restriction change and the reveal and hide transition, but not the layout refresh: nothing calls
-`refreshLayoutAfterReveal` yet.
+`noteRevealHideTransition(active:)` and `refreshLayoutAfterReveal` forward the kit's callbacks from
+Punkto's section context to its order engine, as Thaw's `RuntimeSectionContextAdapter` does for Thaw.
 
 `PunktoRunningApps`, in the same file, hands Punkto's hider the vendored `RunningApplicationsWatch`, so it
 hears apps without a Dock icon start and quit the way Thaw does. It needs no engine and runs with it off.

@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import MenuBarModel
+import PlatformRuntimeKit
 @testable import PunktoApp
 import Synchronization
 import Testing
@@ -32,6 +33,36 @@ struct PunktoSectionContextTests {
     private func context(walks: [[MenuBarItem]]) -> PunktoSectionContext {
         let pending = Mutex(walks)
         return PunktoSectionContext(walk: { pending.withLock { $0.isEmpty ? [] : $0.removeFirst() } })
+    }
+
+    private final class BarNotes: PunktoBarNotes {
+        var layoutRefreshes = 0
+
+        func noteRestrictionChange() {}
+        func noteRevealHideTransition(active: Bool) {}
+        func refreshLayoutAfterReveal() { layoutRefreshes += 1 }
+    }
+
+    @Test
+    func `a settled reveal refresh reaches the order engine`() {
+        let context = context(walks: [])
+        let notes = BarNotes()
+        context.barNotes = notes
+
+        let runtimeContext: any RuntimeSectionContext = context
+        runtimeContext.refreshLayoutAfterReveal()
+
+        #expect(notes.layoutRefreshes == 1)
+    }
+
+    @Test
+    func `a settled reveal refresh is safe without the order engine`() {
+        let context = context(walks: [])
+        let runtimeContext: any RuntimeSectionContext = context
+
+        runtimeContext.refreshLayoutAfterReveal()
+
+        #expect(context.barNotes == nil)
     }
 
     @Test
