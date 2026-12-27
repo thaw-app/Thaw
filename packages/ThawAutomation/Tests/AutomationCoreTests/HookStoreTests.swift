@@ -14,13 +14,14 @@ import ThawModuleTestSupport
 @MainActor
 @Suite("Hook store")
 struct HookStoreTests {
-    private let work = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
-    private let home = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
+    private let work = UUID(uuid: (0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11))
+    private let home = UUID(uuid: (0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22, 0x22))
 
     private let suites = ScratchSuites(prefix: "HookStoreTests")
 
     private func freshDefaults() -> UserDefaults {
-        suites.make()!
+        guard let defaults = suites.make() else { fatalError("Could not create a scratch defaults suite") }
+        return defaults
     }
 
     /// A Thaw profiles folder with a manifest and one file per profile.

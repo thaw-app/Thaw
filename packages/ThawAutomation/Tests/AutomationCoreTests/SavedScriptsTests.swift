@@ -15,7 +15,7 @@ import ThawModuleTestSupport
 @MainActor
 @Suite("Saved scripts")
 struct SavedScriptsTests {
-    private let work = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+    private let work = UUID(uuid: (0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x11))
     private let suites = ScratchSuites(prefix: "SavedScriptsTests")
     private let inFile = ProfileAutomation(preHook: HookScript(path: "/tmp/old.sh"))
 
