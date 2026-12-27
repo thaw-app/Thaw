@@ -85,6 +85,7 @@ final class ControlItem: NSObject {
     private let appearanceUpdates = StateAppearanceUpdates()
     /// Turns the Thaw icon into its other image when the section is shown or hidden; dividers never animate.
     private let iconMotion = ThawIconMotion.live()
+    private var images = StatusItemImages()
     private var primaryActivationSequence = PrimaryActivationSequence()
 
     /// Modifier flags from the mouse-down behind the activation MenuBarAgent is
@@ -888,33 +889,32 @@ extension ControlItem {
         ControlItemDefaults.restoreVisibilityIfNeeded(autosaveName: identifier.rawValue)
         addToMenuBar()
         button.isHighlighted = false
-        show(iconImage(appState: appState), in: button, badged: !appState.hiddenAppBadges.isEmpty)
+        show(iconLook(appState: appState), in: button)
     }
 
-    /// Sizes the item to its content and draws image, with the badge dot when badged, in an enabled button, through the motion for the Thaw icon.
-    private func show(_ image: NSImage?, in button: NSStatusBarButton, badged: Bool = false) {
+    /// Sizes the item to its content and draws look in an enabled button, through the motion for the Thaw icon.
+    private func show(_ look: StatusItemImages.Look, in button: NSStatusBarButton) {
         expandStatusItem()
         button.isEnabled = true
         button.alphaValue = 1
         button.appearsDisabled = false
-        iconMotion.display(OwnStatusItemSpacing.padded(BadgeDot.badged(image, showsDot: badged)), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: badged)
+        iconMotion.display(images.image(for: look), on: button, state: state, icon: isSectionDivider ? nil : configuration.thawIcon, isBadged: look.isBadged)
     }
 
-    /// The icon image for the current hiding state.
-    private func iconImage(appState: AppState) -> NSImage? {
+    /// How the icon looks in the current hiding state.
+    private func iconLook(appState: AppState) -> StatusItemImages.Look {
         let icon = configuration.thawIcon
-        let image = switch state {
-        case .showSection: icon.visible.nsImage(for: appState)
-        case .hideSection: icon.hidden.nsImage(for: appState)
-        }
-
         // The built-in icons are drawn at the right size already. A custom one
         // is whatever file the user picked, so it has to be brought down to fit
         // the bar.
-        guard case .custom = icon.name, let image else {
-            return image
-        }
-        return ControlItemImage.scaledToFitMenuBar(image)
+        let isCustom = if case .custom = icon.name { true } else { false }
+        return StatusItemImages.Look(
+            source: state == .showSection ? icon.visible : icon.hidden,
+            dataIsTemplate: appState.settings.customThawIconIsTemplate,
+            isFitted: isCustom,
+            isBadged: !appState.hiddenAppBadges.isEmpty,
+            padding: OwnStatusItemSpacing.padding
+        )
     }
 
     /// Draws a section divider, or collapses it away.
@@ -929,7 +929,7 @@ extension ControlItem {
         case .visible: false
         }
 
-        let image: NSImage?
+        var look = StatusItemImages.Look(source: .builtin(.chevronSmall), padding: OwnStatusItemSpacing.padding)
         switch Self.sectionDividerPresentation(
             state: isRevealed ? .showSection : .hideSection,
             style: configuration.sectionDividerStyle,
@@ -955,13 +955,13 @@ extension ControlItem {
             }
             return
         case let .shown(builtin):
-            image = ControlItemImage.builtin(builtin).nsImage(for: appState)
+            look.source = .builtin(builtin)
         case let .custom(mark):
             // Saved data that no longer decodes draws the chevron, so the divider stays findable.
-            image = ControlItemImage.menuBarImage(data: mark.data, isTemplate: mark.isTemplate)
-                ?? ControlItemImage.builtin(.chevronSmall).nsImage(for: appState)
+            let custom = StatusItemImages.Look(source: .data(mark.data), dataIsTemplate: mark.isTemplate, isFitted: true, padding: look.padding)
+            if images.image(for: custom) != nil { look = custom }
         }
-        show(image, in: button)
+        show(look, in: button)
     }
 
     /// Expands the status item so it sizes itself to its own content.

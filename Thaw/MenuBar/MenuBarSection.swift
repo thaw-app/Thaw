@@ -19,7 +19,7 @@ final class MenuBarSection {
     private weak var appState: AppState?
 
     /// Engine-facing settings; see MenuBarEngineConfiguration for the dependency boundary.
-    private var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     private nonisolated let diagLog = DiagLog(category: "MenuBarSection")
 

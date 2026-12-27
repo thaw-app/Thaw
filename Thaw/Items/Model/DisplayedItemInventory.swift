@@ -27,6 +27,6 @@ enum DisplayedItemInventory {
 
     /// The same projection for the apps running now.
     static func cache(appState: AppState) -> MenuBarItemCache {
-        cache(appState: appState, runningApplications: NSWorkspace.shared.runningApplications.filter { !$0.isTerminated })
+        cache(appState: appState, runningApplications: RunningApplications.shared.applications)
     }
 }

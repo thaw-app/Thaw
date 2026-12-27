@@ -19,6 +19,7 @@ enum LayoutEditUndo {
         undoManager: UndoManager?,
         edit: () -> Void
     ) {
+        guard manager.remote == nil else { return manager.edit(named: actionName, by: edit) }
         let before = manager.snapshot()
         edit()
         let after = manager.snapshot()
@@ -54,6 +55,11 @@ enum LayoutEditUndo {
         keptInHidden: Bool = false
     ) {
         guard folders.isFolder(origin) != isFolder else { return }
+        if let remote = manager.remote {
+            let members = members.map(\.uniqueIdentifier)
+            remote.send(.groups(.setFolder(isFolder, of: .init(origin), members: members, name: name, keptInHidden: keptInHidden)))
+            return
+        }
         let before = manager.snapshot()
         let wasKept = if case let .user(id) = origin { folders.isKeptInHidden(id) } else { false }
         let moved = folders.setFolder(isFolder, for: origin, members: members, keptInHidden: keptInHidden)
@@ -70,6 +76,12 @@ enum LayoutEditUndo {
         undoManager?.setActionName(String(localized: "Folder Setting for \(name)", comment: "Undo menu action name for showing a group as a folder or not"))
     }
 
+    /// The settings process sends every name, since the saved one it reads may not have an earlier rename yet.
+    static func rename(_ item: MenuBarItem, to name: String?, appState: AppState) {
+        guard !appState.handsToApp(.rename(item, to: name)) else { return }
+        rename(item, to: name, undoManager: appState.layoutUndo)
+    }
+
     /// Renames an item; nil or empty restores the name its app gives it.
     static func rename(_ item: MenuBarItem, to name: String?, undoManager: UndoManager?) {
         let old = item.customName
@@ -80,6 +92,14 @@ enum LayoutEditUndo {
             rename(item, to: old, undoManager: undoManager)
         }
         undoManager?.setActionName(String(localized: "Rename Item", comment: "Undo menu action name for renaming a menu bar item"))
+    }
+
+    static func setIcon(_ image: NSImage?, for item: MenuBarItem, appState: AppState) {
+        let icon = image.flatMap { image in
+            MenuBarItemIconChoices.pngData(for: image).map { LayoutItemCommand.Icon(png: $0, isTemplate: image.isTemplate) }
+        }
+        guard !appState.handsToApp(.setIcon(icon, of: item)) else { return }
+        setIcon(image, for: item, undoManager: appState.layoutUndo)
     }
 
     /// Sets or clears an item's chosen icon; undo restores the previous choice.

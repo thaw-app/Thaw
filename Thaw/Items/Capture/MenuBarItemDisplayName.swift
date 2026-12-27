@@ -168,7 +168,8 @@ final class MenuBarItemCustomNamesRevision {
         }
     }
 
-    private func check() {
+    /// Counts a change to the names. Another process's writes post no notification here, so its messages call this.
+    func check() {
         let current = MenuBarItemDisplayName.customNames()
         guard current != names else { return }
         names = current

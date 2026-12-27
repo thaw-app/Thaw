@@ -66,6 +66,12 @@ struct MenuBarItemIconChoicesTests {
         let reloaded = MenuBarItemIconChoices(defaults: defaults)
         #expect(reloaded.hasChoice(for: item))
         #expect(reloaded.image(for: item)?.isTemplate == true)
+
+        choices.setImage(nil, for: item)
+        reloaded.reload()
+        #expect(!reloaded.hasChoice(for: item) && reloaded.revision == 1)
+        reloaded.reload()
+        #expect(reloaded.revision == 1, "nothing new was saved")
     }
 
     @Test("A huge picture is stored at no more than three times the icon's size")

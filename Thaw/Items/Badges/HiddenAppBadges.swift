@@ -252,7 +252,7 @@ final class HiddenAppBadges {
     /// Only regular apps get a Dock icon; accessory and background apps have none to badge.
     private static func liveRunningBundleIDsByPath() -> [String: String] {
         var byPath: [String: String] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+        for app in RunningApplications.shared.applications where app.activationPolicy == .regular {
             guard let path = app.bundleURL?.standardizedFileURL.path, let bundleID = app.bundleIdentifier else { continue }
             byPath[path] = bundleID
         }
@@ -299,7 +299,7 @@ private final class DockAppsWatch {
     /// Observes the watched apps that run now and leaves those already observed alone. Returns whether they changed.
     @discardableResult
     private func watchPolicies() -> Bool {
-        let running = NSWorkspace.shared.runningApplications.filter { $0.bundleIdentifier.map(watched.contains) == true }
+        let running = RunningApplications.shared.applications(ofApps: watched)
         let runningIDs = Set(running.map(ObjectIdentifier.init))
         let gone = policies.filter { !runningIDs.contains(ObjectIdentifier($0.app)) }
         gone.forEach { $0.observation.invalidate() }

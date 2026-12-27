@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import ThawUI
 
 /// What the app and its settings process tell each other, one JSON object per line.
 nonisolated enum SettingsLinkMessage: Codable, Equatable, Sendable {
@@ -60,7 +61,26 @@ nonisolated extension SettingsLinkMessage {
 nonisolated enum SettingsProcessRoute {
     static let launchArgument = "--settings"
 
-    static let ownProcessPanes: Set<String> = ["General", "Visibility", "About", "Privacy", "Menu Bar Appearance", "Modules", "Widgets", "Scripts", "Displays", "Tools", "Thaw Bar", "Hotkeys", "Triggers", "Profiles"]
+    static var ownProcessPanes: Set<String> {
+        panes(withLayout: runsLayout())
+    }
+
+    static func panes(withLayout: Bool) -> Set<String> {
+        let panes: Set = ["General", "Visibility", "About", "Privacy", "Menu Bar Appearance", "Modules", "Widgets", "Scripts", "Displays", "Tools", "Thaw Bar", "Hotkeys", "Triggers", "Profiles"]
+        return withLayout ? panes.union([layout]) : panes
+    }
+
+    static let layout = SettingsNavigationIdentifier.menuBarLayout.rawValue
+
+    /// Layout runs here in alphas, and elsewhere once the hidden layoutInSettingsProcess flag is on.
+    /// The workshop reads the running menu bar, so it keeps Layout in the app.
+    static func runsLayout(
+        chosen: Bool? = Defaults.object(forKey: .layoutInSettingsProcess) as? Bool,
+        version: String = Bundle.main.versionString ?? "",
+        showsWorkshop: Bool = Defaults.bool(forKey: .enableLayoutWorkshop)
+    ) -> Bool {
+        !showsWorkshop && (chosen ?? (UpdateChannel(version: version) == .alpha))
+    }
 
     /// Windows rather than panes. Welcome Again replays the
     /// welcome from About; Permissions opens the window as Thaw does at launch.

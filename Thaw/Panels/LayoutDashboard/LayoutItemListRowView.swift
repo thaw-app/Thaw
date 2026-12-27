@@ -168,7 +168,7 @@ struct LayoutItemListRowView: View {
         if selection.count > 1, selection.contains(row.id) {
             return LayoutSelectionActions(selection: selection, appState: appState).menu()
         }
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         return LayoutBarItemMenu.menu(
             subject: .item(row.item),
             orderedItems: LayoutDisplayedItems.items(in: row.section, appState: appState, runningApplications: running),

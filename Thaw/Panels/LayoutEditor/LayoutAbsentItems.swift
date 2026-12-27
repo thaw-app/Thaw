@@ -190,7 +190,7 @@ extension LayoutAbsentItems {
             concealed: controller.overflowHiddenIdentifiers,
             allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection,
             present: Set(MenuBarSectionName.allCases.flatMap { inventory[$0] }.map(\.uniqueIdentifier)).union(appState.itemManager.retiredItemNames),
-            runningBundleIDs: RunningBundleIDs.shared.current,
+            runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
             arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
             nativeHiding: appState.itemManager.host.isNativeHidingActive(),
             isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) },
@@ -212,44 +212,5 @@ extension LayoutAbsentItems {
     static func isListableApple(_ item: MenuBarItem, experimentalSystemItemHiding: Bool, sightings: CacheSightings = .shared) -> Bool {
         item.isMovable(experimentalSystemItemHiding: experimentalSystemItemHiding)
             && sightings.wasAppleItemDrawnRecently(item.uniqueIdentifier)
-    }
-}
-
-/// Kept until an app starts or quits, since Layout lists every section on each redraw.
-/// Observes runningApplications: the launch notifications skip apps without a Dock icon.
-@MainActor
-final class RunningBundleIDs {
-    static let shared = RunningBundleIDs()
-
-    private let read: @MainActor () -> Set<String>
-    private var cached: Set<String>?
-    private var observation: AnyObject?
-
-    /// `observe` returns a token that keeps the observation alive.
-    init(
-        read: @escaping @MainActor () -> Set<String> = RunningBundleIDs.readRunning,
-        observe: @MainActor (@escaping @MainActor @Sendable () -> Void) -> AnyObject? = RunningBundleIDs.observeRunning
-    ) {
-        self.read = read
-        observation = observe { [weak self] in self?.cached = nil }
-    }
-
-    var current: Set<String> {
-        if let cached {
-            return cached
-        }
-        let fresh = read()
-        cached = fresh
-        return fresh
-    }
-
-    static func readRunning() -> Set<String> {
-        NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.itemOwnerNames
-    }
-
-    static func observeRunning(_ changed: @escaping @MainActor @Sendable () -> Void) -> AnyObject? {
-        NSWorkspace.shared.observe(\.runningApplications) { _, _ in
-            Task { @MainActor in changed() }
-        }
     }
 }

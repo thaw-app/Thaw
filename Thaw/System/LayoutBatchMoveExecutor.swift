@@ -120,7 +120,7 @@ extension LayoutBatchMoveExecutor {
 
     /// Each enabled section's items as the Layout pane lists them, from one read of the bar.
     static func editorItems(appState: AppState) -> [MenuBarSectionName: [MenuBarItem]] {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         let inventory = DisplayedItemInventory.cache(appState: appState, runningApplications: running)
         let enabled = MenuBarSectionName.allCases.filter {
             appState.menuBarManager.section(withName: $0)?.isEnabled == true

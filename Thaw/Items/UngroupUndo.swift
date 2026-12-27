@@ -18,6 +18,10 @@ enum UngroupUndo {
         folders: GroupFolders?,
         undoManager: UndoManager?
     ) {
+        if let remote = manager.remote {
+            remote.send(.groups(.ungroup(.init(origin), name: name)))
+            return
+        }
         let previous = manager.groupSet
         let folderID: UUID? = if case let .user(id) = origin, folders?.isFolder(origin) == true { id } else { nil }
         let folderStyle = folderID.flatMap { folders?.style(for: $0) }

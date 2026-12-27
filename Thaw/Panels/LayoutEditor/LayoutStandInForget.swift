@@ -27,6 +27,9 @@ enum LayoutStandInForget {
     }
 
     static func isOffered(for item: MenuBarItem, appState: AppState, sightings: CacheSightings = .shared) -> Bool {
+        if let mirrored = appState.mirroredLayout {
+            return mirrored.items.places[item.uniqueIdentifier]?.canBeForgotten == true
+        }
         let namespace = FoldedAbsentees.namespace(of: item.uniqueIdentifier)
         let launched = NSRunningApplication.runningApplications(withBundleIdentifier: namespace).compactMap(\.launchDate).max()
         return isOffered(
@@ -36,6 +39,11 @@ enum LayoutStandInForget {
             watchingSince: sightings.watchingSince,
             appListedSince: sightings.appListedSince(namespace)
         )
+    }
+
+    static func forget(_ identifier: String, appState: AppState) {
+        guard !appState.handsToApp(.forget(identifier)) else { return }
+        forget(identifier, controller: appState.menuBarManager.sectionController, undoManager: appState.layoutUndo)
     }
 
     static func forget(_ identifier: String, controller: any MenuBarSectionControlling, undoManager: UndoManager?) {

@@ -31,7 +31,18 @@ nonisolated struct RunningApplicationSnapshot: Sendable, Equatable {
 
     /// The process table as it is now, read on the caller's thread. For a caller that cannot wait.
     static func readSystem() -> Self {
-        let applications = known.withLockUnchecked { known in
+        Self(running: runningNow())
+    }
+
+    /// The same read, with the apps themselves by process.
+    static func readWithApplications() -> (snapshot: Self, applications: [pid_t: NSRunningApplication]) {
+        let running = runningNow()
+        return (Self(running: running), Dictionary(running.map { ($0.processID, $0.application) }, uniquingKeysWith: { first, _ in first }))
+    }
+
+    /// What counts as running, for all of Thaw: macOS lists the app and the kernel still has its process.
+    private static func runningNow() -> [KnownApplication] {
+        known.withLockUnchecked { known in
             let listed = NSWorkspace.shared.runningApplications.map { app in
                 known[ObjectIdentifier(app)] ?? KnownApplication(app)
             }
@@ -42,7 +53,10 @@ nonisolated struct RunningApplicationSnapshot: Sendable, Equatable {
             )
             return listed
         }.filter { isRunning($0.processID) }
-        return Self(
+    }
+
+    private init(running applications: [KnownApplication]) {
+        self.init(
             processIDs: Set(applications.map(\.processID)),
             bundleIdentifiers: Set(applications.compactMap(\.ownerName)),
             bundleIdentifiersByPID: Dictionary(
@@ -69,6 +83,11 @@ nonisolated struct RunningApplicationSnapshot: Sendable, Equatable {
     }
 
     private static let known = OSAllocatedUnfairLock(uncheckedState: [ObjectIdentifier: KnownApplication]())
+
+    /// The processes of the apps with these bundle IDs.
+    func processIDs(ofApps bundleIDs: Set<String>) -> Set<pid_t> {
+        Set(bundleIdentifiersByPID.filter { bundleIDs.contains($0.value) }.keys)
+    }
 
     /// Asks the kernel only. False for a process that quit, also while its parent has not collected it yet.
     static func isRunning(_ processID: pid_t) -> Bool {

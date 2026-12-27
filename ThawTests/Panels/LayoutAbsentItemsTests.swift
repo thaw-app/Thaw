@@ -335,29 +335,4 @@ struct LayoutAbsentItemsTests {
         )
         #expect(listed.map(\.uniqueIdentifier) == [kept])
     }
-
-    @Test("The running apps are read once, and again only after an app starts or quits")
-    func runningBundleIDsAreCached() {
-        var reads = 0
-        var changed: (@MainActor () -> Void)?
-        let running = RunningBundleIDs(
-            read: {
-                reads += 1
-                return ["com.example.app"]
-            },
-            observe: { handler in
-                changed = handler
-                return nil
-            }
-        )
-        let first = running.current
-        let second = running.current
-        #expect(first == ["com.example.app"])
-        #expect(second == first)
-        #expect(reads == 1)
-        changed?()
-        let afterChange = running.current
-        #expect(afterChange == ["com.example.app"])
-        #expect(reads == 2)
-    }
 }

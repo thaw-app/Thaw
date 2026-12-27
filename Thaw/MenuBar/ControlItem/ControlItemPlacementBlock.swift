@@ -12,7 +12,7 @@ import ThawAXProvider
 
 extension ControlItem {
     /// Why the visible item stays out of the bar once the ladder is spent.
-    nonisolated enum PlacementBlock: Equatable {
+    nonisolated enum PlacementBlock: String, Codable {
         /// macOS has Thaw switched off in its menu bar settings, which no
         /// re-register can change.
         case deniedBySystem

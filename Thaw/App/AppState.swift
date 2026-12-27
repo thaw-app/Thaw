@@ -116,7 +116,7 @@ final class AppState {
     let layoutFeedback = LayoutBarFeedbackCenter()
 
     /// One undo history for layout edits, whichever window or tile made them.
-    let layoutUndo = UndoManager()
+    let layoutHistory = LayoutUndoState()
 
     // System services.
 

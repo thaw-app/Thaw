@@ -8,7 +8,7 @@
 import MenuBarModel
 
 /// How a capture the user asked for went.
-nonisolated struct HiddenItemCaptureResult: Equatable {
+nonisolated struct HiddenItemCaptureResult: Codable, Equatable {
     let captured: Int
     let total: Int
     /// The items this capture got no new picture of, by name.

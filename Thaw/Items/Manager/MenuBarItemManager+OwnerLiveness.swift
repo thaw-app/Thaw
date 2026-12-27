@@ -103,6 +103,7 @@ extension MenuBarItemManager {
         else { return [] }
         let owners = await purgeDepartedOwners(readOwners: readOwners)
         ownerPurge.gate.noteRead(signature: signature, at: now)
+        RunningApplications.shared.readAgainIfOutdated()
         guard let owners else { return [] }
         return ownerPurge.noteRunning(owners.bundleIdentifiersByPID).filter {
             Self.tracksMenuBarItem(bundleID: $0, in: knownItemIdentifiers)

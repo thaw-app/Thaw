@@ -116,7 +116,7 @@ final class MenuBarManager {
 
     /// Apps native hiding could not switch off; their icons stay on the bar.
     var nativeUntrackedBundleIDs: Set<String> {
-        runtimeSectionController?.nativeUntrackedBundleIDs ?? []
+        runtimeSectionController?.nativeUntrackedBundleIDs ?? mirroredNativeHiding.map { Set($0.untrackedApps) } ?? []
     }
 
     let nativeAppHidingExperiment = NativeAppHidingExperiment()

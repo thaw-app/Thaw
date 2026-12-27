@@ -103,9 +103,64 @@ struct HidingMethodSection: View {
     /// value: that expression runs on every init of the view, and without the grant each probe is a
     /// refused open. Coming back with the grant also retries a restore that could not write.
     private func refreshSwitchAccess() {
-        canWriteSwitches = OverrideIndicatorQuiet.canWriteSwitches()
-        if canWriteSwitches {
+        updateSwitchAccess(asking: false) { _ in /* The state is all this is for. */ }
+    }
+
+    /// The file's grant is the app's, so the settings process has the app look and show the panel.
+    private func updateSwitchAccess(asking: Bool, then: @escaping @MainActor (Bool) -> Void) {
+        guard let remote = appState.layoutRemote else {
+            canWriteSwitches = Self.switchAccess(asking: asking)
+            return then(canWriteSwitches)
+        }
+        if asking {
+            LayoutRemote.yieldActivation()
+        }
+        Task {
+            guard let hasAccess = try? await remote.perform(.switchAccess(asking: asking)).hasSwitchAccess else { return }
+            canWriteSwitches = hasAccess
+            then(hasAccess)
+        }
+    }
+
+    static func switchAccess(asking: Bool) -> Bool {
+        if asking {
+            _ = PickedFileAccess.overrideIndicatorSwitches.requestAccessViaOpenPanel()
+        }
+        let hasAccess = OverrideIndicatorQuiet.canWriteSwitches()
+        if hasAccess {
             OverrideIndicatorQuieter.standard.retryPendingRestore()
+        }
+        return hasAccess
+    }
+
+    private var hidesOverrideIndicator: Binding<Bool> {
+        Binding(
+            get: { appState.mirroredLayout?.conditions.hidesOverrideIndicator ?? settings.hideOverrideIndicator },
+            set: { isOn in
+                if let remote = appState.layoutRemote {
+                    remote.send(.page(.hideOverrideIndicator(isOn)))
+                } else {
+                    settings.chooseHideOverrideIndicator(isOn)
+                }
+            }
+        )
+    }
+
+    private func setRecordAside() {
+        guard let remote = appState.layoutRemote else {
+            do {
+                try experiment.setAsideUnreadableRecord()
+            } catch {
+                setAsideError = error.localizedDescription
+            }
+            return
+        }
+        Task {
+            do {
+                _ = try await remote.perform(.setAsideUnreadableRecord)
+            } catch {
+                setAsideError = error.localizedDescription
+            }
         }
     }
 
@@ -118,10 +173,10 @@ struct HidingMethodSection: View {
     private var overrideIndicatorToggle: some View {
         Toggle(
             "Hide the System & App Protection Override indicator",
-            isOn: Binding(get: { settings.hideOverrideIndicator }, set: { settings.chooseHideOverrideIndicator($0) })
+            isOn: hidesOverrideIndicator
         )
         .settingsSearchAnchor("advanced.hideOverrideIndicator")
-        .disabled(!canWriteSwitches && !settings.hideOverrideIndicator)
+        .disabled(!canWriteSwitches && !hidesOverrideIndicator.wrappedValue)
         .annotation("While this is on, the Live Activities setting under System & App Protection Override stays off for every app, and stays off if you turn it on for one: \(Constants.displayName) switches it off again at once, for apps that open later too. The indicator is left as a small icon, kept in Always Hidden. Only this indicator is affected; other Live Activities, such as deliveries and timers, still show on the menu bar. Turning this off puts the settings back as you had them.")
         if !canWriteSwitches {
             SettingsWarningPill(
@@ -131,10 +186,10 @@ struct HidingMethodSection: View {
                 actionTitle: "Choose File…"
             ) {
                 // The one file first. Full Disk Access is for a pick that was declined or did not unlock writing.
-                _ = PickedFileAccess.overrideIndicatorSwitches.requestAccessViaOpenPanel()
-                refreshSwitchAccess()
-                if !canWriteSwitches, let url = OverrideIndicatorQuiet.fullDiskAccessSettingsURL {
-                    NSWorkspace.shared.open(url)
+                updateSwitchAccess(asking: true) { hasAccess in
+                    if !hasAccess, let url = OverrideIndicatorQuiet.fullDiskAccessSettingsURL {
+                        NSWorkspace.shared.open(url)
+                    }
                 }
             }
         }
@@ -163,13 +218,7 @@ struct HidingMethodSection: View {
             confirmsSetAside = true
         }
         .alert("Set aside the unreadable record?", isPresented: $confirmsSetAside) {
-            Button("Set Aside") {
-                do {
-                    try experiment.setAsideUnreadableRecord()
-                } catch {
-                    setAsideError = error.localizedDescription
-                }
-            }
+            Button("Set Aside", action: setRecordAside)
             Button("Cancel", role: .cancel) {
                 // Closing the alert is all Cancel does; the record stays where it is.
             }

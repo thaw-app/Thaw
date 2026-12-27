@@ -84,8 +84,12 @@ struct LayoutPopOutButton: View {
     var purpose = Purpose.editor
 
     var body: some View {
-        if !appState.navigationState.isLayoutEditorPresented {
+        if !(appState.mirroredLayout?.conditions.isLayoutWindowOpen ?? appState.navigationState.isLayoutEditorPresented) {
             Button {
+                if let remote = appState.layoutRemote {
+                    LayoutRemote.yieldActivation()
+                    return remote.send(.page(.openLayoutWindow))
+                }
                 guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
                 appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
             } label: {

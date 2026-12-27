@@ -81,6 +81,9 @@ enum IconPaneLive {
         let customNames = MenuBarItemDisplayName.customNames()
         content.apps = apps(items, snapshot: content.snapshot, customNames: customNames, appState: appState)
         content.itemNames = itemNames(items, customNames: customNames)
+        for app in content.apps {
+            content.badges[app.id] = appState.hiddenAppBadges.label(for: app.item)
+        }
         if IconPaneSimpleMode.offersRecordingReadouts(simpleMode: simpleMode) {
             content.readouts = IconPaneContent.readouts(for: appState.recordingWatchManager.activity)
         }

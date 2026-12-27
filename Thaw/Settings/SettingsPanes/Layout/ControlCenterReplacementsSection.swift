@@ -154,12 +154,20 @@ struct ControlCenterReplacementsSection: View {
         .thawAnimation(ThawMotion.settle, value: settings.controlCenterReplacements.isOn)
     }
 
+    /// Why the replacement can't run, or nil while it can.
+    private func problem(with item: SystemExtraItem) -> String? {
+        if let mirrored = appState.mirroredLayout {
+            return mirrored.conditions.replacementProblems[item.rawValue]
+        }
+        return switch appState.menuBarManager.systemExtraTakeover.status(for: item).phase {
+        case .off, .ready, .active: nil
+        case let .unavailable(reason), let .failed(reason): reason
+        }
+    }
+
     @ViewBuilder
     private func status(for item: SystemExtraItem) -> some View {
-        switch appState.menuBarManager.systemExtraTakeover.status(for: item).phase {
-        case .off, .ready, .active:
-            EmptyView()
-        case let .unavailable(reason), let .failed(reason):
+        if let reason = problem(with: item) {
             Label {
                 Text(verbatim: reason)
             } icon: {

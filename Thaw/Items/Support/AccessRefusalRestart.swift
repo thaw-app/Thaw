@@ -26,12 +26,11 @@ enum AccessRefusalRestart {
 
         static let live = Probe(
             refusers: {
-                let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.map(\.processIdentifier)
-                return await MenuBarItemAXProvider.persistentAccessRefusers(running: Set(running))
+                return await MenuBarItemAXProvider.persistentAccessRefusers(running: RunningApplicationSnapshot.readSystem().processIDs)
             },
             formerHosts: {
                 let hosts = UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store)
-                return NSWorkspace.shared.runningApplications.count { !$0.isTerminated && $0.bundleIdentifier.map(hosts.contains) == true }
+                return RunningApplicationSnapshot.readSystem().processIDs(ofApps: hosts).count
             },
             processTrusted: { AXHelpers.isProcessTrusted(prompt: false) },
             helperTrusted: { MenuBarAXSubprocess.helperIsTrusted },

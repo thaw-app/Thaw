@@ -284,7 +284,7 @@ struct LayoutBarItemInspector: View {
     private func commitName() {
         let trimmed = draftName.trimmingCharacters(in: .whitespaces)
         // Empty or whitespace-only names remove the entry, matching the revert button.
-        LayoutEditUndo.rename(item, to: trimmed.isEmpty ? nil : trimmed, undoManager: appState.layoutUndo)
+        LayoutEditUndo.rename(item, to: trimmed.isEmpty ? nil : trimmed, appState: appState)
     }
 }
 

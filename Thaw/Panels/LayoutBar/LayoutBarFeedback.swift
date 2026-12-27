@@ -20,8 +20,8 @@ import MenuBarModel
 @MainActor
 @Observable
 final class LayoutBarFeedbackCenter {
-    nonisolated struct Refusal: Identifiable, Equatable, Sendable {
-        let id = UUID()
+    nonisolated struct Refusal: Identifiable, Codable, Equatable, Sendable {
+        var id = UUID()
         let title: String
         let message: String
         /// Refusals that come from macOS keeping its own items in place, which the pane explains in one line.
@@ -34,6 +34,9 @@ final class LayoutBarFeedbackCenter {
 
     private(set) var refusal: Refusal?
 
+    /// False while the settings process shows the same refusal and announces it itself.
+    @ObservationIgnored var announces: () -> Bool = { true }
+
     /// How long a refusal stays on screen before clearing itself. Long enough to
     /// read a sentence, short enough that a stale message never explains an
     /// action the user has since forgotten about.
@@ -45,14 +48,16 @@ final class LayoutBarFeedbackCenter {
         self.refusal = refusal
         // VoiceOver users never see the pill appear, so announce it. Mirrors
         // LayoutResetControls, which announces its inline status the same way.
-        NSAccessibility.post(
-            element: NSApp as Any,
-            notification: .announcementRequested,
-            userInfo: [
-                .announcement: "\(refusal.title). \(refusal.message)",
-                .priority: NSAccessibilityPriorityLevel.high.rawValue,
-            ]
-        )
+        if announces() {
+            NSAccessibility.post(
+                element: NSApp as Any,
+                notification: .announcementRequested,
+                userInfo: [
+                    .announcement: "\(refusal.title). \(refusal.message)",
+                    .priority: NSAccessibilityPriorityLevel.high.rawValue,
+                ]
+            )
+        }
         clearTask?.cancel()
         clearTask = Task { [weak self] in
             try? await Task.sleep(for: Self.lifetime)

@@ -88,6 +88,7 @@ struct HiddenItemCaptureButton: View {
             .thawAnimation(ThawMotion.quick, value: needsPictures, reduced: .fade)
             .onChange(of: appState.itemManager.itemCache, initial: true) { syncNeed() }
             .onChange(of: appState.imageCache.capturesByTag.mapValues { ObjectIdentifier($0.cgImage) }) { syncNeed() }
+            .onChange(of: appState.mirroredLayout?.conditions.hiddenItemsNeedPictures) { syncNeed() }
             .onModifierKeysChanged(mask: .option) { _, keys in
                 isOptionDown = keys.contains(.option)
             }
@@ -109,7 +110,11 @@ struct HiddenItemCaptureButton: View {
     private func capture() async throws {
         result = nil
         let retakingAll = Self.retakesAll(modifierFlags: NSEvent.modifierFlags)
-        let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        let outcome = if let remote = appState.layoutRemote {
+            try await remote.perform(.capture(retakingAll: retakingAll)).capture
+        } else {
+            await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        }
         syncNeed()
         let message = Self.message(for: outcome)
         result = message
@@ -118,7 +123,7 @@ struct HiddenItemCaptureButton: View {
     }
 
     private func syncNeed() {
-        needsPictures = appState.imageCache.hiddenItemsNeedPictures
+        needsPictures = appState.mirroredLayout?.conditions.hiddenItemsNeedPictures ?? appState.imageCache.hiddenItemsNeedPictures
     }
 
     /// Whether the capture ran and left something with a picture, or had nothing to do.

@@ -121,9 +121,14 @@ struct LayoutWarningSync: ViewModifier {
                     usesNativeHiding: appState.settings.layout.enableNativeAppHiding
                 ) { state.shortfall = $0 }
             )
+            .onChange(of: appState.mirroredLayout?.conditions.placementBlock, initial: true) { _, block in
+                if appState.mirroredLayout != nil {
+                    state.isDeniedBySystem = block == .deniedBySystem
+                }
+            }
             .task {
                 state.runsOutsideApplications = runsOutsideApplications
-                guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
+                guard appState.mirroredLayout == nil, let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
                 for await block in item.$placementBlock.values {
                     state.isDeniedBySystem = block == .deniedBySystem
                 }

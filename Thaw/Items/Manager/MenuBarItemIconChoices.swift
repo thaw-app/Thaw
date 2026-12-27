@@ -33,6 +33,8 @@ final class MenuBarItemIconChoices {
     }
 
     private var stored: [String: Stored]
+    /// The choices as saved, which tells whether the other process changed them.
+    @ObservationIgnored private var saved: Data?
 
     /// Bumped on every change, for surfaces that redraw on a single value.
     private(set) var revision = 0
@@ -44,8 +46,22 @@ final class MenuBarItemIconChoices {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let data = defaults.data(forKey: Self.defaultsKey)
-        stored = data.flatMap { try? JSONDecoder().decode([String: Stored].self, from: $0) } ?? [:]
+        saved = defaults.data(forKey: Self.defaultsKey)
+        stored = Self.decode(saved)
+    }
+
+    private static func decode(_ data: Data?) -> [String: Stored] {
+        data.flatMap { try? JSONDecoder().decode([String: Stored].self, from: $0) } ?? [:]
+    }
+
+    /// Reads the choices again after another process saved them.
+    func reload() {
+        let latest = defaults.data(forKey: Self.defaultsKey)
+        guard latest != saved else { return }
+        saved = latest
+        images = [:]
+        stored = Self.decode(latest)
+        revision += 1
     }
 
     func image(for item: MenuBarItem) -> NSImage? {
@@ -77,6 +93,7 @@ final class MenuBarItemIconChoices {
             stored[key] = nil
         }
         if let data = try? JSONEncoder().encode(stored) {
+            saved = data
             defaults.set(data, forKey: Self.defaultsKey)
         }
         revision += 1

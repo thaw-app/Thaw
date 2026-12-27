@@ -28,7 +28,7 @@ extension MenuBarItemImageCache {
     func visibleKeysMissingPictures() -> Set<String> {
         guard let appState else { return [] }
         let pictured = picturedIdentifiers()
-        let running = NSWorkspace.shared.runningApplications.itemOwnerNames
+        let running = RunningApplications.shared.current.bundleIdentifiers
         let retired = appState.itemManager.retiredItemNames
         let saved = (appState.menuBarManager.sectionController.sectionItemOrder[.visible] ?? []).map(MenuBarItemTag.canonicalPersistentIdentifier).filter { !retired.contains($0) }
         let absent = Self.savedKeysMissingPictures(saved: saved, pictured: pictured, running: running)
