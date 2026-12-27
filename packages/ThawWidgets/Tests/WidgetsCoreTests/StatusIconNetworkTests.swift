@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Testing
+import Thwidgets
 @testable import WidgetsCore
 
 /// Returns once condition holds, checking it again at each change rather than polling against a deadline.
@@ -145,5 +146,43 @@ struct StatusIconNetworkTests {
         let stopped = sampler.samples
         try await Task.sleep(for: .milliseconds(100))
         #expect(sampler.samples == stopped)
+    }
+
+    @Test("The live volume follows each output the Mac announces", .timeLimit(.minutes(1)), arguments: [
+        (SoundOutput(name: "Speakers", volume: 0.3, isMuted: false), 0.3, nil, "Volume: 30%"),
+        (SoundOutput(name: "Speakers", volume: 0.3, isMuted: true), 0, .muted, "Volume: Muted"),
+        (SoundOutput(name: "MSI", volume: nil, isMuted: false), 1, .fixed, "Volume: Fixed"),
+        (nil, 0, .noOutput, "Volume: No output"),
+    ] as [(SoundOutput?, Double, StatusIconVolumeState?, String)])
+    func liveVolume(output: SoundOutput?, volume: Double, state: StatusIconVolumeState?, detail: String) async {
+        let (outputs, announce) = AsyncStream.makeStream(of: SoundOutput?.self)
+        let sampler = StatusIconLiveSampler { outputs }
+        sampler.readings = [.volume]
+        sampler.start()
+        defer { sampler.stop() }
+        announce.yield(SoundOutput(name: "Before", volume: 0.9, isMuted: false))
+        await waitUntil({ sampler.samples.volume == 0.9 }, wakingOn: sampler.$samples.dropFirst())
+        announce.yield(output)
+        await waitUntil({ sampler.samples.volume == volume }, wakingOn: sampler.$samples.dropFirst())
+        #expect(sampler.samples.volumeState == state)
+        let composition = StatusIconComposition(outer: .none, center: .none, bottom: .bars, bottomSource: .volume)
+        #expect(StatusIconPreviewState(composition: composition, samples: sampler.samples, isLive: true).details == [detail])
+    }
+
+    @Test("The volume is listened to only while the icon shows it and the sampler runs")
+    func volumeIsFollowedOnlyWhenShown() {
+        var listeners = 0
+        let sampler = StatusIconLiveSampler {
+            listeners += 1
+            return AsyncStream { _ in }
+        }
+        sampler.readings = [.volume]
+        #expect(listeners == 0)
+        sampler.readings = []
+        sampler.start()
+        defer { sampler.stop() }
+        #expect(listeners == 0)
+        sampler.readings = [.volume]
+        #expect(listeners == 1)
     }
 }

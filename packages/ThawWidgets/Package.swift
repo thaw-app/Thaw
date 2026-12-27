@@ -15,6 +15,8 @@ let package = Package(
     dependencies: [
         .package(path: "../MenuBarModel"),
         .package(path: "../ThawModuleKit"),
+        // A local folder until it has a repository.
+        .package(path: "../../../../../../Thwidgets"),
         .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.3.3"),
     ],
     targets: [
@@ -23,6 +25,7 @@ let package = Package(
             dependencies: [
                 .product(name: "MenuBarModel", package: "MenuBarModel"),
                 .product(name: "ThawModuleKit", package: "ThawModuleKit"),
+                .product(name: "Thwidgets", package: "Thwidgets"),
                 .product(name: "ThawUI", package: "ThawUI"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]

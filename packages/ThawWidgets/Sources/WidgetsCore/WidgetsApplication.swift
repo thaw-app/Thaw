@@ -8,6 +8,7 @@
 import AppKit
 import SwiftUI
 import ThawModuleKit
+import Thwidgets
 
 /// The Widgets module app. While it runs, the widget icon is in the menu bar;
 /// opening it shows the builder.
@@ -43,6 +44,9 @@ enum WidgetSettingsImport {
 final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
     private let window = ModuleWindowController(title: String(localized: "Widgets")) { WidgetsView() }
 
+    /// The readings that are items of their own, beside the composed icon.
+    private lazy var cards = MenuBarCards { [weak self] in self?.showWindow() }
+
     private let hostBundleIdentifier = ModuleLaunchEnvironment.hostBundleIdentifier()
 
     func applicationDidFinishLaunching(_: Notification) {
@@ -52,6 +56,7 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
         )
         StatusIconWidgetController.shared.start()
         followThawVisibility()
+        cards.start()
         if ModuleWindowController.isRequestedAtLaunch {
             showWindow()
         }
@@ -69,8 +74,11 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
     /// Hides or shows the icon as Thaw asks, now and on each change it announces.
     private func followThawVisibility() {
         guard let host = hostBundleIdentifier, let bundleID = Bundle.main.bundleIdentifier else { return }
-        let apply = {
-            StatusItemPublisher.shared.isHiddenByThaw = WidgetVisibility.isHidden(bundleID, in: WidgetVisibility.folder(host: host))
+        let apply = { [cards] in
+            let isHidden = WidgetVisibility.isHidden(bundleID, in: WidgetVisibility.folder(host: host))
+            StatusItemPublisher.shared.isHiddenByThaw = isHidden
+            StatusIconWidgetController.shared.isHidden = isHidden
+            cards.isHidden = isHidden
         }
         apply()
         DistributedNotificationCenter.default().addObserver(

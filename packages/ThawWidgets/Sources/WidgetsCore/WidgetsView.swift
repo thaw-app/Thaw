@@ -7,6 +7,7 @@
 
 import SwiftUI
 import ThawUI
+import Thwidgets
 
 /// The builder for the widget icon. The icon itself lives in
 /// StatusIconWidgetController and stays while the module runs.
@@ -29,9 +30,7 @@ struct WidgetsView: View {
     }
 
     private var previewState: StatusIconPreviewState {
-        var samples = liveData ? widget.liveSamples : manualSamples
-        // Volume has no live source; the manual slider wins in both modes.
-        samples.volume = manualSamples.volume
+        let samples = liveData ? widget.liveSamples : manualSamples
         let style = StatusIconStyle(size: size, thickness: thickness, statusColors: statusColors)
         return StatusIconPreviewState(composition: composition, samples: samples, isLive: liveData, style: style)
     }
@@ -44,6 +43,7 @@ struct WidgetsView: View {
 
     var body: some View {
         Form {
+            ThawSection("Live widgets") { CardPlacementRows() }
             ThawSection("Icon builder") {
                 VStack(alignment: .leading, spacing: ThawSpacing.base) {
                     Text("Combine up to three indicators in one icon.")
@@ -100,7 +100,9 @@ struct WidgetsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 520)
+        .onDisappear { widget.isPreviewed = false }
         .onAppear {
+            widget.isPreviewed = true
             if !didRestoreSamples {
                 didRestoreSamples = true
                 manualSamples = widget.storedSamples()
@@ -123,7 +125,7 @@ struct WidgetsView: View {
 
     private var readingsDetail: LocalizedStringResource {
         liveData
-            ? "Battery, charging, Wi-Fi strength, CPU, and the audio output refresh every 2 seconds. Volume is manual."
+            ? "Battery, charging, Wi-Fi strength, CPU, and the audio output refresh every 2 seconds. Volume follows your Mac."
             : "Move the sliders to try other values."
     }
 
@@ -173,13 +175,14 @@ struct WidgetsView: View {
             if !liveData, center == .bluetooth || composition.activeSources.contains(.volume) {
                 Toggle("Sound plays through Bluetooth", isOn: sampleBluetoothBinding)
             }
-            // Live readings drive every source but volume, so their sliders
-            // would do nothing; only the ones the user can move are shown.
-            ForEach(previewState.sources.filter { !liveData || $0 == .volume }, id: \.self) { source in
-                StatusIconSampleSlider(
-                    source: source,
-                    value: Binding(get: { previewState.samples[source] }, set: { manualSamples[source] = $0 })
-                )
+            // Live readings drive every source, so sliders would do nothing there.
+            if !liveData {
+                ForEach(previewState.sources, id: \.self) { source in
+                    StatusIconSampleSlider(
+                        source: source,
+                        value: Binding(get: { previewState.samples[source] }, set: { manualSamples[source] = $0 })
+                    )
+                }
             }
         }
     }

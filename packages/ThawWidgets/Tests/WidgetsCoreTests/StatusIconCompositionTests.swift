@@ -132,3 +132,15 @@ struct StatusIconGeometryTests {
         #expect(none.glyphSize.width > ring.glyphSize.width)
     }
 }
+
+@Suite("Status icon readings")
+struct StatusIconReadingTests {
+    @Test("Only what the icon shows is read")
+    func readings() {
+        #expect(StatusIconComposition().readings == [.battery, .wifi])
+        #expect(StatusIconComposition(outer: .none, center: .bolt, bottom: .none).readings.isEmpty)
+        #expect(StatusIconComposition(outer: .ring, outerSource: .cpu, center: .moon, bottom: .none).readings == [.cpu])
+        #expect(StatusIconComposition(outer: .none, center: .bluetooth, bottom: .none).readings == [.wifi, .audioOutput])
+        #expect(StatusIconComposition(outer: .none, center: .none, bottom: .bars, bottomSource: .volume).readings == [.audioOutput, .volume])
+    }
+}

@@ -31,7 +31,6 @@ final class StatusItemPublisher: NSObject {
     private var renderedDark: Bool?
     /// What the image on the button was drawn from.
     private var rendered: StatusIconDrawnContent?
-    private var menuTitles: [String] = []
     private var hasContent = false
     /// Thaw's choice to hide the icon, which outlives every reading published after it.
     var isHiddenByThaw = false {
@@ -57,6 +56,9 @@ final class StatusItemPublisher: NSObject {
             item.isVisible = false
             item.button?.imagePosition = .imageOnly
             item.button?.imageScaling = .scaleProportionallyDown
+            let menu = NSMenu()
+            menu.delegate = self
+            item.menu = menu
             statusItem = item
             appearanceObservation = item.button.map(observeAppearance(of:))
         }
@@ -71,11 +73,6 @@ final class StatusItemPublisher: NSObject {
                 renderedDark = dark
             }
             Self.describe(button, for: state)
-        }
-        let titles = [state.title] + state.details
-        if titles != menuTitles || statusItem?.menu == nil {
-            statusItem?.menu = makeMenu(for: state)
-            menuTitles = titles
         }
         applyVisibility()
     }
@@ -132,6 +129,12 @@ final class StatusItemPublisher: NSObject {
     /// The menu a click opens: the same readings the image shows.
     func makeMenu(for state: StatusIconPreviewState) -> NSMenu {
         let menu = NSMenu()
+        fill(menu, for: state)
+        return menu
+    }
+
+    private func fill(_ menu: NSMenu, for state: StatusIconPreviewState) {
+        menu.removeAllItems()
         menu.autoenablesItems = false
         for title in [state.title] + state.details {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -148,7 +151,6 @@ final class StatusItemPublisher: NSObject {
             settingsItem.target = self
             menu.addItem(settingsItem)
         }
-        return menu
     }
 
     @objc private func openNetworkSettings() {
@@ -182,5 +184,14 @@ final class StatusItemPublisher: NSObject {
         let image = renderer.nsImage ?? NSImage()
         image.isTemplate = isTemplate
         return image
+    }
+}
+
+/// Filled as it opens. Giving the item a new menu for each reading made the system copy the item each time.
+extension StatusItemPublisher: NSMenuDelegate {
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        if let lastState {
+            fill(menu, for: lastState)
+        }
     }
 }

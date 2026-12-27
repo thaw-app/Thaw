@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Combine
 import Foundation
 import SwiftUI
@@ -24,7 +25,7 @@ extension StatusItemPublisher: StatusIconPublishing {}
 final class StatusIconWidgetController {
     static let shared = StatusIconWidgetController()
 
-    /// The sampler's latest readings. Volume is manual and never lives here.
+    /// The sampler's latest readings.
     var liveSamples = StatusIconSamples(network: .unknown)
 
     let defaults: UserDefaults
@@ -32,6 +33,19 @@ final class StatusIconWidgetController {
     private let sampler = StatusIconLiveSampler()
     private var samplerCancellable: AnyCancellable?
     private var isStarted = false
+    @ObservationIgnored private var isAwake = true
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    /// Whether Thaw hides the icon.
+    @ObservationIgnored var isHidden = false {
+        didSet { updateSampling() }
+    }
+
+    /// Whether the builder window, which shows the same readings, is open.
+    @ObservationIgnored var isPreviewed = false {
+        didSet { updateSampling() }
+    }
+
     private var lastPublished: PublishedContent?
 
     /// What a publication shows: the text and tints, and the image to the precision it draws.
@@ -40,7 +54,7 @@ final class StatusIconWidgetController {
         let drawn: StatusIconDrawnContent
     }
 
-    /// Whether the live sampler is polling. Manual mode shows the sliders' values, so it stops.
+    /// Whether the live sampler is reading. Manual mode shows the sliders' values, so it stops.
     var isSampling: Bool {
         sampler.isRunning
     }
@@ -54,9 +68,9 @@ final class StatusIconWidgetController {
     /// "on" means for this module, so there is no matching stop.
     func start() {
         isStarted = true
-        if isLive {
-            sampler.start()
-        }
+        sampler.readings = storedComposition().readings
+        observeDisplays()
+        updateSampling()
         if samplerCancellable == nil {
             samplerCancellable = sampler.$samples
                 .removeDuplicates()
@@ -78,6 +92,7 @@ final class StatusIconWidgetController {
         if !state.isLive, let data = try? JSONEncoder().encode(state.samples) {
             defaults.set(data, forKey: WidgetKeys.samples)
         }
+        sampler.readings = state.composition.readings
         publish(state)
     }
 
@@ -95,11 +110,29 @@ final class StatusIconWidgetController {
 
     func setLive(_ newValue: Bool) {
         defaults.set(newValue, forKey: WidgetKeys.live)
-        guard isStarted else { return }
-        if newValue {
+        updateSampling()
+    }
+
+    /// Reads only while somebody can see the result.
+    private func updateSampling() {
+        if isStarted, isLive, isAwake, !isHidden || isPreviewed {
             sampler.start()
         } else {
             sampler.stop()
+        }
+    }
+
+    func setAwake(_ isAwake: Bool) {
+        self.isAwake = isAwake
+        updateSampling()
+    }
+
+    private func observeDisplays() {
+        guard observers.isEmpty else { return }
+        observers = [(NSWorkspace.screensDidSleepNotification, false), (NSWorkspace.screensDidWakeNotification, true)].map { name, isAwake in
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.setAwake(isAwake) }
+            }
         }
     }
 
@@ -118,9 +151,7 @@ final class StatusIconWidgetController {
 
     /// Rebuilds the snapshot from defaults and the sampler.
     func currentState() -> StatusIconPreviewState {
-        let manual = storedSamples()
-        var samples = isLive ? liveSamples : manual
-        samples.volume = manual.volume
+        let samples = isLive ? liveSamples : storedSamples()
         return StatusIconPreviewState(composition: storedComposition(), samples: samples, isLive: isLive, style: storedStyle())
     }
 

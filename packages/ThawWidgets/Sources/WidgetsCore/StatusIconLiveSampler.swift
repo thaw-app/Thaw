@@ -8,106 +8,176 @@
 import Combine
 import Foundation
 import Network
+import Thwidgets
 
-/// Polls real system readings and publishes them as StatusIconSamples.
+/// Reads what the icon shows every 2 seconds and publishes it as StatusIconSamples.
 ///
-/// Uses Barometer's optimized sources (CPUSource, WiFiSource, BatteryLevelSource)
-/// with credit. Volume is left at the slider value, since it needs a CoreAudio
-/// callback rather than a poll.
+/// The processor comes from the reader the live widgets use; Wi-Fi and battery from Barometer's sources, with credit.
+/// The volume isn't read on that schedule: CoreAudio announces its changes, and the live widgets pass them on.
 @MainActor
 final class StatusIconLiveSampler: ObservableObject {
     @Published private(set) var samples = StatusIconSamples(network: .unknown)
 
-    private var timer: Timer?
+    /// What to read. A reading the icon doesn't use costs time and changes nothing.
+    var readings: Set<StatusIconReading> = [] {
+        didSet {
+            if readings != oldValue, isRunning {
+                startReading()
+                followVolume()
+            }
+        }
+    }
+
+    private var readTask: Task<Void, Never>?
     private var networkTask: Task<Void, Never>?
     private var audioTask: Task<Void, Never>?
-    private let cpuSource = CPUSource()
-    private let wifiSource = WiFiSource()
-    private var previousCpuTicks: (user: UInt64, system: UInt64, total: UInt64) = (0, 0, 0)
+    private var volumeTask: Task<Void, Never>?
+    private let reader = SystemReader()
+    private let soundOutputs: () -> AsyncStream<SoundOutput?>
+
+    /// Tests pass outputs of their own.
+    init(soundOutputs: @escaping () -> AsyncStream<SoundOutput?> = SoundOutput.updates) {
+        self.soundOutputs = soundOutputs
+    }
+
+    var isRunning: Bool {
+        networkTask != nil
+    }
 
     func start() {
-        guard timer == nil else { return }
+        guard !isRunning else { return }
         samples.network = .unknown
         networkTask = Task { [weak self] in
             for await path in NWPathMonitor() {
                 guard !Task.isCancelled, let self else { return }
                 // availableInterfaces includes idle radios. Only interfaces
                 // actually used by the default path describe this connection.
-                var next = samples
-                next.network = StatusIconNetwork(
+                samples.network = StatusIconNetwork(
                     status: path.status,
                     usedInterfaces: [.wiredEthernet, .wifi, .cellular, .other].filter { path.usesInterfaceType($0) }
                 )
-                next.wifi = wifiStrength()
-                samples = next
             }
         }
-        poll()
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.poll() }
-        }
-    }
-
-    var isRunning: Bool {
-        timer != nil
+        startReading()
+        followVolume()
     }
 
     func stop() {
+        readTask?.cancel()
+        readTask = nil
         networkTask?.cancel()
         networkTask = nil
         audioTask?.cancel()
         audioTask = nil
-        timer?.invalidate()
-        timer = nil
+        volumeTask?.cancel()
+        volumeTask = nil
     }
 
-    private func poll() {
-        // Assembled first and assigned once: each change to samples is a separate delivery.
+    /// Listens only while the icon shows the volume.
+    private func followVolume() {
+        guard readings.contains(.volume) else {
+            volumeTask?.cancel()
+            volumeTask = nil
+            return
+        }
+        guard volumeTask == nil else { return }
+        volumeTask = Task { [weak self, outputs = soundOutputs()] in
+            for await output in outputs {
+                guard !Task.isCancelled, let self else { return }
+                absorb(output)
+            }
+        }
+    }
+
+    /// A muted output lights nothing, and one the Mac can't turn down plays at full.
+    private func absorb(_ output: SoundOutput?) {
         var next = samples
-        let battery = BatteryLevelSource.reading()
-        next.battery = battery.level
-        next.isCharging = battery.isCharging
-        next.hasBattery = battery.hasBattery
-        next.isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-        next.wifi = wifiStrength()
-        next.cpu = cpuUsage()
-        samples = next
-        // A sleeping Bluetooth device can make CoreAudio slow to answer, so it's read off the main actor.
-        // A read still running is left to finish, so a slow device can't pile them up or starve the reading.
+        (next.volume, next.volumeState) = switch output {
+        case nil: (0, .noOutput)
+        case let output? where output.isMuted: (0, .muted)
+        case let output?: output.volume.map { ($0, nil) } ?? (1, .fixed)
+        }
+        if next != samples {
+            samples = next
+        }
+    }
+
+    private func startReading() {
+        let readings = readings.subtracting([.volume])
+        readTask?.cancel()
+        readTask = nil
+        guard !readings.isEmpty else { return }
+        readTask = Task { [weak self, readings, reader] in
+            if readings.contains(.cpu) {
+                // The processor's use is measured between two moments, and the rest needn't wait for the second.
+                await reader.restart()
+                let values = await Self.read(readings.subtracting([.cpu]), from: reader)
+                guard !Task.isCancelled else { return }
+                self?.absorb(values)
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            while !Task.isCancelled {
+                let values = await Self.read(readings, from: reader)
+                guard !Task.isCancelled, let self else { return }
+                absorb(values)
+                if readings.contains(.audioOutput) {
+                    readAudioOutput()
+                }
+                // The leeway lets the system wake the app once for this and the live widgets.
+                try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500))
+            }
+        }
+    }
+
+    private struct Values {
+        var wifi: Double?
+        var cpu: Double?
+        var battery: (level: Double, isCharging: Bool, hasBattery: Bool)?
+    }
+
+    /// Off the main actor: asking for the Wi-Fi strength waits on another process.
+    @concurrent
+    private nonisolated static func read(_ readings: Set<StatusIconReading>, from reader: SystemReader) async -> Values {
+        var values = Values()
+        if readings.contains(.wifi) {
+            values.wifi = WiFiSource().rssi().map { (Double($0 + 100) / 70).clamped(to: 0 ... 1) } ?? 0
+        }
+        if readings.contains(.battery) {
+            values.battery = BatteryLevelSource.reading()
+        }
+        if readings.contains(.cpu), case let .cpu(busy) = await reader.samples(for: [.cpu])[.cpu] {
+            values.cpu = busy
+        }
+        return values
+    }
+
+    /// Assembled first and assigned once: each change to samples is a separate delivery.
+    private func absorb(_ values: Values) {
+        var next = samples
+        if let battery = values.battery {
+            next.battery = battery.level
+            next.isCharging = battery.isCharging
+            next.hasBattery = battery.hasBattery
+            next.isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        next.wifi = values.wifi ?? next.wifi
+        next.cpu = values.cpu ?? next.cpu
+        if next != samples {
+            samples = next
+        }
+    }
+
+    /// A sleeping Bluetooth device can make CoreAudio slow to answer, so it's read off the main actor and by itself.
+    /// A read still running is left to finish, so a slow device can't pile them up or starve the reading.
+    private func readAudioOutput() {
         guard audioTask == nil else { return }
         audioTask = Task { [weak self] in
             let output = await Task.detached { AudioOutputSource.defaultOutput() }.value
             guard !Task.isCancelled, let self else { return }
-            samples.audioOutput = output
+            if samples.audioOutput != output {
+                samples.audioOutput = output
+            }
             audioTask = nil
         }
-    }
-
-    // MARK: Wi-Fi
-
-    private func wifiStrength() -> Double {
-        guard let rssi = wifiSource.rssi() else { return 0 }
-        let normalized = Double(rssi + 100) / 70.0
-        return normalized.clamped(to: 0 ... 1)
-    }
-
-    // MARK: CPU
-
-    private func cpuUsage() -> Double {
-        guard let snapshot = try? cpuSource.readTicks() else { return 0 }
-        let user = snapshot.cores.reduce(0) { $0 + $1.user }
-        let system = snapshot.cores.reduce(0) { $0 + $1.system }
-        let idle = snapshot.cores.reduce(0) { $0 + $1.idle }
-        let total = user + system + idle
-        guard total > previousCpuTicks.total else {
-            previousCpuTicks = (user, system, total)
-            return samples.cpu
-        }
-        let deltaUser = user &- previousCpuTicks.user
-        let deltaSystem = system &- previousCpuTicks.system
-        let deltaTotal = total &- previousCpuTicks.total
-        previousCpuTicks = (user, system, total)
-        guard deltaTotal > 0 else { return 0 }
-        return Double(deltaUser + deltaSystem) / Double(deltaTotal)
     }
 }
