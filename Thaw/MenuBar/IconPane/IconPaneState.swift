@@ -147,6 +147,9 @@ final class IconPaneState {
     private func refilter() {
         var shown = content
         shown.apps = IconPaneFilter.apps(matching: query, in: content)
+        if !query.isEmpty {
+            shown.badges = [:]
+        }
         if !query.isEmpty, frame?.placement == .sidebar {
             // A card with no match would only say where to drag apps.
             shown.sections = shown.sections.filter { !shown.apps(in: $0).isEmpty }
@@ -154,6 +157,9 @@ final class IconPaneState {
         self.shown = shown
         folds.filter(matches: query.isEmpty ? nil : Set(shown.apps.map { IconPaneCard($0.section) }))
         if case let .app(id)? = focus, !shown.apps.contains(where: { $0.id == id }) {
+            focus = nil
+        }
+        if case let .attention(id)? = focus, !shown.appsNeedingAttention.contains(where: { $0.id == id }) {
             focus = nil
         }
         var kept = selection

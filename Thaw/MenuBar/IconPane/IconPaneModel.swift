@@ -158,6 +158,8 @@ nonisolated struct IconPaneContent: Equatable {
     var itemNames = [String: ItemNames]()
     /// The bar as the move path read it for the rows, so a drop or a step lands beside the row it was meant for.
     var snapshot = LayoutBatchMoveSnapshot(sections: [:])
+    /// The Dock badges of the hidden apps, by app ID. Empty while a filter narrows the list.
+    var badges = [String: String]()
     /// What is listening or watching right now.
     var readouts = [Readout]()
     var sectionToggles = [SectionToggle]()
@@ -180,6 +182,26 @@ nonisolated struct IconPaneContent: Equatable {
     /// The apps in section, left to right.
     func apps(in section: MenuBarSectionName) -> [IconPaneApp] {
         apps.filter { $0.section == section }
+    }
+
+    /// The hidden apps with a badge, which the sidebar lists first.
+    var appsNeedingAttention: [IconPaneApp] {
+        apps.filter { $0.section != .visible && badges[$0.id] != nil }
+    }
+
+    /// Opens the item of a Needs Attention row. Nil for any other row.
+    func attentionCommand(of target: IconPaneTarget) -> IconPaneCommand? {
+        attentionApp(of: target).map { .openItem($0.item) }
+    }
+
+    /// What VoiceOver calls a Needs Attention row: the app and its badge. Nil for any other row.
+    func attentionName(of target: IconPaneTarget) -> String? {
+        attentionApp(of: target).map { "\($0.name), \(badges[$0.id] ?? "")" }
+    }
+
+    private func attentionApp(of target: IconPaneTarget) -> IconPaneApp? {
+        guard case let .attention(id) = target else { return nil }
+        return appsNeedingAttention.first { $0.id == id }
     }
 
     /// The content with each app's pictureSize.

@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### New
 
+- The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
 
 ### Changed
