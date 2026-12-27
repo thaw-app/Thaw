@@ -254,7 +254,12 @@ nonisolated struct OverflowRoomReads {
     }
 
     /// Two reads in a row have to miss the same pill, since pills flicker as the bar reflows.
-    mutating func hasPillLeft(cached: Set<String>, onBar: Set<String>) -> Bool {
+    /// Nil onBar is a read that missed part of the bar, so the count starts over.
+    mutating func hasPillLeft(cached: Set<String>, onBar: Set<String>?) -> Bool {
+        guard let onBar else {
+            missing = []
+            return false
+        }
         let gone = cached.subtracting(onBar)
         let isConfirmed = !gone.isDisjoint(with: missing)
         missing = isConfirmed ? [] : gone
@@ -275,9 +280,8 @@ extension MenuBarItemManager {
         // Makes the next cache tick compare the other items.
         periodicWindowListSignature = nil
         let items = await MenuBarItem.getMenuBarItems(resolveSourcePID: false)
-        guard Self.isWholeBar(items, cached: itemCache.managedItems),
-              reads.hasPillLeft(cached: OverflowRoomReads.pills(in: itemCache.managedItems), onBar: OverflowRoomReads.pills(in: items))
-        else { return }
+        let pills = Self.isWholeBar(items, cached: itemCache.managedItems) ? OverflowRoomReads.pills(in: items) : nil
+        guard reads.hasPillLeft(cached: OverflowRoomReads.pills(in: itemCache.managedItems), onBar: pills) else { return }
         MenuBarItemManager.diagLog.debug("overflow: a pill left the bar; reading it again for the items it kept away")
         await cacheItemsRegardless(skipRecentMoveCheck: true)
     }
