@@ -122,6 +122,16 @@ struct LayoutMicroInteractionTests {
         changes.send(())
         await waitUntil { runs > 1 }
         #expect(runs == 2)
+
+        weak var held: LayoutListMotion?
+        do {
+            let closing = LayoutListMotion()
+            closing.followSectionChanges(changes.eraseToAnyPublisher()) { closing.revealPending() }
+            closing.stopFollowingSectionChanges()
+            held = closing
+        }
+        await waitUntil { held == nil }
+        #expect(held == nil, "a closed list is let go")
     }
 
     @Test("Moving the same row again scrolls to it again")

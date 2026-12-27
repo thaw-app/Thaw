@@ -104,6 +104,7 @@ run_case() {
     shift
     TEST_STATE="$TEMP_DIR/$SCENARIO-$RANDOM"
     mkdir -p "$TEST_STATE/products/Thaw Debug.app" "$TEST_STATE/tmp"
+    if [[ " $* " == *" --clean-name "* ]]; then mv "$TEST_STATE/products/Thaw Debug.app" "$TEST_STATE/products/Thaw.app"; fi
     if [[ "$SCENARIO" == missing-product ]]; then rmdir "$TEST_STATE/products/Thaw Debug.app"; fi
     : > "$TEST_STATE/commands"
     env PATH="$TEMP_DIR/bin:$PATH" TMPDIR="$TEST_STATE/tmp/" SCENARIO="$SCENARIO" TEST_STATE="$TEST_STATE" \
@@ -133,7 +134,7 @@ contains "$OUTPUT" 'Diagnostic logging: on (saved setting).'
 excludes "$OUTPUT" 'RAW:'
 contains "$LOG" 'RAW: compiler output'
 contains "$LOG" 'RAW: package resolution'
-contains "$COMMANDS" 'pgrep -f ^/Applications/Thaw Debug\.app/Contents/MacOS/Thaw Debug( |$)'
+contains "$COMMANDS" 'pgrep -f ^/Applications/Thaw Debug\.app/Contents/MacOS/Thaw( Debug)?( |$)'
 
 SCENARIO=logging-off
 run_case 0 --debug --verbose
@@ -147,6 +148,11 @@ run_case 0 --skip-packages
 contains "$OUTPUT" 'Resolve packages: skipped (--skip-packages).'
 contains "$OUTPUT" 'Diagnostic logging: off (Release default).'
 excludes "$COMMANDS" '-resolvePackageDependencies'
+contains "$COMMANDS" 'THAW_PRODUCT_NAME_SUFFIX= Debug'
+run_case 0 --clean-name
+excludes "$COMMANDS" 'THAW_PRODUCT_NAME_SUFFIX= Debug'
+contains "$COMMANDS" 'THAW_BUNDLE_ID_SUFFIX=.debug'
+contains "$COMMANDS" '/products/Thaw.app /Applications/Thaw Debug.app'
 run_case 0 --debug
 contains "$OUTPUT" 'Diagnostic logging: on (Debug default).'
 

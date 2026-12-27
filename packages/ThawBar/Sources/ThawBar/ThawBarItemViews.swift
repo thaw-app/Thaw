@@ -19,6 +19,8 @@ struct ThawBarItemView: View {
     let host: any ThawBarHost
     /// The bar the item is on, which a click waits to close before opening the item.
     weak var panel: ThawBarPanel?
+    /// Finds the window for an item's menu in a row outside a Thaw Bar.
+    var menuAnchor: ThawBarMenuAnchor?
 
     let entry: ThawBarEntry
     let section: MenuBarSectionName
@@ -74,7 +76,7 @@ struct ThawBarItemView: View {
         let section = self.section
         let displayID = self.displayID
         let frameInPanel = self.frameInPanel
-        return { [source, weak host, weak panel] in
+        return { [source, menuAnchor, weak host, weak panel] in
             guard let host else {
                 return
             }
@@ -84,7 +86,7 @@ struct ThawBarItemView: View {
             panel?.noteClick(onItemAt: frameInPanel)
             if source.keepsBarOpen(for: entry) {
                 // VoiceOver's Right-click shows a folder's menu, as a right-click with the mouse does.
-                guard button == .left else { return ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
+                guard button == .left else { return ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, in: panel?.contentView ?? menuAnchor?.view?.window?.contentView) }
                 Task { await source.open(entry, with: button, on: displayID) }
                 return
             }
@@ -180,7 +182,9 @@ struct ThawBarItemView: View {
                 .accessibilityAction(.default, leftClickAction)
                 .accessibilityAction(named: "Click", leftClickAction)
                 .accessibilityAction(named: "Right-click", rightClickAction)
-                .accessibilityAction(.showMenu) { ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, on: panel) }
+                .accessibilityAction(.showMenu) {
+                    ThawBarPanel.showMenu(source.menu(for: entry), under: frameInPanel, in: panel?.contentView ?? menuAnchor?.view?.window?.contentView)
+                }
                 .accessibilityActions {
                     ForEach(moves, id: \.self) { move in
                         Button(move.actionName) { onMove(move) }

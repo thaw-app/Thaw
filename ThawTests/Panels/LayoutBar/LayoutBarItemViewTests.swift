@@ -317,6 +317,26 @@ struct LayoutBarItemViewTests {
         #expect(view.accessibilityHelp() == nil)
     }
 
+    @Test("A tile that stays through refreshes keeps following its picture and the settings it draws from")
+    func adoptedTileStaysLive() async throws {
+        let alpha = World.item("Alpha")
+        let bar = try Bar([alpha])
+        let view = try bar.view(alpha)
+        let appState = bar.world.appState
+        appState.imageCache.observeCapturesForGlyphSlots()
+        for _ in 0 ..< 3 {
+            view.adopt(item: alpha, appState: appState)
+        }
+        let before = view.frame.width
+        try appState.imageCache.setCapture(MenuBarItemGlyphCapture.sample(width: 60, height: 18), for: alpha.tag)
+        await waitUntil { view.frame.width > before }
+        #expect(view.frame.width > before)
+
+        appState.settings.layout.alwaysUseAppIconForMenuBarItems.toggle()
+        await waitUntil { view.frame.width == before }
+        #expect(view.frame.width == before)
+    }
+
     @Test("A tile joins the key view loop, redraws on focus and lets go of a closed inspector")
     func focusAndPopover() throws {
         let alpha = World.item("Alpha")

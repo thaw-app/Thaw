@@ -134,7 +134,7 @@ enum LeftOutMemberWatch {
         maximumRestores: Int = maximumRestores,
         sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         look: () async -> Situation?,
-        readBar: () async -> Void = {},
+        readBar: () async -> Void = { /* Nothing to re-read by default. */ },
         restore: (Set<String>) -> Bool
     ) async -> Int {
         var restores = 0
@@ -165,14 +165,14 @@ enum LeftOutMemberWatch {
         let startedAt = ContinuousClock.now
         // A new watch replaces the older ones, so it tracks every member still waiting, not only this pass's.
         let memo = manager.missingRepublishMemo
-        let running = RunningApplicationSnapshot.readSystem().bundleIdentifiers
+        let running = RunningApplications.shared.current.bundleIdentifiers
         let ownersAtStart = runningOwners(of: memo.leftOutIdentifiers(), runningBundleIDs: running)
         let readingAtStart = !runningOwners(of: memo.recentlyLeftOut(within: readWindow), runningBundleIDs: running).isEmpty
         return Task { @MainActor [weak manager] in
             var owners = OwnerLaunches(running: ownersAtStart, readingAtStart: readingAtStart)
             await run(
                 look: {
-                    let running = await RunningApplicationSnapshot.current().bundleIdentifiers
+                    let running = RunningApplications.shared.current.bundleIdentifiers
                     guard let manager else { return nil }
                     var current = situation(of: manager, generation: generation, startedAt: startedAt)
                     let waiting = manager.missingRepublishMemo.leftOutIdentifiers()

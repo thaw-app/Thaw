@@ -142,9 +142,10 @@ extension MenuBarItemManager {
     /// A revealed section or a module keeps its items on the bar, so waiting for those to leave would not end.
     func leftoversToHide(_ controller: any MenuBarSectionControlling, holds: HeldItemReveals? = .current) -> [MenuBarItem] {
         guard controller.revealedSection == nil else { return [] }
+        let isConcealed = controller.concealmentCheck()
         return managedItems.filter { item in
             !item.isControlItem && controller.authoredSection(for: item.uniqueIdentifier) != .visible
-                && !controller.isEffectivelyConcealed(item) && HeldItemReveals.mayConceal(item.uniqueIdentifier, holds: holds)
+                && !isConcealed(item) && HeldItemReveals.mayConceal(item.uniqueIdentifier, holds: holds)
         }
     }
 

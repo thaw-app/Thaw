@@ -45,8 +45,8 @@ struct LayoutSettingsPagesRenderTests {
         let appState = seededAppState()
         let page = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Hiding method") })
-        #expect(texts.contains { $0.contains("Overflow and previews") })
+        #expect(texts.contains { $0.contains("Known macOS 27 limitations") })
+        #expect(texts.contains { $0.contains("Move items that don’t fit into Hidden") })
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller }, "the bars wrap rather than scroll sideways")
         #expect(!page.elements(role: .button, label: "Pop Out Editor").isEmpty)
@@ -71,7 +71,7 @@ struct LayoutSettingsPagesRenderTests {
         let appState = seededAppState()
         let workshop = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
         let workshopTexts = await workshop.texts(once: "Drag an app up onto the menu bar")
-        #expect(workshopTexts.contains { $0.contains("Hiding method") })
+        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") })
         #expect(!workshopTexts.contains { $0.contains("Menu Bar Items") })
         #expect(!workshopTexts.contains { $0.contains("Drag items between sections") })
         #expect(!workshop.elements(role: .button, label: "Groups, Spacers and Modules").isEmpty)
@@ -157,7 +157,7 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, shows only Native without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    @Test("The hiding method explains Standard and Native, leaves the page without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
     func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
@@ -174,13 +174,18 @@ struct LayoutSettingsPagesRenderTests {
         #expect(page.texts() != before, "choosing Native swaps in its own explanation")
 
         let nativeOnly = self.page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: false) }, appState: appState)
-        let withoutFull = await nativeOnly.texts(once: "the Full hiding method isn't available")
-        #expect(withoutFull.contains { $0.contains(String(localized: HidingMethod.native.explanation)) })
+        let withoutFull = await nativeOnly.texts(once: "Known macOS 27 limitations")
+        #expect(!withoutFull.contains { $0.contains("Hiding method") })
+        #expect(withoutFull.contains { $0.contains("Move items that don’t fit into Hidden") })
         #expect(nativeOnly.elements(role: .radioButton, label: full).isEmpty, "no picker offers Full")
 
-        let list = self.page(PlatformLimitationsList(), appState: appState)
+        let list = self.page(PlatformLimitationsList(isFullAvailable: true), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
-        #expect(limitations.contains { $0.contains("The Native hiding method") })
+        #expect(limitations.contains { $0.contains("with the Full hiding method") })
+        let withoutFullList = self.page(PlatformLimitationsList(isFullAvailable: false), appState: appState)
+        let nativeLimitations = await withoutFullList.texts(once: "Several items from one app")
+        #expect(!nativeLimitations.contains { $0.contains("with the Full hiding method") })
+        #expect(nativeLimitations.contains { $0.contains("The Native hiding method") })
 
         // The notice reads as one button, labelled by its text and its action.
         let pageName = String(localized: SettingsNavigationIdentifier.tools.localized)

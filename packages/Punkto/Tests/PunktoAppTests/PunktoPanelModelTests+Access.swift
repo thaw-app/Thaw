@@ -5,6 +5,7 @@
 //  Copyright (Punkto) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
 @testable import PunktoApp
 import Testing
 
@@ -55,5 +56,25 @@ extension PunktoPanelModelTests {
 
         model.setHidingMethod(.full)
         #expect(model.appListAccess == nil)
+    }
+
+    @Test
+    func `an open panel shows Accessibility as granted once the menu bar process reports it`() async throws {
+        let fake = PunktoFake()
+        fake.accessibility = false
+        let model = fake.makeModel()
+        await model.refreshPanel()
+        #expect(model.accessibilityAccess == .missing)
+        let center = NotificationCenter()
+        let observer = model.refreshPanelOnAccessibilityGrant(from: center)
+        defer { center.removeObserver(observer) }
+
+        fake.accessibility = true
+        center.post(name: PunktoSignal.accessibilityGranted.name, object: nil)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while model.accessibilityAccess != .granted, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(model.accessibilityAccess == .granted)
     }
 }

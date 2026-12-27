@@ -184,7 +184,7 @@ extension MenuBarAppearanceEditor {
         }
         .background {
             if let undoManager {
-                Color.clear.modifier(LayoutUndoShortcuts(undoManager: undoManager))
+                Color.clear.modifier(LayoutUndoShortcuts(history: undoManager))
             }
         }
     }

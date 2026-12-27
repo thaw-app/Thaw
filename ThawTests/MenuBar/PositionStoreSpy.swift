@@ -6,11 +6,12 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
+import PlatformRuntimeKit
 @testable import Thaw
 
 /// Records each call by name and answers with values a test can tell apart.
 @MainActor
-final class PositionStoreSpy: MenuBarPositionStoring {
+final class PositionStoreSpy: MenuBarPositionStoring, NamedRowReordering {
     var calls: [String] = []
     var isAccessible = true
 
@@ -44,6 +45,10 @@ final class PositionStoreSpy: MenuBarPositionStoring {
 
     func isParkedWeight(_ weight: Int) -> Bool {
         calls.append("isParkedWeight"); return weight > 1000
+    }
+
+    func reorderNamedRows(desiredOrder: [String], liveItems _: [MenuBarItem]) -> [String] {
+        calls.append("reorderNamedRows"); return desiredOrder
     }
 
     func isProvenAbsent(_ key: String) -> Bool {

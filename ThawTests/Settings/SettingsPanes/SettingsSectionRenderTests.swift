@@ -36,6 +36,7 @@ struct SettingsSectionRenderTests {
                 ThawPlacementWarning(block: .deniedBySystem)
                 ThawPlacementWarning(block: .menuBarFull)
                 ThawPlacementWarning(block: .unknown)
+                ThawPlacementWarning(block: .outsideApplications)
             },
             appState: appState
         )
@@ -43,21 +44,28 @@ struct SettingsSectionRenderTests {
         #expect(texts.contains { $0.contains("isn't allowing \(Constants.displayName)") })
         #expect(texts.contains { $0.contains("menu bar is full") })
         #expect(texts.contains { $0.contains("icon isn't in the menu bar") })
+        #expect(texts.contains { $0.contains("outside the Applications folder") })
+        #expect(!ThawPlacementWarning.offersSystemSettings(for: .outsideApplications))
         #expect(!ThawPlacementWarning.offersSystemSettings(for: .menuBarFull))
         #expect(ThawPlacementWarning.offersSystemSettings(for: .unknown))
     }
 
-    @Test("The icon row warns once the icon is hidden")
+    @Test("The icon row warns once the icon is hidden, and names the folder with the icon shown or hidden")
     func thawIconRow() async {
         let appState = AppState()
-        let page = page(ThawForm { ShowThawIconRow(settings: appState.settings.general) }, appState: appState)
+        let page = page(
+            ThawForm { ShowThawIconRow(settings: appState.settings.general, runsOutsideApplications: true) },
+            appState: appState
+        )
         let shows = { (text: String) in page.texts().contains { $0.contains(text) } }
 
-        await page.settle { shows("icon") }
+        await page.settle { shows("outside the Applications folder") }
+        #expect(shows("outside the Applications folder"))
         #expect(!shows("Hiding the icon also shrinks the section dividers"))
         appState.settings.general.showThawIcon = false
         await page.settle { shows("Hiding the icon also shrinks the section dividers") }
         #expect(shows("Hiding the icon also shrinks the section dividers"))
+        #expect(shows("outside the Applications folder"))
     }
 
     @Test("The hide-again picker draws for each kind of choice, with the delay they all wait for")

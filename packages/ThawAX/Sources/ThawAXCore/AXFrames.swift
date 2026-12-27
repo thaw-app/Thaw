@@ -20,7 +20,7 @@ public extension AXHelperRequest {
     var lane: AXLane {
         switch self {
         case .enumerate: .walk
-        case .applicationMenuFrames: .menu
+        case .applicationMenuFrames, .displayedMenuBar: .menu
         case .hitTest: .pointer
         case .pressStatusItem, .showStatusItemMenu, .pressHostedItem: .press
         }

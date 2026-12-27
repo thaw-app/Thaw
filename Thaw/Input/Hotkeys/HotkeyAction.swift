@@ -107,9 +107,7 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
         case .toggleAutoRehide:
             toggleRehiding(appState: appState)
         case .toggleZenMode:
-            guard appState.menuBarManager.toggleZenMode() else {
-                return
-            }
+            appState.menuBarManager.toggleZenMode()
             let isActive = appState.menuBarManager.isZenModeActive
             appState.userNotificationManager.requestAuthorization()
             appState.userNotificationManager.addRequest(

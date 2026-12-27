@@ -14,6 +14,8 @@ public enum AXHelperRequest: Codable, Sendable, Equatable {
     case enumerate(AXEnumerateRequest)
     /// Reads the frames of an application's menu bar titles.
     case applicationMenuFrames(pid: pid_t)
+    /// Reads the application menu bar under a point or, without one there, ownerPID's.
+    case displayedMenuBar(x: Double, y: Double, ownerPID: pid_t?)
     /// Resolves the element under a point in global screen coordinates.
     case hitTest(x: Double, y: Double)
     /// Presses one of an application's own status items. With several, the
@@ -31,6 +33,8 @@ public enum AXHelperReply: Codable, Sendable, Equatable {
     /// frames is nil when the app's menu bar could not be read, which is
     /// different from a menu bar with no titles.
     case applicationMenuFrames(frames: [CGRect]?, accessibilityTrusted: Bool)
+    /// children is nil when they could not all be read in time.
+    case displayedMenuBar(children: [AXMenuBarChild]?, accessibilityTrusted: Bool)
     case hitTest(AXHitTestResult?, accessibilityTrusted: Bool)
     case press(pressed: Bool, accessibilityTrusted: Bool)
 
@@ -39,6 +43,7 @@ public enum AXHelperReply: Codable, Sendable, Equatable {
         switch self {
         case let .enumerate(reply): reply.accessibilityTrusted
         case let .applicationMenuFrames(_, trusted): trusted
+        case let .displayedMenuBar(_, trusted): trusted
         case let .hitTest(_, trusted): trusted
         case let .press(_, trusted): trusted
         }

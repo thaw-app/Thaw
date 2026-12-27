@@ -45,6 +45,9 @@ extension MenuBarItemManager {
 
     private func finishSettling(_ ending: BarSettling.Ending) async {
         let reason = ending.disturbance.label
+        if case .appLaunched = ending.disturbance, ending.hitDeadline {
+            CacheSightings.shared.recordMissedLaunch(of: ending.missing)
+        }
         // A bar arranged by hand while Thaw was not running, or under an
         // older build, has to be read once before its sections can be.
         // Layout's sections win over stale weights, except for icons ⌘-dragged across a divider since the last quit.

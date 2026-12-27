@@ -299,7 +299,8 @@ struct ThawBarPreview: View {
 
     /// The section shown, falling back to Hidden once Always Hidden is turned off.
     private var shownSection: MenuBarSection.Name {
-        alwaysHiddenOnly ? .alwaysHidden : (isAlwaysHiddenOn ? previewSection : .hidden)
+        if alwaysHiddenOnly { return .alwaysHidden }
+        return isAlwaysHiddenOn ? previewSection : .hidden
     }
 
     private var previewItems: [MenuBarItem] {
@@ -319,16 +320,16 @@ struct ThawBarPreview: View {
             result[item.tag] = trimsItemMargins && showsPicture(item) ? Self.trimmingSides(of: tile) : tile
         }
     }
+}
 
+extension ThawBarPreview {
     /// Whether the tile for item is its picture rather than an app icon, by the rule renderedTile follows.
     private func showsPicture(_ item: MenuBarItem) -> Bool {
         let capture = appState.imageCache.image(for: item.tag)
         return capture != nil
             && !LayoutBarItemView.prefersFallback(for: item, in: shownSection, appState: appState, capture: capture)
     }
-}
 
-extension ThawBarPreview {
     /// The tile without the fully transparent columns at its sides, the way the
     /// real panel trims a picture, or the tile itself when there is nothing to trim.
     static func trimmingSides(of tile: NSImage) -> NSImage {

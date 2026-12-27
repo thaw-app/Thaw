@@ -195,6 +195,32 @@ struct MenuOpenMonitorFreshnessTests {
     /// A menu hanging from the bar, owned by the item's app.
     private static let menu = WindowInfo(windowID: 2, ownerPID: owner, bounds: CGRect(x: 973, y: 0, width: 1062, height: 334), layer: 100, title: "")
 
+    @Test("A popup can fade out and reopen without changing its window ID")
+    func transparentPopupDoesNotBlockRehiding() async {
+        func popup(alpha: Double?) -> WindowInfo {
+            WindowInfo(
+                windowID: 2,
+                ownerPID: Self.owner,
+                bounds: CGRect(x: 1400, y: 24, width: 220, height: 300),
+                layer: Int(CGWindowLevelForKey(.popUpMenuWindow)),
+                alpha: alpha
+            )
+        }
+
+        let scene = Scene()
+        let monitor = scene.monitor()
+        #expect(await monitor.isAnyMenuOpen() == false)
+
+        scene.windows = [popup(alpha: 0)]
+        #expect(await monitor.isAnyMenuOpen() == false)
+        scene.windows = [popup(alpha: 0.5)]
+        #expect(await monitor.isAnyMenuOpen())
+        scene.windows = [popup(alpha: 0)]
+        #expect(await monitor.isAnyMenuOpen() == false)
+        scene.windows = [popup(alpha: nil)]
+        #expect(await monitor.isAnyMenuOpen())
+    }
+
     @Test("A fresh check sees a menu that opened after the cached answer")
     func freshCheckSkipsTheCache() async {
         let scene = Scene()

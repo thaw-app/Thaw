@@ -129,6 +129,31 @@ struct DragRevealDecisionTests {
         #expect(id == nil)
     }
 
+    /// The system draws this drag itself, so no panel of Thaw's comes up.
+    @MainActor
+    @Test func movingAPressedItemLooksForTheDragWindowOnce() async throws {
+        var samples = 0
+        let preview = MenuBarDragPreview(isPressed: { true }, sample: {
+            samples += 1
+            return .visible
+        })
+        let context = try #require(CGContext(
+            data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        let image = try #require(context.makeImage())
+        preview.move()
+        preview.prepare(cached: nil) { ScreenCapture.MenuBarHostingCapture(image: image, windowFrame: .zero, scale: 1) }
+        preview.move()
+        await waitUntil { samples == 1 }
+        preview.move()
+        // A second lookup would sample 45 ms after it starts.
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(samples == 1)
+        preview.stop()
+    }
+
     @Test func aDrawnSeatAloneCannotSupplyADragPreview() {
         let point = CGPoint(x: 100, y: 10)
         let bounds = CGRect(x: 90, y: 0, width: 24, height: 24)

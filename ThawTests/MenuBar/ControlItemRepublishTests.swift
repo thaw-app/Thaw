@@ -57,6 +57,17 @@ struct ControlItemRepublishTests {
         #expect(ControlItem.placementBlock(systemAllowsThaw: systemAllowsThaw, overflowArrowFrames: []) == .unknown)
     }
 
+    /// The reporter of #1699 had Thaw in the home folder's Applications, and the ladder never gave up.
+    @Test("A copy outside /Applications is named as the cause unless macOS has Thaw switched off")
+    func folderIsNamedBeforeTheLadderIsSpent() {
+        #expect(!ControlItem.isOutsideApplications(URL(filePath: "/Applications/Thaw.app")))
+        #expect(ControlItem.isOutsideApplications(URL(filePath: "/Users/someone/Applications/Thaw.app")))
+        #expect(ControlItem.blockToShow(nil, runsOutsideApplications: true) == .outsideApplications)
+        #expect(ControlItem.blockToShow(.menuBarFull, runsOutsideApplications: true) == .outsideApplications)
+        #expect(ControlItem.blockToShow(.deniedBySystem, runsOutsideApplications: true) == .deniedBySystem)
+        #expect(ControlItem.blockToShow(.menuBarFull, runsOutsideApplications: false) == .menuBarFull)
+    }
+
     @Test("Control item tags map to their sections")
     func controlTagsMapToSections() {
         #expect(MoveTargeting.controlItemSectionName(for: .visibleControlItem) == .visible)

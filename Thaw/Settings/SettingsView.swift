@@ -153,7 +153,7 @@ struct SettingsView: View {
     }
 
     private func drawsHere(_ pane: SettingsNavigationIdentifier) -> Bool {
-        SettingsHandOver.drawsHere(pane, inSettingsProcess: SettingsRemote.current != nil, simpleMode: generalSettings.simpleMode)
+        SettingsHandOver.drawsHere(pane, inSettingsProcess: SettingsRemote.current != nil)
     }
 
     private var shownPane: SettingsNavigationIdentifier {

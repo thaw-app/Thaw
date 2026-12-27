@@ -6,9 +6,10 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 import ThawUI
 
-/// The glass window a panel under a menu bar item shows in, shaped like a Control Center panel. It takes
+/// The clear window a panel under a menu bar item shows in, whose content draws its own glass. It takes
 /// clicks and keys without making its app the active one. Thaw's icon pane and Punkto's panel each present
 /// it their own way; Punkto compiles this file through a link in packages/Punkto/Sources/PunktoApp/Shared.
 class MenuBarPanelWindow: NSPanel {
@@ -36,11 +37,7 @@ class MenuBarPanelWindow: NSPanel {
         }
     }
 
-    private var drawsGlass = true
-
-    /// Without drawsGlass the content draws its own glass, as a SwiftUI view does when its text has to
-    /// stay legible over whatever is behind the panel.
-    init(content: NSView, drawsGlass: Bool = true) {
+    init(content: NSView) {
         super.init(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -56,22 +53,39 @@ class MenuBarPanelWindow: NSPanel {
         isMovable = false
         isOpaque = false
         backgroundColor = .clear
-        // Glass the content draws has its own rim and shadow; the window's shadow would outline each shape in grey.
-        hasShadow = drawsGlass
+        // The window's shadow would outline each glass shape in grey.
+        hasShadow = false
         // Every click inside the frame is the panel's, the clear space between a sidebar's cards included. Left
         // unset, macOS would pass clicks on clear pixels through until a close first set it.
         ignoresMouseEvents = false
         collectionBehavior = Self.collectionBehavior(isPinned: false)
 
-        contentView = drawsGlass ? Self.glass(around: content, cornerRadius: Self.cornerRadius) : content
-        self.drawsGlass = drawsGlass
+        contentView = content
+        // Pinned, the panel stays on as the Space changes, and the bar may look different over that Space's wallpaper.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(matchMenuBar), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil
+        )
+    }
+
+    /// Control Center's look for a menu bar that is dark or not, and dark where macOS doesn't say, as there.
+    static func appearance(menuBarIsDark: Bool?) -> NSAppearance? {
+        NSAppearance(named: menuBarIsDark == false ? .aqua : .darkAqua)
+    }
+
+    /// Takes the menu bar's own light or dark on the panel's display, as Control Center does, whatever the system's is.
+    @objc private func matchMenuBar() {
+        guard panelFrame != nil else { return }
+        let top = CGPoint(x: frame.midX, y: frame.maxY)
+        let screen = NSScreen.screens.first { $0.frame.contains(top) } ?? NSScreen.main
+        let display = screen?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+        appearance = Self.appearance(menuBarIsDark: display.flatMap(Bridging.isMenuBarDark))
     }
 
     static func collectionBehavior(isPinned: Bool) -> NSWindow.CollectionBehavior {
         [isPinned ? .canJoinAllSpaces : .moveToActiveSpace, .fullScreenAuxiliary, .transient]
     }
 
-    /// Glass behind content, clipped to rounded corners. Punkto's access guide uses it too.
+    /// Glass behind content, clipped to rounded corners, for a window that isn't a panel, such as Punkto's access guide.
     static func glass(around content: NSView, cornerRadius: CGFloat) -> NSView {
         let glass = NSGlassEffectView()
         glass.cornerRadius = cornerRadius
@@ -97,6 +111,7 @@ class MenuBarPanelWindow: NSPanel {
         panelFrame = frame
         sizeAfterSlide = nil
         fit(size)
+        matchMenuBar()
     }
 
     /// Resizes to the content, keeping the top edge in place and the panel on screen. While the sidebar
@@ -113,14 +128,10 @@ class MenuBarPanelWindow: NSPanel {
         }
         sizeAfterSettling = nil
         setFrame(panelFrame.frame(for: size), display: true)
-        if drawsGlass {
-            contentView?.subviews.first?.frame = contentView?.bounds ?? .zero
-        }
-        invalidateShadow()
     }
 
     /// Holds the panel's size while its content animates for duration, as when a card folds: it grows at once but
-    /// shrinks only at the end, so nothing moving up is cut off on the way. Then the shadow follows the new shape.
+    /// shrinks only at the end, so nothing moving up is cut off on the way.
     func settle(for duration: Duration) {
         settling += 1
         let current = settling
@@ -131,10 +142,36 @@ class MenuBarPanelWindow: NSPanel {
             isSettling = false
             if let size = sizeAfterSettling {
                 fit(size)
-            } else {
-                invalidateShadow()
             }
         }
+    }
+}
+
+/// Pins a panel's view to the window's top at a fixed height. A host that resized with the window would jump by
+/// half the growth when a card unfolds, since the window grows at once and the views follow.
+final class PanelHostFrame: NSView {
+    /// More than any screen's height.
+    private static let hostHeight: CGFloat = 8192
+    private let host: NSView
+
+    init(host: NSView) {
+        self.host = host
+        super.init(frame: .zero)
+        addSubview(host)
+    }
+
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isFlipped: Bool {
+        true
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        host.frame = NSRect(x: 0, y: 0, width: newSize.width, height: Self.hostHeight)
     }
 }
 
@@ -159,7 +196,7 @@ final class PanelSlideAnimator {
         window: NSWindow,
         reduceMotion: @escaping @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         rightToLeft: @escaping @MainActor () -> Bool = { NSApp.userInterfaceLayoutDirection == .rightToLeft },
-        landed: @escaping @MainActor () -> Void = {}
+        landed: @escaping @MainActor () -> Void = { /* Not every panel waits for the landing. */ }
     ) {
         self.window = window
         self.reduceMotion = reduceMotion
@@ -184,7 +221,7 @@ final class PanelSlideAnimator {
         window.setFrame(plan.from, display: false)
         window.alphaValue = plan.fromAlpha
         orderIn()
-        run(plan) {}
+        run(plan) { /* An opening has nothing to finish. */ }
     }
 
     /// Slides the window out to its edge, then orders it out and calls finish. A window that isn't shown

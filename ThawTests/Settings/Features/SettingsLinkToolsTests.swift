@@ -199,7 +199,7 @@ final class SettingsLinkToolsTests {
             features: [app.link(tools: tools, moveMonitor: moveMonitor).feature], toChild: toChild, fromChild: fromChild
         )
         app.send = { [weak host] in host?.send(status: $0, payload: $1) }
-        #expect(host.show(pane: "Tools", simpleMode: false))
+        #expect(host.show(pane: "Tools"))
         let navigation = AppNavigationState()
         navigation.settingsNavigationIdentifier = .tools
         let session = SettingsProcessSession(navigationState: navigation, side: .idle(features: [childFeature()]))

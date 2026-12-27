@@ -25,6 +25,12 @@ nonisolated enum PunktoSettings {
     static let panelPlacementKey = "PanelPlacement"
     /// Whether the panel stays open through clicks elsewhere, as its pin was last left.
     static let panelPinnedKey = "PanelPinned"
+    /// The sidebar's folded cards, as PanelFolds writes them. None unless set.
+    static let panelFoldedCardsKey = "PanelFoldedCards"
+    /// Hiding the override indicator is what moved it to Hidden.
+    static let movedOverrideIndicatorKey = "MovedOverrideIndicator"
+    /// Set once the panel's note about what Punkto can access was opened or closed.
+    static let trustNoteSeenKey = "TrustNoteSeen"
     /// A click on Punkto's item opens the Punkto Bar instead of showing the hidden apps. Off unless set.
     static let showsBarKey = "ShowsBar"
     /// Runs the order engine, with the Hidden divider it needs. Off unless set.
@@ -108,6 +114,17 @@ nonisolated enum PunktoSettings {
         defaults.bool(forKey: panelPinnedKey)
     }
 
+    static func panelFolds(in defaults: UserDefaults) -> PanelFolds<PunktoPanelCard> {
+        PanelFolds(stored: defaults.string(forKey: panelFoldedCardsKey))
+    }
+
+    /// The cards folded now, or none under the item, where the panel has no cards.
+    static func foldedCards(in defaults: UserDefaults) -> Set<PunktoPanelCard> {
+        guard panelPlacement(in: defaults) == .sidebar else { return [] }
+        let folds = panelFolds(in: defaults)
+        return Set(PunktoPanelCard.allCases.filter(folds.isFolded))
+    }
+
     static func iconStyle(in defaults: UserDefaults) -> PunktoIconStyle {
         defaults.string(forKey: iconStyleKey).flatMap(PunktoIconStyle.init(rawValue:)) ?? .dot
     }
@@ -146,6 +163,8 @@ nonisolated enum PunktoIconStyle: String, CaseIterable, Equatable {
     case puck
     /// An eye, crossed out while apps are hidden.
     case eye
+    /// Thaw's chevron: it points left while apps are hidden, right while everything is on the bar.
+    case chevron
     /// A picture the user chose.
     case custom
     /// No item at all. Opening Punkto again from Finder or Spotlight brings the panel up.

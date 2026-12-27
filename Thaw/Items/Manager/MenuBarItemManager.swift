@@ -997,10 +997,10 @@ final class MenuBarItemManager {
     }
 
     /// Updates the preferred destination for newly detected menu bar items using the
-    /// badge position from the layout editor.
+    /// badge position from the layout editor: the items beside it, or nil when no bar shows it.
     func updateNewItemsPlacement(
         section: MenuBarSection.Name,
-        arrangedViews: [LayoutBarArrangedView]
+        neighbors: (left: MenuBarItem?, right: MenuBarItem?)?
     ) {
         let resolvedSection: MenuBarSection.Name = if section == .alwaysHidden, configuration.isAlwaysHiddenSectionEnabled != true {
             .hidden
@@ -1008,48 +1008,28 @@ final class MenuBarItemManager {
             section
         }
 
-        let updatedPlacement: NewItemsPlacement
-        if let badgeIndex = arrangedViews.firstIndex(where: { $0.isNewItemsBadge }) {
-            let rightNeighbor = arrangedViews[(badgeIndex + 1) ..< arrangedViews.count]
-                .compactMap { view -> MenuBarItem? in
-                    if case let .item(item) = view.kind {
-                        return item
-                    }
-                    return nil
-                }
-                .first
-
-            let leftNeighbor = arrangedViews[..<badgeIndex]
-                .reversed()
-                .compactMap { view -> MenuBarItem? in
-                    if case let .item(item) = view.kind {
-                        return item
-                    }
-                    return nil
-                }
-                .first
-
+        let updatedPlacement = if let (leftNeighbor, rightNeighbor) = neighbors {
             if let rightNeighbor {
-                updatedPlacement = NewItemsPlacement(
+                NewItemsPlacement(
                     sectionKey: sectionKey(for: resolvedSection),
                     anchorIdentifier: persistedNewItemsAnchorIdentifier(for: rightNeighbor),
                     relation: .leftOfAnchor
                 )
             } else if let leftNeighbor {
-                updatedPlacement = NewItemsPlacement(
+                NewItemsPlacement(
                     sectionKey: sectionKey(for: resolvedSection),
                     anchorIdentifier: persistedNewItemsAnchorIdentifier(for: leftNeighbor),
                     relation: .rightOfAnchor
                 )
             } else {
-                updatedPlacement = NewItemsPlacement(
+                NewItemsPlacement(
                     sectionKey: sectionKey(for: resolvedSection),
                     anchorIdentifier: nil,
                     relation: .sectionDefault
                 )
             }
         } else {
-            updatedPlacement = NewItemsPlacement(
+            NewItemsPlacement(
                 sectionKey: sectionKey(for: resolvedSection),
                 anchorIdentifier: nil,
                 relation: .sectionDefault
@@ -1218,7 +1198,7 @@ final class MenuBarItemManager {
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
-    private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     func performSetup(with appState: AppState) async {
         MenuBarItemManager.diagLog.debug("performSetup: starting MenuBarItemManager setup")

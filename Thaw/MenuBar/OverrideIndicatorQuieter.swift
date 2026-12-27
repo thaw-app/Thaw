@@ -37,18 +37,18 @@ final class OverrideIndicatorQuieter {
     /// Puts the indicator's icon away once it is one. Set by the app; nothing until then. `force`
     /// says a switch was just written, so Native hiding is applied afresh even when the icon's
     /// section already reads Always Hidden: the kit may have given up on it as a Live Activity.
-    var rehide: @MainActor (_ force: Bool) -> Void = { _ in }
+    var rehide: @MainActor (_ force: Bool) -> Void = { _ in /* Not set yet. */ }
 
     /// Puts the indicator's icon back in the section it was in before `rehide` moved it. Set by the
     /// app; nothing until then.
-    var putBack: @MainActor () -> Void = {}
+    var putBack: @MainActor () -> Void = { /* Not set yet. */ }
 
     private let defaults: UserDefaults
     private let readList: () -> [String]
     private let writeList: ([String]) async -> Bool
     private let candidates: @MainActor () async -> Set<String>
     private let hasAccess: @MainActor () -> Bool
-    private let hasConsent: () -> Bool
+    let hasConsent: () -> Bool
     private let writeConsent: (Bool) async -> Bool
     private let rehideDelay: Duration
     /// False in the settings process. It reads the same stored choice into its own settings, and a
@@ -279,10 +279,10 @@ final class OverrideIndicatorQuieter {
     }
 
     /// Takes the go-ahead off the record once the setting is off, so a stored choice set from
-    /// outside the app finds nothing that arms it.
+    /// outside the app finds nothing that arms it. Turned on again before its turn came, it stays.
     private func withdrawConsent() async {
         await inTurn {
-            guard !self.isRunning, self.hasConsent() else { return }
+            guard !self.isRunning, !self.defaults.bool(forKey: Self.chosenKey), self.hasConsent() else { return }
             if await !self.writeConsent(false) {
                 Self.log.error("could not take the go-ahead off the record; tried again at launch and when Settings comes forward")
             }

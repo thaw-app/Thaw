@@ -19,6 +19,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     private var engineHost: PunktoEngineHost?
     private var clockBridge: PunktoClockBridge?
     private var clockBridgeFollower: Task<Void, Never>?
+    private var overrideIndicator: PunktoOverrideIndicator?
     private let updates = PunktoUpdates()
     private var observers: [NSObjectProtocol] = []
     private var terminationSignal: DispatchSourceSignal?
@@ -81,9 +82,9 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
         }
         self.statusItem = statusItem
         self.orderKeeper = orderKeeper
+        startOverrideIndicator()
         observeThaw()
         observePanel()
-        observePanelPin()
         PunktoRequests.handle { [weak self] in self?.perform($0) }
         quitOnTerminationSignal()
         updates.start()
@@ -91,7 +92,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     /// Access granted in System Settings takes effect without a relaunch.
     func applicationDidBecomeActive(_: Notification) {
-        model?.refresh()
+        model?.refresh(.activation)
         engineHost?.startIfReady()
         clockBridge?.synchronize()
     }
@@ -99,6 +100,7 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     /// The engine and the Clock bridge wait for Accessibility too, so the grant starts them as well.
     private func accessibilityGranted() {
         model?.refresh()
+        PunktoSignal.accessibilityGranted.post()
         engineHost?.startIfReady()
         clockBridge?.synchronize()
     }
@@ -175,15 +177,17 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
 
     /// The panel runs in its own process and reports what the user chose.
     private func observePanel() {
+        observePanelPin()
         let center = DistributedNotificationCenter.default()
         observers.append(center.addObserver(forName: PunktoSignal.choicesChanged.name, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.statusItem?.panelFinishedPickingFile()
-                // A setting or a grant changed: pick up the grants and read everything again.
+                // A setting or a grant changed. Pick up the grants before refreshing.
                 MenuBarLayoutTableAccess.shared.activateIfNeeded()
                 PunktoNativeHider.appListAccess.activateIfNeeded()
-                self?.model?.refresh()
+                self?.model?.refresh(.settings)
                 self?.updates.settingChanged()
+                self?.overrideIndicator?.followSetting()
                 self?.itemLinks?.noteChange()
             }
         })
@@ -358,5 +362,13 @@ extension PunktoAppDelegate {
 
     static func bridgesClock(_ model: PunktoModel) -> Bool {
         model.hidingMethod == .full && model.status != .thawIsRunning && PunktoAccessibility.isGranted
+    }
+}
+
+extension PunktoAppDelegate {
+    private func startOverrideIndicator() {
+        let indicator = PunktoOverrideIndicator(defaults: .standard, file: .overrideIndicatorSwitches) { [weak self] in self?.model?.refresh() }
+        indicator.followSetting()
+        overrideIndicator = indicator
     }
 }

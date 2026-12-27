@@ -39,6 +39,7 @@ final class CoverSession {
     private(set) var isOutgrown = false
     private var frontAppLooks = FrontAppLooks(front: NSWorkspace.shared.frontmostApplication?.processIdentifier, at: .now)
     private var commandSince: ContinuousClock.Instant?
+    private var barFollower = MenuBarPresence.Follower()
     /// As it was before the stills were taken, so a switch during them is seen too.
     private let look: NSAppearance.Name
 
@@ -156,7 +157,7 @@ final class CoverSession {
     }
 
     private func follow() {
-        let bars = MenuBarPresence.bars()
+        let bars = barFollower.bars()
         let homes = Set(covers.compactMap(\.barWindow))
         let pointer = BarPointer.location
         for cover in covers where !cover.isInPlace && !cover.isClosed { cover.close() }

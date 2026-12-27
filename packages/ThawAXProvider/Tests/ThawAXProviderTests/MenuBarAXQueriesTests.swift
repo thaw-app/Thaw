@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+import ThawAXClient
 import ThawAXCore
 @testable import ThawAXProvider
 
@@ -16,6 +17,17 @@ struct MenuBarAXQueriesTests {
         frame: CGRect(x: 979, y: 1, width: 18, height: 30),
         isOverflowIndicator: true
     )
+
+    @Test("Only a helper that may not read sends the menu bar read back to the app; a slow app does not")
+    func displayedMenuBarReplies() {
+        let title = AXMenuBarChild(role: "AXMenuBarItem", frame: CGRect(x: 10, y: 0, width: 34, height: 30), isEnabled: true)
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: [title], accessibilityTrusted: true)) == .children([title]))
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: true)) == .unreadable)
+        #expect(MenuBarAXQueries.displayedMenuBar(from: .displayedMenuBar(children: nil, accessibilityTrusted: false)) == .noHelper)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: AXSubprocessError.helperUnavailable("missing")) == .noHelper)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: AXSubprocessError.helperExited) == .unreadable)
+        #expect(MenuBarAXQueries.displayedMenuBar(after: CancellationError()) == .unreadable)
+    }
 
     @Test("Settled check waits while entries are absent, unsettled, or missing the target PID")
     func waitsWithoutSettledTargetEntry() {

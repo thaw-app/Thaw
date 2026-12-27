@@ -116,4 +116,23 @@ struct ThawIconGestureTests {
         menu.performActionForItem(at: 1)
         #expect(seen() == [.rightClick])
     }
+
+    @Test("The tile to try gestures on shows a press until the button comes up, even as the window's first click")
+    func tilePresses() throws {
+        let view = ThawIconPressView()
+        var presses = [Bool]()
+        var gestures = [ThawIconGesture]()
+        view.onPress = { presses.append($0) }
+        view.onGesture = { gestures.append($0) }
+        let event = try #require(NSEvent.mouseEvent(
+            with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+        ))
+        #expect(view.acceptsFirstMouse(for: event))
+        view.mouseDown(with: event)
+        view.mouseUp(with: event)
+        view.rightMouseDown(with: event)
+        view.rightMouseUp(with: event)
+        #expect(presses == [true, false, true, false])
+        #expect(gestures == [.click, .rightClick])
+    }
 }

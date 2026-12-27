@@ -99,6 +99,8 @@ extension BarSettling {
         /// Whether to read sections from the bar's stored weights: only after Thaw's own launch.
         let adoptsObservedMembership: Bool
         let hitDeadline: Bool
+        /// The awaited bundle IDs the last look at the bar still lacked.
+        var missing: Set<String> = []
     }
 
     /// What the owner of the item cache does for a settle.

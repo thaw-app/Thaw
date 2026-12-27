@@ -153,6 +153,18 @@ struct SharedSwitchRevealsTests {
         #expect(controller.sectionAssignments.allSatisfy { $0.0 == .visible })
     }
 
+    @Test("A helper that moves with its app brings its own undrawn items")
+    func helperBringsItsUndrawnItems() {
+        let main = ItemsFixture.item("Main"), helper = ItemsFixture.item("Helper")
+        let undrawn = "\(helper.tag.namespace):Undrawn"
+        let manager = nativeManager(hidden: [main, helper])
+        controller.sectionItemOrder = [.hidden: [undrawn]]
+        controller.sectionsByIdentifier[undrawn] = .hidden
+        manager.commitKeepingAppsTogether([main], to: .visible) { controller.itemSections[main.uniqueIdentifier] = .visible }
+        #expect(controller.identifierAssignments.map(\.1) == [undrawn])
+        #expect(controller.identifierAssignments.map(\.0) == [.visible])
+    }
+
     @Test("Undoing a group's move takes the helper's item back too")
     func helperFollowsTheGroupUndo() {
         let world = LayoutEditorWorld()

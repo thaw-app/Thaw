@@ -20,7 +20,9 @@ nonisolated protocol MenuBarCaptureReading: Sendable {
     /// The native overflow controls' frames: empty when the display has none, nil when that could not be read.
     func overflowBounds(displayID: CGDirectDisplayID) async -> [CGRect]?
     func hostingCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
-    func barWindowCapture(ownerPID: pid_t, displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
+    /// Each owner's own window in the display's bar, from one listing of the windows. Owners without one are left out.
+    func barWindows(ownerPIDs: Set<pid_t>, displayID: CGDirectDisplayID) async -> [pid_t: CGWindowID]
+    func barWindowCapture(windowID: CGWindowID, displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
     func displayStripCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture?
     func menuBarItems(displayID: CGDirectDisplayID) async -> [MenuBarItem]
     func liveBounds(
@@ -99,8 +101,13 @@ nonisolated struct LiveMenuBarCaptureReader: MenuBarCaptureReading {
         await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID)
     }
 
-    func barWindowCapture(ownerPID: pid_t, displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {
-        await MenuBarItemImageCache.barWindowCapture(for: ownerPID, displayBounds: CGDisplayBounds(displayID))
+    @concurrent
+    func barWindows(ownerPIDs: Set<pid_t>, displayID: CGDirectDisplayID) async -> [pid_t: CGWindowID] {
+        MenuBarItemImageCache.barWindows(for: ownerPIDs, displayBounds: CGDisplayBounds(displayID)).mapValues(\.windowID)
+    }
+
+    func barWindowCapture(windowID: CGWindowID, displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {
+        await MenuBarItemImageCache.barWindowCapture(of: windowID, displayBounds: CGDisplayBounds(displayID))
     }
 
     func displayStripCapture(displayID: CGDirectDisplayID) async -> ScreenCapture.MenuBarHostingCapture? {
@@ -323,74 +330,64 @@ extension MenuBarItemImageCache {
         return await discover()
     }
 
-    /// The widest owner window with nonzero alpha anchored to this display's menu-bar band.
-    static nonisolated func barWindow(
-        for ownerPID: pid_t,
+    /// Each owner's widest window with nonzero alpha anchored to this display's menu-bar band.
+    static nonisolated func barWindows(
+        for owners: Set<pid_t>,
         displayBounds: CGRect
-    ) -> (windowID: CGWindowID, frame: CGRect)? {
+    ) -> [pid_t: (windowID: CGWindowID, frame: CGRect)] {
         autoreleasepool {
             guard
-                displayBounds.width > 0,
+                displayBounds.width > 0, !owners.isEmpty,
                 let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID) as? [[String: Any]]
-            else { return nil }
-            var best: (windowID: CGWindowID, frame: CGRect, info: [String: Any])?
+            else { return [:] }
+            var best = [pid_t: (windowID: CGWindowID, frame: CGRect)]()
             for info in list {
                 guard
-                    let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid == ownerPID,
+                    let pid = info[kCGWindowOwnerPID as String] as? pid_t, owners.contains(pid),
                     let number = info[kCGWindowNumber as String] as? CGWindowID,
                     let boundsDict = info[kCGWindowBounds as String] as? NSDictionary,
-                    let frame = CGRect(dictionaryRepresentation: boundsDict)
+                    let frame = CGRect(dictionaryRepresentation: boundsDict),
+                    ScreenCapture.isMenuBarStripFrame(frame, in: displayBounds),
+                    (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                    frame.width > best[pid]?.frame.width ?? -1
                 else { continue }
-                guard ScreenCapture.isMenuBarStripFrame(frame, in: displayBounds),
-                      (info[kCGWindowAlpha as String] as? Double ?? 1) > 0
-                else { continue }
-                if let current = best, frame.width <= current.frame.width {
-                    continue
-                }
-                best = (windowID: number, frame: frame, info: info)
+                best[pid] = (windowID: number, frame: frame)
             }
-            guard let best else { return nil }
-            let layer = best.info[kCGWindowLayer as String] as? Int ?? -1
-            let onScreen = best.info[kCGWindowIsOnscreen as String] as? Bool ?? false
-            let owner = best.info[kCGWindowOwnerName as String] as? String ?? "?"
-            MenuBarItemImageCache.diagLog.debug(
-                "barWindow: pid \(ownerPID) (\(owner)) → wid=\(best.windowID) frame=\(best.frame) " +
-                    "layer=\(layer) onScreen=\(onScreen)"
-            )
-            return (windowID: best.windowID, frame: best.frame)
+            for (pid, window) in best {
+                MenuBarItemImageCache.diagLog.debug("barWindows: pid \(pid) → wid=\(window.windowID) frame=\(window.frame)")
+            }
+            return best
         }
     }
 
+    /// Reads the frame again, as the window can have moved or closed since it was listed.
     static nonisolated func barWindowCapture(
-        for ownerPID: pid_t,
+        of windowID: CGWindowID,
         displayBounds: CGRect
     ) async -> ScreenCapture.MenuBarHostingCapture? {
         guard
-            let barWindow = barWindow(for: ownerPID, displayBounds: displayBounds),
-            barWindow.frame.width > 0,
-            let capture = await ScreenCapture.captureOwnerBarWindow(
-                windowID: barWindow.windowID,
-                frame: barWindow.frame
-            )
+            let frame = Bridging.getWindowBounds(for: windowID),
+            frame.width > 0, ScreenCapture.isMenuBarStripFrame(frame, in: displayBounds),
+            let capture = await ScreenCapture.captureOwnerBarWindow(windowID: windowID, frame: frame)
         else { return nil }
         let image = capture.image
         // SkyLight offers no pixel-format control; retain this evidence when
         // distinguishing an opaque slab from a usable capture in field logs.
         MenuBarItemImageCache.diagLog.debug(
-            "barWindowCapture: wid=\(barWindow.windowID) \(image.width)×\(image.height)px " +
+            "barWindowCapture: wid=\(windowID) \(image.width)×\(image.height)px " +
                 "alphaInfo=\(image.alphaInfo.rawValue) bpp=\(image.bitsPerPixel) " +
                 "colorSpace=\((image.colorSpace?.name as String?) ?? "nil")"
         )
-        let scale = CGFloat(image.width) / barWindow.frame.width
+        let scale = CGFloat(image.width) / frame.width
         guard AXCropRules.isPlausibleCaptureScale(scale) else {
             MenuBarItemImageCache.diagLog.warning(
-                "barWindowCapture: scale \(scale) implausible for a \(barWindow.frame.width)pt bar window"
+                "barWindowCapture: scale \(scale) implausible for a \(frame.width)pt bar window"
             )
             return nil
         }
         return ScreenCapture.MenuBarHostingCapture(
             image: image,
-            windowFrame: barWindow.frame,
+            windowFrame: frame,
             scale: scale
         )
     }

@@ -209,12 +209,10 @@ extension NSScreen {
     /// The live height, else the cached one, else a notch-aware estimate.
     func getMenuBarHeightEstimate() -> CGFloat {
         if let live = getMenuBarHeight() {
-            Self.diagLog.debug("getMenuBarHeightEstimate: display=\(displayID) live=\(Double(live))")
             return live
         }
         let id = displayID
         if let cached = NSScreen.displayCache.withLock({ $0.menuBarHeights[id] }), cached > 0 {
-            Self.diagLog.debug("getMenuBarHeightEstimate: display=\(id) cacheHit=\(Double(cached))")
             return cached
         }
         let fallback = menuBarHeightFallback
@@ -287,13 +285,17 @@ extension NSScreen {
         return CGRect(x: frame.minX, y: mainFrame.minY, width: mainFrame.width, height: mainFrame.height)
     }
 
+    /// Inside the title strip of this display, in Core Graphics coordinates.
+    var applicationMenuPoint: CGPoint {
+        let origin = CGDisplayBounds(displayID).origin
+        let height = getMenuBarHeightEstimate()
+        return CGPoint(x: origin.x + height, y: origin.y + height / 2)
+    }
+
     /// The display corner hits MenuBarAgent's window on macOS 27.3. Read inside
     /// the title strip instead: it can switch before NSWorkspace reports the new owner.
     func displayedApplicationMenuBar() -> AXElement? {
-        let origin = CGDisplayBounds(displayID).origin
-        let height = getMenuBarHeightEstimate()
-        let point = CGPoint(x: origin.x + height, y: origin.y + height / 2)
-        guard let hit = AXHelpers.element(at: point) else { return nil }
+        guard let hit = AXHelpers.element(at: applicationMenuPoint) else { return nil }
         switch AXHelpers.roleString(for: hit) {
         case kAXMenuBarRole: return hit
         case kAXMenuBarItemRole:

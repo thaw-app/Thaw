@@ -53,6 +53,30 @@ struct IconPaneCardsTests {
         #expect(IconPaneKeys.switches(in: zenOnly, inSidebar: true) == [.zenMode], "a switch Simple Mode leaves out has no stop")
     }
 
+    @Test("Hidden apps with a badge come right after the search field, open on Return and Space, and step aside for a filter")
+    func attention() throws {
+        var content = Self.content
+        let other = try Fixture.app("Other", in: content)
+        let wifi = try Fixture.app("WiFi", in: content)
+        content.badges = [other.id: "3", wifi.id: "1"]
+        let target = IconPaneTarget.attention(other.id)
+        #expect(content.appsNeedingAttention.map(\.id) == [other.id], "a visible app shows its own icon")
+        #expect(Array(IconPaneKeys.targets(content: content, page: nil, folded: [.hidden]).prefix(3)) == [.search, target, .card(.visible)])
+        #expect(!IconPaneKeys.targets(content: content, page: nil).contains(target), "the card is the sidebar's")
+        for key in [IconPaneKey.enter, .activate] {
+            #expect(Self.press(key, on: target, query: "", content: content) == .perform(.openItem(other.item)))
+        }
+        #expect(IconPaneKeys.spokenName(of: target, content: content, optionDown: false) == "Other, 3")
+
+        let state = Self.sidebarPane(content).state
+        state.focus = target
+        state.filter("o")
+        #expect(state.shown.appsNeedingAttention.isEmpty)
+        #expect(state.focus == nil)
+        state.filter("")
+        #expect(state.shown.appsNeedingAttention.count == 1)
+    }
+
     private static func press(
         _ key: IconPaneKey,
         on focus: IconPaneTarget?,

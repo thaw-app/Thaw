@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import CryptoKit
 import MenuBarModel
 
 /// What get-items, get-item-image and open-item reach: the sources the Thaw Bar draws from.
@@ -56,6 +57,8 @@ extension LauncherURIPayload {
         let scale: Double
         /// A template is a shape to draw in the receiver's own ink.
         let isTemplate: Bool
+        /// The pictureId get-items lists for this picture.
+        let pictureId: String?
     }
 
     struct ItemOpening: Codable, Equatable, Sendable {
@@ -118,7 +121,11 @@ extension SettingsURIHandler {
             return thawBarFailure(LauncherURIResponse.invalidRequest, details: "section is hidden or alwaysHidden", operation: .getItems, requestId: requestId)
         }
         let source = environment.source(section)
-        let items = source.entries(on: display).map { launcherItem($0.item, in: section) }
+        let items = source.entries(on: display).map { entry in
+            var item = launcherItem(entry.item, in: section)
+            item.pictureId = source.picture(for: entry).flatMap(pictureID)
+            return item
+        }
         return LauncherURIResponse.success(
             LauncherURIPayload.ThawBarItems(hasFoundItems: source.hasFoundItems, items: items),
             operation: .getItems,
@@ -177,12 +184,8 @@ extension SettingsURIHandler {
 
     /// The picture as PNG with its size in points, or nil when it can't be rendered.
     private static func itemImage(_ picture: MenuBarItemDisplayImage, id: String) -> LauncherURIPayload.ItemImage? {
-        let cgImage: CGImage? = switch picture {
-        case let .capture(capture): capture.cgImage
-        case let .icon(image): image.cgImage(forProposedRect: nil, context: nil, hints: nil)
-        }
         let size = picture.pointSize
-        guard let cgImage, size.width > 0,
+        guard let cgImage = cgImage(of: picture), size.width > 0,
               let png = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:])
         else {
             return nil
@@ -193,8 +196,25 @@ extension SettingsURIHandler {
             width: size.width,
             height: size.height,
             scale: Double(cgImage.width) / size.width,
-            isTemplate: picture.isTemplate
+            isTemplate: picture.isTemplate,
+            pictureId: pictureID(picture)
         )
+    }
+
+    private static func cgImage(of picture: MenuBarItemDisplayImage) -> CGImage? {
+        switch picture {
+        case let .capture(capture): capture.cgImage
+        case let .icon(image): image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        }
+    }
+
+    /// The same for two pictures that look the same, so a partner can keep the ones it has. Nil when the pixels can't be read.
+    private static func pictureID(_ picture: MenuBarItemDisplayImage) -> String? {
+        guard let image = cgImage(of: picture), let pixels = image.dataProvider?.data as Data? else { return nil }
+        var hash = SHA256()
+        hash.update(data: pixels)
+        hash.update(data: Data("\(image.width)x\(image.height) \(picture.pointSize) \(picture.isTemplate)".utf8))
+        return SettingsURISender.hexString(Data(hash.finalize().prefix(16)))
     }
 
     /// Only open-item carries its outcome in data; the other operations answer an error with none.

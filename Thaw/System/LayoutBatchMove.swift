@@ -9,7 +9,7 @@ import Foundation
 import MenuBarModel
 
 /// Why a thaw://move-item request was refused. Each case names the item or value at fault.
-nonisolated enum LayoutBatchMoveError: Error, Equatable, Sendable {
+nonisolated enum LayoutBatchMoveError: Error, Codable, Equatable, Sendable {
     case missingItem
     case missingSection
     case unknownSection(String)
@@ -87,7 +87,7 @@ nonisolated struct LayoutBatchMoveSnapshot: Equatable, Sendable {
 }
 
 /// One move of one or more items, worked out before anything is written.
-nonisolated struct LayoutBatchMovePlan: Equatable, Sendable {
+nonisolated struct LayoutBatchMovePlan: Codable, Equatable, Sendable {
     /// The moved items in the order the request gave them.
     let itemIDs: [String]
     /// The section the first item that changes section comes from, or the target when none does.
@@ -108,9 +108,9 @@ nonisolated struct LayoutBatchMovePlan: Equatable, Sendable {
 ///
 /// The items land in the order given, right after the after-id item as the Layout pane shows the
 /// section from left to right, or at the section's right end when after-id is absent.
-nonisolated struct LayoutBatchMove: Equatable, Sendable {
+nonisolated struct LayoutBatchMove: Codable, Equatable, Sendable {
     /// Where the items land in the target section, read left to right.
-    enum Placement: Equatable, Sendable {
+    enum Placement: Codable, Equatable, Sendable {
         case start
         case end
         case after(String)
@@ -215,7 +215,7 @@ nonisolated struct LayoutBatchMove: Equatable, Sendable {
 }
 
 /// What became of thaw://move-item.
-nonisolated enum LayoutBatchMoveOutcome: Equatable, Sendable {
+nonisolated enum LayoutBatchMoveOutcome: Codable, Equatable, Sendable {
     case moved(LayoutBatchMovePlan)
     case unchanged(LayoutBatchMovePlan)
     /// The order was saved but the bar did not follow within the wait.

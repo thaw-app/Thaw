@@ -238,8 +238,9 @@ extension WorkshopModel {
     func run(_ change: WorkshopChange?) {
         guard let change, case let .move(moves, names) = change.command else { return }
         let before = content.snapshot
+        let replaced = change.pending.map(\.app)
         withThawAnimation(ThawMotion.settle) {
-            pending.removeAll { drop in change.pending.contains { $0.app == drop.app } }
+            pending.removeAll { replaced.contains($0.app) }
             pending.append(contentsOf: change.pending)
         }
         let environment = environment

@@ -23,6 +23,15 @@ nonisolated enum PunktoPanelPage: CaseIterable, Equatable {
         }
     }
 
+    /// The title as a menu shows it.
+    var name: String {
+        switch self {
+        case .settings: String(localized: "Settings", bundle: .module)
+        case .privacy: String(localized: "Privacy", bundle: .module)
+        case .automation: String(localized: "Links and Shortcuts", bundle: .module)
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .settings: "gearshape"
@@ -52,6 +61,10 @@ extension PunktoPanel {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 0) {
             methodRow
+            // With Full it stays only while it's on, so it can be turned off.
+            if model.hidingMethod == .native || model.hidesOverrideIndicator, PunktoAccessibility.pane() == .protectionOverride {
+                overrideIndicatorRow
+            }
             rehideRow
             PanelSwitchRow(
                 title: Text("Punkto Bar", bundle: .module),
@@ -78,6 +91,20 @@ extension PunktoPanel {
                 updatesRow
                 PanelActionRow("Check for Updates…", action: checkForUpdates)
             }
+        }
+    }
+
+    /// The indicator macOS 27.3 and later shows while an app uses System & App Protection Override.
+    private var overrideIndicatorRow: some View {
+        PanelSwitchRow(
+            title: Text("Hide the Protection Override Indicator", bundle: .module),
+            subtitle: Text("Turns off its Live Activity for every app, so Punkto can hide it. Other Live Activities stay. Turning this off puts your settings back.", bundle: .module),
+            isOn: Binding(
+                get: { model.hidesOverrideIndicator },
+                set: { isOn in Task { await model.setHidesOverrideIndicator(isOn) } }
+            )
+        ) {
+            PanelIcon(systemName: "accessibility", isActive: model.hidesOverrideIndicator)
         }
     }
 
@@ -146,6 +173,7 @@ extension PunktoPanel {
             .padding(.leading, PanelMetrics.textInset)
             .padding(.horizontal, ThawSpacing.inset)
             .padding(.vertical, ThawSpacing.tight)
+            PanelActionRow("See What Punkto Can Access", action: openTrust)
         }
     }
 

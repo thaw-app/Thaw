@@ -146,8 +146,7 @@ final class AppNavigationState {
     /// AppState selects About after window construction; the pane consumes this upgrade request by presenting the changelog.
     var isWhatsNewRequested = false
 
-    /// Whether this process shows Simple Mode's pages. The settings process answers no: it hands
-    /// each Simple Mode page to the app, which folds it there.
+    /// Whether Simple Mode's pages are shown.
     @ObservationIgnored
     var foldsSettingsPages: @MainActor () -> Bool = { false }
 

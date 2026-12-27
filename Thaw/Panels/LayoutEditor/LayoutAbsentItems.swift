@@ -84,7 +84,8 @@ nonisolated enum LayoutAbsentItems {
         runningBundleIDs: Set<String>,
         arrowUp: Bool = false,
         nativeHiding: Bool = false,
-        isListableApple: (MenuBarItem) -> Bool = { _ in true }
+        isListableApple: (MenuBarItem) -> Bool = { _ in true },
+        isGone: (String) -> Bool = { _ in false }
     ) -> [MenuBarItem] {
         let absent = { (recorded: [String]) in
             absentIdentifiers(recorded: recorded, present: present, runningBundleIDs: runningBundleIDs)
@@ -95,7 +96,7 @@ nonisolated enum LayoutAbsentItems {
         case .visible:
             let apple = Set(foldedAppleIdentifiers(recorded: visible, present: present, arrowUp: arrowUp, isListable: isListableApple))
             // Under Native hiding an item overflow conceals is still listed in Visible.
-            let absentees = Set(absent(visible).filter { nativeHiding || !isConcealed($0) }).union(apple)
+            let absentees = Set(absent(visible).filter { isConcealed($0) ? nativeHiding : !isGone($0) }).union(apple)
             return inserting(visible.filter(absentees.contains), into: items, recorded: visible)
         case .hidden:
             // With Always Hidden off its items are listed in Hidden, as the cache lists them.
@@ -189,11 +190,21 @@ extension LayoutAbsentItems {
             concealed: controller.overflowHiddenIdentifiers,
             allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection,
             present: Set(MenuBarSectionName.allCases.flatMap { inventory[$0] }.map(\.uniqueIdentifier)).union(appState.itemManager.retiredItemNames),
-            runningBundleIDs: RunningBundleIDs.shared.current,
+            runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
             arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
             nativeHiding: appState.itemManager.host.isNativeHidingActive(),
-            isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) }
+            isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) },
+            isGone: { isGone($0, concealed: controller.overflowHiddenIdentifiers.union(controller.effectivelyConcealedIdentifiers)) }
         )
+    }
+
+    /// An app switched off for now takes all its items off the bar, so none of them reads as gone.
+    @MainActor
+    static func isGone(_ identifier: String, concealed: Set<String>, sightings: CacheSightings = .shared) -> Bool {
+        let namespace = FoldedAbsentees.namespace(of: identifier)
+        guard !concealed.contains(where: { FoldedAbsentees.namespace(of: $0) == namespace }) else { return false }
+        let launched = NSRunningApplication.runningApplications(withBundleIdentifier: namespace).compactMap(\.launchDate).max()
+        return sightings.isGone(identifier, appLaunched: launched)
     }
 
     /// An Apple item never seen drawn gets no stand-in; see CacheSightings.
@@ -201,44 +212,5 @@ extension LayoutAbsentItems {
     static func isListableApple(_ item: MenuBarItem, experimentalSystemItemHiding: Bool, sightings: CacheSightings = .shared) -> Bool {
         item.isMovable(experimentalSystemItemHiding: experimentalSystemItemHiding)
             && sightings.wasAppleItemDrawnRecently(item.uniqueIdentifier)
-    }
-}
-
-/// Kept until an app starts or quits, since Layout lists every section on each redraw.
-/// Observes runningApplications: the launch notifications skip apps without a Dock icon.
-@MainActor
-final class RunningBundleIDs {
-    static let shared = RunningBundleIDs()
-
-    private let read: @MainActor () -> Set<String>
-    private var cached: Set<String>?
-    private var observation: AnyObject?
-
-    /// `observe` returns a token that keeps the observation alive.
-    init(
-        read: @escaping @MainActor () -> Set<String> = RunningBundleIDs.readRunning,
-        observe: @MainActor (@escaping @MainActor @Sendable () -> Void) -> AnyObject? = RunningBundleIDs.observeRunning
-    ) {
-        self.read = read
-        observation = observe { [weak self] in self?.cached = nil }
-    }
-
-    var current: Set<String> {
-        if let cached {
-            return cached
-        }
-        let fresh = read()
-        cached = fresh
-        return fresh
-    }
-
-    static func readRunning() -> Set<String> {
-        NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }.itemOwnerNames
-    }
-
-    static func observeRunning(_ changed: @escaping @MainActor @Sendable () -> Void) -> AnyObject? {
-        NSWorkspace.shared.observe(\.runningApplications) { _, _ in
-            Task { @MainActor in changed() }
-        }
     }
 }

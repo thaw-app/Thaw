@@ -27,6 +27,7 @@ final class PunktoFake {
     var checksForUpdates = false
     var apps = [HideableApp(bundleID: "com.example.a", name: "A"), HideableApp(bundleID: "com.example.b", name: "B")]
     var appListReads = 0
+    var discoveryScans = 0
     var method = PunktoHidingMethod.full
     var showsBar = false
     var iconStyle = PunktoIconStyle.dot
@@ -46,9 +47,17 @@ final class PunktoFake {
     /// Whether Native may hide; Full follows `available`.
     var appListAccess = false
     var rehideSeconds = 0
+    var hidesOverrideIndicator = false
+    var runsOutsideApplications = false
+    var movedOverrideIndicator = false
+    /// Whether the file the override indicator needs gets picked.
+    var picksIndicatorFile = true
+    /// Runs while the switch's choice is being recorded.
+    var whileRecordingIndicator: (() async -> Void)?
     /// Makes every hide fail, as Native does when the app list can't be written.
     var hidingFails = false
     var lastHideFailed = false
+    var needsAccessibilityReapply = false
     var orderFileReadable = true
     /// Whether the pointer is on the menu bar or a menu is open, for the wait to hide again.
     var menuBarInUse = false
@@ -75,6 +84,7 @@ final class PunktoFake {
                 fake.hides.append($0)
                 fake.calls.append("hide \($0.sorted())")
                 fake.lastHideFailed = fake.hidingFails
+                if !fake.hidingFails { fake.needsAccessibilityReapply = false }
                 return !fake.hidingFails
             },
             rememberOrder: { fake.calls.append("remember") },
@@ -136,6 +146,18 @@ final class PunktoFake {
             fake.hiddenOrder = $1
         }
         environment.hidingFailed = { fake.lastHideFailed }
+        environment.runsOutsideApplications = { fake.runsOutsideApplications }
+        environment.hidesOverrideIndicator = { fake.hidesOverrideIndicator }
+        environment.setHidesOverrideIndicator = {
+            guard fake.picksIndicatorFile else { return false }
+            fake.hidesOverrideIndicator = $0
+            await fake.whileRecordingIndicator?()
+            return true
+        }
+        environment.movedOverrideIndicator = { fake.movedOverrideIndicator }
+        environment.setMovedOverrideIndicator = { fake.movedOverrideIndicator = $0 }
+        environment.needsAccessibilityReapply = { fake.needsAccessibilityReapply }
+        environment.scanForNewItems = { fake.discoveryScans += 1 }
         environment.canReorder = { fake.orderFileReadable }
         environment.accessibilityIsLimited = { fake.accessibilityLimited }
     }

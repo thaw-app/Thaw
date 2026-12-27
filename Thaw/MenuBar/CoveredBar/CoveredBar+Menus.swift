@@ -69,7 +69,7 @@ extension CoveredBar {
 
     /// A clicked item's timer can hide it while its pictures are taken.
     func showAgain(_ app: [MenuBarItem], beneath cover: CoverSession) async {
-        guard !Task.isCancelled, !cover.isBarWanted, let lead = app.first, app.allSatisfy(controller.isEffectivelyConcealed) else { return }
+        guard !Task.isCancelled, !cover.isBarWanted, let lead = app.first, app.allSatisfy(controller.concealmentCheck()) else { return }
         revealed = app
         await manager.seatAndRevealTemporarily(lead, controller: controller)
         controller.refresh(forceRestrictionPulse: false, forceReapply: true)

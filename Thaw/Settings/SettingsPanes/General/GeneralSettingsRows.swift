@@ -44,7 +44,12 @@ struct LaunchAtLoginRow: View {
 struct ShowThawIconRow: View {
     @Environment(AppState.self) private var appState
     @Bindable var settings: GeneralSettings
-    @State private var placementBlock: ControlItem.PlacementBlock?
+    var runsOutsideApplications = ControlItem.runsOutsideApplications
+    @State private var reportedBlock: ControlItem.PlacementBlock?
+
+    private var placementBlock: ControlItem.PlacementBlock? {
+        ControlItem.blockToShow(reportedBlock, runsOutsideApplications: runsOutsideApplications)
+    }
 
     var body: some View {
         Toggle("Show \(Constants.displayName) icon", isOn: $settings.showThawIcon)
@@ -52,7 +57,7 @@ struct ShowThawIconRow: View {
             .task {
                 guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
                 for await block in item.$placementBlock.values {
-                    placementBlock = block
+                    reportedBlock = block
                 }
             }
         if settings.showThawIcon {
@@ -67,9 +72,8 @@ struct ShowThawIconRow: View {
                 .font(ThawType.footnote)
                 .foregroundStyle(.secondary)
         }
-        if !settings.showThawIcon, placementBlock == .deniedBySystem {
-            // The dividers are switched off with the icon, so this matters with the icon hidden too.
-            ThawPlacementWarning(block: .deniedBySystem)
+        if !settings.showThawIcon, let placementBlock, ThawPlacementWarning.appliesWithoutIcon(placementBlock) {
+            ThawPlacementWarning(block: placementBlock)
         }
     }
 }
@@ -88,9 +92,14 @@ struct ThawPlacementWarning: View {
         )
     }
 
-    /// System Settings has a switch for the app, and nothing for a full bar.
+    /// System Settings has a switch for the app, and nothing for a full bar or the app's folder.
     static func offersSystemSettings(for block: ControlItem.PlacementBlock) -> Bool {
-        block != .menuBarFull
+        block == .deniedBySystem || block == .unknown
+    }
+
+    /// The dividers are Thaw's items too, so what keeps all of them off the bar matters with the icon hidden.
+    static func appliesWithoutIcon(_ block: ControlItem.PlacementBlock) -> Bool {
+        block == .deniedBySystem || block == .outsideApplications
     }
 
     static func title(for block: ControlItem.PlacementBlock) -> LocalizedStringResource {
@@ -98,6 +107,7 @@ struct ThawPlacementWarning: View {
         case .deniedBySystem: "macOS isn't allowing \(Constants.displayName) in the menu bar"
         case .menuBarFull: "The menu bar is full"
         case .unknown: "The \(Constants.displayName) icon isn't in the menu bar"
+        case .outsideApplications: "\(Constants.displayName) runs from outside the Applications folder"
         }
     }
 
@@ -106,6 +116,7 @@ struct ThawPlacementWarning: View {
         case .deniedBySystem: "\(Constants.displayName) can't hide or arrange anything until it is switched back on in System Settings \(Constants.menuArrow) Menu Bar."
         case .menuBarFull: "macOS has no room for the \(Constants.displayName) icon, so \(Constants.displayName) can't hide or arrange anything yet. Quit a few menu bar apps to make room. The icon can take a minute to appear."
         case .unknown: "macOS may be blocking it. Check that \(Constants.displayName) is switched on in System Settings \(Constants.menuArrow) Menu Bar."
+        case .outsideApplications: "macOS can leave the \(Constants.displayName) icon off the menu bar while other items are hidden. Quit \(Constants.displayName), move it into the main Applications folder (not the one in your home folder) and open it again."
         }
     }
 }

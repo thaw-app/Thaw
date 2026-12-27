@@ -109,6 +109,15 @@ struct SettingsSidebarPaneListTests {
         #expect(found().contains("general.showHiddenAppBadges"), "the badges are on by default, so Simple Mode can turn them off")
     }
 
+    @Test("Search offers Hiding method only where macOS allows Full", arguments: [true, false])
+    func searchSkipsHidingMethodWithoutFull(isFullAvailable: Bool) {
+        let searchModel = SearchModel()
+        searchModel.isFullHidingAvailable = isFullAvailable
+        searchModel.searchText = "hiding method"
+        let found = searchModel.displayedGroups.flatMap(\.entries).map(\.id)
+        #expect(found.contains("advanced.enableNativeAppHiding") == isFullAvailable)
+    }
+
     @Test("In Simple Mode a folded page's result is listed under the page that shows it")
     func searchFilesFoldedPagesUnderTheirPage() {
         let searchModel = SearchModel()

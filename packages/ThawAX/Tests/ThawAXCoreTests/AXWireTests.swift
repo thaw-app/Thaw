@@ -51,6 +51,8 @@ struct AXWireTests {
         let requests: [AXHelperRequest] = [
             .enumerate(AXEnumerateRequest(displayID: 2)),
             .applicationMenuFrames(pid: 42),
+            .displayedMenuBar(x: 30, y: 15, ownerPID: 42),
+            .displayedMenuBar(x: 1950, y: 15, ownerPID: nil),
             .hitTest(x: 120.5, y: 12),
             .pressStatusItem(pid: 42, targetX: 300, targetY: 11, tolerance: 10),
             .showStatusItemMenu(pid: 42, targetX: 300, targetY: 11, tolerance: 10),
@@ -149,6 +151,14 @@ struct AXWireTests {
             .applicationMenuFrames(frames: nil, accessibilityTrusted: true),
             .applicationMenuFrames(frames: [], accessibilityTrusted: true),
             .applicationMenuFrames(frames: [CGRect(x: 0, y: 0, width: 40, height: 24)], accessibilityTrusted: true),
+            .displayedMenuBar(children: nil, accessibilityTrusted: true),
+            .displayedMenuBar(
+                children: [
+                    AXMenuBarChild(role: "AXMenuBarItem", frame: CGRect(x: 10, y: 0, width: 34, height: 30), isEnabled: true),
+                    AXMenuBarChild(role: nil, frame: nil, isEnabled: false),
+                ],
+                accessibilityTrusted: true
+            ),
             .hitTest(AXHitTestResult(pid: 9, role: "AXMenuBarItem"), accessibilityTrusted: true),
             .hitTest(nil, accessibilityTrusted: false),
             .press(pressed: true, accessibilityTrusted: true),
@@ -186,6 +196,7 @@ struct AXWireTests {
     func `every request kind has the lane its policy expects`() {
         #expect(AXHelperRequest.enumerate(AXEnumerateRequest()).lane == .walk)
         #expect(AXHelperRequest.applicationMenuFrames(pid: 1).lane == .menu)
+        #expect(AXHelperRequest.displayedMenuBar(x: 0, y: 0, ownerPID: nil).lane == .menu)
         #expect(AXHelperRequest.hitTest(x: 0, y: 0).lane == .pointer)
         #expect(AXHelperRequest.pressStatusItem(pid: 1, targetX: 0, targetY: 0, tolerance: 10).lane == .press)
         #expect(AXHelperRequest.pressHostedItem(sourcePID: 1).lane == .press)

@@ -26,7 +26,8 @@ enum ThawBarItems {
             replacedOriginals: menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
         ))
         guard folderMembers == nil, controller.revealedSection == nil, itemManager.host.isNativeHidingActive() else { return listed }
-        let shown = excludingDrawnApps(listed, hidesOthers: !controller.effectivelyConcealedIdentifiers.isEmpty) { controller.isEffectivelyConcealed($0) }
+        let concealed = controller.effectivelyConcealedIdentifiers
+        let shown = excludingDrawnApps(listed, hidesOthers: !concealed.isEmpty) { ItemConcealment.isConcealed($0.uniqueIdentifier, in: concealed) }
         let order = controller.sectionItemOrder
         let completed = completingOverflowedApps(
             shown,

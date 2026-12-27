@@ -121,8 +121,8 @@ struct MenuBarLayoutSettingsPane: View {
             )
         }
         .thawAnimation(ThawMotion.settle, value: showsHideByDragHint)
-        .modifier(LayoutUndoShortcuts(undoManager: appState.layoutUndo))
-        .modifier(LayoutRemovalUndoBar(undoManager: appState.layoutUndo))
+        .modifier(LayoutUndoShortcuts(history: appState.layoutHistory))
+        .modifier(LayoutRemovalUndoBar(undo: appState.layoutHistory))
         .modifier(LayoutWarningSync(state: $warnings, itemManager: itemManager))
         .modifier(
             HiddenSectionOccupancySync(itemManager: itemManager) {
@@ -130,6 +130,9 @@ struct MenuBarLayoutSettingsPane: View {
             }
         )
         .onAppear {
+            syncHidingAvailability()
+        }
+        .onChange(of: appState.mirroredLayout?.isHidingAvailable) {
             syncHidingAvailability()
         }
         .onChange(of: nativeEdit.isEditing, initial: true) { _, isEditing in
@@ -164,27 +167,6 @@ private struct HiddenSectionOccupancySync: ViewModifier {
     }
 }
 
-struct LayoutOverflowSection: View {
-    @Bindable var settings: LayoutSettings
-
-    var body: some View {
-        ThawSection("Overflow and previews") {
-            Toggle("Move items that don’t fit into Hidden", isOn: $settings.enableMenuBarItemOverflow)
-                .settingsSearchAnchor("advanced.enableMenuBarItemOverflow")
-                .annotation(
-                    "When the menu bar is full, move the Visible items that don’t fit into Hidden and open them from the \(Constants.displayName) Bar.",
-                    more: "Leave this off if you prefer macOS’s » button: macOS keeps the items that don’t fit there, and your layout stays exactly as you arranged it."
-                )
-            Toggle("Use app icons instead of live previews", isOn: $settings.alwaysUseAppIconForMenuBarItems)
-                .settingsSearchAnchor("advanced.alwaysUseAppIconForMenuBarItems")
-                .annotation(
-                    "Show each item's app icon in the Thaw Bar and Layout instead of a live screenshot.",
-                    more: "Turn this on if macOS's overflow arrow shows up in item previews. The real menu bar is unaffected."
-                )
-        }
-    }
-}
-
 struct LayoutResetControls: View {
     let itemManager: MenuBarItemManager
     let controlItemsDisabled: Bool
@@ -208,6 +190,7 @@ struct LayoutResetControls: View {
 struct LayoutResetFlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutEditPhase) private var editPhase
+    @Environment(AppState.self) private var appState: AppState?
     let itemManager: MenuBarItemManager
     let controlItemsDisabled: Bool
     let alwaysHiddenEnabled: Bool
@@ -279,16 +262,10 @@ struct LayoutResetFlow: View {
         status = nil
 
         Task { @MainActor in
-            let newStatus: ResetStatus
-            do {
-                let failures = switch target {
-                case .visible: try await itemManager.resetLayoutToVisible()
-                case .hidden: try await itemManager.resetLayoutToFreshState()
-                case .alwaysHidden: try await itemManager.resetLayoutToAlwaysHidden()
-                }
-                newStatus = .completed(target: target, failures: failures)
-            } catch {
-                newStatus = .thrown(error)
+            let newStatus = if let remote = appState?.layoutRemote {
+                await Self.reset(to: target, remote: remote)
+            } else {
+                await Self.reset(to: target, itemManager: itemManager)
             }
             status = newStatus
             if newStatus.isAnnounced {
@@ -298,14 +275,36 @@ struct LayoutResetFlow: View {
         }
     }
 
+    static func reset(to target: ResetTarget, itemManager: MenuBarItemManager) async -> ResetStatus {
+        do {
+            let failures = switch target {
+            case .visible: try await itemManager.resetLayoutToVisible()
+            case .hidden: try await itemManager.resetLayoutToFreshState()
+            case .alwaysHidden: try await itemManager.resetLayoutToAlwaysHidden()
+            }
+            return .completed(target: target, failures: failures)
+        } catch {
+            return .thrown(error)
+        }
+    }
+
+    /// Resets in the app, which says how it went.
+    static func reset(to target: ResetTarget, remote: LayoutRemote) async -> ResetStatus {
+        do {
+            return try await remote.perform(.reset(target)).reset ?? .notRun
+        } catch {
+            return .thrown(error)
+        }
+    }
+
     /// Internal for tests that prevent untouched menu bars from being reported as reset.
-    enum ResetTarget: Equatable {
+    nonisolated enum ResetTarget: Codable, Equatable {
         case visible
         case hidden
         case alwaysHidden
     }
 
-    enum ResetStatus: Equatable {
+    nonisolated enum ResetStatus: Codable, Equatable {
         case success(ResetTarget)
         /// The reset never started: the menu bar backend is not running, so
         /// nothing was moved and there is nothing to check.

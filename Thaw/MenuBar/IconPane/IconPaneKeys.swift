@@ -55,7 +55,7 @@ nonisolated enum IconPaneKeyResult: Equatable {
 nonisolated enum IconPaneKeys {
     /// The rows the arrow keys move through, top to bottom. Readouts and turned-off toggles are skipped. folded is
     /// the sidebar's folded cards, or nil under the icon, where the pane has no cards. In the sidebar the search field
-    /// comes first, each card's header comes before its rows, a folded card's rows are skipped, and the bar's buttons
+    /// comes first, then the apps that need attention, each card's header comes before its rows, a folded card's rows are skipped, and the bar's buttons
     /// come last, left to right, the selection's while apps are selected.
     static func targets(content: IconPaneContent, page: IconPanePage?, folded: Set<IconPaneCard>? = nil, selection: LayoutSelection = LayoutSelection()) -> [IconPaneTarget] {
         if page == .profiles {
@@ -63,7 +63,7 @@ nonisolated enum IconPaneKeys {
         }
         let toggles = content.sectionToggles.filter(\.isEnabled).map { IconPaneTarget.section($0.name) }
         var targets: [IconPaneTarget] = if let folded {
-            [.search] + content.sections.flatMap { section in
+            [.search] + content.appsNeedingAttention.map { .attention($0.id) } + content.sections.flatMap { section in
                 let card = IconPaneCard(section)
                 let apps = folded.contains(card) ? [] : content.apps(in: section).map { IconPaneTarget.app($0.id) }
                 return [.card(card)] + toggles.filter { $0 == .section(section) } + apps
@@ -265,7 +265,7 @@ nonisolated enum IconPaneKeys {
     /// A press on any row but an app. The sidebar's search field takes typing, so a press there does nothing.
     private static func activate(_ focus: IconPaneTarget, content: IconPaneContent, flags: PaneFlags) -> IconPaneKeyResult {
         if focus == .search, flags.inSidebar { return .focus(focus) }
-        if let command = focus.fixedCommand ?? command(of: focus, flags: flags) {
+        if let command = focus.fixedCommand ?? content.attentionCommand(of: focus) ?? command(of: focus, flags: flags) {
             return .perform(command)
         }
         switch focus {
@@ -319,7 +319,7 @@ nonisolated enum IconPaneKeys {
                 comment: "VoiceOver name of the Zen Mode switch in the Thaw icon's pane while it is on: the switch and why it is on."
             )
         }
-        if let name = target.fixedName {
+        if let name = target.fixedName ?? content.attentionName(of: target) {
             return name
         }
         switch target {

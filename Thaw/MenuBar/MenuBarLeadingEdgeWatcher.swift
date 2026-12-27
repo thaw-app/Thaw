@@ -9,15 +9,16 @@ import AppKit
 import Combine
 import MenuBarModel
 import Observation
+import PlatformRuntimeKit
 import ThawAXCore
 
 /// Follows the live left edge of the first visible menu bar item, so overlays
 /// like the appearance pill do not lag until the next cache walk.
 ///
-/// Menu bar items post no AX notifications when they move, so one element's
-/// position is polled off the main actor. The visible run is right-anchored,
-/// so any change moves this edge; a failed read counts as a change too.
-/// Polling runs only while something follows the edge; see follow().
+/// One element's position is read off the main actor when MenuBarAgent says the
+/// bar changed, and slowly otherwise. The visible run is right-anchored, so any
+/// change moves this edge; a failed read counts as a change too. It is read
+/// only while something follows the edge; see follow().
 @MainActor
 @Observable
 final class MenuBarLeadingEdgeWatcher {
@@ -27,7 +28,10 @@ final class MenuBarLeadingEdgeWatcher {
 
     @ObservationIgnored private weak var appState: AppState?
     @ObservationIgnored private var anchor: LeadingEdgeAnchor?
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var changes: MenuBarChangeFeed.Follow?
+    /// Runs only inside the fast window.
+    @ObservationIgnored private var fastPollTask: Task<Void, Never>?
+    @ObservationIgnored private let edgeReads = SharedEdgeRead<AXUIElement> { CFEqual($0, $1) }
     @ObservationIgnored private var walkObservation: Task<Void, Never>?
     @ObservationIgnored private var anchorTask: Task<Void, Never>?
     @ObservationIgnored private var followers = LeadingEdgeFollowers()
@@ -41,9 +45,8 @@ final class MenuBarLeadingEdgeWatcher {
     /// Finds the element to poll among pid's status items: the one nearest x on screen.
     typealias AnchorFinder = @MainActor (_ pid: pid_t, _ x: CGFloat, _ screen: CGRect) async -> LeadingEdgeAnchor?
 
-    /// Short enough that a follower is at most half a second behind the bar,
-    /// long enough that an idle bar costs two reads a second.
-    static nonisolated let pollInterval = Duration.milliseconds(500)
+    /// How often an idle bar is read, for a move MenuBarAgent did not announce.
+    static nonisolated let pollInterval = Duration.seconds(3)
 
     /// The interval while the bar is changing, so a follower tracks a reflow within a few frames.
     static nonisolated let fastPollInterval = Duration.milliseconds(60)
@@ -71,7 +74,7 @@ final class MenuBarLeadingEdgeWatcher {
     }
 
     deinit {
-        pollTask?.cancel()
+        fastPollTask?.cancel()
         walkObservation?.cancel()
         anchorTask?.cancel()
     }
@@ -90,7 +93,7 @@ final class MenuBarLeadingEdgeWatcher {
 
     /// Whether the edge is being polled, which it is only while followed and the displays are awake.
     var isPolling: Bool {
-        pollTask != nil
+        changes != nil
     }
 
     /// Calls onEdge with each reading of leadingEdge until the returned token
@@ -119,8 +122,7 @@ final class MenuBarLeadingEdgeWatcher {
 
     private func unfollow(_ id: UUID) {
         guard followers.remove(id) == .stop else { return }
-        pollTask?.cancel()
-        pollTask = nil
+        stopPolling()
         leadingEdge = nil
     }
 
@@ -131,23 +133,40 @@ final class MenuBarLeadingEdgeWatcher {
             fastPollUntil = .now + Self.fastPollWindow
             startPolling(readingFirst: true)
         } else {
-            pollTask?.cancel()
-            pollTask = nil
+            stopPolling()
         }
     }
 
     private func startPolling(readingFirst: Bool = false) {
-        pollTask?.cancel()
-        pollTask = Task { @MainActor [weak self] in
+        if changes == nil {
+            changes = MenuBarChanges.feed.follow(every: Self.pollInterval) { [weak self] in await self?.poll() }
+        }
+        startFastPolling(readingFirst: readingFirst)
+    }
+
+    private func stopPolling() {
+        changes?.end()
+        changes = nil
+        fastPollTask?.cancel()
+        fastPollTask = nil
+        edgeReads.forget()
+    }
+
+    private func startFastPolling(readingFirst: Bool = false) {
+        fastPollTask?.cancel()
+        fastPollTask = Task { @MainActor [weak self] in
             if readingFirst {
                 await self?.poll()
             }
-            while !Task.isCancelled {
-                let interval = Self.pollInterval(now: .now, fastUntil: self?.fastPollUntil)
-                try? await Task.sleep(for: interval, tolerance: interval / 5)
+            while !Task.isCancelled, let self,
+                  Self.pollInterval(now: .now, fastUntil: fastPollUntil) == Self.fastPollInterval
+            {
+                try? await Task.sleep(for: Self.fastPollInterval, tolerance: Self.fastPollInterval / 5)
                 guard !Task.isCancelled else { return }
-                await self?.poll()
+                await poll()
             }
+            guard !Task.isCancelled else { return }
+            self?.fastPollTask = nil
         }
     }
 
@@ -164,8 +183,8 @@ final class MenuBarLeadingEdgeWatcher {
         }
         let wasFast = fastPollUntil.map { ContinuousClock.now < $0 } ?? false
         fastPollUntil = .now + Self.fastPollWindow
-        if !wasFast, pollTask != nil {
-            startPolling()
+        if !wasFast, isPolling {
+            startFastPolling()
         }
     }
 
@@ -179,8 +198,8 @@ final class MenuBarLeadingEdgeWatcher {
         }
         let edge = anchor.isOwnProcess
             ? Self.position(of: anchor.element, within: anchor.screen, timeout: 0.25)
-            : await Self.read(anchor)
-        // A read that outlived its poll task or the last follower would overwrite a newer edge for the next one.
+            : await edgeReads.value(for: anchor.element) { await Self.read(anchor) }
+        // A read that outlived its poll or the last follower would overwrite a newer edge for the next one.
         guard !Task.isCancelled, followers.isFollowed, let current = self.anchor,
               current.screen == anchor.screen, CFEqual(current.element, anchor.element)
         else { return }
@@ -200,6 +219,9 @@ final class MenuBarLeadingEdgeWatcher {
         leadingEdge = sample
         // One move is usually the first of several.
         fastPollUntil = .now + Self.fastPollWindow
+        if fastPollTask == nil {
+            startFastPolling()
+        }
     }
 
     /// Picks the element to watch: of the first visible item's owner, the

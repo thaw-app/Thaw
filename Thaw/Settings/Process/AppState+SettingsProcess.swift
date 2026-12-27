@@ -13,7 +13,7 @@ extension AppState {
     /// for a page only the app shows, it stays until it closes.
     func showsInSettingsProcess(_ id: ThawWindowIdentifier, isOpenHere: Bool) -> Bool {
         guard !isOpenHere, let pane = settingsProcessPane(for: id) else { return false }
-        let shown = settingsProcessHost.show(pane: pane, simpleMode: settings.general.simpleMode)
+        let shown = settingsProcessHost.show(pane: pane)
         if shown {
             // Callers make the app regular for its window first; the settings process has its own Dock icon.
             restoreAccessoryPolicyIfUnused()

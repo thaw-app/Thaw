@@ -25,7 +25,8 @@ final class SettingsItemsMirror {
     private var demandWatch: Task<Void, Never>?
     private var frontmostWatch: AnyCancellable?
     /// Each saved picture as last read, by its identifier in the file, so one that did not change is not decoded again.
-    private var decoded = [String: (png: Data, capture: MenuBarItemGlyphCapture)]()
+    private var decoded = [String: SavedPicture]()
+    private(set) var pictureRead: Task<Void, Never>?
 
     init(
         appState: AppState,
@@ -106,19 +107,21 @@ final class SettingsItemsMirror {
 
     /// Shows exactly the pictures the app names, read from its file. A tag the file has no picture for shows none.
     func show(_ pictures: SettingsItemPictures) {
-        let saved = pictureFile.flatMap(MenuBarItemImageCacheDiskStore.savedPictures(at:)) ?? [:]
-        var read = [String: (png: Data, capture: MenuBarItemGlyphCapture)]()
-        var captures = [MenuBarItemTag: MenuBarItemGlyphCapture]()
-        for tag in pictures.tags {
-            let identifier = tag.tagIdentifier
-            if read[identifier] == nil, let entry = saved[identifier], let png = entry["png"] as? Data {
-                read[identifier] = decoded[identifier].flatMap { $0.png == png ? $0 : nil }
-                    ?? imageCache.diskStore.decodeEntry(entry, legacyJSON: false).map { (png, $0) }
-            }
-            captures[tag] = read[identifier]?.capture
+        pictureRead?.cancel()
+        pictureRead = Task { [weak self, pictureFile, decoded, store = imageCache.diskStore] in
+            let read = await store.pictures(Set(pictures.tags.map(\.tagIdentifier)), in: pictureFile, reusing: decoded)
+            // A later list of names has its own read, of a file at least as new.
+            guard let self, !Task.isCancelled else { return }
+            self.decoded = read
+            imageCache.replaceCaptures(with: Self.captures(of: pictures.tags, in: read))
         }
-        decoded = read
-        imageCache.replaceCaptures(with: captures)
+    }
+
+    private static func captures(
+        of tags: [MenuBarItemTag], in read: [String: SavedPicture]
+    ) -> [MenuBarItemTag: MenuBarItemGlyphCapture] {
+        let known = tags.compactMap { tag in read[tag.tagIdentifier].map { (tag, $0.capture) } }
+        return Dictionary(known) { _, latest in latest }
     }
 }
 
@@ -143,7 +146,29 @@ extension SettingsChildFeature {
 
 // MARK: - The picture file
 
+/// A picture as the file holds it, and as it was decoded.
+nonisolated struct SavedPicture: Sendable {
+    let png: Data
+    let capture: MenuBarItemGlyphCapture
+}
+
 extension MenuBarItemImageCacheDiskStore {
+    /// The named pictures in the file, off the main actor. One whose data did not change is not decoded again.
+    @concurrent
+    nonisolated func pictures(
+        _ identifiers: Set<String>, in file: URL?, reusing decoded: [String: SavedPicture]
+    ) async -> [String: SavedPicture] {
+        let saved = file.flatMap(Self.savedPictures(at:)) ?? [:]
+        return identifiers.reduce(into: [:]) { read, identifier in
+            guard let entry = saved[identifier], let png = entry["png"] as? Data else { return }
+            if let known = decoded[identifier], known.png == png {
+                read[identifier] = known
+            } else {
+                read[identifier] = decodeEntry(entry, legacyJSON: false).map { SavedPicture(png: png, capture: $0) }
+            }
+        }
+    }
+
     /// Returns once the saves queued before this call are in the file. It hurries them, because
     /// a window in another process waits for what an ordinary save lets wait.
     nonisolated func queuedSavesLanded() async {

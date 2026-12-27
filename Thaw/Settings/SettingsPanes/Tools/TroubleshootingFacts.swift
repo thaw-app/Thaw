@@ -17,6 +17,7 @@ nonisolated struct TroubleshootingFacts: Codable, Equatable, Sendable {
         case deniedBySystem
         case menuBarFull
         case notPlaced
+        case outsideApplications
     }
 
     /// The icon gesture that shows Always Hidden, the first one that does.
@@ -102,6 +103,9 @@ extension TroubleshootingFacts {
         let gestures = ThawIconGestureSetup(settings: settings)
         let otherSpaceLooks = appearance.spaceOverrides.count - (appearance.activeSpaceHasOverride ? 1 : 0)
 
+        let optionClick: AlwaysHiddenGesture? = gestures.action(for: .optionClick) == .toggleAlwaysHidden ? .optionClick : nil
+        let alwaysHiddenGesture = gestures.action(for: .doubleClick) == .showAlwaysHidden ? .doubleClick : optionClick
+
         return TroubleshootingFacts(
             hasAccessibility: appState.permissions.accessibility.hasPermission,
             hasLayoutAccess: appState.permissions.fullDiskAccess.hasPermission,
@@ -112,8 +116,7 @@ extension TroubleshootingFacts {
                 swapsOnClick: settings.visibility.swapOnThawIconClick,
                 searchesOnClick: settings.visibility.searchOnThawIconClick
             ),
-            alwaysHiddenGesture: gestures.action(for: .doubleClick) == .showAlwaysHidden ? .doubleClick
-                : gestures.action(for: .optionClick) == .toggleAlwaysHidden ? .optionClick : nil,
+            alwaysHiddenGesture: alwaysHiddenGesture,
             isOutOfRoom: shortfall.isOutOfRoom,
             notDrawn: LayoutBanner.namesNotDrawn(visibleItems: visible, notDrawnTags: items.itemsNotShownOnBarTags),
             hiddenByMacOS: shortfall.hiddenByMacOS,
@@ -138,10 +141,11 @@ extension TroubleshootingFacts {
     private static func iconPlacement(_ appState: AppState) -> IconPlacement {
         guard appState.settings.general.showThawIcon else { return .turnedOff }
         guard let item = appState.menuBarManager.controlItem(withName: .visible) else { return .notPlaced }
-        return switch item.placementBlock {
+        return switch ControlItem.blockToShow(item.placementBlock, runsOutsideApplications: ControlItem.runsOutsideApplications) {
         case .deniedBySystem: .deniedBySystem
         case .menuBarFull: .menuBarFull
         case .unknown: .notPlaced
+        case .outsideApplications: .outsideApplications
         case nil: item.isAddedToMenuBar ? .inMenuBar : .notPlaced
         }
     }

@@ -369,6 +369,12 @@ struct ThawBarItemSourceTests {
         #expect(source.name(for: entry) == "Duo")
         #expect(source.menu(for: entry)?.items.filter { !$0.isSeparatorItem }.count == 3)
 
+        var asked: [String]?
+        let row = ThawBarItemSource(appState: world.appState, section: .hidden, foldsKeptFolders: true) { members, _ in asked = members }
+        #expect(await row.open(entry, with: .left, on: CGMainDisplayID()))
+        #expect(asked?.isEmpty == false)
+        #expect(asked == world.appState.itemGroupManager.groupSet.groups.first { $0.id == folder }?.memberIdentifiers, "a row outside the Thaw Bar opens the folder its own way")
+
         world.appState.itemGroupManager.ungroup(.user(folder))
         let opened = await source.open(entry, with: .left, on: CGMainDisplayID())
         #expect(!opened)

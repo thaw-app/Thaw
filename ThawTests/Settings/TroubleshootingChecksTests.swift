@@ -106,7 +106,7 @@ struct TroubleshootingChecksTests {
     }
 
     @Test("The icon check follows where macOS has the icon, and its click is checked only while it is there", arguments: [
-        TroubleshootingFacts.IconPlacement.turnedOff, .deniedBySystem, .menuBarFull, .notPlaced,
+        TroubleshootingFacts.IconPlacement.turnedOff, .deniedBySystem, .menuBarFull, .notPlaced, .outsideApplications,
     ])
     func iconPlacement(_ placement: TroubleshootingFacts.IconPlacement) {
         let found = checks(.hiddenItemsWontShow) {

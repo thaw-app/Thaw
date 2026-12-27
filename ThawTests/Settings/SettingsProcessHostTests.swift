@@ -125,11 +125,12 @@ struct SettingsProcessHostTests {
     private let child = FakeSettingsChild()
     private let calls = AppSideCalls()
 
-    private func host(isEnabled: Bool = true) -> SettingsProcessHost {
+    private func host(isEnabled: Bool = true, startupGrace: Duration = .seconds(60)) -> SettingsProcessHost {
         let child = child
         return SettingsProcessHost(
             app: calls.side(),
             isEnabled: { isEnabled },
+            startupGrace: startupGrace,
             launch: { try child.launch(arguments: $0, onEnd: $1) }
         )
     }
@@ -139,19 +140,18 @@ struct SettingsProcessHostTests {
         #expect(Defaults.DefaultValue.settingsInOwnProcess)
     }
 
-    @Test("Nothing starts while the setting is off, in Simple Mode, or for a pane that needs the app")
+    @Test("Nothing starts while the setting is off, or for a pane that needs the app")
     func declinedOpens() {
-        #expect(!host(isEnabled: false).show(pane: "General", simpleMode: false))
+        #expect(!host(isEnabled: false).show(pane: "General"))
         let host = host()
-        #expect(!host.show(pane: "General", simpleMode: true))
-        #expect(!host.show(pane: "Menu Bar Layout", simpleMode: false))
+        #expect(!host.show(pane: "Menu Bar Layout"))
         #expect(child.launches.isEmpty)
     }
 
     @Test("The first open starts the process on the pane and sends it the updater state")
     func launchSendsUpdatesState() async {
         let host = host()
-        #expect(host.show(pane: "About", simpleMode: false))
+        #expect(host.show(pane: "About"))
         #expect(child.launches.map(\.arguments) == [["--settings", "About"]])
         #expect(await settingsLinkWait { child.receivedMessages.contains(.updatesState(canCheck: true, lastCheck: nil)) })
     }
@@ -159,8 +159,8 @@ struct SettingsProcessHostTests {
     @Test("An open while the process runs brings it to the pane instead of starting another")
     func runningProcessIsReused() async {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
-        #expect(host.show(pane: "Privacy", simpleMode: false))
+        #expect(host.show(pane: "General"))
+        #expect(host.show(pane: "Privacy"))
         #expect(child.launches.count == 1)
         #expect(await settingsLinkWait { child.receivedMessages.contains(.show(pane: "Privacy")) })
     }
@@ -168,7 +168,7 @@ struct SettingsProcessHostTests {
     @Test("Each message from the process reaches the app")
     func messagesReachTheApp() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         let end = try #require(child.launches.first?.end)
         for message: SettingsLinkMessage in [
             .openInApp(pane: "Menu Bar Layout"), .pageChanged(pane: "About"), .checkForUpdates, .quit,
@@ -185,32 +185,32 @@ struct SettingsProcessHostTests {
     @Test("A process that ended is started again on the next open")
     func endedProcessIsRestarted() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         try #require(child.launches.first).onEnd(0)
         await mainActorQueueDrained()
-        #expect(host.show(pane: "About", simpleMode: false))
+        #expect(host.show(pane: "About"))
         #expect(child.launches.count == 2)
     }
 
     @Test("The end of an earlier process leaves the one started after it alone")
     func staleEndIsIgnored() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         child.isRunning = false
-        #expect(host.show(pane: "About", simpleMode: false))
+        #expect(host.show(pane: "About"))
         child.isRunning = true
         try #require(child.launches.first).onEnd(0)
         await mainActorQueueDrained()
-        #expect(host.show(pane: "Privacy", simpleMode: false))
+        #expect(host.show(pane: "Privacy"))
         #expect(child.launches.count == 2)
     }
 
     @Test("A process that stopped before its end was handled is let go once when the next one starts")
     func stoppedProcessIsRetiredOnce() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         child.isRunning = false
-        #expect(host.show(pane: "About", simpleMode: false))
+        #expect(host.show(pane: "About"))
         #expect(calls.processEnds == 1, "the pages let go of the first process")
         child.isRunning = true
         try #require(child.launches.first).onEnd(0)
@@ -227,7 +227,7 @@ struct SettingsProcessHostTests {
     @Test("A process that ends reads the settings and stores again, since its last notice may not have arrived")
     func endReadsEverythingAgain() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         let launched = try #require(child.launches.first)
         // The process closed its end before its notice went out, so the notice never reaches the app.
         try launched.fromChild.fileHandleForWriting.close()
@@ -243,9 +243,9 @@ struct SettingsProcessHostTests {
     @Test("The late end of an earlier process reads nothing again")
     func staleEndReadsNothing() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         child.isRunning = false
-        #expect(host.show(pane: "About", simpleMode: false))
+        #expect(host.show(pane: "About"))
         #expect(calls.storeReloads == 1, "letting go of the stopped process read the stores")
         child.isRunning = true
         try #require(child.launches.first).onEnd(0)
@@ -258,9 +258,9 @@ struct SettingsProcessHostTests {
     func failedLaunch() {
         let host = host()
         child.failsToLaunch = true
-        #expect(!host.show(pane: "General", simpleMode: false))
+        #expect(!host.show(pane: "General"))
         child.failsToLaunch = false
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         #expect(child.launches.count == 1)
     }
 
@@ -269,7 +269,7 @@ struct SettingsProcessHostTests {
         let host = host()
         let window = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
         host.appWindowOpened(window)
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         host.appWindowOpened(window)
         try await Task.sleep(for: .milliseconds(100))
         #expect(!child.receivedMessages.contains(.shownInApp), "Nothing is sent before the window is key")
@@ -281,7 +281,7 @@ struct SettingsProcessHostTests {
     @Test("The app's window opens where the process's window was, for that hand-over only")
     func appWindowTakesTheHandedOverFrame() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         let end = try #require(child.launches.first?.end)
         let frame = CGRect(x: 120, y: 80, width: 1018, height: 720)
         end.send(.openInApp(pane: "Menu Bar Layout", frame: frame))
@@ -299,7 +299,7 @@ struct SettingsProcessHostTests {
         let host = host()
         let first = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
         let second = NSWindow(contentRect: .zero, styleMask: [], backing: .buffered, defer: true)
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         host.appWindowOpened(first)
         host.appWindowOpened(second)
         try await Task.sleep(for: .milliseconds(50))
@@ -311,15 +311,57 @@ struct SettingsProcessHostTests {
         #expect(child.receivedMessages.count { $0 == .shownInApp } == 1)
     }
 
-    @Test("Once the process closes its end, nothing more is sent to it")
-    func closedEndStopsSending() async throws {
+    @Test("A process that closed its end is replaced on the next open, which would not reach it")
+    func closedEndIsReplaced() async throws {
         let host = host()
-        #expect(host.show(pane: "General", simpleMode: false))
+        #expect(host.show(pane: "General"))
         let launched = try #require(child.launches.first)
         try launched.fromChild.fileHandleForWriting.close()
         #expect(await settingsLinkWait { !host.isLinked })
-        #expect(host.show(pane: "Privacy", simpleMode: false))
+        #expect(host.show(pane: "Privacy"))
+        #expect(child.launches.map(\.arguments).last == ["--settings", "Privacy"])
+        #expect(child.launches.count == 2 && host.isLinked)
         try await Task.sleep(for: .milliseconds(100))
         #expect(!child.receivedMessages.contains(.show(pane: "Privacy")))
+    }
+
+    @Test("The app shows the page asked for last when the process fails as it starts, and only then", arguments: [
+        (1, .seconds(60), ["Privacy"]),
+        (0, .seconds(60), []),
+        (1, .zero, []),
+    ] as [(Int32, Duration, [String])])
+    func failedStart(status: Int32, startupGrace: Duration, shownInApp: [String]) async throws {
+        let host = host(startupGrace: startupGrace)
+        #expect(host.show(pane: "General"))
+        #expect(host.show(pane: "Privacy"))
+        let launched = try #require(child.launches.first)
+        launched.end.send(.pageChanged(pane: "General"))
+        #expect(await settingsLinkWait { calls.pagesChanged == ["General"] })
+        launched.onEnd(status)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == shownInApp)
+    }
+
+    @Test("A start that failed in time is recovered even when the app hears of it late")
+    func lateNews() async throws {
+        let host = host(startupGrace: .seconds(1))
+        #expect(host.show(pane: "General"))
+        try #require(child.launches.first).onEnd(1)
+        // Holds the main actor past the grace.
+        usleep(1_200_000)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == ["General"])
+    }
+
+    @Test("A process that fails after handing its page to the app doesn't bring another page up")
+    func failureAfterHandOver() async throws {
+        let host = host()
+        #expect(host.show(pane: "General"))
+        let launched = try #require(child.launches.first)
+        launched.end.send(.openInApp(pane: "Menu Bar Layout"))
+        #expect(await settingsLinkWait { calls.openedInApp == ["Menu Bar Layout"] })
+        launched.onEnd(1)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == ["Menu Bar Layout"])
     }
 }

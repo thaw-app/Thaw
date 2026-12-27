@@ -59,11 +59,11 @@ private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
             // The hand-over starts from a click in Settings, so its window is the main one.
             settingsFrame: { NSApp.mainWindow?.frame },
             isSettingsShown: { [appState] in appState.navigationState.isSettingsPresented },
-            isSimpleMode: { [appState] in appState.settings.general.simpleMode },
             features: SettingsLinkFeatures.child(appState)
         )
     )
     private let appPID = getppid()
+    private var windowWatch: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -85,12 +85,25 @@ private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         // The app writes to standard input. When it closes, the app has gone, and so does this process.
         session.start(input: .standardInput, output: .standardOutput, onClose: { exit(0) })
+        endAfterLastWindow()
         if let target = SettingsProcessRoute.launchPane(in: ProcessInfo.processInfo.arguments),
            SettingsProcessRoute.windowTargets.contains(target)
         {
             appState.openSettingsProcessWindow(target)
         } else {
             appState.openWindow(.settings)
+        }
+    }
+
+    private func endAfterLastWindow() {
+        let watch = SettingsProcessWindowWatch(
+            isWindowOpen: { [appState] in appState.hasOpenWindow },
+            isWindowWaiting: { SettingsProcessWindowWatch.isWaiting(in: NSApp) }
+        )
+        windowWatch = Task {
+            await watch.untilLastWindowCloses()
+            guard !Task.isCancelled else { return }
+            NSApp.terminate(nil)
         }
     }
 

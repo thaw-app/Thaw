@@ -47,6 +47,25 @@ struct IconPaneColumnTests {
 
     private static let sections = [MenuBarSectionName.visible, .hidden, .alwaysHidden].map(\.localizedName)
 
+    @Test("Hidden apps with a badge get a card whose rows open their items, and there is no card without one")
+    func attentionCard() async throws {
+        let name = String(localized: "Needs Attention")
+        let plain = render()
+        await plain.settle { Self.sections.allSatisfy(Self.groups(in: plain).contains) }
+        #expect(!Self.groups(in: plain).contains(name))
+
+        var content = Self.content
+        let other = try IconPaneFixture.app("Other", in: content)
+        content.badges = [other.id: "3"]
+        var ran = [IconPaneCommand]()
+        let render = render(content: content) { ran.append($0) }
+        await render.settle { Self.groups(in: render).contains(name) }
+        #expect(Self.groups(in: render).contains(name))
+        let row = try #require(render.elements(role: .button, label: "Other, 3").first)
+        OffscreenAccessibility.press(row)
+        #expect(ran == [.openItem(other.item)])
+    }
+
     @Test("Each section is a card VoiceOver names; Hidden's switch replaces its Show row and runs the same toggle")
     func cards() async throws {
         var ran = [IconPaneCommand]()

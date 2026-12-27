@@ -154,6 +154,27 @@ struct MenuBarGeometryRefreshTests {
         }
     }
 
+    @Test("While the drawn bar is followed, the placed edge is read only beside a notch", arguments: [false, true])
+    func followedBarReadsPlacedEdgeForNotchOnly(hasNotch: Bool) async throws {
+        var reads = 0
+        let harness = GeometryRefreshHarness(readPlacedFrame: {
+            if Self.controlsPlacementRead { reads += 1 }
+            return nil
+        })
+        defer { harness.close() }
+        if hasNotch { harness.notchFrame = CGRect(x: 90, y: 70, width: 40, height: 30) }
+        harness.initialSnapshot = harness.snapshot(at: 180)
+        harness.value = harness.snapshot(at: 180)
+
+        await Self.$controlsPlacementRead.withValue(true) { await harness.refresh.refreshPlacedTrailingFrame() }
+        #expect(reads == 1)
+        harness.refresh.schedule(.visibilityChanged)
+        try #require(harness.refresh.isFollowingVisibility)
+        reads = 0
+        await Self.$controlsPlacementRead.withValue(true) { await harness.refresh.refreshPlacedTrailingFrame() }
+        #expect(reads == (hasNotch ? 1 : 0))
+    }
+
     // Keep the gated reads separate from the real idle timer.
     @TaskLocal private static var controlsPlacementRead = false
 
@@ -1205,6 +1226,26 @@ extension MenuBarGeometryRefreshTests {
 
         harness.clock.advance(by: .milliseconds(500))
         #expect(await publications.next()?.itemBounds == [wider], "An AX fallback may update the left run, not the probed right edge")
+    }
+
+    @Test("A bar that stands still is sampled less often until it changes or can't be read")
+    func paceOfAStillBar() {
+        let start = ContinuousClock.now
+        let still = MenuBarGeometryRefresh.Snapshot(itemBounds: [CGRect(x: 180, y: 0, width: 28, height: 30)], chevronFrame: .zero)
+        let moved = MenuBarGeometryRefresh.Snapshot(itemBounds: [CGRect(x: 150, y: 0, width: 58, height: 30)], chevronFrame: .zero)
+        var pace = MenuBarGeometryRefresh.SamplePace(besidePlacedSlot: true)
+        func next(_ snapshot: MenuBarGeometryRefresh.Snapshot?, _ seconds: Int) -> Duration {
+            pace.interval(.milliseconds(125), after: snapshot, readAt: start + .seconds(seconds))
+        }
+        #expect([next(still, 0), next(still, 4)] == [.milliseconds(125), .milliseconds(125)])
+        #expect(next(still, 5) == .milliseconds(250))
+        #expect(next(moved, 6) == .milliseconds(125))
+        #expect(next(moved, 11) == .milliseconds(250))
+        #expect(next(nil, 12) == .milliseconds(125))
+        #expect(next(moved, 13) == .milliseconds(125))
+
+        pace = MenuBarGeometryRefresh.SamplePace(besidePlacedSlot: false)
+        #expect([next(still, 0), next(still, 60)] == [.milliseconds(125), .milliseconds(125)])
     }
 
     @Test("An unavailable ink sample at probe expiry does not retire the placed slot", arguments: [false, true])

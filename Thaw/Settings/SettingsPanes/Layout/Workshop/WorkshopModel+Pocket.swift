@@ -111,13 +111,15 @@ extension WorkshopModel {
         let slot = WorkshopPocket.slot(
             at: point,
             areas: dropAreas.filter { sections.contains($0.key) },
-            cells: { section in
-                let frames = self.cellFrames[section] ?? [:]
-                return self.pocketApps(in: section).compactMap { app in frames[app.id].map { WorkshopPocket.Cell(id: app.id, frame: $0) } }
-            },
+            cells: pocketCells(in:),
             carried: carried
         )
         return slot.map(WorkshopDrag.Target.collection) ?? .none
+    }
+
+    private func pocketCells(in section: MenuBarSectionName) -> [WorkshopPocket.Cell] {
+        let frames = cellFrames[section] ?? [:]
+        return pocketApps(in: section).compactMap { app in frames[app.id].map { WorkshopPocket.Cell(id: app.id, frame: $0) } }
     }
 
     /// Where the drag would land in section, while it is over the section's part of the Pocket and something can land.

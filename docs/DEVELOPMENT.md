@@ -27,6 +27,7 @@ Outside the Thaw team, `devrun.sh` retries with a local signature when team sign
 ./scripts/devrun.sh           # Release, installed as /Applications/Thaw Debug.app
 ./scripts/devrun.sh --debug   # Debug, for the debugger
 ./scripts/devrun.sh --ad-hoc  # Sign locally without trying the team first
+./scripts/devrun.sh --clean-name  # Call itself Thaw on screen, for screenshots
 ```
 
 Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs next to a released Thaw with separate settings and permissions. Run it from /Applications: macOS 27 only treats a status item as Thaw's when the app is there, so a build run straight from Xcode's build folder loses its own icon when it hides items. `open Thaw.xcodeproj` is still the way to edit and debug the code.

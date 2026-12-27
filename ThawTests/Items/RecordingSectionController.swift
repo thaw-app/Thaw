@@ -16,7 +16,7 @@ import PlatformRuntimeKit
 /// places the order tests care about: an observed order reorders within the recorded sections, a
 /// profile apply drops a cross-section duplicate, and a reset keeps Visible and empties the rest.
 @MainActor
-final class RecordingSectionController: MenuBarSectionControlling, ObservedOrderRecording {
+final class RecordingSectionController: MenuBarSectionControlling, ObservedOrderRecording, ItemForgetting {
     var sectionItemOrder: [MenuBarSectionName: [String]]
     private(set) var observedOrders = [[MenuBarSectionName: [String]]]()
     private(set) var observedCommits = 0
@@ -58,6 +58,12 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         sectionItemOrder = next
         observedCommits += 1
         return true
+    }
+
+    func forgetItem(_ identifier: String) -> Bool {
+        let previous = sectionItemOrder
+        sectionItemOrder = previous.mapValues { $0.filter { $0 != identifier } }
+        return sectionItemOrder != previous
     }
 
     func applyProfileLayout(itemSectionMap _: [String: String], itemOrder: [String: [String]]) {
@@ -111,7 +117,16 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     }
 
     /// What is off the bar right now; empty unless a test sets it.
-    var effectivelyConcealedIdentifiers = Set<String>()
+    var effectivelyConcealedIdentifiers: Set<String> {
+        get {
+            concealmentReads += 1
+            return concealed
+        }
+        set { concealed = newValue }
+    }
+
+    private(set) var concealmentReads = 0
+    private var concealed = Set<String>()
 
     var shouldBridgeClockActivation: Bool {
         false

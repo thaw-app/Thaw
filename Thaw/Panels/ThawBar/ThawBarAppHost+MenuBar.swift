@@ -32,6 +32,7 @@ extension ThawBarAppHost {
         let panel = appState?.menuBarManager.thawBarPanelIfCreated
         panel?.unregisterAsMenuBarOverlay()
         panel?.level = ThawBarPanel.level(isInMenuBar: false)
+        appState?.leadingBar.thawBarLeftMenuBar()
     }
 
     /// Covers the menus before the bar orders in above them.

@@ -15,6 +15,7 @@
 #   ./scripts/devrun.sh --debug          # Debug, for the debugger
 #   ./scripts/devrun.sh --ad-hoc         # sign locally without trying the team first
 #   ./scripts/devrun.sh --skip-packages  # skip explicit package resolution
+#   ./scripts/devrun.sh --clean-name     # call itself Thaw on screen, for screenshots
 #   ./scripts/devrun.sh --verbose        # stream raw command output too
 #   ./scripts/devrun.sh --app punkto     # Punkto Debug (org.thaw.punkto.debug) instead
 set -euo pipefail
@@ -27,6 +28,7 @@ SCHEME="Thaw"
 BUNDLE_ID="com.stonerl.Thaw.debug"
 CONFIG="Release"
 AD_HOC=0
+CLEAN_NAME=0
 SKIP_PACKAGES=0
 VERBOSE=0
 
@@ -46,6 +48,7 @@ while [[ $# -gt 0 ]]; do
         --debug) CONFIG="Debug" ;;
         --release) CONFIG="Release" ;;
         --ad-hoc) AD_HOC=1 ;;
+        --clean-name) CLEAN_NAME=1 ;;
         --skip-packages) SKIP_PACKAGES=1 ;;
         --verbose) VERBOSE=1 ;;
         -h | --help)
@@ -62,7 +65,11 @@ done
 
 APP_NAME="$SCHEME Debug"
 DEST="/Applications/$APP_NAME.app"
-PROCESS_PATTERN="^${DEST//./\\.}/Contents/MacOS/$APP_NAME( |$)"
+# With --clean-name only the installed file says Debug. The bundle ID stays, so settings and permissions carry over.
+PRODUCT_SUFFIX=" Debug"
+if [[ "$CLEAN_NAME" -eq 1 ]]; then PRODUCT_SUFFIX=""; fi
+PRODUCT="$SCHEME$PRODUCT_SUFFIX"
+PROCESS_PATTERN="^${DEST//./\\.}/Contents/MacOS/$SCHEME( Debug)?( |$)"
 
 LOG_ROOT=${TMPDIR:-/tmp}
 LOG_DIR=$(mktemp -d "${LOG_ROOT%/}/devrun.XXXXXX")
@@ -86,7 +93,7 @@ BUILD_ARGS=(
     -onlyUsePackageVersionsFromResolvedFile
     -skipPackageUpdates
     THAW_BUNDLE_ID_SUFFIX=.debug
-    "THAW_PRODUCT_NAME_SUFFIX= Debug"
+    "THAW_PRODUCT_NAME_SUFFIX=$PRODUCT_SUFFIX"
 )
 # Library validation can reject an embedded framework that has no Team ID.
 AD_HOC_ARGS=(DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION=YES)
@@ -166,8 +173,8 @@ build_app() {
     cat "$BUILD_SETTINGS" || return $?
     [[ "$status" -eq 0 ]] || return "$status"
     products_dir=$(awk -F' = ' '/ BUILT_PRODUCTS_DIR /{print $2; exit}' "$BUILD_SETTINGS")
-    [[ -n "$products_dir" && -d "$products_dir/$APP_NAME.app" ]] || {
-        printf 'error: build product not found: %s/%s.app\n' "$products_dir" "$APP_NAME"
+    [[ -n "$products_dir" && -d "$products_dir/$PRODUCT.app" ]] || {
+        printf 'error: build product not found: %s/%s.app\n' "$products_dir" "$PRODUCT"
         return 1
     }
 }
@@ -245,7 +252,7 @@ else
 fi
 run_stage Build build_app
 PRODUCTS_DIR=$(awk -F' = ' '/ BUILT_PRODUCTS_DIR /{print $2; exit}' "$BUILD_SETTINGS")
-APP="$PRODUCTS_DIR/$APP_NAME.app"
+APP="$PRODUCTS_DIR/$PRODUCT.app"
 if pgrep -f "$PROCESS_PATTERN" >/dev/null 2>&1; then
     run_stage 'Stop previous app' quit_running_app
 else

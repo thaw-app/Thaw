@@ -26,6 +26,42 @@ struct MenuBarPresenceTests {
         #expect(MenuBarPresence.barFrame(in: windows, display: second)?.minX == 1680)
     }
 
+    @Test("Following the bars describes every window again only when one came or went")
+    func following() {
+        func window(_ id: CGWindowID, x: CGFloat = 0, layer: Int = 24, owner: String = "Window Server") -> WindowInfo {
+            WindowInfo(windowID: id, ownerPID: 1, bounds: CGRect(x: x, y: 0, width: 1680, height: 30), layer: layer, ownerName: owner)
+        }
+        var windows = [window(1), window(2, layer: 0, owner: "Finder")]
+        var described = [[CGWindowID]]()
+        var follower = MenuBarPresence.Follower(list: { windows.map(\.windowID) }, describe: { ids in
+            described.append(ids)
+            return windows.filter { ids.contains($0.windowID) }
+        })
+        #expect(follower.bars().map(\.windowID) == [1])
+        windows[0] = window(1, x: -400)
+        #expect(follower.bars().map(\.frame.minX) == [-400], "A sliding bar is still followed")
+        #expect(described == [[1, 2], [1]])
+
+        windows.append(window(3, x: 1680))
+        #expect(follower.bars().map(\.windowID) == [1, 3])
+        windows = [window(2, layer: 0, owner: "Finder")]
+        #expect(follower.bars().isEmpty)
+        #expect(follower.bars().isEmpty)
+        #expect(described == [[1, 2], [1], [1, 2, 3], [2]], "Without a bar there is nothing to describe")
+    }
+
+    @Test("A bar macOS left undescribed is asked for again at the next look")
+    func incompleteDescription() {
+        let windows = [CGWindowID(1), 2].map {
+            WindowInfo(windowID: $0, ownerPID: 1, bounds: CGRect(x: 0, y: 0, width: 1680, height: 30), layer: $0 == 1 ? 24 : 0, ownerName: "Window Server")
+        }
+        var isBarReadable = false
+        var follower = MenuBarPresence.Follower(list: { [1, 2] }, describe: { _ in isBarReadable ? windows : [windows[1]] })
+        #expect(follower.bars().isEmpty)
+        isBarReadable = true
+        #expect(follower.bars().map(\.windowID) == [1])
+    }
+
     @Test("Full screen takes the bar of its own display only")
     func fullScreen() {
         let windows = [bar(0, 0, 1680)]

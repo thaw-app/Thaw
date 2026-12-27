@@ -52,9 +52,8 @@ struct LayoutDetailTabs: View {
                 CustomMenuBarItemsSection(customItems: appState.customItems)
             case .options:
                 LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
+                LeadingBarSection(store: appState.leadingBar.store)
                 HidingMethodSection(settings: settings)
-                LayoutOverflowSection(settings: settings)
-                    .fullModeOnly()
                 if canArrangeLayout {
                     LayoutResetControls(
                         itemManager: itemManager,

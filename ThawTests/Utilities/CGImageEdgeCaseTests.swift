@@ -70,6 +70,26 @@ struct CGImageEdgeCaseTests {
         #expect(glyph.isSingleInkGlyph())
     }
 
+    @Test("Grey artwork on a translucent capsule keeps its own pixels", arguments: [UInt8(60), 180])
+    func singleInkRejectsTranslucentBackplates(capsuleAlpha: UInt8) {
+        let nowPlaying = Self.image(width: 30, height: 12) { x, y in
+            let isCorner = (x < 2 || x >= 28) && (y < 2 || y >= 10)
+            if isCorner { return (0, 0, 0, 0) }
+            return (5 ..< 13).contains(x) && (2 ..< 10).contains(y) ? (25, 25, 25, 255) : (0, 0, 0, capsuleAlpha)
+        }
+        #expect(!nowPlaying.isSingleInkGlyph())
+    }
+
+    @Test("A glyph in two greys is still re-inked")
+    func singleInkAcceptsTwoGreys() {
+        let glyph = Self.image(width: 30, height: 12) { x, y in
+            guard (3 ..< 9).contains(y) else { return (0, 0, 0, 0) }
+            if (2 ..< 9).contains(x) { return (255, 255, 255, 200) }
+            return (14 ..< 24).contains(x) ? (124, 124, 124, 255) : (0, 0, 0, 0)
+        }
+        #expect(glyph.isSingleInkGlyph())
+    }
+
     @Test("Trimming the top edge drops the transparent rows above the content")
     func trimTopEdge() throws {
         let image = Self.image(width: 8, height: 10) { _, y in y >= 3 ? (0, 0, 0, 255) : (0, 0, 0, 0) }

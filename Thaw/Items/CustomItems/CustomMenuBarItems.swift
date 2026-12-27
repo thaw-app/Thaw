@@ -40,6 +40,9 @@ final class CustomMenuBarItems {
 
     private(set) var items: [CustomMenuBarItem]
 
+    /// Set in the settings process, where the app saves the items and runs their helpers.
+    @ObservationIgnored var remote: LayoutRemote?
+
     @ObservationIgnored let launcher: ExtraHelperLauncher<CustomItemSlot>
     @ObservationIgnored var runner = CustomItemActionRunner()
     /// The Dock badge of the app with a bundle identifier.
@@ -104,6 +107,10 @@ final class CustomMenuBarItems {
     @discardableResult
     func add() -> CustomMenuBarItem? {
         guard let slot = freeSlot else { return nil }
+        if let remote {
+            remote.send(.customItems(.add))
+            return nil
+        }
         let item = CustomMenuBarItem(slot: slot, name: String(localized: "Untitled"), actions: [CustomItemAction(kind: .app)])
         items.append(item)
         persist()
@@ -118,6 +125,10 @@ final class CustomMenuBarItems {
         updated.slot = items[index].slot
         guard items[index] != updated else { return }
         items[index] = updated
+        if let remote {
+            remote.send(.customItems(.update(updated)))
+            return
+        }
         persist()
         publish(updated)
     }
@@ -133,6 +144,10 @@ final class CustomMenuBarItems {
     func remove(id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         let item = items.remove(at: index)
+        if let remote {
+            remote.send(.customItems(.remove(id)))
+            return
+        }
         persist()
         guard let slot = item.slotIdentity else { return }
         forgetCustomName(of: slot)
@@ -184,12 +199,16 @@ final class CustomMenuBarItems {
         badgeApp(for: item).flatMap(badgeLabel)
     }
 
+    private func badges() -> [String?] {
+        items.map(badge(for:))
+    }
+
     /// Draws each item's app badge from badges from now on.
     func showBadges(from badges: HiddenAppBadges) {
         badgeLabel = { [weak badges] in badges?.label(forBundleID: $0) }
         badgeTask?.cancel()
         badgeTask = Task { [weak self] in
-            for await _ in Observations({ [weak self] in self?.items.map { self?.badge(for: $0) } ?? [] }) {
+            for await _ in Observations({ [weak self] in self?.badges() ?? [] }) {
                 guard let self else { return }
                 refreshBadges()
             }
@@ -256,6 +275,13 @@ final class CustomMenuBarItems {
             log.error("Could not write item \(slot.number): \(error.localizedDescription)")
         }
         announce(slot.updateNotification)
+    }
+
+    /// In the settings process, shows the items as the app has them.
+    func mirror(_ shown: [CustomMenuBarItem]) {
+        if items != shown {
+            items = shown
+        }
     }
 
     private func persist() {

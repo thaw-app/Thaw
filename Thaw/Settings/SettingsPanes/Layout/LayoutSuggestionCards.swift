@@ -53,7 +53,7 @@ struct LayoutSuggestionCards: View {
 
     private var littleSnitchItemIsMissing: Bool {
         LayoutSuggestions.littleSnitchItemIsMissing(
-            runningBundleIDs: Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)),
+            runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
             items: itemManager.managedItems
         )
     }

@@ -23,26 +23,26 @@ extension MenuBarItemManager {
         var ownsWindow: (CGWindowID) -> Bool = { _ in false }
 
         /// Tells the Layout editor that a drag under Manual arrangement changed an item's section.
-        var noteManualSectionChange: () -> Void = {}
+        var noteManualSectionChange: () -> Void = { /* Nothing until the app sets it. */ }
 
         /// Relaunches the app, for when macOS refuses this process the menu bar's items.
-        var restartApp: () -> Void = {}
+        var restartApp: () -> Void = { /* Nothing until the app sets it. */ }
 
         /// Stops and restarts Thaw's own event taps around a move, so they don't act on its events.
-        var pauseInput: () -> Void = {}
-        var resumeInput: () -> Void = {}
+        var pauseInput: () -> Void = { /* Nothing until the app sets it. */ }
+        var resumeInput: () -> Void = { /* Nothing until the app sets it. */ }
 
         /// Re-reads where the items sit, for hit testing, after a repair moved them.
-        var refreshItemBoundsLookup: () -> Void = {}
+        var refreshItemBoundsLookup: () -> Void = { /* Nothing until the app sets it. */ }
 
         /// The items among these whose picture on the bar is blank right now.
         var itemsRenderingBlank: ([MenuBarItem], CGDirectDisplayID) async -> Set<MenuBarItemTag> = { _, _ in [] }
 
         /// Retakes item pictures once an order change has settled, when something is showing them.
-        var refreshImagesAfterReorder: () async -> Void = {}
+        var refreshImagesAfterReorder: () async -> Void = { /* Nothing until the app sets it. */ }
 
         /// Retakes every section's pictures if any are missing or stale, as Layout comes on screen.
-        var recaptureImagesIfWarranted: () async -> Void = {}
+        var recaptureImagesIfWarranted: () async -> Void = { /* Nothing until the app sets it. */ }
 
         /// Assigns items to a section, answering why when the assignment is refused. Nil while nothing
         /// can assign, so an assignment that never ran is not taken for one that was accepted.
@@ -52,7 +52,7 @@ extension MenuBarItemManager {
         var controlItemWindowNumber: (MenuBarSection.Name) -> Int? = { _ in nil }
 
         /// Restores a control item's re-publish budget once its window has a seat.
-        var markControlItemSeated: (MenuBarSection.Name) -> Void = { _ in }
+        var markControlItemSeated: (MenuBarSection.Name) -> Void = { _ in /* Nothing until the app sets it. */ }
 
         /// Re-registers a control item that has no seat, answering whether it did.
         var republishControlItemIfUnseated: (MenuBarSection.Name) -> Bool = { _ in false }
@@ -71,14 +71,14 @@ extension MenuBarItemManager {
         var appsSwitchedOnForReveal: () -> Set<String> = { [] }
 
         /// Tells Native hiding a reveal is about to switch its apps back on.
-        var noteRevealStarting: (_ alreadyRevealed: Bool) -> Void = { _ in }
+        var noteRevealStarting: (_ alreadyRevealed: Bool) -> Void = { _ in /* Nothing until the app sets it. */ }
 
         /// The groups the user has made, which are moved and hidden as one.
         var groupSet: () -> MenuBarItemGroupSet = { .empty }
 
         /// Applies the active profile once the bar has settled, when it is not the one in place.
         /// It waits for an apply it starts, so applying the saved layout can't race it.
-        var settleActiveProfile: (_ reason: String) async -> Void = { _ in }
+        var settleActiveProfile: (_ reason: String) async -> Void = { _ in /* Nothing until the app sets it. */ }
     }
 
     var sectionController: (any MenuBarSectionControlling)? { host.sectionController() }

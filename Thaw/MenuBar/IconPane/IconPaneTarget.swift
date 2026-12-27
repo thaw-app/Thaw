@@ -11,6 +11,8 @@ import MenuBarModel
 /// A row the keyboard can be on.
 nonisolated enum IconPaneTarget: Hashable {
     case app(String)
+    /// An app's row in the sidebar's Needs Attention card, which only opens the app's item.
+    case attention(String)
     /// A section's show and hide toggle: a row under the icon, the switch on the section's card in the sidebar.
     case section(MenuBarSectionName)
     /// A sidebar card's header, which folds the card or opens it.

@@ -279,7 +279,7 @@ struct PunktoAboutView: View {
 }
 
 @MainActor
-private final class PunktoMenuAnchor {
+final class PunktoMenuAnchor {
     weak var view: NSView?
 }
 

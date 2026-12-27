@@ -19,6 +19,28 @@ struct NativeSiblingSeatsTests {
     ]
     private static let saved = ["cpu", "sensors", "memory", "network", "weather"]
 
+    @Test("One pass asks for each item's row once, also when it has none")
+    @MainActor
+    func rowsAreAskedForOnce() {
+        var asked: [String] = []
+        let key = MenuBarItemManager.remembering { item in
+            asked.append(item.tag.title)
+            return item.tag.title == "cpu" ? "row" : nil
+        }
+        let cpu = ItemsFixture.item("cpu", bundle: "com.example.meter")
+        let memory = ItemsFixture.item("memory", bundle: "com.example.meter")
+        #expect([cpu, memory, cpu, memory].map(key) == ["row", nil, "row", nil])
+        #expect(asked == ["cpu", "memory"])
+    }
+
+    @Test("Rows are looked up only for an app with an item saved in Visible")
+    func appsWithNothingInVisibleAreSkipped() {
+        let saved = [ItemsFixture.item("cpu", bundle: "com.example.meter")]
+        #expect(MenuBarItemManager.hasItem(ofApps: ["com.example.meter"], among: saved))
+        #expect(!MenuBarItemManager.hasItem(ofApps: ["com.example.other"], among: saved))
+        #expect(!MenuBarItemManager.hasItem(ofApps: ["com.example.meter"], among: []))
+    }
+
     @Test("The rows are rewritten into the saved order, left to right, with no ties")
     func savedOrderWins() throws {
         let seats = try #require(NativeRevealSeats.siblingSeats(order: Self.saved, weights: Self.rows, ascending: false))

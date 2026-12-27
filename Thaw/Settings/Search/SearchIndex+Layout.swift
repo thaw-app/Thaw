@@ -84,6 +84,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "layout.leadingBar",
+            title: "Show hidden items on the left",
+            descriptionText: String(localized: "Keeps your Hidden items in the menu bar after the front app’s menus."),
+            pane: .menuBarLayout,
+            section: "After the app’s menus",
+            keywords: String(
+                localized: "left, hidden, always, row, thaw bar, icons, menu",
+                comment: "Words that find the Show hidden items on the left setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "layout.resetMenuBarLayout",
             title: "Reset menu bar layout",
             descriptionText: String(localized: "Moves every movable item except the \(Constants.displayName) icon to the selected section, just like a fresh install."),

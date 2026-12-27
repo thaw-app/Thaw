@@ -40,7 +40,7 @@ struct IconPaneBar: View {
     private var appBar: some View {
         HStack(spacing: ThawSpacing.hairline) {
             HStack(spacing: ThawSpacing.base) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image(.thawGlyph)
                     .resizable()
                     .scaledToFit()
                     .frame(width: appIcon, height: appIcon)
@@ -123,7 +123,7 @@ struct IconPaneBar: View {
                 }
         }
         .buttonStyle(.plain)
-        .background(IconPaneMenuAnchor { state.moreAnchor = $0 })
+        .background(PanelMenuAnchor { state.moreAnchor = $0 })
         .help(Text(verbatim: IconPaneMoreMenu.name(updateAvailable: updateAvailable)))
         .accessibilityLabel(Text(verbatim: IconPaneMoreMenu.name(updateAvailable: updateAvailable)))
         .modifier(PanelToolChrome(place: .bar, isFocused: state.focus == .more))
@@ -145,32 +145,6 @@ nonisolated extension IconPaneKeys {
         let selected = IconPaneArrange.selected(selection, in: content)
         guard !selected.isEmpty else { return [.layoutSwitch, .settings, .more, .pin] }
         return IconPaneArrange.destinations(of: selected, in: content).map(IconPaneTarget.destination) + [.deselectAll]
-    }
-}
-
-/// The view a sidebar menu opens under, handed to set: the frame of the button or row behind it.
-struct IconPaneMenuAnchor: NSViewRepresentable {
-    let set: (NSView) -> Void
-
-    func makeNSView(context _: Context) -> NSView {
-        let view = FlippedView()
-        set(view)
-        return view
-    }
-
-    func updateNSView(_ view: NSView, context _: Context) {
-        set(view)
-    }
-
-    /// Top-down, so the menu opens below the bottom edge.
-    private final class FlippedView: NSView {
-        override var isFlipped: Bool {
-            true
-        }
-
-        override func hitTest(_: NSPoint) -> NSView? {
-            nil
-        }
     }
 }
 

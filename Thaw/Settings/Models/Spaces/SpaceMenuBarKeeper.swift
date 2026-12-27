@@ -221,17 +221,21 @@ extension SpaceMenuBarKeeper {
         }
     }
 
+    private static func agentPIDs() -> Set<pid_t> {
+        RunningApplications.shared.current.processIDs(ofApps: [SharedConstants.menuBarHostingBundleID])
+    }
+
     /// Each time MenuBarAgent comes back with a new process, as launchd restarts it.
     static func liveAgentRestarts() -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream<Void>.makeStream()
         var detector = MenuBarAgentRestartDetector()
-        let observation = NSWorkspace.shared.observe(\.runningApplications, options: [.initial, .new]) { workspace, _ in
-            let pids = Set(workspace.runningApplications.filter { $0.bundleIdentifier == SharedConstants.menuBarHostingBundleID }.map(\.processIdentifier))
-            if detector.observe(pids) {
+        _ = detector.observe(agentPIDs())
+        let watch = RunningApplicationsWatch { _ in
+            if detector.observe(agentPIDs()) {
                 continuation.yield()
             }
         }
-        continuation.onTermination = { _ in observation.invalidate() }
+        continuation.onTermination = { _ in _ = watch }
         return stream
     }
 }

@@ -318,7 +318,8 @@ extension BarCover {
 
     /// An app drawn beneath the cover all along is off its place until the others are back, and a click would meet another item.
     func waitForItem(of seat: CoveredBarLayout.Seat, wasAway: Bool, until deadline: SuspendingClock.Instant) async -> CGRect? {
-        var last: CGRect?, latest: CGRect?
+        var last: CGRect?
+        var latest: CGRect?
         while deadline > .now, !Task.isCancelled {
             let now = await Self.drawnBar(on: displayID)?.filter { $0.ownerPID == seat.ownerPID && $0.frame.width > 4 }.map(\.frame)
                 .min { abs($0.midX - seat.frame.midX) < abs($1.midX - seat.frame.midX) }

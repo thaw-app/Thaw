@@ -38,6 +38,29 @@ struct DrawnBarHitTests {
         #expect(contains(point, laneMinX: laneMinX) == isOverItem)
     }
 
+    /// Frames from a field log, macOS 27.3: a Clock timer opened around the notch, on a bar 45 points high.
+    @Test("An expanded Live Activity takes clicks on both sides of the notch, on its own display", arguments: [
+        (CGPoint(x: 2670, y: 20), 66, true),
+        (CGPoint(x: 2905, y: 20), 66, true),
+        (CGPoint(x: 2600, y: 20), 66, false),
+        (CGPoint(x: 2670, y: 20), 40, false),
+        (CGPoint(x: 750, y: 20), 66, false),
+    ] as [(CGPoint, CGFloat, Bool)])
+    func expandedLiveActivity(point: CGPoint, bottom: CGFloat, isOverItem: Bool) {
+        let external = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        let builtIn = CGRect(x: 1920, y: 0, width: 1736, height: 1127)
+        let activity = MenuBarAgentWindow.Entry(ownerPID: 1124, frame: CGRect(x: 2657.5, y: 6, width: 260.5, height: bottom - 6))
+        #expect(HIDEventManager.drawnBarContains(
+            point,
+            entries: [activity],
+            ownPID: 42,
+            destinationDisplay: point.x < external.maxX ? external : builtIn,
+            displayBounds: [external, builtIn],
+            laneMinX: point.x < external.maxX ? nil : 2885,
+            barHeight: point.x < external.maxX ? 30 : 45
+        ) == isOverItem)
+    }
+
     @Test("A frame too wide to be an item does not swallow the bar")
     func oversizedFrame() {
         let wide = [MenuBarAgentWindow.Entry(ownerPID: 500, frame: CGRect(x: 0, y: 0, width: 1920, height: 30))]

@@ -53,6 +53,7 @@ enum LateLoginArrivals {
     static func schedule(for manager: MenuBarItemManager, launchedAt: Date? = NSRunningApplication.current.launchDate) -> Task<Void, Never> {
         let elapsed = Duration.seconds(launchedAt.map { Date.now.timeIntervalSince($0) } ?? 0)
         let waits = waits(sinceLaunch: elapsed)
+        let restart: @MainActor () -> Void = { [weak manager] in manager?.host.restartApp() }
         return Task { @MainActor [weak manager] in
             await run(
                 waits: waits,
@@ -60,7 +61,7 @@ enum LateLoginArrivals {
                     guard manager != nil else { return nil }
                     let items = await MenuBarItem.getMenuBarItems()
                     // The helper has just answered, which is what shows a main process that apps refuse.
-                    if await AccessRefusalRestart.restartIfRefused(restart: { manager?.host.restartApp() }) {
+                    if await AccessRefusalRestart.restartIfRefused(restart: restart) {
                         return nil
                     }
                     guard let manager, let current = MenuBarBackendProvider.current.itemCacheSignature(items) else { return nil }

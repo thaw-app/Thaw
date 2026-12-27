@@ -72,7 +72,7 @@ struct MenuBarPanelCardsTests {
 
     @Test("While a fold settles the window grows at once and shrinks only at the end")
     func settle() async {
-        let window = MenuBarPanelWindow(content: NSView(), drawsGlass: false)
+        let window = MenuBarPanelWindow(content: NSView())
         let visible = CGRect(x: 0, y: 40, width: 1000, height: 736)
         window.place(PanelFrame(.sidebar, under: CGRect(x: 400, y: 776, width: 24, height: 24), in: visible, width: 300), size: CGSize(width: 300, height: 400))
         window.settle(for: .milliseconds(50))

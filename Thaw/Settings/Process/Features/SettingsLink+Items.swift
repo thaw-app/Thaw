@@ -122,6 +122,8 @@ final class SettingsItemsRelay {
     @ObservationIgnored private let pace: Pace
     @ObservationIgnored private var itemWatch: Task<Void, Never>?
     @ObservationIgnored private var pictureWatch: Task<Void, Never>?
+    /// Goes on counting when a page that draws pictures comes back, so its first set is a new one.
+    @ObservationIgnored private var pictureRevision = 0
     @ObservationIgnored private var colorPoll: Task<Void, Never>?
     /// A sample asked for before the settings process said its page reads the screen. The app takes none until then.
     @ObservationIgnored private var earlySample: CGDirectDisplayID??
@@ -146,7 +148,9 @@ final class SettingsItemsRelay {
             app.sampleColors(early)
         }
         // Reading and saving pictures costs the app memory and work, so it waits for a page that draws them.
-        if demand.showsPictures, pictureWatch == nil {
+        if !demand.showsPictures {
+            stopPictures()
+        } else if pictureWatch == nil {
             app.preparePictures()
             pictureWatch = followPictures()
         }
@@ -164,6 +168,11 @@ final class SettingsItemsRelay {
         itemCache = nil
         pictures = nil
         app.setCaptureDemand(.none)
+        stopPictures()
+        pictureRevision = 0
+    }
+
+    private func stopPictures() {
         guard let pictureWatch else { return }
         pictureWatch.cancel()
         self.pictureWatch = nil
@@ -196,7 +205,6 @@ final class SettingsItemsRelay {
     private func followPictures() -> Task<Void, Never> {
         Task { @MainActor [weak self, app, pace] in
             var named = [MenuBarItemTag: MenuBarItemGlyphCapture]()
-            var revision = 0
             for await captures in Observations({ app.captures() }) {
                 let isRedrawn = captures.contains { named[$0.key]?.cgImage !== $0.value.cgImage }
                 guard isRedrawn || captures.count != named.count else { continue }
@@ -205,8 +213,8 @@ final class SettingsItemsRelay {
                 }
                 guard let self, !Task.isCancelled else { return }
                 named = captures
-                revision += 1
-                pictures = SettingsItemPictures(revision: revision, tags: Array(captures.keys))
+                pictureRevision += 1
+                pictures = SettingsItemPictures(revision: pictureRevision, tags: Array(captures.keys))
                 try? await Task.sleep(for: pace.pictures)
             }
         }

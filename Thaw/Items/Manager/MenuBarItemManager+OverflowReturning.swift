@@ -111,7 +111,8 @@ extension MenuBarItemManager {
     var overflowedAppsShown: Set<String> {
         let out = appsOutForNow
         guard !out.isEmpty, let controller = sectionController, controller.revealedSection == nil else { return [] }
-        let shown = managedItems.filter { isOutForNow($0.uniqueIdentifier) && !controller.isEffectivelyConcealed($0) }
+        let isConcealed = controller.concealmentCheck()
+        let shown = managedItems.filter { isOutForNow($0.uniqueIdentifier) && !isConcealed($0) }
         return Set(shown.map(\.tag.namespace.description))
     }
 

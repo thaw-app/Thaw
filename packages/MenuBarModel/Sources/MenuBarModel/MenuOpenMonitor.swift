@@ -198,6 +198,9 @@ public final class MenuOpenMonitor {
         menuBarStrips: [CGRect],
         overlayWindowIDs: Set<CGWindowID> = MenuBarOverlayWindows.current
     ) -> Bool {
+        // Some apps close a panel by fading it out without removing it from the window list.
+        guard window.alpha != 0 else { return false }
+
         // Counting Thaw's menu-level reveal overlays would make conceal wait on itself; see MenuBarOverlayWindows.
         guard !overlayWindowIDs.contains(window.windowID) else { return false }
 

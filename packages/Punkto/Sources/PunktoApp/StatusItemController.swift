@@ -293,6 +293,8 @@ final class StatusItemController: NSObject {
         case .ellipsis: NSImage(named: isHiding ? "EllipsisFill" : "EllipsisStroke")
         case .puck: PunktoPuckIcon.image(filled: isHiding)
         case .eye: NSImage(systemSymbolName: isHiding ? "eye.slash" : "eye", accessibilityDescription: "Punkto")
+        case .chevron:
+            NSImage(systemSymbolName: isHiding ? "chevron.left" : "chevron.right", accessibilityDescription: "Punkto")
         }
         if style == .dot || style == .ellipsis {
             image?.size = Self.iconSize

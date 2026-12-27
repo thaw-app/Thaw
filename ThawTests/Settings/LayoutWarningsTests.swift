@@ -28,7 +28,7 @@ struct LayoutWarningsTests {
         let itemManager: MenuBarItemManager
 
         var body: some View {
-            Color.clear.modifier(LayoutWarningSync(state: $box.state, itemManager: itemManager))
+            Color.clear.modifier(LayoutWarningSync(state: $box.state, itemManager: itemManager, runsOutsideApplications: false))
         }
     }
 
@@ -42,13 +42,15 @@ struct LayoutWarningsTests {
         state.shortfall.isOutOfRoom = true
         #expect(state.banner(hasItemsOutOfReach: false, hasScreenRecording: true) == .outOfRoom)
         #expect(state.banner(hasItemsOutOfReach: true, hasScreenRecording: true) == .outOfReach)
+        state.runsOutsideApplications = true
+        #expect(state.banner(hasItemsOutOfReach: true, hasScreenRecording: true) == .outsideApplications)
         state.isDeniedBySystem = true
         #expect(state.banner(hasItemsOutOfReach: true, hasScreenRecording: true) == .deniedBySystem)
     }
 
     @Test(
         "Each warning draws, and no warning draws nothing",
-        arguments: [LayoutBanner.deniedBySystem, .outOfReach, .outOfRoom, .hiddenByMacOS, .noScreenRecording]
+        arguments: [LayoutBanner.deniedBySystem, .outsideApplications, .outOfReach, .outOfRoom, .hiddenByMacOS, .noScreenRecording]
     )
     func draws(banner: LayoutBanner) throws {
         let appState = AppState()

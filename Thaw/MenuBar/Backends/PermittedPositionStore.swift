@@ -173,6 +173,19 @@ struct PermittedPositionStore {
         )
     }
 
+    /// Reorders the named items among their own weights. No other row changes.
+    func reorderNamedRows(
+        desiredOrder: [String],
+        liveItems: [MenuBarItem],
+        permit: borrowing StoreWritePermit
+    ) -> [String] {
+        guard let base = base as? any NamedRowReordering,
+              StoreWriteAudit.admits(permit, write: "reorderNamedRows")
+        else { return [] }
+        StoreWriteAudit.note(permit, write: "reorderNamedRows")
+        return base.reorderNamedRows(desiredOrder: desiredOrder, liveItems: liveItems)
+    }
+
     func breakTiedSiblingWeights(
         liveItems: [MenuBarItem],
         permit: borrowing StoreWritePermit

@@ -51,3 +51,21 @@ struct FocusStandInNotice: View {
         isShownInMenuBar(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.focusmode").tagIdentifier)
     }
 }
+
+#if DEBUG
+    /// The notice shows only under Full hiding with Focus shown in Control Center and not yet replaced.
+    /// Its settings have no app behind them, so Show Focus changes only the preview's preferences.
+    #Preview("Focus is hidden") {
+        let domain = "com.stonerl.Thaw.focus-notice-preview"
+        guard let store = UserDefaults(suiteName: domain) else {
+            preconditionFailure("Could not create the preview preferences")
+        }
+        store.removePersistentDomain(forName: domain)
+        Defaults.store = store
+        let settings = LayoutSettings()
+        settings.enableNativeAppHiding = false
+        return FocusStandInNotice(settings: settings, focusShownInControlCenter: true)
+            .padding()
+            .frame(width: 640)
+    }
+#endif

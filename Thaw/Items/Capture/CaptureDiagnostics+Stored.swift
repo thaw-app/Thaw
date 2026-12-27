@@ -41,7 +41,7 @@ nonisolated extension CaptureDiagnostics {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent("stored-\(slot).png")
             guard image.writePNG(to: url) else { return }
-            NotificationCenter.default.post(name: didWriteSample, object: nil)
+            NotificationCenter.default.post(name: didWriteSample, object: directory)
             DiagLog(category: "CaptureDiagnostics").info(
                 "[CapturePixelTrace] stored item=\(item.uniqueIdentifier) owner=\(item.ownerPID) " +
                     "presence=\(String(describing: image.glyphPresenceOverNearUniformBackground())) raw=\(url.path)"

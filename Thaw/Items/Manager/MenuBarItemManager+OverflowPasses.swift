@@ -25,7 +25,7 @@ extension OverflowPassPart {
         false
     }
 
-    func cancelTasks() {}
+    func cancelTasks() { /* Most parts start no task. */ }
 }
 
 /// Held per manager, so tests share nothing.
@@ -217,7 +217,8 @@ final class OverflowArrangingHold: OverflowPassPart {
     /// A profile or a Command-drag since the drop leaves an order the user did not arrange here, or ends the pending apply.
     nonisolated static func releaseIsUserEdit(owed: [String]?, saved: [String], isPending: Bool, arrangementIsManual: Bool, nativeHiding: Bool) -> Bool {
         guard arrangementIsManual, nativeHiding, isPending, let owed else { return false }
-        let kept = Set(saved), wanted = Set(owed)
+        let kept = Set(saved)
+        let wanted = Set(owed)
         let common = owed.filter(kept.contains)
         // An item that arrived or left since the drop changes the saved order without rearranging it.
         return !common.isEmpty && common == saved.filter(wanted.contains)
@@ -253,7 +254,8 @@ final class OverflowArrangingHold: OverflowPassPart {
             }
         }
         var moved = Set(after)
-        var old = 0, new = 0
+        var old = 0
+        var new = 0
         while old < before.count, new < after.count {
             if before[old] == after[new] {
                 moved.remove(after[new])

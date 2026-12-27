@@ -89,6 +89,26 @@ extension SettingsURIResponseSuites {
             #expect(image.pixelsWide == 32 && image.pixelsHigh == 44)
         }
 
+        @Test("An item's pictureId stays while its picture looks the same, changes with it, and matches the picture sent")
+        func pictureIDFollowsThePicture() async throws {
+            func listed() async throws -> String? {
+                let data = try await payload(of: fake.send("thaw://get-items?\(callback)"))
+                return try #require(data["items"] as? [[String: Any]]).first?["pictureId"] as? String
+            }
+            #expect(try await listed() == nil, "no picture yet")
+
+            hidden.pictures[alpha.uniqueIdentifier] = try .capture(ItemsFixture.glyph(width: 32, height: 44, scale: 2))
+            let first = try #require(await listed())
+            let sent = try await payload(of: fake.send("thaw://get-item-image?id=\(alpha.uniqueIdentifier)&\(callback)"))
+            #expect(sent["pictureId"] as? String == first)
+
+            hidden.pictures[alpha.uniqueIdentifier] = try .capture(ItemsFixture.glyph(width: 32, height: 44, scale: 2))
+            #expect(try await listed() == first)
+
+            hidden.pictures[alpha.uniqueIdentifier] = try .capture(ItemsFixture.glyph(width: 30, height: 44, scale: 2))
+            #expect(try await listed() != first)
+        }
+
         @Test("A symbol standing in for a picture is sent as a template at its own size")
         func getItemImageSendsATemplateIcon() async throws {
             let symbol = try #require(NSImage(systemSymbolName: "star", accessibilityDescription: nil))

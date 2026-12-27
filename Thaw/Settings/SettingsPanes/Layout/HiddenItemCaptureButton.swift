@@ -65,7 +65,6 @@ struct HiddenItemCaptureButton: View {
 
     @State private var result: String?
     @State private var isOptionDown = false
-    @State private var flagsMonitor: Any?
     /// Read when the items or their pictures change and after a capture, so drawing doesn't walk them.
     @State private var needsPictures = false
 
@@ -89,8 +88,10 @@ struct HiddenItemCaptureButton: View {
             .thawAnimation(ThawMotion.quick, value: needsPictures, reduced: .fade)
             .onChange(of: appState.itemManager.itemCache, initial: true) { syncNeed() }
             .onChange(of: appState.imageCache.capturesByTag.mapValues { ObjectIdentifier($0.cgImage) }) { syncNeed() }
-            .onAppear(perform: watchOption)
-            .onDisappear(perform: stopWatchingOption)
+            .onChange(of: appState.mirroredLayout?.conditions.hiddenItemsNeedPictures) { syncNeed() }
+            .onModifierKeysChanged(mask: .option) { _, keys in
+                isOptionDown = keys.contains(.option)
+            }
             .popover(isPresented: isShowingResult) {
                 Text(result ?? "")
                     .font(ThawType.detail)
@@ -109,7 +110,11 @@ struct HiddenItemCaptureButton: View {
     private func capture() async throws {
         result = nil
         let retakingAll = Self.retakesAll(modifierFlags: NSEvent.modifierFlags)
-        let outcome = await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        let outcome = if let remote = appState.layoutRemote {
+            try await remote.perform(.capture(retakingAll: retakingAll)).capture
+        } else {
+            await appState.imageCache.captureHiddenItems(retakingAll: retakingAll)
+        }
         syncNeed()
         let message = Self.message(for: outcome)
         result = message
@@ -118,7 +123,7 @@ struct HiddenItemCaptureButton: View {
     }
 
     private func syncNeed() {
-        needsPictures = appState.imageCache.hiddenItemsNeedPictures
+        needsPictures = appState.mirroredLayout?.conditions.hiddenItemsNeedPictures ?? appState.imageCache.hiddenItemsNeedPictures
     }
 
     /// Whether the capture ran and left something with a picture, or had nothing to do.
@@ -135,19 +140,6 @@ struct HiddenItemCaptureButton: View {
     /// The title says what a click does now, as a menu item's Option alternate does.
     static func title(retakingAll: Bool) -> LocalizedStringResource {
         retakingAll ? "Retake All Pictures" : "Capture Hidden Items"
-    }
-
-    private func watchOption() {
-        isOptionDown = Self.retakesAll(modifierFlags: NSEvent.modifierFlags)
-        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-            isOptionDown = Self.retakesAll(modifierFlags: event.modifierFlags)
-            return event
-        }
-    }
-
-    private func stopWatchingOption() {
-        flagsMonitor.map(NSEvent.removeMonitor)
-        flagsMonitor = nil
     }
 
     static func message(for result: HiddenItemCaptureResult?) -> String {

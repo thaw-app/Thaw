@@ -102,6 +102,12 @@ enum TroubleshootingChecks {
             )
         case .menuBarFull:
             .flag("icon", "The menu bar is full, so macOS has no room for the \(app) icon.", detail: "Quit a few menu bar apps to make room.")
+        case .outsideApplications:
+            .flag(
+                "icon",
+                "\(app) runs from outside the Applications folder, so macOS can leave its icon off the menu bar.",
+                detail: "Quit \(app), move it into the main Applications folder (not the one in your home folder) and open it again."
+            )
         case .notPlaced:
             .flag(
                 "icon",

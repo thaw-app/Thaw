@@ -68,8 +68,8 @@ struct SettingsSidebarTests {
         #expect(SettingsSidebarPanes.simpleModeParts(of: .privacy) == [.privacy, .tools])
         let landing = SettingsSidebarPanes.simpleModeLanding
         #expect(!SettingsSidebarPanes.fullModeOnly.contains(landing) && SettingsSidebarPanes.simpleModeFolds[landing] == nil)
-        for part in SettingsSidebarPanes.simpleModeFolds.keys {
-            #expect(!SettingsProcessRoute.runsInOwnProcess(pane: part.rawValue, simpleMode: true, isEnabled: true), "the app draws \(part) with the page that shows it")
+        for (part, page) in SettingsSidebarPanes.simpleModeFolds {
+            #expect([part, page].allSatisfy { SettingsProcessRoute.runsInOwnProcess(pane: $0.rawValue, isEnabled: true) }, "\(part) runs where \(page) shows it")
         }
     }
 

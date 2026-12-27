@@ -75,11 +75,12 @@ extension MenuBarItemManager {
     func noteWindowsBeforeClick(on item: MenuBarItem, controller: any MenuBarSectionControlling) {
         guard host.isNativeHidingActive() else { return }
         let store: ClickedItemWindows = overflowPassState.part()
+        let isConcealed = controller.concealmentCheck()
         // A reading for an item that is hidden now is from an earlier showing, and would count every window since as the click's.
-        let shown = Set(managedItems.filter { !controller.isEffectivelyConcealed($0) }.map(\.canonicalIdentifier))
+        let shown = Set(managedItems.filter { !isConcealed($0) }.map(\.canonicalIdentifier))
         store.before = store.before.filter { shown.contains($0.key) }
         // On the bar with nothing covering it, the item can still have open what an earlier click opened.
-        let mayBeOpen = !controller.isEffectivelyConcealed(item) && coveredBar?.cover?.isClear != false
+        let mayBeOpen = !isConcealed(item) && coveredBar?.cover?.isClear != false
         let earlier = mayBeOpen ? store.before[item.canonicalIdentifier] : nil
         store.before[item.canonicalIdentifier] = earlier ?? Set(Bridging.getWindowList(option: .onScreen))
         store.clicked[item.canonicalIdentifier] = .now

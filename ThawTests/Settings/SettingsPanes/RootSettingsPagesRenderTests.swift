@@ -134,7 +134,7 @@ struct RootSettingsPagesRenderTests {
         )
         let texts = await page.texts(once: "Item arrangement")
         #expect(texts.contains { $0.contains("Drag icons from Visible to Hidden") })
-        #expect(texts.contains { $0 == "Hiding method" })
+        #expect(texts.contains { $0 == "Hiding" })
         #expect(texts.contains { $0 == "Section divider style" })
         #expect(!texts.contains { $0 == "Groups" })
         #expect(!texts.contains { $0 == "Spacers" })
@@ -474,7 +474,7 @@ enum SimpleModeSample: CaseIterable {
     var kept: String {
         switch self {
         case .general: "Launch at Login"
-        case .layout: "Hiding method"
+        case .layout: "Known macOS 27 limitations"
         case .visibility: "Hide items again"
         case .appearance: "Separate looks for Light and Dark Mode"
         case .thawBar: "\(Constants.displayName) Bar"

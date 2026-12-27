@@ -66,11 +66,11 @@ private struct ThawIconPressReader: NSViewRepresentable {
     let onPress: (Bool) -> Void
     let onGesture: (ThawIconGesture) -> Void
 
-    func makeNSView(context: Context) -> ThawIconPressView {
+    func makeNSView(context _: Context) -> ThawIconPressView {
         ThawIconPressView()
     }
 
-    func updateNSView(_ view: ThawIconPressView, context: Context) {
+    func updateNSView(_ view: ThawIconPressView, context _: Context) {
         view.gestures = gestures
         view.onPress = onPress
         view.onGesture = onGesture
@@ -84,7 +84,7 @@ final class ThawIconPressView: NSView {
     var onPress: (Bool) -> Void = { _ in /* Set by the representable. */ }
     var onGesture: (ThawIconGesture) -> Void = { _ in /* Set by the representable. */ }
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
         true
     }
 
@@ -98,16 +98,16 @@ final class ThawIconPressView: NSView {
         onGesture(ThawIconGesture.press(clickCount: event.clickCount, modifiers: event.modifierFlags))
     }
 
-    override func mouseUp(with event: NSEvent) {
+    override func mouseUp(with _: NSEvent) {
         onPress(false)
     }
 
-    override func rightMouseDown(with event: NSEvent) {
+    override func rightMouseDown(with _: NSEvent) {
         onPress(true)
         onGesture(.rightClick)
     }
 
-    override func rightMouseUp(with event: NSEvent) {
+    override func rightMouseUp(with _: NSEvent) {
         onPress(false)
     }
 

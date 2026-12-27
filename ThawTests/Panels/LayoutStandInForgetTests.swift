@@ -19,22 +19,6 @@ struct LayoutStandInForgetTests {
         return ItemsFixture.item(parts[1], bundle: parts[0], x: x, windowID: windowID)
     }
 
-    @Test("Forgetting a stand-in drops its identifier from every authored order")
-    func forgetDropsTheIdentifier() {
-        let stale = "com.example.app:Item-0"
-        let controller = RecordingSectionController(order: [
-            .visible: ["com.example.app:Item-1", stale],
-            .hidden: [stale, "com.example.other:Item-0"],
-            .alwaysHidden: ["com.example.third:Item-0"],
-        ])
-        controller.commitsOrders = true
-        controller.forgetAuthoredIdentifier(stale)
-        #expect(controller.sectionItemOrder[.visible] == ["com.example.app:Item-1"])
-        #expect(controller.sectionItemOrder[.hidden] == ["com.example.other:Item-0"])
-        #expect(controller.sectionItemOrder[.alwaysHidden] == ["com.example.third:Item-0"])
-        #expect(controller.identifierOrderCalls.count == 2, "a section without it is left alone")
-    }
-
     @Test("Forget Item is offered only for an identifier unseen since its app launched and not concealed by overflow")
     func forgetIsOfferedOnlyForGoneIdentifiers() {
         let thawStarted = Date(timeIntervalSince1970: 1000)
@@ -91,6 +75,7 @@ struct LayoutStandInForgetTests {
 
         undoManager.undo()
         #expect(controller.sectionItemOrder == order)
+        #expect(controller.identifierAssignments.map(\.0) == [.hidden], "the kit forgot its section too")
         undoManager.redo()
         #expect(controller.sectionItemOrder[.hidden] == ["com.example.other:Item-0"])
     }

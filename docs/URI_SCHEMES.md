@@ -578,13 +578,15 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 ```
 {"requestId":"6","operation":"get-items","status":"success",
  "data":{"version":1,"hasFoundItems":true,
-  "items":[{"id":"com.example.app:Item-0","name":"Example","bundleId":"com.example.app","section":"hidden"}]}}
+  "items":[{"id":"com.example.app:Item-0","name":"Example","bundleId":"com.example.app","section":"hidden",
+    "pictureId":"9f2c4b7a1d3e5f60718293a4b5c6d7e8"}]}}
 ```
 
 - `id` is the value `get-item-image` and `open-item` take. It is the same identifier `list-items` uses.
 - `name` is the name Thaw shows for the item. `bundleId` is omitted when the owner is unknown.
 - `hasFoundItems` is `false` until Thaw has read the menu bar, so an empty list then means "not yet", not "nothing hidden".
 - The list carries no pictures. Fetch each with `get-item-image`.
+- `pictureId` changes when the item's picture does, so fetch only the pictures whose `pictureId` you don't have yet. It is omitted when the item has no picture or Thaw can't tell; fetch those each time.
 - The errors are `invalidRequest` for a `section` other than `hidden` or `alwaysHidden`, and `displayUnavailable` for a display that isn't connected.
 
 #### get-item-image
@@ -594,11 +596,13 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 ```
 {"requestId":"7","operation":"get-item-image","status":"success",
  "data":{"version":1,"id":"com.example.app:Item-0","png":"iVBORw0KGgo…",
-  "width":16,"height":22,"scale":2,"isTemplate":false}}
+  "width":16,"height":22,"scale":2,"isTemplate":false,
+  "pictureId":"9f2c4b7a1d3e5f60718293a4b5c6d7e8"}}
 ```
 
 - `png` is a base64 PNG, `width` by `height` points at `scale` pixels per point.
 - `isTemplate` is `true` for a symbol standing in for a missing picture. Draw it in your own ink.
+- `pictureId` is the picture's own, to keep with it and compare with the one `get-items` lists next time.
 - The picture goes only to a `callback` whose URL scheme the requesting app handles itself, never to a web address or a broadcast. Any other request gets no answer.
 - The errors are `invalidRequest` without an `id`, `itemUnavailable` when the Thaw Bar has no item with that `id`, `pictureUnavailable` when the item has no picture yet, and `displayUnavailable` for a display that isn't connected.
 
@@ -619,7 +623,7 @@ open "thaw://get-item-image?id=com.example.app%3AItem-0&callback=myapp://thaw-re
 open "thaw://open-item?id=com.example.app%3AItem-0&button=right"
 ```
 
-Thaw posts the distributed notification `com.stonerl.Thaw.itemsDidChange` when the Thaw Bar's items or their pictures change. It carries no payload: fetch again. A burst of changes, such as a round of new pictures, posts once after it settles.
+Thaw posts the distributed notification `com.stonerl.Thaw.itemsDidChange` when the Thaw Bar's items or their pictures change. It carries no payload: fetch the list again, then the pictures whose `pictureId` changed. A burst of changes, such as a round of new pictures, posts once after it settles.
 
 ## Notes
 

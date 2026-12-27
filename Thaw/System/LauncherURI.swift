@@ -75,6 +75,8 @@ nonisolated enum LauncherURIPayload {
         let section: String
         /// The app that created the item, omitted when unknown.
         let bundleId: String?
+        /// Changes when the item's picture does. Only get-items sends it.
+        var pictureId: String?
     }
 
     struct ItemList: Codable, Equatable, Sendable {

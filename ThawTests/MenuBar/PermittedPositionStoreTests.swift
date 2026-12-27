@@ -56,6 +56,19 @@ struct PermittedPositionStoreTests {
         #expect(spy.calls == ["move", "move rewrite=true"])
     }
 
+    @Test("Reordering named items reaches the store underneath, and Manual's read-only store refuses it")
+    func namedRows() {
+        let spy = PositionStoreSpy()
+        let store = PermittedPositionStore(wrapping: spy)
+        let changed = store.reorderNamedRows(desiredOrder: ["b", "a"], liveItems: [], permit: permit())
+        #expect(changed == ["b", "a"])
+
+        let readOnly = PermittedPositionStore(wrapping: ReadOnlyPositionStore(wrapping: spy))
+        let refused = readOnly.reorderNamedRows(desiredOrder: ["a", "b"], liveItems: [], permit: permit())
+        #expect(refused.isEmpty)
+        #expect(spy.calls == ["reorderNamedRows"])
+    }
+
     @Test("Each ordering write reaches the matching write underneath and returns what it changed")
     func orderingWrites() {
         let spy = PositionStoreSpy()

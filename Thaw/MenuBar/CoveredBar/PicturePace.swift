@@ -21,39 +21,33 @@ nonisolated enum PicturePace {
         mayRunIdleWork && !isScreenLocked
     }
 
-    static let quietRounds = 10
+    /// Taking a picture means showing the app and hiding it again, so one this recent is not taken again.
+    static let freshFor: Duration = .seconds(60)
 
-    /// How many pauses to wait before the next picture. After `quietRounds` that showed no change, pictures come 2 seconds apart.
-    static func pauses(unchanged: Int, pause: TimeInterval) -> Int {
-        unchanged < quietRounds ? 1 : max(1, Int((2 / pause).rounded()))
-    }
-
-    /// False for what ends them on purpose: Native hiding turned off, or the one picture per opening taken.
+    /// False for what ends them on purpose: Native hiding turned off, or every app photographed.
     /// `wasCutShort` is for pictures that something other than the user ended.
-    static func startAgain(refreshes: Bool, wasCutShort: Bool, isNativeHiding: Bool) -> Bool {
-        (refreshes || wasCutShort) && isNativeHiding
+    static func startAgain(wasCutShort: Bool, isNativeHiding: Bool) -> Bool {
+        wasCutShort && isNativeHiding
     }
 
-    /// How many rounds in a row showed no change, by app. The apps take turns too short to reach `quietRounds` in one.
-    nonisolated struct Quiet {
-        private var unchanged: [String: Int]
+    /// When each app was last photographed, kept from one opening of the Thaw Bar to the next.
+    nonisolated struct Taken {
+        /// So a bar that cannot be covered for a while is not tried without a pause.
+        static let shortestWait: Duration = .seconds(5)
 
-        init(apps: [String]) {
-            unchanged = Dictionary(apps.map { ($0, 0) }, uniquingKeysWith: { first, _ in first })
+        private var times: [String: ContinuousClock.Instant] = [:]
+
+        mutating func note(_ app: String, at now: ContinuousClock.Instant = .now) {
+            times[app] = now
         }
 
-        mutating func note(_ app: String, isUnchanged: Bool) {
-            unchanged[app] = isUnchanged ? unchanged[app, default: 0] + 1 : 0
+        func isDue(_ app: String, at now: ContinuousClock.Instant = .now) -> Bool {
+            times[app].map { now - $0 >= PicturePace.freshFor } ?? true
         }
 
-        /// An app that is not tried again must not keep the others from slowing down.
-        mutating func drop(_ app: String) {
-            unchanged[app] = nil
-        }
-
-        /// Of the app that changed last: a slow turn of a quiet app would hold up one that still changes.
-        var rounds: Int {
-            unchanged.values.min() ?? 0
+        /// How long until one of `apps` is due. Nil when none of them was photographed.
+        func wait(for apps: [String], at now: ContinuousClock.Instant = .now) -> Duration? {
+            apps.compactMap { times[$0] }.min().map { max(Self.shortestWait, now.duration(to: $0 + PicturePace.freshFor)) }
         }
     }
 }
@@ -67,6 +61,13 @@ extension CoveredBar {
     func resumePictures() async {
         guard !Task.isCancelled, let contents else { return }
         await present(contents)
+    }
+
+    /// How long until the open Thaw Bar's pictures are taken again. Nil for never.
+    func renewal() -> Duration? {
+        guard appState.imageCache.configuration.iconRefreshInterval > 0, manager.host.isNativeHidingActive(), !readers.areInUse()
+        else { return nil }
+        return taken.wait(for: shownApps)
     }
 
     /// For a click that found no cover: willOpen cancelled what ran, and nothing took its place.

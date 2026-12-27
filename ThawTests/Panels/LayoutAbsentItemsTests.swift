@@ -311,28 +311,28 @@ struct LayoutAbsentItemsTests {
         #expect(sightings.wasAppleItemDrawnRecently(wifi))
     }
 
-    @Test("The running apps are read once, and again only after an app starts or quits")
-    func runningBundleIDsAreCached() {
-        var reads = 0
-        var changed: (@MainActor () -> Void)?
-        let running = RunningBundleIDs(
-            read: {
-                reads += 1
-                return ["com.example.app"]
-            },
-            observe: { handler in
-                changed = handler
-                return nil
-            }
+    @Test("A saved item its running app no longer has is not listed in Visible once the arrow is down")
+    func goneItemsAreNotListed() {
+        let sightings = CacheSightings()
+        let start = Date(timeIntervalSince1970: 1000), now = start.addingTimeInterval(8)
+        let kept = "com.example.kept:Item-0", gone = "com.example.kept:Item-1"
+        let bar = [FoldedField.item(kept, x: 1500, windowID: 40)]
+        sightings.recordPublished([FoldedField.item(gone, x: 1400, windowID: 41)], at: start.addingTimeInterval(-60))
+        for time in [start, start.addingTimeInterval(4), now] {
+            #expect(!sightings.isGone(gone, appLaunched: nil, now: now), "too few reads to tell")
+            sightings.recordPublished(bar, at: time)
+            sightings.recordAppsListed(bar, at: time)
+        }
+        #expect(sightings.isGone(gone, appLaunched: nil, now: now))
+        #expect(!sightings.isGone(kept, appLaunched: nil, now: now))
+        #expect(!sightings.isGone(gone, appLaunched: now, now: now), "its app has only just opened")
+        #expect(LayoutAbsentItems.isGone(gone, concealed: [], sightings: sightings))
+        #expect(!LayoutAbsentItems.isGone(gone, concealed: [kept], sightings: sightings), "its app is switched off for now")
+
+        let listed = LayoutAbsentItems.adding(
+            to: bar, in: .visible, order: [.visible: [gone, kept]], concealed: [], allowsAlwaysHidden: true,
+            present: [kept], runningBundleIDs: ["com.example.kept"], isGone: { $0 == gone }
         )
-        let first = running.current
-        let second = running.current
-        #expect(first == ["com.example.app"])
-        #expect(second == first)
-        #expect(reads == 1)
-        changed?()
-        let afterChange = running.current
-        #expect(afterChange == ["com.example.app"])
-        #expect(reads == 2)
+        #expect(listed.map(\.uniqueIdentifier) == [kept])
     }
 }

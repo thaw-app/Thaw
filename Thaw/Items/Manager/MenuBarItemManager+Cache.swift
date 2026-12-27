@@ -779,12 +779,12 @@ extension MenuBarItemManager {
         }
 
         let snapshotItemCount = items.count
-        let runningApplications = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplicationSnapshot.readSystem()
         let mergedItems = MenuBarItemCache.mergingLiveCachedItems(
             snapshotItems: items,
             previousCachedItems: itemCache.managedItems,
-            processIDs: Set(runningApplications.map(\.processIdentifier)),
-            bundleIdentifiers: runningApplications.itemOwnerNames
+            processIDs: running.processIDs,
+            bundleIdentifiers: running.bundleIdentifiers
         )
         // Publish only when the cache gave back Thaw's icon; without it the pass can't place any item.
         guard mergedItems.contains(where: { $0.tag == .visibleControlItem }) else {
@@ -807,9 +807,8 @@ extension MenuBarItemManager {
         noticeUnlockIfRepairIsOwed()
         // Window-list changes cover additions, removals, moves, reveals, and hides without an AX signature walk.
         // Use the unfiltered superset to avoid per-window IPC; off-space changes merely cost an extra walk.
-        let rawWindowIDs = Bridging.getMenuBarWindowList(option: [])
         let cloneIDs = cacheCycleState.cachedCloneWindowIDs
-        let cheap = rawWindowIDs.filter { !cloneIDs.contains($0) }
+        let cheap = Bridging.getMenuBarWindowList(option: []).filter { !cloneIDs.contains($0) }
         if let last = periodicWindowListSignature, last == cheap {
             return
         }
@@ -819,6 +818,7 @@ extension MenuBarItemManager {
         periodicWindowListSignature = cheap
 
         let items = await MenuBarItem.getMenuBarItems()
+        guard Self.isWholeBar(items, cached: itemCache.managedItems) else { return }
         let signature = MenuBarBackendProvider.current.itemCacheSignature(items) ?? []
         // Assertion-backed menu bar items use synthetic window IDs, so
         // compare stable visual-order identity instead of WindowServer IDs.

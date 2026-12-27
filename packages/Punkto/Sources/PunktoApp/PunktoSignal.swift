@@ -10,7 +10,7 @@ import Foundation
 /// What the panel process tells the menu bar process. Names carry the bundle ID so Punkto Debug never
 /// hears Punkto; any process can post one, so none carries data and the receiver reads saved settings.
 nonisolated enum PunktoSignal: String {
-    /// A setting or a grant changed, and the menu bar process reads everything again.
+    /// A setting or a grant changed, so the menu bar process updates its settings and access.
     case choicesChanged
     /// The user changed which apps to hide. The panel saved them first.
     case hiddenChanged
@@ -26,6 +26,8 @@ nonisolated enum PunktoSignal: String {
     case unpinned
     /// The panel asks the menu bar process, which stays running, to ask for Accessibility.
     case requestAccessibility
+    /// Accessibility was granted. A pinned panel is still open and reads its grants again.
+    case accessibilityGranted
     /// The user reordered the apps in the panel, which saved both lists first: the bar should follow.
     case orderChanged
     /// The panel's Check for Updates. Only the menu bar process runs the updater.

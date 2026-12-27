@@ -7,6 +7,7 @@
 
 import AppKit
 import PlatformRuntimeKit
+import PunktoEngine
 import ServiceManagement
 
 /// The model's inputs on a real Mac. The menu bar process hides; the panel process only chooses,
@@ -21,9 +22,6 @@ extension PunktoModel.Environment {
         nativeHider native: PunktoNativeHider = PunktoNativeHider(),
         usesOrderEngine: Bool = false
     ) -> PunktoModel.Environment {
-        /// The methods that may still have apps hidden, so a switch releases what the other one hid,
-        /// and keeps trying until that works.
-        var inUse: Set<PunktoHidingMethod> = []
         // Restores access to the files the user picked on an earlier launch.
         MenuBarLayoutTableAccess.shared.activateIfNeeded()
         PunktoNativeHider.appListAccess.activateIfNeeded()
@@ -40,7 +38,34 @@ extension PunktoModel.Environment {
         environment.hidingIsAvailable = {
             PunktoSettings.hidingMethod(in: defaults) == .native ? native.isAvailable : full.isAvailable
         }
-        environment.hide = { bundleIDs in
+        environment.needsAccessibilityReapply = { full.needsAccessibilityReapply }
+        environment.scanForNewItems = { full.reapply() }
+        environment.hide = makeHideAction(defaults: defaults, full: full, native: native)
+        environment.finishHiding = { await full.finishApplying() }
+        environment.menuBarIsInUse = {
+            // Every look runs the menu check, so it knows the windows from before a menu opens.
+            // The pointer is read after it, since the check can take a moment.
+            let menuIsOpen = await full.sectionContext.isAnyMenuBarItemMenuOpen()
+            return menuIsOpen || PunktoDragWatch.pointerIsInMenuBar(below: PunktoDragWatch.hoverBand)
+        }
+        guard !usesOrderEngine else { return environment }
+        environment.rememberOrder = {
+            orderKeeper.remember(chosen: PunktoSettings.hidden(in: defaults), order: PunktoSettings.hiddenOrder(in: defaults))
+        }
+        environment.restoreOrder = { orderKeeper.restoreSoon(showing: $0, chosen: PunktoSettings.hidden(in: defaults)) }
+        orderKeeper.standsAside = environment.thawIsRunning
+        return environment
+    }
+
+    private static func makeHideAction(
+        defaults: UserDefaults,
+        full: PunktoHider,
+        native: PunktoNativeHider
+    ) -> (Set<String>) -> Bool {
+        // The methods that may still have apps hidden, so a switch releases what the other one hid,
+        // and keeps trying until that works.
+        var inUse: Set<PunktoHidingMethod> = []
+        return { bundleIDs in
             let method = PunktoSettings.hidingMethod(in: defaults)
             @MainActor func hide(_ apps: Set<String>, with method: PunktoHidingMethod) -> Bool {
                 switch method {
@@ -65,20 +90,6 @@ extension PunktoModel.Environment {
             defaults.set(!reached, forKey: PunktoSettings.hidingFailedKey)
             return reached
         }
-        environment.finishHiding = { await full.finishApplying() }
-        environment.menuBarIsInUse = {
-            // Every look runs the menu check, so it knows the windows from before a menu opens.
-            // The pointer is read after it, since the check can take a moment.
-            let menuIsOpen = await full.sectionContext.isAnyMenuBarItemMenuOpen()
-            return menuIsOpen || PunktoDragWatch.pointerIsInMenuBar(below: PunktoDragWatch.hoverBand)
-        }
-        guard !usesOrderEngine else { return environment }
-        environment.rememberOrder = {
-            orderKeeper.remember(chosen: PunktoSettings.hidden(in: defaults), order: PunktoSettings.hiddenOrder(in: defaults))
-        }
-        environment.restoreOrder = { orderKeeper.restoreSoon(showing: $0, chosen: PunktoSettings.hidden(in: defaults)) }
-        orderKeeper.standsAside = environment.thawIsRunning
-        return environment
     }
 
     /// The panel process: saving a choice signals the menu bar process, which does the hiding.
@@ -103,6 +114,7 @@ extension PunktoModel.Environment {
             // The menu bar process runs the updater, which schedules by the new setting.
             PunktoSignal.choicesChanged.post()
         }
+        environment.setHidesOverrideIndicator = { await chooseOverrideIndicator($0, in: defaults) }
         environment.chooseIcon = {
             var saved = false
             PunktoPanelProcess.pickFile { saved = PunktoCustomIcon.choose() }
@@ -179,6 +191,10 @@ extension PunktoModel.Environment {
         environment.hidingFailed = { PunktoSettings.hidingFailed(in: defaults) }
         environment.showsBar = { PunktoSettings.showsBar(in: defaults) }
         environment.setShowsBar = { defaults.set($0, forKey: PunktoSettings.showsBarKey) }
+        environment.runsOutsideApplications = { PunktoModel.isOutsideApplications(Bundle.main.bundleURL) }
+        environment.hidesOverrideIndicator = { PunktoOverrideIndicator.isOn(in: defaults) }
+        environment.movedOverrideIndicator = { defaults.bool(forKey: PunktoSettings.movedOverrideIndicatorKey) }
+        environment.setMovedOverrideIndicator = { defaults.set($0, forKey: PunktoSettings.movedOverrideIndicatorKey) }
         environment.canReorder = { RuntimePositionStoreAdapter().positionsDomainIsAccessible() }
         environment.accessibilityIsLimited = { PunktoAccessibility.isLimited }
         return environment
