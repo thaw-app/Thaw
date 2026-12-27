@@ -84,9 +84,9 @@ final class MissionControlShieldProbe {
     /// displaced, calibrating, or only briefly settled.
     static nonisolated let activeInterval: TimeInterval = 0.1
 
-    /// The rate once the probe has been at rest for restSettleInterval: a fifth
-    /// of the wakeups, catching Mission Control within half a second.
-    static nonisolated let restInterval: TimeInterval = 0.5
+    /// The rate once the probe has been at rest for restSettleInterval: a tenth
+    /// of the wakeups, catching Mission Control within about a second.
+    static nonisolated let restInterval: TimeInterval = 1
 
     /// How long the probe must sit exactly at rest before its poll slows from
     /// activeInterval to restInterval.
@@ -257,7 +257,7 @@ final class MissionControlShieldProbe {
     /// where it was left.
     ///
     /// The active rate until the probe has rested for restSettleInterval; the
-    /// cost is noticing Mission Control up to half a second late after that.
+    /// cost is noticing Mission Control about a second late after that.
     static nonisolated func tickInterval(atRestFor restDuration: Duration?) -> TimeInterval {
         guard let restDuration,
               restDuration >= restSettleInterval
