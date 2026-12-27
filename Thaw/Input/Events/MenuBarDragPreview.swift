@@ -17,9 +17,19 @@ final class MenuBarDragPreview {
     private var preview: Task<Void, Never>?
     private var panel: NSPanel?
     private var lastMove = ContinuousClock.now
+    private let isPressed: () -> Bool
+    private let sample: () async -> ScreenCapture.DragPreview?
 
     /// About three seconds of pointer movement without a drag window.
     static let awaitingLimit = 66
+
+    init(
+        isPressed: @escaping () -> Bool = { CGEventSource.buttonState(.combinedSessionState, button: .left) },
+        sample: @escaping () async -> ScreenCapture.DragPreview? = MenuBarDragPreview.sampleDragPreview
+    ) {
+        self.isPressed = isPressed
+        self.sample = sample
+    }
 
     /// A recent seat can outlive its item. Never pair its pixels with a different item's cached icon.
     /// Without a seat the item's frame is rebased to the pointer's display, like the hit test that found it.
@@ -39,12 +49,15 @@ final class MenuBarDragPreview {
 
     /// Read the seat before the system lifts the icon and its neighbors slide across.
     func prepare(displayID: CGDirectDisplayID, bounds: CGRect, cached: MenuBarItemGlyphCapture?) {
-        source = Task {
-            let seat = await ScreenCapture.withOneshotCaptureTicket {
+        prepare(cached: cached) {
+            await ScreenCapture.withOneshotCaptureTicket {
                 await MenuBarCaptureServiceClient.liveGeometry.captureDragSource(displayID: displayID, bounds: bounds)
             }
-            return Self.sourceImage(seat: seat, cached: cached)
         }
+    }
+
+    func prepare(cached: MenuBarItemGlyphCapture?, readSeat: @escaping () async -> ScreenCapture.MenuBarHostingCapture?) {
+        source = Task { await Self.sourceImage(seat: readSeat(), cached: cached) }
     }
 
     static func sourceImage(seat: ScreenCapture.MenuBarHostingCapture?, cached: MenuBarItemGlyphCapture?) -> MenuBarItemGlyphCapture? {
@@ -63,12 +76,12 @@ final class MenuBarDragPreview {
             return
         }
         guard preview == nil else { return }
-        preview = Task { [weak self] in
+        preview = Task { [weak self, isPressed, sample] in
             guard let image = await source.value,
                   let id = await Self.replacementWindowID(
-                      whilePressed: { Self.isLeftButtonDown },
+                      whilePressed: isPressed,
                       isMoving: { self?.hasJustMoved ?? false },
-                      sample: { await Self.sampleDragPreview() }
+                      sample: sample
                   )
             else { return }
             self?.show(image)
@@ -76,7 +89,7 @@ final class MenuBarDragPreview {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(100))
                 guard !Task.isCancelled else { return }
-                if !Self.isLeftButtonDown || !Bridging.isWindowOnScreen(id) {
+                if !isPressed() || !Bridging.isWindowOnScreen(id) {
                     self?.stop()
                     return
                 }
@@ -84,15 +97,11 @@ final class MenuBarDragPreview {
         }
     }
 
-    private static var isLeftButtonDown: Bool {
-        CGEventSource.buttonState(.combinedSessionState, button: .left)
-    }
-
     private var hasJustMoved: Bool {
         ContinuousClock.now - lastMove < .seconds(1)
     }
 
-    private static func sampleDragPreview() async -> ScreenCapture.DragPreview? {
+    static func sampleDragPreview() async -> ScreenCapture.DragPreview? {
         await ScreenCapture.withOneshotCaptureTicket {
             await MenuBarCaptureServiceClient.liveGeometry.dragPreview()
         }
