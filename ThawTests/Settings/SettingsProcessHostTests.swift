@@ -341,4 +341,27 @@ struct SettingsProcessHostTests {
         #expect(await settingsLinkWait { calls.processEnds == 1 })
         #expect(calls.openedInApp == shownInApp)
     }
+
+    @Test("A start that failed in time is recovered even when the app hears of it late")
+    func lateNews() async throws {
+        let host = host(startupGrace: .seconds(1))
+        #expect(host.show(pane: "General"))
+        try #require(child.launches.first).onEnd(1)
+        // Holds the main actor past the grace.
+        usleep(1_200_000)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == ["General"])
+    }
+
+    @Test("A process that fails after handing its page to the app doesn't bring another page up")
+    func failureAfterHandOver() async throws {
+        let host = host()
+        #expect(host.show(pane: "General"))
+        let launched = try #require(child.launches.first)
+        launched.end.send(.openInApp(pane: "Menu Bar Layout"))
+        #expect(await settingsLinkWait { calls.openedInApp == ["Menu Bar Layout"] })
+        launched.onEnd(1)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == ["Menu Bar Layout"])
+    }
 }
