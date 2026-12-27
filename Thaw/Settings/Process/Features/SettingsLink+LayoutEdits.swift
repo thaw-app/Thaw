@@ -49,6 +49,8 @@ final class LayoutEditReceiver {
         private weak var receiver: LayoutEditReceiver?
         private var badge: LayoutEdit<String>.BadgeNeighbors?
         private var ending: Ending?
+        /// Its watchdog gave the section up, so the late end of its move says nothing about the next one.
+        private var isReleased = false
 
         init(section: MenuBarSectionName, receiver: LayoutEditReceiver) {
             self.section = section
@@ -63,6 +65,7 @@ final class LayoutEditReceiver {
         var isStabilizing: Bool {
             get { receiver?.moving.contains(section) ?? false }
             set {
+                guard !isReleased else { return }
                 if newValue { receiver?.moving.insert(section) } else { receiver?.moving.remove(section) }
             }
         }
@@ -80,6 +83,8 @@ final class LayoutEditReceiver {
         func resetStabilizingStateIfNeeded() {
             guard isStabilizing else { return }
             isStabilizing = false
+            isReleased = true
+            receiver?.bars[section] = nil
             ending?.end(.accepted)
         }
     }
@@ -98,11 +103,11 @@ final class LayoutEditReceiver {
         }
     }
 
-    /// How many ended edits are told of. The page waits for one per section at most.
-    private static let endedLimit = 32
+    /// How many ended edits of a section are told of. The page waits for one per section, and its folder places.
+    private static let endedLimit = 4
 
     private var moving = Set<MenuBarSectionName>()
-    private var ended: [LayoutEditLink.Ended] = []
+    private var ended = [MenuBarSectionName: [LayoutEditLink.Ended]]()
 
     /// Every edit this settings process sent, so one that arrives again gets the first one's answer.
     @ObservationIgnored private var edits = [UUID: Task<LayoutEditRunner.Outcome, Never>]()
@@ -120,7 +125,7 @@ final class LayoutEditReceiver {
     /// Nil until an edit has been made, so nothing is sent for a page that is only looked at.
     var progress: LayoutEditLink.Progress? {
         guard !moving.isEmpty || !ended.isEmpty else { return nil }
-        return .init(moving: moving.sorted { $0.rawValue < $1.rawValue }, ended: ended)
+        return .init(moving: moving.sorted { $0.rawValue < $1.rawValue }, ended: ended.values.flatMap(\.self))
     }
 
     func answer(_ payload: Data) async throws -> Data {
@@ -135,14 +140,14 @@ final class LayoutEditReceiver {
     /// Forgets the edits of a settings process that has ended. One under way still runs to its end.
     func processEnded() {
         edits = [:]
-        ended = []
+        ended = [:]
     }
 
     private func begin(_ request: LayoutEditLink.Request) -> Task<LayoutEditRunner.Outcome, Never> {
         let edit = Task { @MainActor [self] in
             let outcome = await carryOut(request)
             if edits[request.id] != nil {
-                ended = (ended + [.init(id: request.id, outcome: outcome)]).suffix(Self.endedLimit)
+                ended[request.edit.section] = ((ended[request.edit.section] ?? []) + [.init(id: request.id, outcome: outcome)]).suffix(Self.endedLimit)
             }
             return outcome
         }

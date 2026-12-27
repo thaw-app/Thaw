@@ -63,20 +63,20 @@ private final class PageBar: LayoutEditSurface {
 @MainActor
 private final class HeldBar {
     private(set) var moves = 0
-    private var held: CheckedContinuation<Void, Never>?
+    private var held = [CheckedContinuation<Void, Never>]()
     /// Whether the watchdog's wait is over at once.
     var watchdogBites = false
 
+    /// Ends the move held longest.
     func letGo() {
-        held?.resume()
-        held = nil
+        held.removeFirst().resume()
     }
 
     var engine: LayoutEditEngine {
         LayoutEditEngine(
             move: { _, _, _ in
                 self.moves += 1
-                await withCheckedContinuation { self.held = $0 }
+                await withCheckedContinuation { self.held.append($0) }
                 return true
             },
             seat: { _, _, _, commit in commit() },
@@ -243,6 +243,45 @@ struct SettingsLinkLayoutEditsTests {
         sendProgress(wire, to: mirror)
         #expect(!bar.isDimmed)
         menuBar.letGo()
+    }
+
+    @Test("The late end of a move the watchdog gave up leaves the next move of the bar held")
+    func lateEnd() async throws {
+        let wire = makeWire()
+        let mirror = connect(wire)
+        defer { withExtendedLifetime(mirror) {} }
+        menuBar.watchdogBites = true
+        LayoutEditRunner(appState: page).run(drop, on: bar, finish: bar.finish)
+        #expect(await settingsLinkWait { bar.isFree && menuBar.moves == 1 })
+        menuBar.watchdogBites = false
+
+        let nextBar = PageBar()
+        LayoutEditRunner(appState: page).run(drop, on: nextBar, finish: nextBar.finish)
+        #expect(await settingsLinkWait { menuBar.moves == 2 })
+        menuBar.letGo()
+        try await Task.sleep(for: .milliseconds(100))
+        let payload = try #require(wire.feature.statuses[Link.edits]?())
+        #expect(SettingsLinkPayload.decode(LayoutEditLink.Progress.self, from: payload)?.moving == [.visible])
+        menuBar.letGo()
+        #expect(await settingsLinkWait { nextBar.isFree })
+    }
+
+    @Test("Another section's edits don't push out an outcome the page may still wait for")
+    func outcomesStay() async throws {
+        let wire = makeWire()
+        world.seat(items, in: .hidden)
+        func edit(_ section: MenuBarSectionName) async throws -> UUID {
+            let names = items.map(\.uniqueIdentifier)
+            let request = LayoutEditLink.Request(edit: .reorder(.init(item: names[2], order: names, previousOrder: names, section: section)), badge: nil)
+            _ = try await wire.feature.requests[Link.edit]?(#require(SettingsLinkPayload.encode(request)))
+            return request.id
+        }
+        let waiting = try await edit(.visible)
+        for _ in 0 ..< 40 { _ = try await edit(.hidden) }
+        let payload = try #require(wire.feature.statuses[Link.edits]?())
+        let ended = try #require(SettingsLinkPayload.decode(LayoutEditLink.Progress.self, from: payload)?.ended)
+        #expect(ended.contains { $0.id == waiting })
+        #expect(ended.count < 10)
     }
 
     @Test("The places of the folders a drop passed are sent once the app has taken the drop")
