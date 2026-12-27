@@ -1218,7 +1218,7 @@ final class MenuBarItemManager {
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
-    private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     func performSetup(with appState: AppState) async {
         MenuBarItemManager.diagLog.debug("performSetup: starting MenuBarItemManager setup")
