@@ -14,6 +14,7 @@ import SwiftUI
 @MainActor
 protocol StatusIconPublishing: AnyObject {
     func publish(_ state: StatusIconPreviewState)
+    func hide()
 }
 
 extension StatusItemPublisher: StatusIconPublishing {}
@@ -124,9 +125,21 @@ final class StatusIconWidgetController {
         updateSampling()
     }
 
+    /// Whether the icon is in the menu bar at all. Its design stays saved while it is off.
+    var showsInMenuBar: Bool {
+        defaults.object(forKey: WidgetKeys.showsInMenuBar) as? Bool ?? true
+    }
+
+    func setShowsInMenuBar(_ newValue: Bool) {
+        defaults.set(newValue, forKey: WidgetKeys.showsInMenuBar)
+        updateSampling()
+        republish()
+        onEdit()
+    }
+
     /// Reads only while somebody can see the result.
     private func updateSampling() {
-        if isStarted, isLive, isAwake, !isHidden || isPreviewed {
+        if isStarted, isLive, isAwake, (showsInMenuBar && !isHidden) || isPreviewed {
             sampler.start()
         } else {
             sampler.stop()
@@ -154,6 +167,11 @@ final class StatusIconWidgetController {
     /// Redraws the icon only when what it shows changed: most samples differ in a reading it doesn't use.
     /// Both halves count, as 24.9% and 25.1% read as 25% but light one dot and two.
     private func publish(_ state: StatusIconPreviewState) {
+        guard showsInMenuBar else {
+            lastPublished = nil
+            publisher.hide()
+            return
+        }
         let content = PublishedContent(displayed: state.displayed, drawn: state.drawn)
         guard content != lastPublished else { return }
         lastPublished = content

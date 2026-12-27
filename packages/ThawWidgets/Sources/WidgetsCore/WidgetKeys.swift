@@ -19,4 +19,5 @@ enum WidgetKeys {
     static let size = prefix + "size"
     static let thickness = prefix + "thickness"
     static let statusColors = prefix + "statusColors"
+    static let showsInMenuBar = prefix + "showsInMenuBar"
 }
