@@ -70,6 +70,64 @@ struct NotchOverflowGroupTests {
     }
 }
 
+@Suite("Notch overflow oversized group check")
+struct NotchOverflowOversizedTests {
+    private static var controls: ControlUIDs {
+        ControlUIDs(visible: "chevron", hidden: "H", alwaysHidden: "AH")
+    }
+
+    private static func plan(
+        lane: [String],
+        unmanaged: [String],
+        widths: [String: CGFloat],
+        groups: [[String]],
+        availableWidth: CGFloat
+    ) -> LayoutSolver.NotchOverflowResult {
+        LayoutSolver.planNotchOverflow(
+            desiredFiltered: lane + ["chevron", "H", "AH"],
+            unmanagedUIDs: unmanaged,
+            controlUIDs: controls,
+            sectionMap: [:],
+            uidWidths: widths.merging(["chevron": 10]) { $1 },
+            availableWidth: availableWidth,
+            groups: MenuBarItemGroupPolicy.GroupSet(groups: groups)
+        )
+    }
+
+    @Test("A group that fits an empty bar but not beside the profile items stops the scan")
+    func groupThatDoesNotFitStopsTheScan() {
+        // Chevron 10 plus profile items 80 leaves 10 of 100. The group (20)
+        // fits an empty bar, so it is not oversized: it overflows and the scan
+        // stops, taking the smaller item to its left with it.
+        let result = Self.plan(
+            lane: ["s", "g1", "g2", "p1", "p2"],
+            unmanaged: ["s", "g1", "g2"],
+            widths: ["s": 5, "g1": 10, "g2": 10, "p1": 40, "p2": 40],
+            groups: [["g1", "g2"]],
+            availableWidth: 100
+        )
+
+        #expect(result.overflowUIDs == ["s", "g1", "g2"])
+        #expect(result.oversizedGroups.isEmpty)
+        #expect(result.updatedDesiredFiltered == ["p1", "p2", "chevron", "H", "s", "g1", "g2", "AH"])
+    }
+
+    @Test("A group wider than an empty bar overflows alone and the scan continues")
+    func groupWiderThanEmptyBarIsSkipped() {
+        // Chevron 10 plus the group (100) can never fit in 100.
+        let result = Self.plan(
+            lane: ["s", "g1", "g2", "p1"],
+            unmanaged: ["s", "g1", "g2"],
+            widths: ["s": 5, "g1": 50, "g2": 50, "p1": 40],
+            groups: [["g1", "g2"]],
+            availableWidth: 100
+        )
+
+        #expect(result.overflowUIDs == ["g1", "g2"])
+        #expect(result.oversizedGroups == [["g1", "g2"]])
+    }
+}
+
 @Suite("Notch overflow with dividers out of order")
 struct NotchOverflowDividerOrderTests {
     @Test("Always Hidden ahead of Hidden leaves the layout as it is instead of crashing")

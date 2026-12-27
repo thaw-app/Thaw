@@ -165,6 +165,7 @@ extension LayoutSolver {
             let fitted = fitFromTrailingEdge(
                 profileUnits,
                 startingWidth: chevronWidth,
+                emptyBarWidth: chevronWidth,
                 availableWidth: availableWidth,
                 oversized: &oversized
             )
@@ -175,6 +176,7 @@ extension LayoutSolver {
             let fitted = fitFromTrailingEdge(
                 unmanagedUnits,
                 startingWidth: profileBaseline,
+                emptyBarWidth: chevronWidth,
                 availableWidth: availableWidth,
                 oversized: &oversized
             )
@@ -302,13 +304,16 @@ extension LayoutSolver {
     /// trailing run with no holes, the contract the caller's "leftmost
     /// overflows first" rebuild depends on.
     ///
-    /// The one exception is a group that could not fit even in an empty bar.
+    /// The one exception is a group that could not fit even in an empty bar,
+    /// meaning `emptyBarWidth` (the chevron) plus the group, not
+    /// `startingWidth`, which may already hold the profile items.
     /// Breaking on it would cascade every unit to its left into hidden and empty
     /// the visible section over one oversized cluster, so it overflows whole and
     /// the scan continues past it.
     private static nonisolated func fitFromTrailingEdge(
         _ units: [OverflowUnit],
         startingWidth: CGFloat,
+        emptyBarWidth: CGFloat,
         availableWidth: CGFloat,
         oversized: inout [OverflowUnit]
     ) -> Set<[String]> {
@@ -321,7 +326,7 @@ extension LayoutSolver {
                 fitted.insert(unit.members)
                 continue
             }
-            if unit.isGroup, startingWidth + unit.width > availableWidth {
+            if unit.isGroup, emptyBarWidth + unit.width > availableWidth {
                 oversized.append(unit)
                 continue
             }
