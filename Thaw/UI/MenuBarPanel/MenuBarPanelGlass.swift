@@ -53,18 +53,26 @@ private struct PanelGlass<S: InsettableShape>: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if surface == .standard, reduceTransparency || contrast == .increased {
-            content
-                .clipShape(shape)
-                .thawGlass(.panel, in: shape)
-        } else {
-            // One view for glass and solid: the switch is inside the content, and a branch for each would make the
-            // content anew as it flips, losing the keyboard's and VoiceOver's place.
-            content
-                .clipShape(shape)
-                .background(shape.fill(surface == .solid ? Color(nsColor: .windowBackgroundColor) : .clear))
-                .glassEffect(glass, in: shape)
-                .overlay(shape.strokeBorder(edge).allowsHitTesting(false))
+        // The surfaces differ only behind and over the content. The switch is inside the content, and a branch
+        // around it would make it anew, losing the keyboard's and VoiceOver's place.
+        content
+            .clipShape(shape)
+            .background { backdrop }
+            .glassEffect(glass, in: shape)
+            .overlay(shape.strokeBorder(edge).allowsHitTesting(false))
+    }
+
+    /// Whether ThawUI draws the panel, with its own edge for these settings.
+    private var isAccessible: Bool {
+        surface == .standard && (reduceTransparency || contrast == .increased)
+    }
+
+    @ViewBuilder
+    private var backdrop: some View {
+        if surface == .solid {
+            shape.fill(Color(nsColor: .windowBackgroundColor))
+        } else if isAccessible {
+            Color.clear.thawGlass(.panel, in: shape)
         }
     }
 
@@ -72,7 +80,7 @@ private struct PanelGlass<S: InsettableShape>: ViewModifier {
         switch surface {
         case .solid: .identity
         case .controlCenter: PanelGlassFinish.controlCenter ?? .regular
-        case .standard: .regular
+        case .standard: isAccessible ? .identity : .regular
         }
     }
 

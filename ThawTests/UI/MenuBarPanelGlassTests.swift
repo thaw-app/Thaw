@@ -57,19 +57,23 @@ struct MenuBarPanelGlassTests {
         #expect(size(usesGlass: true) == size(usesGlass: false))
     }
 
-    @Test("Turning the glass off and on keeps the content, so the keyboard's place in it isn't lost", .timeLimit(.minutes(1)))
-    func contentSurvivesTheSwitch() async throws {
+    @Test("Turning the glass off and on keeps the content, so the keyboard's place in it isn't lost", arguments: [false, true], [false, true])
+    func contentSurvivesTheSwitch(reduceTransparency: Bool, increasedContrast: Bool) async throws {
         let choice = GlassChoice()
         let made = MadeViews()
-        let host = NSHostingView(rootView: SwitchedPanel(choice: choice, made: made))
+        let host = NSHostingView(rootView: SwitchedPanel(choice: choice, made: made)
+            .environment(\._accessibilityReduceTransparency, reduceTransparency)
+            .environment(\._colorSchemeContrast, increasedContrast ? .increased : .standard))
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 200, height: 100), styleMask: .borderless, backing: .buffered, defer: true)
         window.contentView = host
         for usesGlass in [true, false, true] {
             choice.usesGlass = usesGlass
-            while made.lastDrawn != usesGlass {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while made.lastDrawn != usesGlass, deadline > .now {
                 try await Task.sleep(for: .milliseconds(5))
                 host.layoutSubtreeIfNeeded()
             }
+            try #require(made.lastDrawn == usesGlass)
         }
         #expect(made.count == 1)
     }
