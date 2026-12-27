@@ -194,7 +194,7 @@ extension MenuBarAppearanceEditor {
         ThawSection {
             Text("Advanced")
         } content: {
-            dynamicAppearanceToggle
+            LookConditionToggles(configuration: edited)
             BuiltInDisplayOnlyToggle(settings: appState.settings.appearance).fullModeOnly()
             if case .settings = location {
                 removeOwnLooksRow
@@ -246,12 +246,6 @@ extension MenuBarAppearanceEditor {
         } footer: {
             Text("Draws black over the corners of every display, so they look rounded.")
         }
-    }
-
-    private var dynamicAppearanceToggle: some View {
-        Toggle("Separate looks for Light and Dark Mode", isOn: edited.isDynamic)
-            .settingsSearchAnchor("appearance.isDynamic")
-            .annotation("Choose which one you're editing at the top of this pane.")
     }
 
     private var appearanceModePicker: some View {

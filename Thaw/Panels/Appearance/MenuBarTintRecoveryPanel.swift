@@ -35,8 +35,8 @@ final class MenuBarTintRecovery {
         NSWindow.Level(rawValue: ownerLevel.rawValue + 1)
     }
 
-    func setShown(_ shown: Bool) {
-        panel?.setShown(shown)
+    func setShown(_ shown: Bool, fading: Bool = false) {
+        panel?.setShown(shown, fading: fading)
     }
 
     func close() {
@@ -53,6 +53,8 @@ private final class MenuBarTintRecoveryPanel: NSPanel {
     private let backdrop: CALayer
     private let shapeMask = CAShapeLayer()
     private var color: CGColor
+    /// What setShown last asked for, which isVisible trails while the panel fades out.
+    private var isWanted = false
 
     init?(color: CGColor) {
         guard let backdrop = (NSClassFromString("CABackdropLayer") as AnyObject?)?
@@ -148,14 +150,23 @@ private final class MenuBarTintRecoveryPanel: NSPanel {
         return filter
     }
 
-    func setShown(_ shown: Bool) {
-        guard shown != isVisible else { return }
+    func setShown(_ shown: Bool, fading: Bool = false) {
+        guard shown != isWanted || shown != isVisible else { return }
+        isWanted = shown
         if shown {
-            orderFrontRegardless()
-            registerAsMenuBarOverlay()
+            if !isVisible {
+                alphaValue = 0
+                orderFrontRegardless()
+                registerAsMenuBarOverlay()
+            }
+            setLookShown(true, fading: fading)
         } else {
-            unregisterAsMenuBarOverlay()
-            orderOut(nil)
+            setLookShown(false, fading: fading) { [weak self] in
+                // Shown again, or already taken away, while it faded.
+                guard let self, !isWanted, isVisible else { return }
+                unregisterAsMenuBarOverlay()
+                orderOut(nil)
+            }
         }
     }
 }

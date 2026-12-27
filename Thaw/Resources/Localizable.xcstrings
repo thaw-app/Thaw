@@ -96132,6 +96132,9 @@
         }
       }
     },
+    "Only when a window touches the menu bar" : {
+
+    },
     "Opacity" : {
       "comment" : "A label for the opacity of the menu bar.",
       "localizations" : {
@@ -141204,6 +141207,9 @@
         }
       }
     },
+    "The menu bar stays clear on a display until a window reaches it." : {
+
+    },
     "The menu bar was full at %@, so %@ showed hidden items in the %@ Bar." : {
       "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time",
       "localizations" : {
@@ -168284,6 +168290,9 @@
           }
         }
       }
+    },
+    "window, maximized, transparent, clear, desktop, automatic" : {
+      "comment" : "Words that find the Only when a window touches the menu bar setting in Settings search, separated by commas."
     },
     "zen, presenting, present, share, sharing, mirror, screen, projector, meeting" : {
       "comment" : "Words that find the Zen Mode while sharing your screen setting in Settings search, separated by commas.",

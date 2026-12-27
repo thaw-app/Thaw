@@ -139,6 +139,30 @@ struct WindowServerSpaceEventTests {
     }
 }
 
+@Suite("Window server window events")
+struct WindowServerWindowEventTests {
+    @Test("Each registered id maps to its event, and the others are ignored", arguments: [
+        (UInt32(1325), WindowServerWindowEvent?.some(.created)),
+        (804, .changed), (806, .changed), (807, .changed), (815, .changed), (816, .changed),
+        (808, nil), (1326, nil), (1401, nil), (0, nil),
+    ])
+    func mapsEventIDs(id: UInt32, event: WindowServerWindowEvent?) {
+        #expect(WindowServerWindowEvent(eventID: id) == event)
+    }
+
+    @Test("The handler gets the events that map to one until it is removed")
+    func delivery() {
+        let received = Mutex<[WindowServerWindowEvent]>([])
+        Bridging.storeWindowEventHandler { event in received.withLock { $0.append(event) } }
+        Bridging.dispatchWindowEvent(eventID: 1325)
+        Bridging.dispatchWindowEvent(eventID: 806)
+        Bridging.dispatchWindowEvent(eventID: 0)
+        Bridging.storeWindowEventHandler(nil)
+        Bridging.dispatchWindowEvent(eventID: 806)
+        #expect(received.withLock { $0 } == [.created, .changed])
+    }
+}
+
 @Suite("Menu bar look")
 struct BridgingMenuBarLookTests {
     @Test("macOS answers for the main display's menu bar, and not for a display that doesn't exist")

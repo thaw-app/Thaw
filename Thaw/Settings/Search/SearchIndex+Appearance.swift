@@ -35,6 +35,17 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "appearance.showsOnlyWhenWindowTouches",
+            title: "Only when a window touches the menu bar",
+            descriptionText: String(localized: "The menu bar stays clear on a display until a window reaches it."),
+            pane: .menuBarAppearance,
+            keywords: String(
+                localized: "window, maximized, transparent, clear, desktop, automatic",
+                comment: "Words that find the Only when a window touches the menu bar setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "appearance.showLookOnBuiltInDisplayOnly",
             title: "Built-in display only",
             descriptionText: String(localized: "Other displays keep the standard menu bar."),
