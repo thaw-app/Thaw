@@ -129,4 +129,38 @@ struct OverflowPacingTests {
         #expect(missedTwice)
         #expect(!arrived)
     }
+
+    @Test("A miss from before a pause in the reads doesn't count toward the two in a row")
+    func missGoesStale() {
+        let start = ContinuousClock.now
+        var reads = OverflowRoomReads()
+        _ = reads.isDue(isConcealing: true, at: start)
+        _ = reads.hasPillLeft(cached: ["pill"], onBar: [])
+        let resumes = reads.isDue(isConcealing: true, at: start + .seconds(30))
+        let afterPause = reads.hasPillLeft(cached: ["pill"], onBar: [])
+        #expect(resumes)
+        #expect(!afterPause)
+    }
+
+    @MainActor
+    @Test("Once two reads miss a Live Activity the bar is published again, and never while overflow hides nothing", .scratchDefaults, arguments: [true, false])
+    func freedRoomPublishes(hidesItems: Bool) async {
+        let manager = MenuBarItemManager()
+        let settings = AppSettings()
+        settings.layout.enableMenuBarItemOverflow = true
+        manager.configuration = settings
+        let controller = RecordingSectionController(order: [:])
+        controller.overflowHiddenIdentifiers = hidesItems ? ["com.example.Away:Away"] : []
+        manager.host.isNativeHidingActive = { true }
+        manager.host.sectionController = { controller }
+        let icon = ItemsFixture.item("Thaw", tag: .visibleControlItem, x: 1000, windowID: 1)
+        let activity = ItemsFixture.item("live", tag: MenuBarItemTag(namespace: .menuBarAgent, title: "live-activity-pill-com.example.food:1"), x: 900, windowID: 7)
+        manager.itemCache[.visible] = [activity, icon]
+        var published = 0
+        var reads = OverflowRoomReads()
+        for expected in [0, 1] {
+            await manager.readBarForFreedRoom(&reads, read: { [icon] }, publish: { _ in published += 1 })
+            #expect(published == (hidesItems ? expected : 0))
+        }
+    }
 }

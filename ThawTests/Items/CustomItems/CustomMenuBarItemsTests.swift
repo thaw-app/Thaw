@@ -230,6 +230,27 @@ struct CustomMenuBarItemsTests {
         #expect(harness.announced.count == written + 2)
     }
 
+    /// Finder always runs, so its Dock icon is watched for real.
+    @Test("An item follows the Dock badge of the app it opens")
+    func followsDockBadge() async throws {
+        let harness = Harness()
+        let items = harness.manager()
+        harness.start(items)
+        let id = try #require(items.add()).id
+        await waitUntil { harness.system.opens.count == 1 }
+        items.edit(id) { $0.actions = [CustomItemAction(kind: .app, target: "com.apple.finder")] }
+        let finder = "/System/Library/CoreServices/Finder.app"
+        let dock = HiddenAppBadgesTests.Dock()
+        dock.apps[finder] = "com.apple.finder"
+        dock.tiles = [DockAppTile(bundlePath: finder, badge: "4")]
+        let (badges, _) = HiddenAppBadgesTests.monitor(dock, in: LayoutEditorWorld(), hidden: [], awake: true)
+        badges.otherBundleIDs = { ["com.apple.finder"] }
+        items.showBadges(from: badges)
+        let slot = try slot(1)
+        await waitUntil { harness.description(of: slot)?.badge == "4" }
+        #expect(harness.description(of: slot)?.badge == "4")
+    }
+
     @Test("A request runs only an action the user set up")
     func requests() throws {
         let harness = Harness()
