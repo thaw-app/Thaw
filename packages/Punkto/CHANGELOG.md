@@ -14,6 +14,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+### Fixed
+
+- Quitting Punkto just after dragging a menu bar item no longer saves a drag order read while hidden items are coming back.
+
 ## [punkto-0.2.0] - 2026-12-26
 
 ### New

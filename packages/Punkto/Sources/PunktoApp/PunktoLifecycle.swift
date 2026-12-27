@@ -47,8 +47,11 @@ enum PunktoLifecycle {
         case afterStoppingEngine(waitForApps: Bool)
     }
 
-    static func quit(hasEngine: Bool, released: Bool) -> Quit {
-        if hasEngine {
+    @MainActor
+    static func quit(prepareEngine: (() -> Void)?, release: () -> Bool) -> Quit {
+        prepareEngine?()
+        let released = release()
+        if prepareEngine != nil {
             return .afterStoppingEngine(waitForApps: released)
         }
         return released ? .afterRestoringOrder : .now
