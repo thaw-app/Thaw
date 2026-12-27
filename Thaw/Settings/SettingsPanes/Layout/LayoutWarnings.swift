@@ -21,6 +21,8 @@ struct LayoutWarningState: Equatable {
     var shortfall = BarShortfall()
     /// While editing, what does not fit goes to the Thaw Bar on Done, so running out of room is no warning.
     var isEditingNativeLayout = false
+    /// The minutes left before Thaw asks macOS for captures again, or nil when it is not waiting.
+    var capturePauseMinutes: Int?
 
     var barsAreOutOfRoom: Bool {
         shortfall.isOutOfRoom && !isEditingNativeLayout
@@ -42,8 +44,14 @@ struct LayoutWarningState: Equatable {
             hasItemsOutOfReach: hasItemsOutOfReach,
             isOutOfRoom: barsAreOutOfRoom,
             hasItemsMacOSHides: !shortfall.hiddenByMacOS.isEmpty && !isEditingNativeLayout,
-            hasScreenRecording: hasScreenRecording
+            hasScreenRecording: hasScreenRecording,
+            isCapturePaused: capturePauseMinutes != nil
         )
+    }
+
+    /// Whole minutes, rounded up so the last one never reads as zero.
+    static func minutes(of pause: Duration) -> Int {
+        Int((pause / .seconds(60)).rounded(.up))
     }
 }
 
@@ -82,9 +90,21 @@ struct LayoutWarningView: View {
                 actionTitle: "Grant Access",
                 action: { appState.permissions.screenRecording.performRequest() }
             )
+        case .capturePaused:
+            SettingsWarningPill(
+                title: "macOS stopped answering screen captures",
+                message: Self.capturePausedMessage(minutes: state.capturePauseMinutes ?? 1),
+                systemImage: "exclamationmark.triangle.fill",
+                tint: .orange
+            )
         case nil:
             EmptyView()
         }
+    }
+
+    static func capturePausedMessage(minutes: Int) -> LocalizedStringResource {
+        let wait = Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide))
+        return "\(Constants.displayName) will try again in \(wait)."
     }
 
     /// Format warning names as a localized list with singular/plural sentences for subject agreement.
@@ -111,6 +131,9 @@ struct LayoutWarningSync: ViewModifier {
     @Binding var state: LayoutWarningState
     let itemManager: MenuBarItemManager
     var runsOutsideApplications = ControlItem.runsOutsideApplications
+    var capturePause: () -> Duration? = { ScreenCapture.pauseRemaining }
+
+    private static let capturePauseInterval: Duration = .seconds(10)
 
     func body(content: Content) -> some View {
         content
@@ -126,11 +149,24 @@ struct LayoutWarningSync: ViewModifier {
                     state.isDeniedBySystem = block == .deniedBySystem
                 }
             }
+            .onChange(of: appState.mirroredLayout?.conditions.capturePauseMinutes, initial: true) { _, minutes in
+                if appState.mirroredLayout != nil {
+                    state.capturePauseMinutes = minutes
+                }
+            }
             .task {
                 state.runsOutsideApplications = runsOutsideApplications
                 guard appState.mirroredLayout == nil, let item = appState.menuBarManager.controlItem(withName: .visible) else { return }
                 for await block in item.$placementBlock.values {
                     state.isDeniedBySystem = block == .deniedBySystem
+                }
+            }
+            .task {
+                guard appState.mirroredLayout == nil else { return }
+                while !Task.isCancelled {
+                    let minutes = capturePause().map(LayoutWarningState.minutes)
+                    if state.capturePauseMinutes != minutes { state.capturePauseMinutes = minutes }
+                    try? await Task.sleep(for: Self.capturePauseInterval)
                 }
             }
     }

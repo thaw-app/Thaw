@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import ThawConcurrency
 
 /// Trips when reordering activity runs away, and pauses it.
 ///
@@ -44,23 +45,22 @@ final class MoveCircuitBreaker {
 
     private var storeWrites = TimestampWindow(length: MoveCircuitBreaker.window, expiry: .pastLength)
     private var failures = TimestampWindow(length: MoveCircuitBreaker.window, expiry: .pastLength)
-    private var openUntil: ContinuousClock.Instant?
-    /// When the last cooldown ended, or ends. Measured from here, a storm that resumes as each cooldown ends keeps escalating.
-    private var quietSince: ContinuousClock.Instant?
-    private var cooldown: Duration = MoveCircuitBreaker.initialCooldown
+    private var pause = EscalatingPause(
+        initial: MoveCircuitBreaker.initialCooldown,
+        maximum: MoveCircuitBreaker.maximumCooldown,
+        resetAfter: MoveCircuitBreaker.backoffResetInterval
+    )
     private var trips = 0
 
     /// Whether reordering is paused right now.
     var isOpen: Bool {
-        guard let openUntil else { return false }
-        return ContinuousClock.now < openUntil
+        pause.remaining(at: .now) != nil
     }
 
     /// Diagnostics for the log and the audit.
     var stateDescription: String {
-        let now = ContinuousClock.now
-        let openFor = openUntil.map { max(Duration.zero, now.duration(to: $0)) } ?? .zero
-        return "trips=\(trips) open=\(isOpen) openFor=\(openFor) window=\(storeWrites.count + failures.count) cooldown=\(cooldown)"
+        let openFor = pause.remaining(at: .now)
+        return "trips=\(trips) open=\(openFor != nil) openFor=\(openFor ?? .zero) window=\(storeWrites.count + failures.count) cooldown=\(pause.nextLength)"
     }
 
     /// Records activity and trips when a limit is crossed. Returns whether the
@@ -93,19 +93,12 @@ final class MoveCircuitBreaker {
 
     /// Opens the breaker for the current cooldown and doubles it for next time.
     private func openFor(reason: String, now: ContinuousClock.Instant) {
-        // A trip long enough after the last one means the bar had settled, so
-        // the backoff starts over rather than punishing a one-off.
-        if let quietSince, quietSince.duration(to: now) > Self.backoffResetInterval {
-            cooldown = Self.initialCooldown
-        }
         trips += 1
-        openUntil = now.advanced(by: cooldown)
-        quietSince = openUntil
+        let cooldown = pause.start(at: now)
         MenuBarItemManager.diagLog.error(
             "Move circuit breaker tripped: \(reason) within \(Self.window); "
                 + "pausing reordering for \(cooldown) (\(stateDescription))"
         )
-        cooldown = min(cooldown * 2, Self.maximumCooldown)
     }
 
     /// The user retried a move by hand.
@@ -117,8 +110,7 @@ final class MoveCircuitBreaker {
     func noteUserOverride() {
         storeWrites.removeAll()
         failures.removeAll()
-        openUntil = nil
-        quietSince = quietSince.map { min($0, .now) }
+        pause.end(at: .now)
         MenuBarItemManager.diagLog.info(
             "Move circuit breaker cleared by a user move (\(stateDescription))"
         )

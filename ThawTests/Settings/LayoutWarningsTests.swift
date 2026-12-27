@@ -26,9 +26,12 @@ struct LayoutWarningsTests {
     private struct Surface: View {
         @Bindable var box: Box
         let itemManager: MenuBarItemManager
+        var capturePause: () -> Duration? = { nil }
 
         var body: some View {
-            Color.clear.modifier(LayoutWarningSync(state: $box.state, itemManager: itemManager, runsOutsideApplications: false))
+            Color.clear.modifier(
+                LayoutWarningSync(state: $box.state, itemManager: itemManager, runsOutsideApplications: false, capturePause: capturePause)
+            )
         }
     }
 
@@ -50,7 +53,7 @@ struct LayoutWarningsTests {
 
     @Test(
         "Each warning draws, and no warning draws nothing",
-        arguments: [LayoutBanner.deniedBySystem, .outsideApplications, .outOfReach, .outOfRoom, .hiddenByMacOS, .noScreenRecording]
+        arguments: [LayoutBanner.deniedBySystem, .outsideApplications, .outOfReach, .outOfRoom, .hiddenByMacOS, .noScreenRecording, .capturePaused]
     )
     func draws(banner: LayoutBanner) throws {
         let appState = AppState()
@@ -67,6 +70,40 @@ struct LayoutWarningsTests {
         }
         let empty = try render(nil).pixels()
         #expect(try render(banner).pixels() != empty)
+    }
+
+    @Test("A capture pause reaches the state in whole minutes, rounded up")
+    func surfaceFollowsCapturePause() async {
+        let appState = AppState()
+        let box = Box()
+        let render = OffscreenRender(
+            Surface(box: box, itemManager: appState.itemManager, capturePause: { .seconds(61) }).environment(appState),
+            size: Self.size
+        )
+        await render.settle { box.state.capturePauseMinutes != nil }
+        #expect(box.state.capturePauseMinutes == 2)
+        #expect(box.state.banner(hasItemsOutOfReach: false, hasScreenRecording: true) == .capturePaused)
+    }
+
+    @Test("In the settings process the pause is the app's, not one of its own")
+    func surfaceFollowsTheAppsCapturePause() async throws {
+        let appState = AppState()
+        let mirror = LayoutStateMirror(appState: appState, showsPane: { _ in true }) { _ in }
+        func send(pause minutes: Int?) throws {
+            let conditions = LayoutState.Conditions(capturePauseMinutes: minutes)
+            try mirror.feature.statuses[LayoutSettingsLink.conditions]?(#require(SettingsLinkPayload.encode(conditions)))
+        }
+        let box = Box()
+        let render = OffscreenRender(
+            Surface(box: box, itemManager: appState.itemManager, capturePause: { .seconds(600) }).environment(appState),
+            size: Self.size
+        )
+        try send(pause: 2)
+        await render.settle { box.state.capturePauseMinutes != nil }
+        #expect(box.state.capturePauseMinutes == 2)
+        try send(pause: nil)
+        await render.settle { box.state.capturePauseMinutes == nil }
+        #expect(box.state.capturePauseMinutes == nil)
     }
 
     @Test("In the settings process the out-of-reach warning's Relaunch asks the app to relaunch")

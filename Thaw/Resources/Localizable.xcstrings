@@ -6847,6 +6847,9 @@
         }
       }
     },
+    "%@ will try again in %@." : {
+      "comment" : "The app's name, then a wait such as 2 minutes"
+    },
     "%@ · %@" : {
       "localizations" : {
         "cs" : {
@@ -165153,6 +165156,9 @@
           }
         }
       }
+    },
+    "macOS stopped answering screen captures" : {
+
     },
     "macOS takes pinned Control Center items like this one off the menu bar while other icons are hidden. It comes back when you show them." : {
       "localizations" : {

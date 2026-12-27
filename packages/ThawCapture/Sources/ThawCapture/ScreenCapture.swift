@@ -39,6 +39,15 @@ public extension ScreenCapture {
 }
 
 public extension ScreenCapture {
+    /// What is left of the pause after a screenshot macOS never answered, or nil when there is none.
+    static var pauseRemaining: Duration? {
+        captureGate.remaining
+    }
+
+    internal static let captureGate = CaptureGate()
+}
+
+public extension ScreenCapture {
     /// Whether a capture asked for now would run. With no Thaw surface open it is refused, which is not a failed read.
     static var acceptsCaptures: Bool {
         captureUITicket() != nil

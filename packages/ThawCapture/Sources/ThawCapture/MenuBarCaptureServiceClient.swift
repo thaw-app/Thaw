@@ -275,6 +275,10 @@ public actor MenuBarCaptureServiceClient {
         case .captureFailed:
             Self.diagLog.warning("MenuBarCaptureService capture failed in the helper")
             return nil
+        case .captureHung:
+            // The helper exits between uses, so the app keeps the pause.
+            ScreenCapture.captureGate.noteHang()
+            return nil
         }
     }
 

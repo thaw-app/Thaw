@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import PlatformRuntimeKit
+import ThawCapture
 import ThawLayout
 
 /// What the Layout page shows of the menu bar, in parts that change apart from each other.
@@ -67,6 +68,8 @@ nonisolated enum LayoutState {
         var hiddenItemsNeedPictures = false
         var isLayoutWindowOpen = false
         var hidesOverrideIndicator = false
+        /// The app takes the pictures, so only it knows of a pause.
+        var capturePauseMinutes: Int?
     }
 
     struct NativeHiding: Codable, Equatable {
@@ -182,6 +185,7 @@ extension LayoutState.Conditions {
         hiddenItemsNeedPictures = appState.imageCache.hiddenItemsNeedPictures
         isLayoutWindowOpen = appState.navigationState.isLayoutEditorPresented
         hidesOverrideIndicator = appState.settings.layout.hideOverrideIndicator
+        capturePauseMinutes = ScreenCapture.pauseRemaining.map(LayoutWarningState.minutes)
         for item in SystemExtraItem.allCases {
             switch menuBarManager.systemExtraTakeover.status(for: item).phase {
             case .off, .ready, .active: break
