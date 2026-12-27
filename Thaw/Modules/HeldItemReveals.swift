@@ -102,20 +102,20 @@ extension MenuBarSectionControlling {
     /// Conceals a temporarily revealed item now, unless a module holds it
     /// shown with thaw://reveal-item?hold=true.
     func concealTemporarilyRevealedItemUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
-        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: concealTemporarilyRevealedItem)
+        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: concealItemShownForAWhile)
     }
 
     /// Schedules the re-concealment of a temporarily revealed item, unless a
     /// module holds it shown.
     func scheduleTemporaryItemConcealUnlessHeld(_ identifier: String, holds: HeldItemReveals? = .current, ledger: SharedSwitchReveals = .shared) {
-        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: scheduleTemporaryItemConceal)
+        handBackReveal(of: identifier, holds: holds, ledger: ledger, conceal: scheduleConcealOfItemShownForAWhile)
     }
 
     /// Conceals an item nobody holds any more, with every reveal the hold kept shown.
     func concealReleasedItem(_ identifier: String, ledger: SharedSwitchReveals = .shared) {
         for companions in ledger.takeKeptForHold(identifier) {
             for revealed in [identifier] + companions {
-                concealTemporarilyRevealedItem(revealed)
+                concealItemShownForAWhile(revealed)
             }
         }
     }

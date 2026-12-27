@@ -18,12 +18,12 @@ nonisolated enum ItemConcealment {
 extension MenuBarSectionControlling {
     /// Covers a Visible item that automatic overflow conceals, too.
     func isEffectivelyConcealed(_ item: MenuBarItem) -> Bool {
-        ItemConcealment.isConcealed(item.uniqueIdentifier, in: effectivelyConcealedIdentifiers)
+        ItemConcealment.isConcealed(item.uniqueIdentifier, in: concealedIdentifiers)
     }
 
     /// The same answer for many items. The kit goes through every running app each time it is asked.
     func concealmentCheck() -> (MenuBarItem) -> Bool {
-        let concealed = effectivelyConcealedIdentifiers
+        let concealed = concealedIdentifiers
         return { ItemConcealment.isConcealed($0.uniqueIdentifier, in: concealed) }
     }
 }

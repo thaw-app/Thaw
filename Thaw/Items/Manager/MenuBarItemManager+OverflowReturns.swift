@@ -121,7 +121,7 @@ extension MenuBarItemManager {
             widths: context.uidWidths,
             items: context.items,
             capacity: context.capacity,
-            concealed: [concealed, controller.effectivelyConcealedIdentifiers],
+            concealed: [concealed, controller.concealedIdentifiers],
             pillShortfall: pillShortfall
         )
         noteOverflowMeasured()

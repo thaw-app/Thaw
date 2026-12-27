@@ -258,7 +258,7 @@ extension MenuBarItemImageCache {
         // A stale item cache can let concealed items into this pass; the crop
         // loop rejects them against this set.
         let concealedIdentifiers = appState.menuBarManager.sectionController
-            .effectivelyConcealedIdentifiers
+            .concealedIdentifiers
         var captureResult = await captureImages(
             of: items,
             appState: appState,

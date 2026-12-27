@@ -82,7 +82,7 @@ extension HIDEventManager {
     /// The first candidate drawn under location that show-on and tooltip hit-testing count.
     private func drawnItem(in candidates: [MenuBarItem], at location: CGPoint, appState: AppState) -> MenuBarItem? {
         let controller = appState.menuBarManager.sectionController
-        let effectivelyConcealed = controller.effectivelyConcealedIdentifiers
+        let effectivelyConcealed = controller.concealedIdentifiers
         let context = Self.displayContext(for: location)
         return candidates.first { item in
             guard let bounds = MirroredBarGeometry.drawnFrame(

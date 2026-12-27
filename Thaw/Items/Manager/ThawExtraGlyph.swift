@@ -24,12 +24,35 @@ enum ThawExtraGlyph {
         if let custom = CustomItemSlot(bundleIdentifier: bundleID) {
             return customItemImage(custom, in: slotFolder)
         }
+        if bundleID == ModuleItemHiding.bundleIdentifier {
+            return cardImage(itemTitle: item.tag.title)
+        }
         let prefix = "\(ThawMenuBarIdentity.bundleIdentifier).extra."
         guard bundleID.hasPrefix(prefix),
               let standIn = SystemExtraStandIn(rawValue: String(bundleID.dropFirst(prefix.count)))
         else { return nil }
         let image = privateSymbolName(for: standIn).flatMap(SystemModuleGlyph.privateSymbol)
             ?? NSImage(systemSymbolName: symbolName(for: standIn), accessibilityDescription: nil)
+        image?.isTemplate = true
+        return image
+    }
+
+    /// The symbol of a Widgets card that has no picture yet, or nil for a card this version doesn't know. The names
+    /// match Card.symbol in the cards' package, which Thaw doesn't link.
+    private static func cardImage(itemTitle: String) -> NSImage? {
+        let name: String? = switch itemTitle {
+        case "Thaw.Card.cpu": "cpu"
+        case "Thaw.Card.memory": "memorychip"
+        case "Thaw.Card.network": "network"
+        case "Thaw.Card.battery": "battery.75percent"
+        case "Thaw.Card.storage": "internaldrive"
+        case "Thaw.Card.dock": "cable.connector"
+        case "Thaw.Card.audio": "speaker.wave.2.fill"
+        case "Thaw.Card.devices": "battery.100percent.circle"
+        case "Thaw.Card.ports": "server.rack"
+        default: nil
+        }
+        let image = name.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
         image?.isTemplate = true
         return image
     }
