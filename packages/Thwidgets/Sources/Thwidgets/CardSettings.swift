@@ -70,9 +70,37 @@ public struct CardSettings: Equatable, Sendable {
         }
     }
 
+    func visibility(of card: Card) -> CardVisibility {
+        guard offeredPlacement(of: card) == .menuBar else { return .off }
+        return alertReason(for: card).map(CardVisibility.onlyWhen) ?? .always
+    }
+
+    /// A card that already shows in the menu bar keeps where else it shows.
+    mutating func setVisibility(_ visibility: CardVisibility, of card: Card) {
+        if visibility == .off {
+            place(card, .off)
+            return
+        }
+        if offeredPlacement(of: card) == .off {
+            place(card, .menuBar)
+        }
+        if case let .onlyWhen(reason) = visibility {
+            setAlertReason(reason, for: card)
+        } else {
+            setAlertReason(nil, for: card)
+        }
+    }
+
     public func cards(on surface: CardSurface) -> [Card] {
         Card.allCases.filter { placement(of: $0).shows(on: surface) }
     }
+}
+
+/// When a card's menu bar item shows: where the card is and what it waits for, as one choice.
+enum CardVisibility: Hashable {
+    case off
+    case always
+    case onlyWhen(CardAlertReason)
 }
 
 /// A choice for all the items in the menu bar.
@@ -142,6 +170,11 @@ public struct CardSettingsStore: Sendable {
     @discardableResult
     func setAlertReason(_ reason: CardAlertReason?, for card: Card) throws -> CardSettings {
         try update { $0.setAlertReason(reason, for: card) }
+    }
+
+    @discardableResult
+    func setVisibility(_ visibility: CardVisibility, of card: Card) throws -> CardSettings {
+        try update { $0.setVisibility(visibility, of: card) }
     }
 
     @discardableResult

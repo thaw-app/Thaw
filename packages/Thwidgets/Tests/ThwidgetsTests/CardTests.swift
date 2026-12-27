@@ -144,7 +144,6 @@ struct CardSettingsTests {
         var settings = CardSettings()
         settings.place(.cpu, saved)
         #expect(settings.offeredPlacement(of: .cpu) == shown)
-        #expect(CardPlacement.offered.contains(shown))
     }
 
     @Test func `cards are off until chosen`() {
@@ -167,6 +166,22 @@ struct CardSettingsTests {
 
 struct CardAlertSettingsTests {
     private let store = CardSettingsStore(file: URL.temporaryDirectory.appending(path: "ThwidgetsTests-\(UUID().uuidString).json"))
+
+    @Test func `one choice says where a card is and what it waits for`() throws {
+        #expect(store.load().visibility(of: .cpu) == .off)
+        for choice in [CardVisibility.onlyWhen(.heat), .always, .onlyWhen(.usual), .off] {
+            try store.setVisibility(choice, of: .cpu)
+            #expect(store.load().visibility(of: .cpu) == choice)
+            #expect(store.load().placement(of: .cpu) == (choice == .off ? .off : .menuBar))
+        }
+    }
+
+    @Test func `a card that also shows elsewhere stays there when its reason changes`() throws {
+        try store.place(.cpu, .both)
+        #expect(store.load().visibility(of: .cpu) == .always)
+        try store.setVisibility(.onlyWhen(.heat), of: .cpu)
+        #expect(store.load().placement(of: .cpu) == .both)
+    }
 
     private func write(_ json: String) throws {
         try Data(json.utf8).write(to: URL(filePath: store.path))

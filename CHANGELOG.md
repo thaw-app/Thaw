@@ -43,6 +43,7 @@ the items under New and Fixed.
 - The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
 - In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
+- Each widget in Settings › Widgets takes one row, with a single menu for when it shows.
 
 ### Fixed
 

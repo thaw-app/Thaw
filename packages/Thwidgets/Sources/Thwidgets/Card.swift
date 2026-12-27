@@ -96,9 +96,6 @@ public enum CardPlacement: String, CaseIterable, Codable, Sendable {
     case window = "launcher"
     case both
 
-    /// What the settings offer. A saved choice outside it still counts.
-    static let offered: [CardPlacement] = [.off, .menuBar]
-
     public var title: String {
         switch self {
         case .off: "Off"

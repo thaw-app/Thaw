@@ -24,6 +24,7 @@ struct WidgetsView<Header: View>: View {
     @State private var manualSamples = StatusIconSamples()
     @State private var didRestoreSamples = false
     @State private var tab: WidgetsTab
+    @State private var choices = CardChoices()
     /// Whether Thaw takes the module's requests, so the option to make them is offered.
     private let canAskForAttention: Bool
     private let overview: WidgetsOverview
@@ -129,7 +130,10 @@ struct WidgetsView<Header: View>: View {
         switch tab {
         case .widgets:
             WidgetsOverviewSection(overview: overview, showsIcon: header == nil)
-            ThawSection("Live widgets") { CardPlacementRows(canAskForAttention: canAskForAttention) }
+            ThawSection("Live widgets") { CardVisibilityRows(choices) }
+            if choices.hasMenuBarCards {
+                ThawSection("Behavior") { CardOptionRows(choices, canAskForAttention: canAskForAttention) }
+            }
         case .icon:
             iconSections
         }
