@@ -16,11 +16,13 @@ struct ModuleControls: View {
     @Bindable var moduleHost: ModuleHost
     let identifier: String
     let name: String
+    /// Off on a page that shows all the module offers.
+    var showsOpen = true
 
     var body: some View {
         HStack(spacing: ThawSpacing.base) {
             if let url = moduleHost.url(ofModule: identifier) {
-                if moduleHost.isEnabled(identifier) {
+                if showsOpen, moduleHost.isEnabled(identifier) {
                     Button("Open…") { Task { await moduleHost.start(url, showingWindow: true) } }
                         .buttonStyle(.settingsGlass)
                 }
@@ -87,13 +89,15 @@ struct ModuleOpenRow: View {
     let module: ModuleIdentifier
     let title: LocalizedStringResource
     let detail: LocalizedStringResource
+    var showsOpen = true
 
     var body: some View {
         LabeledContent {
             ModuleControls(
                 moduleHost: appState.moduleHost,
                 identifier: module.rawValue,
-                name: appState.moduleHost.url(ofModule: module).flatMap { appState.moduleHost.modules[$0]?.manifest?.name } ?? module.rawValue
+                name: appState.moduleHost.url(ofModule: module).flatMap { appState.moduleHost.modules[$0]?.manifest?.name } ?? module.rawValue,
+                showsOpen: showsOpen
             )
         } label: {
             ThawRowLabel(title, detail: detail)

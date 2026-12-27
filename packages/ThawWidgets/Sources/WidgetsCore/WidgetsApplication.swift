@@ -11,7 +11,7 @@ import ThawModuleKit
 import Thwidgets
 
 /// The Widgets module app. While it runs, the widget icon is in the menu bar;
-/// opening it shows the builder.
+/// opening it shows its page in Thaw's Settings.
 public enum WidgetsApplication {
     @MainActor
     public static func run() {
@@ -62,6 +62,9 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
         )
         StatusItemPublisher.shared.onClick = { [weak self] in self?.showWindow() }
         StatusIconWidgetController.shared.start()
+        if let bundleID = Bundle.main.bundleIdentifier {
+            IconSettingsChange.observe(for: bundleID) { StatusIconWidgetController.shared.reload() }
+        }
         followThawVisibility()
         askThawForAttention()
         cards.start()
@@ -75,7 +78,9 @@ final class WidgetsAppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Thaw's Settings has everything the window has, so the window is only for a module that runs alone.
     private func showWindow() {
+        if let host = hostBundleIdentifier, let url = HostLink.widgetsSettings, HostLink.open(url, in: host, activates: true) { return }
         overview.take()
         window.show()
     }

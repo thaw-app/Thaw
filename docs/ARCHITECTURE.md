@@ -71,7 +71,7 @@ where new code goes instead.
 | `packages/ThawModuleKit/` | Script settings and profile switch events shared by Thaw and its modules | Nothing |
 | `packages/ThawAutomation/` | The Scripts module runs the user's scripts when Thaw switches profiles | `ThawModuleKit`, `ThawConcurrency`, `swift-subprocess` |
 | `packages/ThawTriggers/` | The Triggers module shows selected menu bar items while a chosen app is running | `ThawModuleKit` |
-| `packages/ThawWidgets/` | The Widgets module combines readings such as battery level and Wi-Fi signal in one menu bar icon. Its window opens with a reading of each card | `MenuBarModel`, `ThawModuleKit`, `Thwidgets`, ThawUI |
+| `packages/ThawWidgets/` | The Widgets module combines readings such as battery level and Wi-Fi signal in one menu bar icon. Settings › Widgets shows its settings, from the `WidgetsCore` library, and a notification tells the module what changed | `MenuBarModel`, `ThawModuleKit`, `Thwidgets`, ThawUI |
 | `packages/Thwidgets/` | The cards: one reading each as a menu bar item of its own, with its menu, panel and settings. Only the Widgets module uses it | Nothing |
 | `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | Nothing |
 | `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | Nothing |

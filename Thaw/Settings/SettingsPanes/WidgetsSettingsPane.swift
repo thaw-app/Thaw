@@ -8,16 +8,22 @@
 import SwiftUI
 import ThawModuleKit
 import ThawUI
+import WidgetsCore
 
-/// The widget icon, which runs in the Widgets module. The page leaves the sidebar with the module.
+/// Everything the Widgets module offers. The module draws the icon and the cards, and reads what this page saves.
 struct WidgetsSettingsPane: View {
+    private static let settings = WidgetsSettings(moduleBundleIdentifier: ModuleItemHiding.bundleIdentifier)
+
+    @Environment(AppState.self) private var appState
+
     var body: some View {
-        ThawForm {
+        WidgetsSettingsPage(Self.settings, isOn: appState.moduleHost.isEnabled(.widgets)) {
             ThawSection {
                 ModuleOpenRow(
                     module: .widgets,
                     title: "Widget icon",
-                    detail: "One menu bar icon that combines battery, Wi-Fi and other readings. It runs in Thaw Widgets, a module that comes with \(Constants.displayName)."
+                    detail: "One menu bar icon that combines battery, Wi-Fi and other readings. It runs in Thaw Widgets, a module that comes with \(Constants.displayName).",
+                    showsOpen: false
                 )
             }
         }

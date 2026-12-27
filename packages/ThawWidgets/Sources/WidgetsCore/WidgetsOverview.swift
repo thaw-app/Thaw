@@ -34,10 +34,12 @@ struct WidgetsOverviewSection: View {
     static let anchor = "overview"
 
     let overview: WidgetsOverview
+    /// Off on a page that draws the icon right below.
+    var showsIcon = true
 
     var body: some View {
         ThawSection("At a glance") {
-            if let icon = overview.icon, !icon.composition.isEmpty {
+            if showsIcon, let icon = overview.icon, !icon.composition.isEmpty {
                 HStack(spacing: ThawSpacing.gutter) {
                     CompositeStatusIcon(composition: icon.composition, samples: icon.samples, style: icon.style)
                         .frame(width: 44, height: 44)

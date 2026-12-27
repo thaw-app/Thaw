@@ -24,6 +24,7 @@ extension AppDelegate {
 
         switch request.route {
         case .action(.openSettings):
+            showSettingsPage(from: url)
             openSettingsWindow()
         case .action(.itemHints):
             appState.itemHints.toggle()
@@ -33,6 +34,13 @@ extension AppDelegate {
         default:
             appState.diagLog.warning("Received unrecognized thaw:// URL: \(url.absoluteString)")
         }
+    }
+
+    /// Settings opens on the page it last showed unless the link names one, as in thaw://open-settings?pane=Widgets.
+    private func showSettingsPage(from url: URL) {
+        let pane = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "pane" }?.value
+        guard let page = pane.flatMap(SettingsNavigationIdentifier.init(storedValue:)) else { return }
+        appState.navigationState.settingsNavigationIdentifier = page
     }
 
     /// Runs a request that needs the Settings URI switch and an approved sender.
