@@ -12,7 +12,7 @@ import Foundation
 ///
 /// Every fifth one passes. So does one that follows a gap, because Screen Sharing
 /// sends so few that a short move onto the menu bar can end before the fifth.
-struct MouseMoveThrottle {
+nonisolated struct MouseMoveThrottle {
     private var count = 0
     private var lastHandled: TimeInterval = 0
 
