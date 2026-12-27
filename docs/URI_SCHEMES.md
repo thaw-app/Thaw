@@ -107,6 +107,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `showOnClick`                             | Bool | Show hidden items when clicking the menu bar |
 | `showOnHover`                             | Bool | Show hidden items on hover                   |
 | `showOnScroll`                            | Bool | Show hidden items on scroll                  |
+| `changeVolumeOnSoundItem`                 | Bool | Scroll over the Sound item to change the volume, and middle-click it to mute (default: false) |
 | `showAlwaysHiddenOnIconDoubleClick`       | Bool | Double-click the Thaw icon to show always-hidden items (default: true) |
 | `useThawBarOnlyOnNotchedDisplay`          | Bool | Thaw Bar only on Macs with notch             |
 | `useThawBarOnNotchOverflow`               | Bool | Open items the notch pushes out in the Thaw Bar (default: true) |

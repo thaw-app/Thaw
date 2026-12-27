@@ -252,6 +252,7 @@ nonisolated enum SearchIndex {
         "advanced.enableSwapBar",
         "general.menuBarSearchPresentation", "general.showSearchShortcutBar", "general.rememberSearchQuery",
         "general.showMenuBarTooltips", "lab.enableMenuBarItemDescenders", "visibility.tooltipDelay",
+        "visibility.changeVolumeOnSoundItem",
         "appearance.beam", "appearance.roundScreenCorners", "appearance.showLookOnBuiltInDisplayOnly",
         "displays.alwaysShowHiddenItems", "displays.useThawBarForAlwaysHidden", "general.useThawBarOnNotchOverflow",
         "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",

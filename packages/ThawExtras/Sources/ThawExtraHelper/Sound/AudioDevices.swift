@@ -49,6 +49,12 @@ enum AudioDevices {
         set(min(max(volume, 0), 1), on: device, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
     }
 
+    /// False when the output reports a volume that can't be changed.
+    static func canSetVolume(_ device: AudioObjectID) -> Bool {
+        var address = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput)
+        return isSettable(device, &address)
+    }
+
     static func isMuted(_ device: AudioObjectID) -> Bool {
         let muted: UInt32? = value(device, kAudioDevicePropertyMute, scope: kAudioDevicePropertyScopeOutput)
         return muted == 1

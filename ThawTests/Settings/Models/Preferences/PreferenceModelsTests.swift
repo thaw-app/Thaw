@@ -191,6 +191,7 @@ struct PreferenceModelsTests {
         let visibility = VisibilitySettings()
         let bools: [String: ReferenceWritableKeyPath<VisibilitySettings, Bool>] = [
             "showOnClick": \.showOnClick, "showOnHover": \.showOnHover, "showOnScroll": \.showOnScroll,
+            "changeVolumeOnSoundItem": \.changeVolumeOnSoundItem,
             "autoRehide": \.autoRehide, "showMenuBarTooltips": \.showMenuBarTooltips,
             "autoZenWhileSharingScreen": \.autoZenWhileSharingScreen,
             "enableMenuBarItemDescenders": \.enableMenuBarItemDescenders, "enableSwapBar": \.enableSwapBar,

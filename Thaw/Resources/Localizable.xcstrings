@@ -31774,6 +31774,9 @@
         }
       }
     },
+    "Change volume over the Sound item" : {
+      "comment" : "A switch in Visibility settings. Sound is the volume item in the menu bar."
+    },
     "Changing menu bar spacing for a display can relaunch apps with menu bar items. Unsaved input, progress, or transient app state may be lost." : {
       "localizations" : {
         "cs" : {
@@ -88089,6 +88092,9 @@
         }
       }
     },
+    "Muted" : {
+      "comment" : "Shown under the menu bar after scrolling over or middle-clicking the Sound item mutes the sound."
+    },
     "My menu bar looks different" : {
       "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick",
       "localizations" : {
@@ -95311,6 +95317,9 @@
           }
         }
       }
+    },
+    "On scroll" : {
+      "comment" : "The title of a section in Visibility settings, for what scrolling over a menu bar item does."
     },
     "On the desktop" : {
       "localizations" : {
@@ -120801,6 +120810,9 @@
           }
         }
       }
+    },
+    "Scroll up or down over Sound in the menu bar, and middle-click it to mute. Works with Apple's item and the %@ one." : {
+      "comment" : "Explains the switch that changes the volume over the Sound item. The variable is the app's name."
     },
     "Search" : {
       "comment" : "The header of the Search section in the Advanced settings pane.",
@@ -167491,6 +167503,9 @@
           }
         }
       }
+    },
+    "scroll, volume, sound, mute, unmute, middle-click, wheel, louder, quieter, speaker" : {
+      "comment" : "Words that find the Change volume over the Sound item setting in Settings search, separated by commas."
     },
     "search, find, click, icon, gesture" : {
       "comment" : "Words that find the Click the Thaw icon to search setting in Settings search, separated by commas.",

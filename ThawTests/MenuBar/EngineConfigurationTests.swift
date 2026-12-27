@@ -21,6 +21,7 @@ struct EngineConfigurationTests {
         settings.visibility.showOnClick = false
         settings.visibility.showOnHover = true
         settings.visibility.showOnScroll = false
+        settings.visibility.changeVolumeOnSoundItem = true
         settings.visibility.autoRehide = false
         settings.visibility.rehideStrategy = .timed
         settings.visibility.rehideInterval = 42
@@ -32,6 +33,7 @@ struct EngineConfigurationTests {
         #expect(!configuration.showOnClick)
         #expect(configuration.showOnHover)
         #expect(!configuration.showOnScroll)
+        #expect(configuration.changeVolumeOnSoundItem)
         #expect(!configuration.autoRehide)
         #expect(configuration.rehideStrategy == .timed)
         #expect(configuration.rehideInterval == 42)

@@ -110,6 +110,18 @@ nonisolated extension SearchIndex {
             property: .visibility("showOnScroll")
         ),
         SearchEntry(
+            id: "visibility.changeVolumeOnSoundItem",
+            title: "Change volume over the Sound item",
+            descriptionText: String(localized: "Scroll up or down over Sound in the menu bar, and middle-click it to mute. Works with Apple's item and the \(Constants.displayName) one."),
+            pane: .visibility,
+            section: "On scroll",
+            keywords: String(
+                localized: "scroll, volume, sound, mute, unmute, middle-click, wheel, louder, quieter, speaker",
+                comment: "Words that find the Change volume over the Sound item setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: .visibility("changeVolumeOnSoundItem")
+        ),
+        SearchEntry(
             id: "general.autoRehide",
             title: "Hide items again",
             descriptionText: String(localized: "Choose when hidden items you showed go away again: never, when you click elsewhere, when you switch apps, or after a delay."),

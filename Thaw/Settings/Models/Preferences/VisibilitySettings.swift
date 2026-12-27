@@ -165,6 +165,15 @@ final class VisibilitySettings: SettingsURIHandling {
         }
     }
 
+    /// Whether scrolling over the Sound item changes the volume and a
+    /// middle click on it mutes.
+    var changeVolumeOnSoundItem = Defaults.DefaultValue.changeVolumeOnSoundItem {
+        didSet {
+            guard oldValue != changeVolumeOnSoundItem else { return }
+            Defaults.set(changeVolumeOnSoundItem, forKey: .changeVolumeOnSoundItem)
+        }
+    }
+
     /// A Boolean value that indicates whether the hidden section
     /// should automatically rehide.
     var autoRehide = Defaults.DefaultValue.autoRehide {
@@ -243,6 +252,7 @@ final class VisibilitySettings: SettingsURIHandling {
         Defaults.ifPresent(key: .showOnClick, assign: &showOnClick)
         Defaults.ifPresent(key: .showOnHover, assign: &showOnHover)
         Defaults.ifPresent(key: .showOnScroll, assign: &showOnScroll)
+        Defaults.ifPresent(key: .changeVolumeOnSoundItem, assign: &changeVolumeOnSoundItem)
         Defaults.ifPresent(key: .autoRehide, assign: &autoRehide)
         Defaults.ifPresent(key: .rehideInterval, assign: &rehideInterval)
         Defaults.ifPresent(key: .tempShowInterval, assign: &tempShowInterval)
@@ -267,6 +277,7 @@ final class VisibilitySettings: SettingsURIHandling {
         "showOnClick": \.showOnClick,
         "showOnHover": \.showOnHover,
         "showOnScroll": \.showOnScroll,
+        "changeVolumeOnSoundItem": \.changeVolumeOnSoundItem,
         "autoRehide": \.autoRehide,
     ]
 

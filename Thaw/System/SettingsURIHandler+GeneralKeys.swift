@@ -22,6 +22,7 @@ extension SettingsURIHandler {
         "showOnClick": SettingURIEntry(defaultsKey: .showOnClick, kind: .boolean, isWritable: true),
         "showOnHover": SettingURIEntry(defaultsKey: .showOnHover, kind: .boolean, isWritable: true),
         "showOnScroll": SettingURIEntry(defaultsKey: .showOnScroll, kind: .boolean, isWritable: true),
+        "changeVolumeOnSoundItem": SettingURIEntry(defaultsKey: .changeVolumeOnSoundItem, kind: .boolean, isWritable: true),
         "autoRehide": SettingURIEntry(defaultsKey: .autoRehide, kind: .boolean, isWritable: true),
         "rehideInterval": SettingURIEntry(defaultsKey: .rehideInterval, kind: .double(min: 1, max: 300), isWritable: true),
         "tempShowInterval": SettingURIEntry(defaultsKey: .tempShowInterval, kind: .double(min: 0, max: 30), isWritable: true),

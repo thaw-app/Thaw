@@ -131,6 +131,7 @@ nonisolated enum Defaults {
             .showOnClick: DefaultValue.showOnClick,
             .showOnHover: DefaultValue.showOnHover,
             .showOnScroll: DefaultValue.showOnScroll,
+            .changeVolumeOnSoundItem: DefaultValue.changeVolumeOnSoundItem,
             .autoRehide: DefaultValue.autoRehide,
             .rehideStrategy: DefaultValue.rehideStrategy.rawValue,
             .rehideInterval: DefaultValue.rehideInterval,
@@ -156,9 +157,8 @@ nonisolated enum Defaults {
             .alwaysUseAppIconForMenuBarItems: DefaultValue.alwaysUseAppIconForMenuBarItems,
             .captureHiddenItemsAutomatically: DefaultValue.captureHiddenItemsAutomatically,
             .enableMenuBarItemDescenders: DefaultValue.enableMenuBarItemDescenders,
-            // .enableSwapBar
-            // Not registered: the legacy-key migration runs only while this
-            // is unset, and unset already reads as false.
+            // .enableSwapBar isn't registered: the legacy-key migration runs only while this is
+            // unset, and unset already reads as false.
             .swapOnThawIconClick: DefaultValue.swapOnThawIconClick,
             .searchOnThawIconClick: DefaultValue.searchOnThawIconClick,
             .showAlwaysHiddenOnIconDoubleClick: DefaultValue.showAlwaysHiddenOnIconDoubleClick,
@@ -250,6 +250,7 @@ extension Defaults {
         case showOnClick = "ShowOnClick"
         case showOnHover = "ShowOnHover"
         case showOnScroll = "ShowOnScroll"
+        case changeVolumeOnSoundItem = "ChangeVolumeOnSoundItem"
         case autoRehide = "AutoRehide"
         case rehideStrategy = "RehideStrategy"
         case rehideInterval = "RehideInterval"
@@ -311,9 +312,8 @@ extension Defaults {
         case diagnosticRestrictionSceneProbes = "Thaw.diagnosticRestrictionSceneProbes"
         case diagnosticRestrictionProbeHiddenTriggerPress = "Thaw.diagnosticRestrictionProbeHiddenTriggerPress"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
-        /// Hangs a small readout below a menu bar item while the pointer
-        /// rests on it. Read live so the descenders appear and disappear
-        /// without relaunching.
+        /// Hangs a small readout below a menu bar item while the pointer rests on it.
+        /// Read live so the descenders appear and disappear without relaunching.
         case enableMenuBarItemDescenders = "EnableMenuBarItemDescenders"
         /// The Swap bar: a floating strip at the bottom of the pointer's
         /// display that swaps the shown and hidden groups, with the active

@@ -170,7 +170,7 @@ struct ContentView: View {
             "showSettingDescriptions", "showDockIconWithSettings", "blackSettingsBackground",
             "lockThawBarPosition", "useThawBarOnNotchOverflow",
             "useThawBarOnlyOnNotchedDisplay", "thawBarLocationOnHotkey",
-            "showOnClick", "showOnHover", "showOnScroll",
+            "showOnClick", "showOnHover", "showOnScroll", "changeVolumeOnSoundItem",
             "autoRehide", "enableAlwaysHiddenSection", "showAllSectionsOnUserDrag",
             "hideApplicationMenus", "enableSecondaryContextMenu", "showMenuBarTooltips",
             "autoZenWhileSharingScreen", "enableDiagnosticLogging",
