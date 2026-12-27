@@ -29,7 +29,7 @@ extension AppSettings {
         appState?.imageCache.diskStore.removeCacheFiles()
         // A reset rewinds the layout context, so recorded edits could write a
         // pre-reset order back over it.
-        appState?.layoutUndo.removeAllActions()
+        appState?.layoutHistory.removeAllActions()
         // Not a setting, but a learned verdict about the user's other apps.
         // A reset is the one moment they explicitly ask for a clean slate,
         // and it is the only way to clear a record from the UI.

@@ -47,6 +47,7 @@ the items under New and Fixed.
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.
+- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
 
 ## [3.1.0-beta.2] - 2026-12-26
 

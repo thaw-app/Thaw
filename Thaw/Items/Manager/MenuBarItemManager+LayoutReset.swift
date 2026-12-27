@@ -680,7 +680,7 @@ extension MenuBarItemManager {
             return false
         }
         // Edits recorded before the switch could write the old layout back.
-        appState.layoutUndo.removeAllActions()
+        appState.layoutHistory.removeAllActions()
         guard !itemOrder.isEmpty else {
             MenuBarItemManager.diagLog.debug("applyProfileLayout: no item order, skipping")
             return true
