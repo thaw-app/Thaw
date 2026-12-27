@@ -116,11 +116,14 @@ struct HoverDragHoldTests {
         #expect(HIDEventManager.shouldProcessHover(showOnHover: true, showOnHoverAllowed: false, sectionIsHidden: false))
     }
 
-    @Test("Sparse pointer moves, as over Screen Sharing, all pass the throttle")
+    @Test("Sparse pointer moves, as over Screen Sharing, all pass the throttle; dense ones are thinned")
     func mouseMoveThrottle() {
-        #expect(HIDEventManager.shouldHandleMouseMove(count: 1, sinceLastHandled: 0.2))
-        #expect(!HIDEventManager.shouldHandleMouseMove(count: 1, sinceLastHandled: 0.01))
-        #expect(HIDEventManager.shouldHandleMouseMove(count: 5, sinceLastHandled: 0.01))
+        var sparse = MouseMoveThrottle()
+        #expect([1.0, 1.2, 1.4].allSatisfy { sparse.shouldHandle(at: $0) })
+
+        var dense = MouseMoveThrottle()
+        let passed = (0 ..< 10).map { dense.shouldHandle(at: 1 + Double($0) * 0.001) }
+        #expect(passed.indices.filter { passed[$0] } == [0, 4, 9])
     }
 }
 

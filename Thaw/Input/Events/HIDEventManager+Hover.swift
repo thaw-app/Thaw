@@ -30,13 +30,6 @@ extension HIDEventManager {
         showOnHover && (!sectionIsHidden || showOnHoverAllowed)
     }
 
-    /// Whether a mouse-moved event passes the throttle that keeps CPU use low.
-    /// Every fifth one does. So does one that follows a gap, because Screen Sharing
-    /// sends so few that a short move onto the menu bar can end before the fifth.
-    static nonisolated func shouldHandleMouseMove(count: Int, sinceLastHandled: TimeInterval) -> Bool {
-        count.isMultiple(of: 5) || sinceLastHandled >= 0.05
-    }
-
     /// Whether hover reveals and hides wait while ⌘ is down or an item is being ⌘-dragged.
     /// Showing or hiding a section reflows the bar, which shouldn't happen under a
     /// drag MenuBarAgent is handling.

@@ -10,7 +10,6 @@ import Combine
 import Foundation
 import MenuBarModel
 import os
-import Synchronization
 import ThawCapture
 import ThawConcurrency
 
@@ -54,11 +53,8 @@ final class HIDEventManager {
     /// why the engine holds this rather than AppState.
     var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
-    /// Counts mouse-moved events for the throttle, without a lock on the hottest input path.
-    private nonisolated let mouseMovedThrottleCounter = Atomic<Int>(0)
-
-    /// The system uptime when a mouse-moved event last passed the throttle.
-    @ObservationIgnored private var lastHandledMouseMove: TimeInterval = 0
+    /// Picks which mouse-moved events to handle, to keep CPU use low.
+    @ObservationIgnored private var mouseMoveThrottle = MouseMoveThrottle()
 
     /// Keeps the Combine subscriptions set up in configureCancellables() alive.
     var cancellables = Set<AnyCancellable>()
@@ -380,14 +376,9 @@ final class HIDEventManager {
             return event
         }
 
-        let now = ProcessInfo.processInfo.systemUptime
-        guard Self.shouldHandleMouseMove(
-            count: mouseMovedThrottleCounter.wrappingAdd(1, ordering: .relaxed).newValue,
-            sinceLastHandled: now - lastHandledMouseMove
-        ) else {
+        guard mouseMoveThrottle.shouldHandle(at: ProcessInfo.processInfo.systemUptime) else {
             return event
         }
-        lastHandledMouseMove = now
 
         if let appState {
             guard let screen = NSScreen.screenWithMouseOrMain else {
