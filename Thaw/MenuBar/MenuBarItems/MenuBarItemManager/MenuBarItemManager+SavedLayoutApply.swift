@@ -227,6 +227,18 @@ extension MenuBarItemManager {
         return (true, nil)
     }
 
+    /// Postpones a saved-layout apply and runs a cache pass after the wait.
+    private func postponeSavedLayoutApply(for wait: Duration, bypassMoveCooldown: Bool) {
+        temporaryIconHold.postpone(for: wait) { [weak self] in
+            await self?.refreshCacheUntilCycleCompletes(
+                options: .init(
+                    skipRecentMoveCheck: true,
+                    bypassSavedLayoutCooldown: bypassMoveCooldown
+                )
+            )
+        }
+    }
+
     /// The previous cache cycle's state that applySavedLayout diffs
     /// the current bar against to decide whether a restore is warranted.
     nonisolated struct PreviousCacheCycle {
@@ -334,14 +346,7 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.info(
                 "applySavedLayout: postponing for up to \(temporaryIconWait), a new ownerless Control Center icon is in the menu bar"
             )
-            temporaryIconHold.postpone(for: temporaryIconWait) { [weak self] in
-                await self?.refreshCacheUntilCycleCompletes(
-                    options: .init(
-                        skipRecentMoveCheck: true,
-                        bypassSavedLayoutCooldown: bypassMoveCooldown
-                    )
-                )
-            }
+            postponeSavedLayoutApply(for: temporaryIconWait, bypassMoveCooldown: bypassMoveCooldown)
             return false
         }
         // Control Center at or left of the notch is a stale position from a
@@ -385,6 +390,9 @@ extension MenuBarItemManager {
         }
         if menuIsOpen {
             MenuBarItemManager.diagLog.info("applySavedLayout: skipping, a menu bar item menu is open")
+            if wasPostponed {
+                postponeSavedLayoutApply(for: TemporaryIconHold.limit, bypassMoveCooldown: bypassMoveCooldown)
+            }
             return false
         }
 

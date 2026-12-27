@@ -40,7 +40,7 @@ final class TemporaryIconHold {
     }
 
     /// Postpones an apply. The icon's disappearance starts a cache pass by
-    /// itself; recheck covers an icon that stays.
+    /// itself; recheck covers an icon that stays or an open menu.
     ///
     /// An outdated recheck is skipped, not cancelled, because it may be
     /// running the very pass that postpones again.

@@ -401,12 +401,25 @@ struct SectionGeometryApplyGateTests {
             )
             #expect(!appliedWithIcon)
 
+            let iconGone = MenuBarItemManager.PreviousCacheCycle(
+                windowIDs: items.map(\.windowID) + [shortcutIcon.windowID],
+                ccGenericWindowIDs: [shortcutIcon.windowID]
+            )
+            manager.menuOpenCheckCachedResult = true
+            manager.menuOpenCheckCachedAt = .now
+            let appliedWithOpenMenu = await manager.applySavedLayout(
+                items: items,
+                previousCycle: iconGone,
+                controlItems: healthy
+            )
+            #expect(!appliedWithOpenMenu)
+            #expect(manager.temporaryIconHold.isPostponed, "An open menu must not drop the postponed apply")
+
+            manager.menuOpenCheckCachedResult = false
+            manager.menuOpenCheckCachedAt = .now
             let appliedAfterwards = await manager.applySavedLayout(
                 items: items,
-                previousCycle: .init(
-                    windowIDs: items.map(\.windowID) + [shortcutIcon.windowID],
-                    ccGenericWindowIDs: [shortcutIcon.windowID]
-                ),
+                previousCycle: iconGone,
                 controlItems: healthy
             )
             #expect(appliedAfterwards)
