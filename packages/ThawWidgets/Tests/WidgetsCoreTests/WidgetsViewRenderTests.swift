@@ -20,7 +20,8 @@ struct WidgetsViewRenderTests {
     private func draw(live: Bool) throws {
         let defaults = try #require(suites.make())
         defaults.set(live, forKey: WidgetKeys.live)
-        let host = NSHostingView(rootView: WidgetsView(overview: WidgetsOverview()).defaultAppStorage(defaults))
+        let controller = StatusIconWidgetController(defaults: defaults, publisher: RecordingPublisher())
+        let host = NSHostingView(rootView: WidgetsView(controller: controller, overview: WidgetsOverview(controller: controller)))
         host.frame = CGRect(x: 0, y: 0, width: 520, height: 1400)
         host.layoutSubtreeIfNeeded()
         let bitmap = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))

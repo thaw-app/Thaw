@@ -12,8 +12,6 @@ import os
 /// Asks Thaw to show a hidden item, and to hide it again, with the links other apps use. Thaw lets go of what a
 /// module holds when the module quits, and the hold ends with Thaw itself.
 enum AttentionRequest {
-    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Thaw Widgets", category: "Attention")
-
     static func url(itemID: String, isNeeded: Bool) -> URL? {
         var components = URLComponents()
         components.scheme = "thaw"
@@ -36,18 +34,30 @@ enum AttentionRequest {
         return isTrusted(ownTeam: CodeSigningInfo.processTeamIdentifier, hostTeam: CodeSignature.teamIdentifier(in: info))
     }
 
-    /// Goes to the copy of Thaw that runs. Without one nothing is hidden, and none is started for this.
     @MainActor
     static func send(itemID: String, isNeeded: Bool, to host: String) {
-        guard let url = url(itemID: itemID, isNeeded: isNeeded),
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: host).first?.bundleURL
-        else { return }
+        guard let url = url(itemID: itemID, isNeeded: isNeeded) else { return }
+        HostLink.open(url, in: host, activates: false)
+    }
+}
+
+/// A thaw:// link for the copy of Thaw that runs the module, and not for another one that is installed.
+enum HostLink {
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Thaw Widgets", category: "HostLink")
+
+    static let widgetsSettings = URL(string: "thaw://open-settings?pane=Widgets")
+
+    /// Returns false when that copy doesn't run. None is started for this.
+    @MainActor @discardableResult
+    static func open(_ url: URL, in host: String, activates: Bool) -> Bool {
+        guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: host).first?.bundleURL else { return false }
         let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
+        configuration.activates = activates
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: configuration) { _, error in
             if let error {
-                log.error("Could not ask Thaw about \(itemID, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                log.error("Could not open \(url, privacy: .public) in Thaw: \(error.localizedDescription, privacy: .public)")
             }
         }
+        return true
     }
 }

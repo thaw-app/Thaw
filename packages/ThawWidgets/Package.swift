@@ -11,6 +11,7 @@ let package = Package(
     ],
     products: [
         .executable(name: "ThawWidgets", targets: ["ThawWidgets"]),
+        .library(name: "WidgetsCore", targets: ["WidgetsCore"]),
     ],
     dependencies: [
         .package(path: "../MenuBarModel"),

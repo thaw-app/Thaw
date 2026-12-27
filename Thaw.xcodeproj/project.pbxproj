@@ -36,6 +36,7 @@
 		A1A1A1A1A1A1A1A1A1A1A10A /* ThawAXCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A109 /* ThawAXCore */; };
 		C0C0C0C0C0C0C0C0C0C0C003 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C002 /* ThawConcurrency */; };
 		C0C0C0C0C0C0C0C0C0C0C004 /* ThawConcurrency in Frameworks */ = {isa = PBXBuildFile; productRef = C0C0C0C0C0C0C0C0C0C0C005 /* ThawConcurrency */; };
+		D6D6D6D6D6D6D6D6D6D6D605 /* WidgetsCore in Frameworks */ = {isa = PBXBuildFile; productRef = D6D6D6D6D6D6D6D6D6D6D604 /* WidgetsCore */; };
 		B2B2B2B2B2B2B2B2B2B2B204 /* ThawBar in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2B2B2B2B2B2B2B2B2B202 /* ThawBar */; };
 		B2B2B2B2B2B2B2B2B2B2B205 /* ThawBar in Frameworks */ = {isa = PBXBuildFile; productRef = B2B2B2B2B2B2B2B2B2B2B203 /* ThawBar */; };
 		B1B1B1B1B1B1B1B1B1B1B104 /* ThawLayout in Frameworks */ = {isa = PBXBuildFile; productRef = B1B1B1B1B1B1B1B1B1B1B102 /* ThawLayout */; };
@@ -225,6 +226,7 @@
 				C3C3C3C3C3C3C3C3C3C3C304 /* ThawModuleKit in Frameworks */,
 				C0C0C0C0C0C0C0C0C0C0C003 /* ThawConcurrency in Frameworks */,
 				B2B2B2B2B2B2B2B2B2B2B204 /* ThawBar in Frameworks */,
+				D6D6D6D6D6D6D6D6D6D6D605 /* WidgetsCore in Frameworks */,
 			);
 		};
 		7188A6802E27F9ED008F131D /* Frameworks */ = {
@@ -333,6 +335,7 @@
 				D5D5D5D5D5D5D5D5D5D5D502 /* ThawTriggers */,
 				D6D6D6D6D6D6D6D6D6D6D602 /* ThawWidgets */,
 				B2B2B2B2B2B2B2B2B2B2B202 /* ThawBar */,
+				D6D6D6D6D6D6D6D6D6D6D604 /* WidgetsCore */,
 			);
 			productName = Thaw;
 			productReference = 7166832A2A767E6A006ABF84 /* Thaw.app */;
@@ -1394,6 +1397,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D5D5D5D5D5D5D5D5D5D5D501 /* XCLocalSwiftPackageReference "ThawTriggers" */;
 			productName = ThawTriggers;
+		};
+		D6D6D6D6D6D6D6D6D6D6D604 /* WidgetsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D6D6D6D6D6D6D6D6D6D6D601 /* XCLocalSwiftPackageReference "ThawWidgets" */;
+			productName = WidgetsCore;
 		};
 		D6D6D6D6D6D6D6D6D6D6D602 /* ThawWidgets */ = {
 			isa = XCSwiftPackageProductDependency;

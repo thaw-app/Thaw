@@ -46,6 +46,9 @@ final class StatusIconWidgetController {
         didSet { updateSampling() }
     }
 
+    /// Runs after each choice made in the builder.
+    @ObservationIgnored var onEdit: () -> Void = { /* Nobody else to tell. */ }
+
     private var lastPublished: PublishedContent?
 
     /// What a publication shows: the text and tints, and the image to the precision it draws.
@@ -94,6 +97,14 @@ final class StatusIconWidgetController {
         }
         sampler.readings = state.composition.readings
         publish(state)
+        onEdit()
+    }
+
+    /// Takes up what Thaw's Settings saved.
+    func reload() {
+        sampler.readings = storedComposition().readings
+        updateSampling()
+        republish()
     }
 
     /// The manual readings last used in the builder, restored for the sliders.
