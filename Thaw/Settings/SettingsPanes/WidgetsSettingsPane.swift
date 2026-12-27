@@ -23,3 +23,13 @@ struct WidgetsSettingsPane: View {
         }
     }
 }
+
+#if DEBUG
+    /// The module's row as the Settings window draws it before the app has sent its modules: the preview
+    /// link never answers, so the switch can't start or stop a module.
+    #Preview("Widgets") {
+        SettingsPagePreview { _ in
+            WidgetsSettingsPane()
+        }
+    }
+#endif

@@ -119,3 +119,21 @@ struct MenuBarAccessPane: View {
         }
     }
 }
+
+#if DEBUG
+    /// The settings change only the preview's preferences: the app state is never started, so nothing
+    /// watches them, and Turn Off Zen Mode goes over the preview link, which drops it.
+    #Preview("Visibility") {
+        SettingsPagePreview { appState in
+            MenuBarAccessPane(settings: appState.settings.visibility)
+        }
+    }
+
+    /// Simple Mode leaves out Zen Mode, the Swap Bar, search and hover.
+    #Preview("Visibility in Simple Mode") {
+        SettingsPagePreview { appState in
+            MenuBarAccessPane(settings: appState.settings.visibility)
+                .environment(\.settingsSimpleMode, true)
+        }
+    }
+#endif

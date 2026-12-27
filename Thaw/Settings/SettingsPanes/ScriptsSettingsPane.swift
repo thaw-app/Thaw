@@ -29,3 +29,13 @@ struct ScriptsSettingsPane: View {
         }
     }
 }
+
+#if DEBUG
+    /// The module's row as the Settings window draws it before the app has sent its modules: the preview
+    /// link never answers, so the switch can't start or stop a module.
+    #Preview("Scripts") {
+        SettingsPagePreview { _ in
+            ScriptsSettingsPane()
+        }
+    }
+#endif
