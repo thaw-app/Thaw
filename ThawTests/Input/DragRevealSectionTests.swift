@@ -148,6 +148,8 @@ struct DragRevealDecisionTests {
         preview.move()
         await waitUntil { samples == 1 }
         preview.move()
+        // A second lookup would sample 45 ms after it starts.
+        try await Task.sleep(for: .milliseconds(200))
         #expect(samples == 1)
         preview.stop()
     }
