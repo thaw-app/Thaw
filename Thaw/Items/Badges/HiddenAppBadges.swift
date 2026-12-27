@@ -91,7 +91,7 @@ nonisolated enum DockBadgeReader {
 @MainActor
 @Observable
 final class HiddenAppBadges {
-    private static let pollInterval = Duration.seconds(3)
+    private static let pollInterval = Duration.seconds(6)
 
     /// Badge labels keyed by the bundle identifier of a hidden app.
     private(set) var labels: [String: String] = [:]

@@ -57,8 +57,8 @@ struct MissionControlProbeBackoffTests {
 
     @Test("rest beyond the settle window drops to the rest rate")
     func settledRestSlowsDown() {
-        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(2)) == 0.5)
-        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(600)) == 0.5)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(2)) == 1)
+        #expect(MissionControlShieldProbe.tickInterval(atRestFor: .seconds(600)) == 1)
     }
 }
 

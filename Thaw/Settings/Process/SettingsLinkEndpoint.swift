@@ -74,13 +74,16 @@ final class SettingsLinkEndpoint {
         }
     }
 
-    /// A failed write means the other end has gone, so nothing more is sent.
-    func send(_ message: SettingsLinkMessage) {
-        guard !isClosed else { return }
+    /// A failed write means the other end has gone, so nothing more is sent. Returns whether this message was.
+    @discardableResult
+    func send(_ message: SettingsLinkMessage) -> Bool {
+        guard !isClosed else { return false }
         do {
             try output.write(contentsOf: message.line)
+            return true
         } catch {
             close()
+            return false
         }
     }
 
