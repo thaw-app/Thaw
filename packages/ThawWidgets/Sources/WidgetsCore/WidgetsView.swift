@@ -23,6 +23,7 @@ struct WidgetsView<Header: View>: View {
     @AppStorage private var statusColors: Bool
     @State private var manualSamples = StatusIconSamples()
     @State private var didRestoreSamples = false
+    @State private var tab: WidgetsTab
     /// Whether Thaw takes the module's requests, so the option to make them is offered.
     private let canAskForAttention: Bool
     private let overview: WidgetsOverview
@@ -36,8 +37,10 @@ struct WidgetsView<Header: View>: View {
         overview: WidgetsOverview,
         canAskForAttention: Bool,
         isOn: Bool,
+        tab: WidgetsTab = .widgets,
         header: Header?
     ) {
+        _tab = State(initialValue: tab)
         widget = controller
         self.overview = overview
         self.canAskForAttention = canAskForAttention
@@ -52,6 +55,11 @@ struct WidgetsView<Header: View>: View {
         _size = AppStorage(wrappedValue: StatusIconStyle().size, WidgetKeys.size, store: controller.defaults)
         _thickness = AppStorage(wrappedValue: StatusIconStyle().thickness, WidgetKeys.thickness, store: controller.defaults)
         _statusColors = AppStorage(wrappedValue: StatusIconStyle().statusColors, WidgetKeys.statusColors, store: controller.defaults)
+    }
+
+    /// The readings behind the icon are taken only while its preview shows.
+    private var showsPreview: Bool {
+        isOn && tab == .icon
     }
 
     private var composition: StatusIconComposition {
@@ -80,13 +88,13 @@ struct WidgetsView<Header: View>: View {
         container
             .onDisappear { widget.isPreviewed = false }
             .onAppear {
-                widget.isPreviewed = isOn
+                widget.isPreviewed = showsPreview
                 if !didRestoreSamples {
                     didRestoreSamples = true
                     manualSamples = widget.storedSamples()
                 }
             }
-            .onChange(of: isOn) { widget.isPreviewed = isOn }
+            .onChange(of: showsPreview) { widget.isPreviewed = showsPreview }
             .onChange(of: liveData) {
                 widget.setLive(liveData)
                 widget.refresh(with: previewState)
@@ -110,8 +118,25 @@ struct WidgetsView<Header: View>: View {
 
     @ViewBuilder
     private var sections: some View {
-        WidgetsOverviewSection(overview: overview, showsIcon: header == nil)
-        ThawSection("Live widgets") { CardPlacementRows(canAskForAttention: canAskForAttention) }
+        // In the header, so the form gives the tabs no card.
+        ThawSection {
+            ThawTabStrip(selection: $tab, tabs: WidgetsTab.allCases)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, ThawSpacing.base)
+        } content: {
+            EmptyView()
+        }
+        switch tab {
+        case .widgets:
+            WidgetsOverviewSection(overview: overview, showsIcon: header == nil)
+            ThawSection("Live widgets") { CardPlacementRows(canAskForAttention: canAskForAttention) }
+        case .icon:
+            iconSections
+        }
+    }
+
+    @ViewBuilder
+    private var iconSections: some View {
         ThawSection("Icon builder") {
             VStack(alignment: .leading, spacing: ThawSpacing.base) {
                 Text("Combine up to three indicators in one icon.")
@@ -258,8 +283,8 @@ struct WidgetsView<Header: View>: View {
 
 extension WidgetsView where Header == EmptyView {
     /// The module's own window, which it opens when no Thaw runs it.
-    init(controller: StatusIconWidgetController = .shared, overview: WidgetsOverview, canAskForAttention: Bool = false) {
-        self.init(controller: controller, overview: overview, canAskForAttention: canAskForAttention, isOn: true, header: nil)
+    init(controller: StatusIconWidgetController = .shared, overview: WidgetsOverview, canAskForAttention: Bool = false, tab: WidgetsTab = .widgets) {
+        self.init(controller: controller, overview: overview, canAskForAttention: canAskForAttention, isOn: true, tab: tab, header: nil)
     }
 }
 

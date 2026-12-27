@@ -29,7 +29,7 @@ the items under New and Fixed.
 - The Thaw Bar has two more arrangements: Split gives each group its own piece of the bar, and List shows each item's name in a row.
 - The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
 - With Native hiding, each Widgets card and the Widgets icon can go in its own section in Layout, and hidden cards stay up to date.
-- Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, and clicking the Widgets icon opens it.
+- Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon. Clicking the Widgets icon opens it.
 - The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
 - Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.

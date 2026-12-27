@@ -50,12 +50,12 @@ struct WidgetsSettingsTests {
         #expect(!settings.controller.isSampling)
     }
 
-    @Test("The page has the module's settings only while the module is on")
-    func pageFollowsTheSwitch() async throws {
+    @Test("The page has the module's settings only while the module is on, and only the icon's tab reads for a preview", arguments: WidgetsTab.allCases)
+    func pageFollowsTheSwitch(tab: WidgetsTab) async throws {
         let settings = try WidgetsSettings(defaults: #require(suites.make())) { /* Nothing changes here. */ }
         let frame = CGRect(x: 0, y: 0, width: 720, height: 600)
         func page(isOn: Bool) -> some View {
-            WidgetsSettingsPage(settings, isOn: isOn) { Text(verbatim: "Switch") }
+            WidgetsSettingsPage(settings, isOn: isOn, tab: tab) { Text(verbatim: "Switch") }
         }
         let host = NSHostingView(rootView: page(isOn: false))
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -70,10 +70,11 @@ struct WidgetsSettingsTests {
         }
 
         #expect(try await settles { $0 <= frame.height })
+        let switchOnly = Self.scrollView(in: host)?.documentView?.frame.height ?? 0
         #expect(!settings.controller.isSampling)
         host.rootView = page(isOn: true)
-        #expect(try await settles { $0 > frame.height * 2 })
-        #expect(settings.controller.isSampling)
+        #expect(try await settles { $0 > switchOnly + 200 })
+        #expect(settings.controller.isSampling == (tab == .icon))
         host.rootView = page(isOn: false)
         #expect(try await settles { _ in !settings.controller.isSampling })
     }
