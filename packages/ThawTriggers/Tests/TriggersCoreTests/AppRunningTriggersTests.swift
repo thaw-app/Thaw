@@ -28,6 +28,15 @@ struct AppRunningTriggersTests {
         try body(manager, store)
     }
 
+    private func start(
+        _ manager: AppRunningTriggersManager,
+        running: [pid_t: String],
+        reveal: @escaping (String) -> Void,
+        release: @escaping (String) -> Void
+    ) {
+        manager.start(notificationCenter: NotificationCenter(), runningApplications: { running }, reveal: reveal, release: release)
+    }
+
     @Test("App-running condition uses bundle identity, not the frontmost app")
     func condition() {
         var trigger = rule()
@@ -57,8 +66,7 @@ struct AppRunningTriggersTests {
         try withManager { manager, _ in
             #expect(manager.save(rule()))
             var events: [String] = []
-            manager.start(notificationCenter: NotificationCenter(), runningApplications: { [1: "test.editor"] },
-                          reveal: { events.append("+\($0)") }, release: { events.append("-\($0)") })
+            start(manager, running: [1: "test.editor"], reveal: { events.append("+\($0)") }, release: { events.append("-\($0)") })
             manager.updateRunningApplications([1: "test.editor", 2: "test.editor"])
             manager.updateRunningApplications([2: "test.editor"])
             #expect(events == ["+test.helper:Item"])
@@ -76,8 +84,7 @@ struct AppRunningTriggersTests {
             manager.save(first)
             manager.save(second)
             var events: [String] = []
-            manager.start(notificationCenter: NotificationCenter(), runningApplications: { [1: "test.editor", 2: "test.other"] },
-                          reveal: { events.append("+\($0)") }, release: { events.append("-\($0)") })
+            start(manager, running: [1: "test.editor", 2: "test.other"], reveal: { events.append("+\($0)") }, release: { events.append("-\($0)") })
             manager.remove(id: first.id)
             #expect(events == ["+test.helper:Item"])
             manager.setEnabled(false, id: second.id)
@@ -98,8 +105,7 @@ struct AppRunningTriggersTests {
             var trigger = rule()
             manager.save(trigger)
             var held = Set<String>()
-            manager.start(notificationCenter: NotificationCenter(), runningApplications: { [1: "test.editor"] },
-                          reveal: { held.insert($0) }, release: { held.remove($0) })
+            start(manager, running: [1: "test.editor"], reveal: { held.insert($0) }, release: { held.remove($0) })
             trigger.targets = [.init(id: "test.new:Item", name: "New item")]
             manager.save(trigger)
             #expect(held == ["test.new:Item"])
@@ -208,8 +214,7 @@ struct AppRunningTriggersTests {
             store.set(true, forKey: "unrelated")
             manager.save(rule())
             var held = Set<String>()
-            manager.start(notificationCenter: NotificationCenter(), runningApplications: { [1: "test.editor"] },
-                          reveal: { held.insert($0) }, release: { held.remove($0) })
+            start(manager, running: [1: "test.editor"], reveal: { held.insert($0) }, release: { held.remove($0) })
             manager.reset()
             #expect(held.isEmpty)
             #expect(manager.rules.isEmpty)
@@ -251,9 +256,12 @@ struct AppRunningTriggersTests {
         manager.save(rule())
         var events: [String] = []
         await confirmation("launch reveals, quit releases", expectedCount: 2) { confirmed in
-            manager.start(notificationCenter: center, runningApplications: { applications },
-                          reveal: { events.append("+\($0)"); confirmed() },
-                          release: { events.append("-\($0)"); confirmed() })
+            manager.start(
+                notificationCenter: center,
+                runningApplications: { applications },
+                reveal: { events.append("+\($0)"); confirmed() },
+                release: { events.append("-\($0)"); confirmed() }
+            )
             applications = [1: "test.editor"]
             center.post(name: NSWorkspace.didLaunchApplicationNotification, object: nil)
             await withCheckedContinuation { continuation in
