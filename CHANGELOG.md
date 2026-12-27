@@ -31,6 +31,7 @@ the items under New and Fixed.
 - **Clicking a hidden item in the Thaw Bar opens its menu again on macOS 15,** instead of only placing the item in the menu bar. Reported by @konser80 in [#1938](https://github.com/thaw-app/Thaw/issues/1938).
 - **Thaw waits for an app to finish going full screen before it captures the menu bar.** Capturing during the change could light the screen recording dot. Reported by @AaronKelley in [#1338](https://github.com/thaw-app/Thaw/issues/1338).
 - **Icons keep updating after macOS leaves a screen capture unanswered,** instead of staying as they were until you restart Thaw.
+- **An app that opens while a Shortcut runs goes to its own section again,** instead of staying among the visible items. macOS shows a temporary icon for the Shortcut and sends moved items back, so Thaw now waits until it is gone.
 
 ## [2.2.0-rc] - 2026-12-05
 

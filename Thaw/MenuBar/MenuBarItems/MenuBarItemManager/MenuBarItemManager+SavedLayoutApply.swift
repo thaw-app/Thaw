@@ -252,6 +252,11 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.debug("applySavedLayout: skipping superseded cache snapshot")
             return false
         }
+        // Before the guards, so an icon's age counts from its first pass.
+        let temporaryIconWait = temporaryIconHold.remainingWait(
+            forIcons: items.filter { $0.tag.isControlCenterGenericItem && $0.sourcePID == nil }.map(\.windowID)
+        )
+
         // Each guard logs a distinct reason for bug reports. Cheap checks first.
         guard !savedSectionOrder.isEmpty else {
             MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, savedSectionOrder is empty")
@@ -320,8 +325,23 @@ extension MenuBarItemManager {
             }
             layoutDiverged = decision.confirmed
         }
-        guard windowIDsChanged || layoutDiverged else {
+        guard windowIDsChanged || layoutDiverged || temporaryIconHold.isPostponed else {
             MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, no windowID change and saved layout matches current")
+            return false
+        }
+        // resolvedIdentitiesOnly callers run at launch, when every icon is new.
+        if !resolvedIdentitiesOnly, let temporaryIconWait {
+            MenuBarItemManager.diagLog.info(
+                "applySavedLayout: postponing for up to \(temporaryIconWait), a new ownerless Control Center icon is in the menu bar"
+            )
+            temporaryIconHold.postpone(for: temporaryIconWait) { [weak self] in
+                await self?.refreshCacheUntilCycleCompletes(
+                    options: .init(
+                        skipRecentMoveCheck: true,
+                        bypassSavedLayoutCooldown: bypassMoveCooldown
+                    )
+                )
+            }
             return false
         }
         // Control Center at or left of the notch is a stale position from a
@@ -342,6 +362,7 @@ extension MenuBarItemManager {
         }
         // Discard the arm so it can't confirm a later, unrelated cycle.
         pendingDivergenceObservedAt = nil
+        let wasPostponed = temporaryIconHold.finish()
 
         // resolvedIdentitiesOnly callers are exempt; they only touch resolved identities.
         let unresolvedSourcePIDCount = items.count { $0.sourcePID == nil }
@@ -422,6 +443,8 @@ extension MenuBarItemManager {
 
         let trigger = if windowIDsChanged {
             "windowID change"
+        } else if wasPostponed {
+            "postponed apply"
         } else if resolvedIdentitiesOnly {
             "layout divergence, resolved identities only"
         } else {

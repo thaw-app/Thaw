@@ -124,6 +124,7 @@ $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemManager/MenuBarItemManager+Trigg
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemManager/MenuBarItemManager.swift
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemManager/MenuBarItemMovePolicy.swift
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemManager/MoveCircuitBreaker.swift
+$(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemManager/TemporaryIconHold.swift
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemNameMemory.swift
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemServiceConnection.swift
 $(SRCROOT)/Thaw/MenuBar/MenuBarItems/MenuBarItemTag+TriggerIdentity.swift
