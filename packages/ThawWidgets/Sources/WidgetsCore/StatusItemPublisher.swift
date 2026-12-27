@@ -137,7 +137,7 @@ final class StatusItemPublisher: NSObject {
         onClick?()
     }
 
-    /// Hides the preview item without destroying it (so a re-publish is instant).
+    /// Hides the icon without destroying it (so a re-publish is instant).
     func hide() {
         hasContent = false
         applyVisibility()

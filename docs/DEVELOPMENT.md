@@ -34,6 +34,8 @@ Thaw Debug has its own bundle identifier (`com.stonerl.Thaw.debug`), so it runs 
 
 `./scripts/devrun.sh --app punkto` builds Punkto instead and installs it as `/Applications/Punkto Debug.app` (`org.thaw.punkto.debug`). Like Thaw Debug, it stops a running copy and launches the new one, and it changes your real menu bar, so an agent asks before running it, as the [agent workflow](../AGENTS.md#build-and-run) says for Thaw.
 
+`./scripts/devrun-widgets.sh` builds the Widgets module alone and installs it as `/Applications/Thaw Widgets Debug.app`, with its own settings. `--quit` removes it.
+
 ### Punkto's order engine
 
 Punkto can keep the menu bar order with Thaw's order engine (`packages/PunktoEngine`) instead of its own `PunktoOrderKeeper`. Settings has no switch for it: a hidden `UseOrderEngine` key turns it on, and Punkto reads it once at launch.

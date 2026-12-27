@@ -94,6 +94,9 @@ final class CardPanels {
     func forget(_ card: Card) {
         hover.leave(card, now: .now)
         peek.forget(card, now: .now)
+        if openMenu == card {
+            openMenu = nil
+        }
         if hover.shown == card {
             hover = CardHover()
         }

@@ -134,10 +134,6 @@ struct ServerMenuTests {
             [LocalServer.section([server])].compactMap(\.self)
         }
 
-        func slowdown() async -> Slowdown? {
-            nil
-        }
-
         func perform(_ action: CardAction) async -> Bool {
             state.withLock { $0.append(action) }
             return true

@@ -12,13 +12,15 @@ import SwiftUI
 @MainActor
 @Observable
 public final class CardOverview {
+    public static let usualCards: [Card] = [.cpu, .memory, .network, .battery, .storage]
+
     let models: [CardModel]
 
     @ObservationIgnored private let reader: any CardReader
     @ObservationIgnored private let measuringTime: Duration
     @ObservationIgnored private var reading: Task<Void, Never>?
 
-    public convenience init(cards: [Card] = CardOverviewMenu.usualCards) {
+    public convenience init(cards: [Card] = CardOverview.usualCards) {
         self.init(cards: cards, reader: SystemReader())
     }
 

@@ -61,8 +61,6 @@ protocol CardActions: Sendable {
     func sections(for card: Card) async -> [CardMenuSection]
     /// What takes a moment to measure, and goes below the sections so those don't wait for it.
     func measured(for card: Card) async -> [CardMenuSection]
-    /// What slows the Mac down. Nil when the menu closed before that was known.
-    func slowdown() async -> Slowdown?
     /// Whether it worked.
     func perform(_ action: CardAction) async -> Bool
 }
@@ -111,11 +109,6 @@ struct MacActions: CardActions {
     @concurrent
     func measured(for card: Card) async -> [CardMenuSection] {
         card == .storage ? await DiskUse.section().map { [$0] } ?? [] : []
-    }
-
-    @concurrent
-    func slowdown() async -> Slowdown? {
-        await ProcessorMeasure.take().map(Slowdown.find)
     }
 
     @concurrent

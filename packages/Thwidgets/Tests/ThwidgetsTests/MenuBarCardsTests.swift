@@ -69,7 +69,7 @@ struct MenuBarCardsTests {
     }
 
     @Test func `an item waits for the reason that was chosen`() throws {
-        try store.setAlertReason(.heat, for: .cpu)
+        try store.setVisibility(.onlyWhen(.heat), of: .cpu)
         bar.reload()
         #expect(!host.visible.contains(.cpu))
         let cpu = try #require(engine.models.first { $0.card == .cpu })
@@ -106,23 +106,21 @@ struct MenuBarCardsTests {
 
     @Test func `hiding every card hides every item`() {
         bar.start()
-        bar.isHidden = true
+        bar.hiddenCards = Set(Card.allCases)
         #expect(host.visible.isEmpty)
         #expect(engine.quiet == Set(Card.allCases))
-        bar.hiddenCards.remove(.cpu)
-        #expect(!bar.isHidden)
     }
 
     @Test func `an item that shows only when needed waits for a reason`() async throws {
         for card in [Card.cpu, .storage] {
-            try store.setShowsOnlyWhenNeeded(card, true)
+            try store.setVisibility(.onlyWhen(.usual), of: card)
         }
         bar.start()
         try await wait { host.drawings[.memory]?.last?.text == "50%" }
         #expect(!host.visible.contains(.cpu))
         #expect(host.drawings[.cpu] == nil)
         #expect(host.visible.contains(.memory))
-        try store.setShowsOnlyWhenNeeded(.cpu, false)
+        try store.setVisibility(.always, of: .cpu)
         try await wait { host.visible.contains(.cpu) }
         #expect(!host.visible.contains(.storage))
     }

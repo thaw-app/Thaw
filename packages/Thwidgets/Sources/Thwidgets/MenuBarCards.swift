@@ -64,12 +64,6 @@ public final class MenuBarCards {
         }
     }
 
-    /// Whether every card is hidden.
-    public var isHidden: Bool {
-        get { hiddenCards.isSuperset(of: Card.allCases) }
-        set { hiddenCards = newValue ? Set(Card.allCases) : [] }
-    }
-
     /// Told that a hidden card should be shown, and later that it no longer has to be. Only with the option on.
     public var onAttention: ((Card, Bool) -> Void)?
 

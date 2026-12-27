@@ -59,6 +59,7 @@ public actor SystemReader: CardReader {
     public func restart() {
         previousTicks = ProcessorReader.ticks(host: host)
         networkMeter.restart()
+        dockTracker.resume()
         _ = network()
     }
 

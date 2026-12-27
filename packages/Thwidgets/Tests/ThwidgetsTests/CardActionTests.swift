@@ -37,10 +37,6 @@ private final class FakeActions: CardActions {
         return offered
     }
 
-    func slowdown() async -> Slowdown? {
-        nil
-    }
-
     func measured(for _: Card) async -> [CardMenuSection] {
         try? await Task.sleep(for: .milliseconds(100))
         return measured

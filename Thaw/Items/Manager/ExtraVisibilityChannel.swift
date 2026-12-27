@@ -12,8 +12,7 @@ import MenuBarModel
 /// them, and native hiding never switches off a bundle under Thaw's own identifier.
 ///
 /// The file holds one entry a line: a bundle identifier hides everything the bundle shows, and
-/// "<bundle identifier>:<item>" hides one item. Only the Widgets module takes the second kind; the extras and
-/// older modules skip it, as it names no bundle.
+/// "<bundle identifier>:<item>" hides one item. Only the Widgets module takes the second kind.
 /// Must match ExtraVisibilityChannel in ThawExtraHelper and WidgetVisibility in the Widgets module.
 @MainActor
 enum ExtraVisibilityChannel {

@@ -187,6 +187,19 @@ struct CardAlertSettingsTests {
         try Data(json.utf8).write(to: URL(filePath: store.path))
     }
 
+    @Test @MainActor func `a Mac without a battery isn't offered one, but devices can still be connected`() {
+        let cards = CardChoices(store: store, reader: CountingReader(missing: [.battery, .devices])).cards
+        #expect(cards == Card.allCases.filter { $0 != .battery })
+    }
+
+    @Test func `a file that makes no sense is kept beside the new one`() throws {
+        let damaged = #"[{"card":"cpu","placement":7}]"#
+        try write(damaged)
+        try store.place(.memory, .menuBar)
+        #expect(store.load().placement(of: .memory) == .menuBar)
+        #expect(try String(contentsOf: URL(filePath: store.path + ".damaged"), encoding: .utf8) == damaged)
+    }
+
     @Test func `a file from before there was a choice keeps its meaning`() throws {
         try write(#"[{"card":"network","placement":"menuBar","onlyWhenNeeded":true},{"card":"cpu","placement":"both"}]"#)
         let settings = store.load()
@@ -198,10 +211,10 @@ struct CardAlertSettingsTests {
 
     @Test func `the chosen reason is saved, and turning it off forgets it`() throws {
         try store.place(.network, .menuBar)
-        try store.setAlertReason(.offline, for: .network)
+        try store.setVisibility(.onlyWhen(.offline), of: .network)
         #expect(store.load().alertReason(for: .network) == .offline)
         #expect(store.load().showsOnlyWhenNeeded(.network))
-        try store.setAlertReason(nil, for: .network)
+        try store.setVisibility(.always, of: .network)
         #expect(store.load().alertReason(for: .network) == nil)
         #expect(store.load().entries == [.init(card: "network", placement: "menuBar", onlyWhenNeeded: false)])
     }

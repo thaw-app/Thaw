@@ -36,8 +36,18 @@ struct DockTests {
         var tracker = DockTracker()
         let up = DockSnapshot(links: [link(lanes: 4)])
         _ = run(&tracker, up, from: 0, to: 5)
+        tracker.resume()
         #expect(run(&tracker, DockSnapshot(links: [link(lanes: 0)]), from: 60, to: 70).isEmpty)
         #expect(run(&tracker, up, from: 75, to: 100).isEmpty)
+    }
+
+    @Test func `a monitor without a picture is noticed while the card is hidden and read once a minute`() {
+        var tracker = DockTracker()
+        let down = DockSnapshot(links: [link(lanes: 0)])
+        for minute in 0 ... 2 {
+            tracker.update(down, now: start + .seconds(minute * 60))
+        }
+        #expect(tracker.sample == .dock(name: nil, monitors: 0, failing: "MSI"))
     }
 
     @Test func `a lower refresh rate is reported`() {
