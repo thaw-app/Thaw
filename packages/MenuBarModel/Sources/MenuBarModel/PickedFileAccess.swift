@@ -119,9 +119,12 @@ public final class PickedFileAccess {
         }
     }
 
-    /// Shows the panel on the file's folder. Returns whether the file can be
-    /// read after the choice. While a panel is open, another call reports the
-    /// current access instead of stacking a second panel over the modal loop.
+    /// Shows the panel on the file's folder. Returns whether the user picked
+    /// that file and it can be read now, so closing the panel or picking
+    /// another file returns false even when the file was already readable.
+    /// Saving the grant is separate: hasReadWriteAccess needs a saved bookmark.
+    /// While a panel is open, another call reports the current access instead
+    /// of stacking a second panel over the modal loop.
     public func requestAccessViaOpenPanel() -> Bool {
         guard !isShowingPanel else { return hasAccess }
         isShowingPanel = true

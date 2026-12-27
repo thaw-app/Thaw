@@ -38,7 +38,7 @@ the items under New and Fixed.
 
 ### Fixed
 
-- Choosing group.com.apple.controlcenter.plist in a file window no longer loops or reports access when macOS still refuses to read the file after you choose it. Requesting that file again while its window is already open does not stack another window. By @fkkonkr539.
+- Thaw no longer shows Control Center App List as allowed when macOS still refuses to read the file you chose, and no longer opens a second file window over the first. By @fkkonkr539.
 - Thaw's memory no longer grows as you show and hide items.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
