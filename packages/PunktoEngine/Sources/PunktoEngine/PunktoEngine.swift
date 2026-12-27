@@ -82,8 +82,9 @@ public final class PunktoOrderEngine {
     }
 
     /// Loads persisted state and starts the engine's observers and cache cycle, in the order Thaw's
-    /// bootstrap does.
+    /// bootstrap does. Nothing once Punkto is quitting.
     public func start() async {
+        guard !isQuitting else { return }
         state.barSettlingObservers.observe(revealedSections: state.menuBarManager.revealedSectionChanges)
         state.installItemManagerHost()
         await state.itemManager.performSetup(with: state)

@@ -117,6 +117,16 @@ extension PunktoEngineTests {
             await engine.stop()
         }
 
+        @Test("The engine doesn't start once quitting began")
+        func startAfterQuitPreparation() async throws {
+            let scratch = try ScratchStore(install: false)
+            let engine = makeEngine(scratch)
+            engine.prepareForQuit()
+            await engine.start()
+            #expect(!engine.state.itemManager.isStarted)
+            #expect(engine.state.itemManager.initialCacheTask == nil)
+        }
+
         @Test("Quit preparation preserves an active drag hold")
         func quitPreparationIgnoresDragEvents() throws {
             let scratch = try ScratchStore(install: false)
