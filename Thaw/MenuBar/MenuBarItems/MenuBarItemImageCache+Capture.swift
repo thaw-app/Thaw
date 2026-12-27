@@ -332,6 +332,9 @@ extension MenuBarItemImageCache {
             return compositeResult // All items captured successfully.
         }
 
+        // Retries would only count as failures of the items.
+        guard !ScreenCapture.isPaused else { return compositeResult }
+
         MenuBarItemImageCache.diagLog.debug(
             "\(compositeResult.excluded.count)/\(onScreenItemsWithBounds.count) items excluded from composite, retrying individually"
         )

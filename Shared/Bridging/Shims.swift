@@ -86,6 +86,12 @@ nonisolated func cgsManagedDisplayGetCurrentSpace(
     _ displayUUID: CFString
 ) -> CGSSpaceID
 
+@_silgen_name("CGSManagedDisplayIsAnimating")
+nonisolated func cgsManagedDisplayIsAnimating(
+    _ cid: CGSConnectionID,
+    _ displayUUID: CFString
+) -> Bool
+
 @_silgen_name("CGSSpaceGetType")
 nonisolated func cgsSpaceGetType(
     _ cid: CGSConnectionID,

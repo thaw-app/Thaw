@@ -252,6 +252,7 @@ $(SRCROOT)/Thaw/UserNotifications/UserNotificationIdentifier.swift
 $(SRCROOT)/Thaw/UserNotifications/UserNotificationManager.swift
 $(SRCROOT)/Thaw/Utilities/AccessibilityAnnouncements.swift
 $(SRCROOT)/Thaw/Utilities/ApplicationTermination.swift
+$(SRCROOT)/Thaw/Utilities/CaptureGate.swift
 $(SRCROOT)/Thaw/Utilities/ConcurrencyHelpers.swift
 $(SRCROOT)/Thaw/Utilities/ConflictingAppDetector.swift
 $(SRCROOT)/Thaw/Utilities/Constants.swift
@@ -259,6 +260,7 @@ $(SRCROOT)/Thaw/Utilities/Defaults.swift
 $(SRCROOT)/Thaw/Utilities/DiagnosticRedactor.swift
 $(SRCROOT)/Thaw/Utilities/EnergyMode.swift
 $(SRCROOT)/Thaw/Utilities/EnergyModeMonitor.swift
+$(SRCROOT)/Thaw/Utilities/EscalatingPause.swift
 $(SRCROOT)/Thaw/Utilities/Extensions.swift
 $(SRCROOT)/Thaw/Utilities/Helpers.swift
 $(SRCROOT)/Thaw/Utilities/HomebrewTapNotice.swift
@@ -272,6 +274,7 @@ $(SRCROOT)/Thaw/Utilities/MacOSCompatibilityWarning.swift
 $(SRCROOT)/Thaw/Utilities/MaintenanceTools.swift
 $(SRCROOT)/Thaw/Utilities/Migration.swift
 $(SRCROOT)/Thaw/Utilities/MouseHelpers.swift
+$(SRCROOT)/Thaw/Utilities/OneShotContinuation.swift
 $(SRCROOT)/Thaw/Utilities/PowerSourceMonitor.swift
 $(SRCROOT)/Thaw/Utilities/PowerState.swift
 $(SRCROOT)/Thaw/Utilities/Predicates.swift
@@ -286,3 +289,4 @@ $(SRCROOT)/Thaw/Utilities/SystemAppearance.swift
 $(SRCROOT)/Thaw/Utilities/SystemState.swift
 $(SRCROOT)/Thaw/Utilities/SystemStateMonitor.swift
 $(SRCROOT)/Thaw/Utilities/TriggerScriptRunner.swift
+$(SRCROOT)/Thaw/Utilities/WithAbandoningTimeout.swift

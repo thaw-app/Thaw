@@ -115,13 +115,44 @@ nonisolated enum ScreenCapture {
     /// but the underlying SCK filter is display-bounded; use captureWindows
     /// (SkyLight) for windows positioned off-display.
     static func captureWindowsAsync(with windowIDs: [CGWindowID], screenBounds: CGRect? = nil, option: CGWindowImageOption = []) async -> CGImage? {
+        guard !gate.isPaused, await CaptureGate.settles(scene: { scene(behind: windowIDs, screenBounds: screenBounds) }) else {
+            return nil
+        }
         // On macOS 15, SCK captures of other apps' menu bar items come back
         // fully transparent even with Screen Recording granted. Window-list
         // capture, which 1.x used, returns the real images there.
         guard #available(macOS 26.0, *) else {
             return await captureWindowsBeforeMacOS26(with: windowIDs, screenBounds: screenBounds, option: option)
         }
-        return await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option)
+        return await gate.run {
+            await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option)
+        }
+    }
+
+    private static nonisolated let gate = CaptureGate()
+
+    /// Whether captures are held back because macOS left one unanswered.
+    static var isPaused: Bool {
+        gate.isPaused
+    }
+
+    /// What the display under a capture shows. A capture that touches no display is left to fail on its own.
+    private static nonisolated func scene(behind windowIDs: [CGWindowID], screenBounds: CGRect?) -> CaptureGate.Scene {
+        guard
+            let bounds = screenBounds ?? windowIDs.lazy.compactMap({ Bridging.getWindowBounds(for: $0) }).first,
+            let displayID = display(under: bounds)
+        else {
+            return .desktop
+        }
+        if SpaceInfo.isFullscreen(Bridging.getCurrentSpaceID(for: displayID)) { return .fullscreen }
+        return Bridging.isChangingSpace(on: displayID) ? .changing : .desktop
+    }
+
+    private static nonisolated func display(under bounds: CGRect) -> CGDirectDisplayID? {
+        var displayID = CGDirectDisplayID()
+        var count: UInt32 = 0
+        guard CGGetDisplaysWithRect(bounds, 1, &displayID, &count) == .success, count > 0 else { return nil }
+        return displayID
     }
 
     /// The window-list fallback for captureWindowsAsync before macOS 26.
