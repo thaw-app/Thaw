@@ -46,14 +46,6 @@ struct OwnStatusItemSpacingTests {
         #expect(bitmap.colorAt(x: 10, y: 8)?.alphaComponent == 1)
     }
 
-    @Test("The same image and padding give the same padded image, and a new padding a new one")
-    func paddedImageIsReused() {
-        let image = icon()
-        let first = OwnStatusItemSpacing.padded(image, by: 16)
-        #expect(OwnStatusItemSpacing.padded(image, by: 16) === first)
-        #expect(OwnStatusItemSpacing.padded(image, by: 12) !== first)
-    }
-
     @Test("No padding, or no image, leaves the image as it is")
     func nothingToPad() {
         let image = icon()

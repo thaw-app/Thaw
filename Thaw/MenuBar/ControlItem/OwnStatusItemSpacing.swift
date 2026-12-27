@@ -59,12 +59,9 @@ enum OwnStatusItemSpacing {
     }
 
     /// The image with the missing spacing as clear margins left and right, so an item sized to
-    /// its image is as wide as macOS would have made it. The same image gives the same result.
+    /// its image is as wide as macOS would have made it.
     static func padded(_ image: NSImage?, by padding: CGFloat = padding) -> NSImage? {
         guard let image, padding > 0 else { return image }
-        if let made = paddedImages.object(forKey: image), made.padding == padding {
-            return made.image
-        }
         let size = NSSize(width: image.size.width + padding, height: image.size.height)
         let wide = NSImage(size: size, flipped: false) { bounds in
             image.draw(in: NSRect(x: padding / 2, y: 0, width: image.size.width, height: bounds.height))
@@ -72,26 +69,6 @@ enum OwnStatusItemSpacing {
         }
         wide.isTemplate = image.isTemplate
         wide.accessibilityDescription = image.accessibilityDescription
-        paddedImages.setObject(Padded(image: wide, padding: padding), forKey: image)
         return wide
     }
-
-    /// A padded image and the padding it was made with.
-    private final class Padded {
-        let image: NSImage
-        let padding: CGFloat
-
-        init(image: NSImage, padding: CGFloat) {
-            self.image = image
-            self.padding = padding
-        }
-    }
-
-    /// Each image's padded copy, so redrawing an item assigns the same object. Bounded rather than weak-keyed:
-    /// a padded copy draws from its source image, so a weak key would never be released.
-    private static let paddedImages: NSCache<NSImage, Padded> = {
-        let cache = NSCache<NSImage, Padded>()
-        cache.countLimit = 64
-        return cache
-    }()
 }
