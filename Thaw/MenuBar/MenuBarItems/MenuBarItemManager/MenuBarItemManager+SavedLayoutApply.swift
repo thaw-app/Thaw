@@ -377,6 +377,9 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.info(
                 "applySavedLayout: skipping, \(unresolvedSourcePIDCount)/\(items.count) items have unresolved sourcePIDs (XPC resolution likely failed)"
             )
+            if wasPostponed {
+                postponeSavedLayoutApply(for: TemporaryIconHold.limit, bypassMoveCooldown: bypassMoveCooldown)
+            }
             return false
         }
 

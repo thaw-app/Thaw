@@ -417,6 +417,18 @@ struct SectionGeometryApplyGateTests {
 
             manager.menuOpenCheckCachedResult = false
             manager.menuOpenCheckCachedAt = .now
+            let unresolved = items.map {
+                MenuBarItem.fixture(tag: $0.tag, windowID: $0.windowID, bounds: $0.bounds, sourcePID: nil)
+            }
+            let appliedUnresolved = await manager.applySavedLayout(
+                items: unresolved,
+                previousCycle: iconGone,
+                controlItems: healthy
+            )
+            #expect(!appliedUnresolved)
+            #expect(manager.temporaryIconHold.isPostponed, "Items without an owner yet must not drop the postponed apply")
+
+            manager.menuOpenCheckCachedAt = .now
             let appliedAfterwards = await manager.applySavedLayout(
                 items: items,
                 previousCycle: iconGone,
