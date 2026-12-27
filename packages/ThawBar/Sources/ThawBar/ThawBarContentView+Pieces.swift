@@ -22,8 +22,8 @@ extension ThawBarContentView {
             ForEach(ranges, id: \.lowerBound) { range in
                 glass {
                     HStack(spacing: itemSpacing) {
-                        ForEach(range, id: \.self) { index in
-                            itemView(for: items[index], image: images[items[index].tag], at: index)
+                        ForEach(Array(items.enumerated())[range], id: \.element.uniqueIdentifier) { index, item in
+                            itemView(for: item, image: images[item.tag], at: index)
                         }
                     }
                     // Each piece has its own backdrop, which would cover one highlight behind them all.
