@@ -80,7 +80,7 @@ enum LayoutItemList {
 
     /// Each enabled section's items, read from one projection of the item cache.
     static func items(appState: AppState) -> [MenuBarSectionName: [MenuBarItem]] {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         let inventory = DisplayedItemInventory.cache(appState: appState, runningApplications: running)
         return Dictionary(uniqueKeysWithValues: enabledSections(appState: appState).map { section in
             (section, LayoutDisplayedItems.editorItems(in: section, from: inventory, appState: appState))

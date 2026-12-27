@@ -60,16 +60,25 @@ nonisolated enum NativeHidingStart {
 @MainActor
 @Observable
 final class NativeAppHidingExperiment {
+    /// What the app last sent about Native hiding; set only in the settings process.
+    private var mirrored: LayoutState.NativeHiding?
+
     var isActive: Bool {
-        controller.isActive
+        mirrored?.isActive ?? controller.isActive
     }
 
     var lastError: String? {
-        controller.lastError
+        mirrored.map(\.lastError) ?? controller.lastError
     }
 
     /// Why the last start the user asked for failed, until they try Native again.
     private(set) var failedStartNotice: String?
+
+    func mirror(_ state: LayoutState.NativeHiding) {
+        guard mirrored != state else { return }
+        mirrored = state
+        failedStartNotice = state.failedStartNotice
+    }
 
     /// Apps the user switched off in System Settings, as of the last refresh.
     private(set) var userSwitchedOffBundleIDs: Set<String> = []
@@ -128,14 +137,14 @@ final class NativeAppHidingExperiment {
 
     /// True while apps hidden in an earlier session could not be shown again at launch.
     var previousSessionRecoveryFailed: Bool {
-        controller.previousSessionRecoveryFailed
+        mirrored?.previousRecoveryFailed ?? controller.previousSessionRecoveryFailed
     }
 
     /// True while Thaw's record of the apps it hid exists but can't be read.
     /// Native hiding changes nothing until the user sets the record aside, so
     /// the hiding method stays as it is until then.
     var journalNeedsAttention: Bool {
-        controller.journalNeedsAttention
+        mirrored?.recordNeedsAttention ?? controller.journalNeedsAttention
     }
 
     @ObservationIgnored private let controller: NativeAppHidingController

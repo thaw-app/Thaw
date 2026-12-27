@@ -170,7 +170,11 @@ struct ItemIconPickerView: View {
     private static let tileShape = RoundedRectangle(cornerRadius: ThawRadius.control / 2, style: .continuous)
 
     private func choose(_ image: NSImage?) {
-        LayoutEditUndo.setIcon(image, for: item, undoManager: appState?.layoutUndo)
+        if let appState {
+            LayoutEditUndo.setIcon(image, for: item, appState: appState)
+        } else {
+            LayoutEditUndo.setIcon(image, for: item, undoManager: nil)
+        }
     }
 
     /// A picked file is drawn at menu bar height whatever its pixel size.

@@ -78,20 +78,32 @@ struct SettingsLinkTests {
     func route() {
         #expect(SettingsProcessRoute.runsInOwnProcess(pane: "General", isEnabled: true))
         #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "General", isEnabled: false))
-        #expect(!SettingsProcessRoute.runsInOwnProcess(pane: "Menu Bar Layout", isEnabled: true))
         #expect(SettingsProcessRoute.runsInOwnProcess(pane: "Visibility", isEnabled: true))
     }
 
     @Test("The settings process doesn't draw a page the app takes over; the app draws every page")
     func drawsHere() {
         #expect(SettingsHandOver.drawsHere(.general, inSettingsProcess: true))
-        #expect(!SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: true))
+        #expect(SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: true) == SettingsProcessRoute.runsLayout())
         #expect(SettingsHandOver.drawsHere(.menuBarLayout, inSettingsProcess: false))
     }
 
     @Test("Every pane the settings process keeps is one of the app's panes")
     func ownProcessPanesExist() {
-        #expect(SettingsProcessRoute.ownProcessPanes.allSatisfy { SettingsNavigationIdentifier(rawValue: $0) != nil })
+        #expect(SettingsProcessRoute.panes(withLayout: true).allSatisfy { SettingsNavigationIdentifier(rawValue: $0) != nil })
+        #expect(SettingsProcessRoute.panes(withLayout: true).subtracting(SettingsProcessRoute.panes(withLayout: false)) == ["Menu Bar Layout"])
+    }
+
+    @Test("Layout runs in the settings process in alphas or by choice, and never with the workshop", arguments: [
+        (nil, "3.1.0-alpha.2", false, true),
+        (nil, "3.1.0-beta.2", false, false),
+        (nil, "3.1.0", false, false),
+        (true, "3.1.0", false, true),
+        (false, "3.1.0-alpha.2", false, false),
+        (true, "3.1.0-alpha.2", true, false),
+    ] as [(Bool?, String, Bool, Bool)])
+    func layoutRoute(chosen: Bool?, version: String, showsWorkshop: Bool, runs: Bool) {
+        #expect(SettingsProcessRoute.runsLayout(chosen: chosen, version: version, showsWorkshop: showsWorkshop) == runs)
     }
 
     @Test("The launch pane follows the settings argument")

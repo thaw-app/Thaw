@@ -779,12 +779,12 @@ extension MenuBarItemManager {
         }
 
         let snapshotItemCount = items.count
-        let runningApplications = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplicationSnapshot.readSystem()
         let mergedItems = MenuBarItemCache.mergingLiveCachedItems(
             snapshotItems: items,
             previousCachedItems: itemCache.managedItems,
-            processIDs: Set(runningApplications.map(\.processIdentifier)),
-            bundleIdentifiers: runningApplications.itemOwnerNames
+            processIDs: running.processIDs,
+            bundleIdentifiers: running.bundleIdentifiers
         )
         // Publish only when the cache gave back Thaw's icon; without it the pass can't place any item.
         guard mergedItems.contains(where: { $0.tag == .visibleControlItem }) else {

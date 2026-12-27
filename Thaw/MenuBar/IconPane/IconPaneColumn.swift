@@ -10,7 +10,7 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The pane as a sidebar: a card each for the search field, the notices, every section and the tools, with the app's
+/// The pane as a sidebar: a card each for the search field, the notices, the hidden apps with a badge, every section and the tools, with the app's
 /// bar under the last card. A click between the cards clears the selection and leaves the pane open.
 struct IconPaneColumn: View {
     let rows: IconPaneRows
@@ -39,6 +39,9 @@ struct IconPaneColumn: View {
                     rows.notices(content, divided: false)
                 }
             }
+            if !content.appsNeedingAttention.isEmpty {
+                attentionCard(content)
+            }
             if content.apps.isEmpty, !state.query.isEmpty {
                 PanelCard {
                     IconPaneAppList.note("No apps match")
@@ -59,6 +62,29 @@ struct IconPaneColumn: View {
         .contentShape(Rectangle())
         .onTapGesture {
             state.clearSelection()
+        }
+    }
+
+    /// The hidden apps with a badge, each with what its badge says. A click opens the app's item.
+    private func attentionCard(_ content: IconPaneContent) -> some View {
+        let title = Text("Needs Attention", comment: "The card in the Thaw icon's sidebar that lists the hidden apps with a badge on their Dock icon.")
+        return PanelCard(title: title) {
+            PanelCardHeader(title: title) {
+                Image(systemName: "bell.badge")
+            } trailing: {
+                EmptyView()
+            }
+        } rows: {
+            ForEach(content.appsNeedingAttention) { app in
+                PanelActionRow(
+                    title: Text(verbatim: app.name),
+                    accessory: content.badges[app.id].map { Text(verbatim: $0) },
+                    isFocused: state.focus == .attention(app.id),
+                    action: { rows.run(.openItem(app.item)) },
+                    leading: { rows.source.picture(app.item, nil).frame(height: PanelMetrics.chip).accessibilityHidden(true) }
+                )
+                .id(IconPaneTarget.attention(app.id))
+            }
         }
     }
 

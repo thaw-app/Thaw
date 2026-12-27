@@ -52,7 +52,7 @@ extension LayoutItemEditorContent {
     @MainActor
     static func make(selectedIDs: [String], appState: AppState) -> Self {
         guard !selectedIDs.isEmpty else { return .empty }
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         let inventory = DisplayedItemInventory.cache(appState: appState, runningApplications: running)
         let listed = Dictionary(uniqueKeysWithValues: MenuBarSectionName.allCases.map { section in
             (section, LayoutDisplayedItems.items(in: section, from: inventory, appState: appState))

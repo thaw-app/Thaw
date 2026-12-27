@@ -168,6 +168,7 @@ enum SettingsLinkFeatures {
             VisibilitySettingsLink.app(appState.menuBarManager),
             AutomationLink.app(.shared),
             SettingsMenuLink.app(appState.menuBarManager),
+            .layout(appState),
         ]
     }
 
@@ -186,6 +187,7 @@ enum SettingsLinkFeatures {
             VisibilitySettingsLink.child(appState.menuBarManager),
             AutomationLink.child(.shared),
             SettingsMenuLink.child(),
+            .layout(appState),
         ]
     }
 }

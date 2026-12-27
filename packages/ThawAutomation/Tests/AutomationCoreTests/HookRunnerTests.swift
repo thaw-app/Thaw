@@ -94,7 +94,8 @@ struct HookRunnerTests {
             }
             written.append(contentsOf: buffer[..<count])
             if written.contains(UInt8(ascii: "\n")) {
-                return pid_t(String(decoding: written, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
+                return String(bytes: written, encoding: .utf8)
+                    .flatMap { pid_t($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
             }
         }
         return nil

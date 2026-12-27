@@ -433,8 +433,8 @@ extension Defaults {
         case inputPauseThresholdMs
 
         /// Hidden switches: off for the Clock's Notification Center bridge and the motion on the bar and the Thaw icon; on
-        /// for the Layout workshop. Last, the workshop's WorkshopStyle.
-        case disableNotificationCenterBridge, disableRevealMotion, disableIconMotion, enableLayoutWorkshop, layoutWorkshopStyle
+        /// for the Layout workshop. Last, its WorkshopStyle, and Layout's process (see runsLayout).
+        case disableNotificationCenterBridge, disableRevealMotion, disableIconMotion, enableLayoutWorkshop, layoutWorkshopStyle, layoutInSettingsProcess
 
         // MARK: Appearance Settings
 

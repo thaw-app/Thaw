@@ -22,6 +22,10 @@ enum LayoutDisplayedItems {
 
     /// The same, from an inventory already read, so several sections share one projection.
     static func items(in section: MenuBarSection.Name, from inventory: MenuBarItemCache, appState: AppState) -> [MenuBarItem] {
+        // In the settings process the app has worked the list out already.
+        if let mirrored = appState.mirroredLayout {
+            return mirrored.items.listed(in: section, from: appState.itemManager.itemCache)
+        }
         let replaced = appState.menuBarManager.systemExtraTakeover.replacedOriginalIdentifiers
         return items(in: section, from: inventory, appState: appState, replacedOriginals: replaced)
     }

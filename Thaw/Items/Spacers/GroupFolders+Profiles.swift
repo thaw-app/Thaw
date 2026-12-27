@@ -22,6 +22,15 @@ nonisolated struct GroupFolderState: Codable, Equatable {
 }
 
 extension GroupFolders {
+    /// The folders as they are stored.
+    var state: GroupFolderState {
+        var stored: [String: [String: String]] = [:]
+        for (id, style) in styles where folderIDs.contains(id) {
+            stored[id.uuidString] = style.storedEntry
+        }
+        return GroupFolderState(folders: folderIDs.map(\.uuidString).sorted(), styles: stored)
+    }
+
     /// Applies a profile's groups and folders. A profile from before folders stores none: a folder stays while its group does.
     func apply(_ layout: MenuBarLayoutSnapshot, to groupManager: MenuBarItemGroupManager) {
         // The groups first: a folder without its group is dropped.

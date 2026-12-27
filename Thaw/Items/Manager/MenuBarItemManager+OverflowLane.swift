@@ -123,7 +123,7 @@ extension MenuBarItemManager {
         controller: any MenuBarSectionControlling,
         arrowUp: Bool,
         allowsNewAbsentees: Bool = true,
-        running: @autoclosure () -> Set<String> = NSWorkspace.shared.runningApplications.itemOwnerNames
+        running: @autoclosure () -> Set<String> = RunningApplicationSnapshot.readSystem().bundleIdentifiers
     ) -> [String] {
         let missing = !host.isNativeHidingActive() ? [] : FoldedAbsentees.identifiers(
             recordedVisible: recorded,

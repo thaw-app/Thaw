@@ -36,11 +36,14 @@ final class MenuBarSpacerManager {
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
+    /// Set in the settings process, where the app saves the spacers and has them in the menu bar.
+    @ObservationIgnored var remote: LayoutRemote?
+
     /// Persisted in creation order; AppKit autosave owns user-arranged on-screen order.
     /// loadInitialState() is an ordinary method, so launch restore fires didSet and harmlessly rewrites loaded data.
     private(set) var spacers: [MenuBarSpacer] = [] {
         didSet {
-            guard oldValue != spacers else { return }
+            guard oldValue != spacers, remote == nil else { return }
             do {
                 let data = try encoder.encode(spacers)
                 Defaults.set(data, forKey: .menuBarSpacers)
@@ -103,6 +106,7 @@ final class MenuBarSpacerManager {
 
     /// Adds a spacer with an undo that removes it, whose own undo puts it back.
     func addSpacer(undoManager: UndoManager?) {
+        guard !handsToApp(.add) else { return }
         let added = MenuBarSpacer()
         spacers.append(added)
         reconcileStatusItems()
@@ -113,6 +117,7 @@ final class MenuBarSpacerManager {
 
     /// Removes the spacer with an undo that puts it back in the same slot, with the same width and colour.
     func removeSpacer(id: UUID, undoManager: UndoManager?) {
+        guard !handsToApp(.remove(id)) else { return }
         guard let index = spacers.firstIndex(where: { $0.id == id }) else { return }
         let removed = spacers[index]
         // Removal clears the saved slot, so undo writes it back before the spacer returns.
@@ -154,6 +159,7 @@ final class MenuBarSpacerManager {
     func setWidth(_ width: CGFloat, for id: UUID, undoManager: UndoManager?) {
         guard let old = spacers.first(where: { $0.id == id })?.width else { return }
         setWidth(width, for: id)
+        guard !handsToApp(.setWidth(width, of: id)) else { return }
         guard let undoManager, old != spacers.first(where: { $0.id == id })?.width else { return }
         if let pending = pendingWidthUndo, pending.id == id, pending.undoManager == ObjectIdentifier(undoManager),
            Date.now.timeIntervalSince(pending.at) < 1
@@ -189,6 +195,7 @@ final class MenuBarSpacerManager {
         let old = spacers[index].mark
         spacers[index].mark = mark
         reconcileStatusItems()
+        guard !handsToApp(.setMark(mark, of: id)) else { return }
         undoManager?.registerUndo(withTarget: self) { [weak undoManager] in $0.setMark(old, for: id, undoManager: undoManager) }
         undoManager?.setActionName(Self.markActionName)
     }
@@ -199,6 +206,7 @@ final class MenuBarSpacerManager {
         }
         spacers[index].color = cgColor.map { ThawColor(cgColor: $0) }
         reconcileStatusItems()
+        _ = handsToApp(.setColor(spacers[index].color, of: id))
     }
 
     // MARK: Status Items
@@ -237,6 +245,7 @@ final class MenuBarSpacerManager {
     }
 
     private func reconcileStatusItems() {
+        guard remote == nil else { return }
         // Drop items whose spacer is gone, and clean up the autosave litter
         // so removed spacers can't influence future layout.
         let wanted = Set(spacers.map(\.id))
@@ -292,6 +301,23 @@ final class MenuBarSpacerManager {
             assertWindowTitle(for: spacer.id, attempt: 0)
             applied[spacer.id] = (spacer, padding)
             diagLog.info("Created spacer \(spacer.id), width=\(Int(spacer.width))pt")
+        }
+    }
+}
+
+extension MenuBarSpacerManager {
+    /// In the settings process, has the app make the change. False in the app, which has made it.
+    private func handsToApp(_ command: LayoutSpacerCommand) -> Bool {
+        remote?.send(.spacers(command)) != nil
+    }
+
+    /// In the settings process, shows the spacers as the app has them.
+    func mirror(_ shown: [MenuBarSpacer], saveFailure: String?) {
+        if spacers != shown {
+            spacers = shown
+        }
+        if lastPersistenceFailure != saveFailure {
+            lastPersistenceFailure = saveFailure
         }
     }
 }

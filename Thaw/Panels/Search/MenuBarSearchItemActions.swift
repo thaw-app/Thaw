@@ -100,9 +100,9 @@ enum MenuBarSearchItemActions {
     /// recordsUndo is for a caller that has no undo of its own, like the menus. Undo, redo and the
     /// layout bar's keyboard move come through here too and register their own step, so they leave it off.
     static func move(_ item: MenuBarItem, to section: MenuBarSection.Name, appState: AppState, recordsUndo: Bool = false) {
-        if appState.groupFolders.moveFolder(with: item, to: section, appState: appState) {
-            return
-        }
+        guard !appState.handsToApp(.move(item.uniqueIdentifier, to: section, recordsUndo: recordsUndo)),
+              !appState.groupFolders.moveFolder(with: item, to: section, appState: appState)
+        else { return }
         let experimentalSystemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
         guard MenuBarBackendProvider.current.canAssign(item, to: section, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
             postAssignmentRefusal(
@@ -219,6 +219,7 @@ enum MenuBarSearchItemActions {
     /// rather than refused one by one: a suggestion never offers them.
     /// recordsUndo is as for a single move: the item menu's Move All asks for it.
     static func move(_ items: [MenuBarItem], to section: MenuBarSection.Name, appState: AppState, recordsUndo: Bool = false) {
+        guard !appState.handsToApp(.moveAll(items.map(\.uniqueIdentifier), to: section, recordsUndo: recordsUndo)) else { return }
         let experimentalSystemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
         let assignable = items.filter {
             MenuBarBackendProvider.current.canAssign($0, to: section, experimentalSystemItemHiding: experimentalSystemItemHiding)
@@ -319,7 +320,7 @@ enum MenuBarSearchItemActions {
     }
 
     static func layoutItems(in section: MenuBarSection.Name, appState: AppState) -> [MenuBarItem] {
-        LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: NSWorkspace.shared.runningApplications)
+        LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: RunningApplications.shared.applications)
     }
 
     private static func withAppItems(of members: [MenuBarItem], among sourceItems: [MenuBarItem], appState: AppState) -> [MenuBarItem] {

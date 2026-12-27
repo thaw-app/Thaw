@@ -45,20 +45,15 @@ extension LayoutBarKeyboard {
             toIndexInOriginal: destination
         )
         guard newOrder.map(\.tag) != items.map(\.tag) else { return }
-        applySectionOrder(
-            newOrder,
-            previousOrder: items,
-            section: section,
-            appState: appState,
-            undoManager: appState.layoutUndo,
-            actionName: moveActionName(view.item)
-        )
-        announce(
-            direction == .left
-                ? String(localized: "Moved \(view.item.displayName) left")
-                : String(localized: "Moved \(view.item.displayName) right")
-        )
-        refocusAfterRebuild(tag: view.item.tag, in: section, window: view.window)
+        let (item, window) = (view.item, view.window)
+        LayoutEditRunner(appState: appState).run(.reorder(.init(item: item, order: newOrder, previousOrder: items, section: section)), accepted: {
+            announce(
+                direction == .left
+                    ? String(localized: "Moved \(item.displayName) left")
+                    : String(localized: "Moved \(item.displayName) right")
+            )
+            refocusAfterRebuild(tag: item.tag, in: section, window: window)
+        })
     }
 
     static func moveAcrossSection(_ view: LayoutBarItemView, direction: MoveDirection) {
@@ -102,32 +97,15 @@ extension LayoutBarKeyboard {
         }
         let source = container.section
         guard source != target else { return }
-        let item = view.item
-        // Gate like drop and VoiceOver before registering undo to avoid phantom entries.
-        // The shared move path still reports group refusals, and moves a folder with its own undo.
-        let experimentalSystemItemHiding = appState.settings.layout.enableExperimentalSystemItemHiding
-        guard appState.groupFolders.folder(movedBy: item, groups: appState.itemGroupManager.groupSet.groups) == nil, MenuBarBackendProvider.current.canAssign(
-            item,
-            to: target,
-            experimentalSystemItemHiding: experimentalSystemItemHiding
-        ) else {
-            MenuBarSearchItemActions.move(item, to: target, appState: appState)
-            return
-        }
-        guard performSectionMove(
-            tag: item.tag,
-            from: source,
-            to: target,
-            appState: appState,
-            undoManager: appState.layoutUndo,
-            actionName: moveActionName(item)
-        ) else { return }
-        announce(
-            String(
-                localized: "Moved \(item.displayName) to \(target.localizedName)"
+        let (item, window) = (view.item, view.window)
+        LayoutEditRunner(appState: appState).run(.move(.init(item: item, source: source, target: target)), accepted: {
+            announce(
+                String(
+                    localized: "Moved \(item.displayName) to \(target.localizedName)"
+                )
             )
-        )
-        refocusAfterRebuild(tag: item.tag, in: target, window: view.window)
+            refocusAfterRebuild(tag: item.tag, in: target, window: window)
+        })
     }
 
     /// Register reverse-move undo before using VoiceOver's shared refusal-aware move path.

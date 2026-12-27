@@ -68,8 +68,7 @@ enum LayoutBarItemMenu {
         let isOn = apps.isSubset(of: HiddenWhenFull.apps())
         if !menu.items.isEmpty { menu.addItem(.separator()) }
         let entry = ClosureMenuItem(title: String(localized: "Hide When There’s No Room"), isEnabled: availability == .enabled) {
-            HiddenWhenFull.set(!isOn, apps: apps)
-            appState.itemManager.scheduleOverflowRebalance(cause: .settingChanged, reason: .externalChange, immediate: true)
+            HiddenWhenFull.choose(!isOn, apps: apps, appState: appState)
         }
         entry.toolTip = String(localized: "When the menu bar is full, this goes first and isn’t listed in the \(Constants.displayName) Bar. It comes back when there’s room.")
         entry.state = isOn ? .on : .off
@@ -137,7 +136,7 @@ enum LayoutBarItemMenu {
         if LayoutAbsentItems.isStandIn(item), LayoutStandInForget.isOffered(for: item, appState: appState) {
             // A stand-in can name an item its app no longer has.
             menu.addItem(ClosureMenuItem(title: String(localized: "Forget Item")) {
-                LayoutStandInForget.forget(item.uniqueIdentifier, controller: appState.menuBarManager.sectionController, undoManager: appState.layoutUndo)
+                LayoutStandInForget.forget(item.uniqueIdentifier, appState: appState)
                 AccessibilityAnnouncements.post(String(localized: "Forgot \(item.displayName). Undo brings it back.", comment: "VoiceOver, after Forget Item in Layout"))
             })
         }

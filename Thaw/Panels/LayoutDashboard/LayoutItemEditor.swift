@@ -209,7 +209,7 @@ private struct LayoutSingleItemEditor: View {
 
     private func commitName() {
         guard let name = LayoutItemNameDraft.commit(draft: draftName, stored: LayoutItemNameDraft.stored(for: item)) else { return }
-        LayoutEditUndo.rename(item, to: name.isEmpty ? nil : name, undoManager: appState.layoutUndo)
+        LayoutEditUndo.rename(item, to: name.isEmpty ? nil : name, appState: appState)
     }
 }
 
@@ -222,7 +222,7 @@ private struct LayoutItemPlacementSection: View {
     let lock: String?
 
     var body: some View {
-        let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
+        let running = RunningApplications.shared.applications
         let ordered = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: running)
         ThawSection {
             Text("Section and group")

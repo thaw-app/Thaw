@@ -199,6 +199,38 @@ struct LayoutDashboardUndoTests {
         state.redo()
         #expect(box.value == 1)
     }
+
+    @Test("Only the step that just removed something is offered back, and each removal reads as new")
+    func removals() throws {
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        let state = LayoutUndoState(undoManager: undoManager)
+        let box = UndoBox(history: undoManager)
+        func step(removing message: LocalizedStringResource? = nil) {
+            undoManager.beginUndoGrouping()
+            box.set(box.value + 1)
+            if let message {
+                LayoutRemovalNotice.mark(message, on: undoManager)
+            }
+            undoManager.endUndoGrouping()
+        }
+
+        step(removing: "Spacer removed")
+        let first = try #require(state.history.removal)
+        #expect(first.message == "Spacer removed")
+        step(removing: "Spacer removed")
+        #expect(state.history.removal?.message == first.message)
+        #expect(state.history.removal != first)
+
+        state.refresh()
+        let sent = try JSONDecoder().decode(LayoutHistory.self, from: JSONEncoder().encode(state.history))
+        #expect(sent == state.history)
+
+        step()
+        #expect(state.history.removal == nil)
+        state.undo()
+        #expect(state.history.removal == nil, "undoing back to a removal is no new removal")
+    }
 }
 
 /// A value whose every change registers its inverse, as layout edits do, so redo has something to run.

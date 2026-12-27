@@ -65,21 +65,28 @@ extension LayoutBarPaddingView {
         }
         let view = sender.draggingSource as? LayoutBarArrangedView
         let sourceContainer = view?.oldContainerInfo?.container ?? (sender.draggingSource as? LayoutBarGroupHandleView)?.sourceContainer
-        if drop.isAdmitted {
-            let folders = appState.groupFolders
-            folders.setKeptInHidden(container.section == .hidden, for: drop.folder, name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
-            if drop.isIcon, container.section == .hidden {
-                let ordered = container.orderedItemsForMenu()
-                folders.setPlaces(inHiddenOrder: ordered.map(\.uniqueIdentifier), name: folders.savedName(of: drop.folder), undoManager: appState.layoutUndo)
-                appState.menuBarManager.sectionController.setLaneOrder(from: ordered, for: .hidden)
+        let bars = [container, sourceContainer].compactMap(\.self)
+        let restore: @MainActor () -> Void = {
+            for bar in bars {
+                bar.acceptsViewUpdates = true
+                bar.rebuildViews()
             }
         }
         view?.oldContainerInfo = nil
-        for bar in [container, sourceContainer].compactMap(\.self) {
-            bar.acceptsViewUpdates = true
-            bar.rebuildViews()
+        guard drop.isAdmitted else {
+            restore()
+            return false
         }
-        return drop.isAdmitted
+        let edit = LayoutEdit<MenuBarItem>.FolderMove(
+            folder: drop.folder,
+            hiddenOrder: drop.isIcon && container.section == .hidden ? container.orderedItemsForMenu() : nil,
+            target: container.section
+        )
+        let result = LayoutEditRunner(appState: appState).run(.folderMove(edit), on: self, finish: restore)
+        if result != .moving {
+            restore()
+        }
+        return result != .refused
     }
 
     /// Runs a drop of anything else and, once it is accepted, notes the places of the folders in Hidden it passed.
@@ -87,8 +94,8 @@ extension LayoutBarPaddingView {
     func notingFolderPlaces(_ drop: () -> Bool) -> Bool {
         let order = container.orderedItemsForMenu()
         guard drop() else { return false }
-        if container.section == .hidden {
-            container.appState?.groupFolders.notePlaces(inHiddenOrder: order.map(\.uniqueIdentifier))
+        if container.section == .hidden, let appState = container.appState {
+            LayoutEditRunner(appState: appState).run(.folderPlaces(inHiddenOrder: order.map(\.uniqueIdentifier)))
         }
         return true
     }

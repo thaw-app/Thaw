@@ -172,6 +172,10 @@ bar goes through the app:
   statuses. Actions go to the app as the page's commands and requests, from a
   fixed list per page. Only the app reads the screen; it writes item pictures to
   a file the settings process reads.
+- Layout runs there in alphas, or where the hidden `layoutInSettingsProcess`
+  flag is on (`SettingsProcessRoute.runsLayout`). `LayoutStateMirror` stands in
+  for the section engine there, and every edit goes to the app, which keeps the
+  layout and its undo history.
 - Every manager `AppState` creates also exists in the settings process. Keep
   initializers free of work that only makes sense in the running app.
 - A side doesn't echo back the defaults it writes while reading the other's
