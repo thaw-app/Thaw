@@ -24,6 +24,13 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-alpha.2] - 2026-12-28
+
+**macOS 27 only · Build 143**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
 - Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
@@ -55,15 +62,15 @@ the items under New and Fixed.
 - Layout no longer shows an app as running after its last copy quits.
 - Icons of an app that shows several, such as CodexBar, keep the order you drag them into. Reported by @fangerya in [#2045](https://github.com/thaw-app/Thaw/issues/2045).
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
-- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040).
+- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040). By @gagan-baghel.
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
-- When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.
+- When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order. By @elior-esh.
 - Clicking Edit in Layout no longer brings back items an app has stopped showing.
 - Layout keeps Control Center and the Clock at the end of Visible when another item moves there.
-- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
-- Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.
+- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo. By @berkguneey.
+- Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click. By @berkguneey.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
 
 ## [3.1.0-beta.2] - 2026-12-26
