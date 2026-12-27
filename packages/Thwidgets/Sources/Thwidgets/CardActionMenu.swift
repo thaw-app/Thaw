@@ -46,16 +46,6 @@ final class CardActionMenu: NSObject {
         }
     }
 
-    /// Puts actions that are known already at the end of the menu.
-    func add(_ sections: [CardMenuSection], to menu: NSMenu) {
-        cancel()
-        self.menu = menu
-        card = nil
-        position = menu.numberOfItems
-        items = []
-        show(sections)
-    }
-
     func open() {
         guard let card else { return }
         search?.cancel()

@@ -26,9 +26,10 @@ the items under New and Fixed.
 
 ### New
 
+- Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
 - The Thaw Bar has two more arrangements: Split gives each group its own piece of the bar, and List shows each item's name in a row.
 - The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
-- With Native hiding, each Widgets card and the Widgets icon can go in its own section in Layout, and hidden cards stay up to date.
+- With Native hiding, each widget and the unified icon can go in its own section in Layout.
 - Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
 - The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
@@ -43,7 +44,6 @@ the items under New and Fixed.
 - The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
 - In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
-- Each widget in Settings › Widgets takes one row, with a single menu for when it shows.
 
 ### Fixed
 

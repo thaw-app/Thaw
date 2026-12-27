@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Which cards show where, in order.
+/// Which cards show where.
 public struct CardSettings: Equatable, Sendable {
     /// Kept as text, so a card or place that only a newer version knows survives a save by an older one.
     struct Entry: Codable, Equatable {
@@ -163,16 +163,6 @@ public struct CardSettingsStore: Sendable {
     }
 
     @discardableResult
-    public func setShowsOnlyWhenNeeded(_ card: Card, _ isOn: Bool) throws -> CardSettings {
-        try update { $0.setShowsOnlyWhenNeeded(card, isOn) }
-    }
-
-    @discardableResult
-    func setAlertReason(_ reason: CardAlertReason?, for card: Card) throws -> CardSettings {
-        try update { $0.setAlertReason(reason, for: card) }
-    }
-
-    @discardableResult
     func setVisibility(_ visibility: CardVisibility, of card: Card) throws -> CardSettings {
         try update { $0.setVisibility(visibility, of: card) }
     }
@@ -182,11 +172,20 @@ public struct CardSettingsStore: Sendable {
         try update { $0.set(option, isOn) }
     }
 
+    /// Keeps a file that makes no sense instead of saving over it. One that can't be read at all stops the save.
+    private func setAsideIfDamaged() throws {
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        let data = try Data(contentsOf: file)
+        guard (try? JSONDecoder().decode([CardSettings.Entry].self, from: data)) == nil else { return }
+        try data.write(to: file.appendingPathExtension("damaged"), options: .atomic)
+    }
+
     /// Changes the file as it is now, so what another process saved stays.
     private func update(_ change: (inout CardSettings) -> Void) throws -> CardSettings {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try setAsideIfDamaged()
         var settings = load()
         change(&settings)
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(settings.entries).write(to: file, options: .atomic)
         DistributedNotificationCenter.default().postNotificationName(Self.changed, object: path, userInfo: nil, deliverImmediately: true)
         return settings

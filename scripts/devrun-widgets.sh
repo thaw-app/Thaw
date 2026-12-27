@@ -55,9 +55,9 @@ copy_libraries() {
     done
 }
 copy_libraries "$BIN/ThawWidgets"
-install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/ThawWidgets" 2>/dev/null
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/ThawWidgets"
 # Without the hardened runtime, which refuses libraries that have no team.
-codesign --force --deep --sign - "$APP" 2>/dev/null
+codesign --force --deep --sign - "$APP"
 
 quit_running_app
 rm -rf "$DEST"

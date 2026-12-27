@@ -12,10 +12,17 @@ import SwiftUI
 @Observable
 public final class CardChoices {
     private(set) var settings: CardSettings
+    /// Without what this Mac lacks, such as the battery of a desktop Mac. What can be connected later stays.
+    let cards: [Card]
     @ObservationIgnored private let store: CardSettingsStore
 
-    public init(store: CardSettingsStore = .shared) {
+    public convenience init(store: CardSettingsStore = .shared) {
+        self.init(store: store, reader: SystemReader())
+    }
+
+    init(store: CardSettingsStore, reader: any CardReader) {
         self.store = store
+        cards = Card.allCases.filter { $0.isRemovable || reader.has($0) }
         settings = store.load()
     }
 
@@ -50,7 +57,7 @@ public struct CardVisibilityRows: View {
     }
 
     public var body: some View {
-        ForEach(Card.allCases) { card in
+        ForEach(choices.cards) { card in
             Picker(selection: Binding(get: { choices.settings.visibility(of: card) }, set: { choices.setVisibility($0, of: card) })) {
                 Text("Off").tag(CardVisibility.off)
                 Text("Always").tag(CardVisibility.always)
@@ -81,10 +88,10 @@ public struct CardOptionRows: View {
     }
 
     public var body: some View {
-        option(.openOnHover, "Open on hover", detail: "Rest the pointer on a card in the menu bar to see more. Clicking still opens its menu.")
-        option(.peek, "Show changes briefly", detail: "A menu bar card appears for a moment when the sound, the charger or the connection changes, or a device’s battery runs low.")
+        option(.openOnHover, "Open on hover", detail: "Rest the pointer on a widget in the menu bar to see more. Clicking still opens its menu.")
+        option(.peek, "Show changes briefly", detail: "A widget’s panel opens for a moment when the sound, the charger or the connection changes, or a device’s battery runs low.")
         if canAskForAttention {
-            option(.asksForAttention, "Show hidden cards that need attention", detail: "A card Thaw hides comes back while something is wrong, such as a low battery, a lost connection or a hot Mac, for five minutes at most.")
+            option(.asksForAttention, "Show hidden widgets that need attention", detail: "A widget Thaw hides comes back while something is wrong, such as a low battery, a lost connection or a hot Mac, for five minutes at most.")
         }
     }
 

@@ -11,8 +11,6 @@ import Network
 import Thwidgets
 
 /// Reads what the icon shows every 2 seconds and publishes it as StatusIconSamples.
-///
-/// The processor comes from the reader the live widgets use; Wi-Fi and battery from Barometer's sources, with credit.
 /// The volume isn't read on that schedule: CoreAudio announces its changes, and the live widgets pass them on.
 @MainActor
 final class StatusIconLiveSampler: ObservableObject {

@@ -65,13 +65,13 @@ public enum Card: String, CaseIterable, Identifiable, Sendable {
     /// How long a reading stays good. A slow value is not worth waking up for, and nil waits for an announcement.
     var interval: Duration? {
         switch self {
-        case .cpu, .network, .audio: .seconds(2)
+        case .cpu, .network: .seconds(2)
         case .memory: .seconds(4)
         case .dock: .seconds(6)
         case .battery, .storage: .seconds(60)
         // Nothing announces a server, and looking for them goes through every process.
         case .ports: .seconds(30)
-        case .devices: nil
+        case .audio, .devices: nil
         }
     }
 
@@ -95,15 +95,6 @@ public enum CardPlacement: String, CaseIterable, Codable, Sendable {
     /// Saved under its first name, so earlier choices still count.
     case window = "launcher"
     case both
-
-    public var title: String {
-        switch self {
-        case .off: "Off"
-        case .menuBar: "Menu bar"
-        case .window: "Window"
-        case .both: "Both"
-        }
-    }
 
     public func shows(on surface: CardSurface) -> Bool {
         switch self {

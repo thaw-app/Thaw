@@ -10,7 +10,7 @@ import ThawModuleKit
 import ThawUI
 import WidgetsCore
 
-/// Everything the Widgets module offers. The module draws the icon and the cards, and reads what this page saves.
+/// Everything the Widgets module offers. The module draws the icon and the widgets, and reads what this page saves.
 struct WidgetsSettingsPane: View {
     private static let settings = WidgetsSettings(moduleBundleIdentifier: ModuleItemHiding.bundleIdentifier)
 
@@ -21,8 +21,8 @@ struct WidgetsSettingsPane: View {
             ThawSection {
                 ModuleOpenRow(
                     module: .widgets,
-                    title: "Widget icon",
-                    detail: "One menu bar icon that combines battery, Wi-Fi and other readings. It runs in Thaw Widgets, a module that comes with \(Constants.displayName).",
+                    title: "Widgets",
+                    detail: "Your Mac's readings in the menu bar, one by one or combined in one icon. They run in Thaw Widgets, a module that comes with \(Constants.displayName).",
                     showsOpen: false
                 )
             }

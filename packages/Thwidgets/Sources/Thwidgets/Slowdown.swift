@@ -76,8 +76,7 @@ struct Slowdown: Equatable {
     }
 
     static let title = "What’s slowing your Mac down"
-    static let placeholder = "Checking what’s slowing your Mac down…"
-    private static let nothing = "Nothing seems to be slowing your Mac down"
+    static let nothing = "Nothing seems to be slowing your Mac down"
     private static let busyShare = 0.8
     /// Below this much of the processor, naming what uses the most would blame it for the work of others.
     private static let culpritShare = 0.1
@@ -111,27 +110,11 @@ struct Slowdown: Equatable {
         self.causes = causes
     }
 
-    var headline: String {
-        causes.first?.text ?? Self.nothing
-    }
-
     /// For a card's menu, where quitting an app takes a second step.
     var section: CardMenuSection {
         CardMenuSection(title: Self.title, items: causes.isEmpty ? [CardMenuItem(line: Self.nothing)] : causes.map { cause in
             CardMenuItem(title: cause.text, actionTitle: cause.app.map { "Quit \($0.name)" }, action: cause.app.map(CardAction.quit))
         })
-    }
-
-    /// What there is to say and do beyond the headline.
-    var more: [CardMenuSection] {
-        var apps: [RunningApp] = []
-        for app in causes.compactMap(\.app) where !apps.contains(app) {
-            apps.append(app)
-        }
-        return [
-            CardMenuSection(items: causes.dropFirst().map { CardMenuItem(line: $0.text) }),
-            CardMenuSection(items: apps.map { CardMenuItem(title: "Quit \($0.name)", action: .quit($0)) }),
-        ].filter { !$0.items.isEmpty }
     }
 
     static func find(_ measure: ProcessorMeasure) -> Slowdown {

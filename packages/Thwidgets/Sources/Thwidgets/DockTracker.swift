@@ -36,7 +36,7 @@ struct VideoLink: Equatable {
     }
 
     var speed: String {
-        "\(lanes) lanes" + (rate.map { " at \($0)" } ?? "")
+        (lanes == 1 ? "1 lane" : "\(lanes) lanes") + (rate.map { " at \($0)" } ?? "")
     }
 }
 
@@ -70,7 +70,8 @@ struct DockTracker {
     static let failureDelay = Duration.seconds(10)
     /// Every link drops and comes back when the displays wake, so nothing counts for a while after a pause.
     static let settleDelay = Duration.seconds(15)
-    static let longestStep = Duration.seconds(20)
+    /// Longer than a hidden card goes between two readings.
+    static let longestStep = Duration.seconds(90)
 
     private(set) var current = DockSnapshot()
     private(set) var recent = RecentEvents()
@@ -81,16 +82,23 @@ struct DockTracker {
     private var lastAttempt: UInt64 = 0
     private var lastUpdate: ContinuousClock.Instant?
     private var settleUntil: ContinuousClock.Instant?
+    private var isResuming = false
+
+    /// For when reading starts again, as after the displays slept.
+    mutating func resume() {
+        isResuming = true
+    }
 
     @discardableResult
     mutating func update(_ snapshot: DockSnapshot, now: ContinuousClock.Instant, date: Date = .now) -> [String] {
         current = snapshot
         countAttempts(in: snapshot)
-        if let lastUpdate, now - lastUpdate > Self.longestStep {
+        if let lastUpdate, isResuming || now - lastUpdate > Self.longestStep {
             downSince = [:]
             settleUntil = now + Self.settleDelay
         }
         lastUpdate = now
+        isResuming = false
         if let settleUntil, now < settleUntil {
             return []
         }
@@ -165,7 +173,7 @@ struct DockTracker {
             downSince[link.id] = since
             if !failing.contains(link.id), now - since >= Self.failureDelay {
                 failing.insert(link.id)
-                let tries = attempts[link.name].map { " after \($0) link attempts" } ?? ""
+                let tries = attempts[link.name].map { $0 == 1 ? " after 1 link attempt" : " after \($0) link attempts" } ?? ""
                 events.append("\(link.name) has no video link\(tries)")
             }
         }

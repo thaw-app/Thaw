@@ -53,8 +53,8 @@ nonisolated enum StatusIconNetwork: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// One snapshot drives the builder's preview, the menu bar image, the click
-/// menu and the accessibility text, so changes to the recipe and to readings take the same path.
+/// One snapshot drives the builder's preview, the menu bar image
+/// and the accessibility text, so changes to the recipe and to readings take the same path.
 struct StatusIconPreviewState: Equatable {
     var composition: StatusIconComposition
     var samples: StatusIconSamples

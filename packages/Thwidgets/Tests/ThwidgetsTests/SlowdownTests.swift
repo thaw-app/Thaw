@@ -14,31 +14,28 @@ struct SlowdownTests {
 
     @Test func `a Mac that does fine has one line and nothing to do`() {
         let fine = Slowdown(.init(busy: 0.8, processor: .init(name: "Mail", use: 0.7, app: mail), memory: .init(name: "Mail", use: 8, app: mail), storage: .init(free: 5, total: 100)))
-        #expect(fine.causes.isEmpty && fine.more.isEmpty)
-        #expect(fine.section.items == [CardMenuItem(line: fine.headline)])
+        #expect(fine.causes.isEmpty)
+        #expect(fine.section.items == [CardMenuItem(line: Slowdown.nothing)])
     }
 
-    @Test func `memory comes before the processor, and one app behind both is offered once`() {
+    @Test func `memory comes before the processor`() {
         let both = Slowdown(.init(busy: 0.9, processor: .init(name: "Mail", use: 0.6, app: mail), isMemoryLow: true, memory: .init(name: "Mail", use: 1_073_741_824, app: mail)))
         #expect(both.causes.map(\.text) == [
             "Memory is low. Mail uses the most: \(CardContent.size(1 << 30, style: .memory))",
             "The processor is busy. Mail uses the most: \(0.6.formatted(.percent.precision(.fractionLength(0))))",
         ])
-        #expect(both.headline == both.causes[0].text)
-        #expect(both.more.map { $0.items.map(\.title) } == [[both.causes[1].text], ["Quit Mail"]])
         #expect(both.section.items.map(\.actionTitle) == ["Quit Mail", "Quit Mail"], "a card's menu asks for a second step")
     }
 
     @Test func `a program that isn't an app is named but can't be quit`() {
         let tool = Slowdown(.init(busy: 0.9, processor: .init(name: "swift-frontend", use: 0.5)))
-        #expect(tool.headline.contains("swift-frontend"))
-        #expect(tool.more.isEmpty)
+        #expect(tool.causes.map(\.text).joined().contains("swift-frontend"))
         #expect(tool.section.items.allSatisfy { $0.action == nil && $0.actionTitle == nil })
     }
 
     @Test func `nobody is blamed for work the system doesn't tell about`() {
         let hidden = Slowdown(.init(busy: 0.95, processor: .init(name: "Mail", use: 0.05, app: mail)))
-        #expect(!hidden.headline.contains("Mail"))
+        #expect(!hidden.causes.map(\.text).joined().contains("Mail"))
         #expect(hidden.causes.count == 1 && hidden.causes[0].app == nil)
     }
 

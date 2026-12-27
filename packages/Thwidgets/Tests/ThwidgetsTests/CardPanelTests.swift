@@ -247,7 +247,7 @@ struct CardPanelsTests {
             audio.onReading?()
         }
         #expect(host.panels == [OpenPanel(card: .audio, reason: .peek)])
-        bar.isHidden = true
+        bar.hiddenCards = Set(Card.allCases)
         #expect(host.panels.last == .some(nil))
     }
 
@@ -289,7 +289,7 @@ struct CardOptionTests {
     @Test func `a save by the version before keeps the options and the new card`() throws {
         try store.set(.openOnHover, true)
         try store.place(.devices, .menuBar)
-        try store.setAlertReason(.usual, for: .devices)
+        try store.setVisibility(.onlyWhen(.usual), of: .devices)
         let file = URL(filePath: store.path)
         let old = try JSONDecoder().decode([OldEntry].self, from: Data(contentsOf: file))
         try JSONEncoder().encode(old).write(to: file)

@@ -91,6 +91,8 @@ final class AudioWatcher: Sendable {
         var recent = RecentEvents()
         var watched: Set<AudioObjectID> = []
         var isRefreshPending = false
+        /// Whether something changed while nobody listened.
+        var isStale = false
     }
 
     private let state = Mutex(State())
@@ -101,7 +103,7 @@ final class AudioWatcher: Sendable {
 
     /// The state now. The first call waits for it, and later ones never do.
     var snapshot: AudioSnapshot? {
-        if let snapshot = state.withLock({ $0.snapshot }) {
+        if let snapshot = state.withLock({ $0.isStale ? nil : $0.snapshot }) {
             return snapshot
         }
         queue.sync(execute: start)
@@ -110,8 +112,10 @@ final class AudioWatcher: Sendable {
 
     /// The output now and after each announcement. Never waits: the first state comes as soon as it's read.
     func outputs() -> AsyncStream<SoundOutput?> {
+        // Listening first, or a change right after the start would count as one nobody hears.
+        let stream = announcements.stream()
         queue.async { self.start() }
-        return announcements.stream()
+        return stream
     }
 
     /// Runs work that asks CoreAudio something on the queue where a slow answer holds up nobody else.
@@ -123,7 +127,12 @@ final class AudioWatcher: Sendable {
 
     /// On the queue. Everything after the first call is up to the listeners.
     private func start() {
-        guard state.withLock({ $0.snapshot == nil }) else { return }
+        guard state.withLock({ $0.snapshot == nil }) else {
+            if state.withLock({ $0.isStale }) {
+                refresh()
+            }
+            return
+        }
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices] {
             watch(selector, kAudioObjectPropertyScopeGlobal, of: AudioObjectID(kAudioObjectSystemObject))
         }
@@ -142,8 +151,14 @@ final class AudioWatcher: Sendable {
         }
         guard isFirst else { return }
         queue.asyncAfter(deadline: .now() + .milliseconds(200)) { [self] in
-            state.withLock { $0.isRefreshPending = false }
-            refresh()
+            let isHeard = announcements.listenerCount > 0
+            state.withLock { state in
+                state.isRefreshPending = false
+                state.isStale = !isHeard
+            }
+            if isHeard {
+                refresh()
+            }
         }
     }
 
@@ -154,6 +169,7 @@ final class AudioWatcher: Sendable {
                 state.recent.add(snapshot.events(since: old), at: .now)
             }
             state.snapshot = snapshot
+            state.isStale = false
             let new = snapshot.devices.map(\.id).filter { !state.watched.contains($0) }
             // A device that is gone takes its listeners along, and may come back under the same number.
             state.watched = Set(snapshot.devices.map(\.id))
