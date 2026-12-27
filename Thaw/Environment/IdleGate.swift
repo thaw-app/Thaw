@@ -60,10 +60,12 @@ final class IdleGate {
 
     init(center: NotificationCenter = NSWorkspace.shared.notificationCenter) {
         self.center = center
-        observers = Self.signals.map { name, signal in
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.note(signal) }
-            }
+        observers = Self.signals.map { name, signal in observe(name, as: signal) }
+    }
+
+    private func observe(_ name: Notification.Name, as signal: IdleGateState.Signal) -> NSObjectProtocol {
+        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.note(signal) }
         }
     }
 

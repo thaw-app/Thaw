@@ -51,7 +51,8 @@ nonisolated struct CoveredBarLayout: Equatable {
         let now = entries.filter { isMovable($0.ownerPID) && $0.frame.width > 4 && $0.frame.minX >= region.minX - 1 }
             .sorted { $0.frame.minX < $1.frame.minX }.map(\.ownerPID)
         let hasArrow = entries.contains(where: \.isOverflowIndicator)
-        let had = Dictionary(before.map { ($0, 1) }, uniquingKeysWith: +), has = Dictionary(now.map { ($0, 1) }, uniquingKeysWith: +)
+        let had = Dictionary(before.map { ($0, 1) }, uniquingKeysWith: +)
+        let has = Dictionary(now.map { ($0, 1) }, uniquingKeysWith: +)
         let kept = had.reduce(0) { $0 + min($1.value, has[$1.key] ?? 0) }
         // Only the owners are known, so the items are in order when those left can be paired up in turn.
         let inOrder = before.count - now.difference(from: before).removals.count

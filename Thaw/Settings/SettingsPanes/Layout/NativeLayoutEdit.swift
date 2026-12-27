@@ -76,7 +76,11 @@ enum LayoutEditPhase: Equatable {
     case editing
 
     init(usesNativeHiding: Bool, isEditing: Bool) {
-        self = !usesNativeHiding ? .free : isEditing ? .editing : .locked
+        if usesNativeHiding {
+            self = isEditing ? .editing : .locked
+        } else {
+            self = .free
+        }
     }
 
     var allowsArranging: Bool {
@@ -131,7 +135,11 @@ struct NativeLayoutEditRow: View {
                     edit.begin(itemManager: itemManager)
                 }
             } label: {
-                Label(isEditing ? (ownsDefaultAction ? "Done" : "Stop Editing") : "Edit", systemImage: isEditing ? "checkmark" : "pencil")
+                if isEditing {
+                    Label(ownsDefaultAction ? "Done" : "Stop Editing", systemImage: "checkmark")
+                } else {
+                    Label("Edit", systemImage: "pencil")
+                }
             }
             .buttonStyle(.settingsGlass)
             .disabled(edit.isCapturingPictures)

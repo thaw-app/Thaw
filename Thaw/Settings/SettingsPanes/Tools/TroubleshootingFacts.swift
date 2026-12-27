@@ -103,6 +103,9 @@ extension TroubleshootingFacts {
         let gestures = ThawIconGestureSetup(settings: settings)
         let otherSpaceLooks = appearance.spaceOverrides.count - (appearance.activeSpaceHasOverride ? 1 : 0)
 
+        let optionClick: AlwaysHiddenGesture? = gestures.action(for: .optionClick) == .toggleAlwaysHidden ? .optionClick : nil
+        let alwaysHiddenGesture = gestures.action(for: .doubleClick) == .showAlwaysHidden ? .doubleClick : optionClick
+
         return TroubleshootingFacts(
             hasAccessibility: appState.permissions.accessibility.hasPermission,
             hasLayoutAccess: appState.permissions.fullDiskAccess.hasPermission,
@@ -113,8 +116,7 @@ extension TroubleshootingFacts {
                 swapsOnClick: settings.visibility.swapOnThawIconClick,
                 searchesOnClick: settings.visibility.searchOnThawIconClick
             ),
-            alwaysHiddenGesture: gestures.action(for: .doubleClick) == .showAlwaysHidden ? .doubleClick
-                : gestures.action(for: .optionClick) == .toggleAlwaysHidden ? .optionClick : nil,
+            alwaysHiddenGesture: alwaysHiddenGesture,
             isOutOfRoom: shortfall.isOutOfRoom,
             notDrawn: LayoutBanner.namesNotDrawn(visibleItems: visible, notDrawnTags: items.itemsNotShownOnBarTags),
             hiddenByMacOS: shortfall.hiddenByMacOS,

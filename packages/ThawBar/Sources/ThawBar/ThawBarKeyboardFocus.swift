@@ -44,7 +44,7 @@ final class ThawBarKeyboardFocus {
     /// The highlight stays on it until the bar lists it in its new place.
     private var followedID: String?
     /// Runs when items arrive after begin found none, so the panel can announce the first one.
-    @ObservationIgnored var onLateHighlight: () -> Void = {}
+    @ObservationIgnored var onLateHighlight: () -> Void = { /* Nothing until the panel sets it. */ }
 
     /// Starts keyboard use: highlights the first item.
     func begin() {

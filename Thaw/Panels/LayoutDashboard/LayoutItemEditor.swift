@@ -233,7 +233,7 @@ private struct LayoutItemPlacementSection: View {
                 LabeledContent("Position", value: position)
             }
             LabeledContent("Width", value: LayoutItemFacts.width(of: item))
-            LayoutItemGroupRow(item: item, section: section, ordered: ordered)
+            LayoutItemGroupRow(item: item, ordered: ordered)
             if let appWide = LayoutAppWideMoves.make(for: item, appState: appState) {
                 LabeledContent(appWide.note) {
                     Menu("Move All") {
@@ -258,7 +258,6 @@ private struct LayoutItemPlacementSection: View {
 private struct LayoutItemGroupRow: View {
     @Environment(AppState.self) private var appState
     let item: MenuBarItem
-    let section: MenuBarSectionName
     /// The section's items in bar order, as the group lookups read them.
     let ordered: [MenuBarItem]
 
@@ -270,7 +269,7 @@ private struct LayoutItemGroupRow: View {
                 Text(group.map { manager.displayName(for: $0, in: ordered) } ?? String(localized: "None"))
                     .foregroundStyle(.secondary)
                 LayoutMenuButton(title: String(localized: "Edit")) {
-                    LayoutBarItemMenu.groupMenu(for: item, section: section, orderedItems: ordered, appState: appState)
+                    LayoutBarItemMenu.groupMenu(for: item, orderedItems: ordered, appState: appState)
                 }
                 .fixedSize()
             }

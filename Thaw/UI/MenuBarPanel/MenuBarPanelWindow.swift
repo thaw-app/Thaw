@@ -196,7 +196,7 @@ final class PanelSlideAnimator {
         window: NSWindow,
         reduceMotion: @escaping @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
         rightToLeft: @escaping @MainActor () -> Bool = { NSApp.userInterfaceLayoutDirection == .rightToLeft },
-        landed: @escaping @MainActor () -> Void = {}
+        landed: @escaping @MainActor () -> Void = { /* Not every panel waits for the landing. */ }
     ) {
         self.window = window
         self.reduceMotion = reduceMotion
@@ -221,7 +221,7 @@ final class PanelSlideAnimator {
         window.setFrame(plan.from, display: false)
         window.alphaValue = plan.fromAlpha
         orderIn()
-        run(plan) {}
+        run(plan) { /* An opening has nothing to finish. */ }
     }
 
     /// Slides the window out to its edge, then orders it out and calls finish. A window that isn't shown

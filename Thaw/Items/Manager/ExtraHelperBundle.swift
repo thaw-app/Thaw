@@ -20,8 +20,8 @@ protocol ExtraHelperBundle: Hashable, Sendable {
 }
 
 extension ExtraHelperBundle {
-    func didLaunch() {}
-    func willStop() {}
+    func didLaunch() { /* Most helpers need nothing more. */ }
+    func willStop() { /* Most helpers have nothing to clean up. */ }
 }
 
 /// How often a helper may exit before the launcher stops starting it, and how long a restart waits for it to quit.

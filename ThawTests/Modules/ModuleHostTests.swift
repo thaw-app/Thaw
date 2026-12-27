@@ -224,30 +224,34 @@ struct ModuleHostTests {
         #expect(host.modules[url]?.state == .stopped)
     }
 
+    @Test("The Scripts module counts as running from its launch until it stops")
+    func tellsAnnouncerWhetherScriptsRuns() async throws {
+        let system = FakeSystem()
+        let url = system.addModule("automation")
+        let scripts = try SavedScripts.domain(hostBundleIdentifier: #require(Bundle.main.bundleIdentifier))
+        system.infos[url]?["CFBundleIdentifier"] = scripts
+        let host = makeHost(system)
+        // Another test may have left the shared flag on.
+        ProfileSwitchAnnouncer.moduleQuit(bundleIdentifier: scripts)
+        #expect(!ProfileSwitchAnnouncer.isScriptsRunning)
+
+        await host.start(url)
+        #expect(ProfileSwitchAnnouncer.isScriptsRunning)
+
+        host.stop(url)
+        #expect(!ProfileSwitchAnnouncer.isScriptsRunning)
+    }
+
     /// The quit is posted inside this process and names the test host itself, so no app is touched.
-    /// Listening for the Scripts module is once per process, and an app state another test starts may
-    /// have done it already, so the test starts it afresh.
-    @Test("Watching for quits asks the Scripts module once whether it listens, and restarts a module that quits")
+    @Test("Watching for quits restarts a module that quits")
     func observesTerminations() async throws {
         let system = FakeSystem()
         let url = system.addModule("automation")
         system.nextPID = getpid() - 1
         let host = makeHost(system)
 
-        var asked: [Notification.Name] = []
-        let deliver = ProfileSwitchAnnouncer.deliver
-        let listening = ProfileSwitchAnnouncer.listeningObserver
-        ProfileSwitchAnnouncer.listeningObserver = nil
-        ProfileSwitchAnnouncer.deliver = { name, _ in asked.append(name) }
         host.startObservingTerminations()
         host.startObservingTerminations()
-        ProfileSwitchAnnouncer.deliver = deliver
-        if let listening, let started = ProfileSwitchAnnouncer.listeningObserver {
-            DistributedNotificationCenter.default().removeObserver(started)
-            ProfileSwitchAnnouncer.listeningObserver = listening
-        }
-        let bundleIdentifier = try #require(Bundle.main.bundleIdentifier)
-        #expect(asked == [ProfileSwitch.listeningQueryNotificationName(hostBundleIdentifier: bundleIdentifier)])
 
         await host.startAll()
         try #require(host.modules[url]?.state == .running(getpid()))

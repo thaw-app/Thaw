@@ -171,7 +171,6 @@ struct LayoutItemListRowView: View {
         let running = NSWorkspace.shared.runningApplications.filter { !$0.isTerminated }
         return LayoutBarItemMenu.menu(
             subject: .item(row.item),
-            section: row.section,
             orderedItems: LayoutDisplayedItems.items(in: row.section, appState: appState, runningApplications: running),
             appState: appState
         )

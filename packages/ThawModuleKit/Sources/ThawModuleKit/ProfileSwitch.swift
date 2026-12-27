@@ -40,7 +40,7 @@ public struct ProfileSwitch: Equatable, Sendable {
         Notification.Name("\(hostBundleIdentifier).module.profile.listening")
     }
 
-    /// Posted by Thaw as it starts, so a Scripts module still running from before answers
+    /// Posted by Thaw once the Scripts module runs, so a module that spoke up too early answers
     /// with listeningNotificationName(hostBundleIdentifier:) again.
     public static func listeningQueryNotificationName(hostBundleIdentifier: String) -> Notification.Name {
         Notification.Name("\(hostBundleIdentifier).module.profile.listeningQuery")

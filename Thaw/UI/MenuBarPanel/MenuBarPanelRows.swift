@@ -70,7 +70,8 @@ struct RowHighlight: View {
             // The system's selection colour reads with every accent, Yellow and Graphite included.
             return Color(nsColor: .selectedContentBackgroundColor)
         }
-        return Color.primary.opacity(isPressed ? 0.14 : isHovered ? 0.08 : 0)
+        let hover = isHovered ? 0.08 : 0
+        return Color.primary.opacity(isPressed ? 0.14 : hover)
     }
 }
 

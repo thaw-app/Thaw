@@ -283,14 +283,16 @@ final class SettingsProcessHost {
 
     /// Sends each page's live state now and whenever it changes, leaving out a payload already sent.
     private func watchStatuses() {
-        statusWatches = app.features.flatMap(\.statuses).map { topic, payload in
-            Task { @MainActor [weak self] in
-                var sent: Data?
-                for await data in Observations({ payload() }) {
-                    guard let data, data != sent else { continue }
-                    sent = data
-                    self?.link?.send(.status(topic: topic, payload: data))
-                }
+        statusWatches = app.features.flatMap(\.statuses).map { topic, payload in watchStatus(topic, payload: payload) }
+    }
+
+    private func watchStatus(_ topic: String, payload: @escaping () -> Data?) -> Task<Void, Never> {
+        Task { @MainActor [weak self] in
+            var sent: Data?
+            for await data in Observations({ payload() }) {
+                guard let data, data != sent else { continue }
+                sent = data
+                self?.link?.send(.status(topic: topic, payload: data))
             }
         }
     }

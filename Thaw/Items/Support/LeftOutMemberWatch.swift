@@ -134,7 +134,7 @@ enum LeftOutMemberWatch {
         maximumRestores: Int = maximumRestores,
         sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         look: () async -> Situation?,
-        readBar: () async -> Void = {},
+        readBar: () async -> Void = { /* Nothing to re-read by default. */ },
         restore: (Set<String>) -> Bool
     ) async -> Int {
         var restores = 0
