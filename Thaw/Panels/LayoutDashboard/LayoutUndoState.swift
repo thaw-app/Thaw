@@ -122,7 +122,9 @@ final class LayoutUndoState: LayoutUndoHistory {
     /// UndoManager posts nothing when it is emptied, so clearing it directly leaves Undo and Redo enabled.
     func removeAllActions() {
         undoManager.removeAllActions()
-        history.removal = nil
+        if history.removal != nil {
+            history.removal = nil
+        }
         refresh()
     }
 
