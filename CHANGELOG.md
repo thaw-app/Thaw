@@ -54,6 +54,8 @@ the items under New and Fixed.
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.
+- Clicking Edit in Layout no longer brings back items an app has stopped showing.
+- Layout keeps Control Center and the Clock at the end of Visible when another item moves there.
 - Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
 - Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.
