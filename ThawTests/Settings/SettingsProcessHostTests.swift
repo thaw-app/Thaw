@@ -310,15 +310,34 @@ struct SettingsProcessHostTests {
         #expect(child.receivedMessages.count { $0 == .shownInApp } == 1)
     }
 
-    @Test("Once the process closes its end, nothing more is sent to it")
-    func closedEndStopsSending() async throws {
+    @Test("A process that closed its end is replaced on the next open, which would not reach it")
+    func closedEndIsReplaced() async throws {
         let host = host()
         #expect(host.show(pane: "General"))
         let launched = try #require(child.launches.first)
         try launched.fromChild.fileHandleForWriting.close()
         #expect(await settingsLinkWait { !host.isLinked })
         #expect(host.show(pane: "Privacy"))
-        try await Task.sleep(for: .milliseconds(100))
+        #expect(child.launches.map(\.arguments).last == ["--settings", "Privacy"])
+        #expect(child.launches.count == 2 && host.isLinked)
         #expect(!child.receivedMessages.contains(.show(pane: "Privacy")))
+    }
+
+    @Test("The app shows Settings when the process fails before it is up, and only then", arguments: [
+        (1, false, ["General"]),
+        (0, false, []),
+        (1, true, []),
+    ] as [(Int32, Bool, [String])])
+    func failedStart(status: Int32, answers: Bool, shownInApp: [String]) async throws {
+        let host = host()
+        #expect(host.show(pane: "General"))
+        let launched = try #require(child.launches.first)
+        if answers {
+            launched.end.send(.pageChanged(pane: "General"))
+            #expect(await settingsLinkWait { calls.pagesChanged == ["General"] })
+        }
+        launched.onEnd(status)
+        #expect(await settingsLinkWait { calls.processEnds == 1 })
+        #expect(calls.openedInApp == shownInApp)
     }
 }

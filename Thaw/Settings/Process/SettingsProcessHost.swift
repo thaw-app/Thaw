@@ -30,6 +30,8 @@ final class SettingsProcessHost {
     /// Counts the launches, so a process that ends after another has started is not taken for it.
     private var generation = 0
     private var link: SettingsLinkEndpoint?
+    /// The pane a process was started on, until its first message shows that it is up.
+    private var unansweredPane: String?
     /// Whether messages still reach the settings process.
     var isLinked: Bool {
         link != nil
@@ -72,9 +74,12 @@ final class SettingsProcessHost {
             return false
         }
         if let child, child.isRunning() {
-            link?.send(.show(pane: pane))
-            yieldActivation(to: child.processIdentifier)
-            return true
+            if link?.send(.show(pane: pane)) == true {
+                yieldActivation(to: child.processIdentifier)
+                return true
+            }
+            // It no longer hears the app, as while it quits. Launching lets go of it, and it ends with its pipe.
+            diagLog.warning("The settings process (pid \(child.processIdentifier)) no longer answers; starting another")
         }
         return launch(pane: pane)
     }
@@ -128,6 +133,7 @@ final class SettingsProcessHost {
         }
         generation = launched
         self.child = child
+        unansweredPane = pane
         link = SettingsLinkEndpoint(
             input: child.fromChild,
             output: child.toChild,
@@ -176,12 +182,18 @@ final class SettingsProcessHost {
     private func ended(generation ended: Int, status: Int32) {
         guard ended == generation, child != nil else { return }
         diagLog.info("The settings process ended with status \(status)")
+        let unshown = unansweredPane
         retire()
+        if status != 0, let unshown, !SettingsProcessRoute.windowTargets.contains(unshown) {
+            diagLog.error("The settings process failed before it was up; the app shows \(unshown) instead")
+            app.openInApp(unshown)
+        }
     }
 
     /// Lets go of the current settings process: its link, its watches, and what each page kept for it.
     private func retire() {
         child = nil
+        unansweredPane = nil
         link?.close()
         link = nil
         updatesWatch?.cancel()
@@ -206,6 +218,7 @@ final class SettingsProcessHost {
     }
 
     private func receive(_ message: SettingsLinkMessage) {
+        unansweredPane = nil
         switch message {
         case .settingsChanged:
             link?.reloading {
@@ -296,16 +309,16 @@ final class SettingsProcessHost {
             }
         }
     }
+}
 
+extension SettingsProcessHost {
     /// The system may hold back activation for a process the user didn't start.
     private func yieldActivation(to processIdentifier: pid_t) {
         if let app = NSRunningApplication(processIdentifier: processIdentifier) {
             NSApp.yieldActivation(to: app)
         }
     }
-}
 
-extension SettingsProcessHost {
     /// What the app does for the settings process.
     struct AppSide {
         var reloadSettings: () -> Void
