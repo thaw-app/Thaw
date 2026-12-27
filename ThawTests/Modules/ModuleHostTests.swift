@@ -228,10 +228,12 @@ struct ModuleHostTests {
     func tellsAnnouncerWhetherScriptsRuns() async throws {
         let system = FakeSystem()
         let url = system.addModule("automation")
-        system.infos[url]?["CFBundleIdentifier"] = try SavedScripts.domain(
-            hostBundleIdentifier: #require(Bundle.main.bundleIdentifier)
-        )
+        let scripts = try SavedScripts.domain(hostBundleIdentifier: #require(Bundle.main.bundleIdentifier))
+        system.infos[url]?["CFBundleIdentifier"] = scripts
         let host = makeHost(system)
+        // Another test may have left the shared flag on.
+        ProfileSwitchAnnouncer.moduleQuit(bundleIdentifier: scripts)
+        #expect(!ProfileSwitchAnnouncer.isScriptsRunning)
 
         await host.start(url)
         #expect(ProfileSwitchAnnouncer.isScriptsRunning)
