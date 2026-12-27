@@ -21,7 +21,7 @@ final class PunktoItemOpener {
         var switchOn: (String) throws -> Void
         var switchOff: (String) -> Void
         /// The process an app's item belongs to, or 0 when none runs.
-        var pid: (_ bundleID: String, _ item: MenuBarItem?) -> pid_t
+        var pid: (_ bundleID: String, _ item: MenuBarItem?) async -> pid_t
         /// Takes a look at the open menus, so a menu the press opens reads as new.
         var noteOpenMenus: () async -> Void
         var waitUntilDrawn: (pid_t, Duration) async -> Bool
@@ -80,7 +80,7 @@ final class PunktoItemOpener {
     /// nothing was pressed. The kit's own timed conceal would wait out Thaw's 15 s setting.
     private func openShown(_ item: MenuBarItem, bundleID: String, secondary: Bool) async -> Bool {
         let identifier = item.uniqueIdentifier
-        let pid = environment.pid(bundleID, item)
+        let pid = await environment.pid(bundleID, item)
         guard pid > 0 else { return false }
         await environment.noteOpenMenus()
         environment.reveal(identifier)
@@ -97,7 +97,7 @@ final class PunktoItemOpener {
     /// Native: the app is switched back on alone, and off again after its menu. It goes off again
     /// on every way out, failure and cancellation too, so an open never leaves it shown.
     private func openSwitchedOn(_ bundleID: String, secondary: Bool) async -> Bool {
-        let pid = environment.pid(bundleID, nil)
+        let pid = await environment.pid(bundleID, nil)
         guard pid > 0 else { return false }
         await environment.noteOpenMenus()
         defer { environment.switchOff(bundleID) }

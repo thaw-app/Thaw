@@ -42,12 +42,12 @@ extension PunktoModel {
         [folded.contains(.visible) ? [] : visibleApps, folded.contains(.hidden) ? [] : hiddenApps]
     }
 
-    /// A sidebar card folded: its apps leave the selection, and the keyboard with them.
+    /// A sidebar card is folded: its apps leave the selection, and the keyboard with them.
     func cardFolded(_ card: PunktoPanelCard) {
-        let folded = Set((card == .hidden ? hiddenApps : visibleApps).map(\.bundleID))
-        let held = selection.itemIDs.values.flatMap(\.self) + [focusedApp].compactMap(\.self)
-        guard held.contains(where: folded.contains) else { return }
-        clearSelection()
+        selection.retain([], in: card == .hidden ? .hidden : .visible)
+        if (card == .hidden ? hiddenApps : visibleApps).contains(where: { $0.bundleID == focusedApp }) {
+            focusedApp = nil
+        }
     }
 }
 
@@ -85,6 +85,12 @@ extension PunktoPanel {
         .contentShape(Rectangle())
         .onTapGesture {
             model.clearSelection()
+        }
+        // Apps also end up in a folded card when they move there, or when the panel turns into a sidebar.
+        .onChange(of: model.hidden, initial: true) {
+            for card in PunktoPanelCard.allCases where folds.isFolded(card) {
+                model.cardFolded(card)
+            }
         }
     }
 
@@ -156,7 +162,7 @@ extension PunktoPanel {
     private var appBar: some View {
         HStack(spacing: ThawSpacing.hairline) {
             HStack(spacing: ThawSpacing.base) {
-                Image(nsImage: NSApp.applicationIconImage)
+                Image("PunktoGlyph", bundle: .main)
                     .resizable()
                     .scaledToFit()
                     .frame(width: barIcon, height: barIcon)

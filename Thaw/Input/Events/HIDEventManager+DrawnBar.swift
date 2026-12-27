@@ -23,26 +23,37 @@ extension HIDEventManager {
             ownPID: getpid(),
             destinationDisplay: context.destination,
             displayBounds: context.all,
-            laneMinX: context.laneMinX
+            laneMinX: context.laneMinX,
+            barHeight: NSScreen.screen(containingCGPoint: location)?.getMenuBarHeightEstimate()
         )
     }
 
     /// The pointer is already inside the bar, so only x is compared: an item's
     /// frame is shorter than the bar and a click above it still lands on it.
+    ///
+    /// An expanded Live Activity reaches below the bar. It surrounds the notch, so it starts before the
+    /// lane without being in the overflow, and it is on one display only.
     static nonisolated func drawnBarContains(
         _ location: CGPoint,
         entries: [MenuBarAgentWindow.Entry],
         ownPID: pid_t,
         destinationDisplay: CGRect?,
         displayBounds: [CGRect],
-        laneMinX: CGFloat?
+        laneMinX: CGFloat?,
+        barHeight: CGFloat? = nil
     ) -> Bool {
         entries.contains { entry in
-            guard entry.ownerPID != ownPID,
-                  entry.frame.width <= maxReasonableItemWidth,
-                  let drawn = MirroredBarGeometry.drawnFrame(
-                      entry.frame, on: destinationDisplay, displayBounds: displayBounds, laneMinX: laneMinX
-                  )
+            guard entry.ownerPID != ownPID, entry.frame.width <= maxReasonableItemWidth else {
+                return false
+            }
+            if let destinationDisplay, let barHeight, entry.frame.maxY > destinationDisplay.minY + barHeight,
+               destinationDisplay.contains(CGPoint(x: entry.frame.midX, y: entry.frame.midY))
+            {
+                return entry.frame.minX <= location.x && location.x < entry.frame.maxX
+            }
+            guard let drawn = MirroredBarGeometry.drawnFrame(
+                entry.frame, on: destinationDisplay, displayBounds: displayBounds, laneMinX: laneMinX
+            )
             else {
                 return false
             }

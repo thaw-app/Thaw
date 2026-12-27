@@ -31,6 +31,7 @@ the items under New and Fixed.
 ### Changed
 
 - The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
+- The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
 - In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
 
 ### Fixed
@@ -38,6 +39,8 @@ the items under New and Fixed.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
 - Layout no longer shows an app as running after its last copy quits.
+- Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
+- Settings opens again when its process has stopped answering or fails to start.
 
 ## [3.1.0-beta.2] - 2026-12-26
 

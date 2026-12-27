@@ -64,10 +64,10 @@ public final class PunktoOverrideIndicator {
         return false
     }
 
-    /// Starts or stops with the stored choice. The menu bar process calls it at launch and when a setting changed.
+    /// Starts or stops with the switch as the panel shows it. The menu bar process calls it at launch and when a setting changed.
     public func followSetting() {
         if quieter.isRunning {
-            if !defaults.bool(forKey: OverrideIndicatorQuieter.chosenKey) {
+            if !Self.isOn(in: defaults, hasConsent: quieter.hasConsent) {
                 quieter.stop(restoring: true)
             }
         } else if !quieter.resume() {

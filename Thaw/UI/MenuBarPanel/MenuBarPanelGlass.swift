@@ -42,20 +42,14 @@ private enum PanelGlassFinish {
 
     /// Nil when SwiftUI has no such glass, or keeps it in another form than Glass.
     @MainActor static let controlCenter: Glass? = {
-        // Glass wraps the type the getter returns, so one reads as the other only while they are laid out alike.
+        // The getter returns the type Glass wraps, so its value reads as a Glass only while Glass holds that and no more.
+        let held = Mirror(reflecting: Glass.regular).children.map { ObjectIdentifier(type(of: $0.value)) }
         guard let hidden = _typeByName("7SwiftUI6_GlassV"),
-              layout(of: hidden) == layout(of: Glass.self),
+              held == [ObjectIdentifier(hidden)],
               let getter = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "$s7SwiftUI6_GlassV13controlCenterACvgZ")
         else {
             return nil
         }
         return unsafeBitCast(getter, to: (@convention(thin) () -> Glass).self)()
     }()
-
-    private static func layout(of type: Any.Type) -> [Int] {
-        func measure<T>(_: T.Type) -> [Int] {
-            [MemoryLayout<T>.size, MemoryLayout<T>.stride, MemoryLayout<T>.alignment]
-        }
-        return _openExistential(type, do: measure)
-    }
 }

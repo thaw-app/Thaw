@@ -52,6 +52,8 @@ final class PunktoFake {
     var movedOverrideIndicator = false
     /// Whether the file the override indicator needs gets picked.
     var picksIndicatorFile = true
+    /// Runs while the switch's choice is being recorded.
+    var whileRecordingIndicator: (() async -> Void)?
     /// Makes every hide fail, as Native does when the app list can't be written.
     var hidingFails = false
     var lastHideFailed = false
@@ -149,6 +151,7 @@ final class PunktoFake {
         environment.setHidesOverrideIndicator = {
             guard fake.picksIndicatorFile else { return false }
             fake.hidesOverrideIndicator = $0
+            await fake.whileRecordingIndicator?()
             return true
         }
         environment.movedOverrideIndicator = { fake.movedOverrideIndicator }

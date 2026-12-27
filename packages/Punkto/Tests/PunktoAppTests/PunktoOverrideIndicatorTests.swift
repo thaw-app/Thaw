@@ -30,6 +30,20 @@ struct PunktoOverrideIndicatorSwitchTests {
     }
 
     @Test
+    func `turned off while turning on is still being recorded, it stays off and nothing moves`() async {
+        let fake = PunktoFake()
+        let model = fake.makeModel()
+        fake.whileRecordingIndicator = {
+            fake.whileRecordingIndicator = nil
+            await model.setHidesOverrideIndicator(false)
+        }
+        await model.setHidesOverrideIndicator(true)
+        #expect(!model.hidesOverrideIndicator)
+        #expect(!fake.movedOverrideIndicator)
+        #expect(fake.saved.isEmpty)
+    }
+
+    @Test
     func `without the file the switch stays off and nothing moves`() async {
         let fake = PunktoFake()
         fake.picksIndicatorFile = false

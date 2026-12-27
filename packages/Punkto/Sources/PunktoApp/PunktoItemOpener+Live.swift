@@ -61,13 +61,13 @@ extension PunktoItemOpener.Environment {
     }
 
     /// The item's own process, else the app's. An item the kit lists without an owner still names its bundle.
-    private static func pid(of bundleID: String, item: MenuBarItem?) -> pid_t {
+    private static func pid(of bundleID: String, item: MenuBarItem?) async -> pid_t {
         if let item {
             let pid = item.sourcePID ?? item.ownerPID
             if pid > 0 { return pid }
         }
         let copies = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).filter { !$0.isTerminated }
-        return PunktoItemOwner.pid(ofBundleID: bundleID, among: copies) ?? 0
+        return await PunktoItemOwner.pid(ofBundleID: bundleID, among: copies) ?? 0
     }
 
     /// Aims at the item's live frame. With no item the target matches nothing, which is still

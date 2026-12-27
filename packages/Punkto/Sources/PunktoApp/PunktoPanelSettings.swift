@@ -61,7 +61,8 @@ extension PunktoPanel {
     private var settings: some View {
         VStack(alignment: .leading, spacing: 0) {
             methodRow
-            if model.hidingMethod == .native, PunktoAccessibility.pane() == .protectionOverride {
+            // With Full it stays only while it's on, so it can be turned off.
+            if model.hidingMethod == .native || model.hidesOverrideIndicator, PunktoAccessibility.pane() == .protectionOverride {
                 overrideIndicatorRow
             }
             rehideRow

@@ -14,6 +14,8 @@ extension PunktoModel {
     func setHidesOverrideIndicator(_ isOn: Bool) async {
         defer { hidesOverrideIndicator = environment.hidesOverrideIndicator() }
         guard await environment.setHidesOverrideIndicator(isOn) else { return }
+        // Recording the choice takes a moment, in which the switch can be flipped again. The last flip decides.
+        guard environment.hidesOverrideIndicator() == isOn else { return }
         let indicator = [PunktoOverrideIndicator.bundleID]
         if isOn, !hidden.contains(PunktoOverrideIndicator.bundleID) {
             environment.setMovedOverrideIndicator(true)
