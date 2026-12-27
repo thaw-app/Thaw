@@ -63,6 +63,7 @@ private final class PageBar: LayoutEditSurface {
 @MainActor
 private final class HeldBar {
     private(set) var moves = 0
+    private(set) var refreshes = 0
     private var held = [CheckedContinuation<Void, Never>]()
     /// Whether the watchdog's wait is over at once.
     var watchdogBites = false
@@ -81,7 +82,7 @@ private final class HeldBar {
             },
             seat: { _, _, _, commit in commit() },
             scheduleOrderApply: { _ in },
-            refresh: {},
+            refresh: { self.refreshes += 1 },
             readLiveItems: { _ in nil },
             dropStalePictures: {},
             recapture: {},
@@ -259,7 +260,8 @@ struct SettingsLinkLayoutEditsTests {
         LayoutEditRunner(appState: page).run(drop, on: nextBar, finish: nextBar.finish)
         #expect(await settingsLinkWait { menuBar.moves == 2 })
         menuBar.letGo()
-        try await Task.sleep(for: .milliseconds(100))
+        // The watchdog reads the bar once and the late end twice, the last time after it lets go of its section.
+        #expect(await settingsLinkWait { menuBar.refreshes == 3 })
         let payload = try #require(wire.feature.statuses[Link.edits]?())
         #expect(SettingsLinkPayload.decode(LayoutEditLink.Progress.self, from: payload)?.moving == [.visible])
         menuBar.letGo()

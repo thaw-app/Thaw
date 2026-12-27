@@ -235,7 +235,7 @@ extension SpaceMenuBarKeeper {
                 continuation.yield()
             }
         }
-        continuation.onTermination = { _ in withExtendedLifetime(watch) {} }
+        continuation.onTermination = { _ in _ = watch }
         return stream
     }
 }

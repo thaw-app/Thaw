@@ -156,7 +156,8 @@ private nonisolated extension LayoutEdit.FolderMove {
 private nonisolated extension LayoutEdit.NewItemsBadge {
     func resolved<Other: Sendable>(_ find: (Item) -> Other?) -> LayoutEdit<Other>.NewItemsBadge? {
         guard let neighbors else { return .init(neighbors: nil, section: section) }
-        let left = neighbors.left.flatMap(find), right = neighbors.right.flatMap(find)
+        let left = neighbors.left.flatMap(find)
+        let right = neighbors.right.flatMap(find)
         guard (left == nil) == (neighbors.left == nil), (right == nil) == (neighbors.right == nil) else { return nil }
         return .init(neighbors: .init(left: left, right: right), section: section)
     }
