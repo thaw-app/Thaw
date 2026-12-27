@@ -31,7 +31,7 @@ extension HIDEventManager {
     /// The pointer is already inside the bar, so only x is compared: an item's
     /// frame is shorter than the bar and a click above it still lands on it.
     ///
-    /// An expanded Live Activity reaches below the bar. It surrounds the notch, so it starts before the
+    /// Only an expanded Live Activity is taller than the bar. It surrounds the notch, so it starts before the
     /// lane without being in the overflow, and it is on one display only.
     static nonisolated func drawnBarContains(
         _ location: CGPoint,
@@ -46,7 +46,7 @@ extension HIDEventManager {
             guard entry.ownerPID != ownPID, entry.frame.width <= maxReasonableItemWidth else {
                 return false
             }
-            if let destinationDisplay, let barHeight, entry.frame.maxY > destinationDisplay.minY + barHeight,
+            if let destinationDisplay, let barHeight, entry.frame.height > barHeight,
                destinationDisplay.contains(CGPoint(x: entry.frame.midX, y: entry.frame.midY))
             {
                 return entry.frame.minX <= location.x && location.x < entry.frame.maxX

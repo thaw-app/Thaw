@@ -38,7 +38,7 @@ the items under New and Fixed.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
-- Settings opens again when its process has stopped answering or fails to start.
+- Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
 
 ## [3.1.0-beta.2] - 2026-12-26
