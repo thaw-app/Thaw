@@ -14,6 +14,10 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+### New
+
+- **Settings has a Liquid Glass switch. Turn it off and the panel, the sidebar and the guide for granting access are solid instead of glass.**
+
 ### Fixed
 
 - Punkto refreshes the menu bar layout after revealing hidden items when the order engine is enabled.

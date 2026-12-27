@@ -52,6 +52,7 @@ struct PunktoPanel: View {
                     .panelGlass(in: RoundedRectangle(cornerRadius: MenuBarPanelWindow.cornerRadius, style: .continuous))
             }
         }
+        .modifier(PunktoGlassChoice())
         // Glass controls are capsules, as in macOS's own glass windows; Thaw's windows set the same.
         .buttonBorderShape(.capsule)
     }

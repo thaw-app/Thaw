@@ -45,7 +45,7 @@ final class PunktoAccessGuide {
 
     private let state = State()
     private var window: NSPanel?
-    /// The content, which knows its size; the glass around it doesn't.
+    /// The content, which knows its size; the backdrop around it doesn't.
     private var content: NSView?
     private var follow: Task<Void, Never>?
     private var patience = PunktoAccessGuidePatience()
@@ -170,7 +170,7 @@ final class PunktoAccessGuide {
         let visible = NSScreen.screens.first { $0.frame.contains(NSPoint(x: frame.midX, y: frame.midY)) }?.visibleFrame
             ?? NSScreen.main?.visibleFrame ?? frame
         window.setFrame(NSRect(origin: Self.origin(below: frame, size: size, in: visible), size: size), display: true)
-        // The glass sits in a clipping container that doesn't resize it.
+        // The backdrop sits in a clipping container that doesn't resize it.
         window.contentView?.subviews.first?.frame = window.contentView?.bounds ?? .zero
     }
 
@@ -201,7 +201,11 @@ final class PunktoAccessGuide {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
-        panel.contentView = PunktoPanelWindow.glass(around: host, cornerRadius: Self.cornerRadius)
+        panel.contentView = PunktoPanelWindow.backdrop(
+            around: host,
+            cornerRadius: Self.cornerRadius,
+            usesGlass: PunktoSettings.usesGlass(in: .standard)
+        )
         content = host
         return panel
     }
