@@ -63,6 +63,7 @@ private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
         )
     )
     private let appPID = getppid()
+    private var windowWatch: Task<Void, Never>?
 
     override init() {
         super.init()
@@ -84,12 +85,25 @@ private final class SettingsProcessDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate()
         // The app writes to standard input. When it closes, the app has gone, and so does this process.
         session.start(input: .standardInput, output: .standardOutput, onClose: { exit(0) })
+        endAfterLastWindow()
         if let target = SettingsProcessRoute.launchPane(in: ProcessInfo.processInfo.arguments),
            SettingsProcessRoute.windowTargets.contains(target)
         {
             appState.openSettingsProcessWindow(target)
         } else {
             appState.openWindow(.settings)
+        }
+    }
+
+    private func endAfterLastWindow() {
+        let watch = SettingsProcessWindowWatch(
+            isWindowOpen: { [appState] in appState.hasOpenWindow },
+            isWindowWaiting: { SettingsProcessWindowWatch.isWaiting(in: NSApp) }
+        )
+        windowWatch = Task {
+            await watch.untilLastWindowCloses()
+            guard !Task.isCancelled else { return }
+            NSApp.terminate(nil)
         }
     }
 
