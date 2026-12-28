@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import PlatformRuntimeKit
 @testable import PunktoApp
 import Testing
 
@@ -17,6 +18,7 @@ struct PunktoNativeHiderTests {
         var addsRecordOnFirstPass = false
         var switchesOn: Set<String> = []
         var checksFail = false
+        var passError: (any Error)?
         private(set) var passes: [Set<String>] = []
         private(set) var checks: [Set<String>] = []
         private(set) var lastPassAddedRecords = false
@@ -24,6 +26,7 @@ struct PunktoNativeHiderTests {
         func reconcile(hiddenBundleIDs: Set<String>) throws {
             lastPassAddedRecords = passes.isEmpty && addsRecordOnFirstPass
             passes.append(hiddenBundleIDs)
+            if let passError { throw passError }
         }
 
         func switchOnAgain(shownBundleIDs: Set<String>) throws -> [String] {
@@ -111,5 +114,59 @@ struct PunktoNativeHiderTests {
         let checks = store.checks.count
         try await Task.sleep(for: .milliseconds(30))
         #expect(store.checks.count == checks)
+    }
+
+    @Test(arguments: [
+        NativeAppHidingShortfall(unlistedBundleIDs: [], leftAloneBundleIDs: ["com.example.other"]),
+        NativeAppVisibilityStoreError.untrackedApplications(["com.example.other"]),
+    ] as [any Error])
+    func `another app that can't be hidden doesn't stop an open`(error: any Error) throws {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app", "com.example.other"])
+        store.passError = error
+
+        try hider.showForOpening("com.example.app")
+        #expect(store.passes.last == ["com.example.other"])
+    }
+
+    @Test
+    func `an app list that can't be written stops an open`() {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app"])
+        store.passError = NativeAppVisibilityStoreError.preferencesUnavailable
+
+        #expect(throws: NativeAppVisibilityStoreError.self) { try hider.showForOpening("com.example.app") }
+    }
+
+    @Test
+    func `an open presses its app and hides it again when another app can't be hidden`() async {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app", "com.example.other"])
+        store.passError = NativeAppHidingShortfall(unlistedBundleIDs: [], leftAloneBundleIDs: ["com.example.other"])
+        var hiddenAtPress: Set<String>?
+        let opener = PunktoItemOpener(environment: .init(
+            reveal: { _ in },
+            conceal: { _ in },
+            switchOn: { try hider.showForOpening($0) },
+            switchOff: { hider.endOpening($0) },
+            pid: { _, _ in 42 },
+            noteOpenMenus: {},
+            waitUntilDrawn: { _, _ in true },
+            findItem: { _ in nil },
+            press: { _, _, _ in
+                hiddenAtPress = store.passes.last
+                return true
+            },
+            waitForMenuToClose: { _, _ in },
+            sleep: { _ in }
+        ))
+
+        let entry = PunktoHiddenItem(id: "punkto-app:com.example.app", bundleID: "com.example.app", name: "App", method: .native, item: nil)
+        #expect(await opener.open(entry))
+        #expect(hiddenAtPress == ["com.example.other"])
+        #expect(store.passes.last == ["com.example.app", "com.example.other"])
     }
 }

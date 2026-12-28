@@ -166,6 +166,48 @@ struct LayoutMicroInteractionTests {
         motion.noteBatchSweepEnded()
         #expect(motion.isSweepClick())
     }
+
+    @Test("A sweep whose end never arrives is dropped once the mouse button is up, so later checkbox clicks count")
+    func abandonedSweep() async throws {
+        let motion = LayoutListMotion()
+        let rows = [
+            LayoutCheckboxSweep.Row(id: "a", span: 0 ... 10, isShown: true, isLocked: false),
+            LayoutCheckboxSweep.Row(id: "b", span: 10 ... 20, isShown: true, isLocked: false),
+        ]
+        var sweep = try #require(LayoutCheckboxSweep(startingAt: "a", rows: rows))
+        sweep.extend(to: 15, rows: rows)
+        motion.sweep = sweep
+        // As a sweep's first step does. No button is down here, so this is the moment after the release.
+        motion.startAutoscroll()
+        #expect(motion.isSweepClick(), "the release's own click still belongs to the sweep")
+
+        await waitUntil { motion.sweep == nil }
+        #expect(!motion.isSweepClick())
+    }
+
+    @Test("A drag that begins right after an abandoned sweep starts its own")
+    func dragAfterAbandonedSweep() async throws {
+        let motion = LayoutListMotion()
+        let rows = [
+            LayoutCheckboxSweep.Row(id: "a", span: 0 ... 10, isShown: true, isLocked: false),
+            LayoutCheckboxSweep.Row(id: "b", span: 10 ... 20, isShown: true, isLocked: false),
+        ]
+        #expect(motion.stepSweep(from: "a", to: 5, rows: rows, isMouseDown: true).didStart)
+        #expect(!motion.stepSweep(from: "a", to: 6, rows: rows, isMouseDown: true).didStart, "the drag under way keeps its sweep")
+
+        motion.startAutoscroll()
+        await waitUntil { motion.sweepInProgress(isMouseDown: true) == nil }
+        try #require(motion.sweep != nil, "a new press is told apart before the cleanup runs")
+
+        let last = motion.stepSweep(from: "a", to: 15, rows: rows, isMouseDown: false)
+        #expect(!last.didStart && last.didChange, "the released drag's last step extends its own sweep")
+        #expect(motion.sweep?.covered == ["a", "b"])
+
+        #expect(motion.stepSweep(from: "b", to: 15, rows: rows, isMouseDown: true).didStart, "a new press starts over")
+        #expect(motion.sweep?.startID == "b")
+        #expect(motion.sweep?.covered == ["b"])
+        #expect(!motion.stepSweep(from: "b", to: 5, rows: rows, isMouseDown: true).didStart, "the new drag then keeps its sweep")
+    }
 }
 
 @MainActor

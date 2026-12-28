@@ -60,6 +60,9 @@ final class LayoutListMotion {
     /// A drag down the checkboxes under way. Only the rows read it, so a sweep redraws them and not the list.
     var sweep: LayoutCheckboxSweep?
 
+    /// Whether the mouse button went up on the sweep that is still set.
+    @ObservationIgnored private var isSweepReleased = false
+
     /// Each row's vertical span in the list. Unobserved: a gap opening must not rebuild the list.
     @ObservationIgnored var rowSpans: [String: ClosedRange<CGFloat>] = [:]
 
@@ -75,6 +78,8 @@ final class LayoutListMotion {
     /// When a sweep last moved a batch, so the checkbox it ended on doesn't move them again.
     @ObservationIgnored private var batchSweepEnd: ContinuousClock.Instant?
     @ObservationIgnored private var autoscroll: Task<Void, Never>?
+    /// How long after the mouse button goes up a checkbox click can still be the sweep's.
+    private static let sweepClickWindow: Duration = .milliseconds(500)
 
     /// Flashes a landed move's rows when the bar reports it, or after 250 ms if the report came first.
     func noteMoved(_ ids: [String]) {
@@ -130,11 +135,38 @@ final class LayoutListMotion {
             return true
         }
         guard let end = batchSweepEnd else { return false }
-        return ContinuousClock.now - end < .milliseconds(500)
+        return ContinuousClock.now - end < Self.sweepClickWindow
+    }
+
+    /// The sweep a drag's next step extends, or nil when the step has to start one.
+    /// A sweep left behind by an earlier press is not this drag's. With the button up,
+    /// the step is the released drag's own last one, so it keeps its sweep.
+    func sweepInProgress(isMouseDown: Bool = NSEvent.pressedMouseButtons & 1 != 0) -> LayoutCheckboxSweep? {
+        isSweepReleased && isMouseDown ? nil : sweep
+    }
+
+    /// Applies one pointer move of a drag that began on rowID.
+    /// Only a new sweep clears the release: the released drag's last step can still change its own.
+    func stepSweep(
+        from rowID: String,
+        to y: CGFloat,
+        rows: [LayoutCheckboxSweep.Row],
+        isMouseDown: Bool = NSEvent.pressedMouseButtons & 1 != 0
+    ) -> LayoutCheckboxSweep.Step {
+        let step = LayoutCheckboxSweep.step(current: sweepInProgress(isMouseDown: isMouseDown), startingAt: rowID, to: y, rows: rows)
+        if step.didStart {
+            isSweepReleased = false
+        }
+        if step.didChange {
+            sweep = step.sweep
+        }
+        return step
     }
 
     /// Scrolls while the mouse button is down and the pointer rests near an edge.
     /// pointer gets the pointer's height in the content after each step.
+    /// Afterwards it drops a sweep whose end never arrived, as after a right-click during the drag:
+    /// left in place, it would take every later checkbox click for its own.
     func startAutoscroll(pointer: @escaping (CGFloat) -> Void = { _ in /* Nothing more to do by default. */ }) {
         autoscroll?.cancel()
         autoscroll = Task { @MainActor [weak self] in
@@ -157,6 +189,12 @@ final class LayoutListMotion {
                 }
                 try? await Task.sleep(for: .milliseconds(16))
             }
+            guard !Task.isCancelled else { return }
+            self?.isSweepReleased = true
+            // The release's own click may still be on its way, and isSweepClick has to recognise it.
+            try? await Task.sleep(for: Self.sweepClickWindow)
+            guard !Task.isCancelled else { return }
+            self?.sweep = nil
         }
     }
 
