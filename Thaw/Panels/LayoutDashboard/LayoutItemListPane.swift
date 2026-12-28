@@ -168,7 +168,7 @@ struct LayoutItemListPane: View {
     }
 
     private func sweepChanged(from rowID: String, to y: CGFloat, rows: [LayoutItemListRow]) {
-        let step = LayoutCheckboxSweep.step(current: motion.sweep, startingAt: rowID, to: y, rows: sweepRows(rows))
+        let step = LayoutCheckboxSweep.step(current: motion.sweepInProgress(), startingAt: rowID, to: y, rows: sweepRows(rows))
         guard let sweep = step.sweep else { return }
         if step.didChange {
             motion.sweep = sweep

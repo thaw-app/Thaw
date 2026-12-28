@@ -184,6 +184,27 @@ struct LayoutMicroInteractionTests {
         await waitUntil { motion.sweep == nil }
         #expect(!motion.isSweepClick())
     }
+
+    @Test("A drag that begins right after an abandoned sweep starts its own")
+    func dragAfterAbandonedSweep() async throws {
+        let motion = LayoutListMotion()
+        let rows = [
+            LayoutCheckboxSweep.Row(id: "a", span: 0 ... 10, isShown: true, isLocked: false),
+            LayoutCheckboxSweep.Row(id: "b", span: 10 ... 20, isShown: true, isLocked: false),
+        ]
+        let abandoned = try #require(LayoutCheckboxSweep(startingAt: "a", rows: rows))
+        motion.sweep = abandoned
+        #expect(motion.sweepInProgress(isMouseDown: true) == abandoned, "the drag under way keeps its sweep")
+
+        motion.startAutoscroll()
+        await waitUntil { motion.sweepInProgress(isMouseDown: true) == nil }
+        #expect(motion.sweep == abandoned, "a new press is told apart before the cleanup runs")
+        #expect(motion.sweepInProgress(isMouseDown: false) == abandoned, "the released drag's last step keeps its sweep")
+
+        let next = try #require(LayoutCheckboxSweep(startingAt: "b", rows: rows))
+        motion.sweep = next
+        #expect(motion.sweepInProgress(isMouseDown: true) == next)
+    }
 }
 
 @MainActor
