@@ -64,6 +64,12 @@
             "value" : "%@ %@ ítems"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@ Articles"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -830,6 +836,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disposición de la barra %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Disposition de la barre"
           }
         },
         "it" : {
@@ -2253,6 +2265,12 @@
             "state" : "translated",
             "value" : "%@ 会备份 macOS 的菜单栏 App 列表，从中移除勾选的 App，然后重新启动控制中心和菜单栏（会闪烁几秒），最后重新启动自身。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 會備份 macOS 的選單列 App 列表，從中移除勾選的 App，然後重新啟動控制中心和選單列（兩者會閃爍幾秒鐘），最後重新啟動自己。"
+          }
         }
       }
     },
@@ -2286,6 +2304,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ pasa a estar activo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ devient actif"
           }
         },
         "zh-Hans" : {
@@ -2520,6 +2544,12 @@
             "value" : "%@ puede leer los elementos de la barra de menús de todas las aplicaciones."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ peut lire les éléments de la barre de menu de chaque application."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2640,10 +2670,22 @@
             "value" : "%@ no puede leer la lista de aplicaciones del Centro de control. Concede el permiso Lista de aplicaciones del Centro de control en la página Privacidad e inténtalo de nuevo."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne peut pas lire la liste des applications du Centre de contrôle. Accorder la liste des applications du Centre de Contrôle sur la page de Confidentialité, puis réessayer."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 无法读取控制中心的应用列表。在隐私页面上授予控制中心应用列表然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 無法讀取控制中心的 App 列表。請在隱私權頁面授予「控制中心 App 列表」權限，然後再試一次。"
           }
         }
       }
@@ -3232,6 +3274,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@重启后无法读取菜单栏列表。备份已保存为%@，正在重新启动……"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在重新啟動後無法讀取選單列列表。備份已儲存為 %@。正在重新啟動…"
           }
         }
       }
@@ -4205,6 +4253,12 @@
             "value" : "%@ está activo"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est actif"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4629,6 +4683,12 @@
             "value" : "%@ se está ejecutando"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est en cours d'exécution"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -4840,6 +4900,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ es la pantalla activa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est l'écran principal"
           }
         },
         "zh-Hans" : {
@@ -6003,6 +6069,12 @@
             "value" : "%@ se ejecutan desde fuera de la carpeta Aplicaciones, así que macOS las deja fuera de la barra de menús mientras hay otros elementos ocultos."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'exécute depuis l'extérieur du dossier Applications, donc macOS les laisse hors de la barre de menu tandis que les autres éléments sont caché."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6026,6 +6098,12 @@
             "value" : "%@ se ejecuta"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'exécute"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6047,6 +6125,24 @@
             "state" : "translated",
             "value" : "%@ se ejecuta desde fuera de la carpeta Aplicaciones"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'exécute en dehors du dossier Applications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 从「应用程序」文件夹之外运行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 從「應用程式」檔案夾以外的地方執行"
+          }
         }
       }
     },
@@ -6056,6 +6152,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ se ejecuta desde fuera de la carpeta Aplicaciones, así que macOS puede dejar su icono fuera de la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'exécute en dehors du dossier Applications, donc macOS peut laisser son icône hors de la barre de menus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 从「应用程序」文件夹之外运行，因此 macOS 可能会让它的图标不出现在菜单栏上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 從「應用程式」檔案夾以外的地方執行，因此 macOS 可能會讓它的圖示不出現在選單列上。"
           }
         }
       }
@@ -6067,6 +6181,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ se ejecuta desde fuera de la carpeta Aplicaciones, así que macOS la deja fuera de la barra de menús mientras hay otros elementos ocultos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s'exécute en dehors du dossier Applications, donc macOS le laisse en dehors de la barre de menu tandis que les autres éléments sont caché."
           }
         },
         "zh-Hans" : {
@@ -12467,6 +12587,12 @@
             "state" : "translated",
             "value" : "文件夹可以是可见或隐藏的。在隐藏状态下，其项目将在始终隐藏中等待，直到你打开它。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料夾可以位於「可見」或「隱藏」中。位於「隱藏」時，其項目會待在「始終隱藏」中，直到你開啟它。"
+          }
         }
       }
     },
@@ -16502,6 +16628,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute une troisième section pour les éléments dont vous avez rarement besoin. Ils restent hors de vue lorsque vous affichez vos objets cachés."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "めったに使わない項目用の3つ目のセクションを追加します。「非表示の項目」を表示しても、これらの項目は表示されません。"
           }
         },
         "ru" : {
@@ -24170,6 +24302,12 @@
             "state" : "translated",
             "value" : "此Mac 上不再使用的应用程序"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已不在這台 Mac 上的 App"
+          }
         }
       }
     },
@@ -24727,6 +24865,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自由排列;直到你完成前，没有任何内容被隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自由排列；完成前不會隱藏任何項目。"
           }
         }
       }
@@ -30991,6 +31135,12 @@
             "state" : "translated",
             "value" : "正在为缺少图片的图标截取图片。菜单栏可能会短暂变化。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在為缺少圖片的圖示擷取圖片。選單列可能會暫時改變。"
+          }
         }
       }
     },
@@ -32919,6 +33069,12 @@
             "value" : "La vérification demande à %@ si une version plus récente existe. Le téléchargement le récupère également en arrière-plan ; sans cela, le téléchargement ne démarre qu’après avoir accepté une mise à jour."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「確認」は、%@ に新しいバージョンがあるかどうかを確認します。「ダウンロード」では、バックグラウンドでそのバージョンも取得します。これを指定しない場合、更新を承認してからでないとダウンロードは開始されません。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32963,6 +33119,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La vérification demande à %@ si une version plus récente existe. Le téléchargement le récupère également en arrière-plan ; sans cela, le téléchargement ne démarre qu'après avoir accepté une mise à jour. Les notes de version affichées avec une mise à jour proviennent du même serveur."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「確認」は、%@ に新しいバージョンがあるかどうかを確認します。「ダウンロード」では、バックグラウンドでそのバージョンも取得します。これを指定しない場合、更新を承認してからでないとダウンロードは開始されません。更新時に表示されるリリースノートは、同じサーバーから取得されます。"
           }
         },
         "zh-Hans" : {
@@ -37955,6 +38117,12 @@
             "state" : "translated",
             "value" : "关闭"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
         }
       }
     },
@@ -41015,6 +41183,12 @@
             "state" : "translated",
             "value" : "控制中心的应用列表不是%@可读格式。没有任何更改。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "控制中心的 App 列表不是 %@ 能讀取的格式。未做任何變更。"
+          }
         }
       }
     },
@@ -42755,6 +42929,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法查找已删除的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法尋找已移除的 App"
           }
         }
       }
@@ -46928,6 +47108,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Journalisation détaillée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細なログ"
           }
         },
         "ru" : {
@@ -51185,6 +51371,12 @@
             "value" : "Faites glisser les icônes entre Visible et Masqué. Les icônes cachées reviennent en cliquant sur l’icône de %@."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示と非表示の間のアイコンをドラッグします。隠しアイコンは %@ のアイコンをクリックして戻ってきます。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53751,6 +53943,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑以排列菜单栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯以排列選單列。"
           }
         }
       }
@@ -56523,6 +56721,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏列表中的每个应用仍在此 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列列表中的每個 App 仍在這台 Mac 上。"
           }
         }
       }
@@ -59922,6 +60126,12 @@
             "value" : "Remplit toute la barre des menus."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバー全体を塗りつぶします。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60170,6 +60380,12 @@
             "state" : "translated",
             "value" : "查找已移除的应用程序...."
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找已移除的 App…"
+          }
         }
       }
     },
@@ -60384,6 +60600,12 @@
             "state" : "translated",
             "value" : "在菜单栏列表中查找已移除的应用程序。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列列表中尋找已移除的 App"
+          }
         }
       }
     },
@@ -60445,6 +60667,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查找已删除但仍留在 macOS 控制中心菜单栏 App 列表中的 App，并移除勾选的 App。Thaw 会先保存备份，然后重新启动菜单栏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找已刪除但 macOS 仍列在控制中心選單列 App 列表中的 App，並移除你勾選的 App。Thaw 會先儲存備份，然後重新啟動選單列。"
           }
         }
       }
@@ -61308,6 +61536,12 @@
             "state" : "translated",
             "value" : "忘记项目"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "忘記項目"
+          }
         }
       }
     },
@@ -61364,6 +61598,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "忘记%@。撤销可将其恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已忘記 %@。還原即可把它找回來。"
           }
         }
       }
@@ -63884,6 +64124,12 @@
             "state" : "translated",
             "value" : "分组文件夹"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群組資料夾"
+          }
         }
       }
     },
@@ -66265,6 +66511,12 @@
             "state" : "translated",
             "value" : "隐藏"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏"
+          }
         }
       }
     },
@@ -66769,6 +67021,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无空间时隐藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間不足時隱藏"
           }
         }
       }
@@ -80360,6 +80618,12 @@
             "state" : "translated",
             "value" : "正在查找已移除的应用程序..."
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在尋找已移除的 App…"
+          }
         }
       }
     },
@@ -86630,6 +86894,12 @@
             "state" : "translated",
             "value" : "在组内向左移动"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在群組中向左移動"
+          }
         }
       }
     },
@@ -86862,6 +87132,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在组内向右移动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在群組中向右移動"
           }
         }
       }
@@ -87374,6 +87650,12 @@
             "state" : "translated",
             "value" : "下移 %@"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已將 %@ 向下移動"
+          }
         }
       }
     },
@@ -87510,6 +87792,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上移 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已將 %@ 向上移動"
           }
         }
       }
@@ -93948,6 +94236,12 @@
             "state" : "translated",
             "value" : "未移除任何内容。勾选的 App 已重新出现在这台 Mac 上。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有移除任何內容。勾選的 App 已重新出現在這台 Mac 上。"
+          }
         }
       }
     },
@@ -94127,6 +94421,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les notifications sont désactivées. %@ ne peut pas vous informer des mises à jour ou des modifications de raccourcis."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知オフ。%@ は、アップデートやショートカットの変更についてはお知らせできません。"
           }
         },
         "zh-Hans" : {
@@ -94556,6 +94856,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé, Vérifier uniquement ou Vérifier et télécharger. La vérification demande au serveur de mise à jour si une version plus récente existe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「オフ」、「確認のみ」、または「確認してダウンロード」。「確認」を選択すると、更新サーバーに新しいバージョンがあるかどうかが確認されます。"
           }
         },
         "zh-Hans" : {
@@ -99399,6 +99705,12 @@
             "value" : "Opsional"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オプション"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -100151,7 +100463,20 @@
       }
     },
     "Our website now lists what %@ reads, what it changes and when it goes online." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我们的网站现在列出了 %@ 会读取哪些内容、会更改哪些内容，以及何时联网。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我們的網站現在列出了 %@ 會讀取哪些內容、會變更哪些內容，以及何時連線。"
+          }
+        }
+      }
     },
     "Outer indicator" : {
       "localizations" : {
@@ -101816,6 +102141,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plein de place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "余白は十分"
           }
         },
         "zh-Hans" : {
@@ -104691,7 +105022,20 @@
       }
     },
     "Quit %@, move it into the main Applications folder (not the one in your home folder) and open it again." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 %@，将它移到主「应用程序」文件夹（不是您个人文件夹里的那个），然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束 %@，將它移到主要的「應用程式」檔案夾（不是個人專屬檔案夾裡的那個），然後再次開啟。"
+          }
+        }
+      }
     },
     "Quit & Clear Cache" : {
       "localizations" : {
@@ -107015,6 +107359,12 @@
             "state" : "translated",
             "value" : "重做"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重做"
+          }
         }
       }
     },
@@ -108225,6 +108575,12 @@
             "state" : "translated",
             "value" : "从列表中移除 ^[%lld 个 App](inflect: true)"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從列表中移除 ^[%lld 個 App](inflect: true)"
+          }
         }
       }
     },
@@ -108821,6 +109177,12 @@
             "state" : "translated",
             "value" : "已从菜单栏列表中移除 ^[%lld 个 App](inflect: true)。备份已保存为 %@。正在重新启动…"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從選單列列表中移除 ^[%lld 個 App](inflect: true)。備份已儲存為 %@。正在重新啟動…"
+          }
         }
       }
     },
@@ -108831,6 +109193,12 @@
             "state" : "translated",
             "value" : "已从菜单栏列表中移除 ^[%lld 个 App](inflect: true)。macOS 保留了其他 App。备份已保存为 %@。正在重新启动…"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從選單列列表中移除 ^[%lld 個 App](inflect: true)。macOS 保留了其他 App。備份已儲存為 %@。正在重新啟動…"
+          }
         }
       }
     },
@@ -108840,6 +109208,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏列表中已移除的 App"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列列表中已移除的 App"
           }
         }
       }
@@ -109018,6 +109392,12 @@
     "Removing" : {
       "localizations" : {
         "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除"
+          }
+        },
+        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在移除"
@@ -115594,6 +115974,12 @@
             "state" : "translated",
             "value" : "请检查此列表。这些 App 看起来已被卸载，但检查结果可能有误。%@ 无法检查的 App 默认不勾选。请取消勾选仍在使用的 App。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查此列表。這些 App 看起來已被解除安裝，但檢查結果可能有誤。%@ 無法檢查的 App 預設不勾選。請取消勾選你仍在使用中的 App。"
+          }
         }
       }
     },
@@ -121756,7 +122142,20 @@
       }
     },
     "See what %@ can access" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 %@ 可以访问哪些内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 %@ 能存取哪些內容"
+          }
+        }
+      }
     },
     "See which settings differ between two displays" : {
       "comment" : "Help for the Compare button on Displays",
@@ -123473,6 +123872,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设置……"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定……"
           }
         }
       }
@@ -132591,6 +132996,12 @@
             "state" : "translated",
             "value" : "已移除间隔项"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除間隔項目"
+          }
         }
       }
     },
@@ -133842,6 +134253,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止編輯"
           }
         }
       }
@@ -140550,6 +140967,12 @@
             "state" : "translated",
             "value" : "菜单栏 App 列表无法更改，已恢复原状。备份已保存为 %@。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列 App 列表無法變更，已恢復原狀。備份已儲存為 %@。"
+          }
         }
       }
     },
@@ -140559,6 +140982,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏应用列表无法更改或恢复，因此可能已损坏。之前的一个副本位于%@的菜单栏应用列表备份文件夹中，保存为%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列 App 列表無法變更或恢復，因此可能已損壞。先前的副本位於 %@ 的選單列 App 列表備份資料夾中，儲存為 %@。"
           }
         }
       }
@@ -148464,6 +148893,12 @@
             "state" : "translated",
             "value" : "请在“布局”中开启“把放不下的项目移入「隐藏」”以使用此功能。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「版面配置」中開啟「把放不下的項目移入『隱藏』」以使用此功能。"
+          }
         }
       }
     },
@@ -149674,6 +150109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "撤销"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原"
           }
         }
       }
@@ -151655,7 +152096,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アップデートは開発版(nightly)に届きます。自動アップデートはオフ、チェックのみ、またはチェックしてダウンロードできます。"
+            "value" : "アップデートは開発版 (nightly) に届きます。自動アップデートはオフ、チェックのみ、またはチェックしてダウンロードできます。"
           }
         },
         "ru" : {
@@ -156446,6 +156887,12 @@
             "state" : "translated",
             "value" : "菜单栏已满时，此项目会最先被隐藏，且不会列在 %@ 栏中。有空间时会重新出现。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當選單列已滿時，此項目會最先被隱藏，且不會列在 %@ 列中。有空間時就會回來。"
+          }
         }
       }
     },
@@ -158226,6 +158673,12 @@
             "value" : "Écrit un journal détaillé dans ~/Library/Logs/Thaw/ pour le dépannage et répertorie les mouvements récents des éléments ci-dessous. Désactivez-le lorsque vous avez terminé pour éviter les écritures inutiles sur le disque. De courts rapports d’erreur sont enregistrés même lorsque cette option est désactivée."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラブルシューティングのために、~/Library/Logs/Thaw/ に詳細なログを書き込み、直近のアイテムの移動履歴を以下に一覧表示します。不要なディスク書き込みを防ぐため、作業が終わったらこの機能をオフにしてください。この機能がオフの場合でも、簡易的なクラッシュレポートは保存されます。"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -158248,6 +158701,12 @@
     },
     "Writes a detailed log to ~/Library/Logs/Thaw/ for troubleshooting. Turn it off when you are done to avoid needless disk writes. Short crash reports are saved even when this is off." : {
       "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラブルシューティングのために、~/Library/Logs/Thaw/ に詳細なログを書き込みます。不要なディスク書き込みを避けるため、作業終了後はこの機能をオフにしてください。この機能がオフの場合でも、簡単なクラッシュレポートは保存されます。"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -158280,6 +158739,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit des journaux de débogage détaillés dans un fichier à des fins de dépannage. Les fichiers journaux sont enregistrés dans ~/Bibliothèque/Logs/Thaw/."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラブルシューティングのために、詳細なデバッグログをファイルに書き込みます。ログファイルは ~/Library/Logs/Thaw/ に保存されます。"
           }
         },
         "ru" : {
@@ -158439,6 +158904,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écrit des journaux de débogage détaillés dans un fichier à des fins de dépannage. Les fichiers journaux sont enregistrés dans ~/Bibliothèque/Logs/Thaw/. Désactivez-le lorsque vous n’en avez pas besoin pour éviter les écritures inutiles sur le disque. Les diagnostics de crash compacts sont enregistrés même lorsque cette option est désactivée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トラブルシューティングのために、詳細なデバッグログをファイルに書き込みます。ログファイルは ~/Library/Logs/Thaw/ に保存されます。不要なディスク書き込みを防ぐため、必要がない場合は無効にしてください。この設定がオフの場合でも、簡易的なクラッシュ診断情報は保存されます。"
           }
         },
         "ru" : {
@@ -163043,7 +163514,20 @@
       }
     },
     "macOS can leave the %@ icon off the menu bar while other items are hidden. Quit %@, move it into the main Applications folder (not the one in your home folder) and open it again." : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当其他项目被隐藏时，macOS 可能会让 %@ 的图标不出现在菜单栏上。退出 %@，将它移到主「应用程序」文件夹（不是您个人文件夹里的那个），然后重新打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當其他項目被隱藏時，macOS 可能會讓 %@ 的圖示不出現在選單列上。結束 %@，將它移到主要的「應用程式」檔案夾（不是個人專屬檔案夾裡的那個），然後再次開啟。"
+          }
+        }
+      }
     },
     "macOS didn't apply that change. Try again." : {
       "localizations" : {
@@ -163952,6 +164436,12 @@
             "state" : "translated",
             "value" : "macOS会将所有在控制中心应用列表中显示过菜单栏项目的应用保留下来，即使您已删除该应用。找到不再存在于此Mac上的项目并移除您勾选的项目。苹果的项目和%@永远不会被列出。先保存备份，然后重启菜单栏。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 會把曾經顯示過選單列項目的每個 App 都保留在控制中心的 App 列表中，即使你已刪除該 App。請找出已不在這台 Mac 上的 App，並移除你勾選的那些 App。Apple 的項目和 %@ 永遠不會列出。系統會先儲存備份，然後重新啟動選單列。"
+          }
         }
       }
     },
@@ -164137,6 +164627,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS保持了控制中心的应用列表不变。没有任何内容被删除。备份已保存为%@。正在重新启动..."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 讓控制中心的 App 列表保持原狀。沒有移除任何內容。備份已儲存為 %@。正在重新啟動…"
           }
         }
       }
@@ -167248,6 +167744,12 @@
             "state" : "translated",
             "value" : "过时、移除、删除、卸载的应用程序、菜单栏、控制中心、清理工具"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過時，已移除，已刪除，已解除安裝，App，選單列，控制中心，清理，工具"
+          }
         }
       }
     },
@@ -168477,6 +168979,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已取消“%@”的分组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消群組「%@」"
           }
         }
       }
