@@ -115,6 +115,31 @@ struct HoverDragHoldTests {
         #expect(!HIDEventManager.shouldProcessHover(showOnHover: true, showOnHoverAllowed: false, sectionIsHidden: true))
         #expect(HIDEventManager.shouldProcessHover(showOnHover: true, showOnHoverAllowed: false, sectionIsHidden: false))
     }
+
+    @Test("Sparse pointer moves, as over Screen Sharing, all pass the throttle; dense ones are thinned")
+    func mouseMoveThrottle() {
+        var sparse = MouseMoveThrottle()
+        #expect([1.0, 1.2, 1.4].allSatisfy { sparse.shouldHandle(at: $0) })
+
+        var dense = MouseMoveThrottle()
+        let passed = (0 ..< 10).map { dense.shouldHandle(at: 1 + Double($0) * 0.001) }
+        #expect(passed.indices.filter { passed[$0] } == [0, 4, 9])
+    }
+
+    @Test("A move that ends on a skipped event is handled once more, and one that ends on a handled event isn't")
+    func skippedLastMove() {
+        /// Whether the last of the moves at these times was skipped, asked twice.
+        func skipped(after times: [TimeInterval]) -> [Bool] {
+            var throttle = MouseMoveThrottle()
+            for time in times {
+                _ = throttle.shouldHandle(at: time)
+            }
+            return [throttle.takeSkipped(), throttle.takeSkipped()]
+        }
+        #expect(skipped(after: [1]) == [false, false])
+        #expect(skipped(after: [1, 1.01]) == [true, false])
+        #expect(skipped(after: [1, 1.01, 1.2]) == [false, false])
+    }
 }
 
 @MainActor
