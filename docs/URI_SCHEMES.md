@@ -113,6 +113,7 @@ Read and write Thaw settings via `thaw://` URLs, gated by a security whitelist. 
 | `useThawBarOnNotchOverflow`               | Bool | Open items the notch pushes out in the Thaw Bar (default: true) |
 | `thawBarLocationOnHotkey`                 | Bool | When opened by a shortcut: `true` is "Centered on the pointer", `false` is "Use Location" |
 | `lockThawBarPosition`                     | Bool | Keep the Thaw Bar where it opens; `false` lets you drag it by its background (default: true) |
+| `thawBarHandOff`                          | Bool | Let an approved app show the Thaw Bar's items in the Thaw Bar's place; see [Showing the items in the Thaw Bar's place](#showing-the-items-in-the-thaw-bars-place) (default: false) |
 | `hideApplicationMenus`                    | Bool | Hide application menu titles                 |
 | `enableDesktopMenuHiding`                 | Bool | Cover the Finder's menu titles while the desktop is frontmost |
 | `enableAlwaysHiddenSection`               | Bool | Enable the always-hidden section             |
@@ -574,7 +575,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 
 #### get-items
 
-`thaw://get-items?callback=<url>[&section=hidden|alwaysHidden][&display=<uuid>][&broadcast=true][&requestId=<id>]` returns the items the Thaw Bar shows for a section, so a partner app can show them too. `section` defaults to `hidden` and is matched without regard to case. `display` defaults to the display the Thaw Bar opens on.
+`thaw://get-items?callback=<url>[&section=hidden|alwaysHidden][&display=<uuid>][&presents=true][&broadcast=true][&requestId=<id>]` returns the items the Thaw Bar shows for a section, so a partner app can show them too. `section` defaults to `hidden` and is matched without regard to case. `display` defaults to the display the Thaw Bar opens on.
 
 ```
 {"requestId":"6","operation":"get-items","status":"success",
@@ -602,7 +603,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.appearanceDidChange` w
 ```
 
 - `png` is a base64 PNG, `width` by `height` points at `scale` pixels per point.
-- `isTemplate` is `true` for a symbol standing in for a missing picture. Draw it in your own ink.
+- `isTemplate` is `true` for an icon of a single ink, black or white, and for a symbol standing in for a missing picture. Draw it in your own ink.
 - `pictureId` is the picture's own, to keep with it and compare with the one `get-items` lists next time.
 - The picture goes only to a `callback` whose URL scheme the requesting app handles itself, never to a web address or a broadcast. Any other request gets no answer.
 - The errors are `invalidRequest` without an `id`, `itemUnavailable` when the Thaw Bar has no item with that `id`, `pictureUnavailable` when the item has no picture yet, and `displayUnavailable` for a display that isn't connected.
@@ -625,6 +626,19 @@ open "thaw://open-item?id=com.example.app%3AItem-0&button=right"
 ```
 
 Thaw posts the distributed notification `com.stonerl.Thaw.itemsDidChange` when the Thaw Bar's items or their pictures change. It carries no payload: fetch the list again, then the pictures whose `pictureId` changed. A burst of changes, such as a round of new pictures, posts once after it settles.
+
+#### Showing the items in the Thaw Bar's place
+
+An approved app that draws the items itself, in the notch for example, can take the Thaw Bar's place. The person turns this on in Thaw Bar settings, under All Displays, as "Show hidden items in an approved app" (`thawBarHandOff`).
+
+1. Add `presents=true` to every `get-items` request. This tells Thaw the app shows the items when asked.
+2. Observe the distributed notification `com.stonerl.Thaw.presentItems`. Thaw posts it when a click, hover, scroll or shortcut would have opened the Thaw Bar. Its object is the section, `hidden` or `alwaysHidden`, and it has no other payload.
+3. Show the items and send `get-items` with that `section` and `presents=true` within one second. That request is the answer.
+
+- With no answer in time, Thaw opens the Thaw Bar and posts no more notices until an approved app sends `get-items` with `presents=true` again.
+- Thaw posts the notice only while such an app is running. Otherwise the Thaw Bar opens as usual.
+- Thaw doesn't track whether the app's view is open, so the app closes it by its own rules. A notice that arrives while the items are showing means "show them", never "close them"; answer it like any other.
+- Group folders always use the Thaw Bar.
 
 ## Notes
 

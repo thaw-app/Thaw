@@ -255,6 +255,7 @@ nonisolated enum SearchIndex {
         "visibility.changeVolumeOnSoundItem",
         "appearance.beam", "appearance.roundScreenCorners", "appearance.showLookOnBuiltInDisplayOnly",
         "displays.alwaysShowHiddenItems", "displays.useThawBarForAlwaysHidden", "general.useThawBarOnNotchOverflow",
+        "general.thawBarHandOff",
         "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",
         "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",
         "spaces.showSpaceIndicator", "spaces.fullScreenAppearanceEverywhere",

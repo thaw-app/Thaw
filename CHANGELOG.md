@@ -44,6 +44,7 @@ the items under New and Fixed.
 - A spacer can show your own text: choose Text as its mark in Settings › Layout › Spacers.
 - The menu bar's look can show only while a window touches the menu bar, and stay clear otherwise. Turn on “Only when a window touches the menu bar” in Appearance, under Advanced.
 - The Game Mode icon can be hidden with the Native hiding method. Requested by mrleblanc101 on Discord.
+- An app you approved can show your hidden items in the Thaw Bar's place, such as Droppy in the notch. Turn on “Show hidden items in an approved app” in Thaw Bar settings, under All Displays.
 
 ### Changed
 
@@ -66,6 +67,7 @@ the items under New and Fixed.
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order. By @elior-esh.
+- Black icons no longer disappear when another app shows Thaw's hidden items on a dark background.
 - Clicking Edit in Layout no longer brings back items an app has stopped showing.
 - Layout keeps Control Center and the Clock at the end of Visible when another item moves there.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.

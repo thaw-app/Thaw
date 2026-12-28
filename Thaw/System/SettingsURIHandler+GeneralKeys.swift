@@ -17,6 +17,7 @@ extension SettingsURIHandler {
         "blackSettingsBackground": SettingURIEntry(defaultsKey: .blackSettingsBackground, kind: .boolean, isWritable: true),
         "lockThawBarPosition": SettingURIEntry(defaultsKey: .lockThawBarPosition, kind: .boolean, isWritable: true),
         "useThawBarOnNotchOverflow": SettingURIEntry(defaultsKey: .useThawBarOnNotchOverflow, kind: .boolean, isWritable: true),
+        "thawBarHandOff": SettingURIEntry(defaultsKey: .thawBarHandOff, kind: .boolean, isWritable: true),
         "useThawBarOnlyOnNotchedDisplay": SettingURIEntry(defaultsKey: .useThawBarOnlyOnNotchedDisplay, kind: .boolean, isWritable: true),
         "thawBarLocationOnHotkey": SettingURIEntry(defaultsKey: .thawBarLocationOnHotkey, kind: .boolean, isWritable: true),
         "showOnClick": SettingURIEntry(defaultsKey: .showOnClick, kind: .boolean, isWritable: true),

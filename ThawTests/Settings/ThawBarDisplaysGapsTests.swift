@@ -220,4 +220,14 @@ struct ThawBarDisplaysGapsTests {
         #expect(Defaults.bool(forKey: .useThawBarOnNotchOverflow))
         #expect(SettingsURIHandler.keyTable["useThawBarOnNotchOverflow"] != nil)
     }
+
+    @Test("Handing the items to an approved app is off until turned on, and thaw:// changes it")
+    func handOffSwitch() {
+        let settings = ThawBarSettings()
+        settings.loadInitialState()
+        #expect(!settings.thawBarHandOff)
+        settings.thawBarHandOff = true
+        #expect(Defaults.bool(forKey: .thawBarHandOff))
+        #expect(SettingsURIHandler.keyTable["thawBarHandOff"]?.isWritable == true)
+    }
 }

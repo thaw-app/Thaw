@@ -235,6 +235,17 @@ struct ThawBarSettingsPane: View {
         )
         .settingsSearchAnchor("general.lockThawBarPosition")
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
+
+        Toggle(
+            "Show hidden items in an approved app",
+            isOn: Binding(
+                get: { appState.settings.thawBar.thawBarHandOff },
+                set: { appState.settings.thawBar.thawBarHandOff = $0 }
+            )
+        )
+        .annotation("An app you approved in Privacy can show these items itself, in the notch for example. \(Constants.displayName) asks it to, and opens the \(Constants.displayName) Bar if the app doesn't answer.")
+        .settingsSearchAnchor("general.thawBarHandOff")
+        .fullModeOnly()
     }
 
     private static func shortcutNote(_ placement: ThawBarShortcutPlacement) -> LocalizedStringResource {
