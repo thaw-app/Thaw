@@ -50,6 +50,7 @@ the items under New and Fixed.
 - When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.
 - Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
 - Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
+- Changing displays no longer mixes up the order of visible items. By @EncodeTS.
 
 ## [3.1.0-beta.2] - 2026-12-26
 

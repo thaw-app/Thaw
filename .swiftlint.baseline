@@ -530,9 +530,9 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 1417
+    "line": 1329
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 198 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 197 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -620,9 +620,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2149
+    "line": 2143
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2149",
+   "reason": "File should contain 1000 lines or less: currently contains 2143",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -680,12 +680,12 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
-    "line": 624
+    "line": 623
    },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 60 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
+   "reason": "Function should have complexity 10 or less; currently complexity is 11",
+   "ruleDescription": "Complexity of function bodies should be limited.",
+   "ruleIdentifier": "cyclomatic_complexity",
+   "ruleName": "Cyclomatic Complexity",
    "severity": "warning"
   }
  },
@@ -695,12 +695,12 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager.swift",
-    "line": 643
+    "line": 624
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 12",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
+   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 60 lines",
+   "ruleDescription": "Function bodies should not span too many lines",
+   "ruleIdentifier": "function_body_length",
+   "ruleName": "Function Body Length",
    "severity": "warning"
   }
  },

@@ -102,6 +102,21 @@ enum ControlOrderRules {
         return nil
     }
 
+    /// Why a section-level order write or drag loop must not run against this snapshot,
+    /// or nil when the geometry is safe (including when the Hidden divider or Thaw's icon is absent).
+    static func sectionOrderGeometryRefusal(
+        section: MenuBarSectionName,
+        controlItems: ControlItemPair?,
+        items: [MenuBarItem],
+        displays: [CGRect] = BarAxis.liveDisplayBounds()
+    ) -> String? {
+        if framesSpanSeveralBars(items, displays: displays) {
+            return "item frames span more than one bar"
+        }
+        guard section == .visible, let controlItems else { return nil }
+        return StrandSelection.dividerMisplacement(controlItems, among: items, displays: displays)
+    }
+
     /// Whether the Hidden divider reads right of, or over, Control Center or the Clock on its own bar.
     /// macOS keeps those two last, so this is a frame left over from a display change, and
     /// every item would read as stranded on the hidden side of it.

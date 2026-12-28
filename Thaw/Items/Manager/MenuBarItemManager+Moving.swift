@@ -1407,19 +1407,17 @@ extension MenuBarItemManager {
 
             // One cursor-free write for the whole section first; the per-pair
             // loop fixes any residue after the agent re-sorts.
-            if !menuBarAgentIgnoresPreferredPositions {
-                let write = await applyCursorFreeSectionWrite(
-                    section: section,
-                    desiredOrder: desiredOrder,
-                    liveItems: liveItems,
-                    experimentalSystemItemHiding: experimentalSystemItemHiding,
-                    reason: reason,
-                    controller: controller,
-                    permit: permit
-                )
-                liveItems = write.liveItems
-                didReorder = didReorder || write.didReorder
-            }
+            let write = await applyCursorFreeSectionWrite(
+                section: section,
+                desiredOrder: desiredOrder,
+                liveItems: liveItems,
+                experimentalSystemItemHiding: experimentalSystemItemHiding,
+                reason: reason,
+                controller: controller,
+                permit: permit
+            )
+            liveItems = write.liveItems
+            didReorder = didReorder || write.didReorder
 
             // A write-only reason never drags at all; the write above is enough.
             if reason.isPositionWriteOnly {
@@ -1453,6 +1451,7 @@ extension MenuBarItemManager {
             let maximumMoves = max(1, desiredOrder.count * 2)
             for _ in 0 ..< maximumMoves {
                 guard isStillWanted(), permit.isCurrent else { return }
+                guard !sectionOrderGeometryBlocked(section: section, liveItems: liveItems, context: "section drag loop") else { break }
 
                 // Yield to a waiting user reorder rather than issue more
                 // background pairs. A user pass never yields to itself.
@@ -1713,18 +1712,13 @@ extension MenuBarItemManager {
         controller: any MenuBarSectionControlling,
         permit: borrowing StoreWritePermit
     ) async -> (liveItems: [MenuBarItem], didReorder: Bool) {
-        // An arrival carries a far-side weight no permutation can fix, so the
-        // structural write places members by authored position.
+        guard !menuBarAgentIgnoresPreferredPositions else { return (liveItems, false) }
+        // An arrival carries a far-side weight no permutation can fix, so the structural write places members by authored position.
         var liveItems = liveItems
         var didReorder = false
         var structuralApplied = false
         if section == .visible, let controlItems = controlItemPair(in: liveItems) {
-            structuralApplied = restoreStructuralControlOrder(
-                controlItems: controlItems,
-                items: liveItems,
-                diagnosticContext: "section apply \(section.logString) reason=\(reason)",
-                permit: permit
-            )
+            structuralApplied = restoreStructuralControlOrder(controlItems: controlItems, items: liveItems, diagnosticContext: "section apply \(section.logString) reason=\(reason)", permit: permit)
         }
         if structuralApplied {
             controller.notePreferredPositionsSelfWrite()
@@ -1736,7 +1730,7 @@ extension MenuBarItemManager {
                 controller: controller,
                 nudgeRan: nudgeRan
             )
-        } else if !SettledSectionOrder.isStored(section: section, desiredOrder: desiredOrder, liveItems: liveItems, dividers: cacheDividers()) {
+        } else if shouldApplySectionOrderFallback(section: section, desiredOrder: desiredOrder, liveItems: liveItems, reason: reason) {
             let trace = tracePositionWrite(
                 context: "section apply \(section.logString) reason=\(reason)",
                 items: liveItems,

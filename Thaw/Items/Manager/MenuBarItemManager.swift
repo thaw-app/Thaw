@@ -654,11 +654,11 @@ final class MenuBarItemManager {
                 // authoredVisibleOrderPendingPhysicalApply armed if it never
                 // does, so the cache mirror cannot overwrite the user's intent
                 // with the arrangement that failed to change.
-                for attempt in 1 ... Self.authoredVisibleOrderApplyAttempts {
-                    guard !Task.isCancelled else { return }
+                var budget = AuthoredOrderBudget(maximumFailures: Self.authoredVisibleOrderApplyAttempts)
+                while !Task.isCancelled {
                     MenuBarItemManager.diagLog.info(
                         "macOS 27: applying authored visible order physically "
-                            + "(\(identifiers.count) item(s), attempt \(attempt))"
+                            + "(\(identifiers.count) item(s), attempt \(budget.passes + 1))"
                     )
                     guard let hold = await repairs.enterForUserEdit() else { return }
                     await applySectionItemOrder(
@@ -682,13 +682,13 @@ final class MenuBarItemManager {
                     ) {
                         authoredVisibleOrderPendingPhysicalApply = false
                         MenuBarItemManager.diagLog.info(
-                            "macOS 27: authored visible order realized on the bar after \(attempt) attempt(s)"
+                            "macOS 27: authored visible order realized on the bar after \(budget.passes + 1) attempt(s)"
                         )
                         return
                     }
-                    if attempt < Self.authoredVisibleOrderApplyAttempts {
-                        try? await Task.sleep(for: .seconds(1))
-                    }
+                    let isRefused = sectionOrderGeometryBlocked(section: .visible, liveItems: liveItems, context: "authored order apply")
+                    guard let pause = budget.pauseAfterPass(isRefused: isRefused) else { break }
+                    try? await Task.sleep(for: pause)
                 }
                 // Give up and let the bar win. Holding the edit pending would
                 // keep the pane showing an arrangement that does not exist and
