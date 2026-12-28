@@ -201,8 +201,8 @@ jobs:
         CHANGELOG.md
         Thaw/Resources/CHANGELOG.md
       # Matches the Sparkle version in Package.resolved.
-      sparkle-version: "2.11.0"
-      sparkle-sha256: 34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e
+      sparkle-version: "2.11.1"
+      sparkle-sha256: d1ab0b72bb04127d1bc3c530a65521a69399149c772d18937e4b5a18a73ade98
       updates-repository: thaw-app/updates
       appcast-repository: thaw-app/updates
       appcast-branch: gh-pages
