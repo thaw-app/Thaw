@@ -85,12 +85,11 @@ class MenuBarPanelWindow: NSPanel {
         [isPinned ? .canJoinAllSpaces : .moveToActiveSpace, .fullScreenAuxiliary, .transient]
     }
 
-    /// Glass behind content, clipped to rounded corners, for a window that isn't a panel, such as Punkto's access guide.
-    static func glass(around content: NSView, cornerRadius: CGFloat) -> NSView {
-        let glass = NSGlassEffectView()
-        glass.cornerRadius = cornerRadius
-        glass.contentView = content
-        glass.autoresizingMask = [.width, .height]
+    /// Glass, or a solid surface without it, behind content and clipped to rounded corners, for a window that isn't
+    /// a panel, such as Punkto's access guide.
+    static func backdrop(around content: NSView, cornerRadius: CGFloat, usesGlass: Bool) -> NSView {
+        let backdrop = usesGlass ? glass(around: content, cornerRadius: cornerRadius) : solid(around: content)
+        backdrop.autoresizingMask = [.width, .height]
         // The glass view's square bounds otherwise show past its rounded corners as dark edges,
         // so a container clips everything to the panel's shape.
         let shape = NSView()
@@ -98,8 +97,26 @@ class MenuBarPanelWindow: NSPanel {
         shape.layer?.cornerRadius = cornerRadius
         shape.layer?.cornerCurve = .continuous
         shape.layer?.masksToBounds = true
-        shape.addSubview(glass)
+        shape.addSubview(backdrop)
         return shape
+    }
+
+    private static func glass(around content: NSView, cornerRadius: CGFloat) -> NSView {
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = cornerRadius
+        glass.contentView = content
+        return glass
+    }
+
+    /// The window background material is opaque and follows light and dark by itself, which a layer's colour doesn't.
+    private static func solid(around content: NSView) -> NSView {
+        let solid = NSVisualEffectView()
+        solid.material = .windowBackground
+        solid.state = .active
+        content.frame = solid.bounds
+        content.autoresizingMask = [.width, .height]
+        solid.addSubview(content)
+        return solid
     }
 
     override var canBecomeKey: Bool {

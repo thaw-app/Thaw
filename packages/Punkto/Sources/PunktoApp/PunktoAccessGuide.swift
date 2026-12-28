@@ -45,8 +45,10 @@ final class PunktoAccessGuide {
 
     private let state = State()
     private var window: NSPanel?
-    /// The content, which knows its size; the glass around it doesn't.
+    /// The content, which knows its size; the backdrop around it doesn't.
     private var content: NSView?
+    /// Whether the content sits on glass now.
+    private var drawnWithGlass = true
     private var follow: Task<Void, Never>?
     private var patience = PunktoAccessGuidePatience()
     /// Whether the window is on screen now, so it animates in each time it comes back.
@@ -125,6 +127,7 @@ final class PunktoAccessGuide {
         }
         patience.count(.inFront)
         update()
+        matchGlass(window)
         place(window, below: frame)
         guard !isShown else { return }
         isShown = true
@@ -170,7 +173,7 @@ final class PunktoAccessGuide {
         let visible = NSScreen.screens.first { $0.frame.contains(NSPoint(x: frame.midX, y: frame.midY)) }?.visibleFrame
             ?? NSScreen.main?.visibleFrame ?? frame
         window.setFrame(NSRect(origin: Self.origin(below: frame, size: size, in: visible), size: size), display: true)
-        // The glass sits in a clipping container that doesn't resize it.
+        // The backdrop sits in a clipping container that doesn't resize it.
         window.contentView?.subviews.first?.frame = window.contentView?.bounds ?? .zero
     }
 
@@ -183,11 +186,24 @@ final class PunktoAccessGuide {
         )
     }
 
-    private func makeWindow() -> NSPanel {
+    /// The glass can be turned off in Punkto while the guide is open.
+    private func matchGlass(_ window: NSWindow) {
+        let usesGlass = PunktoSettings.usesGlass(in: .standard)
+        guard usesGlass != drawnWithGlass else { return }
+        fill(window, usesGlass: usesGlass)
+    }
+
+    private func fill(_ window: NSWindow, usesGlass: Bool) {
         let host = NSHostingView(rootView: PunktoAccessGuideView(state: state, close: { [weak self] in self?.close() }))
         host.sizingOptions = [.intrinsicContentSize]
+        window.contentView = PunktoPanelWindow.backdrop(around: host, cornerRadius: Self.cornerRadius, usesGlass: usesGlass)
+        content = host
+        drawnWithGlass = usesGlass
+    }
+
+    private func makeWindow() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: host.fittingSize),
+            contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: true
@@ -201,8 +217,7 @@ final class PunktoAccessGuide {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient]
-        panel.contentView = PunktoPanelWindow.glass(around: host, cornerRadius: Self.cornerRadius)
-        content = host
+        fill(panel, usesGlass: PunktoSettings.usesGlass(in: .standard))
         return panel
     }
 }

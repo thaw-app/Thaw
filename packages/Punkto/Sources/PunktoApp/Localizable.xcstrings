@@ -249,6 +249,9 @@
     "Links and Shortcuts" : {
 
     },
+    "Liquid Glass" : {
+
+    },
     "Lists only apps with menu bar items, and keeps their order." : {
 
     },
@@ -454,6 +457,9 @@
 
     },
     "Turn on Punkto in Privacy & Security › Device Control and Data Access. Until then Punkto lists every open app." : {
+
+    },
+    "Turn this off for a solid panel that your wallpaper and windows don't show through." : {
 
     },
     "Turns off its Live Activity for every app, so Punkto can hide it. Other Live Activities stay. Turning this off puts your settings back." : {

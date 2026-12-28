@@ -25,6 +25,8 @@ nonisolated enum PunktoSettings {
     static let panelPlacementKey = "PanelPlacement"
     /// Whether the panel stays open through clicks elsewhere, as its pin was last left.
     static let panelPinnedKey = "PanelPinned"
+    /// Whether the panel and the access guide are glass. On unless set; off, they are solid.
+    static let usesGlassKey = "UsesLiquidGlass"
     /// The sidebar's folded cards, as PanelFolds writes them. None unless set.
     static let panelFoldedCardsKey = "PanelFoldedCards"
     /// Hiding the override indicator is what moved it to Hidden.
@@ -112,6 +114,10 @@ nonisolated enum PunktoSettings {
 
     static func panelPinned(in defaults: UserDefaults) -> Bool {
         defaults.bool(forKey: panelPinnedKey)
+    }
+
+    static func usesGlass(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: usesGlassKey) == nil || defaults.bool(forKey: usesGlassKey)
     }
 
     static func panelFolds(in defaults: UserDefaults) -> PanelFolds<PunktoPanelCard> {

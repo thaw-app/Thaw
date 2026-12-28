@@ -158,6 +158,16 @@ struct PunktoSettingsTests {
     }
 
     @Test
+    func `the panel is glass until that is turned off`() throws {
+        let scratch = try Scratch()
+        #expect(PunktoSettings.usesGlass(in: scratch.defaults))
+        scratch.defaults.set(false, forKey: PunktoSettings.usesGlassKey)
+        #expect(!PunktoSettings.usesGlass(in: scratch.defaults))
+        scratch.defaults.set(true, forKey: PunktoSettings.usesGlassKey)
+        #expect(PunktoSettings.usesGlass(in: scratch.defaults))
+    }
+
+    @Test
     func `folded cards count only in the sidebar, and a name no card has is ignored`() throws {
         let scratch = try Scratch()
         scratch.defaults.set("hidden,pinned", forKey: PunktoSettings.panelFoldedCardsKey)

@@ -81,6 +81,7 @@ extension PunktoPanel {
                 PanelActionRow("Choose Another Image…", action: model.chooseIcon)
             }
             placementRow
+            PunktoGlassRow()
             PanelSwitchRow(title: Text("Launch at Login", bundle: .module), isOn: Binding(
                 get: { model.launchesAtLogin },
                 set: { model.setLaunchesAtLogin($0) }

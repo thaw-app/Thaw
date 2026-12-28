@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import MenuBarModel
+import SwiftUI
 import ThawBar
 
 /// The Punkto Bar under Punkto's item, listing the hidden apps. The panel is made on first use, so
@@ -77,6 +78,10 @@ final class PunktoBarHost: ThawBarHost {
     }
 
     // MARK: Drawing
+
+    func chrome(_ content: some View, shape: ThawBarBorderShape, on _: NSScreen) -> AnyView {
+        AnyView(content.modifier(PunktoBarSurface(shape: shape)))
+    }
 
     let outline = ThawBarOutline(cornerRoundness: 0, hasRoundedShape: false, notchInset: 0, border: nil, castsShadow: true)
 
