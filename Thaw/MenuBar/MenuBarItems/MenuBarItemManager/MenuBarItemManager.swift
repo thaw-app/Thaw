@@ -432,6 +432,9 @@ final class MenuBarItemManager {
     /// confirmedDivergence(divergedNow:pendingSince:now:staleness:).
     var pendingDivergenceObservedAt: ContinuousClock.Instant?
 
+    /// Postpones the saved-layout apply while a Shortcut's icon is shown.
+    let temporaryIconHold = TemporaryIconHold()
+
     /// When the last bulk apply left planned moves unenacted; nil when it
     /// finished. See unfinishedMoveBatchBlocksSave(observedAt:now:).
     private var unfinishedMoveBatchObservedAt: ContinuousClock.Instant?
@@ -1926,6 +1929,7 @@ final class MenuBarItemManager {
         lastMoveOperationTimestamp = .now
         lastUserMoveOperationTimestamp = .now
         pendingDivergenceObservedAt = nil
+        temporaryIconHold.finish()
         recordBulkApplyOutcome(unenactedMoveCount: 0, isCompletedApply: false)
     }
 

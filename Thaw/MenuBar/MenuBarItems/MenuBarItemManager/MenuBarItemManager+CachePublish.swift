@@ -192,7 +192,7 @@ extension MenuBarItemManager {
             isRestoringItemOrderTimestamp = nil
         }
 
-        let hasPendingDivergence = pendingDivergenceObservedAt != nil
+        let hasPendingDivergence = pendingDivergenceObservedAt != nil || temporaryIconHold.isPostponed
 
         // Mirrors applySavedLayout's cooldown, or a cycle can save a bar nobody
         // arranged (#958). User moves are exempt: the save must win so the

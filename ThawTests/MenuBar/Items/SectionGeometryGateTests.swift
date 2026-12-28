@@ -376,6 +376,68 @@ struct SectionGeometryApplyGateTests {
         }
     }
 
+    /// The icon macOS shows while a Shortcut runs makes moves bounce. Once it's
+    /// gone no saved window has changed, so only the postponement can start the apply.
+    @Test("A temporary Control Center icon postpones the apply until it is gone", .timeLimit(.minutes(1)))
+    func temporaryIconPostponesTheApply() async throws {
+        try await withScratchDefaults { _ in
+            let items = Self.makeItems()
+            let manager = makeManager(savingAllOf: items)
+            let healthy = MenuBarItemManager.ControlItemPair.fixture(
+                hiddenAt: CGRect(x: -5743, y: 0, width: 10, height: 22),
+                alwaysHiddenAt: CGRect(x: -6000, y: 0, width: 10, height: 22)
+            )
+            let shortcutIcon = MenuBarItem.fixture(
+                tag: MenuBarItemTag(namespace: .controlCenter, title: "Item-39"),
+                windowID: 700,
+                bounds: CGRect(x: 800, y: 0, width: 35, height: 22),
+                sourcePID: nil
+            )
+
+            let appliedWithIcon = await manager.applySavedLayout(
+                items: items + [shortcutIcon],
+                previousCycle: .init(windowIDs: [Self.departedWindowID]),
+                controlItems: healthy
+            )
+            #expect(!appliedWithIcon)
+
+            let iconGone = MenuBarItemManager.PreviousCacheCycle(
+                windowIDs: items.map(\.windowID) + [shortcutIcon.windowID],
+                ccGenericWindowIDs: [shortcutIcon.windowID]
+            )
+            manager.menuOpenCheckCachedResult = true
+            manager.menuOpenCheckCachedAt = .now
+            let appliedWithOpenMenu = await manager.applySavedLayout(
+                items: items,
+                previousCycle: iconGone,
+                controlItems: healthy
+            )
+            #expect(!appliedWithOpenMenu)
+            #expect(manager.temporaryIconHold.isPostponed, "An open menu must not drop the postponed apply")
+
+            manager.menuOpenCheckCachedResult = false
+            manager.menuOpenCheckCachedAt = .now
+            let unresolved = items.map {
+                MenuBarItem.fixture(tag: $0.tag, windowID: $0.windowID, bounds: $0.bounds, sourcePID: nil)
+            }
+            let appliedUnresolved = await manager.applySavedLayout(
+                items: unresolved,
+                previousCycle: iconGone,
+                controlItems: healthy
+            )
+            #expect(!appliedUnresolved)
+            #expect(manager.temporaryIconHold.isPostponed, "Items without an owner yet must not drop the postponed apply")
+
+            manager.menuOpenCheckCachedAt = .now
+            let appliedAfterwards = await manager.applySavedLayout(
+                items: items,
+                previousCycle: iconGone,
+                controlItems: healthy
+            )
+            #expect(appliedAfterwards)
+        }
+    }
+
     // No test for the hard cap: MoveCircuitBreaker.bulkApplyPermitted returns before the
     // applyProfileLayout dispatch where recovery lives, and the recovery recache
     // skips applySavedLayout entirely.
