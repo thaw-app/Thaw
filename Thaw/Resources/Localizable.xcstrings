@@ -20867,6 +20867,12 @@
         }
       }
     },
+    "An app you approved in Privacy can show these items itself, in the notch for example." : {
+
+    },
+    "An app you approved in Privacy can show these items itself, in the notch for example. %@ asks it to, and opens the %@ Bar if the app doesn't answer." : {
+
+    },
     "An early idea; the builder and the readings can change between releases." : {
       "localizations" : {
         "cs" : {
@@ -70392,6 +70398,9 @@
           }
         }
       }
+    },
+    "ice bar, thaw bar, notch, hand off, partner, approved app, links" : {
+      "comment" : "Words that find the Show hidden items in an approved app setting in Settings search, separated by commas."
     },
     "Ice Cube" : {
       "comment" : "Localized string key for the Ice Cube control item image.",
@@ -125543,6 +125552,9 @@
           }
         }
       }
+    },
+    "Show hidden items in an approved app" : {
+
     },
     "Show Hidden Menu Bar Items" : {
       "localizations" : {

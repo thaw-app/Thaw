@@ -38,6 +38,8 @@ struct SettingsPaneTabsTests {
         #expect(lock.flatMap(ThawBarTab.init(section:)) == .allDisplays, "the position lock opens All Displays")
         let shortcut = SearchIndex.entries.first { $0.id == "general.thawBarLocationOnHotkey" }?.sectionText
         #expect(shortcut.flatMap(ThawBarTab.init(section:)) == .allDisplays, "so does the shortcut choice, which is app-wide too")
+        let handOff = SearchIndex.entries.first { $0.id == "general.thawBarHandOff" }?.sectionText
+        #expect(handOff.flatMap(ThawBarTab.init(section:)) == .allDisplays)
         // The notch switch sits under what happens when there isn't room, on the Display tab, which a result opens by default.
         let notch = SearchIndex.entries.first { $0.id == "general.useThawBarOnNotchOverflow" }
         #expect(notch?.pane == .thawBar)

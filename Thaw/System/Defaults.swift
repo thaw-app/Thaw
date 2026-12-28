@@ -15,9 +15,7 @@ import SwiftUI
 nonisolated enum Defaults {
     /// The store every accessor below reads and writes, and MenuBarEngineDefaults follows.
     ///
-    /// Tests and Xcode previews assign this, pointing at a scratch suite, since
-    /// per-key restore cannot protect the real domain under parallel tests. The
-    /// unchecked annotation covers that setup reassignment.
+    /// Tests and Xcode previews point it at a scratch suite, as parallel tests share the real domain; hence the unchecked annotation.
     static nonisolated(unsafe) var store: UserDefaults = .standard {
         didSet {
             MenuBarEngineDefaults.store = store
@@ -121,6 +119,7 @@ nonisolated enum Defaults {
             // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu, .enableNativeAppHiding.
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
+            .thawBarHandOff: DefaultValue.thawBarHandOff,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
             .showLookOnBuiltInDisplayOnly: DefaultValue.showLookOnBuiltInDisplayOnly,
             .screenCornerRadius: DefaultValue.screenCornerRadius,
@@ -238,6 +237,7 @@ extension Defaults {
         case spaceMenuBarChoices = "SpaceMenuBarChoices"
         case lockThawBarPosition = "LockThawBarPosition"
         case useThawBarOnNotchOverflow = "UseThawBarOnNotchOverflow"
+        case thawBarHandOff = "ThawBarHandOff"
         case roundScreenCorners = "RoundScreenCorners"
         case showLookOnBuiltInDisplayOnly = "ShowLookOnBuiltInDisplayOnly"
         case screenCornerRadius = "ScreenCornerRadius"

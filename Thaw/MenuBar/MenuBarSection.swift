@@ -239,7 +239,7 @@ final class MenuBarSection {
     }
 
     /// eventScreen is the display a pointer reveal happened on; without one, the active menu bar's.
-    func show(triggeredByHotkey: Bool = false, forcingInline: Bool = false, on eventScreen: NSScreen? = nil) {
+    func show(triggeredByHotkey: Bool = false, forcingInline: Bool = false, on eventScreen: NSScreen? = nil, handingOff: Bool = true) {
         // Only the hover path marks its reveal after return to select the shorter hover hide.
         appState?.hidEventManager.isHoverReveal = false
         guard let menuBarManager, isEnabled, isHidden else {
@@ -261,23 +261,9 @@ final class MenuBarSection {
             diagLog.info("show(\(name.logString)): the items do not fit inline; using the Thaw Bar")
         }
         if !forcingInline, let reason, let screen = revealScreen {
-            menuBarManager.thawBarFallbacks.record(reason, on: screen.displayID)
-            // A section left revealed inline would stay expanded behind the panel.
-            let revealedInline = menuBarManager.sectionController.revealedSection
-            if revealedInline != nil {
-                menuBarManager.sectionController.hideRevealedSections()
+            if !handingOff || !handsOffThawBar(triggeredByHotkey: triggeredByHotkey, on: eventScreen) {
+                showInThawBar(on: screen, because: reason, triggeredByHotkey: triggeredByHotkey, using: menuBarManager)
             }
-            for section in menuBarManager.sections {
-                section.desiredState = section.name == .visible ? .showSection : .hideSection
-                section.updateControlItemState(for: nil)
-            }
-            menuBarManager.thawBarPanel.show(
-                section: name == .alwaysHidden ? .alwaysHidden : .hidden,
-                on: screen,
-                triggeredByHotkey: triggeredByHotkey,
-                openingNote: reason.voiceOverNote
-            )
-            menuBarManager.rehideController?.revealed(name)
             return
         }
 
@@ -365,5 +351,41 @@ extension MenuBarSection {
         } else {
             hide()
         }
+    }
+}
+
+extension MenuBarSection {
+    private func showInThawBar(on screen: NSScreen, because reason: ThawBarReason, triggeredByHotkey: Bool, using menuBarManager: MenuBarManager) {
+        menuBarManager.thawBarFallbacks.record(reason, on: screen.displayID)
+        // A section left revealed inline would stay expanded behind the panel.
+        if menuBarManager.sectionController.revealedSection != nil {
+            menuBarManager.sectionController.hideRevealedSections()
+        }
+        for section in menuBarManager.sections {
+            section.desiredState = section.name == .visible ? .showSection : .hideSection
+            section.updateControlItemState(for: nil)
+        }
+        menuBarManager.thawBarPanel.show(
+            section: name == .alwaysHidden ? .alwaysHidden : .hidden,
+            on: screen,
+            triggeredByHotkey: triggeredByHotkey,
+            openingNote: reason.voiceOverNote
+        )
+        menuBarManager.rehideController?.revealed(name)
+    }
+
+    /// Whether an approved app shows the section in the Thaw Bar's place. If it never answers,
+    /// the Thaw Bar opens after all; see ThawBarHandOff.
+    private func handsOffThawBar(triggeredByHotkey: Bool, on eventScreen: NSScreen?) -> Bool {
+        guard appState?.settings.thawBar.thawBarHandOff == true else {
+            return false
+        }
+        let handedOff = ThawBarHandOff.shared.present(name == .alwaysHidden ? .alwaysHidden : .hidden) { [weak self] in
+            self?.show(triggeredByHotkey: triggeredByHotkey, on: eventScreen, handingOff: false)
+        }
+        if handedOff {
+            diagLog.info("show(\(name.logString)): an approved app shows the items in the Thaw Bar's place")
+        }
+        return handedOff
     }
 }
