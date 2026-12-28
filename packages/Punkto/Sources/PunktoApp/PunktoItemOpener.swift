@@ -108,9 +108,19 @@ final class PunktoItemOpener {
             return false
         }
         await environment.sleep(Self.revealSettle)
-        guard !Task.isCancelled, await environment.waitUntilDrawn(pid, Self.nativeDrawnWait), !Task.isCancelled else { return false }
+        guard !Task.isCancelled else { return false }
+        let isDrawn = await environment.waitUntilDrawn(pid, Self.nativeDrawnWait)
+        guard !Task.isCancelled else { return false }
+        guard isDrawn else {
+            PunktoModel.log.error("opening \(bundleID, privacy: .public): switched on, but the bar didn't draw it")
+            return false
+        }
         let item = await environment.findItem(bundleID)
-        guard !Task.isCancelled, await environment.press(item, pid, secondary) else { return false }
+        guard !Task.isCancelled else { return false }
+        guard await environment.press(item, pid, secondary) else {
+            PunktoModel.log.error("opening \(bundleID, privacy: .public): drawn, but the press didn't land; item found: \(item != nil, privacy: .public)")
+            return false
+        }
         await environment.sleep(Self.postPressSettle)
         await environment.waitForMenuToClose(item, pid)
         return true
