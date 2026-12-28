@@ -336,4 +336,44 @@ struct SectionOrderGeometryRefusalTests {
             displays: [Self.display]
         ) == nil)
     }
+
+    @Test("A refused geometry stops the fallback write and the move loop")
+    func refusalStopsWriteAndMoves() {
+        let manager = MenuBarItemManager()
+        let items = [
+            Self.makeItem(.visibleControlItem, x: 1130, width: 31, windowID: 1),
+            Self.makeApp("alpha", x: 1168, windowID: 2),
+            Self.makeItem(.hiddenControlItem, x: 1402, width: 3, windowID: 3),
+        ]
+        #expect(manager.sectionOrderGeometryBlocked(section: .visible, liveItems: items, context: "test", displays: [Self.display]))
+        #expect(!manager.shouldApplySectionOrderFallback(
+            section: .visible, desiredOrder: [], liveItems: items, reason: .userReorder, displays: [Self.display]
+        ))
+        #expect(!manager.sectionOrderGeometryBlocked(section: .hidden, liveItems: items, context: "test", displays: [Self.display]))
+    }
+}
+
+@Suite("Authored order budget")
+struct AuthoredOrderBudgetTests {
+    @Test("Refused passes don't use up the attempts of a Visible edit")
+    func refusalsAreWaits() {
+        var budget = AuthoredOrderBudget(maximumFailures: 3)
+        for _ in 0 ..< 5 {
+            #expect(budget.pauseAfterPass(isRefused: true) == AuthoredOrderBudget.refusalPause)
+        }
+        #expect(budget.pauseAfterPass(isRefused: false) == AuthoredOrderBudget.failurePause)
+        #expect(budget.pauseAfterPass(isRefused: false) == AuthoredOrderBudget.failurePause)
+        #expect(budget.pauseAfterPass(isRefused: false) == nil)
+        #expect(budget.passes == 8)
+    }
+
+    @Test("A refusal that never ends gives the edit up")
+    func endlessRefusalGivesUp() {
+        var budget = AuthoredOrderBudget(maximumFailures: 3)
+        var pauses = 0
+        while budget.pauseAfterPass(isRefused: true) != nil, pauses < 100 {
+            pauses += 1
+        }
+        #expect(pauses == AuthoredOrderBudget.maximumRefusals - 1)
+    }
 }
