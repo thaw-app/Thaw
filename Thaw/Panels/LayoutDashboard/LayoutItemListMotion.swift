@@ -75,6 +75,8 @@ final class LayoutListMotion {
     /// When a sweep last moved a batch, so the checkbox it ended on doesn't move them again.
     @ObservationIgnored private var batchSweepEnd: ContinuousClock.Instant?
     @ObservationIgnored private var autoscroll: Task<Void, Never>?
+    /// How long after the mouse button goes up a checkbox click can still be the sweep's.
+    private static let sweepClickWindow: Duration = .milliseconds(500)
 
     /// Flashes a landed move's rows when the bar reports it, or after 250 ms if the report came first.
     func noteMoved(_ ids: [String]) {
@@ -130,11 +132,13 @@ final class LayoutListMotion {
             return true
         }
         guard let end = batchSweepEnd else { return false }
-        return ContinuousClock.now - end < .milliseconds(500)
+        return ContinuousClock.now - end < Self.sweepClickWindow
     }
 
     /// Scrolls while the mouse button is down and the pointer rests near an edge.
     /// pointer gets the pointer's height in the content after each step.
+    /// Afterwards it drops a sweep whose end never arrived, as after a right-click during the drag:
+    /// left in place, it would take every later checkbox click for its own.
     func startAutoscroll(pointer: @escaping (CGFloat) -> Void = { _ in /* Nothing more to do by default. */ }) {
         autoscroll?.cancel()
         autoscroll = Task { @MainActor [weak self] in
@@ -157,6 +161,10 @@ final class LayoutListMotion {
                 }
                 try? await Task.sleep(for: .milliseconds(16))
             }
+            // The release's own click may still be on its way, and isSweepClick has to recognise it.
+            try? await Task.sleep(for: Self.sweepClickWindow)
+            guard !Task.isCancelled else { return }
+            self?.sweep = nil
         }
     }
 

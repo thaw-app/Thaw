@@ -166,6 +166,24 @@ struct LayoutMicroInteractionTests {
         motion.noteBatchSweepEnded()
         #expect(motion.isSweepClick())
     }
+
+    @Test("A sweep whose end never arrives is dropped once the mouse button is up, so later checkbox clicks count")
+    func abandonedSweep() async throws {
+        let motion = LayoutListMotion()
+        let rows = [
+            LayoutCheckboxSweep.Row(id: "a", span: 0 ... 10, isShown: true, isLocked: false),
+            LayoutCheckboxSweep.Row(id: "b", span: 10 ... 20, isShown: true, isLocked: false),
+        ]
+        var sweep = try #require(LayoutCheckboxSweep(startingAt: "a", rows: rows))
+        sweep.extend(to: 15, rows: rows)
+        motion.sweep = sweep
+        // As a sweep's first step does. No button is down here, so this is the moment after the release.
+        motion.startAutoscroll()
+        #expect(motion.isSweepClick(), "the release's own click still belongs to the sweep")
+
+        await waitUntil { motion.sweep == nil }
+        #expect(!motion.isSweepClick())
+    }
 }
 
 @MainActor
