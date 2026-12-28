@@ -118,6 +118,16 @@ final class LayoutUndoState: LayoutUndoHistory {
         }
     }
 
+    /// Forgets every step, and with them the offer to put back the last removal.
+    /// UndoManager posts nothing when it is emptied, so clearing it directly leaves Undo and Redo enabled.
+    func removeAllActions() {
+        undoManager.removeAllActions()
+        if history.removal != nil {
+            history.removal = nil
+        }
+        refresh()
+    }
+
     func undo() {
         if let remote {
             remote.send(.undo(removal: nil))
