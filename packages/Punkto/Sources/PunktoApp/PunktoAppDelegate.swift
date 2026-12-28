@@ -139,8 +139,9 @@ final class PunktoAppDelegate: NSObject, NSApplicationDelegate {
     /// Quitting shows every hidden app, so it waits for them to be back, and a moment more to put
     /// them in their places.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let released = model?.release() ?? false
-        let quit = PunktoLifecycle.quit(hasEngine: engineHost != nil, released: released)
+        let quit = PunktoLifecycle.quit(prepareEngine: engineHost?.prepareForQuit) {
+            model?.release() ?? false
+        }
         guard quit != .now else { return .terminateNow }
         Task {
             await finishQuitting(quit)

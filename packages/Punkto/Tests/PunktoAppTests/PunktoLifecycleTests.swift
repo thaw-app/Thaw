@@ -59,9 +59,16 @@ struct PunktoLifecycleTests {
         (hasEngine: true, released: false, expected: .afterStoppingEngine(waitForApps: false)),
         (hasEngine: true, released: true, expected: .afterStoppingEngine(waitForApps: true)),
     ])
-    func `quitting waits for shown apps, and with the engine always stops it first`(
+    func `quitting prepares the engine before showing apps`(
         state: (hasEngine: Bool, released: Bool, expected: PunktoLifecycle.Quit)
     ) {
-        #expect(PunktoLifecycle.quit(hasEngine: state.hasEngine, released: state.released) == state.expected)
+        var steps: [String] = []
+        let prepareEngine: (() -> Void)? = state.hasEngine ? { steps.append("prepare") } : nil
+        let quit = PunktoLifecycle.quit(prepareEngine: prepareEngine) {
+            steps.append("release")
+            return state.released
+        }
+        #expect(steps == (state.hasEngine ? ["prepare", "release"] : ["release"]))
+        #expect(quit == state.expected)
     }
 }

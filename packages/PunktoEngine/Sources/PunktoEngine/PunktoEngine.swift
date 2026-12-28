@@ -46,6 +46,8 @@ public final class PunktoOrderEngine {
     /// Internal, not private, so the tests can check what the calls before `start` leave alone.
     let state: AppState
     private let attribution = RevealAttribution()
+    private var isQuitting = false
+    private(set) var postDragCacheTask: Task<Void, Never>?
 
     /// The suite the engine keeps its saved state in when `Configuration.defaults` is nil, so
     /// readers outside the package, such as the menu bar provider, see the same section order.
@@ -80,8 +82,9 @@ public final class PunktoOrderEngine {
     }
 
     /// Loads persisted state and starts the engine's observers and cache cycle, in the order Thaw's
-    /// bootstrap does.
+    /// bootstrap does. Nothing once Punkto is quitting.
     public func start() async {
+        guard !isQuitting else { return }
         state.barSettlingObservers.observe(revealedSections: state.menuBarManager.revealedSectionChanges)
         state.installItemManagerHost()
         await state.itemManager.performSetup(with: state)
@@ -183,7 +186,7 @@ public final class PunktoOrderEngine {
     /// The user started ⌘-dragging a menu bar item. Automatic passes stand down until it ends, so
     /// none can undo the drop, as Thaw's event monitor arranges.
     public func userDragBegan() {
-        guard !state.isDraggingMenuBarItem else { return }
+        guard !isQuitting, !state.isDraggingMenuBarItem else { return }
         state.isDraggingMenuBarItem = true
         // Punkto can't tell which item was grabbed, which leaves every item that crosses a divider eligible.
         state.itemManager.dragMembership.dragStarted(pressing: nil)
@@ -192,23 +195,40 @@ public final class PunktoOrderEngine {
 
     /// The ⌘-drag ended: the user's placement wins, and the engine reads the bar once it settles.
     public func userDragEnded() {
-        guard state.isDraggingMenuBarItem else { return }
+        guard !isQuitting, state.isDraggingMenuBarItem else { return }
         state.isDraggingMenuBarItem = false
         let itemManager = state.itemManager
         itemManager.noteUserMenuBarDragEnded()
         itemManager.recordExternalMoveOperation()
-        Task { @MainActor in
+        postDragCacheTask?.cancel()
+        postDragCacheTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
             await itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
         }
+    }
+
+    /// Discards unfinished drag reads before showing all items changes the bar.
+    public func prepareForQuit() {
+        isQuitting = true
+        postDragCacheTask?.cancel()
+        postDragCacheTask = nil
+        let itemManager = state.itemManager
+        itemManager.manualMembershipTask?.cancel()
+        // Keep the membership handle and any active drag hold blocking structural writes.
+        if let normalization = itemManager.structuralNormalizationTask {
+            normalization.cancel()
+            itemManager.repairs.withdraw(.structuralNormalization)
+        }
+        itemManager.dragMembership.clear()
     }
 
     /// Quiets the engine before Punkto quits: cancels what is queued, waits for the pass in flight, and
     /// keeps the repair lane taken, so nothing writes the order table once every app is shown again.
     public func stop() async {
+        prepareForQuit()
         let itemManager = state.itemManager
         itemManager.initialCacheTask?.cancel()
-        itemManager.structuralNormalizationTask?.cancel()
         itemManager.cancelPendingSectionOrderApply()
         // Never left: the process is on its way out.
         _ = await itemManager.repairs.enterForUserEdit()

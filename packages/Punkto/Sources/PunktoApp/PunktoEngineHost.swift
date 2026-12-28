@@ -112,23 +112,29 @@ final class PunktoEngineHost: PunktoOrderDriving, PunktoBarNotes {
     /// engine reads the bar and the dividers' places from the first pass on.
     func startIfReady() {
         let windows = controlItemWindows()
-        guard !started, mayStart(), windows.visible != nil, windows.hidden != nil, PunktoAccessibility.isGranted else { return }
+        guard !stopped, !started, mayStart(), windows.visible != nil, windows.hidden != nil, PunktoAccessibility.isGranted else { return }
         started = true
         let engine = engine
         dragWatch.began = { engine.userDragBegan() }
         dragWatch.ended = { engine.userDragEnded() }
         Task {
+            guard !stopped else { return }
             await engine.start()
             guard !stopped else { return }
             dragWatch.start()
         }
     }
 
+    func prepareForQuit() {
+        stopped = true
+        dragWatch.stop()
+        engine.prepareForQuit()
+    }
+
     /// Quitting: the engine stops writing once the apps are shown again. Bounded, since the pass in
     /// flight may be waiting on an app that doesn't answer.
     func stop() async {
-        stopped = true
-        dragWatch.stop()
+        prepareForQuit()
         guard started else { return }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             var resumed = false

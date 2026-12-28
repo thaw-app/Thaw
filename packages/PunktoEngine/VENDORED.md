@@ -56,6 +56,10 @@ the kit, `scheduleSectionOrderApply`, apply at once when the section is revealed
 work, then takes the repair lane for good). `stop` exists because the manager has no teardown and its observers
 are private; taking the lane is what keeps it from writing after Punkto shows every app on quit.
 `userDragBegan()` and `userDragEnded()` report the user's ⌘-drags, which Thaw learns from its event tap.
+Before Punkto shows hidden apps on quit, `prepareForQuit()` ignores further drag callbacks and cancels
+the pending membership read, post-drag cache pass and structural normalization task. The cancelled
+membership handle and any active drag hold keep structural writes blocked until `stop()` takes the
+repair lane. A last drag that is still settling may go unsaved.
 `onRequestMenuBarAgentPositionRefresh` takes the nudge that makes MenuBarAgent read each write of the order
 table; Punkto answers it with its own status item, as Thaw does with its Visible icon. `noteRestrictionChange`,
 `noteRevealHideTransition(active:)` and `refreshLayoutAfterReveal` forward the kit's callbacks from
