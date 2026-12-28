@@ -144,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isPreparingForTermination = true
         hasRepliedToTerminationRequest = false
         appState.diagLog.info("Application asked to terminate - restoring blocked items asynchronously")
+        appState.menuPositionRepair.stop()
 
         Task { @MainActor in
             _ = await appState.itemManager.restoreBlockedItemsToVisible()

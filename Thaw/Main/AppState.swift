@@ -55,6 +55,9 @@ final class AppState {
     /// Owner of the user's menu bar spacer items.
     let spacerManager = MenuBarSpacerManager()
 
+    /// Corrects where apps open their menus after a display change.
+    let menuPositionRepair = MenuPositionRepair()
+
     /// Owner of user-authored menu bar item groups.
     let itemGroupManager = MenuBarItemGroupManager()
 
@@ -166,6 +169,7 @@ final class AppState {
         imageCache.performSetup(with: self)
         diagLog.debug("setupTask: imageCache setup complete")
         spacerManager.performSetup(with: self)
+        menuPositionRepair.performSetup(with: self)
         presentationMonitor.performSetup(with: self)
         updatesManager.performSetup(with: self)
         userNotificationManager.performSetup(with: self)

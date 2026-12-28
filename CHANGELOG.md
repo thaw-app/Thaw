@@ -32,6 +32,7 @@ the items under New and Fixed.
 - **Thaw waits for an app to finish going full screen before it captures the menu bar.** Capturing during the change could light the screen recording dot. Reported by @AaronKelley in [#1338](https://github.com/thaw-app/Thaw/issues/1338).
 - **Icons keep updating after macOS leaves a screen capture unanswered,** instead of staying as they were until you restart Thaw.
 - **An app that opens while a Shortcut runs goes to its own section again,** instead of staying among the visible items. macOS shows a temporary icon for the Shortcut and sends moved items back, so Thaw now waits until it is gone.
+- **Menus open under their icons again after a display turns off and on.** On macOS 26, apps could keep an old position and open their menus far to the left or right.
 
 ## [2.2.0-rc] - 2026-12-05
 
