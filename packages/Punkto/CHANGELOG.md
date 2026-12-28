@@ -14,14 +14,20 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+## [punkto-0.2.1] - 2026-12-28
+
 ### New
 
 - Settings has a Liquid Glass switch that makes the panel, the sidebar, the Punkto Bar and the access guide solid when it's off. By @stephenturner.
 
+### Changed
+
+- Punkto checks for Dock badges less often, to use less CPU.
+
 ### Fixed
 
-- Punkto refreshes the menu bar layout after revealing hidden items when the order engine is enabled.
-- Quitting Punkto just after dragging a menu bar item no longer saves a drag order read while hidden items are coming back.
+- With the order engine on, Punkto refreshes the menu bar layout after revealing hidden items. By @pybash1.
+- With the order engine on, quitting Punkto just after dragging a menu bar item no longer saves the order while hidden items are coming back. By @pybash1.
 
 ## [punkto-0.2.0] - 2026-12-26
 
