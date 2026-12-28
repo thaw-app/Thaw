@@ -6,6 +6,7 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
+import PlatformRuntimeKit
 @testable import PunktoApp
 import Testing
 
@@ -17,6 +18,7 @@ struct PunktoNativeHiderTests {
         var addsRecordOnFirstPass = false
         var switchesOn: Set<String> = []
         var checksFail = false
+        var passError: (any Error)?
         private(set) var passes: [Set<String>] = []
         private(set) var checks: [Set<String>] = []
         private(set) var lastPassAddedRecords = false
@@ -24,6 +26,7 @@ struct PunktoNativeHiderTests {
         func reconcile(hiddenBundleIDs: Set<String>) throws {
             lastPassAddedRecords = passes.isEmpty && addsRecordOnFirstPass
             passes.append(hiddenBundleIDs)
+            if let passError { throw passError }
         }
 
         func switchOnAgain(shownBundleIDs: Set<String>) throws -> [String] {
@@ -111,5 +114,29 @@ struct PunktoNativeHiderTests {
         let checks = store.checks.count
         try await Task.sleep(for: .milliseconds(30))
         #expect(store.checks.count == checks)
+    }
+
+    @Test(arguments: [
+        NativeAppHidingShortfall(unlistedBundleIDs: [], leftAloneBundleIDs: ["com.example.other"]),
+        NativeAppVisibilityStoreError.untrackedApplications(["com.example.other"]),
+    ] as [any Error])
+    func `another app that can't be hidden doesn't stop an open`(error: any Error) throws {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app", "com.example.other"])
+        store.passError = error
+
+        try hider.showForOpening("com.example.app")
+        #expect(store.passes.last == ["com.example.other"])
+    }
+
+    @Test
+    func `an app list that can't be written stops an open`() {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app"])
+        store.passError = NativeAppVisibilityStoreError.preferencesUnavailable
+
+        #expect(throws: NativeAppVisibilityStoreError.self) { try hider.showForOpening("com.example.app") }
     }
 }

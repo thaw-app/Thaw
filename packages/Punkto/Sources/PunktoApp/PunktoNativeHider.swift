@@ -81,7 +81,17 @@ final class PunktoNativeHider {
     /// when it was changed in System Settings or another app owns Native hiding.
     func showForOpening(_ bundleID: String) throws {
         opening.insert(bundleID)
-        try write()
+        do {
+            try write()
+        } catch where Self.concernsOtherApps(error) {
+            PunktoModel.log.notice("native hiding: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// The store throws these after its write, about apps it was asked to hide. The app being opened isn't one.
+    private static func concernsOtherApps(_ error: any Error) -> Bool {
+        if case NativeAppVisibilityStoreError.untrackedApplications = error { return true }
+        return error is NativeAppHidingShortfall
     }
 
     /// Switches the app off again, if it is still hidden. Called after every showForOpening, even one that threw.

@@ -26,6 +26,7 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ### Fixed
 
+- Apps open from the Punkto Bar again when Punkto can't hide one of the apps you chose.
 - With the order engine on, Punkto refreshes the menu bar layout after revealing hidden items. By @pybash1.
 - With the order engine on, quitting Punkto just after dragging a menu bar item no longer saves the order while hidden items are coming back. By @pybash1.
 
