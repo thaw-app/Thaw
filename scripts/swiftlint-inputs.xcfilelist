@@ -57,6 +57,7 @@ $(SRCROOT)/Thaw/MenuBar/ControlItem/ControlItem.swift
 $(SRCROOT)/Thaw/MenuBar/ControlItem/ControlItemImage.swift
 $(SRCROOT)/Thaw/MenuBar/ControlItem/ControlItemImageSet.swift
 $(SRCROOT)/Thaw/MenuBar/ControlItem/ControlItemOcclusion.swift
+$(SRCROOT)/Thaw/MenuBar/ControlItem/MenuPositionRepair.swift
 $(SRCROOT)/Thaw/MenuBar/Groups/MenuBarItemGroup.swift
 $(SRCROOT)/Thaw/MenuBar/Groups/MenuBarItemGroupManager.swift
 $(SRCROOT)/Thaw/MenuBar/Groups/MenuBarItemGroupPolicy.swift

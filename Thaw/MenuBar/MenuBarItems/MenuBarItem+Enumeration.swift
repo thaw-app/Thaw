@@ -104,6 +104,9 @@ nonisolated extension MenuBarItem {
         let displayBounds = display.map { CGDisplayBounds($0) }
 
         let windows = WindowInfo.createWindows(from: rawWindowIDs.reversed()).compactMap { window -> WindowInfo? in
+            guard window.title != MenuPositionRepair.helperAutosaveName else {
+                return nil
+            }
             if let displayBounds {
                 // Hidden items are pushed off-screen horizontally but keep
                 // their Y, so filter by the display's Y range.
