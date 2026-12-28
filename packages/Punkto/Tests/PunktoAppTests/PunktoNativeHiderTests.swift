@@ -139,4 +139,34 @@ struct PunktoNativeHiderTests {
 
         #expect(throws: NativeAppVisibilityStoreError.self) { try hider.showForOpening("com.example.app") }
     }
+
+    @Test
+    func `an open presses its app and hides it again when another app can't be hidden`() async {
+        let store = FakeStore()
+        let hider = hider(store)
+        hider.apply(hiding: ["com.example.app", "com.example.other"])
+        store.passError = NativeAppHidingShortfall(unlistedBundleIDs: [], leftAloneBundleIDs: ["com.example.other"])
+        var hiddenAtPress: Set<String>?
+        let opener = PunktoItemOpener(environment: .init(
+            reveal: { _ in },
+            conceal: { _ in },
+            switchOn: { try hider.showForOpening($0) },
+            switchOff: { hider.endOpening($0) },
+            pid: { _, _ in 42 },
+            noteOpenMenus: {},
+            waitUntilDrawn: { _, _ in true },
+            findItem: { _ in nil },
+            press: { _, _, _ in
+                hiddenAtPress = store.passes.last
+                return true
+            },
+            waitForMenuToClose: { _, _ in },
+            sleep: { _ in }
+        ))
+
+        let entry = PunktoHiddenItem(id: "punkto-app:com.example.app", bundleID: "com.example.app", name: "App", method: .native, item: nil)
+        #expect(await opener.open(entry))
+        #expect(hiddenAtPress == ["com.example.other"])
+        #expect(store.passes.last == ["com.example.app", "com.example.other"])
+    }
 }
