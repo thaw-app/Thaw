@@ -101,6 +101,53 @@
             }
         }
 
+        @Test("A page's @AppStorage controls use the preview's own suite")
+        func appStorageIsIsolated() async {
+            await withScratch { suite, profiles in
+                let page = render {
+                    SettingsPagePreview(
+                        suiteName: suite,
+                        profilesDirectory: profiles,
+                        prepare: { _ in Defaults.set("from the suite", forKey: .lastSettingsPane) },
+                        page: { _ in StoredText() }
+                    )
+                }
+                await expectShows(["from the suite"], on: page, named: "stored text")
+            }
+        }
+
+        @Test("After another preview starts, a page's @AppStorage controls still read what its app state reads")
+        func appStorageFollowsTheAppState() async {
+            await withScratch { firstSuite, firstProfiles in
+                await withScratch { secondSuite, secondProfiles in
+                    let firstText = DrawnText()
+                    let first = render {
+                        SettingsPagePreview(
+                            suiteName: firstSuite,
+                            profilesDirectory: firstProfiles,
+                            prepare: { _ in Defaults.set("first preview", forKey: .lastSettingsPane) },
+                            page: { _ in StoredText(drawn: firstText) }
+                        )
+                    }
+                    await expectDraws("first preview", in: firstText, on: first)
+
+                    let secondText = DrawnText()
+                    let second = render {
+                        SettingsPagePreview(
+                            suiteName: secondSuite,
+                            profilesDirectory: secondProfiles,
+                            prepare: { _ in Defaults.set("second preview", forKey: .lastSettingsPane) },
+                            page: { _ in StoredText(drawn: secondText) }
+                        )
+                    }
+                    await expectDraws("second preview", in: secondText, on: second)
+
+                    #expect(Defaults.string(forKey: .lastSettingsPane) == "second preview", "both app states read the second suite now")
+                    await expectDraws("second preview", in: firstText, on: first)
+                }
+            }
+        }
+
         /// Makes the preview and lays it out off screen, then puts the settings link back. The page
         /// keeps the link only for what it read while being built; anything it reads later sees the
         /// test process's own. So only read labels here: don't press controls or open a tab, since the
@@ -121,6 +168,41 @@
             await page.settle { labels.allSatisfy { page.texts().contains($0) } }
             let missing = labels.filter { !page.texts().contains($0) }
             #expect(missing.isEmpty, "\(name) shows \(missing)", sourceLocation: sourceLocation)
+        }
+
+        /// Waits for the page to draw text, and checks it does.
+        private func expectDraws(
+            _ text: String,
+            in drawn: DrawnText,
+            on page: OffscreenRender<AnyView>,
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) async {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+            while drawn.text != text, ContinuousClock.now < deadline {
+                page.host.layoutSubtreeIfNeeded()
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(drawn.text == text, sourceLocation: sourceLocation)
+        }
+    }
+
+    /// The text a page drew last.
+    @MainActor
+    private final class DrawnText {
+        private(set) var text: String?
+
+        func record(_ text: String) -> String {
+            self.text = text
+            return text
+        }
+    }
+
+    private struct StoredText: View {
+        @AppStorage(Defaults.Key.lastSettingsPane.rawValue) private var text = "from the standard store"
+        var drawn: DrawnText?
+
+        var body: some View {
+            Text(drawn?.record(text) ?? text)
         }
     }
 #endif

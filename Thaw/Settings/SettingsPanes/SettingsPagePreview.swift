@@ -30,6 +30,10 @@
         /// Menu bar spacing kept nowhere, so the Mac's spacing is never read or written.
         static let spacingStore = SystemSpacingStore(read: { _ in nil }, write: { _, _ in /* Preview only. */ })
 
+        /// The settings every preview reads. Defaults has one store at a time, so a new preview
+        /// moves the pages already open along with their app states.
+        static let settings = SettingsPreviewStore()
+
         /// Points settings, profiles, spacing and the settings link away from the Mac, then makes
         /// an app state. It is never started: starting it is what lets spacing relaunch apps and
         /// the menu bar be sampled.
@@ -37,11 +41,7 @@
             suiteName domain: String = defaultSuiteName,
             profilesDirectory: URL = defaultProfilesDirectory
         ) -> AppState {
-            guard let store = UserDefaults(suiteName: domain) else {
-                preconditionFailure("Could not create the settings preview preferences")
-            }
-            store.removePersistentDomain(forName: domain)
-            Defaults.store = store
+            settings.use(suiteName: domain)
             SystemSpacingStore.current = spacingStore
             SettingsRemote.current = link
             try? FileManager.default.removeItem(at: profilesDirectory)
@@ -49,6 +49,27 @@
             // A backstop: in write-only mode the spacing manager relaunches no app, whoever asks.
             appState.spacingManager.spacingApplyMode = .writeOnly
             return appState
+        }
+    }
+
+    /// Keeps Defaults and the @AppStorage of every preview page on the same suite.
+    @MainActor
+    @Observable
+    final class SettingsPreviewStore {
+        private(set) var store = Defaults.store
+        @ObservationIgnored private var suiteName: String?
+
+        /// Empties the suite and points Defaults and every page at it.
+        func use(suiteName name: String) {
+            if name != suiteName {
+                guard let suite = UserDefaults(suiteName: name) else {
+                    preconditionFailure("Could not create the settings preview preferences")
+                }
+                store = suite
+                suiteName = name
+            }
+            store.removePersistentDomain(forName: name)
+            Defaults.store = store
         }
     }
 
@@ -73,6 +94,7 @@
             page(appState)
                 .environment(appState)
                 .environment(\.settingsPaneTitle, nil)
+                .defaultAppStorage(SettingsPreviewApp.settings.store)
                 .frame(width: 760, height: 720)
                 .background(.windowBackground)
         }
