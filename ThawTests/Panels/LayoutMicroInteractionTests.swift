@@ -192,18 +192,21 @@ struct LayoutMicroInteractionTests {
             LayoutCheckboxSweep.Row(id: "a", span: 0 ... 10, isShown: true, isLocked: false),
             LayoutCheckboxSweep.Row(id: "b", span: 10 ... 20, isShown: true, isLocked: false),
         ]
-        let abandoned = try #require(LayoutCheckboxSweep(startingAt: "a", rows: rows))
-        motion.sweep = abandoned
-        #expect(motion.sweepInProgress(isMouseDown: true) == abandoned, "the drag under way keeps its sweep")
+        #expect(motion.stepSweep(from: "a", to: 5, rows: rows, isMouseDown: true).didStart)
+        #expect(!motion.stepSweep(from: "a", to: 6, rows: rows, isMouseDown: true).didStart, "the drag under way keeps its sweep")
 
         motion.startAutoscroll()
         await waitUntil { motion.sweepInProgress(isMouseDown: true) == nil }
-        #expect(motion.sweep == abandoned, "a new press is told apart before the cleanup runs")
-        #expect(motion.sweepInProgress(isMouseDown: false) == abandoned, "the released drag's last step keeps its sweep")
+        try #require(motion.sweep != nil, "a new press is told apart before the cleanup runs")
 
-        let next = try #require(LayoutCheckboxSweep(startingAt: "b", rows: rows))
-        motion.sweep = next
-        #expect(motion.sweepInProgress(isMouseDown: true) == next)
+        let last = motion.stepSweep(from: "a", to: 15, rows: rows, isMouseDown: false)
+        #expect(!last.didStart && last.didChange, "the released drag's last step extends its own sweep")
+        #expect(motion.sweep?.covered == ["a", "b"])
+
+        #expect(motion.stepSweep(from: "b", to: 15, rows: rows, isMouseDown: true).didStart, "a new press starts over")
+        #expect(motion.sweep?.startID == "b")
+        #expect(motion.sweep?.covered == ["b"])
+        #expect(!motion.stepSweep(from: "b", to: 5, rows: rows, isMouseDown: true).didStart, "the new drag then keeps its sweep")
     }
 }
 

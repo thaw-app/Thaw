@@ -58,9 +58,7 @@ final class LayoutListMotion {
     /// The first moved row, which the list scrolls to.
     private(set) var scrollTarget: ScrollRequest?
     /// A drag down the checkboxes under way. Only the rows read it, so a sweep redraws them and not the list.
-    var sweep: LayoutCheckboxSweep? {
-        didSet { isSweepReleased = false }
-    }
+    var sweep: LayoutCheckboxSweep?
 
     /// Whether the mouse button went up on the sweep that is still set.
     @ObservationIgnored private var isSweepReleased = false
@@ -145,6 +143,24 @@ final class LayoutListMotion {
     /// the step is the released drag's own last one, so it keeps its sweep.
     func sweepInProgress(isMouseDown: Bool = NSEvent.pressedMouseButtons & 1 != 0) -> LayoutCheckboxSweep? {
         isSweepReleased && isMouseDown ? nil : sweep
+    }
+
+    /// Applies one pointer move of a drag that began on rowID.
+    /// Only a new sweep clears the release: the released drag's last step can still change its own.
+    func stepSweep(
+        from rowID: String,
+        to y: CGFloat,
+        rows: [LayoutCheckboxSweep.Row],
+        isMouseDown: Bool = NSEvent.pressedMouseButtons & 1 != 0
+    ) -> LayoutCheckboxSweep.Step {
+        let step = LayoutCheckboxSweep.step(current: sweepInProgress(isMouseDown: isMouseDown), startingAt: rowID, to: y, rows: rows)
+        if step.didStart {
+            isSweepReleased = false
+        }
+        if step.didChange {
+            sweep = step.sweep
+        }
+        return step
     }
 
     /// Scrolls while the mouse button is down and the pointer rests near an edge.
