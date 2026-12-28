@@ -337,8 +337,8 @@ struct SectionOrderGeometryRefusalTests {
         ) == nil)
     }
 
-    @Test("A refused geometry stops the fallback write and the move loop")
-    func refusalStopsWriteAndMoves() {
+    @Test("A refused geometry stops the fallback write and reads as blocked to the move loop")
+    func refusalStopsWriteAndReadsAsBlocked() {
         let manager = MenuBarItemManager()
         let items = [
             Self.makeItem(.visibleControlItem, x: 1130, width: 31, windowID: 1),
