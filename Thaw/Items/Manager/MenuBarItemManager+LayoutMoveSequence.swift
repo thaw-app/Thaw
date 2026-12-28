@@ -32,4 +32,30 @@ extension MenuBarItemManager {
             alwaysHiddenControlItemWindowID: windowIDs.alwaysHidden
         )
     }
+
+    func sectionOrderGeometryBlocked(
+        section: MenuBarSection.Name,
+        liveItems: [MenuBarItem],
+        context: String
+    ) -> Bool {
+        guard let refusal = ControlOrderRules.sectionOrderGeometryRefusal(
+            section: section,
+            controlItems: controlItemPair(in: liveItems),
+            items: liveItems
+        ) else {
+            return false
+        }
+        MenuBarItemManager.diagLog.debug("Skipping \(context) for \(section.logString): \(refusal)")
+        return true
+    }
+
+    func shouldApplySectionOrderFallback(
+        section: MenuBarSection.Name,
+        desiredOrder: [String],
+        liveItems: [MenuBarItem],
+        reason: LayoutChangeReason
+    ) -> Bool {
+        !sectionOrderGeometryBlocked(section: section, liveItems: liveItems, context: "section apply reason=\(reason)")
+            && !SettledSectionOrder.isStored(section: section, desiredOrder: desiredOrder, liveItems: liveItems, dividers: cacheDividers())
+    }
 }

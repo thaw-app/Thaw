@@ -207,3 +207,133 @@ struct RecordedVisibleOrderTests {
         ItemsFixture.item(tag.title, tag: tag, x: x, y: 3, width: 20, ownerPID: 1, sourcePID: 1)
     }
 }
+
+@MainActor
+@Suite("Section order geometry refusal")
+struct SectionOrderGeometryRefusalTests {
+    private static let display = CGRect(x: 0, y: 0, width: 1512, height: 982)
+    private static let secondaryDisplay = CGRect(x: 1512, y: 0, width: 1920, height: 1080)
+
+    private static func makeItem(
+        _ tag: MenuBarItemTag,
+        x: CGFloat,
+        y: CGFloat = 4,
+        width: CGFloat = 24,
+        windowID: CGWindowID
+    ) -> MenuBarItem {
+        ItemsFixture.item(tag.title, tag: tag, x: x, y: y, width: width, windowID: windowID, ownerPID: 999_974, sourcePID: 999_974)
+    }
+
+    private static func makeApp(_ name: String, x: CGFloat, windowID: CGWindowID) -> MenuBarItem {
+        makeItem(MenuBarItemTag(namespace: .string("com.example.\(name)"), title: "Item-0", instanceIndex: 0), x: x, windowID: windowID)
+    }
+
+    @Test("Reversed Hidden and Visible controls refuse visible section writes")
+    func reversedControlsRefuseVisibleSection() {
+        let visibleControl = Self.makeItem(.visibleControlItem, x: 1130, width: 31, windowID: 1)
+        let appOne = Self.makeApp("alpha", x: 1168, windowID: 2)
+        let hiddenDivider = Self.makeItem(.hiddenControlItem, x: 1402, width: 3, windowID: 3)
+        let controlCenter = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.controlcenter"), x: 1413, width: 26, windowID: 4)
+        let clock = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"), x: 1455, width: 37, windowID: 5)
+        let pair = ControlItemPair(hidden: hiddenDivider, alwaysHidden: nil)
+        let items = [visibleControl, appOne, hiddenDivider, controlCenter, clock]
+
+        let refusal = ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: pair,
+            items: items,
+            displays: [Self.display]
+        )
+        #expect(refusal == "the Hidden divider reads right of Thaw's icon")
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .hidden,
+            controlItems: pair,
+            items: items,
+            displays: [Self.display]
+        ) == nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .alwaysHidden,
+            controlItems: pair,
+            items: items,
+            displays: [Self.display]
+        ) == nil)
+    }
+
+    @Test("A parked Hidden divider or one right of the Clock refuses visible section writes")
+    func misplacedHiddenDividerRefusesVisibleSection() {
+        let visibleControl = Self.makeItem(.visibleControlItem, x: 1295, width: 31, windowID: 1)
+        let appOne = Self.makeApp("alpha", x: 1120, windowID: 2)
+        let clock = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"), x: 1455, width: 37, windowID: 3)
+
+        let parkedHidden = Self.makeItem(.hiddenControlItem, x: -1, y: 986, width: 3, windowID: 4)
+        let parkedPair = ControlItemPair(hidden: parkedHidden, alwaysHidden: nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: parkedPair,
+            items: [parkedHidden, appOne, visibleControl, clock],
+            displays: [Self.display]
+        ) != nil)
+
+        let trailingHidden = Self.makeItem(.hiddenControlItem, x: 1495, width: 3, windowID: 5)
+        let trailingPair = ControlItemPair(hidden: trailingHidden, alwaysHidden: nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: trailingPair,
+            items: [appOne, visibleControl, clock, trailingHidden],
+            displays: [Self.display]
+        ) != nil)
+    }
+
+    @Test("Absent dividers or a disabled Thaw icon still allow visible section writes")
+    func absentControlsRemainAllowed() {
+        let appOne = Self.makeApp("alpha", x: 1200, windowID: 1)
+        let hiddenDivider = Self.makeItem(.hiddenControlItem, x: 1100, width: 3, windowID: 2)
+        let clock = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"), x: 1455, width: 37, windowID: 3)
+
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: nil,
+            items: [appOne, clock],
+            displays: [Self.display]
+        ) == nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: ControlItemPair(hidden: hiddenDivider, alwaysHidden: nil),
+            items: [hiddenDivider, appOne, clock],
+            displays: [Self.display]
+        ) == nil)
+    }
+
+    @Test("Frames spanning multiple displays refuse writes for every section")
+    func mixedDisplayFramesRefuseEverySection() {
+        let hiddenDivider = Self.makeItem(.hiddenControlItem, x: 1050, width: 3, windowID: 1)
+        let visibleControl = Self.makeItem(.visibleControlItem, x: 1295, width: 31, windowID: 2)
+        let secondBarApp = Self.makeApp("secondbar", x: 1800, windowID: 3)
+        let pair = ControlItemPair(hidden: hiddenDivider, alwaysHidden: nil)
+        let items = [hiddenDivider, visibleControl, secondBarApp]
+        let displays = [Self.display, Self.secondaryDisplay]
+
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(section: .visible, controlItems: pair, items: items, displays: displays) != nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(section: .hidden, controlItems: pair, items: items, displays: displays) != nil)
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(section: .alwaysHidden, controlItems: pair, items: items, displays: displays) != nil)
+    }
+
+    @Test("Canonical single-display geometry permits visible section writes")
+    func canonicalGeometryPermitsVisibleWrite() {
+        let alwaysHiddenDivider = Self.makeItem(.alwaysHiddenControlItem, x: 1049, width: 3, windowID: 1)
+        let hiddenDivider = Self.makeItem(.hiddenControlItem, x: 1050, width: 3, windowID: 2)
+        let appOne = Self.makeApp("alpha", x: 1120, windowID: 3)
+        let visibleControl = Self.makeItem(.visibleControlItem, x: 1295, width: 31, windowID: 4)
+        let controlCenter = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.controlcenter"), x: 1413, width: 26, windowID: 5)
+        let clock = Self.makeItem(MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"), x: 1455, width: 37, windowID: 6)
+        let pair = ControlItemPair(hidden: hiddenDivider, alwaysHidden: alwaysHiddenDivider)
+        let items = [alwaysHiddenDivider, hiddenDivider, appOne, visibleControl, controlCenter, clock]
+
+        #expect(ControlOrderRules.sectionOrderGeometryRefusal(
+            section: .visible,
+            controlItems: pair,
+            items: items,
+            displays: [Self.display]
+        ) == nil)
+    }
+}
