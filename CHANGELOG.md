@@ -31,6 +31,7 @@ the items under New and Fixed.
 - Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.
 - A spacer can show your own text: choose Text as its mark in Settings › Layout › Spacers.
 - The menu bar's look can show only while a window touches the menu bar, and stay clear otherwise. Turn on “Only when a window touches the menu bar” in Appearance, under Advanced.
+- The Game Mode icon can be hidden with the Native hiding method. Requested by mrleblanc101 on Discord.
 
 ### Changed
 

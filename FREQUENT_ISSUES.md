@@ -74,7 +74,7 @@ Home and other items pinned from Control Center leave the menu bar while Hidden 
 
 #### Game Mode
 
-Its indicator stays on the menu bar whichever section you put it in.
+With the Native hiding method, you can hide its icon like any other item. macOS shows it again for a few seconds each time a game opens, and then Thaw hides it. With the Full hiding method it stays on the menu bar whichever section you put it in.
 
 #### Wi-Fi, Bluetooth and Sound with the Native hiding method
 
