@@ -861,9 +861,7 @@ extension MenuBarItemManager {
         }
 
         let sectionsToReconcile = RevealRepairScope.sectionsToReconcile(revealing: revealedSection)
-        let assignments = controller.sectionAssignment
-            .filter { sectionsToReconcile.contains($0.value) }
-            .sorted { lhs, rhs in lhs.key < rhs.key }
+        let assignments = SectionBoundaryRepair.assignments(from: controller.sectionAssignment, in: sectionsToReconcile)
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
 
         for (identifier, section) in assignments {
@@ -906,7 +904,7 @@ extension MenuBarItemManager {
             // run on a restriction change.
             let repairID = PostRestrictionRepairItemID(liveItem)
             if boundaryRepair.breaker.isSuppressed(repairID) {
-                if boundaryRepair.suppressionHolds(for: repairID) {
+                if SectionBoundaryRepair.suppressionStep(isSuppressed: true, holdStillApplies: boundaryRepair.suppressionHolds(for: repairID)) == .skip {
                     MenuBarItemManager.diagLog.debug(
                         "macOS 27 section boundary repair skipped for \(liveItem.logString): suppressed"
                     )
@@ -1012,11 +1010,10 @@ extension MenuBarItemManager {
             let liveItems = await MenuBarItem.getMenuBarItems()
             let desiredOrder = (controller.sectionItemOrder[.visible] ?? [])
                 .filter { controller.section(for: $0) == .visible }
-            if desiredOrder.isEmpty || liveOrderConfirmed(
-                desiredOrder,
-                section: .visible,
-                controller: controller,
-                items: liveItems
+            if SectionBoundaryRepair.pendingVisibleOrderIsSettled(
+                desiredOrderIsEmpty: desiredOrder.isEmpty,
+                liveOrderConfirmed: desiredOrder.isEmpty
+                    || liveOrderConfirmed(desiredOrder, section: .visible, controller: controller, items: liveItems)
             ) {
                 authoredVisibleOrderPendingPhysicalApply = false
             } else {
