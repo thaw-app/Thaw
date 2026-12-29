@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
 import MenuBarModel
 
 /// An app macOS is just switching on can give two items one name for a moment, and the second is saved with a copy number.
@@ -19,6 +20,10 @@ nonisolated struct DoubledItems {
     /// One that was listed long enough keeps its place when it goes away.
     private var real = Set<String>()
     private(set) var leftOut: Set<String>
+    /// The names one item has while its app runs twice, as during an update, each with its process.
+    private var sharedNames = [String: [String: pid_t]]()
+    /// Those names once a process quit, and how many of them are still in use.
+    private var namesAfterExit = [String: (names: Set<String>, inUse: Int)]()
 
     init(leftOut: Set<String> = []) {
         self.leftOut = leftOut
@@ -26,6 +31,45 @@ nonisolated struct DoubledItems {
 
     mutating func noteListed(_ fresh: Set<String>) {
         leftOut.subtract(fresh)
+        // The numbers go by place on the bar, so the item that stays can come back under the other name.
+        for (original, after) in namesAfterExit {
+            let listed = after.names.intersection(fresh)
+            if listed.count > after.inUse {
+                namesAfterExit[original] = nil
+            } else if listed.count == after.inUse {
+                leftOut.formUnion(after.names.subtracting(fresh))
+            }
+        }
+    }
+
+    mutating func noteOwners(_ items: [MenuBarItem]) {
+        for (original, copies) in Dictionary(grouping: items.filter { $0.ownerPID > 0 }, by: Self.nameWithoutCopyNumber) {
+            let owners = Dictionary(copies.map { ($0.uniqueIdentifier, $0.ownerPID) }) { first, _ in first }
+            if Set(owners.values).count > 1 { sharedNames[original] = owners }
+        }
+    }
+
+    /// Leaves out the names a process that quit had for items another process of its app still shows.
+    /// A hidden app may not be read again for long, so this doesn't wait for an answer.
+    @discardableResult
+    mutating func noteExit(of pid: pid_t) -> Set<String> {
+        var gone = Set<String>()
+        for (original, owners) in sharedNames {
+            let staying = owners.filter { $0.value != pid }
+            guard staying.count < owners.count else { continue }
+            sharedNames[original] = Set(staying.values).count > 1 ? staying : nil
+            namesAfterExit[original] = (Set(owners.keys), staying.count)
+            real.subtract(owners.keys)
+            gone.formUnion(Set(owners.keys).subtracting(staying.keys))
+        }
+        leftOut.formUnion(gone)
+        return gone
+    }
+
+    private static func nameWithoutCopyNumber(_ item: MenuBarItem) -> String {
+        let name = item.uniqueIdentifier
+        let suffix = ":\(item.tag.instanceIndex)"
+        return item.tag.instanceIndex > 0 && name.hasSuffix(suffix) ? String(name.dropLast(suffix.count)) : name
     }
 
     mutating func confirmed(saved: [String], fresh: Set<String>, now: ContinuousClock.Instant = .now) -> Set<String> {

@@ -109,6 +109,36 @@ struct DoubledItemsTests {
         #expect(after == [Self.copy])
     }
 
+    private static func item(copy: Int, pid: pid_t) -> MenuBarItem {
+        let tag = MenuBarItemTag(namespace: .string("com.example.app"), title: "Item-0", instanceIndex: copy)
+        return ItemsFixture.item("Item-0", tag: tag, ownerPID: pid, sourcePID: pid, isOnScreen: false)
+    }
+
+    @Test("When an app's old process quits after an update, its item is listed once, whichever name it keeps", arguments: [0, 1])
+    func processQuits(oldCopy: Int) {
+        let names = ["com.example.app:Item-0", "com.example.app:Item-0:1"]
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: oldCopy, pid: 10), Self.item(copy: 1 - oldCopy, pid: 20)])
+        #expect(items.noteExit(of: 30).isEmpty)
+        #expect(items.noteExit(of: 10) == [names[oldCopy]])
+        #expect(items.leftOut == [names[oldCopy]])
+
+        items.noteListed([names[0]])
+        #expect(items.leftOut == [names[1]])
+        items.noteListed(Set(names))
+        #expect(items.leftOut.isEmpty, "the app runs twice again")
+        items.noteListed([names[0]])
+        #expect(items.leftOut.isEmpty)
+    }
+
+    @Test("Two items of one process are both kept when it quits")
+    func oneProcessQuits() {
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: 0, pid: 10), Self.item(copy: 1, pid: 10)])
+        #expect(items.noteExit(of: 10).isEmpty)
+        #expect(items.leftOut.isEmpty)
+    }
+
     @MainActor
     @Test("A copy left out stays so after a relaunch, until its app shows it again")
     func leftOutAcrossLaunches() {
