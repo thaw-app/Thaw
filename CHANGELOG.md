@@ -36,9 +36,10 @@ the items under New and Fixed.
 ### Changed
 
 - The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
-- The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
+- The sidebar's bar shows Thaw's name without the small app icon.
 - In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
+- In Simple Mode, the Layout page no longer explains how to drag icons.
 
 ### Fixed
 
