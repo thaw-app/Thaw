@@ -75,6 +75,8 @@ the items under New and Fixed.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
 - LinearMouse stays in the section you put it in when the battery level it shows changes. Reported by @MeteorSkyOne in [#2059](https://github.com/thaw-app/Thaw/issues/2059).
 
+### Thanks
+
 Translated on [Crowdin](https://crowdin.com/project/thaw) by Sergio Suárez into Spanish, by Ryuichi Arafune into Japanese, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 ## [3.1.0-beta.2] - 2026-12-26
