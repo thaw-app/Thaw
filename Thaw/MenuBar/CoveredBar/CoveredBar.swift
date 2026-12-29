@@ -67,6 +67,11 @@ final class CoveredBar {
         (cover ?? uncovered)?.anchorIcon
     }
 
+    /// Even without an icon place of its own: a read now can find the icon moved for the cover.
+    var hasPlacesBeneathCover: Bool {
+        (cover ?? uncovered) != nil
+    }
+
     var manager: MenuBarItemManager {
         appState.itemManager
     }

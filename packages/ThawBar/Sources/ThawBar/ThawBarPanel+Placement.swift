@@ -21,7 +21,7 @@ extension ThawBarPanel {
         hangingY(on: screen) ?? (screen.frame.maxY - 1) - host.menuBarHeight(on: screen) - frame.height
     }
 
-    /// Prefer Bridging bounds, which remain reliable offscreen.
+    /// Prefer the frame read after opening, then Bridging bounds, which remain reliable offscreen.
     /// Window-ID churn can invalidate lookup; use cached bounds before falling back to the right edge.
     func controlItemAnchorBounds(host: any ThawBarHost) -> CGRect? {
         guard let icon = host.anchorIcon else {

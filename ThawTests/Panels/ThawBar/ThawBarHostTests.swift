@@ -29,6 +29,7 @@ struct ThawBarHostTests {
         var showsAnchorIcon = false
         var anchorIcon: ThawBarAnchorIcon?
         var freshIcon: ThawBarAnchorIcon?
+        var duringFreshRead: () -> Void = {}
 
         var outline: ThawBarOutline {
             ThawBarOutline(cornerRoundness: 0, hasRoundedShape: false, notchInset: 0, border: nil, castsShadow: true)
@@ -59,7 +60,8 @@ struct ThawBarHostTests {
         }
 
         func freshAnchorIcon() async -> ThawBarAnchorIcon? {
-            freshIcon
+            duringFreshRead()
+            return freshIcon
         }
 
         var anchorIconWindow: NSWindow? {
@@ -196,12 +198,32 @@ struct ThawBarHostTests {
         #expect(asks == 1)
     }
 
+    private func icon(at x: CGFloat, on bounds: CGRect) -> ThawBarAnchorIcon {
+        ThawBarAnchorIcon(windowID: .max - 7, cachedBounds: CGRect(x: x, y: bounds.minY, width: 24, height: 24))
+    }
+
+    @Test("A frame the host reports while the icon is being read wins over the one read")
+    func keepsFrameReportedDuringRead() async {
+        let bounds = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let host = MinimalHost()
+        host.anchorIcon = icon(at: 700, on: bounds)
+        host.freshIcon = icon(at: 400, on: bounds)
+        let newer = icon(at: 500, on: bounds)
+        host.duringFreshRead = { host.anchorIcon = newer }
+        let anchor = ThawBarFreshAnchor()
+        var placed = 0
+        anchor.follow(host, accepts: { _ in true }, place: { placed += 1 })
+        await anchor.waitUntilFinished()
+        #expect(anchor.bounds(replacing: newer) == nil)
+        #expect(placed == 0)
+    }
+
     @Test("A bar opened at the icon's old place moves under it once its new place is read, but not to a parked frame", arguments: [false, true])
     func followsMovedIcon(parked: Bool) async throws {
         let screen = try #require(NSScreen.main)
         let bounds = CGDisplayBounds(screen.thawBarDisplayID)
         func icon(at x: CGFloat) -> ThawBarAnchorIcon {
-            ThawBarAnchorIcon(windowID: .max - 7, cachedBounds: CGRect(x: x, y: bounds.minY, width: 24, height: 24))
+            self.icon(at: x, on: bounds)
         }
         let host = MinimalHost()
         host.placement = .thawIcon

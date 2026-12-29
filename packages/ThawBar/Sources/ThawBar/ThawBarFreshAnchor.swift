@@ -24,9 +24,11 @@ final class ThawBarFreshAnchor {
 
     func follow(_ host: any ThawBarHost, accepts: @escaping @MainActor (CGRect) -> Bool, place: @escaping @MainActor () -> Void) {
         slot.replace { [weak self, weak host] ticket in
-            guard let fresh = await host?.freshAnchorIcon()?.cachedBounds,
+            // A frame the host reports during the read is newer than the one read.
+            guard let cached = host?.anchorIcon?.cachedBounds,
+                  let fresh = await host?.freshAnchorIcon()?.cachedBounds,
                   let self, slot.isCurrent(ticket),
-                  let cached = host?.anchorIcon?.cachedBounds, cached != fresh, accepts(fresh)
+                  host?.anchorIcon?.cachedBounds == cached, cached != fresh, accepts(fresh)
             else { return }
             read = (fresh, cached)
             place()
