@@ -113,7 +113,7 @@ struct IconPaneModelTests {
         optionDown: Bool = false,
         content: IconPaneContent = Self.content
     ) -> IconPaneKeyResult {
-        IconPaneKeys.result(for: key, focus: focus, content: content, page: page, optionDown: optionDown)
+        IconPaneKeys.result(for: key, in: .init(focus: focus, content: content, page: page, optionDown: optionDown))
     }
 
     private nonisolated static let keyCodes: [(UInt16, NSEvent.ModifierFlags, IconPaneKey?)] = [

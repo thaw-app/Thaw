@@ -225,16 +225,18 @@ final class IconPane {
         let content = state.shown
         let result = IconPaneKeys.result(
             for: key,
-            focus: state.focus,
-            content: content,
-            page: state.page,
-            optionDown: state.optionDown,
-            selection: state.selection,
-            layout: state.appListLayout,
-            grid: state.iconGrid(textSize: .stored()),
-            folded: state.foldedCards,
-            query: state.query,
-            pinned: state.isPinned
+            in: IconPaneKeys.Context(
+                focus: state.focus,
+                content: content,
+                page: state.page,
+                optionDown: state.optionDown,
+                selection: state.selection,
+                layout: state.appListLayout,
+                grid: state.iconGrid(textSize: .stored()),
+                folded: state.foldedCards,
+                query: state.query,
+                pinned: state.isPinned
+            )
         )
         switch result {
         case let .focus(target):

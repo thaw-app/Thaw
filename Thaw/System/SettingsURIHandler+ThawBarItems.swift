@@ -20,7 +20,9 @@ struct PartnerItemsEnvironment {
     /// The app to open a callback with, nil unless the requesting app itself handles it.
     var callbackApp: (URL, SettingsURISender) -> URL?
     /// Told of each get-items an approved app sends, with its section and whether it said it presents the items.
-    var noteItemsRequest: @MainActor (String, MenuBarSection.Name, Bool) -> Void = { _, _, _ in }
+    var noteItemsRequest: @MainActor (String, MenuBarSection.Name, Bool) -> Void = { _, _, _ in
+        // Callers that do not track partner requests ignore this notification.
+    }
 }
 
 extension PartnerItemsEnvironment {
