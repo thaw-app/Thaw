@@ -24,7 +24,7 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-## [3.1.0-rc] - 2026-12-28
+## [3.1.0-rc] - 2026-12-29
 
 **macOS 27 only · Build 143**
 
