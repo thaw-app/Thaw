@@ -123,7 +123,7 @@ struct RootSettingsPagesRenderTests {
 
     // MARK: Simple Mode
 
-    @Test("Simple Mode's Layout opens on how hiding works, keeps its options, and leaves out groups and spacers")
+    @Test("Simple Mode's Layout has no help on how hiding works, keeps its options, and leaves out groups and spacers")
     func simpleModeLayout() async {
         let appState = AppState()
         seedItems(appState)
@@ -133,7 +133,7 @@ struct RootSettingsPagesRenderTests {
             appState: appState
         )
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Drag icons from Visible to Hidden") })
+        #expect(!texts.contains { $0.contains("Drag icons from") })
         #expect(texts.contains { $0 == "Hiding" })
         #expect(texts.contains { $0 == "Section divider style" })
         #expect(!texts.contains { $0 == "Groups" })
