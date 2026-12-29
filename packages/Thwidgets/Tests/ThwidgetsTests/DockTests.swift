@@ -49,6 +49,8 @@ struct DockTests {
         _ = run(&tracker, DockSnapshot(links: [link(lanes: 4)]), from: 60, to: 65)
         #expect(run(&tracker, down, from: 66, to: 70).isEmpty)
         #expect(tracker.sample == .dock(name: nil, monitors: 0, failing: nil))
+        #expect(run(&tracker, down, from: 76, to: 81).isEmpty)
+        #expect(run(&tracker, down, from: 86, to: 86) == ["MSI has no video link"])
     }
 
     @Test func `a monitor without a picture is noticed while the card is hidden and read once a minute`() {
