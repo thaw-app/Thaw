@@ -53,6 +53,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click.
 - Thaw no longer shows Control Center App List as allowed when macOS still refuses to read the file you chose, and no longer opens a second file window over the first. By @fkkonkr539.
 - Thaw's memory no longer grows as you show and hide items.
 - From macOS 27.3, asking for access opens System Settings and shows the steps to add Thaw there.
