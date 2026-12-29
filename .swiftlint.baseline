@@ -500,9 +500,9 @@
    "location": {
     "character": 5,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 918
+    "line": 820
    },
-   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 176 lines",
+   "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 173 lines",
    "ruleDescription": "Function bodies should not span too many lines",
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
@@ -620,9 +620,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Items/Manager/MenuBarItemManager+Moving.swift",
-    "line": 2126
+    "line": 2123
    },
-   "reason": "File should contain 1000 lines or less: currently contains 2126",
+   "reason": "File should contain 1000 lines or less: currently contains 2123",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
