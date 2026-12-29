@@ -30,6 +30,10 @@ struct ClickReactionVerifierTests {
     @Test("Only a deliberate close of the known menu ends the wait", arguments: [
         ([10, 11], [42], true),
         ([10, 11], [42, 10], false),
+        // Submenu 99 disappeared before the press. Menu 10 was still visible.
+        ([10, 99], [42], true),
+        ([10, 99], [42, 10], false),
+        ([10, 99], [], false),
         ([10], [10, 11], false),
         ([10], [], false),
         ([99], [42], false),
@@ -75,6 +79,24 @@ struct ClickReactionVerifierTests {
 
     private func window(_ windowID: CGWindowID, pid: pid_t, layer: Int) -> WindowInfo {
         WindowInfo(windowID: windowID, ownerPID: pid, bounds: CGRect(x: 0, y: 0, width: 100, height: 100), layer: layer)
+    }
+
+    @Test("A replacement menu takes precedence over a dismissal only for the same owner")
+    func replacementMenu() {
+        let before = ClickReactionVerifier.Snapshot(
+            pids: [50], itemWindowID: missingWindowID, itemBounds: .zero,
+            itemWindowWasOnScreen: false, onScreenWindowIDs: [10, 42], closingMenuIDs: [10, 99]
+        )
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let replacement = ClickReactionVerifier.observe(before, onScreen: [42, 12]) { _ in
+            [window(12, pid: 50, layer: level)]
+        }
+        #expect(replacement == .openedInterface(12))
+
+        let unrelated = ClickReactionVerifier.observe(before, onScreen: [42, 12]) { _ in
+            [window(12, pid: 51, layer: level)]
+        }
+        #expect(unrelated == .closedMenu)
     }
 
     @Test("Of the new windows, a menu-level one owned by the item's processes is preferred")
