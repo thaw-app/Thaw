@@ -124,15 +124,14 @@ final class SwapBarManager {
             return
         }
         currentDisplayID = screen.displayID
-        let size = panel.fittingContentSize
-        // Centred under the status items, since screen centre is the notch.
-        let frame = NSRect(
-            x: Self.centerX(under: screen, width: size.width),
-            y: screen.visibleFrame.maxY - size.height - 8,
-            width: size.width,
-            height: size.height
-        )
-        panel.setFrame(frame, display: true)
+        // Fitting size can change after the panel lands, so centre again if the settled size differs.
+        var size = CGSize.zero
+        for _ in 0 ..< 2 where panel.fittingContentSize != size {
+            size = panel.fittingContentSize
+            // Centred under the status items, since screen centre is the notch.
+            let frame = NSRect(x: Self.centerX(under: screen, width: size.width), y: screen.visibleFrame.maxY - size.height - 8, width: size.width, height: size.height)
+            panel.setFrame(frame, display: true)
+        }
     }
 }
 
@@ -178,7 +177,8 @@ final class SwapBarPanel: NSPanel {
     }
 
     var fittingContentSize: CGSize {
-        contentView?.fittingSize ?? CGSize(width: 320, height: 56)
+        contentView?.layoutSubtreeIfNeeded()
+        return contentView?.fittingSize ?? CGSize(width: 320, height: 56)
     }
 
     func present(_ rootView: SwapBarView) {
