@@ -74,7 +74,7 @@ struct LookNeedsWindowTests {
     }
 
     @MainActor
-    @Test("A display's look is cleared by its own option only")
+    @Test("Without the option a display shows its whole look and no window is read")
     func managerVisibility() {
         let manager = MenuBarAppearanceManager()
         #expect(manager.lookVisibility(on: 1) == .full)

@@ -1097,7 +1097,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             usesSystemBackground: MenuBarBackgroundSetting.isOn()
         )
         overlayPanel.tintRecovery.update(owner: overlayPanel, path: path, fill: recoveryFill)
-        overlayPanel.tintRecovery.setShown(overlayPanel.showsMenuBarGeometry)
+        overlayPanel.tintRecovery.noteRedraw(isShown: overlayPanel.showsMenuBarGeometry)
         updateTintGlass()
 
         // Draw the full-area background behind shapes.

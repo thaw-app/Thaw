@@ -46,6 +46,8 @@ final class MenuBarWindowContactMonitor {
     @ObservationIgnored private let source: Source
     @ObservationIgnored private var signals: AnyCancellable?
     @ObservationIgnored private var pending: Set<Signal> = []
+    /// Stays set after a failed read, so the next one tries again.
+    @ObservationIgnored private var needsFollowing = false
     @ObservationIgnored private let reads = TaskSlot()
     @ObservationIgnored private let settling = TaskSlot()
 
@@ -91,11 +93,15 @@ final class MenuBarWindowContactMonitor {
             guard await (try? source.sleep(delay)) != nil, reads.isCurrent(ticket) else { return }
             let due = pending
             pending = []
-            if due.contains(.windowCreated) {
+            needsFollowing = needsFollowing || due.contains(.windowCreated)
+            if needsFollowing {
                 // Followed before the read below, so no change falls between the two.
                 let windows = await source.allWindows()
                 guard reads.isCurrent(ticket) else { return }
-                source.follow(windows.filter { $0.layer == Int(CGWindowLevelForKey(.normalWindow)) }.map(\.windowID))
+                if !windows.isEmpty {
+                    source.follow(windows.filter { $0.layer == Int(CGWindowLevelForKey(.normalWindow)) }.map(\.windowID))
+                    needsFollowing = false
+                }
             }
             let windows = await source.windowsOnScreen()
             guard reads.isCurrent(ticket) else { return }
