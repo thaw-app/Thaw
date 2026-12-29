@@ -58,6 +58,8 @@ struct SwapBarManagerTests {
         #expect(panel.contentView != nil)
         #expect(panel.frame.size == panel.fittingContentSize)
         #expect(NSScreen.screens.contains { $0.frame.intersects(panel.frame) }, "placed on a display")
+        let screen = try #require(NSScreen.screens.first { $0.frame.intersects(panel.frame) })
+        #expect(abs(panel.frame.minX - SwapBarManager.centerX(under: screen, width: panel.frame.width)) <= 0.5)
         #expect(recorder.pointerHandlers.count == 1)
         #expect(!panel.isVisible)
     }
@@ -91,15 +93,20 @@ struct SwapBarManagerTests {
         let manager = makeManager()
         manager.performSetup(with: appState, displaySettlements: displaySettlements)
         await waitUntil { !recorder.presented.isEmpty }
-        let panel = try #require(recorder.presented.first)
+        let panel = try #require(recorder.presented.first as? SwapBarPanel)
+        await waitUntil { panel.frame.size == panel.fittingContentSize }
         let placed = panel.frame
         let moved = placed.offsetBy(dx: -5000, dy: -5000)
         panel.setFrame(moved, display: false)
 
         displaySettlements.send(.rearranged)
         await waitUntil { panel.frame.origin != moved.origin }
+        await waitUntil { panel.frame.size == panel.fittingContentSize }
 
         #expect(panel.frame == placed)
+        #expect(panel.frame.size == panel.fittingContentSize)
+        let screen = try #require(NSScreen.screens.first { $0.frame.intersects(panel.frame) })
+        #expect(abs(panel.frame.minX - SwapBarManager.centerX(under: screen, width: panel.frame.width)) <= 0.5)
         #expect(recorder.presented.count == 1, "placing again does not present again")
     }
 
