@@ -89,7 +89,9 @@ struct ThawBarHandOffTests {
         handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         let handedOff = handOff.present(.hidden) { [world] in world.openedBar = true }
         #expect(handedOff)
+        #expect(handOff.isWaiting(for: .hidden) && !handOff.isWaiting(for: .alwaysHidden))
         handOff.withdraw()
+        #expect(!handOff.isWaiting(for: .hidden))
 
         try await Task.sleep(for: .milliseconds(120))
         #expect(!world.openedBar)

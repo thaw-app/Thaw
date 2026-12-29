@@ -16,6 +16,7 @@ private final class FakeOutput {
     var isMuted: Bool
     var canMute = true
     var hasVolume = true
+    var takesWrites = true
     private(set) var writes = 0
     private(set) var shown: [String] = []
 
@@ -33,9 +34,16 @@ private final class FakeOutput {
         return SoundOutput(
             volume: volume,
             isMuted: isMuted,
-            setVolume: { self.volume = $0; self.writes += 1 },
-            setMuted: canMute ? { self.isMuted = $0; self.writes += 1 } : nil
+            setVolume: { volume in self.write { self.volume = volume } },
+            setMuted: canMute ? { isMuted in self.write { self.isMuted = isMuted } } : nil
         )
+    }
+
+    private func write(_ change: () -> Void) -> Bool {
+        guard takesWrites else { return false }
+        change()
+        writes += 1
+        return true
     }
 }
 
@@ -71,6 +79,17 @@ struct SoundItemVolumeTests {
         output.control.change(by: 1)
         #expect(output.volume == 0.5625)
         #expect(output.shown.last?.hasPrefix("speaker.slash.fill") == true)
+    }
+
+    @Test("A change the output doesn't take isn't shown as made")
+    func refusedWrites() {
+        let output = FakeOutput(volume: 0.5)
+        output.control.change(by: -1)
+        output.takesWrites = false
+        output.control.change(by: 1)
+        #expect(output.shown.first == output.shown.last)
+        output.control.toggleMute()
+        #expect(output.shown.last?.hasPrefix("speaker.wave.3.fill") == true)
     }
 
     @Test("A middle click mutes and unmutes without touching the volume")

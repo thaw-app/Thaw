@@ -64,6 +64,7 @@ nonisolated struct SoundItemScroll {
     private var isOnSoundItem = false
     private var travel: CGFloat = 0
     private var lastTimestamp = -TimeInterval.infinity
+    private var lastPhase = ScrollSample.Phase.none
 
     /// The steps to change the volume by, positive for louder, or nil when the scroll isn't the Sound item's.
     /// Moving the fingers or the wheel up is louder with natural scrolling on or off.
@@ -75,6 +76,7 @@ nonisolated struct SoundItemScroll {
             travel = 0
         }
         lastTimestamp = sample.timestamp
+        lastPhase = sample.phase
 
         guard isOnSoundItem else { return nil }
         guard !isRepeat, sample.phase != .momentum, abs(sample.deltaY) > abs(sample.deltaX) else { return 0 }
@@ -95,7 +97,8 @@ nonisolated struct SoundItemScroll {
         switch sample.phase {
         case .began: true
         case .moving, .momentum: false
-        case .none: sample.timestamp - lastTimestamp > Self.wheelPause
+        // A wheel turned right after a trackpad gesture isn't part of it.
+        case .none: lastPhase != .none || sample.timestamp - lastTimestamp > Self.wheelPause
         }
     }
 }

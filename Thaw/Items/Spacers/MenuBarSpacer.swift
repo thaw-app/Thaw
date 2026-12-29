@@ -183,9 +183,9 @@ extension MenuBarSpacer {
 }
 
 private nonisolated extension Character {
-    /// Digits count as emoji too, so a character on its own must be drawn as one, or be a sequence.
+    /// Digits count as emoji too, so a character on its own must be drawn as one, or carry a variation or a skin tone.
     var isColorEmoji: Bool {
         guard let first = unicodeScalars.first else { return false }
-        return first.properties.isEmojiPresentation || (first.properties.isEmoji && unicodeScalars.contains { $0 == "\u{FE0F}" })
+        return first.properties.isEmojiPresentation || (first.properties.isEmoji && unicodeScalars.contains { $0 == "\u{FE0F}" || $0.properties.isEmojiModifier })
     }
 }

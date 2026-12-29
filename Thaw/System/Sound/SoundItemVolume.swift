@@ -12,9 +12,10 @@ import ThawUI
 struct SoundOutput {
     let volume: Float
     let isMuted: Bool
-    let setVolume: (Float) -> Void
+    /// Whether the output took it, as one that was just unplugged doesn't.
+    let setVolume: (Float) -> Bool
     /// Nil when the output has no mute.
-    let setMuted: ((Bool) -> Void)?
+    let setMuted: ((Bool) -> Bool)?
 }
 
 extension SoundOutput {
@@ -45,20 +46,15 @@ struct SoundItemVolume {
     func change(by steps: Int) {
         guard steps != 0, let output = output() else { return }
         let volume = min(max(output.volume + Float(steps) * Self.step, 0), 1)
-        let unmutes = output.isMuted && steps > 0 && output.setMuted != nil
-        if unmutes {
-            output.setMuted?(false)
-        }
-        if volume != output.volume {
-            output.setVolume(volume)
-        }
-        show(volume, isMuted: output.isMuted && !unmutes)
+        let isUnmuted = output.isMuted && steps > 0 && output.setMuted?(false) == true
+        let isSet = volume == output.volume || output.setVolume(volume)
+        show(isSet ? volume : output.volume, isMuted: output.isMuted && !isUnmuted)
     }
 
     func toggleMute() {
         guard let output = output(), let setMuted = output.setMuted else { return }
-        setMuted(!output.isMuted)
-        show(output.volume, isMuted: !output.isMuted)
+        let isMuted = setMuted(!output.isMuted) ? !output.isMuted : output.isMuted
+        show(output.volume, isMuted: isMuted)
     }
 
     private func show(_ volume: Float, isMuted: Bool) {

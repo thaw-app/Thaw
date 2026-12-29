@@ -100,6 +100,7 @@ struct MenuBarSpacerMarkTests {
         #expect(!MenuBarSpacer(color: Self.red, mark: .text, text: "Work").image.isTemplate)
         let emoji = MenuBarSpacer(mark: .text, text: "🟥")
         #expect(!emoji.image.isTemplate)
+        #expect(!MenuBarSpacer(mark: .text, text: "\u{261D}\u{1F3FD}").image.isTemplate)
         let middle = try #require(TestImages.color(of: emoji.image, at: CGPoint(x: emoji.width / 2, y: 8)).usingColorSpace(.sRGB))
         #expect(middle.redComponent > 0.6 && middle.greenComponent < 0.5)
         #expect(try alpha(of: MenuBarSpacer(mark: .text), atX: 20) == 0)

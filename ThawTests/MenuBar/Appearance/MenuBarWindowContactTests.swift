@@ -252,6 +252,18 @@ struct MenuBarWindowContactMonitorTests {
         await fake.finish(monitor)
     }
 
+    @Test("With no ordinary window to follow, the ones followed stay, so a new window is still heard of")
+    func noOrdinaryWindows() async {
+        let fake = FakeWindows()
+        fake.all = [window(floating, id: 7)]
+        let monitor = await started(fake)
+        fake.all = [window(floating, id: 9, layer: 25)]
+        fake.report?(.windowCreated)
+        await fake.pass(Self.batch)
+        #expect(fake.followed == [[7]])
+        await fake.finish(monitor)
+    }
+
     @Test("A Space switch is read again once it settled, which corrects a read made halfway")
     func settle() async {
         let fake = FakeWindows()
@@ -266,7 +278,7 @@ struct MenuBarWindowContactMonitorTests {
         await fake.finish(monitor)
     }
 
-    @Test("A read that finds no window at all has failed, and the look stays as it was")
+    @Test("A read that finds no window at all has failed: the look stays as it was, and it is tried a few more times")
     func failedRead() async {
         let fake = FakeWindows()
         fake.onScreen = [window(maximized)]
@@ -275,6 +287,16 @@ struct MenuBarWindowContactMonitorTests {
         fake.report?(.windowChanged)
         await fake.pass(Self.batch)
         #expect(monitor.touches == [1: true])
+        fake.onScreen = [window(floating)]
+        await fake.pass(Self.batch)
+        #expect(monitor.touches == [1: false])
+
+        fake.onScreen = []
+        fake.report?(.windowChanged)
+        for _ in 0 ... MenuBarWindowContactMonitor.maxRetries {
+            await fake.pass(Self.batch)
+        }
+        #expect(fake.waiting.isEmpty)
         await fake.finish(monitor)
     }
 

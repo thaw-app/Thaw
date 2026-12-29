@@ -143,10 +143,13 @@ final class MenuBarSection {
     /// The hiding state the user desires for the section.
     var desiredState: ControlItem.HidingState = .hideSection
 
+    private var presentedName: Name {
+        name == .alwaysHidden ? .alwaysHidden : .hidden
+    }
+
     var isHidden: Bool {
         // An open Thaw Bar counts as revealed even while the assertion conceals its items.
         // A second click must close it, not rerun prewarm and flash hidden items.
-        let presentedName = name == .alwaysHidden ? Name.alwaysHidden : Name.hidden
         if let panel = menuBarManager?.thawBarPanelIfCreated,
            panel.presentation == .section,
            panel.currentSection == presentedName
@@ -347,7 +350,7 @@ extension MenuBarSection {
     }
 
     func toggle(triggeredByHotkey: Bool = false) {
-        if isHidden {
+        if isHidden, !ThawBarHandOff.shared.isWaiting(for: presentedName) {
             show(triggeredByHotkey: triggeredByHotkey)
         } else {
             hide()
@@ -381,10 +384,15 @@ extension MenuBarSection {
         guard appState?.settings.thawBar.thawBarHandOff == true else {
             return false
         }
-        let handedOff = ThawBarHandOff.shared.present(name == .alwaysHidden ? .alwaysHidden : .hidden) { [weak self] in
+        let handedOff = ThawBarHandOff.shared.present(presentedName) { [weak self] in
             self?.show(triggeredByHotkey: triggeredByHotkey, on: screen, handingOff: false)
         }
         if handedOff {
+            // Another section left open would stay beside the app's.
+            menuBarManager?.thawBarPanelIfCreated?.close()
+            if menuBarManager?.sectionController.revealedSection != nil {
+                menuBarManager?.sectionController.hideRevealedSections()
+            }
             diagLog.info("show(\(name.logString)): an approved app shows the items in the Thaw Bar's place")
         }
         return handedOff

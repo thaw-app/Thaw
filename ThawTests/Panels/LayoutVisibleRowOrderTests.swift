@@ -32,7 +32,7 @@ struct LayoutVisibleRowOrderTests {
         #expect(listed.map(\.uniqueIdentifier) == saved)
     }
 
-    @Test("An item saved after the Clock is listed before Control Center and the Clock")
+    @Test("An item saved after the Clock is listed before Control Center and the Clock", .scratchDefaults)
     @MainActor
     func fixedItemsStayLast() {
         let world = LayoutEditorWorld()

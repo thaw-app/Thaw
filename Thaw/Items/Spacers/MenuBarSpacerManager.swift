@@ -112,6 +112,7 @@ final class MenuBarSpacerManager {
     /// Adds a spacer with an undo that removes it, whose own undo puts it back.
     func addSpacer(undoManager: UndoManager?) {
         guard !handsToApp(.add) else { return }
+        pendingUndo = nil
         let added = MenuBarSpacer()
         spacers.append(added)
         reconcileStatusItems()
@@ -124,6 +125,7 @@ final class MenuBarSpacerManager {
     func removeSpacer(id: UUID, undoManager: UndoManager?) {
         guard !handsToApp(.remove(id)) else { return }
         guard let index = spacers.firstIndex(where: { $0.id == id }) else { return }
+        pendingUndo = nil
         let removed = spacers[index]
         // Removal clears the saved slot, so undo writes it back before the spacer returns.
         let name = Self.autosaveName(for: id)
@@ -153,14 +155,6 @@ final class MenuBarSpacerManager {
 
     nonisolated static var widthActionName: String {
         String(localized: "Change Spacer Width", comment: "Undo menu action name for resizing a menu bar spacer")
-    }
-
-    nonisolated static var markActionName: String {
-        String(localized: "Change Spacer Mark", comment: "Undo menu action name for changing what a menu bar spacer shows")
-    }
-
-    nonisolated static var textActionName: String {
-        String(localized: "Change Spacer Text", comment: "Undo menu action name for changing the text a menu bar spacer shows")
     }
 
     /// Sets the width with one undo step per drag: a slider sends a change per tick,
@@ -341,6 +335,14 @@ final class MenuBarSpacerManager {
 }
 
 extension MenuBarSpacerManager {
+    nonisolated static var markActionName: String {
+        String(localized: "Change Spacer Mark", comment: "Undo menu action name for changing what a menu bar spacer shows")
+    }
+
+    nonisolated static var textActionName: String {
+        String(localized: "Change Spacer Text", comment: "Undo menu action name for changing the text a menu bar spacer shows")
+    }
+
     /// In the settings process, has the app make the change. False in the app, which has made it.
     private func handsToApp(_ command: LayoutSpacerCommand) -> Bool {
         remote?.send(.spacers(command)) != nil

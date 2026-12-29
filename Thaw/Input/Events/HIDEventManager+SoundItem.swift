@@ -13,8 +13,12 @@ extension HIDEventManager {
     /// Changes the volume for a scroll that started on the Sound item. Returns whether the scroll was the
     /// item's, so it doesn't also show or hide items.
     func handleSoundItemScroll(with event: NSEvent, appState: AppState) -> Bool {
+        guard configuration.changeVolumeOnSoundItem else {
+            // A gesture that lasts until the setting is on again isn't the item's.
+            soundItemScroll = SoundItemScroll()
+            return false
+        }
         guard
-            configuration.changeVolumeOnSoundItem,
             let steps = soundItemScroll.steps(for: ScrollSample(event), isOverSoundItem: { isMouseOnSoundItem(appState: appState) })
         else {
             return false

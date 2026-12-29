@@ -79,6 +79,12 @@ final class ThawBarHandOff {
         unanswered = nil
     }
 
+    /// Whether the section was asked for and nobody has answered yet. It still reads as hidden, and a second click
+    /// takes the request back.
+    func isWaiting(for section: MenuBarSection.Name) -> Bool {
+        unanswered != nil && lastNotice?.section == section
+    }
+
     /// Hiding one section hides them all, so whatever was asked for is over and the next reveal is asked anew.
     func withdraw() {
         unanswered?.cancel()

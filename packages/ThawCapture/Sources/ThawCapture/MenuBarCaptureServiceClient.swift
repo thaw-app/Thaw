@@ -203,6 +203,7 @@ public actor MenuBarCaptureServiceClient {
             }
             do {
                 let reply = try await send(request, over: session)
+                noteHang(in: reply)
                 guard !Task.isCancelled, ScreenCapture.isCaptureUITicketCurrent(ticket) else { return nil }
                 if reply.generation < lastGeneration {
                     Self.diagLog.debug(
@@ -249,6 +250,12 @@ public actor MenuBarCaptureServiceClient {
         )
     }
 
+    /// The helper exits between uses, so the app keeps the pause, even for a picture nobody waits for anymore.
+    private func noteHang(in reply: CaptureServiceReply) {
+        guard case .captureHung = reply.failure else { return }
+        ScreenCapture.captureGate.noteHang()
+    }
+
     private func handle(_ reply: CaptureServiceReply) -> CaptureServiceReply? {
         switch reply.failure {
         case .none:
@@ -276,8 +283,6 @@ public actor MenuBarCaptureServiceClient {
             Self.diagLog.warning("MenuBarCaptureService capture failed in the helper")
             return nil
         case .captureHung:
-            // The helper exits between uses, so the app keeps the pause.
-            ScreenCapture.captureGate.noteHang()
             return nil
         }
     }

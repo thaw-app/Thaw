@@ -39,6 +39,8 @@ final class MenuBarWindowContactMonitor {
     static let batchInterval = Duration.milliseconds(200)
     /// A Space switch or display change has settled by now, so a read then corrects one made halfway.
     static let settleInterval = Duration.seconds(1)
+    /// How often a failed read is repeated before the next signal has to ask for one.
+    static let maxRetries = 3
 
     /// Whether a window touches each display's menu bar. A display that hasn't been read is missing.
     private(set) var touches: [CGDirectDisplayID: Bool] = [:]
@@ -87,9 +89,10 @@ final class MenuBarWindowContactMonitor {
     }
 
     private func readPending(_ ticket: TaskSlot.Ticket) async {
+        var retries = 0
         while !pending.isEmpty {
             // The first read doesn't wait, so a look that should be clear barely shows.
-            let delay = touches.isEmpty ? .zero : Self.batchInterval
+            let delay = touches.isEmpty && retries == 0 ? .zero : Self.batchInterval
             guard await (try? source.sleep(delay)) != nil, reads.isCurrent(ticket) else { return }
             let due = pending
             pending = []
@@ -98,15 +101,24 @@ final class MenuBarWindowContactMonitor {
                 // Followed before the read below, so no change falls between the two.
                 let windows = await source.allWindows()
                 guard reads.isCurrent(ticket) else { return }
-                if !windows.isEmpty {
-                    source.follow(windows.filter { $0.layer == Int(CGWindowLevelForKey(.normalWindow)) }.map(\.windowID))
+                let ordinary = windows.filter { $0.layer == Int(CGWindowLevelForKey(.normalWindow)) }.map(\.windowID)
+                // Following none would end the announcements.
+                if !ordinary.isEmpty {
+                    source.follow(ordinary)
                     needsFollowing = false
                 }
             }
             let windows = await source.windowsOnScreen()
             guard reads.isCurrent(ticket) else { return }
             // The desktop always has windows, so an empty list is a failed read.
-            guard !windows.isEmpty else { continue }
+            guard !windows.isEmpty else {
+                if retries < Self.maxRetries {
+                    retries += 1
+                    pending.insert(.windowChanged)
+                }
+                continue
+            }
+            retries = 0
             let latest = source.touches(windows)
             if latest != touches {
                 touches = latest
