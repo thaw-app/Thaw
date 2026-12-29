@@ -28,6 +28,9 @@ extension ThawBarPanel {
             diagLog.warning("ThawBar: no visible control item in the item list; cannot anchor to the icon")
             return nil
         }
+        if let fresh = freshAnchor.bounds(replacing: icon) {
+            return fresh
+        }
         if icon.windowID == staleAnchorWindowID {
             return icon.cachedBounds.isEmpty ? nil : icon.cachedBounds
         }

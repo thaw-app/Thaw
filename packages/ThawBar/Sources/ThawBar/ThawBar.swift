@@ -77,6 +77,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
 
     var clampReport = ThawBarClampReport()
     let anchorRetry = ThawBarAnchorRetry()
+    let freshAnchor = ThawBarFreshAnchor()
 
     /// Observe the lock setting through Observation rather than a Combine projection.
     private var lockPositionObservationTask: Task<Void, Never>?
@@ -243,6 +244,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         hotkeyLocationOverride = triggeredByHotkey && host.opensAtPointerFromShortcut
         // Probe once per open; the stale marker only suppresses repeated layout-pass lookups.
         staleAnchorWindowID = nil
+        freshAnchor.reset()
 
         menuBarSlot = openingMenuBarSlot(for: location, on: screen, host: host)
         applyPlacementTraits(host: host)
@@ -282,6 +284,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         }
 
         startRefreshAfterOpening(host: host)
+        followFreshIcon(on: screen)
     }
 
     private func startRefreshAfterOpening(host: any ThawBarHost) {
@@ -319,6 +322,7 @@ public final class ThawBarPanel: NSPanel, MorphingPanel {
         cacheTask?.cancel()
         cacheTask = nil
         anchorRetry.cancel()
+        freshAnchor.reset()
         outsideClickMonitor?.stop()
         outsideClickMonitor = nil
         escapeMonitor?.stop()

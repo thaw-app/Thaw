@@ -26,6 +26,9 @@ struct ThawBarHostTests {
         /// Calls panel.hide() from hideSection, as the requirement's doc allows.
         var hidesPanelFromHideSection = true
         var placement = ThawBarLocation.rightAligned
+        var showsAnchorIcon = false
+        var anchorIcon: ThawBarAnchorIcon?
+        var freshIcon: ThawBarAnchorIcon?
 
         var outline: ThawBarOutline {
             ThawBarOutline(cornerRoundness: 0, hasRoundedShape: false, notchInset: 0, border: nil, castsShadow: true)
@@ -47,10 +50,6 @@ struct ThawBarHostTests {
             false
         }
 
-        var showsAnchorIcon: Bool {
-            false
-        }
-
         var isPositionLocked: Bool {
             false
         }
@@ -59,8 +58,8 @@ struct ThawBarHostTests {
             false
         }
 
-        var anchorIcon: ThawBarAnchorIcon? {
-            nil
+        func freshAnchorIcon() async -> ThawBarAnchorIcon? {
+            freshIcon
         }
 
         var anchorIconWindow: NSWindow? {
@@ -195,6 +194,37 @@ struct ThawBarHostTests {
         #expect(panel.isVisible)
         #expect(abs(panel.frame.midX - screen.frame.midX) < 1)
         #expect(asks == 1)
+    }
+
+    @Test("A bar opened at the icon's old place moves under it once its new place is read, but not to a parked frame", arguments: [false, true])
+    func followsMovedIcon(parked: Bool) async throws {
+        let screen = try #require(NSScreen.main)
+        let bounds = CGDisplayBounds(screen.thawBarDisplayID)
+        func icon(at x: CGFloat) -> ThawBarAnchorIcon {
+            ThawBarAnchorIcon(windowID: .max - 7, cachedBounds: CGRect(x: x, y: bounds.minY, width: 24, height: 24))
+        }
+        let host = MinimalHost()
+        host.placement = .thawIcon
+        host.showsAnchorIcon = true
+        host.source.listed = [ThawBarEntry(item: LayoutEditorWorld.item("Alpha"))]
+        let old = icon(at: bounds.minX + bounds.width * 0.7)
+        let new = icon(at: bounds.minX + bounds.width * 0.4)
+        host.anchorIcon = old
+        host.freshIcon = parked ? icon(at: bounds.minX - 1) : new
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        #expect(abs(panel.frame.midX - old.cachedBounds.midX) < 1)
+
+        await panel.freshAnchor.waitUntilFinished()
+        #expect(abs(panel.frame.midX - (parked ? old : new).cachedBounds.midX) < 1)
+
+        let later = icon(at: bounds.minX + bounds.width * 0.5)
+        host.anchorIcon = later
+        panel.updateOrigin(for: screen)
+        #expect(abs(panel.frame.midX - later.cachedBounds.midX) < 1, "a frame the host reports later is newer")
     }
 
     @Test("A folder bar that is replaced no longer hangs from the bar")

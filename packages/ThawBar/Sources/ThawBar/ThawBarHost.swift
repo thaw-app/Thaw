@@ -146,6 +146,9 @@ public protocol ThawBarHost: AnyObject {
     func isPointerInEmptyMenuBarSpace(on screen: NSScreen) -> Bool
     /// Nil logs a warning and parks the bar at the right edge, with one retry.
     var anchorIcon: ThawBarAnchorIcon? { get }
+    /// The icon as macOS places it now, read once after each open under it, since anchorIcon can be from before the
+    /// person moved it. Nil, the default, keeps the bar at anchorIcon.
+    func freshAnchorIcon() async -> ThawBarAnchorIcon?
     /// The icon's live window; a click on it, or on the column above it, is not an outside click.
     var anchorIconWindow: NSWindow? { get }
     /// In folder presentation, a click on the folder's icon is not an outside click.
@@ -193,6 +196,10 @@ public extension ThawBarHost {
     }
 
     func menuBarSlot(on _: NSScreen) -> ClosedRange<CGFloat>? {
+        nil
+    }
+
+    func freshAnchorIcon() async -> ThawBarAnchorIcon? {
         nil
     }
 
