@@ -247,6 +247,10 @@ struct ThawBarHostTests {
         host.anchorIcon = later
         panel.updateOrigin(for: screen)
         #expect(abs(panel.frame.midX - later.cachedBounds.midX) < 1, "a frame the host reports later is newer")
+
+        host.anchorIcon = old
+        panel.updateOrigin(for: screen)
+        #expect(abs(panel.frame.midX - old.cachedBounds.midX) < 1, "the icon can be moved back")
     }
 
     @Test("A folder bar that is replaced no longer hangs from the bar")

@@ -18,7 +18,11 @@ final class ThawBarFreshAnchor {
 
     /// The frame to use in place of the host's, until the host reports a different one, which is newer.
     func bounds(replacing icon: ThawBarAnchorIcon) -> CGRect? {
-        guard let read, read.cached == icon.cachedBounds else { return nil }
+        guard let read else { return nil }
+        guard read.cached == icon.cachedBounds else {
+            self.read = nil
+            return nil
+        }
         return read.bounds
     }
 
