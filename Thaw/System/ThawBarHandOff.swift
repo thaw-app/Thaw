@@ -79,11 +79,10 @@ final class ThawBarHandOff {
         unanswered = nil
     }
 
-    /// The section was hidden before an answer came, so the Thaw Bar no longer opens for it.
+    /// Hiding one section hides them all, so whatever was asked for is over and the next reveal is asked anew.
     func withdraw() {
-        guard let unanswered else { return }
-        unanswered.cancel()
-        self.unanswered = nil
+        unanswered?.cancel()
+        unanswered = nil
         lastNotice = nil
     }
 
