@@ -160,15 +160,15 @@ final class LayoutBarContainer: NSView {
     /// its flag flips.
     private func pollUnresponsiveOwners() {
         let itemViews = arrangedViews.compactMap { $0 as? LayoutBarItemView }
-        guard !itemViews.isEmpty else {
-            return
-        }
+        guard !itemViews.isEmpty else { return }
+
+        let switches = LinkedMenuBarSwitch()
         let unresponsivePIDs = Set(itemViews.map(\.item.ownerPID))
             .filter { Bridging.isProcessUnresponsive($0) }
         for view in itemViews {
             view.isOwnerUnresponsive = unresponsivePIDs.contains(view.item.ownerPID)
             view.visibilityLimit = appState.flatMap {
-                LayoutBarVisibilityLimit.limit(for: view.item, in: section, appState: $0)
+                LayoutBarVisibilityLimit.limit(for: view.item, in: section, appState: $0, switches: switches)
             }
         }
     }

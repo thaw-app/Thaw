@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
 import MenuBarModel
 
 /// Why macOS keeps an icon out of the section its Layout tile is in.
@@ -18,6 +19,8 @@ enum LayoutBarVisibilityLimit: Equatable {
     /// Native app hiding found no Control Center switch that governs the app,
     /// so its icon stays on the bar.
     case cannotHide
+    /// Control Center lists other programs for an app that Native hiding couldn't hide.
+    case linkedElsewhere([String])
     /// Native app hiding switched the app off and found it on again later, which it takes for the
     /// person's choice in System Settings, so it leaves the icon on the bar until the next launch.
     case leftAlone
@@ -30,6 +33,8 @@ enum LayoutBarVisibilityLimit: Equatable {
             String(localized: "macOS takes pinned Control Center items like this one off the menu bar while other icons are hidden. It comes back when you show them.")
         case .cannotHide:
             String(localized: "macOS won't let \(Constants.displayName) switch this app off, so its icon stays on the bar.")
+        case let .linkedElsewhere(programs):
+            String(localized: "macOS lists \(programs.formatted(.list(type: .and))) for this app’s Menu Bar switch. \(Constants.displayName) can't hide the icon.")
         case .leftAlone:
             String(localized: "This app was switched back on in System Settings after \(Constants.displayName) hid it, so its icon stays on the bar until \(Constants.displayName) restarts.")
         }
@@ -51,13 +56,15 @@ enum LayoutBarVisibilityLimit: Equatable {
     ///   - ownerBundleID: The owner's bundle identifier, else its tag namespace.
     ///   - hidesOtherIcons: Whether any icon is assigned to a hidden section.
     ///   - isPinnedControlCenterModule: Whether the icon is a Control Center item the user pinned.
+    ///   - linkedPrograms: Looked up only for an existing Native hiding warning.
     static func limit(
         section: MenuBarSectionName,
         ownerHasRegisteredBundle: Bool?,
         ownerBundleID: String,
         nativeHiding: NativeHiding,
         hidesOtherIcons: Bool,
-        isPinnedControlCenterModule: Bool = false
+        isPinnedControlCenterModule: Bool = false,
+        linkedPrograms: @autoclosure () -> [String] = []
     ) -> Self? {
         if section == .visible {
             if isPinnedControlCenterModule {
@@ -67,19 +74,21 @@ enum LayoutBarVisibilityLimit: Equatable {
         }
         guard nativeHiding.isActive else { return nil }
         if nativeHiding.untrackedBundleIDs.contains(ownerBundleID) {
-            return .cannotHide
+            let programs = linkedPrograms()
+            return programs.isEmpty ? .cannotHide : .linkedElsewhere(programs)
         }
         return nativeHiding.leftAloneBundleIDs.contains(ownerBundleID) ? .leftAlone : nil
     }
 
     @MainActor
-    static func limit(for item: MenuBarItem, in section: MenuBarSectionName, appState: AppState) -> Self? {
+    static func limit(for item: MenuBarItem, in section: MenuBarSectionName, appState: AppState, switches: LinkedMenuBarSwitch) -> Self? {
         let menuBarManager = appState.menuBarManager
         let owner = item.sourceApplication
+        let bundleID = owner?.bundleIdentifier ?? item.tag.namespace.description
         return limit(
             section: section,
             ownerHasRegisteredBundle: owner.map { $0.bundleIdentifier != nil },
-            ownerBundleID: owner?.bundleIdentifier ?? item.tag.namespace.description,
+            ownerBundleID: bundleID,
             nativeHiding: NativeHiding(
                 isActive: menuBarManager.nativeAppHidingExperiment.isActive,
                 untrackedBundleIDs: menuBarManager.nativeUntrackedBundleIDs,
@@ -87,7 +96,8 @@ enum LayoutBarVisibilityLimit: Equatable {
             ),
             hidesOtherIcons: menuBarManager.sectionController.sectionAssignment.values.contains { $0 != .visible },
             isPinnedControlCenterModule: item.tag.namespace.isMenuBarHostingNamespace
-                && SystemMenuBarModuleCatalog.pinnedModuleName(inTitle: item.tag.title) != nil
+                && SystemMenuBarModuleCatalog.pinnedModuleName(inTitle: item.tag.title) != nil,
+            linkedPrograms: switches.programs(for: bundleID, appURL: owner?.bundleURL)
         )
     }
 }

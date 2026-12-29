@@ -21,6 +21,7 @@ struct LayoutBarVisibilityLimitTests {
         hidesOthers: Bool = true,
         untracked: Set<String> = [],
         leftAlone: Set<String> = [],
+        linked: [String] = [],
         pinned: Bool = false
     ) -> LayoutBarVisibilityLimit? {
         LayoutBarVisibilityLimit.limit(
@@ -29,7 +30,8 @@ struct LayoutBarVisibilityLimitTests {
             ownerBundleID: bundleID,
             nativeHiding: .init(isActive: native, untrackedBundleIDs: untracked, leftAloneBundleIDs: leftAlone),
             hidesOtherIcons: hidesOthers,
-            isPinnedControlCenterModule: pinned
+            isPinnedControlCenterModule: pinned,
+            linkedPrograms: linked
         )
     }
 
@@ -67,6 +69,18 @@ struct LayoutBarVisibilityLimitTests {
         #expect(limit(section: .visible, native: true, leftAlone: leftAlone) == nil)
         #expect(limit(section: section, native: true, untracked: leftAlone, leftAlone: leftAlone) == .cannotHide, "no record wins")
         #expect(LayoutBarVisibilityLimit.leftAlone.explanation != LayoutBarVisibilityLimit.cannotHide.explanation)
+    }
+
+    @Test("Only an untracked app gets the more specific warning", arguments: [MenuBarSectionName.hidden, .alwaysHidden])
+    func linkedSwitchIsNamed(section: MenuBarSectionName) {
+        let linked = ["com.google.chrome.for.testing"]
+        #expect(limit(section: section, native: true, linked: linked) == nil)
+        #expect(limit(section: section, native: true, leftAlone: ["com.example.app"], linked: linked) == .leftAlone)
+        #expect(limit(section: section, native: true, untracked: ["com.example.app"], linked: linked) == .linkedElsewhere(linked))
+        #expect(limit(section: section, native: false, linked: linked) == nil)
+        #expect(limit(section: .visible, native: true, linked: linked) == nil)
+        #expect(LayoutBarVisibilityLimit.linkedElsewhere(linked).explanation.contains("com.google.chrome.for.testing"))
+        #expect(LayoutBarVisibilityLimit.linkedElsewhere(linked).explanation != LayoutBarVisibilityLimit.cannotHide.explanation)
     }
 }
 

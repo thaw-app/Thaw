@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- When Native hiding can't hide an app, Layout now names other programs listed for its Menu Bar switch.
 - With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display.
 - After a display change, the Swap Bar stays centred under the status items.
 - The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before.
