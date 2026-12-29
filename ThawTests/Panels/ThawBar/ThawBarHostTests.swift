@@ -26,6 +26,10 @@ struct ThawBarHostTests {
         /// Calls panel.hide() from hideSection, as the requirement's doc allows.
         var hidesPanelFromHideSection = true
         var placement = ThawBarLocation.rightAligned
+        var showsAnchorIcon = false
+        var anchorIcon: ThawBarAnchorIcon?
+        var freshIcon: ThawBarAnchorIcon?
+        var duringFreshRead: () -> Void = {}
 
         var outline: ThawBarOutline {
             ThawBarOutline(cornerRoundness: 0, hasRoundedShape: false, notchInset: 0, border: nil, castsShadow: true)
@@ -47,10 +51,6 @@ struct ThawBarHostTests {
             false
         }
 
-        var showsAnchorIcon: Bool {
-            false
-        }
-
         var isPositionLocked: Bool {
             false
         }
@@ -59,8 +59,9 @@ struct ThawBarHostTests {
             false
         }
 
-        var anchorIcon: ThawBarAnchorIcon? {
-            nil
+        func freshAnchorIcon() async -> ThawBarAnchorIcon? {
+            duringFreshRead()
+            return freshIcon
         }
 
         var anchorIconWindow: NSWindow? {
@@ -195,6 +196,61 @@ struct ThawBarHostTests {
         #expect(panel.isVisible)
         #expect(abs(panel.frame.midX - screen.frame.midX) < 1)
         #expect(asks == 1)
+    }
+
+    private func icon(at x: CGFloat, on bounds: CGRect) -> ThawBarAnchorIcon {
+        ThawBarAnchorIcon(windowID: .max - 7, cachedBounds: CGRect(x: x, y: bounds.minY, width: 24, height: 24))
+    }
+
+    @Test("A frame the host reports while the icon is being read wins over the one read")
+    func keepsFrameReportedDuringRead() async {
+        let bounds = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let host = MinimalHost()
+        host.anchorIcon = icon(at: 700, on: bounds)
+        host.freshIcon = icon(at: 400, on: bounds)
+        let newer = icon(at: 500, on: bounds)
+        host.duringFreshRead = { host.anchorIcon = newer }
+        let anchor = ThawBarFreshAnchor()
+        var placed = 0
+        anchor.follow(host, accepts: { _ in true }, place: { placed += 1 })
+        await anchor.waitUntilFinished()
+        #expect(anchor.bounds(replacing: newer) == nil)
+        #expect(placed == 0)
+    }
+
+    @Test("A bar opened at the icon's old place moves under it once its new place is read, but not to a parked frame", arguments: [false, true])
+    func followsMovedIcon(parked: Bool) async throws {
+        let screen = try #require(NSScreen.main)
+        let bounds = CGDisplayBounds(screen.thawBarDisplayID)
+        func icon(at x: CGFloat) -> ThawBarAnchorIcon {
+            self.icon(at: x, on: bounds)
+        }
+        let host = MinimalHost()
+        host.placement = .thawIcon
+        host.showsAnchorIcon = true
+        host.source.listed = [ThawBarEntry(item: LayoutEditorWorld.item("Alpha"))]
+        let old = icon(at: bounds.minX + bounds.width * 0.7)
+        let new = icon(at: bounds.minX + bounds.width * 0.4)
+        host.anchorIcon = old
+        host.freshIcon = parked ? icon(at: bounds.minX - 1) : new
+        let panel = ThawBarPanel(pointerLocation: { nil }, pointerInEmptyMenuBarSpace: { _ in false })
+        defer { panel.close() }
+        panel.performSetup(host: host, spaceOrDisplayChanges: Empty<Void, Never>(completeImmediately: false))
+        panel.dismissesOnOutsideClick = false
+        panel.show(section: .hidden, on: screen)
+        #expect(abs(panel.frame.midX - old.cachedBounds.midX) < 1)
+
+        await panel.freshAnchor.waitUntilFinished()
+        #expect(abs(panel.frame.midX - (parked ? old : new).cachedBounds.midX) < 1)
+
+        let later = icon(at: bounds.minX + bounds.width * 0.5)
+        host.anchorIcon = later
+        panel.updateOrigin(for: screen)
+        #expect(abs(panel.frame.midX - later.cachedBounds.midX) < 1, "a frame the host reports later is newer")
+
+        host.anchorIcon = old
+        panel.updateOrigin(for: screen)
+        #expect(abs(panel.frame.midX - old.cachedBounds.midX) < 1, "the icon can be moved back")
     }
 
     @Test("A folder bar that is replaced no longer hangs from the bar")

@@ -133,6 +133,18 @@ final class ThawBarAppHost: ThawBarHost {
         }
     }
 
+    /// Reads only Thaw's own items, which takes milliseconds. While the bar is covered, the icon's place beneath
+    /// the cover is the one to use.
+    func freshAnchorIcon() async -> ThawBarAnchorIcon? {
+        guard let itemManager = appState?.itemManager, itemManager.coveredBar?.hasPlacesBeneathCover != true,
+              let icon = itemManager.managedItems.first(matching: .visibleControlItem),
+              let fresh = await ClickBoundsRead.ownApp(of: icon)?.first(matching: .visibleControlItem),
+              // The bar can be covered during the read.
+              itemManager.coveredBar?.hasPlacesBeneathCover != true
+        else { return nil }
+        return ThawBarAnchorIcon(windowID: fresh.windowID, cachedBounds: fresh.bounds)
+    }
+
     var anchorIconWindow: NSWindow? {
         appState?.menuBarManager.section(withName: .visible)?.controlItem.window
     }
