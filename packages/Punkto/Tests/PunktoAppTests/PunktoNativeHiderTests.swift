@@ -130,6 +130,16 @@ struct PunktoNativeHiderTests {
         #expect(store.passes.last == ["com.example.other"])
     }
 
+    @Test(arguments: [
+        (NativeAppVisibilityStoreError.untrackedApplications(["com.example.other"]), true),
+        (NativeAppVisibilityStoreError.preferencesChangedExternally, false),
+    ])
+    func `an app Control Center has no record of isn't reported as a failed write`(error: NativeAppVisibilityStoreError, succeeds: Bool) {
+        let store = FakeStore()
+        store.passError = error
+        #expect(hider(store).apply(hiding: ["com.example.app", "com.example.other"]) == succeeds)
+    }
+
     @Test
     func `an app list that can't be written stops an open`() {
         let store = FakeStore()

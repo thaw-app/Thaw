@@ -83,13 +83,13 @@ final class PunktoNativeHider {
         opening.insert(bundleID)
         do {
             try write()
-        } catch where Self.concernsOtherApps(error) {
+        } catch where Self.leftSomeAppsAlone(error) {
             PunktoModel.log.notice("native hiding: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    /// The store throws these after its write, about apps it was asked to hide. The app being opened isn't one.
-    private static func concernsOtherApps(_ error: any Error) -> Bool {
+    /// The store throws these after its write, about apps it was asked to hide and couldn't. An app being opened isn't one.
+    private static func leftSomeAppsAlone(_ error: any Error) -> Bool {
         if case NativeAppVisibilityStoreError.untrackedApplications = error { return true }
         return error is NativeAppHidingShortfall
     }
@@ -159,9 +159,9 @@ final class PunktoNativeHider {
         do {
             try write()
             succeeded = true
-        } catch let shortfall as NativeAppHidingShortfall {
-            // Only some apps were left as they are, which the panel's Native note already covers.
-            PunktoModel.log.notice("native hiding: \(shortfall.localizedDescription, privacy: .public)")
+        } catch where Self.leftSomeAppsAlone(error) {
+            // The panel's Native note already covers those apps.
+            PunktoModel.log.notice("native hiding: \(error.localizedDescription, privacy: .public)")
             succeeded = true
         } catch {
             PunktoModel.log.error("native hiding: \(error.localizedDescription, privacy: .public)")
