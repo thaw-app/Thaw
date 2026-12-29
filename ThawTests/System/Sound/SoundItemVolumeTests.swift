@@ -87,4 +87,12 @@ struct SoundItemVolumeTests {
         #expect(output.writes == 0)
         #expect(output.shown.isEmpty)
     }
+
+    @Test("The Mac's output is offered only when its volume can be set, and its mute only when it has one")
+    func macOutput() {
+        let device = AudioDevices.defaultDevice(input: false).flatMap { AudioDevices.canSetVolume($0) ? $0 : nil }
+        let output = SoundOutput.systemDefault()
+        #expect(output?.volume == device.flatMap(AudioDevices.volume))
+        #expect((output?.setMuted != nil) == (output != nil && device.map(AudioDevices.canMute) == true))
+    }
 }
