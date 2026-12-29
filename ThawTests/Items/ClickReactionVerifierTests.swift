@@ -30,6 +30,10 @@ struct ClickReactionVerifierTests {
     @Test("Only a deliberate close of the known menu ends the wait", arguments: [
         ([10, 11], [42], true),
         ([10, 11], [42, 10], false),
+        // Submenu 99 disappeared before the press. Menu 10 was still visible.
+        ([10, 99], [42], true),
+        ([10, 99], [42, 10], false),
+        ([10, 99], [], false),
         ([10], [10, 11], false),
         ([10], [], false),
         ([99], [42], false),

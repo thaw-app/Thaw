@@ -132,9 +132,11 @@ nonisolated enum ClickReactionVerifier {
     }
 
     static func observe(_ snapshot: Snapshot, onScreen windowIDs: [CGWindowID]) -> Reaction? {
+        // A submenu can disappear between choosing the menus and taking the press snapshot.
+        // At least one must still be visible at the press, then all must be gone.
         // An empty window list can mean the read failed.
-        if !snapshot.closingMenuIDs.isEmpty, !windowIDs.isEmpty,
-           snapshot.closingMenuIDs.isSubset(of: snapshot.onScreenWindowIDs),
+        if !windowIDs.isEmpty,
+           !snapshot.closingMenuIDs.isDisjoint(with: snapshot.onScreenWindowIDs),
            snapshot.closingMenuIDs.isDisjoint(with: windowIDs)
         {
             return .closedMenu
