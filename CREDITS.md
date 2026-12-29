@@ -27,6 +27,7 @@ Listed alphabetically within each language, not by volume.
 ### 🇩🇪 🇦🇹 Deutsch
 
 - ChartFreak
+- Chris-Toffi
 - Frerich Kleyboldt (tantefred)
 - gerstemann
 - J0KER2J0KER
@@ -48,6 +49,7 @@ Listed alphabetically within each language, not by volume.
 - OvercaffeinatedDev
 - rcambrj
 - René (diazdesandi)
+- Sergio Suárez (SergioSG)
 - shiQi (smile7pc)
 - Tomás Pérez (tomy.perez)
 
@@ -62,10 +64,12 @@ Listed alphabetically within each language, not by volume.
 - fxmallen74
 - Jeyh
 - Mathieu Dubart (MathieuDubart)
+- miguel-del-Quebec
 - Nixuge
 - Reinhard Köppl (reinhardkoeppl)
 - rouxken
 - shiQi (smile7pc)
+- st-thomas-real
 - Théo Noël (MrFlappy0)
 
 ### 🇮🇹 Italiano
@@ -181,6 +185,7 @@ Listed alphabetically within each language, not by volume.
 - Asher (looseboy)
 - Calvin Walker (aslindon)
 - David (lanssd)
+- GY33
 - Howard (howardhey)
 - hyhcrh
 - jerrys (jerrys1599)

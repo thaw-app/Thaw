@@ -53,7 +53,7 @@ the items under New and Fixed.
 
 ### Fixed
 
-- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click.
+- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click. By @Matlockhole.
 - Thaw no longer shows Control Center App List as allowed when macOS still refuses to read the file you chose, and no longer opens a second file window over the first. By @fkkonkr539.
 - Thaw's memory no longer grows as you show and hide items.
 - From macOS 27.3, asking for access opens System Settings and shows the steps to add Thaw there.
@@ -74,6 +74,8 @@ the items under New and Fixed.
 - Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click. By @berkguneey.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
 - LinearMouse stays in the section you put it in when the battery level it shows changes. Reported by @MeteorSkyOne in [#2059](https://github.com/thaw-app/Thaw/issues/2059).
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Sergio Suárez into Spanish, by Ryuichi Arafune into Japanese, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 ## [3.1.0-beta.2] - 2026-12-26
 
