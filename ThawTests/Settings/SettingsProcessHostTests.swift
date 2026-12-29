@@ -140,8 +140,9 @@ struct SettingsProcessHostTests {
         #expect(Defaults.DefaultValue.settingsInOwnProcess)
     }
 
-    @Test("Nothing starts while the setting is off, or for a pane that needs the app")
+    @Test("Nothing starts while the setting is off, or for a pane that needs the app", .scratchDefaults)
     func declinedOpens() {
+        Defaults.set(false, forKey: .layoutInSettingsProcess)
         #expect(!host(isEnabled: false).show(pane: "General"))
         let host = host()
         #expect(!host.show(pane: "Menu Bar Layout"))
