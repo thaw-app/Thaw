@@ -69,6 +69,11 @@ struct MenuBarAccessPane: View {
             }
             .thawAnimation(ThawMotion.settle, value: settings.showMenuBarTooltips)
             .fullModeOnly()
+
+            ThawSection("On scroll") {
+                soundItemVolumeToggle
+            }
+            .fullModeOnly()
         } chrome: {
             $0.sliderLabelAlignment()
         }
@@ -90,6 +95,14 @@ struct MenuBarAccessPane: View {
                 keyboard shortcut, a Shortcuts action, or the More menu in Settings.
                 """
             )
+    }
+
+    // MARK: - Sound
+
+    private var soundItemVolumeToggle: some View {
+        Toggle(isOn: $settings.changeVolumeOnSoundItem) { NewFeatureLabel("Change volume over the Sound item") }
+            .settingsSearchAnchor("visibility.changeVolumeOnSoundItem")
+            .annotation("Scroll up or down over Sound in the menu bar, and middle-click it to mute. Works with Apple's item and the \(Constants.displayName) one.")
     }
 
     // MARK: - Rehide

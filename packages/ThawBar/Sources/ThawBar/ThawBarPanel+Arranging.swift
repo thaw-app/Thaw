@@ -40,7 +40,7 @@ nonisolated enum ThawBarMove: CaseIterable {
 
     /// Along the row, or along the column.
     static func actions(in layout: ThawBarLayout) -> [Self] {
-        layout == .vertical ? [.up, .down] : [.left, .right]
+        layout == .vertical || layout == .list ? [.up, .down] : [.left, .right]
     }
 
     var actionName: LocalizedStringKey {

@@ -297,3 +297,25 @@ public enum SLSConnectionNotifications {
         return unsafeBitCast(symbol, to: Register.self)
     }()
 }
+
+/// The window server's window events, loaded at runtime for the same reason.
+enum SLSWindowNotifications {
+    /// Event id, payload, payload length, context.
+    typealias Proc = @convention(c) (UInt32, UnsafeMutableRawPointer?, Int, UnsafeMutableRawPointer?) -> Void
+
+    /// Callback, event id, context.
+    typealias RegisterForAll = @convention(c) (Proc, UInt32, UnsafeMutableRawPointer?) -> CGError
+
+    /// Connection, window IDs, count. The IDs replace the ones asked for before.
+    typealias Request = @convention(c) (CGSConnectionID, UnsafePointer<CGWindowID>, Int32) -> CGError
+
+    static let registerForAll = symbol("SLSRegisterNotifyProc", as: RegisterForAll.self)
+    static let request = symbol("SLSRequestNotificationsForWindows", as: Request.self)
+
+    private static func symbol<Function>(_ name: String, as type: Function.Type) -> Function? {
+        guard let handle = dlopen(SharedConstants.skyLightFrameworkPath, RTLD_LAZY), let symbol = dlsym(handle, name) else {
+            return nil
+        }
+        return unsafeBitCast(symbol, to: type)
+    }
+}

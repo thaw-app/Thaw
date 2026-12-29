@@ -323,7 +323,22 @@ extension HIDEventManager {
         }
     }
 
+    /// Whether the mouse-moved event tap should be active based on current settings.
+    func needsMouseMovedTap(appState: AppState) -> Bool {
+        configuration.showOnHover ||
+            configuration.showMenuBarTooltips ||
+            appState.settings.displaySettings.isAlwaysShowEnabledOnAnyDisplay
+    }
+
     // MARK: Handle Show On Scroll
+
+    /// A scroll that started on the Sound item is only ever the volume's.
+    func receiveScroll(_ event: NSEvent) {
+        guard isEnabled, let appState, !handleSoundItemScroll(with: event, appState: appState) else { return }
+        if configuration.showOnScroll, let screen = NSScreen.activeMenuBarScreenOrMain {
+            handleShowOnScroll(with: event, appState: appState, screen: screen)
+        }
+    }
 
     /// Reveals or puts away the hidden section when the user scrolls over
     /// empty menu bar space or Thaw's icon, following the direction of the gesture.

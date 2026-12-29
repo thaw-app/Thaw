@@ -145,6 +145,7 @@ struct SettingsSidebarPaneList: View {
     let navigationState: AppNavigationState
     /// Pages whose module is off, left out of the list.
     var turnedOff: Set<SettingsNavigationIdentifier> = []
+    @State private var newPages: Set<SettingsNavigationIdentifier> = []
 
     private var isSearching: Bool {
         !searchModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -161,9 +162,16 @@ struct SettingsSidebarPaneList: View {
             current: current,
             showsSelection: SettingsSidebarPanes.showsSelection(current: current, isSearching: isSearching),
             select: { SettingsSidebarPanes.open($0, searchModel: searchModel, navigationState: navigationState) },
-            title: { Text($0.title(simpleMode: isSimpleMode)) },
+            title: {
+                let title = Text($0.title(simpleMode: isSimpleMode))
+                return newPages.contains($0) ? NewFeatures.tagged(title) : title
+            },
             spokenTitle: { String(localized: $0.title(simpleMode: isSimpleMode)) },
             icon: { $0.iconResource(simpleMode: isSimpleMode).view }
         )
+        .onChange(of: current, initial: true) { _, page in
+            newPages = NewFeatures.opened(page, simpleMode: isSimpleMode)
+        }
+        .onChange(of: isSimpleMode) { newPages = NewFeatures.opened(current, simpleMode: isSimpleMode) }
     }
 }

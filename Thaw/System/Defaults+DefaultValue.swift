@@ -20,6 +20,7 @@ extension Defaults {
         static let showOnClick = true
         static let showOnHover = false
         static let showOnScroll = true
+        static let changeVolumeOnSoundItem = false
         static let autoRehide = true
         static let rehideStrategy: RehideStrategy = .smart
         static let rehideInterval: TimeInterval = 15

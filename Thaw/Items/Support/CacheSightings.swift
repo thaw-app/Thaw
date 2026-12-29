@@ -31,9 +31,9 @@ final class CacheSightings {
 
     private var appleDrawn = [String: ContinuousClock.Instant]()
     private var lastInCache = [String: Date]()
-    /// By bundle namespace: when the latest complete arrow-down reads in a row listed the app, oldest first.
+    /// By bundle namespace: when complete arrow-down reads in a row listed the app, oldest first.
     private var appListed = [String: [Date]]()
-    /// When the latest complete reads with the arrow down came, oldest first.
+    /// When complete reads with the arrow down came, oldest first.
     private var arrowDownReads = [Date]()
 
     /// How many launches in a row each app let the wait for its item run out.
@@ -75,12 +75,19 @@ final class CacheSightings {
 
     /// Only for a complete read with the arrow down: an app such a read lacks starts over.
     func recordAppsListed(_ items: [MenuBarItem], at now: Date = Date()) {
-        arrowDownReads = Array((arrowDownReads + [now]).suffix(Self.appListedReads))
+        arrowDownReads = Self.trimmed(arrowDownReads + [now], at: now)
         let apps = Set(items.map { FoldedAbsentees.namespace(of: MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) })
         appListed = appListed.filter { apps.contains($0.key) }
         for app in apps {
-            appListed[app] = Array(((appListed[app] ?? []) + [now]).suffix(Self.appListedReads))
+            appListed[app] = Self.trimmed((appListed[app] ?? []) + [now], at: now)
         }
+    }
+
+    /// Starts at the latest read that is old enough and has enough reads after it, so a burst of reads,
+    /// as when Edit switches apps off and on, does not push out the one that already settled the question.
+    private static func trimmed(_ reads: [Date], at now: Date) -> [Date] {
+        let settled = reads.dropLast(appListedReads - 1).lastIndex { now.timeIntervalSince($0) >= appListedAge }
+        return Array(reads[(settled ?? reads.startIndex)...])
     }
 
     /// The oldest of the app's latest reads in a row, once there are enough of them over a long enough time.

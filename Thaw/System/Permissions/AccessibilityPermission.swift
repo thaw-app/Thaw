@@ -33,10 +33,11 @@ final class AccessibilityPermission: Permission {
                 AccessibilitySettingsPane.isGranted
             },
             request: { completion in
-                // The prompt returns before the person answers, so untrusted means prompted, not yet refused. A limited grant
-                // gets no prompt, so System Settings opens at the list to widen it.
+                // Before macOS 27.3 the prompt returns before the person answers, so untrusted means prompted, not yet
+                // refused. From 27.3 asking shows nothing, so System Settings opens at the list. Asking still puts Thaw
+                // among the recently requested apps there.
                 let trusted = AXHelpers.isProcessTrusted(prompt: true)
-                completion(trusted && AccessibilitySettingsPane.isGranted, !trusted)
+                completion(trusted && AccessibilitySettingsPane.isGranted, !trusted && AccessibilitySettingsPane.current().showsPrompt)
             },
             stub: stub
         )
@@ -53,6 +54,11 @@ enum AccessibilitySettingsPane: Equatable {
 
     static func current(on version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> Self {
         (version.majorVersion, version.minorVersion) >= (27, 3) ? .protectionOverride : .accessibility
+    }
+
+    /// Whether asking for the grant shows a prompt. From macOS 27.3 the person adds the app to the list by hand.
+    var showsPrompt: Bool {
+        self == .accessibility
     }
 
     /// Trusted for every app. Thaw reads every app's menu bar items, so a grant limited to
@@ -83,7 +89,7 @@ enum AccessibilitySettingsPane: Equatable {
         case .accessibility:
             String(localized: "Turn on \(appName) in \(list).")
         case .protectionOverride:
-            String(localized: "In macOS's warning, click OK on each item, then \(text(.allowOverride)). If you closed it, click + in \(list), choose \(appName), then \(text(.overrideProtections)). \(appName) uses this only for your menu bar.")
+            String(localized: "In \(list), click +, choose \(appName), then \(text(.overrideProtections)). In macOS's warning, click OK on each item, then \(text(.allowOverride)). \(appName) uses this only for your menu bar.")
         }
     }
 

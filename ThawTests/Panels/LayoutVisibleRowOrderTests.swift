@@ -31,4 +31,23 @@ struct LayoutVisibleRowOrderTests {
         let listed = LayoutDisplayedItems.authoredOrdered(items, own: saved, visible: saved)
         #expect(listed.map(\.uniqueIdentifier) == saved)
     }
+
+    @Test("An item saved after the Clock is listed before Control Center and the Clock", .scratchDefaults)
+    @MainActor
+    func fixedItemsStayLast() {
+        let world = LayoutEditorWorld()
+        let app = LayoutEditorWorld.item("App"), helper = LayoutEditorWorld.item("Helper")
+        let fixed = ["com.apple.menuextra.controlcenter", "com.apple.menuextra.clock"].map {
+            LayoutEditorWorld.item(MenuBarItemTag(namespace: .menuBarAgent, title: $0))
+        }
+        let saved = [app] + fixed + [helper]
+        let controller = RecordingSectionController(order: [.visible: saved.map(\.uniqueIdentifier)])
+        world.appState.menuBarManager.sectionController = controller
+        world.appState.itemManager.host.isNativeHidingActive = { true }
+        var inventory = MenuBarItemCache(displayID: 1)
+        inventory[.visible] = saved
+
+        let listed = LayoutDisplayedItems.items(in: .visible, from: inventory, appState: world.appState, replacedOriginals: [])
+        #expect(listed.map(\.uniqueIdentifier) == ([app, helper] + fixed).map(\.uniqueIdentifier))
+    }
 }

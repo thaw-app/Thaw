@@ -78,12 +78,13 @@ struct ThawBarContentView: View {
         itemSizing.itemSpacing(points: arrangement.itemSpacing)
     }
 
-    private var horizontalPadding: CGFloat {
+    var horizontalPadding: CGFloat {
         ThawSpacing.base
     }
 
-    private var verticalPadding: CGFloat {
-        !isInMenuBar && host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
+    var verticalPadding: CGFloat {
+        if layout == .list { return ThawSpacing.compact }
+        return !isInMenuBar && host.hasNotch(screen) && outline.hasRoundedShape ? 2 : 0
     }
 
     var contentHeight: CGFloat {
@@ -109,11 +110,15 @@ struct ThawBarContentView: View {
     }
 
     private func totalContentHeight(items: [MenuBarItem]) -> CGFloat {
+        // A message takes the place of the items.
+        guard !items.isEmpty else { return barHeight }
         switch layout {
-        case .horizontal:
+        case .horizontal, .split:
             return barHeight
         case .vertical:
             return CGFloat(items.count) * itemRowHeight
+        case .list:
+            return CGFloat(items.count) * itemRowHeight + CGFloat(items.count - 1) * itemSpacing
         case .grid:
             let rowCount = Int(ceil(Double(items.count) / Double(gridColumns)))
             return CGFloat(rowCount) * itemRowHeight
@@ -124,7 +129,12 @@ struct ThawBarContentView: View {
         ThawBarBorderShape.thawBarClip(height: cornerHeight, roundness: outline.cornerRoundness)
     }
 
-    func itemView(for item: MenuBarItem, image: MenuBarItemDisplayImage?, at index: Int) -> ThawBarItemView {
+    func itemView(
+        for item: MenuBarItem,
+        image: MenuBarItemDisplayImage?,
+        at index: Int,
+        listColumns: ThawBarListColumns? = nil
+    ) -> ThawBarItemView {
         ThawBarItemView(
             source: source,
             host: host,
@@ -135,6 +145,7 @@ struct ThawBarContentView: View {
             sizing: itemSizing,
             label: itemLabel,
             glyphRowHeight: glyphRowHeight,
+            listStyle: listColumns.map { ThawBarItemListStyle(columns: $0, metrics: listMetrics, height: itemRowHeight) },
             tooltipDelay: host.tooltipDelay,
             displayImage: image,
             isKeyboardFocused: keyboardFocus.index == index,
@@ -181,36 +192,17 @@ struct ThawBarContentView: View {
         // Pictures are keyed by item tag, so the layout works with the entries' items.
         let items = source.entries(on: screen.thawBarDisplayID).map(\.item)
         let outline = self.outline
-        let clipShape = self.clipShape
-        ZStack {
-            // The host's backdrop and ink, clipped here so its own view needn't.
+        Group {
             if isInMenuBar {
                 host.menuBarChrome(paddedContent(items: items), on: screen)
                     // Clicks fall through a window where it is fully clear.
                     .background(Color.black.opacity(0.01))
+            } else if isInPieces(items) {
+                content(items: items)
             } else {
-                host.chrome(
-                    paddedContent(items: items)
-                        // On the host's backdrop and under the items.
-                        .background { beam(.spill, along: clipShape) },
-                    shape: clipShape,
-                    on: screen
-                )
-                .clipShape(clipShape)
-            }
-
-            if !isInMenuBar, let border = outline.border {
-                // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
-                ThawBarBorderShape.thawBarBorder(
-                    height: cornerHeight,
-                    roundness: outline.cornerRoundness,
-                    borderWidth: border.width
-                )
-                .stroke(lineWidth: border.width)
-                .foregroundStyle(Color(cgColor: border.color))
+                glass { paddedContent(items: items) }
             }
         }
-        .overlay { beam(.edge, along: clipShape) }
         .padding(Self.floatInset)
         // The panel supplies the shadow; another here enters its alpha mask and adds a second contour.
         // show() sets it, and this follows a change while the bar is open.
@@ -219,12 +211,12 @@ struct ThawBarContentView: View {
             panel?.invalidateShadow()
         }
         .frame(maxWidth: screen.frame.width)
-        .fixedSize(horizontal: true, vertical: layout == .horizontal)
+        .fixedSize(horizontal: true, vertical: layout.isRow)
         // Keep keyboard focus in range and map arrows to the current layout.
         .onChange(of: KeyboardLayoutKey(ids: items.map(\.uniqueIdentifier), layout: layout, columns: gridColumns), initial: true) { _, key in
             let arrangement: ThawBarKeyboardFocus.Arrangement = switch key.layout {
-            case .horizontal: .row
-            case .vertical: .column
+            case .horizontal, .split: .row
+            case .vertical, .list: .column
             case .grid: .grid(columns: key.columns)
             }
             keyboardFocus.update(itemCount: key.ids.count, arrangement: arrangement)
@@ -260,9 +252,36 @@ struct ThawBarContentView: View {
     /// The inset around the glass that makes it read as a floating bar.
     static let floatInset: CGFloat = 5
 
+    /// The host's backdrop and ink around content, clipped here so its own view needn't, with the border and beam.
+    func glass(@ViewBuilder _ content: () -> some View) -> some View {
+        let clipShape = self.clipShape
+        return ZStack {
+            host.chrome(
+                content()
+                    // On the host's backdrop and under the items.
+                    .background { beam(.spill, along: clipShape) },
+                shape: clipShape,
+                on: screen
+            )
+            .clipShape(clipShape)
+
+            if let border = outline.border {
+                // Trace the clip; omit the square-corner top edge to avoid the display's rounded-corner clipping.
+                ThawBarBorderShape.thawBarBorder(
+                    height: cornerHeight,
+                    roundness: outline.cornerRoundness,
+                    borderWidth: border.width
+                )
+                .stroke(lineWidth: border.width)
+                .foregroundStyle(Color(cgColor: border.color))
+            }
+        }
+        .overlay { beam(.edge, along: clipShape) }
+    }
+
     private func paddedContent(items: [MenuBarItem]) -> some View {
         Group {
-            if layout == .horizontal {
+            if layout.isRow {
                 content(items: items).frame(height: barHeight)
             } else {
                 content(items: items)

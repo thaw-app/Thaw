@@ -16,7 +16,6 @@ nonisolated extension SearchIndex {
             title: "Round screen corners",
             descriptionText: String(localized: "Draws black over the corners of every display, so they look rounded."),
             pane: .menuBarAppearance,
-            section: "Screen corners",
             keywords: String(
                 localized: "corners, rounded, radius, screen, display",
                 comment: "Words that find the Round screen corners setting in Settings search, separated by commas."
@@ -31,6 +30,17 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "dynamic, light, dark, appearance, mode",
                 comment: "Words that find the Separate looks for Light and Dark Mode setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
+            id: "appearance.showsOnlyWhenWindowTouches",
+            title: "Only when a window touches the menu bar",
+            descriptionText: String(localized: "The menu bar stays clear on a display until a window reaches it."),
+            pane: .menuBarAppearance,
+            keywords: String(
+                localized: "window, maximized, transparent, clear, desktop, automatic",
+                comment: "Words that find the Only when a window touches the menu bar setting in Settings search, separated by commas."
             ).searchTerms,
             property: nil
         ),

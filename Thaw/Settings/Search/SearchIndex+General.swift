@@ -230,5 +230,17 @@ nonisolated extension SearchIndex {
             ).searchTerms,
             property: .thawBar("useThawBarOnNotchOverflow")
         ),
+        SearchEntry(
+            id: "general.thawBarHandOff",
+            title: "Show hidden items in an approved app",
+            descriptionText: String(localized: "An app you approved in Privacy can show these items itself, in the notch for example."),
+            pane: .thawBar,
+            section: "Options for all displays",
+            keywords: String(
+                localized: "ice bar, thaw bar, notch, hand off, partner, approved app, links",
+                comment: "Words that find the Show hidden items in an approved app setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: .thawBar("thawBarHandOff")
+        ),
     ]
 }

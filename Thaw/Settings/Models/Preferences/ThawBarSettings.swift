@@ -32,6 +32,14 @@ final class ThawBarSettings: SettingsURIHandling {
         }
     }
 
+    /// Whether an approved app that draws the Thaw Bar's items shows them in the Thaw Bar's place.
+    var thawBarHandOff = Defaults.DefaultValue.thawBarHandOff {
+        didSet {
+            guard oldValue != thawBarHandOff else { return }
+            Defaults.set(thawBarHandOff, forKey: .thawBarHandOff)
+        }
+    }
+
     // MARK: - Deprecated (Per-Display Migration)
 
     // These properties are kept for one release cycle for downgrade safety.
@@ -84,6 +92,7 @@ final class ThawBarSettings: SettingsURIHandling {
     func loadInitialState() {
         Defaults.ifPresent(key: .lockThawBarPosition, assign: &lockThawBarPosition)
         Defaults.ifPresent(key: .useThawBarOnNotchOverflow, assign: &useThawBarOnNotchOverflow)
+        Defaults.ifPresent(key: .thawBarHandOff, assign: &thawBarHandOff)
         Defaults.ifPresent(key: .useThawBar, assign: &useThawBar)
         Defaults.ifPresent(key: .useThawBarOnlyOnNotchedDisplay, assign: &useThawBarOnlyOnNotchedDisplay)
         Defaults.ifPresent(key: .thawBarLocationOnHotkey, assign: &thawBarLocationOnHotkey)
@@ -98,6 +107,7 @@ final class ThawBarSettings: SettingsURIHandling {
     private static let uriBoolKeys: [String: ReferenceWritableKeyPath<ThawBarSettings, Bool>] = [
         "lockThawBarPosition": \.lockThawBarPosition,
         "useThawBarOnNotchOverflow": \.useThawBarOnNotchOverflow,
+        "thawBarHandOff": \.thawBarHandOff,
         "useThawBarOnlyOnNotchedDisplay": \.useThawBarOnlyOnNotchedDisplay,
         "thawBarLocationOnHotkey": \.thawBarLocationOnHotkey,
     ]

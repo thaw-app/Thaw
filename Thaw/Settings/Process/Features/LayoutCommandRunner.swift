@@ -141,6 +141,7 @@ struct LayoutCommandRunner {
         case let .remove(id): manager.removeSpacer(id: id, undoManager: undoManager)
         case let .setWidth(width, id): manager.setWidth(width, for: id, undoManager: undoManager)
         case let .setMark(mark, id): manager.setMark(mark, for: id, undoManager: undoManager)
+        case let .setText(text, id): manager.setText(text, for: id, undoManager: undoManager)
         case let .setColor(color, id): manager.setColor(color?.cgColor, for: id)
         }
     }

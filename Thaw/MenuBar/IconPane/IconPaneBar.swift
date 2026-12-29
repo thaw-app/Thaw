@@ -10,14 +10,13 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The bar under the sidebar's cards: Thaw's icon and name, then the list switch, Settings, More and the pin. While
+/// The bar under the sidebar's cards: Thaw's name, then the list switch, Settings, More and the pin. While
 /// apps are selected it acts on them instead.
 struct IconPaneBar: View {
     let state: IconPaneState
     let run: (IconPaneCommand) -> Void
     /// Whether an update waits, which marks More.
     let updateAvailable: Bool
-    @ThawScaledMetric private var appIcon = PanelMetrics.appIcon
 
     var body: some View {
         let selected = state.selectedApps
@@ -39,16 +38,9 @@ struct IconPaneBar: View {
 
     private var appBar: some View {
         HStack(spacing: ThawSpacing.hairline) {
-            HStack(spacing: ThawSpacing.base) {
-                Image(.thawGlyph)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: appIcon, height: appIcon)
-                    .accessibilityHidden(true)
-                Text(verbatim: Constants.displayName)
-                    .font(ThawType.label)
-                    .lineLimit(1)
-            }
+            Text(verbatim: Constants.displayName)
+                .font(ThawType.label)
+                .lineLimit(1)
             Spacer(minLength: ThawSpacing.base)
             IconPaneAppList.layoutToggle(state: state, place: .bar)
             settings

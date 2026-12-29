@@ -211,6 +211,14 @@ final class ThawBarItemSource: ThawBarSource {
         return result.map(\.uniqueIdentifier) == items.map(\.uniqueIdentifier) ? nil : result
     }
 
+    func groups(in entries: [ThawBarEntry]) -> [[Int]] {
+        appState.itemGroupManager.resolvedGroups(for: entries.map(\.item)).map(\.memberIndices)
+    }
+
+    func appIcon(for entry: ThawBarEntry) -> NSImage? {
+        OverflowFallbackIcon.appIcon(besideReadingOf: entry.item)
+    }
+
     /// Cached, because the bar asks on every draw and an app's name otherwise mints an NSRunningApplication.
     func name(for entry: ThawBarEntry) -> String {
         // The cached name would outlive a rename of the folder.

@@ -13,7 +13,7 @@ import Testing
 @MainActor
 @Suite("Settings that gained rows", .serialized, .scratchDefaults)
 struct SettingsMissingRowsTests {
-    @Test("Simple Mode names a way back that works")
+    @Test("The welcome names a way back that works")
     func simpleModeHelp() {
         #expect(SimpleModeHowItWorks.show(showsIcon: true, showsOnClick: true).contains("icon to show"))
         let noIcon = SimpleModeHowItWorks.show(showsIcon: false, showsOnClick: true)
@@ -33,15 +33,6 @@ struct SettingsMissingRowsTests {
         settings.general.showThawIcon = true
         settings.visibility.swapOnThawIconClick = true
         #expect(SimpleModeHowItWorks.show(settings: settings).contains("swap"))
-    }
-
-    @Test("The page with the picture teaches the drag there first, and ⌘-dragging second")
-    func simpleModeTeachesThePicture() throws {
-        let text = SimpleModeHowItWorks.hideInPicture
-        let below = try #require(text.range(of: "below"))
-        let command = try #require(text.range(of: "⌘"))
-        #expect(below.lowerBound < command.lowerBound)
-        #expect(SimpleModeHowItWorks.hide.contains("⌘"), "the welcome has no picture to drag in")
     }
 
     @Test("Privacy questions open the website's trust page or Discord")

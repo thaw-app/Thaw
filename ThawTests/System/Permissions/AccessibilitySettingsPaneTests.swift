@@ -34,13 +34,19 @@ struct AccessibilitySettingsPaneTests {
         #expect(AccessibilitySettingsPane.current(on: Self.version(28, 0)) == .protectionOverride)
     }
 
+    @Test("Asking shows a prompt only before macOS 27.3")
+    func promptByVersion() {
+        #expect(AccessibilitySettingsPane.current(on: Self.version(27, 2)).showsPrompt)
+        #expect(!AccessibilitySettingsPane.current(on: Self.version(27, 3)).showsPrompt)
+    }
+
     @Test("The hints use System Settings' own words")
     func hints() {
         let arrow = Constants.menuArrow
         #expect(AccessibilitySettingsPane.declinedHint(on: .accessibility, appName: "Thaw", text: Self.label) == "Turn on Thaw in P \(arrow) A.")
         #expect(
             AccessibilitySettingsPane.declinedHint(on: .protectionOverride, appName: "Thaw", text: Self.label)
-                == "In macOS's warning, click OK on each item, then W. If you closed it, click + in P \(arrow) O, choose Thaw, then B. Thaw uses this only for your menu bar."
+                == "In P \(arrow) O, click +, choose Thaw, then B. In macOS's warning, click OK on each item, then W. Thaw uses this only for your menu bar."
         )
         #expect(
             AccessibilitySettingsPane.limitedHint(appName: "Thaw", text: Self.label)

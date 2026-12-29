@@ -15,9 +15,7 @@ import SwiftUI
 nonisolated enum Defaults {
     /// The store every accessor below reads and writes, and MenuBarEngineDefaults follows.
     ///
-    /// Tests and Xcode previews assign this, pointing at a scratch suite, since
-    /// per-key restore cannot protect the real domain under parallel tests. The
-    /// unchecked annotation covers that setup reassignment.
+    /// Tests and Xcode previews point it at a scratch suite, as parallel tests share the real domain; hence the unchecked annotation.
     static nonisolated(unsafe) var store: UserDefaults = .standard {
         didSet {
             MenuBarEngineDefaults.store = store
@@ -121,6 +119,7 @@ nonisolated enum Defaults {
             // Unregistered so their migrations can see they're unset: .settingsAppearance, .rightClickOpensMenu, .enableNativeAppHiding.
             .lockThawBarPosition: DefaultValue.lockThawBarPosition,
             .useThawBarOnNotchOverflow: DefaultValue.useThawBarOnNotchOverflow,
+            .thawBarHandOff: DefaultValue.thawBarHandOff,
             .roundScreenCorners: DefaultValue.roundScreenCorners,
             .showLookOnBuiltInDisplayOnly: DefaultValue.showLookOnBuiltInDisplayOnly,
             .screenCornerRadius: DefaultValue.screenCornerRadius,
@@ -131,6 +130,7 @@ nonisolated enum Defaults {
             .showOnClick: DefaultValue.showOnClick,
             .showOnHover: DefaultValue.showOnHover,
             .showOnScroll: DefaultValue.showOnScroll,
+            .changeVolumeOnSoundItem: DefaultValue.changeVolumeOnSoundItem,
             .autoRehide: DefaultValue.autoRehide,
             .rehideStrategy: DefaultValue.rehideStrategy.rawValue,
             .rehideInterval: DefaultValue.rehideInterval,
@@ -156,9 +156,8 @@ nonisolated enum Defaults {
             .alwaysUseAppIconForMenuBarItems: DefaultValue.alwaysUseAppIconForMenuBarItems,
             .captureHiddenItemsAutomatically: DefaultValue.captureHiddenItemsAutomatically,
             .enableMenuBarItemDescenders: DefaultValue.enableMenuBarItemDescenders,
-            // .enableSwapBar
-            // Not registered: the legacy-key migration runs only while this
-            // is unset, and unset already reads as false.
+            // .enableSwapBar isn't registered: the legacy-key migration runs only while this is
+            // unset, and unset already reads as false.
             .swapOnThawIconClick: DefaultValue.swapOnThawIconClick,
             .searchOnThawIconClick: DefaultValue.searchOnThawIconClick,
             .showAlwaysHiddenOnIconDoubleClick: DefaultValue.showAlwaysHiddenOnIconDoubleClick,
@@ -238,6 +237,7 @@ extension Defaults {
         case spaceMenuBarChoices = "SpaceMenuBarChoices"
         case lockThawBarPosition = "LockThawBarPosition"
         case useThawBarOnNotchOverflow = "UseThawBarOnNotchOverflow"
+        case thawBarHandOff = "ThawBarHandOff"
         case roundScreenCorners = "RoundScreenCorners"
         case showLookOnBuiltInDisplayOnly = "ShowLookOnBuiltInDisplayOnly"
         case screenCornerRadius = "ScreenCornerRadius"
@@ -250,6 +250,7 @@ extension Defaults {
         case showOnClick = "ShowOnClick"
         case showOnHover = "ShowOnHover"
         case showOnScroll = "ShowOnScroll"
+        case changeVolumeOnSoundItem = "ChangeVolumeOnSoundItem"
         case autoRehide = "AutoRehide"
         case rehideStrategy = "RehideStrategy"
         case rehideInterval = "RehideInterval"
@@ -311,9 +312,8 @@ extension Defaults {
         case diagnosticRestrictionSceneProbes = "Thaw.diagnosticRestrictionSceneProbes"
         case diagnosticRestrictionProbeHiddenTriggerPress = "Thaw.diagnosticRestrictionProbeHiddenTriggerPress"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
-        /// Hangs a small readout below a menu bar item while the pointer
-        /// rests on it. Read live so the descenders appear and disappear
-        /// without relaunching.
+        /// Hangs a small readout below a menu bar item while the pointer rests on it.
+        /// Read live so the descenders appear and disappear without relaunching.
         case enableMenuBarItemDescenders = "EnableMenuBarItemDescenders"
         /// The Swap bar: a floating strip at the bottom of the pointer's
         /// display that swaps the shown and hidden groups, with the active
@@ -348,9 +348,8 @@ extension Defaults {
         case enableTextInputTakeover = "EnableTextInputTakeover"
         case optInStandIns = "OptInStandIns"
         case zenModeWhileRecording = "ZenModeWhileRecording"
-        /// Where the recording watch's announcements appear. Stored as the
-        /// enum's string tag, since the display case carries an associated
-        /// UUID that a raw value cannot hold.
+        /// Where the recording watch's announcements appear. Stored as the enum's string tag,
+        /// since the display case carries an associated UUID that a raw value cannot hold.
         case recordingWatchScreen = "RecordingWatchScreen"
         /// Where along the top of the chosen display the recording watch's
         /// announcements appear. Stored as the placement's raw value.
@@ -358,9 +357,8 @@ extension Defaults {
         case enableDesktopMenuHiding = "EnableDesktopMenuHiding"
         /// Persisted per-item volatility records. JSON blob keyed by tagIdentifier; see MenuBarItemVolatilityIndex.
         case menuBarItemVolatilityIndex = "MenuBarItemVolatilityIndex"
-        /// Width in points of the debug overflow spacer status item
-        /// (chevron-herding experiment). 0 or absent = no spacer. See
-        /// OverflowSpacer.
+        /// Width in points of the debug overflow spacer status item (chevron-herding experiment).
+        /// 0 or absent = no spacer. See OverflowSpacer.
         case debugOverflowSpacerWidth = "Thaw.debugOverflowSpacerWidth"
 
         // MARK: Search
@@ -383,6 +381,9 @@ extension Defaults {
         /// means a fresh install, which never gets the What's New sheet.
         case lastWhatsNewVersion = "LastWhatsNewVersion"
 
+        /// Pages opened since a release tagged them as new, each named with that release.
+        case seenNewFeaturePages = "SeenNewFeaturePages"
+
         // MARK: Menu Bar Item Custom Names
 
         case menuBarItemCustomNames = "MenuBarItemCustomNames"
@@ -402,9 +403,8 @@ extension Defaults {
 
         // MARK: Internal (Event Delivery)
 
-        /// Items whose owners have recently failed to answer synthetic
-        /// events, keyed by namespace and title. Managed by
-        /// MenuBarItemFailureLedger; not exposed in Settings.
+        /// Items whose owners have recently failed to answer synthetic events, keyed by
+        /// namespace and title. Managed by MenuBarItemFailureLedger; not exposed in Settings.
         case unresponsiveMenuBarItems = "UnresponsiveMenuBarItems"
 
         /// Items whose moves have repeatedly returned cannotComplete and are

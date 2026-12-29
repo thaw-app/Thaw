@@ -235,6 +235,16 @@ struct ThawBarSettingsPane: View {
         )
         .settingsSearchAnchor("general.lockThawBarPosition")
         .annotation("Keeps the \(Constants.displayName) Bar where it opens. Turn off to drag it by its background; it opens in its usual place again next time.")
+
+        Toggle(isOn: Binding(
+            get: { appState.settings.thawBar.thawBarHandOff },
+            set: { appState.settings.thawBar.thawBarHandOff = $0 }
+        )) {
+            NewFeatureLabel("Show hidden items in an approved app")
+        }
+        .annotation("An app you approved in Privacy can show these items itself, in the notch for example. \(Constants.displayName) asks it to, and opens the \(Constants.displayName) Bar if the app doesn't answer.")
+        .settingsSearchAnchor("general.thawBarHandOff")
+        .fullModeOnly()
     }
 
     private static func shortcutNote(_ placement: ThawBarShortcutPlacement) -> LocalizedStringResource {
@@ -270,7 +280,7 @@ nonisolated enum ThawBarTab: CaseIterable, ThawTab {
         switch self {
         case .display: "display"
         case .look: "paintbrush"
-        case .allDisplays: "rectangle.on.rectangle"
+        case .allDisplays: NewFeatures.areTagged ? "sparkles" : "rectangle.on.rectangle"
         }
     }
 }

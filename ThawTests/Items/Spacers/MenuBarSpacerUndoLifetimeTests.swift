@@ -32,4 +32,33 @@ struct MenuBarSpacerUndoLifetimeTests {
             spacers.removeSpacer(id: spacer.id)
         }
     }
+
+    @Test("Text typed right after another change is a step of its own", arguments: [true, false])
+    func textAfterAnotherChange(isMark: Bool) throws {
+        let spacers = MenuBarSpacerManager()
+        spacers.addSpacer()
+        let id = try #require(spacers.spacers.last?.id)
+        defer { spacers.spacers.map(\.id).forEach { spacers.removeSpacer(id: $0) } }
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        func step(_ change: () -> Void) {
+            undoManager.beginUndoGrouping()
+            change()
+            undoManager.endUndoGrouping()
+        }
+        step { spacers.setText("a", for: id, undoManager: undoManager) }
+        step {
+            if isMark {
+                spacers.setMark(.dot, for: id, undoManager: undoManager)
+            } else {
+                spacers.addSpacer(undoManager: undoManager)
+            }
+        }
+        let count = spacers.spacers.count
+        step { spacers.setText("ab", for: id, undoManager: undoManager) }
+        undoManager.undo()
+        let spacer = try #require(spacers.spacers.first { $0.id == id })
+        #expect(spacer.text == "a" && spacers.spacers.count == count)
+        #expect((spacer.mark == .dot) == isMark)
+    }
 }

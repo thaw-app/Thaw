@@ -90,6 +90,8 @@ nonisolated struct SettingsURIThawBarQuery: Equatable, Sendable {
     let section: String?
     let displayUUID: String?
     let button: String?
+    /// get-items only: the requester shows the items when Thaw posts the present notice.
+    var presents = false
 }
 
 /// The parameters of a launcher operation. Empty values count as absent.
@@ -269,7 +271,8 @@ nonisolated enum SettingsURIParser {
                 ? SettingsURIThawBarQuery(
                     section: parameters.nonEmpty("section"),
                     displayUUID: parameters.nonEmpty("display"),
-                    button: parameters.nonEmpty("button")
+                    button: parameters.nonEmpty("button"),
+                    presents: parameters.nonEmpty("presents") == "true"
                 )
                 : nil
         )

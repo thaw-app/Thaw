@@ -198,6 +198,28 @@ struct LayoutUndoCoverageTests {
         spacers.removeSpacer(id: id)
     }
 
+    @Test("What is typed into a spacer without a pause is one undo step, on one line")
+    func spacerTextUndo() throws {
+        let world = World()
+        let spacers = world.appState.spacerManager
+        spacers.addSpacer()
+        let id = try #require(spacers.spacers.last?.id)
+        let undoManager = history(world)
+
+        record(undoManager) {
+            spacers.setText("Wo", for: id, undoManager: undoManager)
+            spacers.setText("Work\nHome", for: id, undoManager: undoManager)
+        }
+        #expect(spacers.spacers.last?.text == "Work Home")
+        #expect(undoManager.undoActionName == MenuBarSpacerManager.textActionName)
+        undoManager.undo()
+        #expect(spacers.spacers.last?.text == "")
+        #expect(!undoManager.canUndo)
+        undoManager.redo()
+        #expect(spacers.spacers.last?.text == "Work Home")
+        spacers.removeSpacer(id: id)
+    }
+
     @Test("Undo is offered for a removal only while it is the latest step")
     func removalNotice() throws {
         let world = World()

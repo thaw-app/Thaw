@@ -168,9 +168,9 @@ struct ContentView: View {
         [
             "showThawIcon", "showHiddenAppBadges", "customThawIconIsTemplate", "simpleMode",
             "showSettingDescriptions", "showDockIconWithSettings", "blackSettingsBackground",
-            "lockThawBarPosition", "useThawBarOnNotchOverflow",
+            "lockThawBarPosition", "useThawBarOnNotchOverflow", "thawBarHandOff",
             "useThawBarOnlyOnNotchedDisplay", "thawBarLocationOnHotkey",
-            "showOnClick", "showOnHover", "showOnScroll",
+            "showOnClick", "showOnHover", "showOnScroll", "changeVolumeOnSoundItem",
             "autoRehide", "enableAlwaysHiddenSection", "showAllSectionsOnUserDrag",
             "hideApplicationMenus", "enableSecondaryContextMenu", "showMenuBarTooltips",
             "autoZenWhileSharingScreen", "enableDiagnosticLogging",

@@ -139,8 +139,8 @@ struct SettingsURIParserTests {
         let thawBar = SettingsURIThawBarQuery(section: nil, displayUUID: "D", button: "right")
         #expect(open == .launcher(.openItem, SettingsURILauncherQuery(identifier: "x", callback: nil, broadcast: false, requestId: nil, move: nil, thawBar: thawBar)))
 
-        let items = try route("thaw://get-items?section=alwaysHidden&id=x")
-        let itemsQuery = SettingsURIThawBarQuery(section: "alwaysHidden", displayUUID: nil, button: nil)
+        let items = try route("thaw://get-items?section=alwaysHidden&id=x&presents=true")
+        let itemsQuery = SettingsURIThawBarQuery(section: "alwaysHidden", displayUUID: nil, button: nil, presents: true)
         #expect(items == .launcher(.getItems, SettingsURILauncherQuery(identifier: nil, callback: nil, broadcast: false, requestId: nil, move: nil, thawBar: itemsQuery)))
 
         guard case let .launcher(_, query) = try route("thaw://list-items?section=hidden") else {

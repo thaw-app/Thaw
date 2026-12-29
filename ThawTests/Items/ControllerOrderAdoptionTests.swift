@@ -7,6 +7,7 @@
 
 import Foundation
 import MenuBarModel
+import PlatformRuntimeKit
 import Testing
 @testable import Thaw
 
@@ -23,6 +24,21 @@ struct ControllerOrderAdoptionTests {
             .alwaysHidden: ["c"],
         ])
         #expect(saved == ["visible": ["a", "b"], "alwaysHidden": ["c"]])
+    }
+
+    @Test("Battery readings saved in two sections load as one item, in Hidden")
+    func readingsInTwoSectionsLoadHidden() {
+        let app = "com.lujjjh.LinearMouse"
+        let order = RuntimeSectionController.mergeMigratedSectionOrder(
+            sharedOrder: [
+                "visible": ["\(app):Item-0", "\(app): 29%", "\(app): 30%"],
+                "hidden": ["\(app): 39%", "\(app): 51%"],
+            ],
+            legacyOrder: nil,
+            legacyAssignment: nil
+        )
+        #expect(order[.hidden] == ["\(app):Item"])
+        #expect(RuntimeSectionController.assignmentFromOrder(order) == ["\(app):Item": .hidden])
     }
 
     @Test("A mirror keeps the controller's membership even when Thaw already holds the proposal", arguments: [false, true])

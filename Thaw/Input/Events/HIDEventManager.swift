@@ -210,13 +210,17 @@ final class HIDEventManager {
         }
     }
 
+    /// Which scrolls are the Sound item's, and how far they have gone.
+    @ObservationIgnored
+    var soundItemScroll = SoundItemScroll()
+
     // MARK: Monitors
 
-    /// Watches every left and right press, wherever it lands. Purely an
+    /// Watches every left, right and middle press, wherever it lands. Purely an
     /// observer, the press always continues on to whoever it was aimed at.
     @ObservationIgnored
     private(set) lazy var mouseDownMonitor = EventMonitor.universalOncePerPress(
-        for: [.leftMouseDown, .rightMouseDown]
+        for: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
     ) { [weak self] event in
         self?.receiveMouseDown(event)
         return event
@@ -227,6 +231,10 @@ final class HIDEventManager {
         let cgEvent = event.cgEvent
         if let cgEvent, MenuBarEventReplay.isReplay(cgEvent) { return }
         guard isEnabled, let appState else {
+            return
+        }
+        guard event.type != .otherMouseDown else {
+            handleSoundItemMiddleClick(with: event, appState: appState)
             return
         }
         pendingBlankMenuBarPress = nil
@@ -387,14 +395,12 @@ final class HIDEventManager {
         return event
     }
 
-    /// Watches scroll gestures, which can reveal or hide the hidden section.
+    /// Watches scroll gestures, which can change the volume or reveal or hide the hidden section.
     @ObservationIgnored
     private(set) lazy var scrollWheelMonitor = EventMonitor.universal(
         for: .scrollWheel
     ) { [weak self] event in
-        if let self, isEnabled, configuration.showOnScroll, let appState, let screen = NSScreen.activeMenuBarScreenOrMain {
-            handleShowOnScroll(with: event, appState: appState, screen: screen)
-        }
+        self?.receiveScroll(event)
         return event
     }
 
@@ -525,13 +531,6 @@ final class HIDEventManager {
         } else if notificationCenterHotkeyTap.isEnabled {
             notificationCenterHotkeyTap.stop()
         }
-    }
-
-    /// Whether the mouse-moved event tap should be active based on current settings.
-    func needsMouseMovedTap(appState: AppState) -> Bool {
-        configuration.showOnHover ||
-            configuration.showMenuBarTooltips ||
-            appState.settings.displaySettings.isAlwaysShowEnabledOnAnyDisplay
     }
 
     /// Checks the health of event monitors and taps, and attempts

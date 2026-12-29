@@ -25,6 +25,8 @@ nonisolated struct MenuBarAppearanceConfigurationV2: Hashable {
     var isDynamic: Bool
     /// The Thaw Bar's own appearance, when it does not match the menu bar's.
     var thawBarAppearance: ThawBarAppearance
+    /// Whether a display's menu bar stays clear while no window touches it.
+    var showsOnlyWhenWindowTouches = false
 
     /// Only the selected shape's info determines rounding; other shape settings are ignored.
     var hasRoundedShape: Bool {
@@ -99,6 +101,7 @@ nonisolated extension MenuBarAppearanceConfigurationV2: Codable {
         case notchMargin
         case isDynamic
         case thawBarAppearance
+        case showsOnlyWhenWindowTouches
     }
 
     init(from decoder: any Decoder) throws {
@@ -121,7 +124,8 @@ nonisolated extension MenuBarAppearanceConfigurationV2: Codable {
             rightMargin: stored.value(forKey: .rightMargin, or: fallback.rightMargin),
             notchMargin: stored.value(forKey: .notchMargin, or: fallback.notchMargin),
             isDynamic: stored.value(forKey: .isDynamic, or: fallback.isDynamic),
-            thawBarAppearance: stored.decodeIfPresent(ThawBarAppearance.self, forKey: .thawBarAppearance) ?? fallback.thawBarAppearance
+            thawBarAppearance: stored.decodeIfPresent(ThawBarAppearance.self, forKey: .thawBarAppearance) ?? fallback.thawBarAppearance,
+            showsOnlyWhenWindowTouches: stored.value(forKey: .showsOnlyWhenWindowTouches, or: fallback.showsOnlyWhenWindowTouches)
         )
     }
 
@@ -140,6 +144,7 @@ nonisolated extension MenuBarAppearanceConfigurationV2: Codable {
         try values.encode(notchMargin, forKey: .notchMargin)
         try values.encode(isDynamic, forKey: .isDynamic)
         try values.encode(thawBarAppearance, forKey: .thawBarAppearance)
+        try values.encode(showsOnlyWhenWindowTouches, forKey: .showsOnlyWhenWindowTouches)
     }
 }
 
@@ -361,20 +366,6 @@ private nonisolated extension KeyedEncodingContainer {
     /// Encodes a color in ThawColor's representation, matching color(forKey:or:).
     mutating func encode(_ color: CGColor, forKey key: Key) throws {
         try encode(ThawColor(cgColor: color), forKey: key)
-    }
-}
-
-// MARK: - ResolvedThawBarAppearance
-
-/// Resolves inheritance once so the renderer uses one consistent appearance.
-@dynamicMemberLookup
-nonisolated struct ResolvedThawBarAppearance: Hashable {
-    var cornerRoundness: Double
-    var fillConfiguration: MenuBarAppearancePartialConfiguration
-
-    /// Reads a fill value, such as tintKind, straight off the resolved look.
-    subscript<Value>(dynamicMember keyPath: KeyPath<MenuBarAppearancePartialConfiguration, Value>) -> Value {
-        fillConfiguration[keyPath: keyPath]
     }
 }
 

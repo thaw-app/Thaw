@@ -34,6 +34,16 @@ struct SharedSwitchRevealsTests {
         #expect(SharedSwitchReveals.companions(of: main, among: everything) { _ in nil }.isEmpty)
     }
 
+    @Test("Thaw's widgets and helpers hide by themselves, so none brings another along")
+    func thawsOwnItemsShareNoSwitch() {
+        let own = ThawMenuBarIdentity.bundleIdentifier
+        let card = ItemsFixture.item("Card", tag: MenuBarItemTag(namespace: .string("\(own).module.widgets"), title: "Thaw.Card.cpu"))
+        let helper = ItemsFixture.item("Extra", tag: MenuBarItemTag(namespace: .string("\(own).extra.sound"), title: "Extra"))
+        for item in [card, helper] {
+            #expect(SharedSwitchReveals.companions(of: item, among: [card, helper]) { _ in "/Applications/Thaw.app" }.isEmpty)
+        }
+    }
+
     @Test("A nested helper belongs to the app that contains it", arguments: [
         ("/Applications/Main.app", "/Applications/Main.app"),
         ("/Applications/Main.app/Contents/Resources/Helper.app", "/Applications/Main.app"),

@@ -100,6 +100,7 @@ extension AppSettings {
         visibility.showOnClick = Defaults.DefaultValue.showOnClick
         visibility.showOnHover = Defaults.DefaultValue.showOnHover
         visibility.showOnScroll = Defaults.DefaultValue.showOnScroll
+        visibility.changeVolumeOnSoundItem = Defaults.DefaultValue.changeVolumeOnSoundItem
         visibility.autoRehide = Defaults.DefaultValue.autoRehide
         visibility.rehideStrategy = Defaults.DefaultValue.rehideStrategy
         visibility.rehideInterval = Defaults.DefaultValue.rehideInterval
@@ -125,6 +126,7 @@ extension AppSettings {
     func resetThawBar() {
         thawBar.lockThawBarPosition = Defaults.DefaultValue.lockThawBarPosition
         thawBar.useThawBarOnNotchOverflow = Defaults.DefaultValue.useThawBarOnNotchOverflow
+        thawBar.thawBarHandOff = Defaults.DefaultValue.thawBarHandOff
         thawBar.useThawBar = Defaults.DefaultValue.useThawBar
         thawBar.useThawBarOnlyOnNotchedDisplay = Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay
         thawBar.thawBarLocation = Defaults.DefaultValue.thawBarLocation

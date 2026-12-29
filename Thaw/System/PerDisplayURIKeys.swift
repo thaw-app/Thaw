@@ -119,14 +119,14 @@ enum PerDisplayURIKeys {
             kind: .value(
                 accept: { ThawBarLayout.fromString($0).map { String($0.rawValue) } },
                 update: { PerDisplayURIKey.change(to: ThawBarLayout.fromString($0)) { $0.withThawBarLayout($1) } },
-                validValues: "horizontal, vertical, grid (or 0, 1, 2)"
+                validValues: "horizontal, vertical, grid, split, list (or 0-4)"
             ),
             reading: {
                 [
                     "value": String(describing: $0.thawBarLayout),
                     "rawValue": $0.thawBarLayout.rawValue,
                     "type": "enum",
-                    "validValues": ["horizontal": 0, "vertical": 1, "grid": 2],
+                    "validValues": Dictionary(uniqueKeysWithValues: ThawBarLayout.allCases.map { (String(describing: $0), $0.rawValue) }),
                 ]
             }
         ),
