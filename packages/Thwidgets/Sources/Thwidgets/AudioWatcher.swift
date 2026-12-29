@@ -86,13 +86,30 @@ final class AudioWatcher: Sendable {
     /// Never released, since CoreAudio holds a plain pointer to it.
     static let shared = AudioWatcher()
 
-    private struct State {
+    struct State {
         var snapshot: AudioSnapshot?
         var recent = RecentEvents()
         var watched: Set<AudioObjectID> = []
         var isRefreshPending = false
         /// Whether something changed while nobody listened.
         var isStale = false
+
+        /// Takes over a read, and returns the devices to listen to. A failed read changes nothing and is tried again.
+        mutating func take(_ read: AudioSnapshot?, at date: Date) -> [AudioObjectID] {
+            isStale = read == nil
+            guard let read else {
+                snapshot = snapshot ?? AudioSnapshot()
+                return []
+            }
+            if let snapshot {
+                recent.add(read.events(since: snapshot), at: date)
+            }
+            snapshot = read
+            let ids = read.devices.map(\.id)
+            // A device that is gone takes its listeners along, and may come back under the same number.
+            defer { watched = Set(ids) }
+            return ids.filter { !watched.contains($0) }
+        }
     }
 
     private let state = Mutex(State())
@@ -163,19 +180,9 @@ final class AudioWatcher: Sendable {
     }
 
     private func refresh() {
-        let snapshot = AudioReader.snapshot()
-        let new = state.withLock { state in
-            if let old = state.snapshot {
-                state.recent.add(snapshot.events(since: old), at: .now)
-            }
-            state.snapshot = snapshot
-            state.isStale = false
-            let new = snapshot.devices.map(\.id).filter { !state.watched.contains($0) }
-            // A device that is gone takes its listeners along, and may come back under the same number.
-            state.watched = Set(snapshot.devices.map(\.id))
-            return new
-        }
-        announcements.send(snapshot.soundOutput)
+        let read = AudioReader.snapshot()
+        let (new, output) = state.withLock { state in (state.take(read, at: .now), state.snapshot?.soundOutput) }
+        announcements.send(output)
         for device in new {
             watch(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput, of: device)
             watch(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput, of: device)
@@ -203,13 +210,13 @@ enum AudioReader {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
-    static func snapshot() -> AudioSnapshot {
-        let devices = devices()
-        func current(_ selector: AudioObjectPropertySelector) -> AudioDevice? {
-            let id = defaultDevice(selector)
-            return devices.first { $0.id == id }
-        }
-        var snapshot = AudioSnapshot(output: current(kAudioHardwarePropertyDefaultOutputDevice), input: current(kAudioHardwarePropertyDefaultInputDevice), devices: devices)
+    /// Nil when CoreAudio doesn't answer, as while a device comes or goes.
+    static func snapshot() -> AudioSnapshot? {
+        guard let devices = devices(),
+              let output = defaultDevice(kAudioHardwarePropertyDefaultOutputDevice),
+              let input = defaultDevice(kAudioHardwarePropertyDefaultInputDevice)
+        else { return nil }
+        var snapshot = AudioSnapshot(output: devices.first { $0.id == output }, input: devices.first { $0.id == input }, devices: devices)
         if let output = snapshot.output?.id {
             snapshot.volume = value(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput, of: output, default: Float32(0)).map(Double.init)
             snapshot.isMuted = value(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput, of: output, default: UInt32(0)) == 1
@@ -220,30 +227,31 @@ enum AudioReader {
         return snapshot
     }
 
-    static func defaultDevice(_ selector: AudioObjectPropertySelector) -> AudioObjectID {
-        value(selector, of: AudioObjectID(kAudioObjectSystemObject), default: AudioObjectID(kAudioObjectUnknown)) ?? AudioObjectID(kAudioObjectUnknown)
+    /// kAudioObjectUnknown when there is no such device, and nil when the read failed.
+    static func defaultDevice(_ selector: AudioObjectPropertySelector) -> AudioObjectID? {
+        value(selector, of: AudioObjectID(kAudioObjectSystemObject), default: AudioObjectID(kAudioObjectUnknown))
     }
 
     /// The processes with an output running, which some apps keep for a while after the sound stops.
     static func playingProcesses() -> [pid_t] {
-        objects(kAudioHardwarePropertyProcessObjectList).compactMap { process in
+        (objects(kAudioHardwarePropertyProcessObjectList) ?? []).compactMap { process in
             guard value(kAudioProcessPropertyIsRunningOutput, of: process, default: UInt32(0)) == 1 else { return nil }
             return value(kAudioProcessPropertyPID, of: process, default: pid_t(0))
         }
     }
 
-    private static func objects(_ selector: AudioObjectPropertySelector) -> [AudioObjectID] {
+    private static func objects(_ selector: AudioObjectPropertySelector) -> [AudioObjectID]? {
         var address = address(selector)
         let system = AudioObjectID(kAudioObjectSystemObject)
         var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return [] }
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
         var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return nil }
         return Array(ids.prefix(Int(size) / MemoryLayout<AudioObjectID>.size))
     }
 
-    static func devices() -> [AudioDevice] {
-        objects(kAudioHardwarePropertyDevices).compactMap { id in
+    static func devices() -> [AudioDevice]? {
+        objects(kAudioHardwarePropertyDevices)?.compactMap { id in
             guard let name = name(of: id) else { return nil }
             let transport = value(kAudioDevicePropertyTransportType, of: id, default: UInt32(0)) ?? 0
             return AudioDevice(

@@ -11,7 +11,7 @@ import Thwidgets
 
 /// Draws the window row and the menu bar items to a picture without opening a window.
 @MainActor
-func shoot(to path: String) async {
+func shoot(to path: String) async throws {
     let file = FileManager.default.temporaryDirectory.appending(path: "CardShot-\(getpid()).json")
     defer { try? FileManager.default.removeItem(at: file) }
     let store = CardSettingsStore(file: file)
@@ -39,7 +39,7 @@ func shoot(to path: String) async {
     let renderer = ImageRenderer(content: view)
     renderer.scale = 2
     guard let tiff = renderer.nsImage?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
-    try? png.write(to: URL(filePath: path))
+    try png.write(to: URL(filePath: path))
 }
 
-await shoot(to: CommandLine.arguments[1])
+try await shoot(to: CommandLine.arguments[1])

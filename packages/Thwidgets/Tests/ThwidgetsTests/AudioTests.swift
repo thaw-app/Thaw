@@ -22,6 +22,19 @@ struct AudioTests {
         #expect(before.events(since: before).isEmpty)
     }
 
+    @Test func `a read that fails keeps the devices and reports nothing`() {
+        var state = AudioWatcher.State()
+        #expect(state.take(AudioSnapshot(output: speakers, devices: [speakers]), at: .now) == [speakers.id])
+        #expect(state.take(nil, at: .now).isEmpty)
+        #expect(state.snapshot?.output == speakers)
+        #expect(state.isStale)
+        #expect(state.recent.section == nil)
+
+        #expect(state.take(AudioSnapshot(output: headset, devices: [speakers, headset]), at: .now) == [headset.id])
+        #expect(!state.isStale)
+        #expect(state.recent.section?.lines.count == 2)
+    }
+
     @Test func `the menu lists what is used and what else is plugged in`() {
         let report = AudioSnapshot(output: speakers, isInputInUse: true, devices: [speakers, headset, teams]).report
         #expect(report == [

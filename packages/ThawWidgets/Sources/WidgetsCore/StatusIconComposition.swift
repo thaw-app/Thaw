@@ -146,6 +146,9 @@ enum StatusIconVolumeState {
 
 /// A value snapshot supplied by either the manual controls or live sampler.
 struct StatusIconSamples: Codable, Equatable {
+    /// What stands in for live readings until the first one, as while the icon is off.
+    static let unread = StatusIconSamples(network: .unknown)
+
     var network: StatusIconNetwork = .wifi
     var battery = 0.75
     var wifi = 1.0

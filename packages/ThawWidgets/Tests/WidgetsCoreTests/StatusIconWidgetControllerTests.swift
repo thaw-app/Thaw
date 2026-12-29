@@ -234,6 +234,8 @@ struct StatusItemRenderingTests {
         let defaults = try #require(ScratchSuites(prefix: "WidgetsOverviewTests").make())
         let controller = StatusIconWidgetController(defaults: defaults, publisher: StatusItemPublisher())
         let overview = WidgetsOverview(controller: controller)
+        overview.take()
+        #expect(overview.icon == nil, "nothing has been read yet")
         controller.liveSamples.battery = 0.4
         overview.take()
         controller.liveSamples.battery = 0.9

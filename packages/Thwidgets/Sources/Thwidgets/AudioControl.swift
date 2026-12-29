@@ -56,7 +56,7 @@ enum AudioControl {
     /// The devices System Settings offers too: those that play, aren't hidden and may be the default.
     private static func outputs() -> [Output] {
         let current = AudioReader.defaultDevice(kAudioHardwarePropertyDefaultOutputDevice)
-        return AudioReader.devices().filter { device in
+        return (AudioReader.devices() ?? []).filter { device in
             AudioReader.value(kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyScopeOutput, of: device.id, default: UInt32(0)) == 1
                 && AudioReader.value(kAudioDevicePropertyIsHidden, of: device.id, default: UInt32(0)) != 1
         }
@@ -65,8 +65,8 @@ enum AudioControl {
 
     /// Nil without a microphone, or with one that has no mute the Mac can change.
     private static func microphone() -> Microphone? {
-        let id = AudioReader.defaultDevice(kAudioHardwarePropertyDefaultInputDevice)
-        guard AudioReader.isSettable(kAudioDevicePropertyMute, kAudioDevicePropertyScopeInput, of: id),
+        guard let id = AudioReader.defaultDevice(kAudioHardwarePropertyDefaultInputDevice),
+              AudioReader.isSettable(kAudioDevicePropertyMute, kAudioDevicePropertyScopeInput, of: id),
               let mute = AudioReader.value(kAudioDevicePropertyMute, kAudioDevicePropertyScopeInput, of: id, default: UInt32(0))
         else { return nil }
         return Microphone(id: id, isMuted: mute == 1)

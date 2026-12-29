@@ -100,6 +100,7 @@ struct DockTracker {
         lastUpdate = now
         isResuming = false
         if let settleUntil, now < settleUntil {
+            failing.subtract(snapshot.links.filter(\.isUp).map(\.id))
             return []
         }
         settleUntil = nil
