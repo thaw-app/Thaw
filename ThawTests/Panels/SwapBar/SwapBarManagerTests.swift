@@ -96,8 +96,9 @@ struct SwapBarManagerTests {
         let panel = try #require(recorder.presented.first as? SwapBarPanel)
         await waitUntil { panel.frame.size == panel.fittingContentSize }
         let placed = panel.frame
-        let moved = placed.offsetBy(dx: -5000, dy: -5000)
+        let moved = CGRect(x: placed.minX - 5000, y: placed.minY - 5000, width: placed.width / 2, height: placed.height / 2)
         panel.setFrame(moved, display: false)
+        #expect(panel.frame.size != placed.size, "the size has to be set again too")
 
         displaySettlements.send(.rearranged)
         await waitUntil { panel.frame.origin != moved.origin }
